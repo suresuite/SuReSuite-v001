@@ -373,7 +373,14 @@ async function getSupplierRisk(args: Record<string, unknown>, ctx: ToolContext):
 
 async function getProcurementSpend(args: Record<string, unknown>, ctx: ToolContext): Promise<ToolEnvelope> {
   const groupBy = String(args.group_by ?? "supplier") === "material" ? "material" : "supplier";
-  const topN = clamp(args.top_n, 10, 1, 50);
+  // Capped at 100, not 50: the declaration states no maximum, so a model
+  // asking for 100 rows was silently handed 50 — and a supplier ranked 51st
+  // looked like one with no spend at all (found by the INCOM 2027 battery's
+  // tool-fidelity check, on a 60-supplier network). Any cut is now SAID.
+  const topN = clamp(args.top_n, 10, 1, 100);
+  const unit = groupBy === "supplier" ? "suppliers" : "materials";
+  const truncation = (shown: number, total: number): string =>
+    shown < total ? `; showing the top ${shown} of ${total} ${unit} — pass a larger top_n (up to 100) to see more` : "";
 
   try {
     const inbound = await loadInbound(ctx);
@@ -399,7 +406,7 @@ async function getProcurementSpend(args: Record<string, unknown>, ctx: ToolConte
       return envelope("get_procurement_spend", "table", {
         columns: [label, "Volume", "Orders", "% of Volume"],
         rows: sorted.map(([k, v]) => [k, Math.round(v.volume), v.orders, totalVol ? `${((v.volume / totalVol) * 100).toFixed(1)}%` : "-"]),
-      }, sorted.length, "No unit prices on file — ranked by purchased volume instead of spend.");
+      }, sorted.length, `No unit prices on file — ranked by purchased volume instead of spend${truncation(sorted.length, agg.size)}.`);
     }
 
     const sorted = [...agg.entries()].sort((a, b) => b[1].spend - a[1].spend).slice(0, topN);
@@ -411,7 +418,7 @@ async function getProcurementSpend(args: Record<string, unknown>, ctx: ToolConte
         v.orders,
         `${((v.spend / totalSpend) * 100).toFixed(1)}%`,
       ]),
-    }, sorted.length, `Total procurement spend across project: ${Math.round(totalSpend)}`);
+    }, sorted.length, `Total procurement spend across project: ${Math.round(totalSpend)}${truncation(sorted.length, agg.size)}`);
   } catch (e) {
     console.warn("get_procurement_spend failed:", (e as Error).message);
     return errored("get_procurement_spend", "procurement spend");

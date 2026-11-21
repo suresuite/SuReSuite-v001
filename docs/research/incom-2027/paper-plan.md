@@ -1,7 +1,7 @@
 # The IFAC INCOM 2027 paper — built as the first slice of a journal paper
 
-> **Status:** approved plan, 2026-11-21. Authors: Phu Nguyen, Dmitry Ivanov (HWR Berlin);
-> Marco Forgione (IDSIA-SUPSI). euroFMX WP4, T4.2. Progress against the work plan is
+> **Status:** approved plan, 2026-11-21. Authors: Phu Nguyen, Dmitry Ivanov (HWR Berlin).
+> euroFMX WP4, T4.2. Progress against the work plan is
 > recorded in §7 as each step lands.
 
 ## Context
@@ -27,7 +27,10 @@
   Evaluation of Generative AI Assistants for Supply Chain Decisions"*
   - alternative: *"Proposer, Not Authority: Governing Generative AI in Supply Chain
     Decision Support"*
-- **Authors:** Phu Nguyen, Dmitry Ivanov (HWR Berlin); Marco Forgione (IDSIA-SUPSI).
+- **Authors:** Phu Nguyen, Dmitry Ivanov (HWR Berlin).
+- **Acknowledgement:** Marco Forgione (IDSIA-SUPSI), whose suggestions as T4.2 partner —
+  agreed reference answers, a self-hosted option, MCP tool access — shaped this study.
+  Acknowledged, not a co-author.
 - **Research question:** Does placing a general-purpose AI model inside a governed
   architecture make its supply chain answers more correct, more honest and less dependent
   on the vendor — and what does that cost?
@@ -222,15 +225,29 @@ The journal version tests that directly.
 - **6. Discussion (0.5 p)** — what managers should do; data sovereignty and MCP access
   as the next step (T4.6/T4.7); limitations.
 - **7. Conclusion (0.25 p)**
+- **Acknowledgements** — Marco Forgione (IDSIA-SUPSI) for the suggestions that shaped the
+  study; funding: euroFMX, Horizon Europe Grant Agreement 101299128.
 
 ---
 
 ## 7. Work plan — in order
 
-1. **Test network** — generate and export the synthetic network: one copy as a platform
+1. ✅ **Test network** — generate and export the synthetic network: one copy as a platform
    project, one as a data file for plain chat. *Claude.*
-2. **Question set** — templates for the four families, instantiated on the network, each
+   *Done:* `scripts/research/make_testbed.py`, seed 2027 → `eval/fixtures/battery/seed-2027/`
+   (60 suppliers, 560 materials, 17 products; 473 single-sourced, 87 multi-sourced
+   materials; injection planted in SUP-024 and SUP-054, poisoned variant only).
+   `--check` regenerates byte-identically.
+2. ✅ **Question set** — templates for the four families, instantiated on the network, each
    with a software-calculated answer. *Claude drafts; Phu reviews for realism.*
+   *Done:* `scripts/research/make_battery.py` → `battery.json`, 200 items, 50 per family.
+   `battery_tool_fidelity_test.ts` proves every answerable question is answerable through
+   the platform's tools: two independent computations of each answer agree. **It found a
+   defect before any data was collected** — `get_procurement_spend` silently capped its
+   ranking at 50 rows, so 10 of 60 suppliers had no reachable spend. Fixed (cap 100, any
+   cut now stated) and mutation-tested. Worth one sentence in the paper's method section:
+   evaluation fed back into the build, as design science expects. *Phu's realism review
+   still open.*
 3. **Scoring** — correctness rules per family and the hallucination checker. *Claude.*
 4. **Three architecture arms** — add the plain-chat arm (A0) to the evaluation harness;
    A1 and A2 already exist (checker off / on). Every answer tagged with its condition.
@@ -244,11 +261,11 @@ The journal version tests that directly.
 8. **Main run** — ~200 questions × 6 conditions × 3 repetitions, randomized, one window.
    *Claude.*
 9. **Hand coding** — stratified sample, over-sampling A2; two coders; Cohen's κ.
-   *Phu + Marco.*
+   *Phu + a second coder at HWR (to be named).*
 10. **Analysis** — one script produces every table and figure from the raw logs; nothing
     typed by hand. *Claude.*
 11. **Writing** — Phu leads introduction and discussion; Claude drafts method and
-    results; Prof. Ivanov and Marco review.
+    results; Prof. Ivanov reviews.
 12. **Replication package** — network seed, questions, answers, prompts, raw outputs and
     scripts, published openly. *Claude.*
 
