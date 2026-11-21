@@ -38,6 +38,15 @@ Indicators **not** derivable from telemetry — extraction precision/recall/F1, 
 
 ## 3. The RQ3 experiment — cost of safety
 
+> **Superseded for the INCOM 2027 study (2026-11-21).** The current experiment is the
+> 3 × 2 design in `docs/research/incom-2027/paper-plan.md` §4 — plain chat / tools only /
+> full architecture × GPT-5 mini / Gemini 2.5 Flash — on a **seeded synthetic network**,
+> not on `scripts/tron_ver2/dataset.json`. TRON is a real company's data from the WSC 2026
+> paper and belongs to the ACCURATE project, so it is excluded from euroFMX work. The
+> guard-on / guard-off contrast below survives as the step from *tools only* to *full
+> architecture*. This section is rewritten as the pre-registration text at paper-plan
+> step 7; until then the paper plan is the authority for the design.
+
 **Design.** Within-subject, paired: the same question battery, the same models, the same project snapshot, run under two conditions.
 
 | Condition | Configuration |

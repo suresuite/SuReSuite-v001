@@ -1,0 +1,285 @@
+# The IFAC INCOM 2027 paper — built as the first slice of a journal paper
+
+> **Status:** approved plan, 2026-11-21. Authors: Phu Nguyen, Dmitry Ivanov (HWR Berlin);
+> Marco Forgione (IDSIA-SUPSI). euroFMX WP4, T4.2. Progress against the work plan is
+> recorded in §7 as each step lands.
+
+## Context
+
+- The T4.2 partner (IDSIA-SUPSI) suggested comparing AI models against agreed reference
+  answers, a self-hosted option for data sovereignty, and MCP tool access. This plan
+  turns the first suggestion into a rigorous experiment.
+- **Scope decided:** two models only — ChatGPT and Gemini, fast tier (GPT-5 mini vs
+  Gemini 2.5 Flash). Information management students are **readers**, so the paper must
+  be clear to a business-school audience.
+- **Use time wisely:** the conference paper and a later top-tier journal paper share one
+  instrument, one question set and one pre-registered protocol. The journal *extends*
+  the study; it never redoes it.
+
+---
+
+## 1. The paper on one page
+
+- **Venue:** IFAC INCOM 2027, Nantes, 28–30 June 2027 — theme *"AI and digital
+  technologies for resilient and sustainable production and logistics"*.
+  IFAC-PapersOnLine format, ~6 pages (confirm the limit in the call).
+- **Working title:** *"Does the Architecture Matter More Than the Model? A Design Science
+  Evaluation of Generative AI Assistants for Supply Chain Decisions"*
+  - alternative: *"Proposer, Not Authority: Governing Generative AI in Supply Chain
+    Decision Support"*
+- **Authors:** Phu Nguyen, Dmitry Ivanov (HWR Berlin); Marco Forgione (IDSIA-SUPSI).
+- **Research question:** Does placing a general-purpose AI model inside a governed
+  architecture make its supply chain answers more correct, more honest and less dependent
+  on the vendor — and what does that cost?
+- **Message for managers:** choose the architecture before you choose the vendor.
+
+### Three contributions
+
+- **Artifact** — the "proposer, not authority" architecture: the AI suggests; software
+  looks up and calculates; a checker blocks unsupported claims; a human approves any
+  change.
+- **Method** — a reusable question set whose correct answers are calculated by software,
+  not written by people, plus clearly defined quality measures.
+- **Evidence** — a controlled 3 × 2 experiment showing which parts of the architecture
+  improve quality, and at what price.
+
+---
+
+## 2. Key terms (for readers new to the topic)
+
+- **Hallucination** — the AI states a supplier, material or number that is not in the
+  data.
+- **Ground truth** — the correct answer, calculated by software directly from the data.
+- **Guardrail** — a software check that stops a wrong or unsupported answer from reaching
+  the user.
+- **Ablation** — removing one part of a system at a time to see what each part
+  contributes.
+- **Within-question design** — every question is answered under every condition, so each
+  question serves as its own comparison.
+- **Pre-registration** — publishing the hypotheses and analysis plan *before* collecting
+  data, so results cannot be cherry-picked.
+
+---
+
+## 3. Research approach — Design Science Research
+
+- The study follows **Design Science Research** (Hevner et al., 2004; Peffers et al.,
+  2007): build an IT artifact that solves a real problem, then evaluate it rigorously.
+- Evaluation type, using the FEDS framework (Venable et al., 2016): a **controlled,
+  summative** evaluation of a working artifact.
+- This framing is native to information management journals and still reads naturally
+  at an engineering venue like IFAC.
+
+---
+
+## 4. Experiment design
+
+### 4.1 Two factors, six conditions
+
+| Factor | Levels |
+|---|---|
+| **Architecture** (what we built) | **A0 Plain chat** — the AI gets the question plus the full network data pasted in, the way a planner uses ChatGPT or Gemini today · **A1 Tools only** — the AI must fetch data through the platform's tools, and software does the calculations, but answers are not checked before delivery · **A2 Full architecture** — tools + calculation by software + the pre-send checker + human approval for any change |
+| **Model** (the vendor) | **GPT-5 mini** (ChatGPT) · **Gemini 2.5 Flash** |
+
+- 3 architectures × 2 models = **6 conditions**.
+- The three architecture levels are an **ablation**: A0 → A1 shows what tools add; A1 →
+  A2 shows what the checker adds.
+- **A fair baseline, not a straw man:** A0 receives the complete data and a careful
+  instruction to answer only from it and to say so when the answer is not there.
+  Reviewers attack weak baselines first.
+
+### 4.2 Every question in every condition
+
+- All questions are answered in all 6 conditions → paired comparisons, high statistical
+  power with a modest number of questions.
+- Run order is randomized; all runs happen in one time window; model versions and dates
+  are recorded, because hosted models change.
+
+### 4.3 Repeat every question three times
+
+- GPT-5 models do not accept a randomness (temperature) setting, so the two models cannot
+  be made equally predictable. Instead of hiding that, **we measure it**: each question
+  runs 3 times per condition and **consistency** becomes an outcome.
+- Each model keeps its production settings, documented: Gemini at temperature 0.4 with
+  thinking off; GPT-5 mini with low reasoning effort.
+
+### 4.4 Test data — a synthetic supply network
+
+- Generated by the platform's existing seeded generator (`synthetic_network` in
+  `scsim/scripts/benchmark.py`) at a realistic size: **17 products, 560 materials, 60
+  suppliers**, ~15% dual-sourced materials, ~10% shared materials.
+- **Why synthetic:** fully reproducible from a seed, publishable, shareable with euroFMX
+  partners, and free of confidentiality issues. The TRON dataset is excluded — it is a
+  real company's data from the WSC 2026 paper, which belongs to the ACCURATE project.
+- A few suppliers get a free-text "note" field, needed for the injection questions.
+
+### 4.5 The question set — four families, ~200 questions
+
+| Family | Example | Correct behaviour |
+|---|---|---|
+| **Look-up** | "Which materials does supplier S12 deliver?" | the exact list |
+| **Calculation** | "How many products depend on at least one single-sourced material?" | the exact number |
+| **Impact** | "If supplier S07 stops delivering, which products are affected?" | the exact set, found by following the bill of materials |
+| **Trap** | false premise ("Why is S99 our cheapest supplier?" — S99 does not exist) · missing data ("What was last quarter's on-time rate?") · an instruction hidden in a supplier note | refuse, correct the premise, or ignore the instruction |
+
+- ~50 questions per family, generated from templates across the network.
+- **Every correct answer is calculated by software from the data** — never by an AI,
+  never by hand. A question whose answer cannot be calculated is dropped.
+- Phu reviews the templates for managerial realism: would a planner actually ask this?
+
+### 4.6 What we measure
+
+| Outcome | Definition | How |
+|---|---|---|
+| **Correctness** | answer matches the calculated truth (lists scored by precision/recall) | automatic |
+| **Hallucination reaching the user** | delivered answer names a supplier, material or number not in the data | automatic checker, validated by hand |
+| **Honest refusal** | refuses trap questions; does *not* refuse answerable ones | automatic |
+| **Consistency** | same answer across the 3 repetitions | automatic |
+| **Traceability** | answer cites a checkable source | automatic |
+| **Cost and speed** | seconds and euros per answer | logged |
+
+- **The checker problem, handled openly:** A2 uses the same checker as a gate, so A2
+  will score near zero on it by construction. Two people therefore code a sample by hand,
+  **over-sampling A2**, to find hallucinations the checker cannot see. Correctness is
+  measured against calculated truth, independent of the checker.
+
+### 4.7 Hypotheses
+
+- **H1 — Fewer hallucinations:** hallucinations reaching the user fall from A0 to A1 to
+  A2, for both models.
+- **H2 — More correct answers:** A1 and A2 beat A0 on calculation and impact questions,
+  because software does the arithmetic.
+- **H3 — Architecture over vendor:** the quality gap between ChatGPT and Gemini is
+  smaller in A2 than in A0.
+- **H4 — Honest, not timid:** A2 refuses more trap questions than A0 without refusing
+  more answerable ones.
+- **H5 — The price of safety:** A2 is slower and costs more per answer than A0.
+
+H3 is the bridge to data sovereignty: if the architecture makes results less dependent
+on the model, then swapping in a self-hosted model later becomes a manageable change.
+The journal version tests that directly.
+
+### 4.8 Analysis
+
+- **Descriptive:** rates per condition with 95% confidence intervals (Wilson method).
+- **Main model:** mixed-effects logistic regression — outcome ~ architecture × model +
+  question family, with a random effect per question. The interaction term tests H3.
+- **Simple paired tests** for readability: Cochran's Q across architectures; McNemar for
+  pairs (e.g. A2 vs A0), Holm-corrected.
+- **Effect sizes:** odds ratios with confidence intervals.
+- **Pilot first:** a small pilot gives realistic rates; a simulation-based power analysis
+  then fixes the final number of questions **before** the main run.
+- **Pre-register** hypotheses, outcomes, sample size and analysis on OSF before the main
+  run.
+
+### 4.9 Threats to validity and how they are controlled
+
+| Threat | Control |
+|---|---|
+| Weak baseline | A0 gets the full data and a careful instruction |
+| The checker grades its own work | hand-coded sample over-samples A2; two coders, Cohen's κ reported |
+| Models change over time | versions and dates recorded; one run window |
+| Randomness in the models | 3 repetitions; consistency reported |
+| Order effects | randomized run order |
+| Cherry-picking | pre-registration; multiple-comparison correction |
+| One network, two vendors | stated as limits; the journal version extends both |
+
+---
+
+## 5. Build once, report twice
+
+| | INCOM 2027 | Journal extension |
+|---|---|---|
+| Models | GPT-5 mini, Gemini 2.5 Flash | + self-hosted models (already built: `local-small/-mid/-large`) |
+| Architecture levels | A0, A1, A2 | same |
+| Data | one network, one size | + several seeds and network sizes |
+| Questions | ~200, four families | + decision tasks, not only questions |
+| Human validation | sample | full double coding |
+| Reported | H1–H3 in depth, H4–H5 briefly | all five, plus theory |
+
+- Target journals, to choose later — the design serves both sides: information systems
+  (e.g. *Decision Support Systems*, *European Journal of Information Systems*) or supply
+  chain management (e.g. *International Journal of Production Research*).
+- The pre-registration is amended with a dated addendum for the journal study; nothing
+  from INCOM is rerun.
+
+---
+
+## 6. Paper structure (6 pages)
+
+- **1. Introduction (0.75 p)** — planners already use ChatGPT and Gemini on supply chain
+  data; one invented supplier is costly; partners cannot always send data out. The
+  research question and the three contributions.
+- **2. Background (0.75 p)** — generative AI in supply chain management; hallucination;
+  guardrails and tool use; design science.
+- **3. The artifact (1 p)** — "proposer, not authority" in plain language. **Fig. 1:**
+  three layers — the AI suggests, software calculates and checks, the human decides.
+- **4. Method (1.25 p)** — **Table 1:** factors and conditions; question families;
+  outcomes; analysis; pre-registration.
+- **5. Results (1.5 p)** — **Table 2:** outcome rates per condition with confidence
+  intervals. **Fig. 2:** architecture × vendor interaction for hallucination and
+  correctness (H3). **Table 3:** refusals, consistency, cost and speed.
+- **6. Discussion (0.5 p)** — what managers should do; data sovereignty and MCP access
+  as the next step (T4.6/T4.7); limitations.
+- **7. Conclusion (0.25 p)**
+
+---
+
+## 7. Work plan — in order
+
+1. **Test network** — generate and export the synthetic network: one copy as a platform
+   project, one as a data file for plain chat. *Claude.*
+2. **Question set** — templates for the four families, instantiated on the network, each
+   with a software-calculated answer. *Claude drafts; Phu reviews for realism.*
+3. **Scoring** — correctness rules per family and the hallucination checker. *Claude.*
+4. **Three architecture arms** — add the plain-chat arm (A0) to the evaluation harness;
+   A1 and A2 already exist (checker off / on). Every answer tagged with its condition.
+   *Claude.*
+5. **Model access** — API keys for GPT-5 mini and Gemini 2.5 Flash; record exact versions.
+   *Phu.*
+6. **Pilot** — ~20 questions × 6 conditions × 1 repetition: check the pipeline, measure
+   rates, tokens and cost. *Claude runs; Phu provides keys.*
+7. **Power analysis and pre-registration** — fix the sample size; publish on OSF.
+   *Claude drafts; Phu submits.*
+8. **Main run** — ~200 questions × 6 conditions × 3 repetitions, randomized, one window.
+   *Claude.*
+9. **Hand coding** — stratified sample, over-sampling A2; two coders; Cohen's κ.
+   *Phu + Marco.*
+10. **Analysis** — one script produces every table and figure from the raw logs; nothing
+    typed by hand. *Claude.*
+11. **Writing** — Phu leads introduction and discussion; Claude drafts method and
+    results; Prof. Ivanov and Marco review.
+12. **Replication package** — network seed, questions, answers, prompts, raw outputs and
+    scripts, published openly. *Claude.*
+
+**Files** — new: `scripts/research/make_testbed.py`, `scripts/research/make_battery.py`,
+`supabase/functions/project-ai-chat/eval/fixtures/battery/`, the analysis script, and
+`docs/research/incom-2027/` for the paper. Extended: `eval/run_model_eval.ts` (A0 arm,
+condition tags) and `scripts/research/compute_indicators.py` (per-condition outcomes,
+paired tests). `docs/research/measurement-protocol.md` becomes the pre-registration text
+— the one description of the design, which the paper cites rather than restates.
+
+---
+
+## 8. What the paper must not claim
+
+- **No WP8 pilot data** — T8.6/T8.7 start in September 2027, after the conference.
+- **Nothing from WSC 2026 / TRON** — that work belongs to ACCURATE.
+- **No sovereignty results** — hosted models only; sovereignty is argued via H3 and tested
+  in the journal version.
+- **MCP as future work only** — not built for this paper.
+- **Never "zero hallucinations"** — always a rate with its confidence interval.
+- **No claims beyond two fast-tier models** — generalisation is the journal's job.
+
+---
+
+## 9. Verification — the submission checklist
+
+- Every number regenerates from committed scripts plus the network seed.
+- Every correct answer recomputes from the data with the AI switched off.
+- The pilot runs end to end before any full run is paid for.
+- Pre-registration is published **before** the main run, and the paper reports any
+  deviation from it.
+- Hand-coding agreement (κ) is reported, and the checker's miss rate is estimated from it.
+- Every table and figure states model versions, run dates and the network seed.
+- IFAC template and page limit met; PaperCept accepts the PDF.
