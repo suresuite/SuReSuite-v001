@@ -96,6 +96,11 @@ const CHAT_MODEL_CODES: Record<string, string> = {
   'gpt-5': 'openai/gpt-5',
   'gpt-5-mini': 'openai/gpt-5-mini',
   'deepseek-chat': 'deepseek/deepseek-chat',
+  // Self-hosted rungs (providers.ts LOCAL_SLOT_ENV). The code names the SLOT,
+  // not the weights — which model a slot served is in the run's model label.
+  'local-small': 'local/local-small',
+  'local-mid': 'local/local-mid',
+  'local-large': 'local/local-large',
 };
 
 function jsonResponse(body: Record<string, unknown>, status = 200): Response {

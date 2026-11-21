@@ -25,9 +25,9 @@ export type UndescribedGroup = {
 };
 
 /** The contract version these figures came from. §6.4: a version, never a date. */
-export const CONTRACT_VERSION = "3800b7221efd";
+export const CONTRACT_VERSION = "c13cb3fb5294";
 export const ENGINE_VERSION = "0.8.3";
-export const LAST_MIGRATION = "20261027000003_recovery_vocabulary_reaches_engine.sql";
+export const LAST_MIGRATION = "20261121000001_local_inference_provider.sql";
 
 export const COUNTS = {
   "tablesInSchema": 94,

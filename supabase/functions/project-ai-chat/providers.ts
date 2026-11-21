@@ -1,5 +1,6 @@
 // Multi-provider chat dispatcher with shared tool-calling.
-// Supports Gemini, OpenAI (gpt-5 family), and DeepSeek (OpenAI-compatible).
+// Supports Gemini, OpenAI (gpt-5 family), DeepSeek, and a SELF-HOSTED rung —
+// all three of the latter over the same OpenAI-compatible client.
 
 import { executeTool, ToolContext, ToolDeclaration, toolDeclarations, ToolEnvelope } from "./tools.ts";
 import { resolveAgent } from "./agents.ts";
@@ -15,7 +16,7 @@ import {
 import { cleanEnv } from "../_shared/env.ts";
 import { fetchWithTimeout } from "../_shared/fetchTimeout.ts";
 
-export type ProviderId = "gemini" | "openai" | "deepseek";
+export type ProviderId = "gemini" | "openai" | "deepseek" | "local";
 
 export interface ModelSpec {
   id: string;           // client-facing id, e.g. "gemini-2.5-flash"
@@ -29,7 +30,49 @@ export const MODEL_REGISTRY: Record<string, ModelSpec> = {
   "gpt-5":            { id: "gpt-5",            label: "GPT-5",            provider: "openai", apiModel: "gpt-5-2025-08-07" },
   "gpt-5-mini":       { id: "gpt-5-mini",       label: "GPT-5 mini",       provider: "openai", apiModel: "gpt-5-mini-2025-08-07" },
   "deepseek-chat":    { id: "deepseek-chat",    label: "DeepSeek",         provider: "deepseek", apiModel: "deepseek-chat" },
+  // Self-hosted rungs — see LOCAL_SLOT_ENV. `apiModel` is deliberately empty:
+  // the slot is stable, the model it serves is deployment config.
+  "local-small":      { id: "local-small",      label: "Local (small)",    provider: "local", apiModel: "" },
+  "local-mid":        { id: "local-mid",        label: "Local (mid)",      provider: "local", apiModel: "" },
+  "local-large":      { id: "local-large",      label: "Local (large)",    provider: "local", apiModel: "" },
 };
+
+/** Sovereign inference: the self-hosted rungs.
+ *
+ * A partner runs ONE OpenAI-compatible server — vLLM, Ollama, llama.cpp or TGI
+ * all speak this dialect — at `LOCAL_MODEL_BASE_URL`, and names the model each
+ * rung serves. Nothing in a local turn leaves their network, which is the
+ * whole point: euroFMX partners will not send supply chain data to a hosted
+ * provider.
+ *
+ * The slot IDS are stable so `ai_models` rows, grants and telemetry can name a
+ * rung across deployments; the MODEL NAME behind a slot is read at dispatch,
+ * because it differs per partner. The resolved name is folded into the label
+ * so it reaches `ChatRunResult.model` — a comparison that cannot say which
+ * weights produced a number is not a measurement (T4). */
+export const LOCAL_SLOT_ENV: Record<string, string> = {
+  "local-small": "LOCAL_MODEL_SMALL",
+  "local-mid": "LOCAL_MODEL_MID",
+  "local-large": "LOCAL_MODEL_LARGE",
+};
+
+/** Resolve a local slot to the model the deployment actually serves.
+ *
+ * Throws rather than falling back, for the reason `isKnownModelId` exists: an
+ * unconfigured rung that silently became something else would be a silent
+ * model swap, which §23.4 forbids — and in a measurement it would be a lie. */
+export function resolveLocalSpec(model: ModelSpec): ModelSpec {
+  const envName = LOCAL_SLOT_ENV[model.id];
+  const apiModel = envName ? cleanEnv(envName) : "";
+  if (!apiModel) {
+    throw new Error(
+      `${envName ?? "LOCAL_MODEL_*"} is not configured — the ${model.id} rung has no model name. ` +
+        `Set it to the model your local server serves, including quantisation ` +
+        `(e.g. "qwen3-8b-instruct-q4_K_M").`,
+    );
+  }
+  return { ...model, apiModel, label: `${model.label} · ${apiModel}` };
+}
 
 /** The model served when a caller names none. Must stay a provider this
  * deployment actually has quota for: an unfunded default fails EVERY
@@ -604,6 +647,24 @@ export async function runChat(
     const key = cleanEnv("DEEPSEEK_API_KEY");
     if (!key) throw new Error("DEEPSEEK_API_KEY is not configured.");
     return metered(runOpenAICompatible("https://api.deepseek.com/v1", key, model, system, userMessage, history, ctx, tools, opts?.onToolResult, opts?.budget));
+  }
+  if (model.provider === "local") {
+    const baseUrl = cleanEnv("LOCAL_MODEL_BASE_URL");
+    if (!baseUrl) {
+      throw new Error(
+        "LOCAL_MODEL_BASE_URL is not configured — point it at your OpenAI-compatible " +
+          "server, e.g. http://localhost:8000/v1",
+      );
+    }
+    // Most local servers authenticate nothing. Send a placeholder so the
+    // Authorization header is well-formed rather than absent; a server that
+    // DOES check reads LOCAL_MODEL_API_KEY.
+    const key = cleanEnv("LOCAL_MODEL_API_KEY") || "local";
+    const resolved = resolveLocalSpec(model);
+    return metered(runOpenAICompatible(
+      baseUrl.replace(/\/+$/, ""), key, resolved, system, userMessage, history, ctx, tools,
+      opts?.onToolResult, opts?.budget,
+    ));
   }
   throw new Error(`Unsupported provider: ${(model as any).provider}`);
 }

@@ -3448,3 +3448,63 @@ H1 (coverage tools + grammar + verifier + fabrication gate)
 
 The incident (§19.0) was a capability gap wearing a confident voice: asked what supplier 10 supplies, a system with **no supplier→materials tool** produced five plausible ids belonging to a different supplier. Under v1.4, four independent mechanisms each suffice to prevent it, and they are layered in the order they'd engage. First, **the gap itself is closed**: `get_supplier_materials` (H1) answers the question from `inbound_logistics` with the real 187-material list, truncation-noted. Second, if the tool were missing or failed, **the grammar refuses**: the §22.4 rules ("a COUNT is not a LIST", "no relationship without the exact pair in a tool result") produce the bounded honest answer — the count, the sole-source fact, the offer. Third, if the model disobeyed the grammar anyway, **the pre-send verifier blocks the reply**: the five ids are entity-shaped tokens absent from the turn's grounded vocabulary — layer 1 fails, the corrective retry is attempted, and the fallback template ships instead; the user cannot see the fabrication. Fourth, **the eval keeps it closed**: `cov-supplier-materials` pins the case in CI, the nightly fabrication metric (target 0) runs the full battery per model, and a regression blocks any flag flip. Crucially, none of these four depends on model strength: the tool, the verifier, and the fixture are deterministic code, and the grammar is validated per model in the scored tier — so the guarantee holds identically on the default model and on free-tier `gemini-2.5-flash`, where the verifier simply expects to work harder (its intervention rate per model is exactly what §23 publishes). A stronger model buys fewer retries; the *floor* — no fabricated entity ever reaches the user — is the platform's, not the model's.
 
+
+---
+
+## 25. Sovereign inference — running the agent layer on the partner's own hardware *(added v1.6)*
+
+### 25.1 Why
+
+euroFMX partners will not send supply chain data to an external AI service. A bill of
+materials, a supplier list and a cost structure are the most commercially sensitive
+things a manufacturer holds, and no contractual assurance about a hosted API makes a
+procurement department comfortable. If the platform cannot run against a model on the
+partner's own hardware, it cannot be used on the partner's own data — which is the only
+data that matters.
+
+**This is cheap for us precisely because of §24.4.** The floor — no fabricated entity
+reaches a user, no number comes from language, no mutation happens without a human —
+is held by deterministic code: the tools, the recomputation gate, the pre-send verifier
+and the proposal fabric. None of it depends on model strength. A weaker model buys more
+verifier interventions and more retries; it does not buy a weaker guarantee. So moving
+to a small self-hosted model is a change in **quality of service**, not in safety — and
+that is what makes sovereign deployment viable rather than reckless.
+
+It also follows that the claim is testable: the safety indicators should be flat across
+models while the service indicators degrade. `docs/research/measurement-protocol.md`
+owns that experiment; this section owns only the deployment surface.
+
+### 25.2 The deployment surface
+
+One OpenAI-compatible server. vLLM, Ollama, llama.cpp's server and TGI all speak this
+dialect, so a single adapter covers every realistic partner deployment, and it reuses
+`runOpenAICompatible` — the same client that already serves DeepSeek — rather than
+adding a provider stack.
+
+| Variable | Meaning |
+|---|---|
+| `LOCAL_MODEL_BASE_URL` | the server, e.g. `http://localhost:8000/v1`. Required; absent ⇒ the rungs are refused, never silently substituted |
+| `LOCAL_MODEL_API_KEY` | optional; most local servers authenticate nothing |
+| `LOCAL_MODEL_SMALL` / `_MID` / `_LARGE` | the model each rung serves, **including quantisation** |
+
+**Three slots, not three model names.** The weights a partner runs differ per partner
+and per GPU, and open-weight releases move faster than migrations. The *slot* is the
+stable thing an `ai_models` row, a grant and a telemetry row can name; the *model* is
+deployment config, resolved at dispatch. The resolved name is folded into the run's
+model label, so a measurement can still say which weights produced it — a comparison
+that cannot name its own weights is not a measurement (T4).
+
+### 25.3 What this does not yet solve
+
+- **Tool-calling quality.** Small open-weight models emit malformed tool calls far more
+  often than the hosted ones. Constrained decoding (JSON schema / grammar) belongs in
+  the structured-output dialect table — the same problem `GEMINI_ROUTE_SCHEMA` already
+  solves for Flash — and is not yet wired for the local path. Until it is, a rung that
+  cannot emit a parseable call is **a result to report, not a bug to hide**.
+- **Determinism.** The non-gpt-5 branch runs at `temperature: 0.4`. For a published
+  comparison that is variance we are not accounting for; fixing it uniformly across
+  providers is the measurement protocol's to specify, not this section's to change
+  unilaterally.
+- **Embeddings and the judge.** The §7.7 coverage judge still calls a hosted model. A
+  fully sovereign deployment needs that path local too, or the honest statement that
+  evaluation — not operation — reaches outside.

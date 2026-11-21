@@ -5,9 +5,9 @@
   "sources": {
     "introspected": {
       "generator": "scripts/data-contract/introspect.mjs",
-      "migrations_found": 412,
-      "migrations_applied": 404,
-      "last_migration": "20261027000003_recovery_vocabulary_reaches_engine.sql"
+      "migrations_found": 413,
+      "migrations_applied": 405,
+      "last_migration": "20261121000001_local_inference_provider.sql"
     },
     "sidecars": 77,
     "registry": {
@@ -45187,5 +45187,5 @@
   },
   "orphans": [],
   "phantom_tables": [],
-  "contract_version": "3800b7221efd"
+  "contract_version": "c13cb3fb5294"
 }
