@@ -138,12 +138,13 @@ answer. Software is the *authority on facts*: every entity and number comes from
 that reads the data. A human is the *authority on changes*. Fig. 1 shows the three
 layers.
 
-> **[Fig. 1 — to draw.]** Three layers, left to right. (1) *AI model* — interprets,
-> plans, drafts. (2) *Software* — read tools that look up and calculate; a pre-send
-> checker that compares the draft with the tools' results. (3) *Human* — approves or
-> rejects proposed changes. Flow: question → model ⇄ tools → draft → checker → delivered
-> answer, or one corrective retry, or an honest refusal; proposal → human approval →
-> change, re-validated when applied.
+![Fig. 1 — the "proposer, not authority" architecture](figures/fig1_architecture.png)
+
+*Fig. 1. The "proposer, not authority" architecture. The AI model proposes; software is
+the authority on facts; the planner is the authority on changes. In the experiment, A0
+gives the model the data directly, with no tools and no checker; A1 adds the read tools;
+A2 adds the pre-send checker.* (Vector version: `figures/fig1_architecture.pdf`, drawn
+by `scripts/research/make_fig1.py`.)
 
 **Layer 1 — the model proposes.** The model receives the question, a system prompt with
 grounding rules — answer only from the data, never state an identifier or a number the

@@ -376,7 +376,8 @@ The journal version tests that directly.
     keywords, §1 introduction, §2 background, §3 the artifact, §4 method,
     acknowledgements; about 2,400 words, roughly 3.4 of the 6 IFAC pages. Results stay
     in [brackets] until the main run. References marked † are checked against the source
-    before submission; Fig. 1 (the three layers) is specified, not yet drawn. *For Phu:*
+    before submission; Fig. 1 (the three layers, `figures/fig1_architecture.pdf`) is drawn
+    by `scripts/research/make_fig1.py` at the IFAC two-column width. *For Phu:*
     the introduction and discussion are yours to rewrite in your voice.
 12. **Replication package** — network seed, questions, answers, prompts, raw outputs and
     scripts, published openly. *Claude.*
