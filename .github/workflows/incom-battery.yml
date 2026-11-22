@@ -1,0 +1,250 @@
+name: INCOM 2027 experiment (live models)
+
+# The INCOM 2027 study — docs/research/incom-2027/paper-plan.md §4, work-plan
+# steps 6 (pilot) and 8 (main run). Runs the 200-question battery under plain
+# chat (A0) / tools only (A1) / full architecture (A2) × the requested models
+# against the REAL providers, scores every response, and publishes the raw
+# responses, the scores, a summary and a run manifest to the `incom-results`
+# branch, readable over plain git.
+#
+# WHY ACTIONS, NOT A CLAUDE SESSION. The session's egress proxy refuses
+# api.openai.com, so a live run cannot happen there.
+#
+# TRIGGERS — the repo's git-native idiom (model-eval-request, seed-request):
+#   * push a change to .github/incom-battery-request, holding lines such as
+#       mode=pilot          pilot | main (main asks all 200 questions)
+#       limit=20            pilot only: number of QUESTIONS, each under every condition
+#       reps=1
+#       models=gpt-5-mini,gemini-2.5-flash
+#       concurrency=4
+#       run_name=pilot-1    results land in results/<run_name>/ — REUSE a name to RESUME
+#     This works from any branch and is how a Claude session starts a run.
+#   * workflow_dispatch — only once this file is on the default branch
+#     (GitHub lists dispatchable workflows from the default branch only).
+#
+# SECRETS: OPENAI_API_KEY and GEMINI_API_KEY (Settings → Secrets and variables
+# → Actions). A requested model whose key is missing FAILS the run before any
+# call — never a silent skip, which would publish a comparison with one arm
+# quietly missing (§23.4).
+#
+# MONEY IS SPENT LAST: the offline battery, runner and sovereignty tests and the
+# scorer's tests run first in the same job, so a broken pipeline costs nothing.
+#
+# RESUMABLE: the run starts from the run_name's earlier raw.jsonl and publishes
+# even when it fails or times out, so re-pushing the same run_name continues
+# where it stopped. Responses that errored are retried on resume.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [pilot, main]
+        default: pilot
+      limit:
+        description: "Pilot only: number of questions (each under every condition)"
+        default: "20"
+      reps:
+        description: "Repetitions per question and condition"
+        default: "1"
+      models:
+        description: "Comma list of model ids (providers.ts MODEL_REGISTRY)"
+        default: "gpt-5-mini,gemini-2.5-flash"
+      concurrency:
+        description: "Jobs in flight at once"
+        default: "4"
+      run_name:
+        description: "results/<run_name>/ — reuse a name to resume"
+        default: "pilot-1"
+  push:
+    paths:
+      - ".github/incom-battery-request"
+
+# Live runs cost money and share one results branch; never overlap two.
+concurrency:
+  group: incom-battery
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    # Under the hosted runner's 6-hour cap. The battery step has its own,
+    # shorter limit so the score-and-publish steps still run after it.
+    timeout-minutes: 345
+    permissions:
+      contents: write   # publish to the incom-results branch
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve parameters
+        id: params
+        env:
+          EVENT: ${{ github.event_name }}
+          IN_MODE: ${{ inputs.mode }}
+          IN_LIMIT: ${{ inputs.limit }}
+          IN_REPS: ${{ inputs.reps }}
+          IN_MODELS: ${{ inputs.models }}
+          IN_CONCURRENCY: ${{ inputs.concurrency }}
+          IN_RUN_NAME: ${{ inputs.run_name }}
+        run: |
+          if [ "$EVENT" = "push" ]; then
+            F=.github/incom-battery-request
+            get() { grep -oP "^$1=\K.+" "$F" | tail -1 || true; }
+            MODE=$(get mode); LIMIT=$(get limit); REPS=$(get reps)
+            MODELS=$(get models); CONC=$(get concurrency); NAME=$(get run_name)
+          else
+            MODE="$IN_MODE"; LIMIT="$IN_LIMIT"; REPS="$IN_REPS"
+            MODELS="$IN_MODELS"; CONC="$IN_CONCURRENCY"; NAME="$IN_RUN_NAME"
+          fi
+          MODE=${MODE:-pilot}; REPS=${REPS:-1}; CONC=${CONC:-4}; NAME=${NAME:-pilot-1}
+          MODELS=${MODELS:-gpt-5-mini,gemini-2.5-flash}
+          if [ "$MODE" = "main" ]; then LIMIT=""; else LIMIT=${LIMIT:-20}; fi
+          # Validate everything that reaches a command line or a path.
+          [[ "$MODE" =~ ^(pilot|main)$ ]] || { echo "::error::mode must be pilot or main"; exit 1; }
+          [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::run_name may use letters, digits, . _ - only"; exit 1; }
+          [[ "$MODELS" =~ ^[a-z0-9.,-]+$ ]] || { echo "::error::models must be a comma list of model ids"; exit 1; }
+          for n in "$REPS" "$CONC" ${LIMIT:+"$LIMIT"}; do
+            [[ "$n" =~ ^[0-9]+$ ]] || { echo "::error::reps, concurrency and limit must be whole numbers"; exit 1; }
+          done
+          {
+            echo "mode=$MODE"; echo "limit=$LIMIT"; echo "reps=$REPS"
+            echo "models=$MODELS"; echo "concurrency=$CONC"; echo "run_name=$NAME"
+          } >> "$GITHUB_OUTPUT"
+          echo "resolved: mode=$MODE limit=${LIMIT:-all} reps=$REPS models=$MODELS concurrency=$CONC run_name=$NAME"
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.7   # pinned, as in ai-agent-model-eval.yml (§4 D165)
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # ── Offline gates: nothing is spent unless the apparatus is sound ──────
+      - name: "Offline: battery, runner and sovereignty tests"
+        working-directory: supabase/functions/project-ai-chat/eval
+        run: deno test --allow-env --allow-read --allow-write --allow-run battery_tool_fidelity_test.ts run_battery_test.ts local_provider_test.ts
+
+      - name: "Offline: scorer tests and question-set drift"
+        run: |
+          python3 -m unittest scripts/research/test_score_battery.py
+          python3 scripts/research/make_battery.py --check
+
+      - name: Require a key for every requested model
+        env:
+          MODELS: ${{ steps.params.outputs.models }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          missing=0
+          for m in ${MODELS//,/ }; do
+            case "$m" in
+              gpt-*)    [ -n "$OPENAI_API_KEY" ] || { echo "::error::$m needs the OPENAI_API_KEY repository secret"; missing=1; } ;;
+              gemini-*) [ -n "$GEMINI_API_KEY" ] || { echo "::error::$m needs the GEMINI_API_KEY repository secret"; missing=1; } ;;
+              *)        echo "::error::$m is not a model this study runs"; missing=1 ;;
+            esac
+          done
+          [ "$missing" = 0 ] || { echo "No provider was called. Add the secret(s) under Settings → Secrets and variables → Actions."; exit 1; }
+
+      - name: Resume from earlier responses under this run name
+        env:
+          NAME: ${{ steps.params.outputs.run_name }}
+        run: |
+          : > /tmp/raw.jsonl
+          if git fetch -q origin incom-results 2>/dev/null; then
+            git show "origin/incom-results:results/$NAME/raw.jsonl" > /tmp/raw.jsonl 2>/dev/null || : > /tmp/raw.jsonl
+          fi
+          echo "starting from $(wc -l < /tmp/raw.jsonl) earlier response line(s)"
+
+      # ── The live run ────────────────────────────────────────────────────
+      - name: "Live: run the battery"
+        id: battery
+        timeout-minutes: 320
+        working-directory: supabase/functions/project-ai-chat/eval
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MODELS: ${{ steps.params.outputs.models }}
+          REPS: ${{ steps.params.outputs.reps }}
+          LIMIT: ${{ steps.params.outputs.limit }}
+          CONC: ${{ steps.params.outputs.concurrency }}
+        run: |
+          set -o pipefail
+          deno run --allow-env --allow-read --allow-write --allow-net run_battery.ts \
+            --models="$MODELS" --reps="$REPS" ${LIMIT:+--limit="$LIMIT"} \
+            --order-seed=2027 --concurrency="$CONC" --out=/tmp/raw.jsonl 2>&1 | tee /tmp/run.log
+
+      - name: Score
+        if: always()
+        run: |
+          if [ -s /tmp/raw.jsonl ]; then
+            python3 scripts/research/score_battery.py --raw /tmp/raw.jsonl \
+              --out /tmp/scored.jsonl --summary /tmp/summary.md | tee /tmp/score.log
+          else
+            echo "No responses to score." | tee /tmp/summary.md
+            : > /tmp/scored.jsonl
+          fi
+
+      - name: Run manifest
+        if: always()
+        working-directory: supabase/functions/project-ai-chat/eval
+        env:
+          MODELS: ${{ steps.params.outputs.models }}
+          PARAMS: ${{ toJSON(steps.params.outputs) }}
+          BATTERY_OUTCOME: ${{ steps.battery.outcome }}
+        run: |
+          # The exact upstream model behind each id, read from the code that
+          # ran — so a result can say which weights produced it (T4).
+          deno eval --allow-read --allow-env '
+            const { MODEL_REGISTRY } = await import(new URL("../providers.ts", `file://${Deno.cwd()}/`).href);
+            const ids = (Deno.env.get("MODELS") ?? "").split(",").filter(Boolean);
+            console.log(JSON.stringify(Object.fromEntries(ids.map((i) => [i, MODEL_REGISTRY[i] ?? null]))));
+          ' > /tmp/models.json 2>/dev/null || echo '{}' > /tmp/models.json
+          python3 - <<'PY'
+          import hashlib, json, os, platform, subprocess
+          seed_dir = "fixtures/battery/seed-2027"
+          sha = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest()
+          lines = lambda p: sum(1 for _ in open(p)) if os.path.exists(p) else 0
+          manifest = {
+            "study": "INCOM 2027 — docs/research/incom-2027/paper-plan.md §4",
+            "github": {"run_id": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+                       "sha": os.environ["GITHUB_SHA"], "ref": os.environ["GITHUB_REF_NAME"],
+                       "trigger": os.environ["GITHUB_EVENT_NAME"]},
+            "finished_utc": subprocess.run(["date", "-u", "+%Y-%m-%dT%H:%M:%SZ"], capture_output=True, text=True).stdout.strip(),
+            "params": json.loads(os.environ["PARAMS"]),
+            "battery_outcome": os.environ.get("BATTERY_OUTCOME"),
+            "models": json.load(open("/tmp/models.json")),
+            "generation_settings": "as committed at the sha above: providers.ts — Gemini temperature 0.4, thinking off; "
+                                   "GPT-5 family reasoning_effort low (the family rejects temperature)",
+            "order_seed": 2027,
+            "battery_sha256": sha(f"{seed_dir}/battery.json"),
+            "testbed_manifest_sha256": sha(f"{seed_dir}/manifest.json"),
+            "responses": lines("/tmp/raw.jsonl"),
+            "deno": subprocess.run(["deno", "--version"], capture_output=True, text=True).stdout.split("\n")[0],
+            "python": platform.python_version(),
+          }
+          json.dump(manifest, open("/tmp/manifest.json", "w"), indent=2)
+          print(json.dumps(manifest, indent=2))
+          PY
+
+      - name: Publish to the incom-results branch
+        if: always()
+        env:
+          NAME: ${{ steps.params.outputs.run_name }}
+          MODE: ${{ steps.params.outputs.mode }}
+          OUTCOME: ${{ steps.battery.outcome }}
+        run: |
+          git config user.name "incom-battery"
+          git config user.email "actions@github.com"
+          git checkout -q --orphan incom-results-tmp
+          git rm -rfq . || true
+          # keep every earlier run on the branch
+          git fetch -q origin incom-results 2>/dev/null && git checkout origin/incom-results -- results 2>/dev/null || true
+          mkdir -p "results/$NAME"
+          for f in raw.jsonl scored.jsonl summary.md manifest.json run.log; do
+            [ -f "/tmp/$f" ] && cp "/tmp/$f" "results/$NAME/$f"
+          done
+          git add results
+          git commit -qm "incom-battery $MODE $NAME: run ${{ github.run_id }}, battery=$OUTCOME, $(wc -l < "results/$NAME/raw.jsonl" 2>/dev/null || echo 0) responses"
+          git push -qf origin HEAD:incom-results
+          echo "published results/$NAME/ to incom-results"

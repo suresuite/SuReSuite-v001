@@ -282,6 +282,15 @@ The journal version tests that directly.
    reach OpenAI, so live runs happen in GitHub Actions.
 6. **Pilot** — ~20 questions × 6 conditions × 1 repetition: check the pipeline, measure
    rates, tokens and cost. *Claude runs; Phu provides keys.*
+   *Ready:* `.github/workflows/incom-battery.yml`. Start it by pushing
+   `.github/incom-battery-request` containing `mode=pilot`, `limit=20`, `reps=1`,
+   `models=gpt-5-mini,gemini-2.5-flash`, `run_name=pilot-1` (manual dispatch works once
+   the workflow is on `main`). It runs the offline tests first, **fails before any call if
+   a key is missing**, then runs, scores and publishes `raw.jsonl`, `scored.jsonl`,
+   `summary.md` and a manifest to `results/pilot-1/` on the `incom-results` branch.
+   Re-pushing the same `run_name` resumes. *Note for the paper:* the manifest records
+   `gpt-5-mini-2025-08-07` (a pinned snapshot) but `gemini-2.5-flash` is an **alias**
+   that Google can update — the run date pins it, and the paper must state it.
 7. **Power analysis and pre-registration** — fix the sample size; publish on OSF.
    *Claude drafts; Phu submits.*
 8. **Main run** — ~200 questions × 6 conditions × 3 repetitions, randomized, one window.
