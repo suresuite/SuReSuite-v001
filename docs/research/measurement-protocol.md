@@ -117,15 +117,20 @@ made equally random. Rather than hide that, each question runs three times per
 condition: a question's score is the mean over its repetitions, and consistency is
 reported (§3.10).
 
-**Generation settings** — production values, recorded in every run's manifest. Gemini 2.5
-Flash: temperature 0.4, at most 2,048 output tokens, thinking off (budget 0). GPT-5 mini:
-reasoning effort *low*, at most 4,096 completion tokens including reasoning; the model
-family rejects a temperature setting.
+**Generation settings**, recorded in every run's manifest. Gemini 2.5 Flash keeps the
+platform's production settings: temperature 0.4, at most 2,048 output tokens, thinking off
+(budget 0). GPT-5 mini runs with reasoning effort *minimal* instead of the platform's
+*low*, at most 4,096 completion tokens; the model family rejects a temperature setting.
+Minimal makes the two models comparable — neither reasons before it answers — and it is
+the setting at which the study fits its budget (§3.6).
 
-**Order and timing.** The runner lists every question × condition × repetition and
-shuffles the list with a seeded generator (order seed 2027), so the conditions are
-interleaved in time and none runs systematically first, last or at a busier hour; four
-run at a time. The main run is collected within seven days, with no file it reads
+**Order and timing.** The runner sends the questions in repetition blocks: block 1 holds
+every question under every condition once, shuffled with a seeded generator (order seed
+2027), then block 2, then block 3. Within a block the conditions are interleaved in time,
+so none runs systematically first, last or at a busier hour, and a run stopped early leaves
+complete repetitions (§3.6). Four questions run at a time. Before anything is spent, the
+runner asks each model one tiny question, so a rejected key or a retired model stops the
+run with the provider's own words. The main run is collected within seven days, with no file it reads
 changed between its first and last invocation — each invocation's commit is in its
 manifest. `gemini-2.5-flash` is an alias Google can update, so the run dates pin which
 model answered, and the paper states them. If either model becomes unavailable before
@@ -279,6 +284,31 @@ would matter to a supply chain manager:
 | H4b | over-refusal may rise by less than 5 points (the non-inferiority margin) | at most one answerable question in twenty newly declined — the largest rise a planner would accept as the price of the checker |
 <!-- END GENERATED: sesoi -->
 
+**Budget and stopping rule.** The study has $5 of OpenAI credit and €20 of Google budget.
+Each response's cost is computed from its metered tokens — cached and reasoning tokens
+included — at the list prices below. Across all live runs, pilot included, a provider that
+reaches its cap is given no new questions; questions already sent finish, so spending can
+pass the cap by at most one answer per question in flight. At the expected cost — about
+$2.40 for GPT-5 mini's 1,800 answers and well under $10 for Gemini's, with the providers'
+prompt caching — the cap is not reached. If it is, the run ends inside a repetition block:
+the analysis then uses the blocks complete in all six conditions (§3.8), and the paper
+reports the power for that number of repetitions from `power-analysis.md`. The rule
+depends on cost only, never on any outcome.
+
+<!-- BEGIN GENERATED: study-settings — scripts/research/protocol_blocks.py -->
+| Setting | Value |
+|---|---|
+| GPT-5 mini reasoning effort | minimal (the platform's production default: low) |
+| List price, gpt-5-mini (USD per 1M tokens) | input 0.25 · cached input 0.025 · output 2 |
+| List price, gemini-2.5-flash (USD per 1M tokens) | input 0.3 · cached input 0.075 · output 2.5 |
+| Budget cap across all live runs, pilot included (USD) | OpenAI 4.50 · Google 18.00 |
+| A repetition block is complete when | every condition has at least 98% of the questions validly answered in it |
+
+List prices as of November 2026. Gemini's cached-input price is taken at the higher of the published figures, so the budget stop errs on the side of stopping early. Reasoning tokens are billed as output. Local and mock models cost nothing.
+
+Caps across every live run of the study, pilot included: OpenAI from $5 of prepaid credit, Google from a EUR 20 budget, each with a margin. A provider that reaches its cap is given no new questions; questions already sent finish.
+<!-- END GENERATED: study-settings -->
+
 **The pilot** — 20 questions × 6 conditions × 1 repetition = 120 responses — runs before
 submission. It checks the pipeline end to end and measures baseline rates, latency and
 cost; its responses are not part of the confirmatory data. The sample size above stands
@@ -351,6 +381,9 @@ which the power analysis uses too.
   missing, the paired tests are repeated with every missing repetition counted *against*
   the hypothesis — the worse outcome on the side expected to improve, the better outcome
   on the other — and the paper reports both. H3 and H5 have no such worst case.
+- **Repetition blocks.** The confirmatory analysis uses blocks 1 to R, where every block up
+  to R is complete (study settings, §3.6) in all six conditions. A later, partial block —
+  what a budget stop leaves — is reported, not analysed.
 - **Duplicates.** Should one question × condition × repetition hold two valid responses
   (the runner prevents it), the first recorded is analysed.
 - **Questions.** None is removed after submission. A question later found to have a wrong
@@ -420,10 +453,20 @@ Labelled as exploratory in the paper, never as tests of H1–H5:
 - **Ethics.** No participants other than the two coders, who are researchers coding text;
   no personal data; synthetic data only. The data is sent to OpenAI's and Google's APIs,
   which is one more reason no real company's data is used.
-- **Availability.** Network seed and generator, question set, prompts, raw responses,
-  scores, analysis code and outputs are published openly with the paper (paper-plan step
-  12). Raw responses land on the repository's `incom-results` branch as they are
-  collected.
+- **The record.** Every raw record and every provider response is written as a chained
+  JSON line: each line carries the SHA-256 of the line before it, so a line edited, dropped
+  or reordered afterwards breaks the chain. Every model call keeps the provider's response
+  id and the exact model version that answered. Each run publishes a manifest with the
+  SHA-256 of every file, from a GitHub Actions run that timestamps it.
+- **Replay.** The provider responses are kept in a cassette, keyed by the SHA-256 of each
+  request (never a key or a header). A replay re-runs the whole pipeline — tools, checker,
+  retry — from the cassette with no network and must reproduce every delivered answer
+  exactly; its result is published with each run. `scripts/research/record_tools.py`
+  checks the chain, the manifest and the replay.
+- **Availability.** Network seed and generator, question set, prompts, raw responses, the
+  cassette, scores, analysis code and outputs are published openly with the paper
+  (paper-plan step 12) and deposited with a DOI. Raw responses land on the repository's
+  `incom-results` branch as they are collected.
 
 ### 3.12 Changes before submission, and deviations after it
 
@@ -436,6 +479,9 @@ came before or after any model data. The paper reports every entry.
 | 2026-11-22 | H5's token comparison became two-sided; it had read "A2 costs more than A0". | The offline mock had A2 using fewer tokens than A0 — plain chat sends the whole dataset with every question. | none from any model |
 | 2026-11-22 | Traceability moved from the outcomes to the exploratory analyses. | Plain chat makes no tool calls, so traceability cannot compare the three architectures. | none from any model |
 | 2026-11-22 | Latency and tokens now describe the delivered attempt only; a failed attempt the runner retried is recorded beside it. | Found while writing §3.5: the runner had counted a failed attempt and the 15-second wait before its retry as part of the answer, which would bias H5 against whichever arm failed more often. | none from any model |
+| 2026-11-22 | GPT-5 mini runs with reasoning effort *minimal* instead of the platform's *low*. | The study's OpenAI budget is $5: at *low* the main run would cost about $5.80, at *minimal* about $2.40. *Minimal* also makes the two models comparable, since Gemini already runs with thinking off. | none from any model |
+| 2026-11-22 | Repetition blocks, per-provider budget caps, and the rule that only complete blocks are analysed. | A fixed budget ($5 OpenAI, €20 Google) must not leave an unbalanced design if it runs out; the rule depends on cost only. | none from any model |
+| 2026-11-22 | Chained records, a cassette of provider responses, provider evidence per call, and a replay check. | So the result can be re-derived and checked without the providers, and any later edit of the record shows. | none from any model |
 
 ## 4. Threats to validity
 

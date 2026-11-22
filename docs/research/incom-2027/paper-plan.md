@@ -107,8 +107,11 @@
 - GPT-5 models do not accept a randomness (temperature) setting, so the two models cannot
   be made equally predictable. Instead of hiding that, **we measure it**: each question
   runs 3 times per condition and **consistency** becomes an outcome.
-- Each model keeps its production settings, documented: Gemini at temperature 0.4 with
-  thinking off; GPT-5 mini with low reasoning effort.
+- Both models answer without reasoning: Gemini 2.5 Flash with thinking off (its production
+  setting), GPT-5 mini with *minimal* reasoning effort (the platform's default is *low*).
+  Like-for-like, and the setting at which the study fits its budget. *(Changed
+  2026-11-22, before any model data: the budget is $5 of OpenAI credit and €20 of Google
+  budget; at "low" the main run would cost about $5.80 for GPT-5 mini alone.)*
 
 ### 4.4 Test data — a synthetic supply network
 
@@ -209,6 +212,12 @@ The journal version tests that directly.
   favourable case) — [`power-analysis.md`](power-analysis.md). The pilot checks the
   pipeline and the baseline rates; the rule for changing the sample size after it is
   written into the pre-registration.
+- **Budget and stopping rule:** every response's cost is metered (cached and reasoning
+  tokens included) at list prices; across all live runs a provider that reaches its cap
+  ($4.50 OpenAI, $18 Google — `study.json`) gets no new questions. Questions run in
+  repetition blocks, so a stop leaves whole repetitions, and only blocks complete in all
+  six conditions are analysed. Expected cost: about $2.40 (GPT-5 mini) and under $10
+  (Gemini) — the caps should not bind. The rule depends on cost, never on outcomes.
 - **Pre-register** hypotheses, outcomes, sample size and analysis on OSF before the main
   run.
 
@@ -381,6 +390,13 @@ The journal version tests that directly.
     the introduction and discussion are yours to rewrite in your voice.
 12. **Replication package** — network seed, questions, answers, prompts, raw outputs and
     scripts, published openly. *Claude.*
+    *The record is built in:* every raw record and every provider response is a chained
+    JSON line (each carries the SHA-256 of the one before), every model call keeps the
+    provider's response id and model version, each run publishes a manifest of file
+    hashes from a timestamped GitHub Actions run, and a **cassette** of the provider
+    responses lets anyone re-run the whole pipeline offline, with no key: the workflow
+    replays every run and publishes whether each answer came out exactly the same
+    (`record_tools.py verify | replay`). At publication: a Zenodo deposit with a DOI.
 
 **Files** — `scripts/research/`: `make_testbed.py`, `make_battery.py`,
 `score_battery.py`, `battery_stats.py`, `analyze_battery.py`, `power_battery.py` and

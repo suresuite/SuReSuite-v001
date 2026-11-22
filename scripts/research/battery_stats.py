@@ -41,14 +41,19 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import score_battery as _sb
+
 ARCHS = ("A0", "A1", "A2")
 # Fixed colour/order slots: colour follows the model, never its rank.
 STUDY_MODELS = ("gpt-5-mini", "gemini-2.5-flash")
 # One response = one question × condition × repetition.
 KEY = ["item_id", "arch", "model", "rep"]
-# Pre-registered: the worst-case sensitivity analysis is interpreted when more
-# than this share of a condition's expected responses is missing.
-MISSING_TRIGGER = 0.02
+# Pre-registered (study.json): a repetition block counts as complete when every
+# condition has at least this share of its questions validly answered in it; and
+# the worst-case sensitivity analysis is interpreted when more than the rest is
+# missing in any condition. One number, two uses.
+BLOCK_COMPLETE_SHARE = float(_sb.load_study()["block_complete_share"])
+MISSING_TRIGGER = round(1 - BLOCK_COMPLETE_SHARE, 6)
 # The sign-flip p-value is computed exactly (all 2^k sign patterns) up to this
 # many non-zero paired differences, by Monte Carlo above it.
 EXACT_MAX = 16
@@ -112,6 +117,31 @@ def completeness(rows: list[dict]) -> dict:
                                         "missing_share": (expected - valid) / expected if expected else 0.0,
                                         "failed_attempts": int((sel & failed).sum())}
     return out
+
+
+def complete_blocks(rows: list[dict], share: float = BLOCK_COMPLETE_SHARE) -> dict:
+    """The repetition blocks the confirmatory analysis uses. The runner sends
+    repetition 1 of every question under every condition, then repetition 2, and
+    so on; a run stopped by its budget therefore ends inside one block. Block r
+    counts when every condition has at least `share` of the questions answered
+    validly in it, and the analysis uses blocks 1..R up to the first that does
+    not. R = 0 (not even the first block complete) leaves every response in,
+    and says so."""
+    df = pd.DataFrame(rows)
+    if df.empty:
+        return {"complete": 0, "present": 0, "share_by_block": {}}
+    valid = df[~_failed(df)].drop_duplicates(subset=KEY)
+    n_items = df["item_id"].nunique()
+    conditions = [(a, m) for a in ARCHS if a in set(df["arch"]) for m in order_models(df["model"].unique())]
+    complete, share_by_block = 0, {}
+    for rep in sorted(int(r) for r in df["rep"].unique()):
+        block = valid[valid["rep"] == rep]
+        worst = min(block[(block["arch"] == a) & (block["model"] == m)]["item_id"].nunique() / n_items
+                    for a, m in conditions)
+        share_by_block[rep] = worst
+        if worst >= share and rep == complete + 1:
+            complete = rep
+    return {"complete": complete, "present": int(df["rep"].max()), "share_by_block": share_by_block}
 
 
 def question_scores(df: pd.DataFrame, outcome: str, *, model: str, arch: str,

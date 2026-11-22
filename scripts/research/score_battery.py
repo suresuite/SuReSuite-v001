@@ -51,6 +51,13 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_BATTERY = REPO / "supabase" / "functions" / "project-ai-chat" / "eval" / "fixtures" / "battery" / "seed-2027"
+# The study's settings — reasoning effort, list prices, budget caps, the
+# complete-block share — set once, read by the runner and by this analysis.
+STUDY_PATH = DEFAULT_BATTERY.parent / "study.json"
+
+
+def load_study(path: Path = STUDY_PATH) -> dict:
+    return json.loads(path.read_text())
 
 PAD = {"SUP": 3, "MAT": 4, "PRD": 2}
 KIND = {"supplier": "SUP", "material": "MAT", "product": "PRD"}
@@ -224,6 +231,7 @@ def summarise(scored: list[dict]) -> dict:
         lat = sorted(r["latency_ms"] for r in ok if r.get("latency_ms") is not None)
         tokens_in = [r["usage"]["input_tokens"] for r in ok if r.get("usage")]
         tokens_out = [r["usage"]["output_tokens"] for r in ok if r.get("usage")]
+        costs = [r["cost_usd"] for r in ok if r.get("cost_usd") is not None]
         fam = {}
         for f in ("lookup", "calculation", "impact", "trap"):
             fr = [r for r in ok if r["family"] == f]
@@ -242,6 +250,7 @@ def summarise(scored: list[dict]) -> dict:
             "latency_ms_p95": lat[min(len(lat) - 1, math.ceil(0.95 * len(lat)) - 1)] if lat else None,
             "input_tokens_mean": statistics.mean(tokens_in) if tokens_in else None,
             "output_tokens_mean": statistics.mean(tokens_out) if tokens_out else None,
+            "cost_usd_mean": statistics.mean(costs) if costs else None,
         }
     return out
 
@@ -281,8 +290,8 @@ def score_records(raw_rows: list[dict], items: dict, universe: set[str]) -> list
     scored = []
     for raw in raw_rows:
         item = items[raw["item_id"]]
-        base = {k: raw.get(k) for k in ("item_id", "arch", "model", "rep", "latency_ms", "usage", "runner_retry",
-                                        "error", "model_label")}
+        base = {k: raw.get(k) for k in ("item_id", "arch", "model", "rep", "latency_ms", "usage", "cost_usd",
+                                        "runner_retry", "error", "model_label")}
         base.update(family=item["family"], template=item["template"], answer_type=item["answer_type"])
         if raw.get("error"):
             scored.append({**base, "correct": None})

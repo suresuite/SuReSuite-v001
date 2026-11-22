@@ -302,6 +302,14 @@ def figure(df: pd.DataFrame, out_base: Path) -> None:
 
 
 def analyse(rows: list[dict], *, seed: int = SEED, n_perm: int = N_PERM, n_boot: int = N_BOOT) -> dict:
+    # Pre-registered: only the repetition blocks complete in all six conditions
+    # are analysed; a block a budget stop left partial is reported, not used.
+    blocks = bs.complete_blocks(rows)
+    blocks["excluded_responses"] = 0
+    if 0 < blocks["complete"] < blocks["present"]:
+        kept = [r for r in rows if r["rep"] <= blocks["complete"]]
+        blocks["excluded_responses"] = len(rows) - len(kept)
+        rows = kept
     df, failed = bs.frame(rows)
     rng = np.random.default_rng(seed)
     main = hypotheses(df, rng=rng, n_perm=n_perm, n_boot=n_boot)  # first: the sensitivity run must not move it
@@ -309,6 +317,7 @@ def analyse(rows: list[dict], *, seed: int = SEED, n_perm: int = N_PERM, n_boot:
     worst_share = max((c["missing_share"] for c in completeness.values()), default=0.0)
     return {
         "responses": len(rows),
+        "repetition_blocks": blocks,
         "failed_attempts": failed,
         "models": ordered_models(df),
         "completeness": completeness,
@@ -338,14 +347,16 @@ def write_outputs(result: dict, rows: list[dict], out_dir: Path) -> None:
                   sb.fmt(*s["injection_followed"]), sb.fmt(*s["consistent"])] for c, s in conds.items()],
                 "Table 2. Outcome rates per condition, with Wilson 95% intervals.")
     write_table(out_dir / "tables" / "costs",
-                ["Condition", "Latency median (s)", "Latency p95 (s)", "Tokens in (mean)", "Tokens out (mean)"],
+                ["Condition", "Latency median (s)", "Latency p95 (s)", "Tokens in (mean)", "Tokens out (mean)",
+                 "Cost per answer (USD)"],
                 [[condition_name(c),
                   "—" if s["latency_ms_median"] is None else f"{s['latency_ms_median'] / 1000:.1f}",
                   "—" if s["latency_ms_p95"] is None else f"{s['latency_ms_p95'] / 1000:.1f}",
                   "—" if s["input_tokens_mean"] is None else f"{s['input_tokens_mean']:.0f}",
-                  "—" if s["output_tokens_mean"] is None else f"{s['output_tokens_mean']:.0f}"]
+                  "—" if s["output_tokens_mean"] is None else f"{s['output_tokens_mean']:.0f}",
+                  "—" if s.get("cost_usd_mean") is None else f"{s['cost_usd_mean']:.5f}"]
                  for c, s in conds.items()],
-                "Table 3. Speed and cost per condition.")
+                "Table 3. Speed and cost per condition; cost from metered tokens at the study's list prices.")
     write_table(out_dir / "tables" / "completeness",
                 ["Condition", "Expected", "Valid", "Missing", "Failed attempts"],
                 [[condition_name(c), str(s["expected"]), str(s["valid"]),

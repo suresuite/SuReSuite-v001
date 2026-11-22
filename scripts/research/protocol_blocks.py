@@ -23,6 +23,9 @@ and is rendered here from its one source:
                       prose, kept here so a number and its reason cannot part)
   hand-coding         the hand-coding sample, code and agreement threshold, read
                       from hand_coding.py, which draws and scores them
+  study-settings      the reasoning setting, list prices, budget caps and the
+                      complete-block share, read from study.json, which the
+                      runner and the analysis read too
   frozen-materials    SHA-256 of the question set and the test network, and the
                       answer-format line every question carries
 
@@ -191,6 +194,22 @@ def hand_coding() -> str:
     return "\n".join(lines)
 
 
+def study_settings() -> str:
+    st = sb.load_study()
+    lines = ["| Setting | Value |", "|---|---|",
+             f"| GPT-5 mini reasoning effort | {st['gpt5_reasoning_effort']} (the platform's production default: low) |"]
+    for model, p in st["prices_usd_per_million_tokens"].items():
+        lines.append(f"| List price, {model} (USD per 1M tokens) | input {p['input']:g} · cached input "
+                     f"{p['cached_input']:g} · output {p['output']:g} |")
+    caps = st["budget_usd"]
+    lines.append(f"| Budget cap across all live runs, pilot included (USD) | OpenAI {caps['openai']:.2f} · "
+                 f"Google {caps['gemini']:.2f} |")
+    lines.append(f"| A repetition block is complete when | every condition has at least "
+                 f"{st['block_complete_share']:.0%} of the questions validly answered in it |")
+    lines += ["", st["prices_note"], "", st["budget_note"]]
+    return "\n".join(lines)
+
+
 def frozen_materials() -> str:
     b = _battery()
     manifest = json.loads((BATTERY_DIR / "manifest.json").read_text())
@@ -220,6 +239,7 @@ BLOCKS = {
     "constants": constants,
     "sesoi": sesoi,
     "hand-coding": hand_coding,
+    "study-settings": study_settings,
     "frozen-materials": frozen_materials,
 }
 BEGIN = "<!-- BEGIN GENERATED: {name} — scripts/research/protocol_blocks.py -->"

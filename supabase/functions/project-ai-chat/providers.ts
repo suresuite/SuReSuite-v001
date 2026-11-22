@@ -191,6 +191,12 @@ export interface RunChatOptions {
    * the §20.5 provider-retry wait counts because it burns real wall time).
    * Absent ⇒ unmetered, byte-identical behavior (golden-transcript pinned). */
   budget?: RequestBudget;
+  /** GPT-5 family only: the reasoning effort sent with every completion of the
+   * turn. Absent ⇒ "low", the platform's production setting (byte-identical
+   * requests; the golden-transcript suite pins them). The INCOM 2027 study
+   * sets "minimal", so that both study models answer without reasoning —
+   * Gemini already runs with thinking off — and so the study fits its budget. */
+  reasoningEffort?: "minimal" | "low" | "medium" | "high";
 }
 
 export interface ChatRunResult {
@@ -494,6 +500,7 @@ async function runOpenAICompatible(
   tools: ReadonlyArray<ToolDeclaration>,
   onToolResult?: RunChatOptions["onToolResult"],
   budget?: RequestBudget,
+  reasoningEffort: NonNullable<RunChatOptions["reasoningEffort"]> = "low",
 ): Promise<ChatRunResult> {
   const messages: any[] = [{ role: "system", content: system }];
   for (const h of history.slice(-8)) messages.push({ role: h.role, content: h.content.slice(0, 2000) });
@@ -517,7 +524,7 @@ async function runOpenAICompatible(
     // give a generous cap — otherwise the visible answer comes back empty.
     if (model.provider === "openai" && model.apiModel.startsWith("gpt-5")) {
       body.max_completion_tokens = 4096;
-      body.reasoning_effort = "low";
+      body.reasoning_effort = reasoningEffort;
     } else {
       body.temperature = 0.4;
       body.max_tokens = 2048;
@@ -573,7 +580,7 @@ async function runOpenAICompatible(
       const closingBody: any = { model: model.apiModel, messages };
       if (model.provider === "openai" && model.apiModel.startsWith("gpt-5")) {
         closingBody.max_completion_tokens = 4096;
-        closingBody.reasoning_effort = "low";
+        closingBody.reasoning_effort = reasoningEffort;
       } else {
         closingBody.temperature = 0.4;
         closingBody.max_tokens = 2048;
@@ -641,7 +648,7 @@ export async function runChat(
   if (model.provider === "openai") {
     const key = cleanEnv("OPENAI_API_KEY");
     if (!key) throw new Error("OPENAI_API_KEY is not configured.");
-    return metered(runOpenAICompatible("https://api.openai.com/v1", key, model, system, userMessage, history, ctx, tools, opts?.onToolResult, opts?.budget));
+    return metered(runOpenAICompatible("https://api.openai.com/v1", key, model, system, userMessage, history, ctx, tools, opts?.onToolResult, opts?.budget, opts?.reasoningEffort));
   }
   if (model.provider === "deepseek") {
     const key = cleanEnv("DEEPSEEK_API_KEY");

@@ -192,8 +192,9 @@ strong baseline rather than a straw man. In **A1, tools only**, the model must f
 data through the platform's tools, but its reply is delivered unchecked. **A2, full
 architecture**, adds the pre-send checker. A1 and A2 send identical prompts, so the step
 from A1 to A2 isolates the checker. The *model* factor compares fast-tier models from two
-vendors, GPT-5 mini (OpenAI) and Gemini 2.5 Flash (Google), each with its production
-settings.
+vendors, GPT-5 mini (OpenAI) and Gemini 2.5 Flash (Google), both answering without
+reasoning — Gemini with thinking off, GPT-5 mini at minimal reasoning effort — the
+fastest and cheapest configuration of each.
 
 Every question is answered in all six conditions — a within-question design in which each
 question serves as its own comparison — and three times in each, because GPT-5 models
@@ -272,7 +273,9 @@ difficulty or not at all.
 
 All materials — network seed, questions, prompts, raw responses, scores and analysis
 code — are published with the paper, and every number in Section 5 is regenerated from
-them by one script.
+them by one script. The models' responses are recorded as well, in a tamper-evident log,
+so anyone can replay the whole experiment offline, without access to the models, and
+check that every answer follows from the recorded model outputs and the published code.
 
 ## 5. Results
 

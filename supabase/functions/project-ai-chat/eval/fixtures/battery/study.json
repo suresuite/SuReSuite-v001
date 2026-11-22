@@ -1,0 +1,12 @@
+{
+  "$doc": "INCOM 2027 study settings — the one place they are set. Read by the runner (run_battery.ts), the analysis and the spend check, and quoted by the pre-registration (scripts/research/protocol_blocks.py). A change after the pre-registration is submitted is a deviation (measurement-protocol.md §3.12).",
+  "gpt5_reasoning_effort": "minimal",
+  "prices_usd_per_million_tokens": {
+    "gpt-5-mini": { "input": 0.25, "cached_input": 0.025, "output": 2.0 },
+    "gemini-2.5-flash": { "input": 0.3, "cached_input": 0.075, "output": 2.5 }
+  },
+  "prices_note": "List prices as of November 2026. Gemini's cached-input price is taken at the higher of the published figures, so the budget stop errs on the side of stopping early. Reasoning tokens are billed as output. Local and mock models cost nothing.",
+  "budget_usd": { "openai": 4.5, "gemini": 18.0 },
+  "budget_note": "Caps across every live run of the study, pilot included: OpenAI from $5 of prepaid credit, Google from a EUR 20 budget, each with a margin. A provider that reaches its cap is given no new questions; questions already sent finish.",
+  "block_complete_share": 0.98
+}

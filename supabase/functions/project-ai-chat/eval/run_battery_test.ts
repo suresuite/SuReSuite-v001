@@ -8,7 +8,7 @@
 // real tool handlers and the real pre-send checker run.
 
 import { assert, assertEquals } from "./harness/asserts.ts";
-import { buildSystemPrompt } from "../providers.ts";
+import { buildSystemPrompt, runChat } from "../providers.ts";
 import {
   ARCHS,
   buildA0System,
@@ -16,9 +16,12 @@ import {
   configure,
   keyOf,
   loadTestbed,
+  GENESIS,
+  preflight,
   run,
   runArm,
   runJobInContext,
+  sha256Hex,
   type Item,
   type RawRecord,
 } from "./run_battery.ts";
@@ -132,7 +135,7 @@ Deno.test("a pilot keeps whole questions under every condition; a rerun resumes;
       orderSeed: 2027, concurrency: 2, out, mock: "oracle",
     };
     const first = await run(opts);
-    assertEquals(first, { written: 18, skipped: 0, errors: 0 });
+    assertEquals([first.written, first.skipped, first.errors], [18, 0, 0]);
 
     const recs: RawRecord[] = (await Deno.readTextFile(out)).trim().split("\n").map((l) => JSON.parse(l));
     const byItem = new Map<string, Set<string>>();
@@ -150,7 +153,8 @@ Deno.test("a pilot keeps whole questions under every condition; a rerun resumes;
       else assert(r.tool_calls.length > 0, `${r.item_id}/${r.arch}: a tool arm made no tool call`);
     }
 
-    assertEquals(await run(opts), { written: 0, skipped: 18, errors: 0 }, "a rerun must not repeat answered jobs");
+    const again = await run(opts);
+    assertEquals([again.written, again.skipped, again.errors], [0, 18, 0], "a rerun must not repeat answered jobs");
   } finally {
     restore();
     await Deno.remove(out);
@@ -200,4 +204,143 @@ Deno.test("configure() restores the environment and fetch it found", () => {
   restore();
   assert(globalThis.fetch === before.fetch, "fetch must be put back");
   assertEquals(Deno.env.get("VERIFIER_ENABLED"), before.verifier);
+});
+
+// ── the budget, the record and the cache ─────────────────────────────────────
+
+const lines = async (path: string) => (await Deno.readTextFile(path)).split("\n").filter((l) => l.trim());
+const parse = async (path: string): Promise<RawRecord[]> => (await lines(path)).map((l) => JSON.parse(l));
+
+Deno.test("repetitions run in blocks: every condition once per block, shuffled, blocks in order", () => {
+  const items = tb.battery.items.slice(0, 5);
+  const jobs = buildJobs(items, ARCHS, ["m1", "m2"], 3, 2027);
+  const perBlock = items.length * ARCHS.length * 2;
+  assertEquals(jobs.length, 3 * perBlock);
+  for (let b = 0; b < 3; b++) {
+    const block = jobs.slice(b * perBlock, (b + 1) * perBlock);
+    assert(block.every((j) => j.rep === b + 1), `block ${b + 1} must hold repetition ${b + 1} only`);
+    assertEquals(new Set(block.map((j) => `${j.item.id}|${j.arch}|${j.model}`)).size, perBlock);
+  }
+  const first = jobs.slice(0, perBlock).map((j) => j.arch);
+  assert(first.some((a, i) => i > 0 && a !== first[i - 1]), "conditions must be interleaved within a block");
+});
+
+Deno.test("a provider that reaches its cap gets no new questions, and the record ends on a whole block", async () => {
+  const restore = configure("oracle");
+  const out = await Deno.makeTempFile({ suffix: ".jsonl" });
+  try {
+    const base = {
+      seed: 2027, models: [MODEL], archs: [...ARCHS], reps: 2, limit: 3, items: null,
+      orderSeed: 2027, concurrency: 1, out, mock: "oracle",
+    };
+    // A price that makes each mock answer cost about half a cent, and a cap that
+    // buys a handful of the eighteen.
+    const res = await run({ ...base, prices: { [MODEL]: { input: 1, cached_input: 0.1, output: 1 } },
+                           budgetUsd: { local: 0.03 } });
+    assert((res.budget_stopped.local ?? 0) > 0, "the cap must stop some questions");
+    const recs = await parse(out);
+    // The guarantee: at most one answer past the cap per question in flight (one here).
+    const dearest = Math.max(...recs.map((r) => r.cost_usd));
+    assert(res.spent_usd.local <= 0.03 + dearest, `spent ${res.spent_usd.local} overshoots the cap by more than one answer`);
+    assertEquals(recs.length, res.written);
+    // Concurrency 1: what was written is exactly the head of the run order.
+    const order = buildJobs(tb.battery.items, ARCHS, [MODEL], 2, 2027);
+    const keep = new Set<string>();
+    for (const j of order) { if (keep.size >= 3) break; keep.add(j.item.id); }
+    const head = order.filter((j) => keep.has(j.item.id)).slice(0, recs.length);
+    assertEquals(recs.map((r) => `${r.item_id}|${r.arch}|${r.rep}`), head.map((j) => `${j.item.id}|${j.arch}|${j.rep}`));
+  } finally {
+    restore();
+    await Deno.remove(out);
+  }
+});
+
+Deno.test("the record is a hash chain, metered to the cached token, with the provider's own evidence", async () => {
+  const restore = configure("planted");
+  const out = await Deno.makeTempFile({ suffix: ".jsonl" });
+  try {
+    await run({
+      seed: 2027, models: [MODEL], archs: [...ARCHS], reps: 1, limit: 2, items: null, orderSeed: 2027,
+      concurrency: 2, out, mock: "planted", prices: { [MODEL]: { input: 0.25, cached_input: 0.025, output: 2 } },
+    });
+    const text = await lines(out);
+    let prev = GENESIS;
+    for (const line of text) {
+      assertEquals(JSON.parse(line).prev_sha256, prev, "each line must carry the hash of the line before it");
+      prev = await sha256Hex(line);
+    }
+    for (const r of text.map((l) => JSON.parse(l)) as RawRecord[]) {
+      assert(r.usage.cached_input_tokens > 0 && r.usage.cached_input_tokens < r.usage.input_tokens);
+      assert(r.cost_usd > 0, "a priced model's answer has a cost");
+      assertEquals(r.provider_responses.length, r.usage.provider_calls);
+      assert(r.provider_responses.every((e) => e.model === "mock-planted" && /^mock-\d+$/.test(e.id ?? "")));
+    }
+  } finally {
+    restore();
+    await Deno.remove(out);
+  }
+});
+
+Deno.test("a replay from the cassette reproduces the live record exactly, with no provider", async () => {
+  const restore = configure("planted");
+  const live = await Deno.makeTempFile({ suffix: ".jsonl" });
+  const replayed = await Deno.makeTempFile({ suffix: ".jsonl" });
+  const cassette = await Deno.makeTempFile({ suffix: ".cassette.jsonl" });
+  const partial = await Deno.makeTempFile({ suffix: ".cassette.jsonl" });
+  const missed = await Deno.makeTempFile({ suffix: ".jsonl" });
+  try {
+    const base = { seed: 2027, models: [MODEL], archs: [...ARCHS], reps: 1, limit: 3, items: null, orderSeed: 2027,
+                   concurrency: 2, mock: "planted" };
+    await run({ ...base, out: live, cache: "record", cassette });
+    const res = await run({ ...base, out: replayed, cache: "replay", cassette, replayOf: live });
+    assertEquals(res.cassette.misses, 0);
+    assert(res.cassette.hits > 0);
+    const fields = (r: RawRecord) => JSON.stringify([r.reply, r.tool_calls, r.tool_result_ids, r.verifier, r.usage,
+                                                      r.provider_responses, r.error]);
+    const a = new Map((await parse(live)).map((r) => [keyOf(r), fields(r)]));
+    const b = new Map((await parse(replayed)).map((r) => [keyOf(r), fields(r)]));
+    assertEquals([...b.keys()].sort(), [...a.keys()].sort());
+    for (const [k, v] of a) assertEquals(b.get(k), v, `replay differs for ${k}`);
+    // The cassette never holds a query string, and its lines are chained too.
+    const recorded = await lines(cassette);
+    assert(recorded.every((l) => !JSON.parse(l).endpoint.includes("?")));
+    // A response missing from the cassette is a miss, recorded as such, never a live call.
+    await Deno.writeTextFile(partial, recorded.slice(1).join("\n") + "\n");
+    const res2 = await run({ ...base, out: missed, cache: "replay", cassette: partial, replayOf: live });
+    assert(res2.cassette.misses > 0);
+    assert((await parse(missed)).some((r) => (r.error ?? "").startsWith("cassette miss")));
+  } finally {
+    restore();
+    for (const f of [live, replayed, cassette, partial, missed]) await Deno.remove(f);
+  }
+});
+
+Deno.test("the preflight asks each model one tiny question before anything is spent", async () => {
+  const restore = configure("oracle");
+  try {
+    const [check] = await preflight(tb, [MODEL]);
+    assertEquals([check.ok, check.served], [true, "mock-oracle"]);
+  } finally {
+    restore();
+  }
+});
+
+Deno.test("GPT-5 runs with the study's reasoning effort; the platform's default stays low", async () => {
+  const saved = { fetch: globalThis.fetch, key: Deno.env.get("OPENAI_API_KEY") };
+  const sent: Array<Record<string, unknown>> = [];
+  Deno.env.set("OPENAI_API_KEY", "test-key-not-real");
+  globalThis.fetch = ((_input: string | URL | Request, init?: RequestInit) => {
+    sent.push(JSON.parse(String(init?.body ?? "{}")));
+    return Promise.resolve(new Response(JSON.stringify({ choices: [{ message: { role: "assistant", content: "OK" } }] }),
+                                        { status: 200, headers: { "Content-Type": "application/json" } }));
+  }) as typeof fetch;
+  try {
+    await runChat("gpt-5-mini", "hi", [], null, null, { system: "s", tools: [], reasoningEffort: tb.study.gpt5_reasoning_effort });
+    await runChat("gpt-5-mini", "hi", [], null, null, { system: "s", tools: [] });
+    assertEquals(sent.map((b) => b.reasoning_effort), ["minimal", "low"]);
+  } finally {
+    globalThis.fetch = saved.fetch;
+    if (saved.key === undefined) Deno.env.delete("OPENAI_API_KEY");
+    else Deno.env.set("OPENAI_API_KEY", saved.key);
+  }
 });
