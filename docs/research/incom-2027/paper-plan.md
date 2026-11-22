@@ -366,6 +366,12 @@ The journal version tests that directly.
     `analysis/` beside the scores.
 11. **Writing** — Phu leads introduction and discussion; Claude drafts method and
     results; Prof. Ivanov reviews.
+    *Drafted:* [`draft.md`](draft.md) — title, abstract with result placeholders,
+    keywords, §1 introduction, §2 background, §3 the artifact, §4 method,
+    acknowledgements; about 2,400 words, roughly 3.4 of the 6 IFAC pages. Results stay
+    in [brackets] until the main run. References marked † are checked against the source
+    before submission; Fig. 1 (the three layers) is specified, not yet drawn. *For Phu:*
+    the introduction and discussion are yours to rewrite in your voice.
 12. **Replication package** — network seed, questions, answers, prompts, raw outputs and
     scripts, published openly. *Claude.*
 
