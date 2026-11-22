@@ -244,6 +244,11 @@ alone reports a clean data layer that is not clean (PLAN.md §4 D42).
 - **Policy catalog IDs**: `P-S.x` supplier, `P-P.x` plant, `P-T.x` transport, `P-C.x` customer,
   `P-F.x` forecasting, `P-X.x` cross-cutting; `P-W.x` reserved for the warehouse echelon (§4.2).
 
+## Non-platform work — euroFMX (HWR Berlin)
+
+euroFMX grant work (GA 101299128) lives in the private repository `suresuite/suresuite-v2`.
+It is not platform work and carries no data-layer evidence; read its own CLAUDE.md before any euroFMX task.
+
 ## Repo orientation
 
 | Tier | Path | Entry points |
