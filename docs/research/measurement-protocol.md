@@ -454,7 +454,9 @@ Labelled as exploratory in the paper, never as tests of H1–H5:
   apparatus, not the hypotheses.
 - **Ethics.** No participants other than the two coders, who are researchers coding text;
   no personal data; synthetic data only. The data is sent to OpenAI's and Google's APIs,
-  which is one more reason no real company's data is used.
+  which is one more reason no real company's data is used. Gemini runs on Google's free
+  tier, on whose terms Google may use prompts and replies to improve its products; with
+  synthetic data only, nothing confidential is sent.
 - **The record.** Every raw record and every provider response is written as a chained
   JSON line: each line carries the SHA-256 of the line before it, so a line edited, dropped
   or reordered afterwards breaks the chain. Every model call keeps the provider's response
@@ -491,6 +493,7 @@ came before or after any model data. The paper reports every entry.
 | 2026-11-22 | Repetition blocks, per-provider budget caps, and the rule that only complete blocks are analysed. | A fixed budget ($5 OpenAI, €20 Google) must not leave an unbalanced design if it runs out; the rule depends on cost only. | none from any model |
 | 2026-11-22 | Chained records, a cassette of provider responses, provider evidence per call, and a replay check. | So the result can be re-derived and checked without the providers, and any later edit of the record shows. | none from any model |
 | 2026-11-22 | The pre-send checker (A2) learns word-code ids such as S-BOARD as well as ids that contain a digit. | Found on the notebook's Control Unit worked example: the checker learned only ids with a digit, so the planted mock's invented "M-CHIP" reached the user in 11 of 11 answerable questions, while the platform's own design (`docs/design/ai-agents.md` §22.3) asks for the id patterns the project's data shows. Fixed before registration, so the frozen code holds the corrected checker. On the study's network, whose ids carry digits, the change is inert: all 200 questions under all three architectures, with the planted and the oracle mock, gave identical replies, tool calls and checker verdicts before and after (1,200 answers). | none from any model |
+| 2026-11-22 | Gemini 2.5 Flash runs on Google's free tier, one question at a time; a run that reaches the free daily limit resumes the next day under the same run name. | Gemini billing is prepaid and the study will not pre-pay; the free tier costs nothing. The model, its settings and the questions are unchanged; only the pace of collection changes, and every answer still records its time. | none from any model |
 
 ## 4. Threats to validity
 

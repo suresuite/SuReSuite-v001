@@ -1,0 +1,7 @@
+# INCOM 2027 pilot — read by .github/workflows/incom-battery.yml
+mode=pilot
+limit=20
+reps=1
+models=gpt-5-mini,gemini-2.5-flash
+concurrency=1
+run_name=pilot-1
