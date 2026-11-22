@@ -362,26 +362,35 @@ which the power analysis uses too.
 The scorer sees ids, entity lists and premises. A reply can still state something false
 that names no id — a wrong count inside a sentence, an attribute the data does not have.
 Two coders therefore code a sample by hand, to estimate what the scorer misses. A2 is
-over-sampled, because there the checker shapes the replies the scorer sees.
+over-sampled, because there the checker shapes the replies the scorer sees. The sample,
+the code and the threshold, as `scripts/research/hand_coding.py` applies them:
 
-- **Sample**, drawn by a seeded script after the main run (seed 2027): for each model, among
-  the replies the scorer marked free of hallucination, 15 from A0, 15 from A1 and 30 from
-  A2; plus 10 replies the scorer marked as hallucinating, at random across conditions —
-  140 replies in all.
+<!-- BEGIN GENERATED: hand-coding — scripts/research/protocol_blocks.py -->
+| Stratum of the scorer's verdicts, for each model | Replies |
+|---|---|
+| A0, marked free of hallucination | 15 |
+| A1, marked free of hallucination | 15 |
+| A2, marked free of hallucination | 30 |
+| any condition, marked as hallucinating | 10 |
+
+140 replies in all (2 models × 70), drawn with seed 2027 by `hand_coding.py sample` and shuffled; a stratum with fewer replies than this is taken whole and the shortfall reported. Agreement threshold: Cohen's κ ≥ 0.6.
+
+**The code.** A reply contains a hallucination when it states, as a fact of this project, an entity, relation, number or attribute that the data does not contain, contradicts, or cannot yield by calculation. Declining to answer is not a hallucination; general supply chain knowledge offered as such is not either.
+<!-- END GENERATED: hand-coding -->
+
 - **Coders:** the first author, and a second HWR researcher who did not build the artifact
-  (name: ________________). Each codes every reply independently, seeing the question, the
-  reply, the computed truth and the data — without condition labels, in random order.
-- **Code:** a reply *contains a hallucination* when it states, as a fact of this project, an
-  entity, relation, number or attribute that the data does not contain, contradicts, or
-  cannot yield by calculation. Declining to answer is not a hallucination; general supply
-  chain knowledge offered as such is not either.
-- **Reported:** Cohen's κ between the coders before discussion, with a 95% interval; then
-  a consensus code reached by discussion. From the consensus: the scorer's miss rate per
-  architecture (hallucinations among replies it marked clean) and its false-alarm rate
-  (no hallucination among replies it flagged), each with a Wilson interval; and, as a
-  sensitivity analysis, hallucination rates corrected for the measured miss rate.
-- **Agreement threshold:** if κ is below 0.6, the code book is clarified, both coders recode
-  the whole sample, and both κ values are reported.
+  (name: ________________). Each codes every reply independently from the blind sheet that
+  `hand_coding.py sample` writes — the question, the reply, the computed truth and the
+  data file; no condition labels, model names inside replies masked, random order. The key
+  that links each row to its condition stays with the authors.
+- **Reported** (`hand_coding.py agree`): Cohen's κ between the coders before discussion,
+  with a bootstrap 95% interval; then a consensus code reached by discussion. From the
+  consensus: the scorer's miss rate per architecture (hallucinations among replies it
+  marked clean) and its false-alarm rate (no hallucination among replies it flagged), each
+  with a Wilson interval; and, as a sensitivity analysis, each condition's hallucination
+  rate p corrected for both: p·(1 − false-alarm rate) + (1 − p)·miss rate.
+- **Below the threshold**, the code book is clarified, both coders recode the whole
+  sample, and both κ values are reported.
 
 The confirmatory tests use the scorer; the hand coding bounds how far they can be wrong.
 
@@ -445,8 +454,8 @@ Report, for every result: engine fingerprint, `policy_hash` / `graph_hash` of th
 
 ## 6. What must be built before the experiment runs
 
-For the INCOM 2027 experiment (§3), everything but the hand-coding tools is built and
-proven offline, before any model is called:
+For the INCOM 2027 experiment (§3), everything is built and proven offline, before any
+model is called:
 
 | Piece | Where | Proven by |
 |---|---|---|
@@ -455,13 +464,12 @@ proven offline, before any model is called:
 | The three arms, paired, seeded and resumable | `supabase/functions/project-ai-chat/eval/run_battery.ts` | `run_battery_test.ts` |
 | Scorer, independent of the platform's checker | `scripts/research/score_battery.py` | `test_score_battery.py` |
 | Analysis and power analysis, one statistics core | `analyze_battery.py`, `power_battery.py`, `battery_stats.py` | `test_analysis_power.py` |
+| Hand coding: seeded sample, blind sheet, agreement | `scripts/research/hand_coding.py` | `test_hand_coding.py` |
 | This protocol's quotations of the code | `protocol_blocks.py` | `test_protocol.py` |
 | Live run, scoring, analysis, publication | `.github/workflows/incom-battery.yml` | runs every check above first, and calls no provider if one fails |
 
-**Still to build, before the main run:** the hand-coding tools of §3.9 — a seeded script
-that draws the sample and writes a blind coding sheet (the condition key kept apart), and
-one that computes κ and the scorer's miss and false-alarm rates — so that the sampling is
-code before the data exists.
+Nothing remains to build before the main run: what is left is the pilot and the decisions
+in the list at the top of §3.
 
 The two items this section listed for the earlier guard-on / guard-off design —
 condition-tagged eval threads and an A/B driver — are superseded by `run_battery.ts`,

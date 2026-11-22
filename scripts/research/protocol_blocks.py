@@ -21,6 +21,8 @@ and is rendered here from its one source:
   sesoi               the smallest effects of interest — the numbers from the
                       power analysis, the reasons from WHY below (protocol
                       prose, kept here so a number and its reason cannot part)
+  hand-coding         the hand-coding sample, code and agreement threshold, read
+                      from hand_coding.py, which draws and scores them
   frozen-materials    SHA-256 of the question set and the test network, and the
                       answer-format line every question carries
 
@@ -47,6 +49,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import analyze_battery as ab  # noqa: E402
 import battery_stats as bs  # noqa: E402
+import hand_coding as hc  # noqa: E402
 import make_battery as mb  # noqa: E402
 import power_battery as pb  # noqa: E402
 import score_battery as sb  # noqa: E402
@@ -175,6 +178,19 @@ def sesoi() -> str:
     return "\n".join(lines)
 
 
+def hand_coding() -> str:
+    n_models, per_model = len(bs.STUDY_MODELS), hc.per_model_total()
+    rows = [(f"{arch}, marked free of hallucination", n) for arch, n in hc.CLEAN_PER_MODEL]
+    rows.append(("any condition, marked as hallucinating", hc.FLAGGED_PER_MODEL))
+    lines = ["| Stratum of the scorer's verdicts, for each model | Replies |", "|---|---|"]
+    lines += [f"| {name} | {n} |" for name, n in rows]
+    lines += ["", f"{n_models * per_model} replies in all ({n_models} models × {per_model}), drawn with seed "
+                  f"{hc.SEED} by `hand_coding.py sample` and shuffled; a stratum with fewer replies than this is "
+                  f"taken whole and the shortfall reported. Agreement threshold: Cohen's κ ≥ {hc.KAPPA_THRESHOLD}.",
+              "", f"**The code.** {hc.CODE_DEFINITION}"]
+    return "\n".join(lines)
+
+
 def frozen_materials() -> str:
     b = _battery()
     manifest = json.loads((BATTERY_DIR / "manifest.json").read_text())
@@ -203,6 +219,7 @@ BLOCKS = {
     "templates": templates,
     "constants": constants,
     "sesoi": sesoi,
+    "hand-coding": hand_coding,
     "frozen-materials": frozen_materials,
 }
 BEGIN = "<!-- BEGIN GENERATED: {name} — scripts/research/protocol_blocks.py -->"

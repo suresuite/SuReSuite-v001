@@ -129,7 +129,7 @@ jobs:
         run: |
           python3 -m pip install -q -r scripts/research/requirements.txt
           python3 -m unittest scripts/research/test_score_battery.py scripts/research/test_analysis_power.py \
-            scripts/research/test_protocol.py
+            scripts/research/test_protocol.py scripts/research/test_hand_coding.py
           python3 scripts/research/make_battery.py --check
 
       - name: Require a key for every requested model
@@ -206,6 +206,17 @@ jobs:
             python3 scripts/research/power_battery.py --pilot /tmp/scored.jsonl --out /tmp/power.md
           fi
 
+      # The pre-registered hand-coding sample (§3.9), drawn from the main run.
+      # coding_sheet.csv + coding_instructions.md go to the coders; coding_key.csv
+      # links rows to conditions and stays with the authors.
+      - name: Hand-coding sample (main run only)
+        if: always() && steps.params.outputs.mode == 'main'
+        continue-on-error: true
+        run: |
+          if [ -s /tmp/raw.jsonl ]; then
+            python3 scripts/research/hand_coding.py sample --raw /tmp/raw.jsonl --out-dir /tmp/coding
+          fi
+
       - name: Run manifest
         if: always()
         working-directory: supabase/functions/project-ai-chat/eval
@@ -265,9 +276,11 @@ jobs:
           for f in raw.jsonl scored.jsonl summary.md manifest.json run.log power.md; do
             [ -f "/tmp/$f" ] && cp "/tmp/$f" "results/$NAME/$f"
           done
-          if [ -d /tmp/analysis ]; then
-            rm -rf "results/$NAME/analysis" && cp -r /tmp/analysis "results/$NAME/analysis"
-          fi
+          for d in analysis coding; do
+            if [ -d "/tmp/$d" ]; then
+              rm -rf "results/$NAME/$d" && cp -r "/tmp/$d" "results/$NAME/$d"
+            fi
+          done
           git add results
           git commit -qm "incom-battery $MODE $NAME: run ${{ github.run_id }}, battery=$OUTCOME, $(wc -l < "results/$NAME/raw.jsonl" 2>/dev/null || echo 0) responses"
           git push -qf origin HEAD:incom-results

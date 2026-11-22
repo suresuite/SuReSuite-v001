@@ -354,6 +354,12 @@ The journal version tests that directly.
    *Claude.*
 9. **Hand coding** — stratified sample, over-sampling A2; two coders; Cohen's κ.
    *Phu + a second coder at HWR (to be named).*
+   *Tools built before the data:* `scripts/research/hand_coding.py` — `sample` draws the
+   pre-registered 140 replies (seed 2027) into a blind coding sheet (no condition, model
+   names inside replies masked, random order), a key kept apart, and the coding
+   instructions; `agree` gives κ with a bootstrap interval, the scorer's miss and
+   false-alarm rates, and the corrected hallucination rates. The workflow draws the sample
+   automatically after the main run. `test_hand_coding.py`, mutation-tested.
 10. **Analysis** — one script produces every table and figure from the raw logs; nothing
     typed by hand. *Claude.*
     *Built ahead of the data:* `scripts/research/analyze_battery.py` (Tables 2–3, the
