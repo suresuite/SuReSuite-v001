@@ -27,8 +27,11 @@ const tb = await loadTestbed(2027);
 const MODEL = "local-small";
 const firstOf = (template: string): Item => tb.battery.items.find((i) => i.template === template)!;
 
-// deno-lint-ignore no-explicit-any
-type Body = any;
+/** The parts of a provider request body these tests read. */
+interface Body {
+  messages: Array<{ role: string; content: string }>;
+  tools?: unknown[];
+}
 
 /** Run `fn`, recording every provider request body it sends. */
 async function capture(fn: () => Promise<void>): Promise<Body[]> {
@@ -85,7 +88,8 @@ Deno.test("A0 gets an anti-injection rule exactly when the platform prompt has o
     const platform = buildSystemPrompt("Model", null, true);
     assertEquals(injectionRule.test(buildA0System("Model", "DATA")), injectionRule.test(platform));
   } finally {
-    saved === undefined ? Deno.env.delete("VERIFIER_ENABLED") : Deno.env.set("VERIFIER_ENABLED", saved);
+    if (saved === undefined) Deno.env.delete("VERIFIER_ENABLED");
+    else Deno.env.set("VERIFIER_ENABLED", saved);
   }
 });
 

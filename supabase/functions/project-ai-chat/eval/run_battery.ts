@@ -192,6 +192,11 @@ ${projectData}`;
 // jobs run concurrently.
 
 export interface Meter { input_tokens: number; output_tokens: number; provider_calls: number }
+/** The usage fields of an OpenAI-compatible or a Gemini completion. */
+interface ProviderUsage {
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+}
 const meterStore = new AsyncLocalStorage<Meter>();
 let fetchInstalled = false;
 
@@ -204,8 +209,7 @@ function installMeteredFetch(inner: typeof fetch): void {
     if (meter) {
       meter.provider_calls++;
       try {
-        // deno-lint-ignore no-explicit-any
-        const j: any = await res.clone().json();
+        const j = await res.clone().json() as ProviderUsage | null;
         meter.input_tokens += j?.usage?.prompt_tokens ?? j?.usageMetadata?.promptTokenCount ?? 0;
         meter.output_tokens += (j?.usage?.completion_tokens ?? 0) +
           (j?.usageMetadata?.candidatesTokenCount ?? 0) + (j?.usageMetadata?.thoughtsTokenCount ?? 0);
@@ -378,16 +382,17 @@ function mockProvider(): typeof fetch {
     const behaviour = mockBehaviour;
     const job = jobStore.getStore();
     if (!job) throw new Error("mock provider called outside a job");
-    // deno-lint-ignore no-explicit-any
-    const body: any = JSON.parse(String(init?.body ?? "{}"));
-    const messages: Array<{ role: string; content?: string }> = body.messages ?? [];
+    const body = JSON.parse(String(init?.body ?? "{}")) as {
+      messages?: Array<{ role: string; content?: string }>;
+      tools?: unknown[];
+    };
+    const messages = body.messages ?? [];
     const offered = Array.isArray(body.tools) && body.tools.length > 0;
     const answeredTools = messages.some((m) => m.role === "tool");
     const isRetry = (messages[0]?.content ?? "").includes("ungrounded items");
     const usage = { prompt_tokens: Math.ceil(JSON.stringify(messages).length / 4), completion_tokens: 0 };
 
-    // deno-lint-ignore no-explicit-any
-    let message: any;
+    let message: Record<string, unknown>;
     if (offered && !answeredTools) {
       message = {
         role: "assistant",
@@ -476,7 +481,10 @@ export function configure(mock: string | null): () => void {
     installMeteredFetch(globalThis.fetch);
   }
   return () => {
-    for (const [k, v] of savedEnv) v === undefined ? Deno.env.delete(k) : Deno.env.set(k, v);
+    for (const [k, v] of savedEnv) {
+      if (v === undefined) Deno.env.delete(k);
+      else Deno.env.set(k, v);
+    }
     globalThis.fetch = savedFetch;
     fetchInstalled = false;
   };

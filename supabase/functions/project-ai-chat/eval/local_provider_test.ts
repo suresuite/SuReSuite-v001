@@ -169,7 +169,10 @@ async function withHostedKeysSet(fn: () => Promise<void>): Promise<void> {
   try {
     await fn();
   } finally {
-    for (const [k, v] of saved) v === undefined ? Deno.env.delete(k) : Deno.env.set(k, v);
+    for (const [k, v] of saved) {
+      if (v === undefined) Deno.env.delete(k);
+      else Deno.env.set(k, v);
+    }
   }
 }
 
