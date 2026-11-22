@@ -75,6 +75,23 @@ materials, products, `bom_multi_level`, `inbound_logistics`, `outbound_logistics
 list's locations (`node_list.csv`) go in after the lanes exist. The analyses then start
 the first time someone opens each page.
 
+## Observed data for the Validation step
+
+`/policies` → Run & validate → **Validation** tests the model against observed weekly series (KS and
+Welch t). The demo has no field data, so `empirical/` holds a fictional "observed year" to upload there:
+
+| File | Slot | Rows |
+|---|---|---|
+| `empirical/fill_rate_pct.csv` | Fill rate — *CSV (%)* | 52 weekly values, in percent |
+| `empirical/max_backlog_units.csv` | Max backlog — *CSV (units)* | 52 weekly values, all 0 |
+
+The fill-rate series is one replication of the same engine under another seed, so it is statistically
+compatible with the stored baseline run by construction: against it the step reports KS D 0.052 (p 0.999)
+and Welch t −1.35 (p 0.183), both pass, and with both files "all 2 selected KPI(s) passed — statistical
+basis". The step reads the last column of each line and skips lines that are not numbers, so the header
+row is fine. Fill rate is uploaded in percent, as the slot says; the step converts it to the engine's
+fraction.
+
 ## Before you rely on it
 
 - **Country risk.** The firm level and the map colour firms by `risk_data`, a shared

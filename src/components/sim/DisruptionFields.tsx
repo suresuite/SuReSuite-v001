@@ -159,6 +159,12 @@ export function Segmented<T extends string>({
   );
 }
 
+/** The choice a stored target stands for, by the engine's own rule: the same name after any `kind:` prefix, ignoring case. */
+export function matchTargetChoice<T extends { value: string }>(choices: readonly T[], value: string): T | undefined {
+  const tail = (v: string) => (v.includes(":") ? v.slice(v.lastIndexOf(":") + 1) : v).trim().toLowerCase();
+  return choices.find((c) => c.value === value) ?? (value ? choices.find((c) => tail(c.value) === tail(value)) : undefined);
+}
+
 /** The nodes the engine can disrupt, grouped plant first, then suppliers. A
  *  stored target outside that list is kept visible rather than silently swapped. */
 export function TargetSelect({
@@ -175,14 +181,18 @@ export function TargetSelect({
   /** shown as an empty first option, for a form that starts with no target */
   placeholder?: string;
 }) {
-  const known = !value || choices.some((c) => c.value === value);
+  // A stored target may be spelled `supplier:S-MCU` / `node:plant` or just `S-MCU` / `plant` (scenarios made through the API
+  // and the demo seed store the bare name). The engine reads both (`engineTargetOf` drops any prefix), so the select must too:
+  // matching the exact value only labelled a valid supplier "cannot be disrupted".
+  const match = matchTargetChoice(choices, value);
+  const known = !value || !!match;
   const suppliers = choices.filter((c) => c.group === "Suppliers");
   return (
     <select
       id={id}
       aria-label={DISRUPTION_TERMS.target}
       className={cn("w-full px-2.5 outline-none", FIELD_H, FIELD_BOX, !value && "text-[#71717a]")}
-      value={known ? value : "__other"}
+      value={known ? (match?.value ?? "") : "__other"}
       onChange={(e) => {
         if (e.target.value !== "__other") onChange(e.target.value);
       }}
@@ -375,6 +385,7 @@ export function StartTimeControl({
   projectStart,
   horizonWeeks,
   ariaLabel = "Disruption event start time",
+  inline = false,
 }: {
   id?: string;
   event: Pick<ScheduleEvent, "start_day" | "start_anchor">;
@@ -382,6 +393,9 @@ export function StartTimeControl({
   projectStart?: string | null;
   horizonWeeks?: number;
   ariaLabel?: string;
+  /** The "entered as" choice is a small selector on the SAME row as the value, rather than a
+   *  switch above it — so the value sits level with a neighbouring field (the dialog's duration). */
+  inline?: boolean;
 }) {
   const hasStart = isCalendarDate(projectStart);
   const [mode, setMode] = useState<StartMode>(() => (hasStart ? startModeOf(event) : "run_week"));
@@ -408,18 +422,12 @@ export function StartTimeControl({
     (event.start_anchor?.kind === "date" && event.start_anchor.value) ||
     (hasStart ? runWeekStart(projectStart, t) : "");
 
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <Segmented<StartMode>
-        className="w-full"
-        ariaLabel={`${ariaLabel}: entered as`}
-        value={mode}
-        onChange={(m) => {
-          setReason(null);
-          setMode(m);
-        }}
-        options={START_MODES.map((o) => ({ ...o, disabled: o.value !== "run_week" && !hasStart }))}
-      />
+  const pickMode = (m: StartMode) => {
+    setReason(null);
+    setMode(m);
+  };
+  const value = (
+    <>
       {mode === "run_week" || !hasStart ? (
         <WeeksStepper
           id={id}
@@ -470,6 +478,39 @@ export function StartTimeControl({
             if (e.target.value) apply(startFromDate(projectStart as string, e.target.value, event.start_day, bounds));
           }}
         />
+      )}
+    </>
+  );
+
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      {inline ? (
+        <div className="flex items-start gap-2">
+          <select
+            aria-label={`${ariaLabel}: entered as`}
+            value={hasStart ? mode : "run_week"}
+            onChange={(e) => pickMode(e.target.value as StartMode)}
+            className={cn(FIELD_H, FIELD_BOX, "w-[124px] shrink-0 px-2 text-[12.5px] outline-none")}
+          >
+            {START_MODES.map((o) => (
+              <option key={o.value} value={o.value} disabled={o.value !== "run_week" && !hasStart}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <div className="min-w-0 flex-1">{value}</div>
+        </div>
+      ) : (
+        <>
+          <Segmented<StartMode>
+            className="w-full"
+            ariaLabel={`${ariaLabel}: entered as`}
+            value={mode}
+            onChange={pickMode}
+            options={START_MODES.map((o) => ({ ...o, disabled: o.value !== "run_week" && !hasStart }))}
+          />
+          {value}
+        </>
       )}
       <p className="text-[11.5px] leading-4 text-[#52525b]">{calendarReading(projectStart, event.start_day)}</p>
       {!hasStart ? (
