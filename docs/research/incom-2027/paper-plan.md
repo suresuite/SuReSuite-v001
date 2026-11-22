@@ -3,6 +3,14 @@
 > **Status:** approved plan, 2026-11-21. Authors: Phu Nguyen, Dmitry Ivanov (HWR Berlin).
 > euroFMX WP4, T4.2. Progress against the work plan is
 > recorded in §7 as each step lands.
+>
+> **The design as run differs from §4 below** — decided after pilot-1 (2026-11-22), each
+> change logged in `../measurement-protocol.md` §3.12, which is the authority:
+> **100 questions × 6 conditions × 1 repetition = 600 answers** (a seeded half of the
+> 200), **GPT-5 mini vs Gemini 3.5 Flash-Lite** (Google's free tier), and pre-registered
+> effects sized to what that design detects (hallucinations 20% → 3%, correctness
+> 45% → 85%, a 30-point vendor gap closed, trap refusal 30% → 85%). §4 keeps the original
+> plan as the record of what was intended. Start page: `README.md` in this folder.
 
 ## Context
 

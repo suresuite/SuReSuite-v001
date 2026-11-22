@@ -14,8 +14,9 @@
 #   caps it.
 #
 # **Part A** shows the method on the platform's small *Control Unit* tutorial network, where every
-# question and every answer fits on the page. **Part B** opens the experiment's own record: 200
-# questions on a synthetic network, under three architectures and two models.
+# question and every answer fits on the page. **Part B** opens the experiment's own record: 100
+# questions on a synthetic network (a seeded half of its 200), under three architectures and
+# two models.
 #
 # *Until the live runs exist, both parts open offline stand-in records. These use the real pipeline
 # (tools, checker, scorer, log) driven by a mock model that answers correctly but slips one invented

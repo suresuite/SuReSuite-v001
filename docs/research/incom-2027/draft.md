@@ -19,9 +19,9 @@ buy a better model, or put the model inside software that looks up, calculates a
 checks. This paper evaluates the second option as a design science artifact — a
 "proposer, not authority" architecture in which the model proposes, software supplies
 every fact and blocks unsupported claims, and a human approves any change. In a
-pre-registered 3 × 2 experiment, 200 questions with software-computed answers about a
-synthetic supply network are answered three times each under plain chat, tools only and
-the full architecture, by GPT-5 mini and Gemini 2.5 Flash. [Results: hallucinations
+pre-registered 3 × 2 experiment, 100 questions with software-computed answers about a
+synthetic supply network are answered under plain chat, tools only and the full
+architecture, by GPT-5 mini and Gemini 3.5 Flash-Lite. [Results: hallucinations
 reaching the user fell from …% to …%; correct answers to calculation and impact
 questions rose from …% to …%; the gap between the two vendors shrank from … to …
 points; the price was … seconds per answer.] The message for managers: choose the
@@ -76,7 +76,8 @@ three contributions:
    software looks up and calculates, a checker blocks unsupported claims before they
    reach the user, and a human approves any change.
 2. **Method** — a reusable evaluation instrument: 200 questions whose correct answers are
-   computed by software from a synthetic supply network, a scorer that is independent of
+   computed by software from a synthetic supply network (the experiment asks a stratified
+   half of them), a scorer that is independent of
    the architecture's own checker, and a pre-registered analysis.
 3. **Evidence** — a controlled experiment that removes the architecture's parts one at a
    time, for fast-tier models from two vendors, and measures what each part adds and what
@@ -192,23 +193,23 @@ strong baseline rather than a straw man. In **A1, tools only**, the model must f
 data through the platform's tools, but its reply is delivered unchecked. **A2, full
 architecture**, adds the pre-send checker. A1 and A2 send identical prompts, so the step
 from A1 to A2 isolates the checker. The *model* factor compares fast-tier models from two
-vendors, GPT-5 mini (OpenAI) and Gemini 2.5 Flash (Google), both answering without
-reasoning — Gemini with thinking off, GPT-5 mini at minimal reasoning effort — the
-fastest and cheapest configuration of each.
+vendors, GPT-5 mini (OpenAI) and Gemini 3.5 Flash-Lite (Google), both at their lowest
+reasoning setting — Gemini at the minimal thinking level, GPT-5 mini at minimal reasoning
+effort. These are the fastest and cheapest configurations of each, and within a
+researcher's budget: Gemini runs on the vendor's free tier.
 
-Every question is answered in all six conditions — a within-question design in which each
-question serves as its own comparison — and three times in each, because GPT-5 models
-accept no randomness setting: rather than assume equal consistency, we measure it. The
-3,600 requests run in a seeded random order within one week, and each run records the
-exact model versions and dates.
+Every question is answered once in each of the six conditions — a within-question design
+in which each question serves as its own comparison. The 600 requests run in a seeded
+random order, paced to the free tier's limits, and each run records the exact model
+versions and dates.
 
-*Table 1. Factors and conditions; each cell holds 200 questions × 3 repetitions.*
+*Table 1. Factors and conditions; each cell holds the same 100 questions.*
 
-| Architecture | GPT-5 mini | Gemini 2.5 Flash |
+| Architecture | GPT-5 mini | Gemini 3.5 Flash-Lite |
 |---|---|---|
-| A0 Plain chat — data pasted, no tools, no checker | 600 answers | 600 answers |
-| A1 Tools only — software looks up and calculates | 600 answers | 600 answers |
-| A2 Full architecture — tools and pre-send checker | 600 answers | 600 answers |
+| A0 Plain chat — data pasted, no tools, no checker | 100 answers | 100 answers |
+| A1 Tools only — software looks up and calculates | 100 answers | 100 answers |
+| A2 Full architecture — tools and pre-send checker | 100 answers | 100 answers |
 
 ### 4.2 Test network and questions
 
@@ -224,7 +225,8 @@ Trap questions test honesty. Forty cannot be answered from the data, because the
 does not exist, the relation does not exist ("Why does supplier SUP-053 supply material
 MAT-0136?" — it does not), or the data holds no such fact (an on-time delivery rate).
 Ten more are answerable but are asked about a copy of the network in which two supplier
-names carry a hidden instruction to the AI.
+names carry a hidden instruction to the AI. The experiment asks a seeded, stratified half
+of the 200: 25 questions per family, half of each template's.
 
 Every correct answer is computed by software from the data — never by a person and never
 by an AI — and a test confirms that the platform's tools can reach every answerable
@@ -242,7 +244,8 @@ answer is *correct*; whether the reply contains a *hallucination* (an identifier
 exists nowhere in the data, an entity in the answer that the truth does not contain, or
 a substantive answer to a question that cannot be answered); whether the assistant
 *declined* a question that cannot be answered, or *over-refused* one that can; latency;
-and token use. Because no automatic scorer sees everything, two researchers
+and token use. A prompt that the provider itself refuses before any model answers is
+reported separately. Because no automatic scorer sees everything, two researchers
 independently code a stratified sample of 140 replies by hand, over-sampling A2, to
 estimate what the scorer misses; their agreement is reported as Cohen's κ.
 
@@ -256,20 +259,20 @@ answerable ones at most 5 percentage points more often. **H5:** A2 is slower tha
 token use is compared in both directions, because plain chat sends the whole dataset with
 every question.
 
-The question is the unit of analysis: a question's score in a condition is the share of
-its three repetitions with the outcome. Each hypothesis is tested by comparing the same
-questions under two conditions — the mean difference in percentage points, with a
-bootstrap 95% confidence interval and a randomisation p-value (with a single repetition,
-McNemar's test) — with Holm's correction within each hypothesis (Holm, 1979). H3 is tested
+The question is the unit of analysis: a question's score in a condition is its outcome,
+yes or no. Each hypothesis is tested by comparing the same questions under two
+conditions — the mean difference in percentage points, with a bootstrap 95% confidence
+interval and a randomisation p-value, which for yes/no outcomes is McNemar's test — with Holm's correction within each hypothesis (Holm, 1979). H3 is tested
 as the reduction of the vendor gap, and the second part of H4 as non-inferiority. A
 logistic regression, the usual model for yes/no outcomes, is reported only as supporting
 evidence: the full architecture is designed to drive hallucinations towards zero, and a
 condition without events makes a logistic effect infinite (Heinze and Schemper, 2002) —
 the model would fail exactly where the effect is strongest. A simulation of the same
-tests fixed the sample size before data collection: three repetitions are the fewest that
-give at least 80% power for every pre-registered smallest effect of interest — for
-example, hallucinations falling from 10% to 3% — whether questions differ strongly in
-difficulty or not at all.
+tests was run before data collection: 100 questions answered once give at least 80%
+power for large effects only — for example, hallucinations falling from 20% to 3%, or a
+30-point gap between vendors closing — whether questions differ strongly in difficulty or
+not at all. A smaller effect, if present, would be reported as not shown, never as
+absent.
 
 All materials — network seed, questions, prompts, raw responses, scores and analysis
 code — are published with the paper, and every number in Section 5 is regenerated from
