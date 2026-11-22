@@ -3,7 +3,7 @@ import { MobileGettingStarted } from "@/components/home/MobileGettingStarted";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { Link } from "react-router-dom";
-import { YouTubeEmbed } from "@/components/shared";
+import { DemoVideos } from "@/components/home/DemoVideos";
 import { Suspense, useState, useEffect, useRef } from "react";
 import { lazyChunk } from "@/lib/lazyChunk";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,14 +53,17 @@ const Section = ({
   title,
   subtitle,
   children,
+  tight = false,
 }: {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   children: React.ReactNode;
+  /** Less space between the heading and the content, for a section whose content opens with its own intro line. */
+  tight?: boolean;
 }) => (
   <section className="px-6 md:px-12 py-12 border-t bg-background">
     <div>
-      <div className="mb-8">
+      <div className={tight ? "mb-3" : "mb-8"}>
         <h2 className="text-3xl font-bold tracking-tight mb-2">{title}</h2>
         {subtitle ? (
           <p className="text-lg text-muted-foreground">{subtitle}</p>
@@ -247,17 +250,10 @@ const GettingStarted = ({ isCollapsed, setIsCollapsed }: GettingStartedProps) =>
         {/* Introduction video */}
         <Section
           title={<span className="text-foreground font-bold">See SuReSuite in action</span>}
-          subtitle={
-            <div className="max-w-3xl mx-auto">
-              <span>
-                A two-minute walkthrough of how to map your supply chain, detect nexus materials, and stress-test resilience strategies.
-              </span>
-            </div>
-          }
+          tight
         >
-          <div className="max-w-[900px] mx-auto">
-            {/* Replace VIDEO_ID with your home page intro video ID */}
-            <YouTubeEmbed videoId="8vMlb3OZ8_g" title="SuReSuite introduction" />
+          <div className="max-w-6xl">
+            <DemoVideos />
           </div>
         </Section>
 

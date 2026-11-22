@@ -29,6 +29,7 @@ node scripts/demo_video/build.mjs product_level assemble         # join them: ou
 node scripts/demo_video/build.mjs product_level assemble --no-script   # only the clean video; the script one is not touched
 node scripts/demo_video/build.mjs product_level voice            # the voice script, as [Voice 01] ...
 node scripts/demo_video/build.mjs product_level table            # the script as a table (Screen | Box | Voice), to read
+node scripts/demo_video/build.mjs product_level thumbnail        # the cover card as a picture: out/product_level/thumbnail.png
 ```
 
 Record as the super user so every shot is captured (the demo account cannot read the Nexus results, so

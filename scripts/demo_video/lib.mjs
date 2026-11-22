@@ -363,6 +363,12 @@ export async function openDemo({ base, outDir, size = { width: 1920, height: 108
             rows(card.corner, (r) => '<div class="row"><span class="a">' + esc(r[0]) + ":</span><span>" + esc(r[1]) + "</span></div>") + "</div>" +
             lab + "</div>";   // no contact on the cover: it is on the closing slide
         }
+        // A long question must not run off the slide: shrink it until it fits on its one line (the cover keeps it on one line).
+        const q = c.querySelector(".cover .s, .s");
+        if (q && !slide) {
+          let fs = parseFloat(getComputedStyle(q).fontSize);
+          while (q.scrollWidth > q.clientWidth + 1 && fs > 30) { fs -= 2; q.style.fontSize = fs + "px"; }
+        }
         c.classList.add("on");
         document.getElementById("__cur").style.visibility = "hidden"; // no pointer on a title card
       }, [card]);

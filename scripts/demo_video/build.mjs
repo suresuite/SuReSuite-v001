@@ -7,6 +7,7 @@
 //                                                                  and <video>_script.mp4 (voice text on screen). `--no-script` writes only the clean one
 //   node scripts/demo_video/build.mjs <video> voice                write the voice script, as [Voice 01] ...
 //   node scripts/demo_video/build.mjs <video> table                write the script as a table (Screen | Box | Voice) to read
+//   node scripts/demo_video/build.mjs <video> thumbnail            save the cover card as out/<video>/thumbnail.png
 //
 // <video> is a folder next to this file (today: product_level) holding script.md and shots.mjs.
 //
@@ -25,7 +26,7 @@ import { parseScript } from "./scriptfile.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const [video, cmd = "list", ...rest] = process.argv.slice(2);
 if (!video) {
-  console.error("usage: build.mjs <video> list | record <ids|all> | assemble | voice | table");
+  console.error("usage: build.mjs <video> list | record <ids|all> | assemble | voice | table | thumbnail");
   process.exit(2);
 }
 const base = process.env.DEMO_URL ?? "http://127.0.0.1:8080";
@@ -263,6 +264,35 @@ function table() {
   console.log(`${file}  (${script.length} shots)`);
 }
 
+/**
+ * The cover card of this video (P01), saved as a picture: out/<video>/thumbnail.png. It is drawn by the same code the recording
+ * uses, from the same script.md, so the thumbnail and the first frame of the video are the same image. It needs the app running
+ * (the card prints the logos from the app's /public). DEMO_SCALE sets its size (1.3333333 gives 2560x1440).
+ */
+async function thumbnail() {
+  let lib;
+  try { lib = await import("./lib.mjs"); } catch (e) {
+    if (e.code !== "ERR_MODULE_NOT_FOUND") throw e;
+    console.error("Playwright is not installed: npm i --no-save playwright && npx playwright install chromium");
+    process.exit(1);
+  }
+  const first = script[0];
+  if (!first?.card) { console.error(`${video}: the first shot (${first?.id}) has no **Card:**`); process.exit(1); }
+  const raw = join(out, "raw", "thumbnail");
+  mkdirSync(raw, { recursive: true });
+  const d = await lib.openDemo({ base, outDir: raw });
+  try {
+    const shown = d.card(first.card, 6000); // the card fades in over half a second; the logos must have loaded
+    await d.pause(2800);
+    const file = join(out, "thumbnail.png");
+    await d.page.screenshot({ path: file });
+    await shown;
+    console.log(`${file}`);
+  } finally {
+    await Promise.race([d.finish().catch(() => {}), new Promise((r) => setTimeout(r, 20000))]);
+  }
+}
+
 function voice() {
   const lines = [];
   script.filter((s) => s.voice).forEach((s, i) => lines.push(`[Voice ${String(i + 1).padStart(2, "0")}]\n${s.voice}\n`));
@@ -275,4 +305,5 @@ else if (cmd === "record") await record(rest.length ? rest : ["all"]);
 else if (cmd === "assemble") assemble();
 else if (cmd === "voice") voice();
 else if (cmd === "table") table();
+else if (cmd === "thumbnail") await thumbnail();
 else { console.error(`unknown command ${cmd}`); process.exit(2); }
