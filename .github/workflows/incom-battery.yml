@@ -16,7 +16,8 @@ name: INCOM 2027 experiment (live models)
 #                           Control Unit worked example: 14 questions, run_name demo-control-unit)
 #       limit=20            pilot only: number of QUESTIONS, each under every condition
 #       reps=1
-#       models=gpt-5-mini,gemini-2.5-flash
+#       models=gpt-5-mini,gemini-2.5-flash-lite
+#       pace=gemini=6000    minimum ms between requests to a provider (free tier)
 #       concurrency=4
 #       run_name=pilot-1    results land in results/<run_name>/ — REUSE a name to RESUME
 #     This works from any branch and is how a Claude session starts a run.
@@ -50,7 +51,7 @@ on:
         default: "1"
       models:
         description: "Comma list of model ids (providers.ts MODEL_REGISTRY)"
-        default: "gpt-5-mini,gemini-2.5-flash"
+        default: "gpt-5-mini,gemini-2.5-flash-lite"
       concurrency:
         description: "Jobs in flight at once"
         default: "4"
@@ -97,8 +98,11 @@ jobs:
             MODE="$IN_MODE"; LIMIT="$IN_LIMIT"; REPS="$IN_REPS"
             MODELS="$IN_MODELS"; CONC="$IN_CONCURRENCY"; NAME="$IN_RUN_NAME"
           fi
-          MODE=${MODE:-pilot}; REPS=${REPS:-1}; CONC=${CONC:-4}
-          MODELS=${MODELS:-gpt-5-mini,gemini-2.5-flash}
+          MODE=${MODE:-pilot}; REPS=${REPS:-1}; CONC=${CONC:-1}
+          MODELS=${MODELS:-gpt-5-mini,gemini-2.5-flash-lite}
+          PACE=$( [ "$EVENT" = "push" ] && get pace || true ); PACE=${PACE:-gemini=6000}
+          # pilot and main ask the 100-question main-run set (§3.6); demo its own 14.
+          if [ "$MODE" = "demo" ]; then SUBSET=""; else SUBSET=fixtures/battery/seed-2027/subset-100.json; fi
           # Validate everything that reaches a command line or a path.
           [[ "$MODE" =~ ^(pilot|main|demo)$ ]] || { echo "::error::mode must be pilot, main or demo"; exit 1; }
           # pilot: a sample of the study's questions; main: all 200; demo: the
@@ -107,12 +111,14 @@ jobs:
           if [ "$MODE" = "demo" ]; then TESTBED=control-unit; NAME=${NAME:-demo-control-unit}; else TESTBED=""; NAME=${NAME:-pilot-1}; fi
           [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::run_name may use letters, digits, . _ - only"; exit 1; }
           [[ "$MODELS" =~ ^[a-z0-9.,-]+$ ]] || { echo "::error::models must be a comma list of model ids"; exit 1; }
+          [[ "$PACE" =~ ^[a-z]+=[0-9]+(,[a-z]+=[0-9]+)*$ ]] || { echo "::error::pace must look like gemini=6000"; exit 1; }
           for n in "$REPS" "$CONC" ${LIMIT:+"$LIMIT"}; do
             [[ "$n" =~ ^[0-9]+$ ]] || { echo "::error::reps, concurrency and limit must be whole numbers"; exit 1; }
           done
           {
             echo "mode=$MODE"; echo "limit=$LIMIT"; echo "reps=$REPS"
             echo "models=$MODELS"; echo "concurrency=$CONC"; echo "run_name=$NAME"; echo "testbed=$TESTBED"
+            echo "pace=$PACE"; echo "subset=$SUBSET"
           } >> "$GITHUB_OUTPUT"
           echo "resolved: mode=$MODE limit=${LIMIT:-all} reps=$REPS models=$MODELS concurrency=$CONC run_name=$NAME testbed=${TESTBED:-seed-2027}"
 
@@ -134,8 +140,9 @@ jobs:
           python3 -m pip install -q -r scripts/research/requirements.txt
           python3 -m unittest scripts/research/test_score_battery.py scripts/research/test_analysis_power.py \
             scripts/research/test_protocol.py scripts/research/test_hand_coding.py scripts/research/test_record.py \
-            scripts/research/test_notebook.py
+            scripts/research/test_notebook.py scripts/research/test_simple_design.py
           python3 scripts/research/make_battery.py --check
+          python3 scripts/research/make_subset.py --check
           python3 scripts/research/make_demo.py --check
           python3 scripts/research/build_notebook.py --check
 
@@ -188,6 +195,8 @@ jobs:
           CONC: ${{ steps.params.outputs.concurrency }}
           SPENT: ${{ steps.resume.outputs.spent }}
           TESTBED: ${{ steps.params.outputs.testbed }}
+          PACE: ${{ steps.params.outputs.pace }}
+          SUBSET: ${{ steps.params.outputs.subset }}
         run: |
           set -o pipefail
           # Preflight first (one tiny call per model), then the battery in
@@ -196,6 +205,7 @@ jobs:
           deno run --allow-env --allow-read --allow-write --allow-net run_battery.ts \
             --models="$MODELS" --reps="$REPS" ${LIMIT:+--limit="$LIMIT"} \
             --order-seed=2027 --concurrency="$CONC" --out=/tmp/raw.jsonl ${TESTBED:+--testbed="$TESTBED"} \
+            ${SUBSET:+--items-file="$SUBSET"} ${PACE:+--min-gap-ms="$PACE"} \
             --cache=record --cassette=/tmp/raw.cassette.jsonl ${SPENT:+--spent-usd="$SPENT"} 2>&1 | tee /tmp/run.log
           tail -n 1 /tmp/run.log > /tmp/run_result.json
 
@@ -210,13 +220,14 @@ jobs:
           REPS: ${{ steps.params.outputs.reps }}
           LIMIT: ${{ steps.params.outputs.limit }}
           TESTBED: ${{ steps.params.outputs.testbed }}
+          SUBSET: ${{ steps.params.outputs.subset }}
         run: |
           set -o pipefail
           if [ -s /tmp/raw.jsonl ] && [ -s /tmp/raw.cassette.jsonl ]; then
             : > /tmp/replay.jsonl
             deno run --allow-env --allow-read --allow-write run_battery.ts \
               --models="$MODELS" --reps="$REPS" ${LIMIT:+--limit="$LIMIT"} --order-seed=2027 --concurrency=4 \
-              ${TESTBED:+--testbed="$TESTBED"} --out=/tmp/replay.jsonl --cache=replay --cassette=/tmp/raw.cassette.jsonl --replay-of=/tmp/raw.jsonl > /dev/null
+              ${TESTBED:+--testbed="$TESTBED"} ${SUBSET:+--items-file="$SUBSET"} --out=/tmp/replay.jsonl --cache=replay --cassette=/tmp/raw.cassette.jsonl --replay-of=/tmp/raw.jsonl > /dev/null
             cd "$GITHUB_WORKSPACE"
             python3 scripts/research/record_tools.py replay --live /tmp/raw.jsonl --replay /tmp/replay.jsonl \
               --out /tmp/replay_check.json

@@ -45,7 +45,7 @@ import score_battery as _sb
 
 ARCHS = ("A0", "A1", "A2")
 # Fixed colour/order slots: colour follows the model, never its rank.
-STUDY_MODELS = ("gpt-5-mini", "gemini-2.5-flash")
+STUDY_MODELS = ("gpt-5-mini", "gemini-2.5-flash-lite")
 # One response = one question × condition × repetition.
 KEY = ["item_id", "arch", "model", "rep"]
 # Pre-registered (study.json): a repetition block counts as complete when every
@@ -113,8 +113,17 @@ def completeness(rows: list[dict]) -> dict:
         for model in order_models(df["model"].unique()):
             sel = (df["arch"] == arch) & (df["model"] == model)
             valid = len(df[sel & ~failed].drop_duplicates(subset=KEY))
-            out[f"{arch} · {model}"] = {"expected": expected, "valid": valid, "missing": expected - valid,
-                                        "missing_share": (expected - valid) / expected if expected else 0.0,
+            # A prompt the provider refused before any model answered is neither
+            # an answer nor missing data (§3.8): it is reported on its own.
+            refused_keys = set()
+            if "provider_refused" in df:
+                ref = df[sel & failed & (df["provider_refused"] == True)]  # noqa: E712
+                ok_keys = set(map(tuple, df[sel & ~failed][KEY].values))
+                refused_keys = set(map(tuple, ref[KEY].values)) - ok_keys
+            missing = expected - valid - len(refused_keys)
+            out[f"{arch} · {model}"] = {"expected": expected, "valid": valid, "provider_refused": len(refused_keys),
+                                        "missing": missing,
+                                        "missing_share": missing / expected if expected else 0.0,
                                         "failed_attempts": int((sel & failed).sum())}
     return out
 

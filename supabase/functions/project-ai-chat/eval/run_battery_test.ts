@@ -8,7 +8,7 @@
 // real tool handlers and the real pre-send checker run.
 
 import { assert, assertEquals } from "./harness/asserts.ts";
-import { buildSystemPrompt, runChat } from "../providers.ts";
+import { buildSystemPrompt, MODEL_REGISTRY, runChat } from "../providers.ts";
 import {
   ARCHS,
   buildA0System,
@@ -22,6 +22,8 @@ import {
   runArm,
   runJobInContext,
   sha256Hex,
+  setPacing,
+  QUOTA_ERROR,
   type Item,
   type RawRecord,
 } from "./run_battery.ts";
@@ -133,6 +135,56 @@ Deno.test("planted on the Control Unit network: word-code inventions are caught 
   } finally {
     restore();
   }
+});
+
+Deno.test("a spent quota stops that provider cleanly: one failed answer kept, the rest not sent", async () => {
+  const restore = configure("quota");
+  const savedWait = Deno.env.get("BATTERY_RETRY_MS");
+  Deno.env.set("BATTERY_RETRY_MS", "0");
+  const out = await Deno.makeTempFile({ suffix: ".jsonl" });
+  try {
+    const items = tb.battery.items.slice(0, 4).map((i) => i.id);
+    const res = await run({ seed: 2027, models: [MODEL], archs: ["A1"], reps: 1, limit: null, items, orderSeed: 2027,
+                            concurrency: 1, out, mock: "quota", preflight: false });
+    assertEquals(res.written, 1, "the first failure is the evidence");
+    assertEquals(res.quota_stopped, { local: 3 });
+    const [rec] = await parse(out);
+    assert(QUOTA_ERROR.test(rec.error ?? ""), rec.error ?? "");
+  } finally {
+    restore();
+    if (savedWait === undefined) Deno.env.delete("BATTERY_RETRY_MS");
+    else Deno.env.set("BATTERY_RETRY_MS", savedWait);
+    await Deno.remove(out);
+  }
+});
+
+Deno.test("pacing spaces a provider's requests by the minimum gap", async () => {
+  const restore = configure("oracle");
+  const item = firstOf("L1");
+  const timeThree = async (): Promise<number> => {
+    const t0 = performance.now();
+    // A0 sends exactly one request per answer.
+    for (let i = 0; i < 3; i++) await runJobInContext(tb, { item, arch: "A0", model: MODEL, rep: i + 1 }, "test", i);
+    return performance.now() - t0;
+  };
+  try {
+    // Pacing is keyed by the provider's host; point the mock at Gemini's.
+    Deno.env.set("LOCAL_MODEL_BASE_URL", "https://generativelanguage.googleapis.com/mock/v1");
+    setPacing({ gemini: 150 });
+    const paced = await timeThree();
+    setPacing({});
+    const unpaced = await timeThree();
+    assert(paced >= 2 * 150 - 5, `three paced requests took ${paced.toFixed(0)} ms`);
+    assert(unpaced < paced, `unpaced ${unpaced.toFixed(0)} ms, paced ${paced.toFixed(0)} ms`);
+  } finally {
+    setPacing({});
+    restore();
+  }
+});
+
+Deno.test("the study's lighter Gemini is registered for the runner only", () => {
+  assertEquals(MODEL_REGISTRY["gemini-2.5-flash-lite"]?.apiModel, "gemini-2.5-flash-lite");
+  assertEquals(MODEL_REGISTRY["gemini-2.5-flash-lite"]?.provider, "gemini");
 });
 
 Deno.test("run order is a seeded shuffle: same seed, same order; every job exactly once", () => {

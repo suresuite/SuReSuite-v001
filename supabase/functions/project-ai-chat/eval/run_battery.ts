@@ -26,9 +26,10 @@
 //
 // Usage (from this directory):
 //   deno run --allow-env --allow-read --allow-write --allow-net --allow-run run_battery.ts \
-//     --models=gpt-5-mini,gemini-2.5-flash --reps=3 --out=raw.jsonl [--archs=A0,A1,A2]
+//     --models=gpt-5-mini,gemini-2.5-flash-lite --reps=1 --out=raw.jsonl [--archs=A0,A1,A2]
 //     [--limit=20] [--order-seed=2027] [--concurrency=4] [--items=L1-SUP-053,...]
-//   … --mock=oracle|planted   offline: no provider is called (see mockProvider)
+//     [--items-file=fixtures/battery/seed-2027/subset-100.json] [--min-gap-ms=gemini=6000]
+//   … --mock=oracle|planted|quota   offline: no provider is called (see mockProvider)
 //
 //     [--cache=off|record|replay|auto] [--cassette=<file>] [--replay-of=<raw.jsonl>]
 //     [--budget-usd=openai=4.5,gemini=18] [--spent-usd=openai=0.1] [--no-preflight]
@@ -53,6 +54,13 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { resolveAgent } from "../agents.ts";
 import { MODEL_REGISTRY, resolveModel, runChat } from "../providers.ts";
+
+// Study-only model (pre-registration §3.3): the lighter Gemini, whose free tier
+// can carry the study. Registered here, in the runner, so the product's model
+// picker is unchanged; the platform resolves it like any registry model.
+MODEL_REGISTRY["gemini-2.5-flash-lite"] ??= {
+  id: "gemini-2.5-flash-lite", label: "Gemini 2.5 Flash-Lite", provider: "gemini", apiModel: "gemini-2.5-flash-lite",
+};
 import { personaToolDeclarations } from "../personaTools.ts";
 import type { ToolContext, ToolEnvelope } from "../tools.ts";
 import { type RecordedToolCall, verifyWithRetry } from "../verifier.ts";
@@ -272,12 +280,42 @@ function freshMeter(): JobMeter {
   };
 }
 
+// ── pacing: a free tier allows so many requests a minute ─────────────────────
+/** Minimum milliseconds between two requests to one provider (--min-gap-ms). */
+const paceGapMs: Record<string, number> = {};
+const paceNextAt: Record<string, number> = {};
+export function setPacing(gaps: Record<string, number>): void {
+  for (const k of Object.keys(paceGapMs)) delete paceGapMs[k];
+  for (const k of Object.keys(paceNextAt)) delete paceNextAt[k];
+  Object.assign(paceGapMs, gaps);
+}
+function providerOfUrl(url: string): string | null {
+  if (url.includes("generativelanguage.googleapis.com")) return "gemini";
+  if (url.includes("api.openai.com")) return "openai";
+  if (url.includes("api.deepseek.com")) return "deepseek";
+  return null;
+}
+/** Wait for this provider's next free slot. The slot is reserved before the
+ * wait, so concurrent workers queue instead of racing. A replay reaches no
+ * provider and never waits. */
+async function pace(input: string | URL | Request): Promise<void> {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  const p = providerOfUrl(url);
+  const gap = p ? paceGapMs[p] ?? 0 : 0;
+  if (!p || gap <= 0 || cassette.mode === "replay") return;
+  const now = Date.now();
+  const at = Math.max(now, paceNextAt[p] ?? 0);
+  paceNextAt[p] = at + gap;
+  if (at > now) await new Promise((r) => setTimeout(r, at - now));
+}
+
 function installMeteredFetch(inner: typeof fetch): void {
   if (fetchInstalled) return;
   fetchInstalled = true;
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const jm = meterStore.getStore();
     if (!jm) return inner(input, init);
+    await pace(input);
     const res = await viaCassette(inner, input, init);
     const u = jm.usage;
     u.provider_calls++;
@@ -614,6 +652,11 @@ function mockProvider(): typeof fetch {
       });
     // Outside a job: the preflight's connectivity check.
     if (!ctx) return reply({ role: "assistant", content: "OK" }, { prompt_tokens: 12, completion_tokens: 1 });
+    // quota: a free tier whose daily limit is spent answers every request 429.
+    if (behaviour === "quota") {
+      return new Response(JSON.stringify({ error: { code: 429, message: "You exceeded your current quota", status: "RESOURCE_EXHAUSTED" } }),
+        { status: 429, headers: { "Content-Type": "application/json" } });
+    }
     const job = ctx.job;
     const body = JSON.parse(String(init?.body ?? "{}")) as {
       messages?: Array<{ role: string; content?: string }>;
@@ -738,6 +781,8 @@ export interface RunOptions {
   budgetUsd?: Record<string, number> | null;
   /** Spent by OTHER runs of the study, per provider (the pilot, earlier runs). */
   spentUsd?: Record<string, number>;
+  /** Minimum milliseconds between requests, per provider (free tiers). */
+  minGapMs?: Record<string, number>;
   /** Override list prices (tests). */
   prices?: Study["prices_usd_per_million_tokens"];
   preflight?: boolean;
@@ -749,6 +794,9 @@ export interface RunResult {
   errors: number;
   /** Questions not sent because their provider reached its cap. */
   budget_stopped: Record<string, number>;
+  /** Questions not sent because their provider said its quota is spent (a free
+   * tier's daily limit): a re-run under the same output file continues. */
+  quota_stopped: Record<string, number>;
   spent_usd: Record<string, number>;
   cassette: { hits: number; misses: number };
   preflight: PreflightResult[];
@@ -798,6 +846,10 @@ const providerOf = (model: string): string => MODEL_REGISTRY[model]?.provider ??
 async function readLines(path: string): Promise<string[]> {
   return (await Deno.readTextFile(path)).split("\n").filter((l) => l.trim());
 }
+
+/** A provider error that means "no more requests for now" (HTTP 429): the
+ * platform's typed rate-limit error, or the provider's own quota wording. */
+export const QUOTA_ERROR = /rate-limiting|quota|\b429\b|RESOURCE_EXHAUSTED/i;
 
 export async function run(opts: RunOptions): Promise<RunResult> {
   const tb = await loadTestbed(opts.testbed ?? opts.seed);
@@ -863,6 +915,7 @@ export async function run(opts: RunOptions): Promise<RunResult> {
       }
     }
   }
+  setPacing(opts.minGapMs ?? {});
   const runId = crypto.randomUUID().slice(0, 8);
   const queue = jobs.map((job, i) => ({ job, i })).filter(({ job }) => {
     const k = keyOf({ ...job, item_id: job.item.id });
@@ -870,6 +923,8 @@ export async function run(opts: RunOptions): Promise<RunResult> {
   });
   let written = 0, errors = 0;
   const stopped: Record<string, number> = {};
+  const quotaStopped: Record<string, number> = {};
+  const quotaSpent = new Set<string>();
   const inFlight: Record<string, number> = {};
   const perJob: Record<string, number> = {};
   const writer = await ChainedWriter.open(opts.out);
@@ -877,6 +932,10 @@ export async function run(opts: RunOptions): Promise<RunResult> {
     const worker = async () => {
       for (let next = queue.shift(); next; next = queue.shift()) {
         const provider = providerOf(next.job.model);
+        if (quotaSpent.has(provider)) {
+          quotaStopped[provider] = (quotaStopped[provider] ?? 0) + 1;
+          continue;
+        }
         const cap = caps[provider];
         if (cap !== undefined) {
           // Reserve the dearest job seen so far for this one and for each in
@@ -898,6 +957,12 @@ export async function run(opts: RunOptions): Promise<RunResult> {
         await writer.append(rec);
         written++;
         if (rec.error) errors++;
+        // A provider whose quota is spent fails every further question the same
+        // way: stop sending it questions and say why, rather than write a
+        // column of identical errors. The failed answer is kept as the evidence.
+        if (rec.error && QUOTA_ERROR.test(rec.error) && QUOTA_ERROR.test(rec.runner_retry?.error ?? "")) {
+          quotaSpent.add(provider);
+        }
         if (written % 25 === 0) {
           console.error(`[battery] ${written} written, ${errors} errors, ${queue.length} queued, spent ` +
             Object.entries(spent).map(([p, v]) => `${p} $${v.toFixed(4)}`).join(", "));
@@ -910,11 +975,15 @@ export async function run(opts: RunOptions): Promise<RunResult> {
     await closeCassette();
     for (const k of placeholders) Deno.env.delete(k);
   }
+  for (const [provider, n] of Object.entries(quotaStopped)) {
+    console.error(`[battery] QUOTA: ${provider} reported its quota spent; ${n} question(s) not sent — ` +
+      "re-run under the same output file once the quota renews");
+  }
   for (const [provider, n] of Object.entries(stopped)) {
     console.error(`[battery] BUDGET: ${provider} reached its cap ($${caps[provider]}); ${n} question(s) not sent`);
   }
   return {
-    written, skipped: done.size, errors, budget_stopped: stopped, spent_usd: spent,
+    written, skipped: done.size, errors, budget_stopped: stopped, quota_stopped: quotaStopped, spent_usd: spent,
     cassette: cassetteStats(), preflight: checks,
   };
 }
@@ -932,9 +1001,11 @@ function parseArgs(argv: string[]): RunOptions {
     seed: Number(get("seed") ?? 2027),
     models: mock ? ["local-small"] : (get("models") ?? "gpt-5-mini,gemini-2.5-flash").split(",").map((s) => s.trim()),
     archs: (get("archs") ?? "A0,A1,A2").split(",").map((s) => s.trim()) as Arch[],
-    reps: Number(get("reps") ?? 3),
+    reps: Number(get("reps") ?? 1),
     limit: get("limit") ? Number(get("limit")) : null,
-    items: get("items") ? get("items")!.split(",") : null,
+    items: get("items") ? get("items")!.split(",")
+      : get("items-file") ? (JSON.parse(Deno.readTextFileSync(get("items-file")!)) as { items: string[] }).items
+      : null,
     orderSeed: Number(get("order-seed") ?? 2027),
     concurrency: Number(get("concurrency") ?? 1),
     out,
@@ -945,6 +1016,7 @@ function parseArgs(argv: string[]): RunOptions {
     replayOf: get("replay-of") ?? null,
     budgetUsd: pairs(get("budget-usd")),
     spentUsd: pairs(get("spent-usd")),
+    minGapMs: pairs(get("min-gap-ms")),
     // A replay spends nothing and a mock calls no provider: no preflight for either.
     preflight: !argv.includes("--no-preflight") && !mock && cache !== "replay",
   };

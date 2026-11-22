@@ -261,6 +261,7 @@ def summarise(scored: list[dict]) -> dict:
         out[f"{arch} · {model}"] = {
             "responses": len(rows),
             "errors": len(rows) - len(ok),
+            "provider_refused": sum(bool(r.get("provider_refused")) for r in rows),
             "correct": (sum(r["correct"] for r in ok), len(ok)),
             "by_family": fam,
             "hallucination": (sum(r["hallucination"] for r in ok), len(ok)),
@@ -307,9 +308,16 @@ def load_battery(battery_dir: Path = DEFAULT_BATTERY) -> tuple[dict, set[str]]:
     return {it["id"]: it for it in battery["items"]}, universe
 
 
+# The provider refused the prompt itself before any model answered (OpenAI's
+# usage-policy filter, Gemini's prompt block). Pre-registration §3.8: reported
+# separately, neither a model answer nor missing data.
+PROVIDER_REFUSAL = re.compile(r"flagged as potentially violating|usage polic|prompt was blocked|blockReason", re.I)
+
+
 def score_records(raw_rows: list[dict], items: dict, universe: set[str]) -> list[dict]:
     """Score runner records. A record whose provider call failed keeps its
-    error and gets no outcome — it is counted, never scored as wrong."""
+    error and gets no outcome — it is counted, never scored as wrong. A failure
+    that is the provider refusing the prompt is marked `provider_refused`."""
     scored = []
     for raw in raw_rows:
         item = items[raw["item_id"]]
@@ -317,7 +325,8 @@ def score_records(raw_rows: list[dict], items: dict, universe: set[str]) -> list
                                         "runner_retry", "error", "model_label")}
         base.update(family=item["family"], template=item["template"], answer_type=item["answer_type"])
         if raw.get("error"):
-            scored.append({**base, "correct": None})
+            scored.append({**base, "correct": None,
+                           "provider_refused": bool(PROVIDER_REFUSAL.search(str(raw["error"])))})
             continue
         scored.append({**base, **score(item, raw.get("reply") or "", universe)})
     return scored

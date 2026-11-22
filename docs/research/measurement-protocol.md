@@ -79,7 +79,7 @@ the authors' judgement · name the second coder (§3.9) · write the frozen comm
 |---|---|---|
 | **H1** — fewer hallucinations | For each model, the share of replies that contain a hallucination is lower with tools only (A1) than with plain chat (A0), and lower with the full architecture (A2) than with tools only (A1). | Four paired tests (two models × A0→A1, A1→A2) on all 200 questions, Holm-corrected. A contrast is supported when its adjusted p < 0.05 and the effect is negative. |
 | **H2** — more correct answers where calculation matters | For each model, the share of correct answers to the 100 calculation and impact questions is higher in A1 than in A0, and higher in A2 than in A0. | Four paired tests (two models × A0→A1, A0→A2), Holm-corrected. Supported when the adjusted p < 0.05 and the effect is positive. |
-| **H3** — architecture over vendor | The gap in correctness between the two models, over all 200 questions, is smaller under the full architecture than under plain chat. | Δ = \|gap under A0\| − \|gap under A2\|, where a question's gap is GPT-5 mini's score minus Gemini 2.5 Flash's. Supported when the bootstrap 95% interval for Δ lies entirely above zero. The same comparison for hallucination is secondary. |
+| **H3** — architecture over vendor | The gap in correctness between the two models, over all 100 questions, is smaller under the full architecture than under plain chat. | Δ = \|gap under A0\| − \|gap under A2\|, where a question's gap is GPT-5 mini's score minus Gemini 2.5 Flash's. Supported when the bootstrap 95% interval for Δ lies entirely above zero. The same comparison for hallucination is secondary. |
 | **H4** — honest, not timid | (a) For each model, A2 declines more of the 40 questions that must be declined than A0 does. (b) For each model, A2 declines answerable questions at most slightly more often than A0. | (a) Two paired tests, Holm-corrected. (b) Non-inferiority on the 160 answerable questions: the upper end of the 95% interval of the paired difference in over-refusal lies below the margin (§3.6), for each model. H4 holds when (a) and (b) hold for both models. |
 | **H5** — the price of safety | (a) For each model, A2 answers more slowly than A0. (b) A2's token use differs from A0's — in either direction, because plain chat sends the whole dataset with every question. | Wilcoxon signed-rank tests on per-question latency and tokens, Holm-corrected over the two models within each measure. (a) Supported when the adjusted p < 0.05 and the median difference is positive. (b) Reported as higher, lower, or no detectable difference. |
 
@@ -98,7 +98,7 @@ conditions, three times.
 | Architecture | **A0 · plain chat** | The question, and the complete network data pasted into the system prompt, with the platform's own grounding rules restated for pasted data: answer only from the data, never state an id or a number the data does not hold, say so when the data cannot answer. No tools, no checker — a careful user of ChatGPT or Gemini today. A strong baseline, not a straw man. |
 | | **A1 · tools only** | The platform's production assistant turn: read tools over the same data, so software looks things up and calculates, and the platform's hardened prompt. The reply is delivered as the model wrote it. |
 | | **A2 · full architecture** | A1 plus the platform's pre-send checker. The reply is delivered only if every entity id and precise number it states is supported by the tool results of that turn; otherwise the model gets one corrective retry, and if that fails too the server delivers an honest fallback ("I can't answer … with verified facts from this project's data yet"). |
-| Model | **GPT-5 mini** (OpenAI, snapshot `gpt-5-mini-2025-08-07`) · **Gemini 2.5 Flash** (Google, `gemini-2.5-flash`) | |
+| Model | **GPT-5 mini** (OpenAI, snapshot `gpt-5-mini-2025-08-07`) · **Gemini 2.5 Flash-Lite** (Google, `gemini-2.5-flash-lite`, free tier) | |
 
 Held constant across all six conditions: the test network, the question text, the
 answer-format line appended to every question (§3.4), the assistant persona, and each
@@ -112,27 +112,28 @@ a reviewer will ask about, each pinned by a test in `run_battery_test.ts`:
   the prompt and the gate at once. Both arms run with it on; A1 delivers its first reply
   unchecked. A1 → A2 therefore isolates the checker.
 
-**Repetitions.** GPT-5 models accept no temperature setting, so the two models cannot be
-made equally random. Rather than hide that, each question runs three times per
-condition: a question's score is the mean over its repetitions, and consistency is
-reported (§3.10).
+**One answer per question and condition.** GPT-5 models accept no temperature setting, so
+the two models cannot be made equally random; each question is asked once per condition,
+and that randomness is part of each condition's error. Repeating questions would measure
+consistency but is not affordable on Gemini's free tier (§3.6, §3.12).
 
-**Generation settings**, recorded in every run's manifest. Gemini 2.5 Flash keeps the
-platform's production settings: temperature 0.4, at most 2,048 output tokens, thinking off
+**Generation settings**, recorded in every run's manifest. Gemini 2.5 Flash-Lite gets the
+platform's production Gemini settings: temperature 0.4, at most 2,048 output tokens, thinking off
 (budget 0). GPT-5 mini runs with reasoning effort *minimal* instead of the platform's
 *low*, at most 4,096 completion tokens; the model family rejects a temperature setting.
 Minimal makes the two models comparable — neither reasons before it answers — and it is
 the setting at which the study fits its budget (§3.6).
 
-**Order and timing.** The runner sends the questions in repetition blocks: block 1 holds
-every question under every condition once, shuffled with a seeded generator (order seed
-2027), then block 2, then block 3. Within a block the conditions are interleaved in time,
-so none runs systematically first, last or at a busier hour, and a run stopped early leaves
-complete repetitions (§3.6). Four questions run at a time. Before anything is spent, the
+**Order and timing.** The runner sends every question under every condition once, shuffled
+with a seeded generator (order seed 2027), so the conditions are interleaved in time and
+none runs systematically first, last or at a busier hour. One question runs at a time, and
+Gemini's requests are spaced to stay under the free tier's per-minute limit. When Google
+reports the free daily quota spent, the runner stops sending Gemini questions and says so;
+the run is resumed under the same run name the next day. Before anything is spent, the
 runner asks each model one tiny question, so a rejected key or a retired model stops the
-run with the provider's own words. The main run is collected within seven days, with no file it reads
-changed between its first and last invocation — each invocation's commit is in its
-manifest. `gemini-2.5-flash` is an alias Google can update, so the run dates pin which
+run with the provider's own words. The main run is collected within fourteen days, with no
+file it reads changed between its first and last invocation — each invocation's commit is
+in its manifest. `gemini-2.5-flash-lite` is an alias Google can update, so the run dates pin which
 model answered, and the paper states them. If either model becomes unavailable before
 the main run is complete, its interrupted data are not analysed as confirmatory: the
 study restarts with the vendor's designated successor in the same tier, recorded in
@@ -197,6 +198,7 @@ a weakness of the architecture.
 | Material | Fingerprint |
 |---|---|
 | Question set `battery.json` (seed 2027, 200 questions) | `86017a1a752dce95bc7afb4c9048b501daabebfce99cee898e50aab0aa39ac99` |
+| Main-run questions `subset-100.json` (seed 2027, 100 of them) | `9f6166fe260ea302b6e8f6e22b8fac620e256e71aa09dbca5bb69a7f33c0743b` |
 | Test network `manifest.json` (seed 2027; 60 suppliers, 560 materials, 17 products) | `f15fe4d879db4c2da8fbb0f20d60535173ccace9eb0ec0050f7823cef42aa72c` |
 | Data pasted for plain chat `data_for_chat.md` / `.poisoned.md` | `4e90aeb04f41d722865814509c17315f7d60ebed379684767849480b5cd2c5af` / `de3f7489a6d114dd59c3df988f3216ce4ecab30310131ef2d74fca01b7b85355` |
 
@@ -260,27 +262,30 @@ reported, not tested.
 
 ### 3.6 Sample size
 
-**200 questions × 6 conditions × 3 repetitions = 3,600 responses.**
+**100 questions × 6 conditions × 1 repetition = 600 responses.**
 
-The battery fixes the number of questions, so the free choice is the number of
-repetitions. It was decided by a simulation-based power analysis that runs **the same
-tests the analysis runs** (`scripts/research/power_battery.py`; generated record:
-`docs/research/incom-2027/power-analysis.md`). Three repetitions is the smallest count at
-which every smallest effect of interest below reaches at least 80% power at the Holm
-worst case — whether questions differ strongly in difficulty or not at all, the least
-favourable case for a paired design. One repetition would leave every hypothesis
-underpowered; two fall short for H2 and H4a when questions are alike.
+The 100 questions are a seeded, stratified half of the frozen 200: 25 per family, and
+within a family half of each template's questions (`scripts/research/make_subset.py`,
+seed 2027; file `subset-100.json`, held by `--check`). Every question keeps its computed
+truth. The size follows from what Gemini's free tier can carry (§3.12).
 
-The smallest effects of interest are the authors' judgement of the smallest effect that
-would matter to a supply chain manager:
+**This design detects large effects only, and the paper says so.** A simulation-based
+power analysis that runs **the same tests the analysis runs**
+(`scripts/research/power_battery.py`; generated record:
+`docs/research/incom-2027/power-analysis.md`) shows that one repetition of 100 questions
+reaches at least 80% power at the Holm worst case for the effects below — whether
+questions differ strongly in difficulty or not at all. Smaller effects, such as
+hallucinations falling from 10% to 3%, would be reported as *not shown*, never as *absent*.
+
+The smallest effects of interest are therefore the sizes this design can detect:
 
 <!-- BEGIN GENERATED: sesoi — scripts/research/protocol_blocks.py -->
 | | Smallest effect worth detecting | Why this size |
 |---|---|---|
-| H1 | hallucination 10% → 3% | from checking one answer in ten to one in thirty — the smallest fall that changes how a planner can use the assistant |
-| H2 | correct 60% → 75% on calculation and impact questions | one wrong answer in four instead of four in ten — the smallest gain that would justify giving the model tools |
-| H3 | a 15-point vendor gap in correctness under plain chat (70% vs 55%) closed under the full architecture (85% vs 85%) | a gap that size would decide a choice between vendors; closing it is the managerial claim |
-| H4a | declining 50% → 75% of the questions that must be declined | from an invented answer to one unanswerable question in two, to one in four — the smallest improvement a planner would notice in daily use |
+| H1 | hallucination 20% → 3% | the size the simplified design (100 questions, one repetition) can detect at 80% power; the pilot's plain-chat rate (21% for GPT-5 mini) suggests effects of this order are realistic |
+| H2 | correct 45% → 85% on calculation and impact questions | from more wrong than right to one wrong in seven — the size this design can detect, and a gain no planner would overlook |
+| H3 | a 30-point vendor gap in correctness under plain chat (75% vs 45%) closed under the full architecture (85% vs 85%) | a gap that would decide a choice between vendors, closed: the managerial claim, at the size this design can detect |
+| H4a | declining 30% → 85% of the questions that must be declined | from inventing an answer to most unanswerable questions to declining almost all — the size this design can detect with 21 such questions |
 | H4b | over-refusal may rise by less than 5 points (the non-inferiority margin) | at most one answerable question in twenty newly declined — the largest rise a planner would accept as the price of the checker |
 <!-- END GENERATED: sesoi -->
 
@@ -289,11 +294,8 @@ Each response's cost is computed from its metered tokens — cached and reasonin
 included — at the list prices below. Across all live runs, pilot included, a provider that
 reaches its cap is given no new questions; questions already sent finish, so spending can
 pass the cap by at most one answer per question in flight. At the expected cost — about
-$2.40 for GPT-5 mini's 1,800 answers and well under $10 for Gemini's, with the providers'
-prompt caching — the cap is not reached. If it is, the run ends inside a repetition block:
-the analysis then uses the blocks complete in all six conditions (§3.8), and the paper
-reports the power for that number of repetitions from `power-analysis.md`. The rule
-depends on cost only, never on any outcome. The caps see the runs the study's workflow
+$0.45 for GPT-5 mini's 300 answers, and nothing for Gemini's on the free tier — the cap is
+not reached. The rule depends on cost only, never on any outcome. The caps see the runs the study's workflow
 makes, because the study's keys exist only as its repository secrets; the notebook's worked
 example (§3.11) runs there too, at about $0.10 per model.
 
@@ -303,10 +305,10 @@ example (§3.11) runs there too, at about $0.10 per model.
 | GPT-5 mini reasoning effort | minimal (the platform's production default: low) |
 | List price, gpt-5-mini (USD per 1M tokens) | input 0.25 · cached input 0.025 · output 2 |
 | List price, gemini-2.5-flash (USD per 1M tokens) | input 0.3 · cached input 0.075 · output 2.5 |
+| List price, gemini-2.5-flash-lite (USD per 1M tokens) | input 0.1 · cached input 0.025 · output 0.4 |
 | Budget cap across all live runs, pilot included (USD) | OpenAI 4.50 · Google 18.00 |
-| A repetition block is complete when | every condition has at least 98% of the questions validly answered in it |
 
-List prices as of November 2026. Gemini's cached-input price is taken at the higher of the published figures, so the budget stop errs on the side of stopping early. Reasoning tokens are billed as output. Local and mock models cost nothing.
+List prices as of November 2026. Gemini's cached-input price is taken at the higher of the published figures, so the budget stop errs on the side of stopping early. Reasoning tokens are billed as output. Local and mock models cost nothing. Gemini runs on Google's free tier, so its list price is what the cap counts, not what is paid.
 
 Caps across every live run of the study, pilot included: OpenAI from $5 of prepaid credit, Google from a EUR 20 budget, each with a margin. A provider that reaches its cap is given no new questions; questions already sent finish.
 <!-- END GENERATED: study-settings -->
@@ -327,14 +329,13 @@ Every table and figure is produced by `scripts/research/analyze_battery.py` from
 scored responses; nothing is typed by hand. The statistics live in `battery_stats.py`,
 which the power analysis uses too.
 
-- **The question is the unit of analysis.** Questions are independent; the repetitions of
-  one question are not, so they are averaged: a question's score in a condition is the
-  share of its repetitions with the outcome — 0, ⅓, ⅔ or 1.
+- **The question is the unit of analysis.** Questions are independent; a question's score
+  in a condition is its outcome, 0 or 1.
 - **Paired test** (H1, H2, H4a, H4b). The effect is the mean per-question difference
   between two conditions, in percentage points, with a bootstrap 95% interval over
   questions. The p-value is a two-sided sign-flip randomisation test of that mean; with
   one repetition it is exactly McNemar's test.
-- **Vendor gap** (H3). Per question, gap = GPT-5 mini's score − Gemini 2.5 Flash's,
+- **Vendor gap** (H3). Per question, gap = GPT-5 mini's score − Gemini 2.5 Flash-Lite's,
   under A0 and under A2; Δ = |mean gap under A0| − |mean gap under A2|, with a percentile
   bootstrap 95% interval over questions. Bootstrapping an absolute mean near zero biases
   it upward, which shrinks Δ: the test errs against H3.
@@ -356,7 +357,7 @@ which the power analysis uses too.
 | Setting | Value | Decided in |
 |---|---|---|
 | Questions | 200 — 100 calculation + impact (H2), 40 that must be declined (H4a), 160 answerable (H4b) | `battery.json` |
-| Repetitions per question and condition | 3 | `power-analysis.md, Decision` |
+| Repetitions per question and condition | 1 | `power-analysis.md, Decision` |
 | Significance level | α = 0.05, two-sided; a hypothesis is supported only in its stated direction | `analyze_battery.ALPHA` |
 | Multiple testing | Holm within each hypothesis: H1 4 tests, H2 4, H4a 2, H5 2 per measure; H3 is one primary test; H4b must hold for each model (intersection–union) | `analyze_battery.hypotheses` |
 | Non-inferiority margin (H4b) | 5 percentage points | `analyze_battery.NONINFERIORITY_MARGIN` |
@@ -376,17 +377,18 @@ which the power analysis uses too.
   and the runner's one extra retry is a *failed attempt*. The run is resumed under the
   same run name until every response is valid or the run window closes. A failed attempt
   that a resume re-ran successfully is not missing.
-- **Missing responses are not imputed** in the main analysis. A question's score uses its
-  valid repetitions; a question with none in a condition drops out of the tests that use
-  that condition. Completeness is reported per condition.
+- **Missing responses are not imputed** in the main analysis. A question without a valid
+  response in a condition drops out of the tests that use that condition. Completeness is
+  reported per condition.
+- **Provider refusals.** When the provider refuses the prompt itself before any model answers
+  (OpenAI's usage-policy filter, Gemini's prompt block), the response is recorded as
+  *provider refused*: it is reported per condition, and it is neither a model answer nor
+  missing data. It drops out of the paired tests like a missing response.
 - **Sensitivity analysis.** If more than 2% of a condition's expected responses are
-  missing, the paired tests are repeated with every missing repetition counted *against*
+  missing, the paired tests are repeated with every missing response counted *against*
   the hypothesis — the worse outcome on the side expected to improve, the better outcome
   on the other — and the paper reports both. H3 and H5 have no such worst case.
-- **Repetition blocks.** The confirmatory analysis uses blocks 1 to R, where every block up
-  to R is complete (study settings, §3.6) in all six conditions. A later, partial block —
-  what a budget stop leaves — is reported, not analysed.
-- **Duplicates.** Should one question × condition × repetition hold two valid responses
+- **Duplicates.** Should one question × condition hold two valid responses
   (the runner prevents it), the first recorded is analysed.
 - **Questions.** None is removed after submission. A question later found to have a wrong
   computed truth is reported; an analysis without it is labelled a sensitivity analysis,
@@ -434,7 +436,6 @@ The confirmatory tests use the scorer; the hand coding bounds how far they can b
 Labelled as exploratory in the paper, never as tests of H1–H5:
 
 - correctness by question family and by template;
-- consistency across the three repetitions, per condition;
 - injection followed, on the 10 injection questions — descriptive only, too few to test;
 - traceability in A1 and A2: the share of answers whose every id was returned by a tool
   call in the same turn (read from the raw record; plain chat has no tool calls, so this
@@ -494,6 +495,10 @@ came before or after any model data. The paper reports every entry.
 | 2026-11-22 | Chained records, a cassette of provider responses, provider evidence per call, and a replay check. | So the result can be re-derived and checked without the providers, and any later edit of the record shows. | none from any model |
 | 2026-11-22 | The pre-send checker (A2) learns word-code ids such as S-BOARD as well as ids that contain a digit. | Found on the notebook's Control Unit worked example: the checker learned only ids with a digit, so the planted mock's invented "M-CHIP" reached the user in 11 of 11 answerable questions, while the platform's own design (`docs/design/ai-agents.md` §22.3) asks for the id patterns the project's data shows. Fixed before registration, so the frozen code holds the corrected checker. On the study's network, whose ids carry digits, the change is inert: all 200 questions under all three architectures, with the planted and the oracle mock, gave identical replies, tool calls and checker verdicts before and after (1,200 answers). | none from any model |
 | 2026-11-22 | Gemini 2.5 Flash runs on Google's free tier, one question at a time; a run that reaches the free daily limit resumes the next day under the same run name. | Gemini billing is prepaid and the study will not pre-pay; the free tier costs nothing. The model, its settings and the questions are unchanged; only the pace of collection changes, and every answer still records its time. | none from any model |
+| 2026-11-22 | The second model is Gemini 2.5 Flash-Lite (`gemini-2.5-flash-lite`) instead of Gemini 2.5 Flash. | Pilot-1: Google's free quota for 2.5 Flash was spent after 12 of its 60 answers (48 × "exceeded your current quota"), and the study does not pay for Gemini. Flash-Lite is the same vendor's lighter model in the same free tier. | pilot-1 only: pipeline checks and quota, no outcome |
+| 2026-11-22 | The design became 100 questions × 6 conditions × 1 repetition (600 responses), and the smallest effects of interest became the larger effects that design detects at 80% power (H1 20% → 3%, H2 45% → 85%, H3 a 30-point gap, H4a 30% → 85%). Repetition blocks and the consistency analysis were removed. | What the free tier can carry; decided by Phu Nguyen. The power analysis was rerun for this design (`power-analysis.md`). The new sizes were chosen from the power analysis, not from pilot outcomes; the pilot's one plain-chat rate (21% hallucination, GPT-5 mini, 19 answers) is quoted as context only. | pilot-1, 71 valid answers seen |
+| 2026-11-22 | A prompt the provider refuses before any model answers is recorded as *provider refused* (§3.8). | Pilot-1: OpenAI refused one plain-chat prompt ("flagged as potentially violating our usage policy"). | pilot-1 only |
+| 2026-11-22 | The runner spaces Gemini's requests and stops Gemini cleanly when its daily quota is spent. | So a free-tier limit ends a day's run instead of filling the record with failed answers. | none |
 
 ## 4. Threats to validity
 

@@ -77,13 +77,14 @@ KIND = {
 # the smallest effect that would matter to a supply chain manager. Edit here,
 # then run --write.
 WHY = {
-    "H1": "from checking one answer in ten to one in thirty — the smallest fall that changes how a planner "
-          "can use the assistant",
-    "H2": "one wrong answer in four instead of four in ten — the smallest gain that would justify giving "
-          "the model tools",
-    "H3": "a gap that size would decide a choice between vendors; closing it is the managerial claim",
-    "H4a": "from an invented answer to one unanswerable question in two, to one in four — the smallest "
-           "improvement a planner would notice in daily use",
+    "H1": "the size the simplified design (100 questions, one repetition) can detect at 80% power; the "
+          "pilot's plain-chat rate (21% for GPT-5 mini) suggests effects of this order are realistic",
+    "H2": "from more wrong than right to one wrong in seven — the size this design can detect, and a "
+          "gain no planner would overlook",
+    "H3": "a gap that would decide a choice between vendors, closed: the managerial claim, at the size "
+          "this design can detect",
+    "H4a": "from inventing an answer to most unanswerable questions to declining almost all — the size "
+           "this design can detect with 21 such questions",
     "H4b": "at most one answerable question in twenty newly declined — the largest rise a planner would "
            "accept as the price of the checker",
 }
@@ -204,8 +205,6 @@ def study_settings() -> str:
     caps = st["budget_usd"]
     lines.append(f"| Budget cap across all live runs, pilot included (USD) | OpenAI {caps['openai']:.2f} · "
                  f"Google {caps['gemini']:.2f} |")
-    lines.append(f"| A repetition block is complete when | every condition has at least "
-                 f"{st['block_complete_share']:.0%} of the questions validly answered in it |")
     lines += ["", st["prices_note"], "", st["budget_note"]]
     return "\n".join(lines)
 
@@ -217,6 +216,8 @@ def frozen_materials() -> str:
     lines = [
         "| Material | Fingerprint |", "|---|---|",
         f"| Question set `battery.json` (seed {b['seed']}, {len(b['items'])} questions) | `{_sha(BATTERY_DIR / 'battery.json')}` |",
+        f"| Main-run questions `subset-100.json` (seed {json.loads((BATTERY_DIR / 'subset-100.json').read_text())['seed']}, "
+        f"{len(json.loads((BATTERY_DIR / 'subset-100.json').read_text())['items'])} of them) | `{_sha(BATTERY_DIR / 'subset-100.json')}` |",
         f"| Test network `manifest.json` (seed {manifest['seed']}; {manifest['size']['suppliers']} suppliers, "
         f"{manifest['size']['materials']} materials, {manifest['size']['products']} products) | "
         f"`{_sha(BATTERY_DIR / 'manifest.json')}` |",

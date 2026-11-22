@@ -3,9 +3,10 @@
   "gpt5_reasoning_effort": "minimal",
   "prices_usd_per_million_tokens": {
     "gpt-5-mini": { "input": 0.25, "cached_input": 0.025, "output": 2.0 },
-    "gemini-2.5-flash": { "input": 0.3, "cached_input": 0.075, "output": 2.5 }
+    "gemini-2.5-flash": { "input": 0.3, "cached_input": 0.075, "output": 2.5 },
+    "gemini-2.5-flash-lite": { "input": 0.1, "cached_input": 0.025, "output": 0.4 }
   },
-  "prices_note": "List prices as of November 2026. Gemini's cached-input price is taken at the higher of the published figures, so the budget stop errs on the side of stopping early. Reasoning tokens are billed as output. Local and mock models cost nothing.",
+  "prices_note": "List prices as of November 2026. Gemini's cached-input price is taken at the higher of the published figures, so the budget stop errs on the side of stopping early. Reasoning tokens are billed as output. Local and mock models cost nothing. Gemini runs on Google's free tier, so its list price is what the cap counts, not what is paid.",
   "budget_usd": { "openai": 4.5, "gemini": 18.0 },
   "budget_note": "Caps across every live run of the study, pilot included: OpenAI from $5 of prepaid credit, Google from a EUR 20 budget, each with a margin. A provider that reaches its cap is given no new questions; questions already sent finish.",
   "block_complete_share": 0.98

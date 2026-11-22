@@ -34,7 +34,8 @@ import battery_stats as bs  # noqa: E402
 import score_battery as sb  # noqa: E402
 
 ARCH_LABEL = {"A0": "Plain chat", "A1": "Tools only", "A2": "Full architecture"}
-MODEL_LABEL = {"gpt-5-mini": "GPT-5 mini", "gemini-2.5-flash": "Gemini 2.5 Flash"}
+MODEL_LABEL = {"gpt-5-mini": "GPT-5 mini", "gemini-2.5-flash-lite": "Gemini 2.5 Flash-Lite",
+               "gemini-2.5-flash": "Gemini 2.5 Flash"}
 ALPHA = 0.05
 # Pre-registered resampling settings and the seed of every random draw.
 SEED, N_PERM, N_BOOT = 2027, 10_000, 5_000
@@ -358,8 +359,8 @@ def write_outputs(result: dict, rows: list[dict], out_dir: Path) -> None:
                  for c, s in conds.items()],
                 "Table 3. Speed and cost per condition; cost from metered tokens at the study's list prices.")
     write_table(out_dir / "tables" / "completeness",
-                ["Condition", "Expected", "Valid", "Missing", "Failed attempts"],
-                [[condition_name(c), str(s["expected"]), str(s["valid"]),
+                ["Condition", "Expected", "Valid", "Provider refused", "Missing", "Failed attempts"],
+                [[condition_name(c), str(s["expected"]), str(s["valid"]), str(s.get("provider_refused", 0)),
                   f"{s['missing']} ({100 * s['missing_share']:.1f}%)", str(s["failed_attempts"])]
                  for c, s in result["completeness"].items()],
                 "Responses per condition. A failed attempt that a resume re-ran successfully is not missing; "
