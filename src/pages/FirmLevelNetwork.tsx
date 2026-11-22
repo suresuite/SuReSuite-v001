@@ -1,6 +1,7 @@
 // @ts-nocheck — schema mismatch: this file targets a supply-chain schema not yet migrated into this project. Remove once tables/RPCs are created.
 import { listProjectsCached } from '@/lib/projects/projectsCache';
 import { adaptiveColumnLayout, lensNodeSize } from '@/lib/graph';
+import { ringLayout } from '@/lib/graph/ringLayout';
 import { isLargeGraph } from '@/lib/network/scale';
 import { Suspense, useEffect, useState, useMemo, useRef } from 'react';
 import { lazyChunk } from '@/lib/lazyChunk';
@@ -1057,6 +1058,19 @@ export default function FirmLevelNetwork({ isCollapsed, setIsCollapsed }: FirmLe
           });
         });
       }
+
+      // Where each firm sits ON its ring: next to the firms it is connected to, so the lines stay short and cross
+      // little (the spiral above ignored the edges). Radii, sizes and colours are unchanged.
+      const arranged = ringLayout({
+        rings: [grouped['Plant'], grouped['Tier 1'], grouped['Tier 2'], grouped['Tier 3']],
+        edges: Object.values(edgeMap).map((e) => [e.source, e.target] as const),
+        center: { x: centerX, y: centerY },
+        radius: (ring) => mainRingDistance * ring,
+      });
+      nodeList.forEach((n) => {
+        const placed = arranged.get(n.id);
+        if (placed) n.position = placed;
+      });
 
       nodeList.forEach((n) => {
         n.data.prominence = calculateNodeImportance(n.data, n.id).prominence;
