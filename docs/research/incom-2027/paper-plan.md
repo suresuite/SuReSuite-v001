@@ -247,10 +247,10 @@ The journal version tests that directly.
 
 | | INCOM 2027 | Journal extension |
 |---|---|---|
-| Models | GPT-5 mini, Gemini 2.5 Flash | + self-hosted models (already built: `local-small/-mid/-large`) |
+| Models | GPT-5 mini, Gemini 3.5 Flash-Lite | + self-hosted models (already built: `local-small/-mid/-large`) |
 | Architecture levels | A0, A1, A2 | same |
 | Data | one network, one size | + several seeds and network sizes |
-| Questions | ~200, four families | + decision tasks, not only questions |
+| Questions | 100 of a 200-question set, four families | + decision tasks, not only questions |
 | Human validation | sample | full double coding |
 | Reported | H1–H3 in depth, H4–H5 briefly | all five, plus theory |
 
@@ -275,7 +275,7 @@ The journal version tests that directly.
   outcomes; analysis; pre-registration.
 - **5. Results (1.5 p)** — **Table 2:** outcome rates per condition with confidence
   intervals. **Fig. 2:** architecture × vendor interaction for hallucination and
-  correctness (H3). **Table 3:** refusals, consistency, cost and speed.
+  correctness (H3). **Table 3:** refusals, cost and speed.
 - **6. Discussion (0.5 p)** — what managers should do; data sovereignty and MCP access
   as the next step (T4.6/T4.7); limitations.
 - **7. Conclusion (0.25 p)**
@@ -345,13 +345,21 @@ The journal version tests that directly.
    Re-pushing the same `run_name` resumes. *Note for the paper:* the manifest records
    `gpt-5-mini-2025-08-07` (a pinned snapshot) but `gemini-2.5-flash` is an **alias**
    that Google can update — the run date pins it, and the paper must state it.
+   *Run:* pilot-1, 22 Nov 2026, worked end to end (replay 71 of 71 exact, OpenAI $0.09)
+   until Gemini 2.5 Flash's free quota ran out after 12 answers. That led to the simpler
+   design (`measurement-protocol.md` §3.12). Pilot-2 repeats the check on Gemini 3.5
+   Flash-Lite and the 100-question set; its record goes to `results/pilot-2/` on
+   `incom-results`.
 7. **Power analysis and pre-registration** — fix the sample size; publish on OSF.
    *Claude drafts; Phu submits.*
    *Power analysis done:* `scripts/research/power_battery.py`, which simulates the
    **same** tests the paper reports (`battery_stats.py`), so the power is the power of
    the analysis actually run. Decision: **200 questions × 3 repetitions**, robust to any
    question-to-question variation from none to strong; 1 repetition would be badly
-   underpowered and 2 fall short when questions are alike. Record:
+   underpowered and 2 fall short when questions are alike. *Superseded on 22 Nov 2026,
+   after pilot-1:* 100 questions × 1 repetition, sized to Gemini's free tier. It detects
+   large effects only (at least 87% power for them), and the pre-registered effects were
+   enlarged to match (`measurement-protocol.md` §3.6, §3.12). Record:
    [`power-analysis.md`](power-analysis.md), generated, never hand-edited. Fed the
    pilot's scores, the same script reports power at the pilot's observed rates; the
    workflow runs it on every pilot.
@@ -367,7 +375,9 @@ The journal version tests that directly.
    answer's latency and tokens, which would have biased H5. Fixed and mutation-tested
    before any data. *Open before submission:* the pilot, Phu's review of the smallest
    effects of interest, the second coder's name, the frozen commit.
-8. **Main run** — ~200 questions × 6 conditions × 3 repetitions, randomized, one window.
+8. **Main run** — 100 questions × 6 conditions × 1 repetition (600 answers), in seeded
+   random order, paced to Gemini's free tier over about two weeks, after the OSF
+   registration.
    *Claude.*
 9. **Hand coding** — stratified sample, over-sampling A2; two coders; Cohen's κ.
    *Phu + a second coder at HWR (to be named).*

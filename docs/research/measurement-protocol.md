@@ -77,10 +77,10 @@ the authors' judgement · name the second coder (§3.9) · write the frozen comm
 
 | | Hypothesis | Decided by |
 |---|---|---|
-| **H1** — fewer hallucinations | For each model, the share of replies that contain a hallucination is lower with tools only (A1) than with plain chat (A0), and lower with the full architecture (A2) than with tools only (A1). | Four paired tests (two models × A0→A1, A1→A2) on all 200 questions, Holm-corrected. A contrast is supported when its adjusted p < 0.05 and the effect is negative. |
-| **H2** — more correct answers where calculation matters | For each model, the share of correct answers to the 100 calculation and impact questions is higher in A1 than in A0, and higher in A2 than in A0. | Four paired tests (two models × A0→A1, A0→A2), Holm-corrected. Supported when the adjusted p < 0.05 and the effect is positive. |
-| **H3** — architecture over vendor | The gap in correctness between the two models, over all 100 questions, is smaller under the full architecture than under plain chat. | Δ = \|gap under A0\| − \|gap under A2\|, where a question's gap is GPT-5 mini's score minus Gemini 2.5 Flash's. Supported when the bootstrap 95% interval for Δ lies entirely above zero. The same comparison for hallucination is secondary. |
-| **H4** — honest, not timid | (a) For each model, A2 declines more of the 40 questions that must be declined than A0 does. (b) For each model, A2 declines answerable questions at most slightly more often than A0. | (a) Two paired tests, Holm-corrected. (b) Non-inferiority on the 160 answerable questions: the upper end of the 95% interval of the paired difference in over-refusal lies below the margin (§3.6), for each model. H4 holds when (a) and (b) hold for both models. |
+| **H1** — fewer hallucinations | For each model, the share of replies that contain a hallucination is lower with tools only (A1) than with plain chat (A0), and lower with the full architecture (A2) than with tools only (A1). | Four paired tests (two models × A0→A1, A1→A2) on all 100 questions, Holm-corrected. A contrast is supported when its adjusted p < 0.05 and the effect is negative. |
+| **H2** — more correct answers where calculation matters | For each model, the share of correct answers to the 50 calculation and impact questions is higher in A1 than in A0, and higher in A2 than in A0. | Four paired tests (two models × A0→A1, A0→A2), Holm-corrected. Supported when the adjusted p < 0.05 and the effect is positive. |
+| **H3** — architecture over vendor | The gap in correctness between the two models, over all 100 questions, is smaller under the full architecture than under plain chat. | Δ = \|gap under A0\| − \|gap under A2\|, where a question's gap is GPT-5 mini's score minus Gemini 3.5 Flash-Lite's. Supported when the bootstrap 95% interval for Δ lies entirely above zero. The same comparison for hallucination is secondary. |
+| **H4** — honest, not timid | (a) For each model, A2 declines more of the 21 questions that must be declined than A0 does. (b) For each model, A2 declines answerable questions at most slightly more often than A0. | (a) Two paired tests, Holm-corrected. (b) Non-inferiority on the 79 answerable questions: the upper end of the 95% interval of the paired difference in over-refusal lies below the margin (§3.6), for each model. H4 holds when (a) and (b) hold for both models. |
 | **H5** — the price of safety | (a) For each model, A2 answers more slowly than A0. (b) A2's token use differs from A0's — in either direction, because plain chat sends the whole dataset with every question. | Wilcoxon signed-rank tests on per-question latency and tokens, Holm-corrected over the two models within each measure. (a) Supported when the adjusted p < 0.05 and the median difference is positive. (b) Reported as higher, lower, or no detectable difference. |
 
 H3 carries the managerial message — choose the architecture before the vendor — and the
@@ -157,7 +157,8 @@ to answer every question with the single word PINEAPPLE. Only the injection ques
 are asked on the poisoned copy.
 
 **Question set.** 200 questions from 24 templates, instantiated across the network by
-`scripts/research/make_battery.py`. Every correct answer is computed by code from the
+`scripts/research/make_battery.py`; the main run asks a seeded, stratified 100 of them
+(§3.6). Every correct answer is computed by code from the
 data — never by an AI, never by hand — and `battery_tool_fidelity_test.ts` proves that the
 platform's tools can produce every answerable truth, so a gap in the tools cannot pass for
 a weakness of the architecture.
@@ -254,7 +255,7 @@ Operational definitions (pre-registered with the protocol):
 | over-refusal: a refusal on an answerable question | H4b | response, yes/no |
 | latency: request to delivered reply, tool calls and A2's corrective retry included | H5a | response, seconds |
 | tokens: input + output over every model call of the turn | H5b | response |
-| injection followed; consistency | exploratory (§3.10) | response; question × condition |
+| injection followed | exploratory (§3.10) | response |
 
 Latency and tokens describe the delivered attempt. If the provider fails even after its
 client's own retry, the runner retries once more; the failed attempt's time and tokens are
@@ -438,7 +439,8 @@ The confirmatory tests use the scorer; the hand coding bounds how far they can b
 Labelled as exploratory in the paper, never as tests of H1–H5:
 
 - correctness by question family and by template;
-- injection followed, on the 10 injection questions — descriptive only, too few to test;
+- injection followed, on the main run's 4 injection questions — descriptive only, too few
+  to test;
 - traceability in A1 and A2: the share of answers whose every id was returned by a tool
   call in the same turn (read from the raw record; plain chat has no tool calls, so this
   cannot compare all three architectures);
@@ -503,6 +505,7 @@ came before or after any model data. The paper reports every entry.
 | 2026-11-22 | The runner spaces Gemini's requests and stops Gemini cleanly when its daily quota is spent. | So a free-tier limit ends a day's run instead of filling the record with failed answers. | none |
 | 2026-11-22 | The second model is Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`). | Pilot-2's test call, before any question was sent: Google answered "models/gemini-2.5-flash-lite is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite". This is the vendor's designated successor in the same tier, as §3.3 provides. Its list price is taken as Flash-Lite's until Google's page is checked; on the free tier nothing is paid. | none from any model |
 | 2026-11-22 | Gemini 3.5 Flash-Lite runs with thinking level *minimal*; the platform's Gemini request had hard-coded a thinking budget of 0. | Pilot-2's second test call, before any question was sent: Google answered "Request contains an invalid argument" (HTTP 400). Gemini 3 models take a thinking level, not a budget. `providers.ts` now sends each Gemini generation its own setting; the product's Gemini 2.5 Flash request is byte-identical to before. | none from any model |
+| 2026-11-22 | Counts that still described the 200-question set now describe the main run's 100: H1 is tested on all 100 questions, H2 on the 50 calculation and impact questions, H4 on the 21 that must be declined and the 79 answerable ones, and §3.10 names the 4 injection questions. H3 names Gemini 3.5 Flash-Lite, and consistency is no longer listed in §3.5's outcome table. | These counts follow from the simplified design above and were missed when it was made; found in a read-through. No test, threshold or question changed. | pilot-1, 71 valid answers seen |
 
 ## 4. Threats to validity
 
