@@ -147,8 +147,8 @@ const NOTEBOOKS = [
   { path: '/notebooks/suresuite_01_policy_experiment.ipynb', title: '01 · Policy experiment', mirrors: '/policies edit → Save version → Lab Compare, paired by replication', minutes: 15 },
   { path: '/notebooks/suresuite_02_disruption_resilience.ipynb', title: '02 · Disruption and resilience', mirrors: 'Lab stress tests: plant shutdown, supplier outage, recovery times', minutes: 15 },
   { path: '/notebooks/suresuite_03_local_simulation.ipynb', title: '03 · Simulate on your own machine', mirrors: 'Pull a dataset and policy version, run the engine locally, sweep for free', minutes: 15 },
-  { path: '/notebooks/suresuite_04_component_inventory.ipynb', title: '04 · Component inventory and disruptions', mirrors: 'Policies → Run & validate → Single (Inspection mode): every material week by week, then under each supplier outage', minutes: 20 },
-  { path: '/notebooks/suresuite_05_available_to_promise.ipynb', title: '05 · Available to promise', mirrors: 'Answer a make-to-order or material request: stock position, available to promise, partial delivery, pull in or push back', minutes: 10 },
+  { path: '/notebooks/suresuite_04_component_inventory.ipynb', title: '04 · Component inventory: trace materials week by week', mirrors: 'Policies → Run & validate → Single (Inspection mode): pick the versions, run or pull the baseline, knock out suppliers, and follow the materials you choose week by week with and without the disruption', minutes: 10 },
+  { path: '/notebooks/suresuite_05_available_to_promise.ipynb', title: '05 · Available to promise', mirrors: 'We need more of a material than planned: can its suppliers deliver it by a week? Spare supplier capacity per request, spread across the suppliers, with the sum shown', minutes: 5 },
 ] as const;
 type NotebookPath = (typeof NOTEBOOKS)[number]['path'];
 const COLAB_START_URL = 'https://colab.research.google.com/';
@@ -260,7 +260,7 @@ function IdCell({ value }: { value: string }) {
 }
 
 export default function DeveloperApi({ isCollapsed, setIsCollapsed }: Props) {
-  const { user } = useAuth();
+  const { user, demo } = useAuth();
   const { toast } = useToast();
 
   const [keys, setKeys] = useState<ApiKeyRow[]>([]);
@@ -314,6 +314,14 @@ export default function DeveloperApi({ isCollapsed, setIsCollapsed }: Props) {
   const load = useCallback(async () => {
     if (!user?.id) return;
     setLoading(true);
+    // A demo session reads the project list for the notebook tab and nothing about keys:
+    // the demo account has none, and the page must not invite a visitor to make one.
+    if (demo) {
+      const { data } = await db.rpc('list_projects', rpcAuth);
+      setProjects(((data ?? []) as any[]).map((p) => ({ id: p.id, name: p.name })));
+      setLoading(false);
+      return;
+    }
     const [keysRes, usageRes, projectsRes, callerRes] = await Promise.all([
       db.rpc('list_api_keys', rpcAuth),
       db.rpc('api_key_usage', rpcAuth),
@@ -349,7 +357,7 @@ export default function DeveloperApi({ isCollapsed, setIsCollapsed }: Props) {
       ((projectsRes.data ?? []) as any[]).map((p) => ({ id: p.id, name: p.name })),
     );
     setLoading(false);
-  }, [user?.id, rpcAuth, toast]);
+  }, [user?.id, rpcAuth, toast, demo]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -400,6 +408,7 @@ export default function DeveloperApi({ isCollapsed, setIsCollapsed }: Props) {
       'SCENARIO_ID = ""         # choose one from the Scenarios table on /developer; "" = pick a baseline (or create one)',
       'POLICY_VERSION_ID = ""   # choose one from the Policy versions table; "" = snapshot the current policies',
       'SUPPLIER_ID = ""         # a supplier id from your own data, for the disruption examples',
+      'API_KEY_NAME = "SURESUITE_API_KEY"   # the Colab secret or environment variable that holds your key; change it to use another of your keys',
       'MODE = "auto"            # "auto" = live when an API key is found, else the offline demo; "live"; "demo"',
       'ACKNOWLEDGE_WARNINGS = False  # True = run anyway when the pre-run data check only warns (missing values use the platform defaults)',
     ].join('\n');
@@ -542,7 +551,7 @@ export default function DeveloperApi({ isCollapsed, setIsCollapsed }: Props) {
      `#F8D448` template download keeps its "begin here" fill, which is the one
      place in the skin that colour is allowed (§3). */
   const isMobile = useIsMobile();
-  const [tab, setTab] = useState<'keys' | 'quickstart' | 'notebook'>('keys');
+  const [tab, setTab] = useState<'keys' | 'quickstart' | 'notebook'>(demo ? 'quickstart' : 'keys');
   const [openKeyId, setOpenKeyId] = useState<string | null>(null);
   const [endpointsOpen, setEndpointsOpen] = useState(false);
   const endpointBudget = useRowBudget(4, 6, 9);
@@ -1203,7 +1212,7 @@ for kpi in ("fill_rate", "lost_units", "lost_sales_value", "max_backlog", "ttr_w
             value={tab}
             onChange={setTab}
             items={[
-              { value: 'keys', label: 'API keys', count: keys.length || undefined },
+              ...(demo ? [] : [{ value: 'keys', label: 'API keys', count: keys.length || undefined }]),
               { value: 'quickstart', label: 'Quickstart' },
               { value: 'notebook', label: 'Notebook' },
             ]}
@@ -1228,15 +1237,17 @@ for kpi in ("fill_rate", "lost_units", "lost_sales_value", "max_backlog", "ttr_w
       <div className={PAGE_GUTTER}>
         <PageHeader title="Developer API" onRefresh={load} refreshLoading={loading} />
 
-        <Tabs defaultValue="keys" className="space-y-4">
+        <Tabs defaultValue={demo ? 'quickstart' : 'keys'} className="space-y-4">
           {/* Black-pill active tab (bg-foreground text-background), sharp corners */}
           <TabsList className="inline-flex h-auto items-center gap-0.5 rounded-sm border border-[--hair-border] bg-white p-[3px]">
-            <TabsTrigger
-              value="keys"
-              className="rounded-[2px] px-[15px] py-[7px] text-[12.5px] font-medium text-muted-foreground data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:shadow-none"
-            >
-              API keys
-            </TabsTrigger>
+            {!demo && (
+              <TabsTrigger
+                value="keys"
+                className="rounded-[2px] px-[15px] py-[7px] text-[12.5px] font-medium text-muted-foreground data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:shadow-none"
+              >
+                API keys
+              </TabsTrigger>
+            )}
             <TabsTrigger
               value="quickstart"
               className="rounded-[2px] px-[15px] py-[7px] text-[12.5px] font-medium text-muted-foreground data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:shadow-none"

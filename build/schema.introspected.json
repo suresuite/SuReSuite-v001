@@ -1,15 +1,15 @@
 {
   "$generator": "scripts/data-contract/introspect.mjs",
   "$doc": "EFFECTIVE schema replayed from supabase/migrations/*.sql in filename order. Generated — do not edit; `npm run contract:introspect -- --check` fails on drift.",
-  "migrations_found": 413,
-  "migrations_applied": 405,
+  "migrations_found": 417,
+  "migrations_applied": 409,
   "first_migration": "20250815000000_approved_users_base.sql",
   "last_migration": "20261121000001_local_inference_provider.sql",
   "counts": {
     "tables": 94,
     "views": 8,
     "enums": 4,
-    "functions": 433,
+    "functions": 437,
     "shadowed_definitions": 4,
     "phantom_tables": 0,
     "unparsed_statements": 0,
@@ -22420,6 +22420,30 @@
             "on_delete": "SET NULL"
           },
           "added_by": "20261001000020_simulation_scope.sql"
+        },
+        {
+          "name": "calendar_start",
+          "quoted": false,
+          "type": "date",
+          "type_raw": "date",
+          "nullable": true,
+          "default": null,
+          "primary_key": false,
+          "unique": false,
+          "references": null,
+          "added_by": "20261101000001_run_calendar_start.sql"
+        },
+        {
+          "name": "calendar_start_source",
+          "quoted": false,
+          "type": "text",
+          "type_raw": "text",
+          "nullable": true,
+          "default": null,
+          "primary_key": false,
+          "unique": false,
+          "references": null,
+          "added_by": "20261101000001_run_calendar_start.sql"
         }
       ],
       "constraints": [
@@ -22455,6 +22479,13 @@
           "columns": [],
           "definition": "CHECK ((retention = 'standard' OR series_expires_at IS NULL) AND (series_expired_at IS NULL OR series_object IS NULL))",
           "added_by": "20261001000010_result_tiers.sql"
+        },
+        {
+          "name": "simulation_runs_calendar_start_source_check",
+          "kind": "CHECK",
+          "columns": [],
+          "definition": "CHECK ((calendar_start IS NULL) = (calendar_start_source IS NULL) AND (calendar_start_source IS NULL OR calendar_start_source IN ('dispatch', 'backfill')))",
+          "added_by": "20261101000001_run_calendar_start.sql"
         }
       ],
       "indexes": [
@@ -24889,7 +24920,20 @@
       "security_definer": true,
       "volatility": null,
       "comment": null,
-      "defined_by": "20260711000001_api_access_control.sql"
+      "defined_by": "20261112000001_personal_key_owner_by_membership.sql"
+    },
+    {
+      "name": "_api_key_manages_org",
+      "signature": "_api_key_manages_org(uuid, uuid)",
+      "args": [
+        "p_user_id uuid",
+        "p_org_id uuid"
+      ],
+      "returns": "boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO",
+      "security_definer": true,
+      "volatility": "STABLE",
+      "comment": "D321 — the one rule for whether an account manages an organization's API keys: a super ",
+      "defined_by": "20261112000001_personal_key_owner_by_membership.sql"
     },
     {
       "name": "_assert_super_admin",
@@ -25440,6 +25484,16 @@
       "volatility": "IMMUTABLE",
       "comment": null,
       "defined_by": "20261001000020_simulation_scope.sql"
+    },
+    {
+      "name": "_simulation_run_calendar",
+      "signature": "_simulation_run_calendar()",
+      "args": [],
+      "returns": "trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO",
+      "security_definer": true,
+      "volatility": null,
+      "comment": null,
+      "defined_by": "20261101000001_run_calendar_start.sql"
     },
     {
       "name": "_simulation_run_derive",
@@ -26674,8 +26728,8 @@
       "returns": "uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO",
       "security_definer": true,
       "volatility": "STABLE",
-      "comment": "The active user a personal key acts as, or NULL — the gateway refuses a personal key ",
-      "defined_by": "20261002000001_personal_api_keys.sql"
+      "comment": "WP 12.3, D321 — the person a personal key acts as: its creator, while active and a member ",
+      "defined_by": "20261112000001_personal_key_owner_by_membership.sql"
     },
     {
       "name": "api_personal_key_grant",
@@ -26687,7 +26741,7 @@
       "security_definer": true,
       "volatility": null,
       "comment": "The active user a personal key acts as and the scopes it may use now — cut to ",
-      "defined_by": "20261002000005_personal_keys_for_every_user.sql"
+      "defined_by": "20261112000001_personal_key_owner_by_membership.sql"
     },
     {
       "name": "append_chat_message",
@@ -29246,6 +29300,18 @@
       "defined_by": "20260920000003_one_etl.sql"
     },
     {
+      "name": "node_bom_depths",
+      "signature": "node_bom_depths(uuid)",
+      "args": [
+        "p_project_id uuid"
+      ],
+      "returns": "TABLE (node_id text, bom_depth integer)",
+      "security_definer": true,
+      "volatility": "STABLE",
+      "comment": "The BOM depth of EVERY node of one project, from a single grouped scan — the set-based ",
+      "defined_by": "20261105000001_lane_rebuild_scales.sql"
+    },
+    {
       "name": "node_echelon_from_flags",
       "signature": "node_echelon_from_flags(boolean, boolean, boolean, boolean, boolean, boolean, boolean)",
       "args": [
@@ -29269,11 +29335,11 @@
       "args": [
         "p_project_id uuid"
       ],
-      "returns": "TABLE (node_id text, in_lanes boolean, plant_name text, echelon text, bom_depth integer, supply_tier integer)",
+      "returns": "TABLE(node_id text, in_lanes boolean, plant_name text, echelon text, bom_depth integer, supply_tier integer)",
       "security_definer": true,
       "volatility": "STABLE",
       "comment": "§4 D314. Every node of a project with its echelon, BOM depth and supply tier, in one ",
-      "defined_by": "20261027000002_node_list_refresh_set_based.sql"
+      "defined_by": "20261105000001_lane_rebuild_scales.sql"
     },
     {
       "name": "node_list_discover",
@@ -29301,6 +29367,18 @@
       "volatility": "STABLE",
       "comment": null,
       "defined_by": "20260920000001_one_node_classifier.sql"
+    },
+    {
+      "name": "node_supply_tiers",
+      "signature": "node_supply_tiers(uuid)",
+      "args": [
+        "p_project_id uuid"
+      ],
+      "returns": "TABLE (node_id text, supply_tier integer)",
+      "security_definer": true,
+      "volatility": "STABLE",
+      "comment": "The supply tier of EVERY node of one project, from a single grouped scan — the set-based ",
+      "defined_by": "20261105000001_lane_rebuild_scales.sql"
     },
     {
       "name": "normalize_node_location_fields",
@@ -29623,13 +29701,13 @@
       "signature": "rebuild_supply_chain_lanes(uuid, uuid)",
       "args": [
         "p_project_id uuid",
-        "p_actor_user_id uuid DEFAULT NULL"
+        "p_actor_user_id uuid DEFAULT NULL::uuid"
       ],
       "returns": "jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO",
       "security_definer": true,
       "volatility": null,
       "comment": "WP 8.2 · §4 D140. THE supply-chain lane derivation — the ONE writer of both ",
-      "defined_by": "20260924000001_bom_root_rows_are_not_edges.sql"
+      "defined_by": "20261105000001_lane_rebuild_scales.sql"
     },
     {
       "name": "recompute_project_completion",

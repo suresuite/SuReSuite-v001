@@ -1546,12 +1546,12 @@ export const CHAINS: PolicyChain[] = [
       }
     ],
     "breaks": [
-      "is an APPLICATION routing decision, not an engine parameter: `project_map.py` excludes it deliberately and the product reads it to decide a lane. The chain is unwritable only because nothing DECLARES that, so a reader cannot tell it apart from a field the engine forgot. Evidence: src/hooks/useStageRows.tsx:765, src/hooks/useStageRows.tsx:780."
+      "is an APPLICATION routing decision, not an engine parameter: `project_map.py` excludes it deliberately and the product reads it to decide a lane. The chain is unwritable only because nothing DECLARES that, so a reader cannot tell it apart from a field the engine forgot. Evidence: src/hooks/useStageRows.tsx:785, src/hooks/useStageRows.tsx:800."
     ],
     "breakClass": "app-routing",
     "breakEvidence": [
-      "src/hooks/useStageRows.tsx:765",
-      "src/hooks/useStageRows.tsx:780"
+      "src/hooks/useStageRows.tsx:785",
+      "src/hooks/useStageRows.tsx:800"
     ]
   },
   {
@@ -3837,7 +3837,7 @@ export const ASSISTANT: Assistant = {
     {
       "id": "simulation-modeler",
       "name": "Simulation Modeler",
-      "blurb": "Design scenarios, stress tests, and recovery playbooks.",
+      "blurb": "What-ifs, mitigation studies, sensitivity sweeps, results, readiness and setup — ask \"what can you do?\"",
       "requiresProject": true
     },
     {

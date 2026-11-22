@@ -6,7 +6,7 @@
       "path": "src/components/UploadWizard.tsx",
       "symbols": "UploadWizard, IngestRunPanel",
       "manual_page": "uploading-data",
-      "sha256": "6c8a3336d73decedc5992c0a0d089a4343e2685665debef8e4319e948d76bade"
+      "sha256": "ad6cb9f29d5a90d710f5f55fcf2cda5bf9297922677df01fe1794f7a1799437e"
     },
     {
       "path": "supabase/functions/_shared/ingestValidate.ts",
@@ -60,7 +60,7 @@
       "path": "src/lib/sim/comparability.ts",
       "symbols": "comparabilityFailures",
       "manual_page": "experiments-and-comparison",
-      "sha256": "3a6ee56e843ee5172d9d04f9a897bc472acf562f162d7c2045910e2475993c0e"
+      "sha256": "9b9452bab8305d3aa2ac2c685028966c82436ce27b13b60907d023e5fcddf96f"
     },
     {
       "path": "supabase/functions/api/index.ts",
@@ -78,7 +78,7 @@
       "path": "supabase/functions/_shared/dispatch.ts",
       "symbols": "dispatchExperimentRun",
       "manual_page": "roles-and-capabilities",
-      "sha256": "ab355628adac0125571a5cccdccbd4cb5291412ebefe735a5d7d5cffe6d2537a"
+      "sha256": "0720933398ef7dc6cec5734ad4edaede77d7605e5b7c6553e08b131a86c2fa81"
     },
     {
       "path": "supabase/migrations/20261002000007_project_role_decides.sql",
@@ -96,7 +96,7 @@
       "path": "src/components/sim/CompareScenariosPanel.tsx",
       "symbols": "CompareScenariosPanel",
       "manual_page": "experiments-and-comparison",
-      "sha256": "03a18ed4c1d3c87174272a0f40b501ed0c50ad6c265decd23eb3e07f1489acc3"
+      "sha256": "82bc169c571ef1c72e296e1e1e98b81e6855e00984e3009f3f702da58bdb2c88"
     },
     {
       "path": "src/lib/sim/multiCompare.ts",

@@ -44,6 +44,35 @@ export function newEvent(target = "", warmupDays?: number): ScheduleEvent {
   };
 }
 
+/**
+ * The node the engine knows, for a node the page clicked.
+ *
+ * The product and process pages name a node by the engine's own id (`S-MCU`), so it is used as it is. The firm page names
+ * its firms by a uuid, which the engine has never heard of; but its Tier 1 firms ARE the chain's suppliers (same names,
+ * same cities) and its plant firm IS the plant. So a firm is looked up by name among the suppliers, and a firm of tier
+ * "Plant" is the project's plant. A Tier 2 or Tier 3 firm is in no supplier list, so it stays unresolved and the dialog
+ * refuses it, which is true: the simulation does not model them.
+ */
+export function resolveDisruptionNode(args: {
+  nodeId: string | null;
+  nodeLabel?: string | null;
+  nodeTier?: string | null;
+  plantName?: string | null;
+  suppliers: ReadonlyArray<{ supplier_id?: string | null; name?: string | null }>;
+}): { id: string; shown: string } {
+  const id = args.nodeId ?? "";
+  if (!id) return { id: "", shown: "" };
+  const same = (a?: string | null, b?: string | null) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+  const known = args.suppliers.some((s) => s.supplier_id === id) || same(id, args.plantName);
+  const label = (args.nodeLabel ?? "").trim();
+  if (known) return { id, shown: id };
+  if (args.nodeTier === "Plant" && args.plantName) return { id: args.plantName, shown: label || args.plantName };
+  const match = label ? args.suppliers.find((s) => same(s.name, label)) : undefined;
+  if (match?.supplier_id) return { id: match.supplier_id, shown: label ? `${label} (${match.supplier_id})` : match.supplier_id };
+  // not a node the engine knows: say its name, not its uuid
+  return { id, shown: label || id };
+}
+
 /** What the engine will do with this target. */
 export function judgeTarget(target: string, supplierIds: readonly string[]): {
   target: EngineTarget;

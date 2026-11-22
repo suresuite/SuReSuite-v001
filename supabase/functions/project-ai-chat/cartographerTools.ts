@@ -470,7 +470,7 @@ export function makeExtractor(modelCode: string | null | undefined): ExtractorCa
     };
   }
   if (model.provider === "local") {
-    // §25 sovereign inference: documents are extracted on the partner's own
+    // §29 sovereign inference: documents are extracted on the partner's own
     // server or not at all. Before this branch a local rung fell through to
     // api.deepseek.com with the document text.
     const ep = localEndpoint(model);

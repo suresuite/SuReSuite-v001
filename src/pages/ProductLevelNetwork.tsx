@@ -1,6 +1,8 @@
 // @ts-nocheck — schema mismatch: this file targets a supply-chain schema not yet migrated into this project. Remove once tables/RPCs are created.
+import { listProjectsCached } from '@/lib/projects/projectsCache';
 import { Suspense, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { lazyChunk } from '@/lib/lazyChunk';
+import { isLargeGraph } from '@/lib/network/scale';
 import { Node, Edge, Position } from '@xyflow/react';
 
 import { supabase } from '@/integrations/supabase/client';
@@ -170,7 +172,7 @@ function productFocusSet(id: string, nodes: Node<NodeData>[], edges: Edge[]): Se
 }
 
 export default function NetworkVisualization({ isCollapsed, setIsCollapsed }: NetworkVisualizationProps) {
-  const { user } = useAuth();
+  const { user, demo } = useAuth();
   const isMobile = useIsMobile();
   const { globalSelectedProjectId, setGlobalSelectedProjectId } = useGlobalProject();
   const graphRef = useRef<GraphCardHandle>(null);
@@ -256,13 +258,7 @@ export default function NetworkVisualization({ isCollapsed, setIsCollapsed }: Ne
     if (!user) return;
     
     try {
-      const { data, error } = await supabase.rpc('list_projects', {
-        p_user_id: user.id,
-        p_user_email: user.email
-      });
-      
-      if (error) throw error;
-      setProjects(data || []);
+      setProjects(await listProjectsCached(user));
     } catch (e) {
       console.error('Failed to fetch projects:', e);
       toast.error('Failed to load projects');
@@ -302,7 +298,9 @@ export default function NetworkVisualization({ isCollapsed, setIsCollapsed }: Ne
       let decision = storedMetricsDecision(rows);
       let outcome: MetricsOutcome = decision.state === 'current' ? 'reused' : null;
 
-      if (forceRecalculate || decision.invoke) {
+      // A demo reads what the seed stored and computes nothing: the analyzer writes
+      // tier 3 and a demo visitor is not who should be asking it to.
+      if ((forceRecalculate || decision.invoke) && !demo) {
         // WP 4.3 · the analyzer writes tier 3 through an RPC that takes the
         // actor, so the actor travels with the request (invariant audit-actor).
         const { data: calc, error: calcError } = await supabase.functions.invoke('calculate-network-science-metrics', {
@@ -668,7 +666,7 @@ export default function NetworkVisualization({ isCollapsed, setIsCollapsed }: Ne
 
   // Manual refresh function
   const handleRefreshMetrics = async () => {
-    if (!globalSelectedProjectId) return;
+    if (!globalSelectedProjectId || demo) return;
     await fetchNetworkMetrics(globalSelectedProjectId, true);
   };
 
@@ -704,10 +702,20 @@ export default function NetworkVisualization({ isCollapsed, setIsCollapsed }: Ne
   // The Labels toggle hides node ids and edge flow labels without touching the
   // data, so the details card, the search and the map still read the real id. The
   // same two memos as the Process-level view (§4 D306).
-  const displayNodes = useMemo(
-    () => (showLabels ? lens.nodes : lens.nodes.map((n) => ({ ...n, style: { ...n.style, color: 'transparent' } }))),
-    [lens.nodes, showLabels],
-  );
+  // A focus on a LARGE graph keeps the whole network's positions, which are spread over a
+  // canvas sized for thousands of nodes — so the few nodes that remain would be tiny and far
+  // apart. Lay the focused set out at its own size instead (`lib/network/scale.ts`). The
+  // trade-off: positions are recomputed, so a drag inside a large focus snaps back.
+  const focusedLarge = !!lens.focusedId && isLargeGraph(lens.allNodes.length, lens.allEdges.length);
+  const focusLayout = useMemo(() => {
+    if (!focusedLarge) return null;
+    const { width, height } = lensNodeSize(lens.nodes.length);
+    return layoutColumns(lens.nodes).map((n) => ({ ...n, style: { ...n.style, width, height } }));
+  }, [focusedLarge, lens.nodes, layoutColumns]);
+  const displayNodes = useMemo(() => {
+    const base = focusLayout ?? lens.nodes;
+    return showLabels ? base : base.map((n) => ({ ...n, style: { ...n.style, color: 'transparent' } }));
+  }, [focusLayout, lens.nodes, showLabels]);
   const displayEdges = useMemo(
     () => lens.edges.map((e) => ({ ...e, label: showLabels ? ((e.data?.originalLabel as string) || '') : '' })),
     [lens.edges, showLabels],
@@ -851,7 +859,8 @@ export default function NetworkVisualization({ isCollapsed, setIsCollapsed }: Ne
                 size="sm"
                 className={cn('gap-1', HDR_GHOST_BUTTON)}
                 onClick={handleRefreshMetrics}
-                disabled={networkMetricsLoading}
+                disabled={networkMetricsLoading || demo}
+                title={demo ? 'Recalculation is switched off in the demo' : undefined}
               >
                 <RotateCcw className="h-4 w-4" />
                 Refresh
@@ -984,8 +993,8 @@ export default function NetworkVisualization({ isCollapsed, setIsCollapsed }: Ne
               action={
                 <LensAction
                   onClick={handleRefreshMetrics}
-                  disabled={networkMetricsLoading || !globalSelectedProjectId}
-                  disabledReason={!globalSelectedProjectId ? 'Select a project first' : 'Already calculating'}
+                  disabled={networkMetricsLoading || !globalSelectedProjectId || demo}
+                  disabledReason={demo ? 'Switched off in the demo' : !globalSelectedProjectId ? 'Select a project first' : 'Already calculating'}
                 >
                   <RotateCcw className={`h-3.5 w-3.5 ${networkMetricsLoading ? 'animate-spin' : ''}`} />
                   Calculate
@@ -994,13 +1003,15 @@ export default function NetworkVisualization({ isCollapsed, setIsCollapsed }: Ne
             />
           </LensSection>
 
-          <MobileGroup label="Prediction">
-            <MLPrediction skin selectedPlant={
-              globalSelectedProjectId
-                ? projects.find(p => p.id === globalSelectedProjectId)?.plant_name || null
-                : null
-            } />
-          </MobileGroup>
+          {!demo && (
+            <MobileGroup label="Prediction">
+              <MLPrediction skin selectedPlant={
+                globalSelectedProjectId
+                  ? projects.find(p => p.id === globalSelectedProjectId)?.plant_name || null
+                  : null
+              } />
+            </MobileGroup>
+          )}
 
         </div>
         {/* ── End mobile composition ── */}
@@ -1028,6 +1039,29 @@ export default function NetworkVisualization({ isCollapsed, setIsCollapsed }: Ne
               fitKey={`${globalSelectedProjectId}|${loadNonce}|${focusedNode ?? ''}`}
               hint="Click/double-click node to select and add disruptions • Double-click to focus supply chain path"
               storageKey="suresuite.lens.product.graphHeight"
+              largeView={{
+                projectKey: String(globalSelectedProjectId ?? ''),
+                nodes: lens.allNodes,
+                edges: lens.allEdges,
+                groupOf: (n) => (n.data as NodeData).group,
+                layout: {
+                  kind: 'columns',
+                  layerOf: (n) => GROUP_ORDER.indexOf((n.data as NodeData).group ?? 'A'),
+                  layerCount: GROUP_ORDER.length,
+                },
+                weight: {
+                  label: 'Weekly flow',
+                  of: (n) => Math.max((n.data as NodeData).incomingFlow, (n.data as NodeData).outgoingFlow),
+                  format: (v) => flowLabel(v),
+                },
+                focusedId: lens.focusedId,
+                selectedId: lens.selectedId,
+                onSelect: (id) => lens.setSelectedId(id),
+                onFocus: (id) => {
+                  if (id) lens.setSelectedId(id);
+                  lens.setFocusedId(id);
+                },
+              }}
               replaceCanvas={
                 viewMode === 'map' ? (
                   <Suspense
@@ -1058,7 +1092,7 @@ export default function NetworkVisualization({ isCollapsed, setIsCollapsed }: Ne
             />
 
             {/* §10 right rail */}
-            <div className="flex min-w-0 flex-col gap-4">
+            <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
               <LensSummary
                 cells={[
                   { label: 'Nodes', value: allNodes.length },
@@ -1110,11 +1144,12 @@ export default function NetworkVisualization({ isCollapsed, setIsCollapsed }: Ne
                   : null
               } />
             </div>
-          </div>
 
-          <div className="hidden md:block">
+          {/* Under the graph, in the same column: the right rail spans both rows, so the analytics begin where
+              the graph ends instead of below the end of the rail. */}
+          <div className="hidden min-w-0 md:block">
           {showAnalytics && (
-            <div className="mt-8 flex flex-col gap-5">
+            <div className="flex flex-col gap-5">
               <LensAnalyticsHeader
                 subtitle="Supplier volume and material spread, and the centrality of every material in this lens."
                 meta={
@@ -1160,6 +1195,7 @@ export default function NetworkVisualization({ isCollapsed, setIsCollapsed }: Ne
             </div>
           )}
           </div>
+          </div>
 
         </div>
 
@@ -1169,11 +1205,6 @@ export default function NetworkVisualization({ isCollapsed, setIsCollapsed }: Ne
         nodeId={selectedNode?.id ?? null}
         projectId={globalSelectedProjectId ?? null}
         plantName={projects.find((p) => p.id === globalSelectedProjectId)?.plant_name ?? null}
-        connectedEdges={
-          selectedNode
-            ? allEdges.filter((edge) => edge.source === selectedNode.id || edge.target === selectedNode.id)
-            : []
-        }
         onSuccess={fetchData}
       />
     </PageLayout>

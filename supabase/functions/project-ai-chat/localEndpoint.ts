@@ -1,4 +1,4 @@
-// Sovereign inference (ai-agents.md §25): where a self-hosted rung's traffic goes.
+// Sovereign inference (ai-agents.md §29): where a self-hosted rung's traffic goes.
 //
 // Four modules call a model: the chat dispatcher (providers.ts), the intent
 // router, the rolling conversation summary and the cartographer's extraction
@@ -6,7 +6,7 @@
 // ones used to share one shape — "Gemini, else OpenAI, otherwise DeepSeek" — so
 // a self-hosted rung, added only to the dispatcher, would have sent its
 // classification prompt, its conversation and its documents to api.deepseek.com
-// whenever a DeepSeek key was configured. The exact leak §25 exists to prevent.
+// whenever a DeepSeek key was configured. The exact leak §29 exists to prevent.
 //
 // Every one of them now asks THIS module where a local rung's traffic goes, and
 // gets the partner's own server or nothing. There is no path from a local rung

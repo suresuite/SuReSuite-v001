@@ -10,10 +10,13 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCapabilities } from '@/hooks/useCapabilities';
 import { useToast } from '@/hooks/use-toast';
 import { Check } from 'lucide-react';
-import AuthHeroStrip from '@/components/AuthHeroStrip';
 
 // Loaded on demand: /auth is in the initial graph, and the panel is rarely opened.
 const ForgotPasswordPanel = lazyChunk(() => import('@/pages/AuthForgotPassword'));
+// The marketing carousel beside the form is not what /auth is FOR: lazy, so the sign-in
+// form is the critical path and the initial graph stays under its ceiling
+// (scripts/audit-bundle-size.mjs).
+const AuthHeroStrip = lazyChunk(() => import('@/components/AuthHeroStrip'));
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -30,7 +33,7 @@ const Auth = () => {
   const [signedIn, setSignedIn] = useState(false);
   // "Forgot password?" swaps the form for a request to a super admin (§4 D251).
   const [forgot, setForgot] = useState(false);
-  const { login, user } = useAuth();
+  const { login, user, demo } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { homePath, ready } = useCapabilities();
@@ -42,11 +45,13 @@ const Auth = () => {
   // Waits for `ready`: `homePath` is only this user's once their capability set
   // has been read. Before that it comes from the role fallback, which sends a
   // restricted account to /app and from there to /forbidden.
+  // A demo visitor is not signed in as anyone: this page is how they leave the demo, so
+  // it does not send them onward the way it sends a person who already has a session.
   useEffect(() => {
-    if (user && ready) {
+    if (user && !demo && ready) {
       navigate(redirectTo, { replace: true });
     }
-  }, [user, ready, navigate, redirectTo]);
+  }, [user, demo, ready, navigate, redirectTo]);
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -251,7 +256,9 @@ const Auth = () => {
         </div>
       </div>
 
-      <AuthHeroStrip />
+      <Suspense fallback={null}>
+        <AuthHeroStrip />
+      </Suspense>
     </div>
   );
 };

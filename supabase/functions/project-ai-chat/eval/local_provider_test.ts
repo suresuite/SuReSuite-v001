@@ -1,4 +1,4 @@
-// Sovereign inference (ai-agents.md §25): the self-hosted rungs.
+// Sovereign inference (ai-agents.md §29): the self-hosted rungs.
 //
 // euroFMX partners will not send supply chain data to a hosted AI provider, so
 // the platform has to be able to drive a model on their own hardware. This is

@@ -5,8 +5,8 @@
   "sources": {
     "introspected": {
       "generator": "scripts/data-contract/introspect.mjs",
-      "migrations_found": 413,
-      "migrations_applied": 405,
+      "migrations_found": 417,
+      "migrations_applied": 409,
       "last_migration": "20261121000001_local_inference_provider.sql"
     },
     "sidecars": 77,
@@ -18,8 +18,8 @@
   "counts": {
     "tables_in_schema": 94,
     "tables_covered": 77,
-    "columns_covered": 1024,
-    "check_constraints": 107,
+    "columns_covered": 1026,
+    "check_constraints": 108,
     "engine_requirements": 7,
     "orphans": 0,
     "phantom_tables": 0
@@ -358,28 +358,28 @@
           "page": "FirmLevelNetwork.tsx",
           "via": "rpc get_nexus_stress_results (MLPrediction, PLAN.md §27 WP 17.5)",
           "grain": "table",
-          "evidence": "src/components/MLPrediction.tsx:77",
+          "evidence": "src/components/MLPrediction.tsx:84",
           "confirmed": true
         },
         {
           "page": "ProcessLevelNetwork.tsx",
           "via": "rpc get_nexus_stress_results (MLPrediction, PLAN.md §27 WP 17.5)",
           "grain": "table",
-          "evidence": "src/components/MLPrediction.tsx:77",
+          "evidence": "src/components/MLPrediction.tsx:84",
           "confirmed": true
         },
         {
           "page": "ProductLevelNetwork.tsx",
           "via": "rpc get_nexus_stress_results (MLPrediction, PLAN.md §27 WP 17.5)",
           "grain": "table",
-          "evidence": "src/components/MLPrediction.tsx:77",
+          "evidence": "src/components/MLPrediction.tsx:84",
           "confirmed": true
         },
         {
           "page": "ProductLevelNetwork.tsx",
           "via": "rpc get_product_level_metrics (kind product_metrics, PLAN.md §4 D313)",
           "grain": "table",
-          "evidence": "src/pages/ProductLevelNetwork.tsx:289",
+          "evidence": "src/pages/ProductLevelNetwork.tsx:285",
           "confirmed": true
         }
       ],
@@ -690,21 +690,21 @@
           "page": "FirmLevelNetwork.tsx",
           "via": "rpc get_nexus_stress_results (MLPrediction, PLAN.md §27 WP 17.5)",
           "grain": "table",
-          "evidence": "src/components/MLPrediction.tsx:77",
+          "evidence": "src/components/MLPrediction.tsx:84",
           "confirmed": true
         },
         {
           "page": "ProcessLevelNetwork.tsx",
           "via": "rpc get_nexus_stress_results (MLPrediction, PLAN.md §27 WP 17.5)",
           "grain": "table",
-          "evidence": "src/components/MLPrediction.tsx:77",
+          "evidence": "src/components/MLPrediction.tsx:84",
           "confirmed": true
         },
         {
           "page": "ProductLevelNetwork.tsx",
           "via": "rpc get_nexus_stress_results (MLPrediction, PLAN.md §27 WP 17.5)",
           "grain": "table",
-          "evidence": "src/components/MLPrediction.tsx:77",
+          "evidence": "src/components/MLPrediction.tsx:84",
           "confirmed": true
         },
         {
@@ -1610,7 +1610,7 @@
           "page": "Auth.tsx",
           "via": "table read",
           "grain": "shell",
-          "evidence": "src/hooks/useAuth.tsx:149",
+          "evidence": "src/hooks/useAuth.tsx:169",
           "confirmed": true,
           "note": "every module providing this read (src/hooks/useAuth.tsx) is reachable from ≥80% of pages — app-shell access (auth/session), not a place this table's data is rendered"
         },
@@ -1618,7 +1618,7 @@
           "page": "DataManager.tsx",
           "via": "table read",
           "grain": "shell",
-          "evidence": "src/hooks/useAuth.tsx:149",
+          "evidence": "src/hooks/useAuth.tsx:169",
           "confirmed": true,
           "note": "every module providing this read (src/hooks/useAuth.tsx) is reachable from ≥80% of pages — app-shell access (auth/session), not a place this table's data is rendered"
         },
@@ -1626,14 +1626,14 @@
           "page": "DeveloperApi.tsx",
           "via": "rpc list_api_keys",
           "grain": "table",
-          "evidence": "src/pages/DeveloperApi.tsx:318",
+          "evidence": "src/pages/DeveloperApi.tsx:326",
           "confirmed": true
         },
         {
           "page": "FirmLevelNetwork.tsx",
           "via": "table read",
           "grain": "shell",
-          "evidence": "src/hooks/useAuth.tsx:149",
+          "evidence": "src/hooks/useAuth.tsx:169",
           "confirmed": true,
           "note": "every module providing this read (src/hooks/useAuth.tsx) is reachable from ≥80% of pages — app-shell access (auth/session), not a place this table's data is rendered"
         },
@@ -1641,7 +1641,7 @@
           "page": "Forbidden.tsx",
           "via": "table read",
           "grain": "shell",
-          "evidence": "src/hooks/useAuth.tsx:149",
+          "evidence": "src/hooks/useAuth.tsx:169",
           "confirmed": true,
           "note": "every module providing this read (src/hooks/useAuth.tsx) is reachable from ≥80% of pages — app-shell access (auth/session), not a place this table's data is rendered"
         },
@@ -1649,7 +1649,7 @@
           "page": "GettingStarted.tsx",
           "via": "table read",
           "grain": "shell",
-          "evidence": "src/hooks/useAuth.tsx:149",
+          "evidence": "src/hooks/useAuth.tsx:169",
           "confirmed": true,
           "note": "every module providing this read (src/hooks/useAuth.tsx) is reachable from ≥80% of pages — app-shell access (auth/session), not a place this table's data is rendered"
         },
@@ -1657,7 +1657,7 @@
           "page": "InteractiveNetworkSpace.tsx",
           "via": "table read",
           "grain": "shell",
-          "evidence": "src/hooks/useAuth.tsx:149",
+          "evidence": "src/hooks/useAuth.tsx:169",
           "confirmed": true,
           "note": "every module providing this read (src/hooks/useAuth.tsx) is reachable from ≥80% of pages — app-shell access (auth/session), not a place this table's data is rendered"
         },
@@ -1665,7 +1665,7 @@
           "page": "Landing.tsx",
           "via": "table read",
           "grain": "shell",
-          "evidence": "src/hooks/useAuth.tsx:149",
+          "evidence": "src/hooks/useAuth.tsx:169",
           "confirmed": true,
           "note": "every module providing this read (src/hooks/useAuth.tsx) is reachable from ≥80% of pages — app-shell access (auth/session), not a place this table's data is rendered"
         },
@@ -1673,7 +1673,7 @@
           "page": "NotFound.tsx",
           "via": "table read",
           "grain": "shell",
-          "evidence": "src/hooks/useAuth.tsx:149",
+          "evidence": "src/hooks/useAuth.tsx:169",
           "confirmed": true,
           "note": "every module providing this read (src/hooks/useAuth.tsx) is reachable from ≥80% of pages — app-shell access (auth/session), not a place this table's data is rendered"
         },
@@ -1681,7 +1681,7 @@
           "page": "ProcessLevelNetwork.tsx",
           "via": "table read",
           "grain": "shell",
-          "evidence": "src/hooks/useAuth.tsx:149",
+          "evidence": "src/hooks/useAuth.tsx:169",
           "confirmed": true,
           "note": "every module providing this read (src/hooks/useAuth.tsx) is reachable from ≥80% of pages — app-shell access (auth/session), not a place this table's data is rendered"
         },
@@ -1689,7 +1689,7 @@
           "page": "ProductLevelNetwork.tsx",
           "via": "table read",
           "grain": "shell",
-          "evidence": "src/hooks/useAuth.tsx:149",
+          "evidence": "src/hooks/useAuth.tsx:169",
           "confirmed": true,
           "note": "every module providing this read (src/hooks/useAuth.tsx) is reachable from ≥80% of pages — app-shell access (auth/session), not a place this table's data is rendered"
         },
@@ -1704,7 +1704,7 @@
           "page": "ProjectIntelligence.tsx",
           "via": "table read",
           "grain": "shell",
-          "evidence": "src/hooks/useAuth.tsx:149",
+          "evidence": "src/hooks/useAuth.tsx:169",
           "confirmed": true,
           "note": "every module providing this read (src/hooks/useAuth.tsx) is reachable from ≥80% of pages — app-shell access (auth/session), not a place this table's data is rendered"
         },
@@ -1712,7 +1712,7 @@
           "page": "ProjectPolicies.tsx",
           "via": "table read",
           "grain": "shell",
-          "evidence": "src/hooks/useAuth.tsx:149",
+          "evidence": "src/hooks/useAuth.tsx:169",
           "confirmed": true,
           "note": "every module providing this read (src/hooks/useAuth.tsx) is reachable from ≥80% of pages — app-shell access (auth/session), not a place this table's data is rendered"
         },
@@ -1720,7 +1720,7 @@
           "page": "SimulationLab.tsx",
           "via": "table read",
           "grain": "shell",
-          "evidence": "src/hooks/useAuth.tsx:149",
+          "evidence": "src/hooks/useAuth.tsx:169",
           "confirmed": true,
           "note": "every module providing this read (src/hooks/useAuth.tsx) is reachable from ≥80% of pages — app-shell access (auth/session), not a place this table's data is rendered"
         }
@@ -2072,7 +2072,7 @@
               "page": "Auth.tsx",
               "via": "table read",
               "grain": "shell",
-              "evidence": "src/hooks/useAuth.tsx:149",
+              "evidence": "src/hooks/useAuth.tsx:169",
               "confirmed": true,
               "note": "named in an explicit select list, but in src/hooks/useAuth.tsx, which is reachable from ≥80% of pages — app-shell access, not a place this column is rendered"
             },
@@ -2080,7 +2080,7 @@
               "page": "DataManager.tsx",
               "via": "table read",
               "grain": "shell",
-              "evidence": "src/hooks/useAuth.tsx:149",
+              "evidence": "src/hooks/useAuth.tsx:169",
               "confirmed": true,
               "note": "named in an explicit select list, but in src/hooks/useAuth.tsx, which is reachable from ≥80% of pages — app-shell access, not a place this column is rendered"
             },
@@ -2088,7 +2088,7 @@
               "page": "DeveloperApi.tsx",
               "via": "table read",
               "grain": "shell",
-              "evidence": "src/hooks/useAuth.tsx:149",
+              "evidence": "src/hooks/useAuth.tsx:169",
               "confirmed": true,
               "note": "named in an explicit select list, but in src/hooks/useAuth.tsx, which is reachable from ≥80% of pages — app-shell access, not a place this column is rendered"
             },
@@ -2096,7 +2096,7 @@
               "page": "FirmLevelNetwork.tsx",
               "via": "table read",
               "grain": "shell",
-              "evidence": "src/hooks/useAuth.tsx:149",
+              "evidence": "src/hooks/useAuth.tsx:169",
               "confirmed": true,
               "note": "named in an explicit select list, but in src/hooks/useAuth.tsx, which is reachable from ≥80% of pages — app-shell access, not a place this column is rendered"
             },
@@ -2104,7 +2104,7 @@
               "page": "Forbidden.tsx",
               "via": "table read",
               "grain": "shell",
-              "evidence": "src/hooks/useAuth.tsx:149",
+              "evidence": "src/hooks/useAuth.tsx:169",
               "confirmed": true,
               "note": "named in an explicit select list, but in src/hooks/useAuth.tsx, which is reachable from ≥80% of pages — app-shell access, not a place this column is rendered"
             },
@@ -2112,7 +2112,7 @@
               "page": "GettingStarted.tsx",
               "via": "table read",
               "grain": "shell",
-              "evidence": "src/hooks/useAuth.tsx:149",
+              "evidence": "src/hooks/useAuth.tsx:169",
               "confirmed": true,
               "note": "named in an explicit select list, but in src/hooks/useAuth.tsx, which is reachable from ≥80% of pages — app-shell access, not a place this column is rendered"
             },
@@ -2120,7 +2120,7 @@
               "page": "InteractiveNetworkSpace.tsx",
               "via": "table read",
               "grain": "shell",
-              "evidence": "src/hooks/useAuth.tsx:149",
+              "evidence": "src/hooks/useAuth.tsx:169",
               "confirmed": true,
               "note": "named in an explicit select list, but in src/hooks/useAuth.tsx, which is reachable from ≥80% of pages — app-shell access, not a place this column is rendered"
             },
@@ -2128,7 +2128,7 @@
               "page": "Landing.tsx",
               "via": "table read",
               "grain": "shell",
-              "evidence": "src/hooks/useAuth.tsx:149",
+              "evidence": "src/hooks/useAuth.tsx:169",
               "confirmed": true,
               "note": "named in an explicit select list, but in src/hooks/useAuth.tsx, which is reachable from ≥80% of pages — app-shell access, not a place this column is rendered"
             },
@@ -2136,7 +2136,7 @@
               "page": "NotFound.tsx",
               "via": "table read",
               "grain": "shell",
-              "evidence": "src/hooks/useAuth.tsx:149",
+              "evidence": "src/hooks/useAuth.tsx:169",
               "confirmed": true,
               "note": "named in an explicit select list, but in src/hooks/useAuth.tsx, which is reachable from ≥80% of pages — app-shell access, not a place this column is rendered"
             },
@@ -2144,7 +2144,7 @@
               "page": "ProcessLevelNetwork.tsx",
               "via": "table read",
               "grain": "shell",
-              "evidence": "src/hooks/useAuth.tsx:149",
+              "evidence": "src/hooks/useAuth.tsx:169",
               "confirmed": true,
               "note": "named in an explicit select list, but in src/hooks/useAuth.tsx, which is reachable from ≥80% of pages — app-shell access, not a place this column is rendered"
             },
@@ -2152,7 +2152,7 @@
               "page": "ProductLevelNetwork.tsx",
               "via": "table read",
               "grain": "shell",
-              "evidence": "src/hooks/useAuth.tsx:149",
+              "evidence": "src/hooks/useAuth.tsx:169",
               "confirmed": true,
               "note": "named in an explicit select list, but in src/hooks/useAuth.tsx, which is reachable from ≥80% of pages — app-shell access, not a place this column is rendered"
             },
@@ -2160,7 +2160,7 @@
               "page": "Profile.tsx",
               "via": "table read",
               "grain": "shell",
-              "evidence": "src/hooks/useAuth.tsx:149",
+              "evidence": "src/hooks/useAuth.tsx:169",
               "confirmed": true,
               "note": "named in an explicit select list, but in src/hooks/useAuth.tsx, which is reachable from ≥80% of pages — app-shell access, not a place this column is rendered"
             },
@@ -2168,7 +2168,7 @@
               "page": "ProjectIntelligence.tsx",
               "via": "table read",
               "grain": "shell",
-              "evidence": "src/hooks/useAuth.tsx:149",
+              "evidence": "src/hooks/useAuth.tsx:169",
               "confirmed": true,
               "note": "named in an explicit select list, but in src/hooks/useAuth.tsx, which is reachable from ≥80% of pages — app-shell access, not a place this column is rendered"
             },
@@ -2176,7 +2176,7 @@
               "page": "ProjectPolicies.tsx",
               "via": "table read",
               "grain": "shell",
-              "evidence": "src/hooks/useAuth.tsx:149",
+              "evidence": "src/hooks/useAuth.tsx:169",
               "confirmed": true,
               "note": "named in an explicit select list, but in src/hooks/useAuth.tsx, which is reachable from ≥80% of pages — app-shell access, not a place this column is rendered"
             },
@@ -2184,7 +2184,7 @@
               "page": "SimulationLab.tsx",
               "via": "table read",
               "grain": "shell",
-              "evidence": "src/hooks/useAuth.tsx:149",
+              "evidence": "src/hooks/useAuth.tsx:169",
               "confirmed": true,
               "note": "named in an explicit select list, but in src/hooks/useAuth.tsx, which is reachable from ≥80% of pages — app-shell access, not a place this column is rendered"
             }
@@ -3230,35 +3230,35 @@
           "page": "DataManager.tsx",
           "via": "rpc get_project_dataset_status",
           "grain": "table",
-          "evidence": "src/pages/DataManager.tsx:434",
+          "evidence": "src/pages/DataManager.tsx:446",
           "confirmed": true
         },
         {
           "page": "InteractiveNetworkSpace.tsx",
           "via": "table read",
           "grain": "table",
-          "evidence": "src/pages/InteractiveNetworkSpace.tsx:478",
+          "evidence": "src/pages/InteractiveNetworkSpace.tsx:473",
           "confirmed": true
         },
         {
           "page": "ProcessLevelNetwork.tsx",
           "via": "table read",
           "grain": "table",
-          "evidence": "src/pages/ProcessLevelNetwork.tsx:385",
+          "evidence": "src/pages/ProcessLevelNetwork.tsx:381",
           "confirmed": true
         },
         {
           "page": "ProjectPolicies.tsx",
           "via": "table read",
           "grain": "table",
-          "evidence": "src/lib/policies/projectLanes.ts:48",
+          "evidence": "src/lib/policies/projectLanes.ts:49",
           "confirmed": true
         },
         {
           "page": "SimulationLab.tsx",
           "via": "table read",
           "grain": "table",
-          "evidence": "src/lib/policies/projectLanes.ts:48",
+          "evidence": "src/lib/policies/projectLanes.ts:49",
           "confirmed": true
         }
       ],
@@ -3558,14 +3558,14 @@
               "page": "InteractiveNetworkSpace.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/pages/InteractiveNetworkSpace.tsx:478",
+              "evidence": "src/pages/InteractiveNetworkSpace.tsx:473",
               "confirmed": true
             },
             {
               "page": "ProcessLevelNetwork.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/pages/ProcessLevelNetwork.tsx:385",
+              "evidence": "src/pages/ProcessLevelNetwork.tsx:381",
               "confirmed": true
             }
           ],
@@ -3859,21 +3859,21 @@
           "page": "DataManager.tsx",
           "via": "rpc get_project_dataset_status",
           "grain": "table",
-          "evidence": "src/pages/DataManager.tsx:434",
+          "evidence": "src/pages/DataManager.tsx:446",
           "confirmed": true
         },
         {
           "page": "ProjectPolicies.tsx",
           "via": "rpc ensure_item_masters",
           "grain": "table",
-          "evidence": "src/hooks/useItemMasters.tsx:244",
+          "evidence": "src/hooks/useItemMasters.tsx:257",
           "confirmed": true
         },
         {
           "page": "SimulationLab.tsx",
           "via": "rpc ensure_item_masters",
           "grain": "table",
-          "evidence": "src/hooks/useItemMasters.tsx:244",
+          "evidence": "src/hooks/useItemMasters.tsx:257",
           "confirmed": true
         }
       ],
@@ -5159,7 +5159,7 @@
           "page": "DeveloperApi.tsx",
           "via": "rpc list_dataset_versions",
           "grain": "table",
-          "evidence": "src/pages/DeveloperApi.tsx:375",
+          "evidence": "src/pages/DeveloperApi.tsx:382",
           "confirmed": true
         },
         {
@@ -5282,7 +5282,7 @@
               "page": "ProjectPolicies.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/hooks/useVerifiableExports.tsx:127",
+              "evidence": "src/hooks/useVerifiableExports.tsx:129",
               "confirmed": true
             }
           ],
@@ -5361,7 +5361,7 @@
               "page": "ProjectPolicies.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/hooks/useVerifiableExports.tsx:127",
+              "evidence": "src/hooks/useVerifiableExports.tsx:129",
               "confirmed": true
             }
           ],
@@ -5401,7 +5401,7 @@
               "page": "ProjectPolicies.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/hooks/useVerifiableExports.tsx:127",
+              "evidence": "src/hooks/useVerifiableExports.tsx:129",
               "confirmed": true
             }
           ],
@@ -5441,7 +5441,7 @@
               "page": "ProjectPolicies.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/hooks/useVerifiableExports.tsx:127",
+              "evidence": "src/hooks/useVerifiableExports.tsx:129",
               "confirmed": true
             }
           ],
@@ -5545,7 +5545,7 @@
               "page": "ProjectPolicies.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/hooks/useVerifiableExports.tsx:127",
+              "evidence": "src/hooks/useVerifiableExports.tsx:129",
               "confirmed": true
             }
           ],
@@ -5585,7 +5585,7 @@
               "page": "ProjectPolicies.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/hooks/useVerifiableExports.tsx:127",
+              "evidence": "src/hooks/useVerifiableExports.tsx:129",
               "confirmed": true
             }
           ],
@@ -5625,7 +5625,7 @@
               "page": "ProjectPolicies.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/hooks/useVerifiableExports.tsx:127",
+              "evidence": "src/hooks/useVerifiableExports.tsx:129",
               "confirmed": true
             }
           ],
@@ -11199,21 +11199,21 @@
           "page": "DataManager.tsx",
           "via": "rpc get_project_dataset_status",
           "grain": "table",
-          "evidence": "src/pages/DataManager.tsx:434",
+          "evidence": "src/pages/DataManager.tsx:446",
           "confirmed": true
         },
         {
           "page": "ProjectPolicies.tsx",
           "via": "rpc ensure_item_masters",
           "grain": "table",
-          "evidence": "src/hooks/useItemMasters.tsx:244",
+          "evidence": "src/hooks/useItemMasters.tsx:257",
           "confirmed": true
         },
         {
           "page": "SimulationLab.tsx",
           "via": "rpc ensure_item_masters",
           "grain": "table",
-          "evidence": "src/hooks/useItemMasters.tsx:244",
+          "evidence": "src/hooks/useItemMasters.tsx:257",
           "confirmed": true
         }
       ],
@@ -18650,21 +18650,21 @@
           "page": "DataManager.tsx",
           "via": "rpc delete_project_dataset",
           "grain": "table",
-          "evidence": "src/pages/DataManager.tsx:724",
+          "evidence": "src/pages/DataManager.tsx:736",
           "confirmed": true
         },
         {
           "page": "ProjectPolicies.tsx",
           "via": "rpc get_project_datasets",
           "grain": "table",
-          "evidence": "src/lib/policies/projectLanes.ts:82",
+          "evidence": "src/lib/policies/projectLanes.ts:108",
           "confirmed": true
         },
         {
           "page": "SimulationLab.tsx",
           "via": "rpc get_project_datasets",
           "grain": "table",
-          "evidence": "src/lib/policies/projectLanes.ts:82",
+          "evidence": "src/lib/policies/projectLanes.ts:108",
           "confirmed": true
         }
       ],
@@ -19074,7 +19074,7 @@
           "page": "DataManager.tsx",
           "via": "rpc get_project_dataset_status",
           "grain": "table",
-          "evidence": "src/pages/DataManager.tsx:434",
+          "evidence": "src/pages/DataManager.tsx:446",
           "confirmed": true
         }
       ],
@@ -19671,7 +19671,7 @@
           "page": "DataManager.tsx",
           "via": "rpc get_project_dataset_status",
           "grain": "table",
-          "evidence": "src/pages/DataManager.tsx:434",
+          "evidence": "src/pages/DataManager.tsx:446",
           "confirmed": true
         },
         {
@@ -21329,7 +21329,7 @@
           "page": "DataManager.tsx",
           "via": "rpc get_node_list",
           "grain": "table",
-          "evidence": "src/pages/DataManager.tsx:446",
+          "evidence": "src/pages/DataManager.tsx:458",
           "confirmed": true
         },
         {
@@ -22813,7 +22813,7 @@
           "page": "DeveloperApi.tsx",
           "via": "rpc list_api_keys",
           "grain": "table",
-          "evidence": "src/pages/DeveloperApi.tsx:318",
+          "evidence": "src/pages/DeveloperApi.tsx:326",
           "confirmed": true
         }
       ],
@@ -23554,21 +23554,21 @@
           "page": "DataManager.tsx",
           "via": "rpc get_project_dataset_status",
           "grain": "table",
-          "evidence": "src/pages/DataManager.tsx:434",
+          "evidence": "src/pages/DataManager.tsx:446",
           "confirmed": true
         },
         {
           "page": "ProjectPolicies.tsx",
           "via": "rpc ensure_item_masters",
           "grain": "table",
-          "evidence": "src/hooks/useItemMasters.tsx:244",
+          "evidence": "src/hooks/useItemMasters.tsx:257",
           "confirmed": true
         },
         {
           "page": "SimulationLab.tsx",
           "via": "rpc ensure_item_masters",
           "grain": "table",
-          "evidence": "src/hooks/useItemMasters.tsx:244",
+          "evidence": "src/hooks/useItemMasters.tsx:257",
           "confirmed": true
         }
       ],
@@ -25131,21 +25131,21 @@
           "page": "ProjectIntelligence.tsx",
           "via": "table read",
           "grain": "table",
-          "evidence": "src/hooks/usePolicies.tsx:185",
+          "evidence": "src/hooks/usePolicies.tsx:183",
           "confirmed": true
         },
         {
           "page": "ProjectPolicies.tsx",
           "via": "table read",
           "grain": "table",
-          "evidence": "src/hooks/usePolicies.tsx:185",
+          "evidence": "src/hooks/usePolicies.tsx:183",
           "confirmed": true
         },
         {
           "page": "SimulationLab.tsx",
           "via": "table read",
           "grain": "table",
-          "evidence": "src/hooks/usePolicies.tsx:185",
+          "evidence": "src/hooks/usePolicies.tsx:183",
           "confirmed": true
         }
       ],
@@ -25771,21 +25771,21 @@
           "page": "ProjectIntelligence.tsx",
           "via": "table read",
           "grain": "table",
-          "evidence": "src/hooks/usePolicies.tsx:186",
+          "evidence": "src/hooks/usePolicies.tsx:184",
           "confirmed": true
         },
         {
           "page": "ProjectPolicies.tsx",
           "via": "table read",
           "grain": "table",
-          "evidence": "src/hooks/usePolicies.tsx:186",
+          "evidence": "src/hooks/usePolicies.tsx:184",
           "confirmed": true
         },
         {
           "page": "SimulationLab.tsx",
           "via": "table read",
           "grain": "table",
-          "evidence": "src/hooks/usePolicies.tsx:186",
+          "evidence": "src/hooks/usePolicies.tsx:184",
           "confirmed": true
         }
       ],
@@ -26698,14 +26698,14 @@
           "page": "ProjectPolicies.tsx",
           "via": "table read",
           "grain": "table",
-          "evidence": "src/hooks/usePolicies.tsx:514",
+          "evidence": "src/hooks/usePolicies.tsx:512",
           "confirmed": true
         },
         {
           "page": "SimulationLab.tsx",
           "via": "table read",
           "grain": "column",
-          "evidence": "src/hooks/useVerifiableExports.tsx:235",
+          "evidence": "src/hooks/useVerifiableExports.tsx:239",
           "confirmed": true
         }
       ],
@@ -30508,63 +30508,63 @@
           "page": "DataManager.tsx",
           "via": "rpc list_projects",
           "grain": "table",
-          "evidence": "src/pages/DataManager.tsx:213",
+          "evidence": "src/lib/projects/projectsCache.ts:59",
           "confirmed": true
         },
         {
           "page": "DeveloperApi.tsx",
           "via": "rpc list_projects",
           "grain": "table",
-          "evidence": "src/pages/DeveloperApi.tsx:320",
+          "evidence": "src/pages/DeveloperApi.tsx:328",
           "confirmed": true
         },
         {
           "page": "FirmLevelNetwork.tsx",
           "via": "rpc list_projects",
           "grain": "table",
-          "evidence": "src/pages/FirmLevelNetwork.tsx:273",
+          "evidence": "src/lib/projects/projectsCache.ts:59",
           "confirmed": true
         },
         {
           "page": "InteractiveNetworkSpace.tsx",
           "via": "rpc list_projects",
           "grain": "table",
-          "evidence": "src/pages/InteractiveNetworkSpace.tsx:339",
+          "evidence": "src/lib/projects/projectsCache.ts:59",
           "confirmed": true
         },
         {
           "page": "ProcessLevelNetwork.tsx",
           "via": "rpc list_projects",
           "grain": "table",
-          "evidence": "src/pages/ProcessLevelNetwork.tsx:286",
+          "evidence": "src/lib/projects/projectsCache.ts:59",
           "confirmed": true
         },
         {
           "page": "ProductLevelNetwork.tsx",
           "via": "rpc list_projects",
           "grain": "table",
-          "evidence": "src/pages/ProductLevelNetwork.tsx:259",
+          "evidence": "src/lib/projects/projectsCache.ts:59",
           "confirmed": true
         },
         {
           "page": "ProjectIntelligence.tsx",
           "via": "rpc list_projects",
           "grain": "table",
-          "evidence": "src/pages/ProjectIntelligence.tsx:187",
+          "evidence": "src/lib/projects/projectsCache.ts:59",
           "confirmed": true
         },
         {
           "page": "ProjectPolicies.tsx",
           "via": "rpc list_projects",
           "grain": "table",
-          "evidence": "src/hooks/useProjects.ts:24",
+          "evidence": "src/lib/projects/projectsCache.ts:59",
           "confirmed": true
         },
         {
           "page": "SimulationLab.tsx",
           "via": "rpc list_projects",
           "grain": "table",
-          "evidence": "src/hooks/useProjects.ts:24",
+          "evidence": "src/lib/projects/projectsCache.ts:59",
           "confirmed": true
         }
       ],
@@ -31081,26 +31081,33 @@
               "page": "FirmLevelNetwork.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/components/network/NetworkDisruptionDialog.tsx:414",
+              "evidence": "src/hooks/useProjectCalendar.ts:37",
               "confirmed": true
             },
             {
               "page": "ProcessLevelNetwork.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/components/network/NetworkDisruptionDialog.tsx:414",
+              "evidence": "src/hooks/useProjectCalendar.ts:37",
               "confirmed": true
             },
             {
               "page": "ProductLevelNetwork.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/components/network/NetworkDisruptionDialog.tsx:414",
+              "evidence": "src/hooks/useProjectCalendar.ts:37",
+              "confirmed": true
+            },
+            {
+              "page": "SimulationLab.tsx",
+              "via": "table read",
+              "grain": "column",
+              "evidence": "src/hooks/useProjectCalendar.ts:37",
               "confirmed": true
             }
           ],
           "resolution": null,
-          "note": "NOT TRACED into `scsim` from this column: the worker takes the horizon from the run request, not from the project row. The two can disagree, and nothing today reconciles them — recorded rather than implied (§5 T1). Since WP 9.4 the network pages' disruption dialog reads it for ONE thing: an approximate calendar date beside a run week, labelled as such and never stored — the event itself is authored in run weeks.",
+          "note": "NOT TRACED into `scsim` from this column: the engine reads run weeks only, and the worker takes the horizon from the run request. Since WP 18.1 (§4 D318) it is RUN WEEK 0 — the anchor through which a disruption start entered as an ISO week or a date becomes the run week that is stored (`start_day`), with what was entered kept beside it (`scenarios.disruption_schedule[].start_anchor`). Every new run records it (`simulation_runs.calendar_start`), so a later edit here never re-dates a past run. With `simulation_end` it is the project window, the one authored run length: a new scenario with no validated or baseline world takes its horizon from it, and a scenario that runs another length says so. The engine's demand calendar is a second anchor (the earliest `demand_forecasts.period_start`); the Lab says when the two differ. Until WP 18.1 the form stored a picked date through `toISOString()`, a day early east of UTC; `20261101000002` (WP 18.3) moved every window carrying that signature (`YYYY-12-31 → (YYYY+1)-12-30`) to the days picked. Runs backfilled before it keep the 31 December they recorded.",
           "engine_requirement": null
         },
         {
@@ -31130,9 +31137,17 @@
             "required": false,
             "validate": null
           },
-          "surfaces": [],
+          "surfaces": [
+            {
+              "page": "SimulationLab.tsx",
+              "via": "table read",
+              "grain": "column",
+              "evidence": "src/hooks/useProjectCalendar.ts:37",
+              "confirmed": true
+            }
+          ],
           "resolution": null,
-          "note": "As `simulation_start` — the run request is what the engine actually reads. No screen reads it since WP 9.4: the network pages' disruption dialog used it to bound a date picker, and the dialog now authors run weeks (§4 D228).",
+          "note": "As `simulation_start` — the run request is what the engine actually reads. Since WP 18.1 (§4 D318) the start and end are the project window, the one authored run length: project settings state it in weeks, refuse a window outside the engine's 52–520 weeks, and the /policies delivery schedule, a new scenario's horizon and the Lab's mismatch note all read it through `src/lib/sim/projectWindow.ts`.",
           "engine_requirement": null
         },
         {
@@ -31807,14 +31822,14 @@
           "page": "FirmLevelNetwork.tsx",
           "via": "table read",
           "grain": "table",
-          "evidence": "src/pages/FirmLevelNetwork.tsx:330",
+          "evidence": "src/pages/FirmLevelNetwork.tsx:349",
           "confirmed": true
         },
         {
           "page": "ProductLevelNetwork.tsx",
           "via": "table read",
           "grain": "table",
-          "evidence": "src/pages/ProductLevelNetwork.tsx:385",
+          "evidence": "src/pages/ProductLevelNetwork.tsx:382",
           "confirmed": true
         }
       ],
@@ -31957,14 +31972,14 @@
               "page": "FirmLevelNetwork.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/pages/FirmLevelNetwork.tsx:330",
+              "evidence": "src/pages/FirmLevelNetwork.tsx:349",
               "confirmed": true
             },
             {
               "page": "ProductLevelNetwork.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/pages/ProductLevelNetwork.tsx:385",
+              "evidence": "src/pages/ProductLevelNetwork.tsx:382",
               "confirmed": true
             }
           ],
@@ -32011,14 +32026,14 @@
               "page": "FirmLevelNetwork.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/pages/FirmLevelNetwork.tsx:330",
+              "evidence": "src/pages/FirmLevelNetwork.tsx:349",
               "confirmed": true
             },
             {
               "page": "ProductLevelNetwork.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/pages/ProductLevelNetwork.tsx:385",
+              "evidence": "src/pages/ProductLevelNetwork.tsx:382",
               "confirmed": true
             }
           ],
@@ -32515,7 +32530,7 @@
           "page": "ProjectPolicies.tsx",
           "via": "component ItemSeriesExplorer (mounted by RunValidateStage) → select kind,item_id,series from run_item_series (every item, paged)",
           "grain": "table",
-          "evidence": "src/components/sim/ItemSeriesExplorer.tsx:119",
+          "evidence": "src/components/sim/ItemSeriesExplorer.tsx:118",
           "confirmed": true,
           "note": "Run & Validate is where an inspection run is STARTED, and the explorer sits under it. It reads every item's row for the run, 100 rows a read, once per run: the inventory explorer's ranked tables need every material and every finished good at once (a few MB for a large project). It used to read an id index and then one item on demand, which could chart an item and could not rank them. The table stays a sibling of `run_replications` so none of this rides the realtime stream."
         },
@@ -32523,7 +32538,7 @@
           "page": "SimulationLab.tsx",
           "via": "component ItemSeriesExplorer (mounted by ResultsDashboard) → select kind,item_id,series from run_item_series (every item, paged)",
           "grain": "table",
-          "evidence": "src/components/sim/ItemSeriesExplorer.tsx:119",
+          "evidence": "src/components/sim/ItemSeriesExplorer.tsx:118",
           "confirmed": true,
           "note": "Simulation Lab dispatches no inspection run, so this panel shows rows only for a run started from Run & Validate, and says so rather than rendering empty without a reason (§4 D113's shape)."
         }
@@ -32755,14 +32770,14 @@
               "page": "ProjectPolicies.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/components/sim/ItemSeriesExplorer.tsx:119",
+              "evidence": "src/components/sim/ItemSeriesExplorer.tsx:118",
               "confirmed": true
             },
             {
               "page": "SimulationLab.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/components/sim/ItemSeriesExplorer.tsx:119",
+              "evidence": "src/components/sim/ItemSeriesExplorer.tsx:118",
               "confirmed": true
             }
           ],
@@ -32802,14 +32817,14 @@
               "page": "ProjectPolicies.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/components/sim/ItemSeriesExplorer.tsx:119",
+              "evidence": "src/components/sim/ItemSeriesExplorer.tsx:118",
               "confirmed": true
             },
             {
               "page": "SimulationLab.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/components/sim/ItemSeriesExplorer.tsx:119",
+              "evidence": "src/components/sim/ItemSeriesExplorer.tsx:118",
               "confirmed": true
             }
           ],
@@ -32849,14 +32864,14 @@
               "page": "ProjectPolicies.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/components/sim/ItemSeriesExplorer.tsx:119",
+              "evidence": "src/components/sim/ItemSeriesExplorer.tsx:118",
               "confirmed": true
             },
             {
               "page": "SimulationLab.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/components/sim/ItemSeriesExplorer.tsx:119",
+              "evidence": "src/components/sim/ItemSeriesExplorer.tsx:118",
               "confirmed": true
             }
           ],
@@ -32944,7 +32959,7 @@
           "page": "ProjectPolicies.tsx",
           "via": "hook useSimulationRun → select * from run_replications",
           "grain": "table",
-          "evidence": "src/hooks/useSimulationRun.tsx:115",
+          "evidence": "src/hooks/useSimulationRun.tsx:152",
           "confirmed": true,
           "note": "Both result surfaces reach this table through the SAME hook, so the evidence is the hook's read rather than either page's render. Run & Validate reads every replication of the newest run: the weekly series charts, the financial statement, the per-seed explorer and the inventory chart all render from these rows."
         },
@@ -32952,14 +32967,14 @@
           "page": "SimulationLab.tsx",
           "via": "hook useSimulationRun::loadReps → select * from run_replications",
           "grain": "table",
-          "evidence": "src/hooks/useSimulationRun.tsx:230",
+          "evidence": "src/hooks/useSimulationRun.tsx:267",
           "confirmed": true
         },
         {
           "page": "ProjectPolicies.tsx",
           "via": "useVerifiableExports → select * from run_replications",
           "grain": "table",
-          "evidence": "src/hooks/useVerifiableExports.tsx:227",
+          "evidence": "src/hooks/useVerifiableExports.tsx:230",
           "confirmed": true,
           "note": "The run-results workbook. This is the path by which a replication row leaves the system, so it is the one A5's Reproducibility Record has to bind (`result-binding`, still owed — WP 10.4, which absorbed WP 9.2)."
         }
@@ -34683,14 +34698,14 @@
           "page": "SimulationLab.tsx",
           "via": "table read",
           "grain": "table",
-          "evidence": "src/hooks/useScenarios.tsx:109",
+          "evidence": "src/hooks/useScenarios.tsx:117",
           "confirmed": true
         },
         {
           "page": "SimulationLab.tsx",
           "via": "table read",
           "grain": "column",
-          "evidence": "src/hooks/useVerifiableExports.tsx:222",
+          "evidence": "src/hooks/useVerifiableExports.tsx:225",
           "confirmed": true
         }
       ],
@@ -35178,7 +35193,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "THE WHAT-IF ITSELF — the events, their timing and their targets. Copied from a template when one is applied and diverging from that moment. §4 D112's unresolvable targets arrive here.",
+          "meaning": "THE WHAT-IF ITSELF — the events, their timing and their targets. Copied from a template when one is applied and diverging from that moment. §4 D112's unresolvable targets arrive here. Timing is `start_day` (days from run week 0) and `duration_days`; an event whose start was entered as an ISO week or a date also carries `start_anchor` {kind: iso_week | date, value, project_start} — what was typed and the project start it was converted against (§4 D318). The engine never reads `start_anchor` (`scsim/tests/test_start_anchor_ignored.py`); Compare ignores it too.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -39632,14 +39647,14 @@
           "page": "SimulationLab.tsx",
           "via": "hook useSimulationRun → select * from simulation_runs",
           "grain": "table",
-          "evidence": "src/hooks/useSimulationRun.tsx:105",
+          "evidence": "src/hooks/useSimulationRun.tsx:140",
           "confirmed": true
         },
         {
           "page": "ProjectPolicies.tsx",
           "via": "useVerifiableExports → select * from simulation_runs",
           "grain": "table",
-          "evidence": "src/hooks/useVerifiableExports.tsx:216",
+          "evidence": "src/hooks/useVerifiableExports.tsx:220",
           "confirmed": true,
           "note": "The run-results workbook, whose reproducibility sheet binds the run from this row (WP 10.4)."
         }
@@ -39713,6 +39728,13 @@
           "columns": [],
           "definition": "CHECK ((retention = 'standard' OR series_expires_at IS NULL) AND (series_expired_at IS NULL OR series_object IS NULL))",
           "added_by": "20261001000010_result_tiers.sql"
+        },
+        {
+          "name": "simulation_runs_calendar_start_source_check",
+          "kind": "CHECK",
+          "columns": [],
+          "definition": "CHECK ((calendar_start IS NULL) = (calendar_start_source IS NULL) AND (calendar_start_source IS NULL OR calendar_start_source IN ('dispatch', 'backfill')))",
+          "added_by": "20261101000001_run_calendar_start.sql"
         }
       ],
       "indexes": [
@@ -41027,6 +41049,70 @@
           "resolution": null,
           "note": null,
           "engine_requirement": null
+        },
+        {
+          "name": "calendar_start",
+          "type": "date",
+          "nullable": true,
+          "default": null,
+          "primary_key": false,
+          "unique": false,
+          "references": null,
+          "added_by": "20261101000001_run_calendar_start.sql",
+          "unit": null,
+          "unit_source": "none",
+          "unit_column": null,
+          "normalize_at_promotion": null,
+          "meaning": "Run week 0's calendar date — `projects.simulation_start` as it stood when the run was inserted, stamped by the `simulation_runs_calendar_ins` trigger and never changed after (PLAN.md §4 D318). Every date shown for this run's weeks reads it, never the project's current start. NULL when the project had no start. The engine never reads a calendar date, so it is not in `run_spec` and moves no RunKey.",
+          "grain": "metadata",
+          "computed_by": null,
+          "engine": {
+            "consumed_by": null,
+            "transform": null,
+            "missing_default": null
+          },
+          "substitutions": [],
+          "ingest": {
+            "csv_header": null,
+            "required": false,
+            "validate": null
+          },
+          "surfaces": [],
+          "resolution": null,
+          "note": null,
+          "engine_requirement": null
+        },
+        {
+          "name": "calendar_start_source",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "primary_key": false,
+          "unique": false,
+          "references": null,
+          "added_by": "20261101000001_run_calendar_start.sql",
+          "unit": null,
+          "unit_source": "none",
+          "unit_column": null,
+          "normalize_at_promotion": null,
+          "meaning": "How `calendar_start` was recorded: 'dispatch' (stamped at insert) or 'backfill' (filled by `20261101000001` for a run that predates the column, from the project's start as of that day — the run itself recorded none, and the reproducibility record and Compare say so). NULL exactly when `calendar_start` is (CHECK).",
+          "grain": "metadata",
+          "computed_by": null,
+          "engine": {
+            "consumed_by": null,
+            "transform": null,
+            "missing_default": null
+          },
+          "substitutions": [],
+          "ingest": {
+            "csv_header": null,
+            "required": false,
+            "validate": null
+          },
+          "surfaces": [],
+          "resolution": null,
+          "note": null,
+          "engine_requirement": null
         }
       ],
       "note": null,
@@ -41619,7 +41705,7 @@
           "page": "DataManager.tsx",
           "via": "rpc combine_project_into_supply_chain",
           "grain": "table",
-          "evidence": "src/pages/DataManager.tsx:661",
+          "evidence": "src/pages/DataManager.tsx:673",
           "confirmed": true
         },
         {
@@ -41633,7 +41719,7 @@
           "page": "ProjectPolicies.tsx",
           "via": "rpc assign_material_supplier",
           "grain": "table",
-          "evidence": "src/components/policies/StagePolicyTable.tsx:410",
+          "evidence": "src/components/policies/StagePolicyTable.tsx:413",
           "confirmed": true
         },
         {
@@ -42562,28 +42648,28 @@
           "page": "DataManager.tsx",
           "via": "rpc combine_project_into_supply_chain",
           "grain": "table",
-          "evidence": "src/pages/DataManager.tsx:661",
+          "evidence": "src/pages/DataManager.tsx:673",
           "confirmed": true
         },
         {
           "page": "InteractiveNetworkSpace.tsx",
           "via": "table read",
           "grain": "table",
-          "evidence": "src/pages/InteractiveNetworkSpace.tsx:355",
+          "evidence": "src/pages/InteractiveNetworkSpace.tsx:350",
           "confirmed": true
         },
         {
           "page": "ProcessLevelNetwork.tsx",
           "via": "rpc get_supply_chain_data_multi_tier",
           "grain": "table",
-          "evidence": "src/services/network.ts:41",
+          "evidence": "src/services/network.ts:38",
           "confirmed": true
         },
         {
           "page": "ProjectPolicies.tsx",
           "via": "rpc get_supply_chain_data_multi_tier",
           "grain": "table",
-          "evidence": "src/hooks/useProjectContext.tsx:49",
+          "evidence": "src/hooks/useProjectContext.tsx:48",
           "confirmed": true
         }
       ],
@@ -42764,7 +42850,7 @@
               "page": "InteractiveNetworkSpace.tsx",
               "via": "table read",
               "grain": "column",
-              "evidence": "src/pages/InteractiveNetworkSpace.tsx:355",
+              "evidence": "src/pages/InteractiveNetworkSpace.tsx:350",
               "confirmed": true
             }
           ],
@@ -42868,7 +42954,7 @@
               "page": "ProcessLevelNetwork.tsx",
               "via": "rpc get_supply_chain_data_multi_tier",
               "grain": "column",
-              "evidence": "src/services/network.ts:41",
+              "evidence": "src/services/network.ts:38",
               "confirmed": true
             }
           ],
@@ -43068,7 +43154,7 @@
               "page": "ProcessLevelNetwork.tsx",
               "via": "rpc get_supply_chain_data_multi_tier",
               "grain": "column",
-              "evidence": "src/services/network.ts:41",
+              "evidence": "src/services/network.ts:38",
               "confirmed": true
             }
           ],
@@ -45187,5 +45273,5 @@
   },
   "orphans": [],
   "phantom_tables": [],
-  "contract_version": "c13cb3fb5294"
+  "contract_version": "3a1d3f2602da"
 }

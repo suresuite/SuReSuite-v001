@@ -329,7 +329,7 @@ The journal version tests that directly.
    *Found on the way:* type-checking showed that adding the self-hosted rungs had left
    three other model call sites (router, summaries, extraction) falling through to
    DeepSeek — a local rung's data would have left the partner's network. Fixed and
-   mutation-tested; recorded in `ai-agents.md` §25.3.
+   mutation-tested; recorded in `ai-agents.md` §29.3.
 5. **Model access** — API keys for GPT-5 mini and Gemini 2.5 Flash; record exact versions.
    *Phu.* Concretely: add `OPENAI_API_KEY` and `GEMINI_API_KEY` as GitHub Actions
    repository secrets (Settings → Secrets and variables → Actions). This session cannot

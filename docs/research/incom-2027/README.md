@@ -50,7 +50,7 @@ These are changes to the platform itself. They reach users only when this branch
 
 | Improvement | Where | Why |
 |---|---|---|
-| Self-hosted model rungs (`local-small/mid/large`) for data sovereignty | `supabase/functions/project-ai-chat/providers.ts`, `docs/design/ai-agents.md` §25 | T4.2 partner's point: a partner's data never has to leave their server. |
+| Self-hosted model rungs (`local-small/mid/large`) for data sovereignty | `supabase/functions/project-ai-chat/providers.ts`, `docs/design/ai-agents.md` §29 | T4.2 partner's point: a partner's data never has to leave their server. |
 | The pre-send checker learns word-code ids (S-BOARD) | `supabase/functions/project-ai-chat/verifier.ts`, `docs/design/ai-agents.md` §22.3 | It caught invented ids only when they contained a digit; found on the Control Unit demo. |
 | The spend tool no longer cuts its ranking silently at 50 rows | `supabase/functions/project-ai-chat/tools.ts` (`get_procurement_spend`) | A supplier ranked 51st looked like one with no spend. |
 | GPT-5 reasoning effort as an option | `providers.ts` (`reasoningEffort`) | The product default stays *low*. |

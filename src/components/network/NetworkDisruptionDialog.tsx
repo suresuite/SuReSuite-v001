@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import type { Edge } from "@xyflow/react";
 import { cn } from "@/lib/utils";
 import { DIALOG_AS_SHEET } from "@/components/shared";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +14,10 @@ import { useValidatedBaseline } from "@/hooks/useValidatedBaseline";
 import { buildScenarioSeed, uniqueName } from "@/lib/sim/scenarioSeed";
 import { isValidationBaseline } from "@/lib/sim/validationBaseline";
 import { engineWeeks } from "@/lib/sim/planningTime";
+import { useProjectCalendar } from "@/hooks/useProjectCalendar";
+import { isCalendarDate } from "@/lib/sim/calendarWeeks";
+import { projectWindow, windowHorizonDays } from "@/lib/sim/projectWindow";
+import { calendarReading, withStart } from "@/lib/sim/startAnchor";
 import {
   DISRUPTION_RULE,
   DISRUPTION_TERMS,
@@ -22,22 +25,20 @@ import {
   addBlockedReason,
   describeEvent,
   effectMeaning,
-  isLeadTimeDelay,
   judgeTarget,
   newEvent,
+  resolveDisruptionNode,
   supplierTarget,
-  targetChoices,
   type ScheduleEvent,
 } from "@/lib/sim/disruptionEvents";
 import { scheduleFindings } from "../../../supabase/functions/_shared/disruptionRules";
 import {
   CapacityLostStepper,
-  EffectControl,
   FIELD_BOX,
   FIELD_H,
   Field,
   Segmented,
-  TargetSelect,
+  StartTimeControl,
   WeeksStepper,
   durationHint,
   hintOf,
@@ -54,8 +55,10 @@ import {
  * writes `create_disruption_scenario_v2`'s four tables, which no run reads (§4 D48,
  * D228; a §16 decision).
  *
- * A node the engine cannot disrupt (anything but a supplier of this project or the
- * plant) is shown with the reason, and its connected suppliers are offered instead.
+ * The node is the one clicked on the map; it is not chosen again here. A node the engine cannot
+ * disrupt (anything but a supplier of this project or the plant) gets one box saying so, and
+ * nothing else. The effect starts unselected: choosing one shows its own parameter in a slot of
+ * fixed height, so nothing moves.
  * Every label is `DISRUPTION_TERMS`, the engine's own words, shared with the Lab.
  */
 export function NetworkDisruptionDialog(props: {
@@ -65,13 +68,19 @@ export function NetworkDisruptionDialog(props: {
   projectId: string | null;
   /** the project's plant name, so the plant node maps to the engine's `plant` */
   plantName?: string | null;
-  connectedEdges: Edge[];
+  /** a node the page names by something other than the engine's id (the firm page: a uuid) is found by its name and tier */
+  nodeLabel?: string | null;
+  nodeTier?: string | null;
   onSuccess?: () => void;
 }) {
   // The data hooks load only while the dialog is open.
   return (
     <ResponsiveDialog open={props.open} onOpenChange={props.onOpenChange}>
-      <ResponsiveDialogContent className={cn(DIALOG_AS_SHEET, "sm:max-w-xl md:max-w-xl")}>
+      {/* Two columns from `md`, so the form is short rather than a full-height column; the cap and
+          scroll are for a small window, where the desktop sheet would otherwise run off it. */}
+      <ResponsiveDialogContent
+        className={cn(DIALOG_AS_SHEET, "sm:max-w-3xl md:max-w-3xl md:max-h-[92svh] md:overflow-y-auto md:gap-3")}
+      >
         {props.open && props.projectId ? <Body {...props} projectId={props.projectId} /> : null}
       </ResponsiveDialogContent>
     </ResponsiveDialog>
@@ -79,31 +88,51 @@ export function NetworkDisruptionDialog(props: {
 }
 
 type Dest = "new" | "existing";
+type Effect = "delay" | "partial";
 
 function Body({
   onOpenChange,
-  nodeId,
+  nodeId: pageNodeId,
+  nodeLabel,
+  nodeTier,
   projectId,
   plantName,
-  connectedEdges,
   onSuccess,
 }: {
   onOpenChange: (open: boolean) => void;
   nodeId: string | null;
+  nodeLabel?: string | null;
+  nodeTier?: string | null;
   projectId: string;
   plantName?: string | null;
-  connectedEdges: Edge[];
   onSuccess?: () => void;
 }) {
   const navigate = useNavigate();
   const { scenarios, create, update } = useScenarios(projectId);
   const { currentHash: policyHash } = usePolicies(projectId);
-  const { suppliers } = useItemMasters(projectId);
+  const { suppliers, loading: mastersLoading } = useItemMasters(projectId);
   const cred = useModelValidation(projectId);
-  const validated = useValidatedBaseline({ scenarios, cred, policyHash });
+  const calendarRow = useProjectCalendar(projectId);
+  const projWindow = projectWindow(calendarRow.projectStart, calendarRow.projectEnd);
+  const validated = useValidatedBaseline({
+    scenarios, cred, policyHash,
+    windowHorizonDays: projWindow ? windowHorizonDays(projWindow) : null,
+  });
 
   const supplierIds = useMemo(() => suppliers.map((s) => s.supplier_id).filter(Boolean), [suppliers]);
+  // The supplier list arrives a moment after the dialog opens. Until it has, a node cannot be judged:
+  // it would be reported as "not a supplier of this project" for an instant, then corrected.
+  const [sawLoading, setSawLoading] = useState(false);
+  useEffect(() => {
+    if (mastersLoading) setSawLoading(true);
+  }, [mastersLoading]);
+  const suppliersReady = suppliers.length > 0 || (sawLoading && !mastersLoading);
 
+  // The clicked node, as the engine names it (the firm page's uuid becomes the supplier of the same name, or the plant).
+  const { id: nodeId, shown: nodeShown } = useMemo(
+    () => resolveDisruptionNode({ nodeId: pageNodeId, nodeLabel, nodeTier, plantName, suppliers }),
+    [pageNodeId, nodeLabel, nodeTier, plantName, suppliers],
+  );
   // The selected node, as the engine would name it.
   const nodeTarget = useMemo(() => {
     const id = nodeId ?? "";
@@ -113,24 +142,19 @@ function Body({
     return id;
   }, [nodeId, plantName, supplierIds]);
   const nodeJudged = judgeTarget(nodeTarget, supplierIds);
-  const neighbours = useMemo(() => {
-    const ids = new Set<string>();
-    for (const e of connectedEdges) for (const n of [e.source, e.target]) if (supplierIds.includes(n)) ids.add(n);
-    return [...ids].filter((n) => n !== nodeId).sort();
-  }, [connectedEdges, supplierIds, nodeId]);
+  // The target is the clicked node, or nothing when the engine cannot disrupt it.
+  const target = nodeJudged.reason ? "" : nodeTarget;
 
-  const [target, setTarget] = useState("");
+  const full = DISRUPTION_RULE.full_outage_pct;
+  // No effect is chosen until the person chooses one; each shows its own parameter.
+  const [effect, setEffect] = useState<Effect | null>(null);
+  const [share, setShare] = useState(50);
   const [event, setEvent] = useState<ScheduleEvent>(() => newEvent(""));
   const [dest, setDest] = useState<Dest>("new");
   const [existingId, setExistingId] = useState<string>("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Seed the form once the project's data has arrived.
-  useEffect(() => {
-    setTarget(nodeJudged.reason ? "" : nodeTarget);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodeTarget, nodeJudged.reason]);
   useEffect(() => {
     setEvent((e) => ({ ...newEvent(e.target, validated.baseline?.warmup_days), target: e.target }));
   }, [validated.baseline?.warmup_days]);
@@ -140,7 +164,7 @@ function Body({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodeId, scenarios.length]);
 
-  const ev: ScheduleEvent = { ...event, target };
+  const ev: ScheduleEvent = { ...event, target, magnitude_pct: effect === "partial" ? share : full };
   const experiments = scenarios.filter((s) => !isValidationBaseline(s));
   const existing = experiments.find((s) => s.id === existingId) ?? null;
   const schedule = dest === "existing" && existing ? [...(existing.disruption_schedule ?? []), ev] : [ev];
@@ -152,14 +176,26 @@ function Body({
       )
     : [];
   const capReason = dest === "existing" && existing ? addBlockedReason(existing.disruption_schedule ?? []) : null;
-  const blocker = !target
-    ? "Choose the node to disrupt: the plant or one of this project's suppliers."
-    : judgeTarget(target, supplierIds).reason ??
-      capReason ??
-      (dest === "existing" && !existing ? "Choose the scenario that receives this event." : null) ??
-      (dest === "new" && !name.trim() ? "Name the new scenario." : null);
+  const saveBlocker =
+    capReason ??
+    (dest === "existing" && !existing ? "Choose the scenario that receives this event." : null) ??
+    (dest === "new" && !name.trim() ? "Name the new scenario." : null);
+  const blocker = !suppliersReady
+    ? "Loading this project's suppliers…"
+    : !nodeId
+    ? "Select the plant or a supplier on the map first."
+    : nodeJudged.reason
+    ? "Disruption events can only be created for the plant or a supplier."
+    : !effect
+    ? "Choose how the node fails: delay its deliveries, or reduce its capacity."
+    : saveBlocker;
+  // The node cannot take an event at all: the dialog is only that message.
+  const nodeRefused = suppliersReady && (!nodeId || !!nodeJudged.reason);
 
-  const calendar = useCalendarHint(projectId, ev.start_day);
+  // Run week 0 is the project start (PLAN.md §4 D318). The old hint dated
+  // week t as start + 7(t − 1) — one week early against the engine's 0-based clock.
+  const { projectStart } = calendarRow;
+  const calendar = isCalendarDate(projectStart) ? calendarReading(projectStart, ev.start_day) : null;
 
   const submit = async () => {
     if (blocker) return;
@@ -200,8 +236,7 @@ function Body({
     }
   };
 
-  const choices = targetChoices(supplierIds);
-  const selectedKind = nodeJudged.reason ? "Cannot be disrupted" : nodeTarget === PLANT_TARGET ? "Plant" : nodeTarget ? "Supplier" : null;
+  const kind = nodeTarget === PLANT_TARGET ? "Plant" : "Supplier";
   const destName = dest === "new" ? name.trim() : existing?.name;
   const horizonWeeks = validated.world.horizon_days ? engineWeeks(validated.world.horizon_days) : undefined;
 
@@ -215,92 +250,71 @@ function Body({
         </ResponsiveDialogDescription>
       </ResponsiveDialogHeader>
 
-      <div className="flex flex-col gap-4 text-[12.5px]">
-        <div
-          className={cn(
-            "rounded-sm border px-3 py-2",
-            nodeJudged.reason
-              ? "border-[rgba(191,35,48,0.35)] bg-[rgba(191,35,48,0.05)]"
-              : "border-[--hair-rule] bg-[#fafafa]",
-          )}
-        >
+      {nodeRefused ? (
+        <div className="rounded-sm border border-[rgba(191,35,48,0.35)] bg-[rgba(191,35,48,0.05)] px-3 py-3 text-[12.5px] text-[#b3261e]">
+          {nodeId ? (
+            <>
+              <span className="font-medium">{nodeShown}</span> cannot be disrupted.{" "}
+            </>
+          ) : null}
+          Disruption events can only be created for the plant or for a supplier
+          {nodeId ? "." : " — select one on the map first."}
+        </div>
+      ) : (
+      <div className="flex flex-col gap-3 text-[12.5px]">
+        <div className="rounded-sm border border-[--hair-rule] bg-[#fafafa] px-3 py-2">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="text-[12px] text-[#52525b]">Selected on the map</span>
-            <span className="font-medium text-foreground">{nodeId || "No node selected"}</span>
-            {nodeId && selectedKind ? (
-              <span
-                className={cn(
-                  "rounded-sm border px-1.5 text-[11px]",
-                  nodeJudged.reason ? "border-[rgba(191,35,48,0.35)] text-[#b3261e]" : "border-[--hair-rule] text-[#52525b]",
-                )}
-              >
-                {selectedKind}
-              </span>
+            <span className="font-medium text-foreground">{nodeShown}</span>
+            {suppliersReady ? (
+              <span className="rounded-sm border border-[--hair-rule] px-1.5 text-[11px] text-[#52525b]">{kind}</span>
             ) : null}
           </div>
-          {nodeJudged.reason ? <p className="mt-1 text-[#b3261e]">{nodeJudged.reason}</p> : null}
-          {nodeJudged.reason && neighbours.length > 0 ? (
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <span className="text-[#52525b]">Disrupt a connected supplier instead:</span>
-              {neighbours.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setTarget(supplierTarget(n))}
-                  aria-pressed={target === supplierTarget(n)}
-                  className={cn(
-                    "rounded-sm border px-3 text-[12.5px]",
-                    FIELD_H,
-                    target === supplierTarget(n)
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-[--hair-rule] bg-background hover:border-foreground",
-                  )}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-          ) : null}
         </div>
 
-        <Field label={DISRUPTION_TERMS.target} htmlFor="disruption-node">
-          <TargetSelect
-            id="disruption-node"
-            value={target}
-            choices={choices}
-            onChange={setTarget}
-            placeholder="Choose the plant or a supplier"
+        {/* Nothing is chosen until the person chooses. The slot under the switch is one field high
+            whichever answer is showing, so picking an effect moves nothing. */}
+        <Field label={DISRUPTION_TERMS.effect}>
+          <Segmented<Effect | "">
+            className="w-full md:w-auto md:self-start"
+            ariaLabel={DISRUPTION_TERMS.effect}
+            value={effect ?? ""}
+            onChange={(v) => v && setEffect(v)}
+            options={[
+              { value: "delay", label: DISRUPTION_TERMS.leadTimeDelay },
+              { value: "partial", label: DISRUPTION_TERMS.capacityReduction },
+            ]}
           />
+          <div className={cn("flex items-center gap-3", FIELD_H)}>
+            {effect === "partial" ? (
+              <>
+                <label htmlFor="disruption-share" className="shrink-0 text-[12px] text-[#52525b]">
+                  Capacity lost
+                </label>
+                <div className="w-[150px] shrink-0">
+                  <CapacityLostStepper id="disruption-share" value={share} onChange={setShare} />
+                </div>
+                <span className="min-w-0 text-[11.5px] leading-4 text-[#71717a]">{effectMeaning(share)}</span>
+              </>
+            ) : (
+              <span className="text-[11.5px] leading-4 text-[#71717a]">
+                {effect === "delay" ? effectMeaning(full) : "Choose how the node fails."}
+              </span>
+            )}
+          </div>
         </Field>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_168px]">
-          <Field
-            label={DISRUPTION_TERMS.effect}
-            hint={isLeadTimeDelay(ev.magnitude_pct) ? effectMeaning(ev.magnitude_pct) : undefined}
-          >
-            <EffectControl value={ev.magnitude_pct} onChange={(v) => setEvent((e) => ({ ...e, magnitude_pct: v }))} />
-          </Field>
-          {!isLeadTimeDelay(ev.magnitude_pct) ? (
-            <Field label="Capacity lost" htmlFor="disruption-share" hint={effectMeaning(ev.magnitude_pct)}>
-              <CapacityLostStepper
-                id="disruption-share"
-                value={ev.magnitude_pct}
-                onChange={(v) => setEvent((e) => ({ ...e, magnitude_pct: v }))}
-              />
-            </Field>
-          ) : null}
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
+        {/* The start column is wider by exactly the "entered as" selector (124px) and its gap (8px), so
+            the week box and the duration box come out the same width. */}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-[calc((100%_-_16px_+_132px)/2)_calc((100%_-_16px_-_132px)/2)] md:gap-4">
           <Field label={DISRUPTION_TERMS.startTime} htmlFor="disruption-start" hint={startHint(horizonWeeks)}>
-            <WeeksStepper
+            <StartTimeControl
               id="disruption-start"
-              ariaLabel="Disruption event start time"
-              kind="point"
-              days={ev.start_day}
-              min={DISRUPTION_RULE.start_week_min}
-              max={horizonWeeks}
-              onDays={(d) => setEvent((e) => ({ ...e, start_day: d }))}
+              inline
+              event={ev}
+              projectStart={projectStart}
+              horizonWeeks={horizonWeeks}
+              onChange={(d, anchor) => setEvent((e) => withStart(e, d, anchor))}
             />
           </Field>
           <Field
@@ -323,44 +337,46 @@ function Body({
           label="Save to"
           hint={dest === "new" && validated.world.source === "validation" ? "The new scenario starts from the validated baseline." : undefined}
         >
-          <Segmented<Dest>
-            className="w-full md:w-auto md:self-start"
-            ariaLabel="Save to"
-            value={dest}
-            onChange={setDest}
-            options={[
-              { value: "new", label: "New scenario" },
-              { value: "existing", label: "Existing scenario", disabled: experiments.length === 0 },
-            ]}
-          />
-          {dest === "new" ? (
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              aria-label="New scenario name"
-              placeholder="Scenario name"
-              className={cn("w-full px-2.5 outline-none", FIELD_H, FIELD_BOX)}
+          <div className="flex flex-col gap-2 md:flex-row md:items-center">
+            <Segmented<Dest>
+              className="w-full md:w-auto md:shrink-0"
+              ariaLabel="Save to"
+              value={dest}
+              onChange={setDest}
+              options={[
+                { value: "new", label: "New scenario" },
+                { value: "existing", label: "Existing scenario", disabled: experiments.length === 0 },
+              ]}
             />
-          ) : (
-            <select
-              aria-label="Scenario that receives the event"
-              value={existingId}
-              onChange={(e) => setExistingId(e.target.value)}
-              className={cn("w-full px-2.5 outline-none", FIELD_H, FIELD_BOX, !existingId && "text-[#71717a]")}
-            >
-              <option value="">Choose a scenario</option>
-              {experiments.map((s) => {
-                const n = (s.disruption_schedule ?? []).length;
-                const full = !!addBlockedReason(s.disruption_schedule ?? []);
-                return (
-                  <option key={s.id} value={s.id} disabled={full}>
-                    {s.name} · {n} of {DISRUPTION_RULE.event_cap} events
-                    {full ? " (full)" : ""}
-                  </option>
-                );
-              })}
-            </select>
-          )}
+            {dest === "new" ? (
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                aria-label="New scenario name"
+                placeholder="Scenario name"
+                className={cn("w-full px-2.5 outline-none md:min-w-0 md:flex-1", FIELD_H, FIELD_BOX)}
+              />
+            ) : (
+              <select
+                aria-label="Scenario that receives the event"
+                value={existingId}
+                onChange={(e) => setExistingId(e.target.value)}
+                className={cn("w-full px-2.5 outline-none md:min-w-0 md:flex-1", FIELD_H, FIELD_BOX, !existingId && "text-[#71717a]")}
+              >
+                <option value="">Choose a scenario</option>
+                {experiments.map((s) => {
+                  const n = (s.disruption_schedule ?? []).length;
+                  const isFull = !!addBlockedReason(s.disruption_schedule ?? []);
+                  return (
+                    <option key={s.id} value={s.id} disabled={isFull}>
+                      {s.name} · {n} of {DISRUPTION_RULE.event_cap} events
+                      {isFull ? " (full)" : ""}
+                    </option>
+                  );
+                })}
+              </select>
+            )}
+          </div>
         </Field>
 
         {findings.length > 0 ? (
@@ -371,59 +387,32 @@ function Body({
           </ul>
         ) : null}
 
-        <div aria-live="polite" className="rounded-sm border border-[--hair-rule] border-l-2 border-l-foreground bg-[#fafafa] px-3 py-2.5">
+        <div aria-live="polite" className="min-h-[64px] rounded-sm border border-[--hair-rule] border-l-2 border-l-foreground bg-[#fafafa] px-3 py-2.5">
           {blocker ? (
             <p className="text-[#71717a]">{blocker}</p>
           ) : (
             <>
               <p className="font-medium text-foreground">{describeEvent(ev)}</p>
               <p className="mt-0.5 text-[#52525b]">
-                {calendar ? <>Starts ≈ {calendar} · </> : null}
-                {destName ? <>saved to {dest === "new" ? "new scenario" : "scenario"} “{destName}”</> : null}
+                {calendar ? <>Starts {calendar} · </> : null}
+                {destName ? <>saves to {dest === "new" ? "new scenario" : "scenario"} “{destName}”</> : null}
               </p>
             </>
           )}
         </div>
       </div>
+      )}
 
       <ResponsiveDialogFooter className="gap-2">
         <Button variant="outline" onClick={() => onOpenChange(false)} className={cn(FIELD_H, "px-4")}>
-          Cancel
+          {nodeRefused ? "Close" : "Cancel"}
         </Button>
-        <Button onClick={() => void submit()} disabled={!!blocker || busy} className={cn(FIELD_H, "px-4")}>
-          {busy ? "Saving…" : dest === "new" ? "Create scenario with event" : "Add event to scenario"}
-        </Button>
+        {nodeRefused ? null : (
+          <Button onClick={() => void submit()} disabled={!!blocker || busy} className={cn(FIELD_H, "px-4")}>
+            {busy ? "Saving…" : dest === "new" ? "Create scenario with event" : "Add event to scenario"}
+          </Button>
+        )}
       </ResponsiveDialogFooter>
     </>
   );
-}
-
-/**
- * "12 Jan 2027" for a simulation week, when the project states a simulation start.
- * A display aid only: the engine counts weeks from the run's week 1, not from a
- * calendar date, so the date is labelled approximate and never stored.
- */
-function useCalendarHint(projectId: string, startDay: number): string | null {
-  const [start, setStart] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    // The generated client types predate `simulation_start` (as for `scenarios`).
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    void (supabase as any)
-      .from("projects")
-      .select("simulation_start")
-      .eq("id", projectId)
-      .maybeSingle()
-      .then(({ data }: { data: unknown }) => {
-        if (live) setStart((data as { simulation_start?: string | null } | null)?.simulation_start ?? null);
-      });
-    return () => {
-      live = false;
-    };
-  }, [projectId]);
-  if (!start) return null;
-  const d = new Date(start);
-  if (Number.isNaN(d.getTime())) return null;
-  d.setDate(d.getDate() + (engineWeeks(startDay) - 1) * 7);
-  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }

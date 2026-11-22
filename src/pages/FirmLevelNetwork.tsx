@@ -1,4 +1,8 @@
 // @ts-nocheck — schema mismatch: this file targets a supply-chain schema not yet migrated into this project. Remove once tables/RPCs are created.
+import { listProjectsCached } from '@/lib/projects/projectsCache';
+import { adaptiveColumnLayout, lensNodeSize } from '@/lib/graph';
+import { ringLayout } from '@/lib/graph/ringLayout';
+import { isLargeGraph } from '@/lib/network/scale';
 import { Suspense, useEffect, useState, useMemo, useRef } from 'react';
 import { lazyChunk } from '@/lib/lazyChunk';
 import { Node, Edge } from '@xyflow/react';
@@ -180,7 +184,7 @@ function firmFocusSet(id: string, _nodes: Node<NodeData>[], edges: Edge[]): Set<
 const LEGEND_TIERS: TierKey[] = ['Plant', 'Tier 1', 'Tier 2', 'Tier 3'];
 
 export default function FirmLevelNetwork({ isCollapsed, setIsCollapsed }: FirmLevelNetworkProps) {
-  const { user } = useAuth();
+  const { user, demo } = useAuth();
   const isMobile = useIsMobile();
   const { globalSelectedProjectId, setGlobalSelectedProjectId } = useGlobalProject();
   const graphRef = useRef<GraphCardHandle>(null);
@@ -196,6 +200,26 @@ export default function FirmLevelNetwork({ isCollapsed, setIsCollapsed }: FirmLe
     styleEdge: styleFirmEdge,
   });
   const { allNodes, allEdges, setAllNodes, setAllEdges, selectedNode, focusedId: focusedNode, setFocusedId: setFocusedNode } = lens;
+
+  // A focus on a LARGE firm graph keeps the rings' positions, which are sized for thousands of
+  // firms, so the handful that remain would be tiny and far apart. Lay the focused set out in
+  // tier columns at its own size (`lib/network/scale.ts`); a drag inside a large focus snaps back.
+  const focusedLarge = !!lens.focusedId && isLargeGraph(allNodes.length, allEdges.length);
+  const focusLayout = useMemo(() => {
+    if (!focusedLarge) return null;
+    const list = lens.nodes;
+    const side = Math.max(24, Math.round(lensNodeSize(list.length).width));
+    const size = graphRef.current?.canvasSize() ?? { width: 900, height: 596 };
+    const positions = adaptiveColumnLayout(
+      LEGEND_TIERS.map((t) => ({ ids: list.filter((n) => n.data.tier === t).map((n) => n.id) })),
+      { canvasWidth: size.width, canvasHeight: size.height, nodeWidth: side, nodeHeight: side },
+    );
+    return list.map((n) => ({
+      ...n,
+      position: positions.get(n.id) ?? n.position,
+      style: { ...n.style, width: side, height: side },
+    }));
+  }, [focusedLarge, lens.nodes]);
   const [loading, setLoading] = useState(false);
   const [tierCounts, setTierCounts] = useState<Record<TierKey, number>>({ 'Tier 1': 0, 'Tier 2': 0, 'Tier 3': 0, 'Plant': 0 });
   const [projects, setProjects] = useState<any[]>([]);
@@ -228,6 +252,7 @@ export default function FirmLevelNetwork({ isCollapsed, setIsCollapsed }: FirmLe
 
   // Function to recalculate prominence using edge function
   const recalculateProminence = async () => {
+    if (demo) return; // the demo shows what the seed stored; it computes nothing
     if (!user || !globalSelectedProjectId) {
       toast.error('No project selected');
       return;
@@ -271,13 +296,7 @@ export default function FirmLevelNetwork({ isCollapsed, setIsCollapsed }: FirmLe
     if (!user) return;
     
     try {
-      const { data, error } = await supabase.rpc('list_projects', {
-        p_user_id: user.id,
-        p_user_email: user.email
-      });
-      
-      if (error) throw error;
-      setProjects(data || []);
+      setProjects(await listProjectsCached(user));
     } catch (e) {
       console.error('Failed to fetch projects:', e);
       toast.error('Failed to load projects');
@@ -1040,6 +1059,19 @@ export default function FirmLevelNetwork({ isCollapsed, setIsCollapsed }: FirmLe
         });
       }
 
+      // Where each firm sits ON its ring: next to the firms it is connected to, so the lines stay short and cross
+      // little (the spiral above ignored the edges). Radii, sizes and colours are unchanged.
+      const arranged = ringLayout({
+        rings: [grouped['Plant'], grouped['Tier 1'], grouped['Tier 2'], grouped['Tier 3']],
+        edges: Object.values(edgeMap).map((e) => [e.source, e.target] as const),
+        center: { x: centerX, y: centerY },
+        radius: (ring) => mainRingDistance * ring,
+      });
+      nodeList.forEach((n) => {
+        const placed = arranged.get(n.id);
+        if (placed) n.position = placed;
+      });
+
       nodeList.forEach((n) => {
         n.data.prominence = calculateNodeImportance(n.data, n.id).prominence;
       });
@@ -1232,9 +1264,9 @@ export default function FirmLevelNetwork({ isCollapsed, setIsCollapsed }: FirmLe
                 size="icon"
                 className={HDR_ICON_BUTTON}
                 onClick={recalculateProminence}
-                disabled={loading || recalculatingProminence || !globalSelectedProjectId}
+                disabled={loading || recalculatingProminence || !globalSelectedProjectId || demo}
                 aria-label="Recalculate prominence"
-                title="Recalculate prominence"
+                title={demo ? 'Recalculation is switched off in the demo' : 'Recalculate prominence'}
               >
                 <RotateCcw className={`h-4 w-4 ${recalculatingProminence ? 'animate-spin' : ''}`} />
               </Button>
@@ -1383,13 +1415,15 @@ export default function FirmLevelNetwork({ isCollapsed, setIsCollapsed }: FirmLe
             />
           </LensSection>
 
-          <MobileGroup label="Prediction">
-            <MLPrediction skin selectedPlant={
-              globalSelectedProjectId
-                ? projects.find(p => p.id === globalSelectedProjectId)?.plant_name || null
-                : null
-            } />
-          </MobileGroup>
+          {!demo && (
+            <MobileGroup label="Prediction">
+              <MLPrediction skin selectedPlant={
+                globalSelectedProjectId
+                  ? projects.find(p => p.id === globalSelectedProjectId)?.plant_name || null
+                  : null
+              } />
+            </MobileGroup>
+          )}
 
         </div>
         {/* ── End mobile composition ── */}
@@ -1434,7 +1468,7 @@ export default function FirmLevelNetwork({ isCollapsed, setIsCollapsed }: FirmLe
               ref={graphRef}
               legendShape="round"
               legend={LEGEND_TIERS.map((t) => ({ key: t, label: TIER_LABELS[t], color: TIER_COLORS[t], count: tierCounts[t] }))}
-              nodes={lens.nodes}
+              nodes={focusLayout ?? lens.nodes}
               edges={lens.edges}
               onNodesChange={lens.onNodesChange}
               onNodeClick={lens.onNodeClick}
@@ -1449,6 +1483,39 @@ export default function FirmLevelNetwork({ isCollapsed, setIsCollapsed }: FirmLe
               fitKey={`${globalSelectedProjectId}|${loadNonce}|${focusedNode ?? ''}`}
               hint="Click/double-click firm to select and add disruptions • Double-click to focus network connections"
               storageKey="suresuite.lens.firm.graphHeight"
+              largeView={{
+                projectKey: String(globalSelectedProjectId ?? ''),
+                nodes: lens.allNodes,
+                edges: lens.allEdges,
+                groupOf: (n) => (n.data as NodeData).tier,
+                // The Firm lens's own rings read well at this size; its outermost tier is the one that
+                // bunches up around a few parents, so that tier alone is re-placed as a ragged fringe
+                // outside the rest: each firm at the angle of its suppliers, stacking outward where
+                // many share one.
+                layout: {
+                  kind: 'page',
+                  // irregularity 0 = ruler-straight, 1 = grown
+                  spread: {
+                    layerOf: (n) => LEGEND_TIERS.indexOf((n.data as NodeData).tier ?? 'Tier 1'),
+                    layers: [3],
+                    irregularity: 0.8,
+                    style: 'fringe',
+                  },
+                },
+                weight: {
+                  label: 'Revenue',
+                  of: (n) => (n.data as NodeData).revenue,
+                  format: formatMoneyCompact,
+                },
+                secondary: { title: 'Country', of: (n) => (n.data as NodeData).country },
+                focusedId: lens.focusedId,
+                selectedId: lens.selectedId,
+                onSelect: (id) => lens.setSelectedId(id),
+                onFocus: (id) => {
+                  if (id) lens.setSelectedId(id);
+                  lens.setFocusedId(id);
+                },
+              }}
               minimapNodeColor={(n) => TIER_COLORS[(n.data as NodeData).tier || 'Tier 1']}
               replaceCanvas={
                 viewMode === 'map' ? (
@@ -1466,6 +1533,8 @@ export default function FirmLevelNetwork({ isCollapsed, setIsCollapsed }: FirmLe
                       projectId={globalSelectedProjectId}
                       plantData={projects.find(p => p.id === globalSelectedProjectId) ?? null}
                       countryRiskMap={countryRiskMap}
+                      firms={networkNodes}
+                      firmEdges={networkEdges}
                     />
                   </Suspense>
                 ) : undefined
@@ -1790,13 +1859,10 @@ export default function FirmLevelNetwork({ isCollapsed, setIsCollapsed }: FirmLe
         open={disruptionDialogOpen}
         onOpenChange={setDisruptionDialogOpen}
         nodeId={selectedNode?.id ?? null}
+        nodeLabel={selectedNode?.data.label ?? null}
+        nodeTier={selectedNode?.data.tier ?? null}
         projectId={globalSelectedProjectId ?? null}
         plantName={projects.find((p) => p.id === globalSelectedProjectId)?.plant_name ?? null}
-        connectedEdges={
-          selectedNode
-            ? allEdges.filter((edge) => edge.source === selectedNode.id || edge.target === selectedNode.id)
-            : []
-        }
         onSuccess={fetchData}
       />
     </PageLayout>

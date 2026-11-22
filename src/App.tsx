@@ -32,6 +32,15 @@ const FloatingChatBubble = lazyChunk(() =>
 // are paid for up front; the 25 pages behind the login are not.
 import Landing from './pages/Landing';
 import Auth from './pages/Auth';
+// `/demo` is NOT one of the two eager entry points above: imported eagerly it
+// pushed the initial graph past the bundle-size ceiling (audit:bundle), so it
+// is lazy like every other page.
+const DemoEntry = lazyChunk(() => import('./pages/DemoEntry'));
+// Renders nothing and acts only in a demo session — no reason to be in the
+// initial graph either.
+const DemoProjectSelector = lazyChunk(() =>
+  import('@/components/demo/DemoProjectSelector').then((m) => ({ default: m.DemoProjectSelector })),
+);
 
 const OrbitMrpCallback = lazyChunk(() => import('./pages/OrbitMrpCallback'));
 const DataManager = lazyChunk(() => import('./pages/DataManager'));
@@ -91,6 +100,12 @@ function DocsGate({ children }: { children: ReactNode }) {
   return <Navigate to="/forbidden" replace />;
 }
 
+/** Renders its children except during a demo session (src/lib/demo). */
+function HideInDemo({ children }: { children: ReactNode }) {
+  const { demo } = useAuth();
+  return demo ? null : <>{children}</>;
+}
+
 const queryClient = new QueryClient();
 
 function App() {
@@ -124,6 +139,7 @@ function App() {
               <Suspense fallback={<RouteFallback />}>
               <Routes>
                 <Route path="/auth" element={<Auth />} />
+                <Route path="/demo" element={<DemoEntry />} />
                 <Route path="/integrations/orbit-mrp/callback" element={<ProtectedRoute><OrbitMrpCallback /></ProtectedRoute>} />
               <Route path="/forbidden" element={<Forbidden isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />} />
                 <Route path="/" element={<Landing />} />
@@ -290,11 +306,17 @@ function App() {
                   Suspense too — the bubble arriving a beat late is invisible,
                   but sharing the route boundary would hold the whole page
                   behind it. */}
-              <RouteErrorBoundary fallback={null}>
-                <Suspense fallback={null}>
-                  <FloatingChatBubble />
-                </Suspense>
-              </RouteErrorBoundary>
+              {/* The demo shows the three network pages and nothing that costs money. */}
+              <HideInDemo>
+                <RouteErrorBoundary fallback={null}>
+                  <Suspense fallback={null}>
+                    <FloatingChatBubble />
+                  </Suspense>
+                </RouteErrorBoundary>
+              </HideInDemo>
+              <Suspense fallback={null}>
+                <DemoProjectSelector />
+              </Suspense>
               </ConfirmProvider>
             </Router>
           </GlobalProjectProvider>

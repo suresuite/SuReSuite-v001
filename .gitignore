@@ -61,3 +61,13 @@ build/
 scripts/deploy.env
 deploy.env
 ngan_test
+# Large demo dataset: generated on demand (scripts/demo_project_large/build_dataset.py)
+scripts/demo_project_large/out/
+# demo videos: the scripts, shots, helpers and README that REBUILD them are tracked; what they produce is not.
+# `out/` is every recording and every generated file (mp4, webm, png, ass, script tables, cursor.json) and it also holds
+# `auth.json`, a saved LOGIN SESSION of the super user: it must never be committed, so it is named on its own as well.
+scripts/demo_video/out/
+scripts/demo_video/**/*.mp4
+scripts/demo_video/**/*.webm
+scripts/demo_video/**/auth.json
+scripts/demo_video/**/cursor.json

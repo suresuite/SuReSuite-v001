@@ -103,7 +103,7 @@ export async function runSummaryModel(model: SummaryModel, prompt: string): Prom
     return parts.map((p) => p.text ?? "").join("").trim();
   }
   if (model.provider === "local") {
-    // §25 sovereign inference: the conversation is exactly the data that must
+    // §29 sovereign inference: the conversation is exactly the data that must
     // not leave, so a local rung summarises on the partner's own server or not
     // at all. Before this branch it fell through to api.deepseek.com.
     const ep = localEndpoint(model);

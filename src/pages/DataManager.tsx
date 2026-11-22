@@ -1,4 +1,5 @@
 // @ts-nocheck — schema mismatch: this file targets a supply-chain schema not yet migrated into this project. Remove once tables/RPCs are created.
+import { listProjectsCached, invalidateProjectsCache } from '@/lib/projects/projectsCache';
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -41,7 +42,9 @@ import {
 import { Toggle } from '@/components/ui/toggle';
 import ProjectDataViewer from '@/components/ProjectDataViewer';
 import ItemMasterEditor from '@/components/ItemMasterEditor';
-import { getDefaultSimulationDateRange, formatDateForDatabase } from '@/utils/dateHelpers';
+import { getDefaultSimulationDateRange, formatDateForDatabase, parseDateFromDatabase } from '@/utils/dateHelpers';
+import { ProjectWindowLength } from '@/components/ProjectWindowLength';
+import { projectWindow } from '@/lib/sim/projectWindow';
 import UploadWizard from '@/components/UploadWizard';
 import { ProjectCard } from '@/components/ProjectCard';
 import { ErpConnectionsPanelForEditors } from '@/components/erp/ErpConnectionsPanel';
@@ -212,13 +215,9 @@ const DataManager = ({ isCollapsed, setIsCollapsed }: DataManagerProps) => {
     if (!user?.id) return;
 
     try {
-      const { data, error } = await supabase.rpc('list_projects', {
-        p_user_id: user.id,
-        p_user_email: user.email
-      });
-
-      if (error) throw error;
-      setProjects(data || []);
+      // This page changes projects, so it always reads fresh and, on leaving,
+      // drops the shared copy for the pages that read it from memory.
+      setProjects(await listProjectsCached(user, { force: true }));
     } catch (error) {
       console.error('Error loading projects:', error);
       toast.error(`Error loading projects: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -230,6 +229,8 @@ const DataManager = ({ isCollapsed, setIsCollapsed }: DataManagerProps) => {
       loadProjects();
     }
   }, [user?.id]);
+
+  useEffect(() => () => invalidateProjectsCache(), []);
 
   // Check data completion for all projects when they load
   useEffect(() => {
@@ -274,6 +275,12 @@ const DataManager = ({ isCollapsed, setIsCollapsed }: DataManagerProps) => {
 
     if (isDuplicateName) {
       toast.error('A project with this name already exists');
+      return;
+    }
+    // PLAN.md §4 D318 — the window is the run's length; the engine's bounds apply.
+    const windowRefusal = projectWindow(formatDateForDatabase(simulationStart), formatDateForDatabase(simulationEnd))?.boundReason;
+    if (windowRefusal) {
+      toast.error(`Simulation period: ${windowRefusal}`);
       return;
     }
 
@@ -396,6 +403,11 @@ const DataManager = ({ isCollapsed, setIsCollapsed }: DataManagerProps) => {
 
   const handleUpdateProject = async () => {
     if (!editingProject || !user?.id || !user.email) return;
+    const windowRefusal = projectWindow(formatDateForDatabase(editSimulationStart), formatDateForDatabase(editSimulationEnd))?.boundReason;
+    if (windowRefusal) {
+      toast.error(`Simulation period: ${windowRefusal}`);
+      return;
+    }
 
     try {
       const { error } = await supabase.rpc('update_project', {
@@ -406,8 +418,8 @@ const DataManager = ({ isCollapsed, setIsCollapsed }: DataManagerProps) => {
         p_bom_level: editBomLevel,
         p_user_id: user.id,
         p_user_email: user.email,
-        p_simulation_start: editSimulationStart ? editSimulationStart.toISOString().split('T')[0] : null,
-        p_simulation_end: editSimulationEnd ? editSimulationEnd.toISOString().split('T')[0] : null,
+        p_simulation_start: formatDateForDatabase(editSimulationStart),
+        p_simulation_end: formatDateForDatabase(editSimulationEnd),
         p_data_type: editDataType,
         p_deep_tier_enabled: editDeepTierEnabled,
       });
@@ -682,8 +694,8 @@ const DataManager = ({ isCollapsed, setIsCollapsed }: DataManagerProps) => {
     setEditPlantName(selectedProject.plant_name);
     setEditSupplyChainModel(selectedProject.supply_chain_model);
     setEditBomLevel(selectedProject.bom_level);
-    setEditSimulationStart(selectedProject.simulation_start ? new Date(selectedProject.simulation_start) : undefined);
-    setEditSimulationEnd(selectedProject.simulation_end ? new Date(selectedProject.simulation_end) : undefined);
+    setEditSimulationStart(parseDateFromDatabase(selectedProject.simulation_start));
+    setEditSimulationEnd(parseDateFromDatabase(selectedProject.simulation_end));
     setEditDeepTierEnabled(selectedProject.deep_tier_enabled || false);
   };
 
@@ -977,8 +989,8 @@ const DataManager = ({ isCollapsed, setIsCollapsed }: DataManagerProps) => {
                     setEditDataType(project.data_type || 'curated');
                     setEditSupplyChainModel(project.supply_chain_model);
                     setEditBomLevel(project.bom_level);
-                    setEditSimulationStart(project.simulation_start ? new Date(project.simulation_start) : undefined);
-                    setEditSimulationEnd(project.simulation_end ? new Date(project.simulation_end) : undefined);
+                    setEditSimulationStart(parseDateFromDatabase(project.simulation_start));
+                    setEditSimulationEnd(parseDateFromDatabase(project.simulation_end));
                   }}
                   onDelete={handleDeleteProject}
                   onCombine={handleCombineProject}
@@ -1198,6 +1210,12 @@ const DataManager = ({ isCollapsed, setIsCollapsed }: DataManagerProps) => {
               />
             </div>
           </div>
+          <ProjectWindowLength
+            idPrefix="new-project-window"
+            start={simulationStart}
+            end={simulationEnd}
+            onEndChange={setSimulationEnd}
+          />
             <div className="flex gap-2">
               <Button
                 onClick={handleCreateProject}

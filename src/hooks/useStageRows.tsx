@@ -5,6 +5,8 @@ import { useAuth } from "@/hooks/useAuth";
 import type { StageKey } from "@/lib/policies/stages";
 import { ratePerDay } from "@/lib/policies/effectiveEconomics";
 import { fetchProjectForecasts, fetchProjectLanes } from "@/lib/policies/projectLanes";
+import { shareRead } from "@/lib/sharedRead";
+import { readAllPages } from "@/lib/pagedRead";
 import { forecastSummary, type ForecastBucket } from "@/lib/policies/customerRows";
 import { engineSupplierLinks } from "../../supabase/functions/_shared/grading";
 
@@ -82,13 +84,40 @@ export function useStageRows({ projectId, plantName, stage }: Args) {
     (async () => {
       const sb = supabase as any;
       try {
+        // START EVERY READ THIS STAGE WILL NEED NOW, AWAIT EACH WHERE IT IS USED.
+        // These were awaited one after another (edges, lanes, then the stage's own
+        // extra read), so the grid waited for the SUM of their round trips. None
+        // depends on another's answer, and each stage below ALWAYS makes its own
+        // extra read, so starting it early changes when it begins, not whether.
+        const fresh = tick > 0; // a reload() follows a write, so it reads afresh
+        // The three stage hooks ask for the edge list at once with the same
+        // arguments: one request.
+        const scdP = shareRead(
+          `scd|${projectId}|${user.id}|${String(user.email).toLowerCase()}`,
+          async () =>
+            await sb.rpc("get_supply_chain_data", {
+              p_project_id: projectId,
+              p_plant_name: null,
+              p_user_id: user.id,
+              p_user_email: user.email,
+            }),
+          fresh,
+        );
+        const lanesP = fetchProjectLanes(projectId, user, { fresh });
+        // Supplier stage: the materials master (ids only), listed for materials no
+        // lane or BOM row names. Same direct read the Item Master editor uses.
+        const masterP =
+          stage === "supplier"
+            ? (async () =>
+                await sb.from("materials").select("material_id").eq("project_id", projectId).limit(50_000))()
+            : null;
+        // Customer stage: each row's uploaded forecast series.
+        const forecastsP = stage === "customer" ? fetchProjectForecasts(projectId, user) : null;
+        // A read nobody awaits (we threw earlier) must not surface as unhandled.
+        for (const side of [lanesP, masterP, forecastsP]) side?.catch(() => undefined);
+
         // 1) Canonical edge list from the RPC.
-        const { data: scd, error: scdErr } = await sb.rpc("get_supply_chain_data", {
-          p_project_id: projectId,
-          p_plant_name: null,
-          p_user_id: user.id,
-          p_user_email: user.email,
-        });
+        const { data: scd, error: scdErr } = await scdP;
         if (scdErr) {
           // Name the read: the catch renders this, and "failed" without a
           // source is not a diagnosis anyone can act on (§4 D178).
@@ -103,7 +132,7 @@ export function useStageRows({ projectId, plantName, stage }: Args) {
         // 2) Enrichment rows via the SECURITY DEFINER RPC (the app's custom
         //    auth makes direct .from() reads on the lane tables return empty
         //    under RLS — see src/lib/policies/projectLanes.ts).
-        const lanes = await fetchProjectLanes(projectId, user);
+        const lanes = await lanesP;
         if (!cancelled) setTruncated(lanes.truncated);
         const inbound = lanes.inbound;
         const outbound = lanes.outbound;
@@ -134,34 +163,29 @@ export function useStageRows({ projectId, plantName, stage }: Args) {
         // on multi-level projects. Same RPC and paging the network pages use;
         // the numbers on the tree are THESE rows, never a client-side walk.
         if (stage === "supplier" && hasMultiShape) {
-          const pageSize = 1000;
-          let all: Record<string, unknown>[] = [];
-          let offset = 0;
-          for (let page = 0; page < 50; page++) {
-            const { data: mt, error: mtErr } = await sb.rpc("get_supply_chain_data_multi_tier", {
-              p_project_id: projectId,
-              p_user_id: user.id,
-              p_user_email: user.email,
-              p_limit: pageSize,
-              p_offset: offset,
-            });
-            if (mtErr) {
-              // The tree degrades in the grid; the flat rows above are
-              // unaffected. Never fail the stage over this read — but the
-              // degradation names itself: `deepError` reaches the toolbar
-              // (§4 D178), a console line is not a display (§5.3 T2).
-              console.warn("[useStageRows] deep-lane read failed — tree numbers unavailable", mtErr);
-              if (!cancelled)
-                setDeepError(
-                  `get_supply_chain_data_multi_tier: ${String((mtErr as { message?: string })?.message ?? JSON.stringify(mtErr))}`,
-                );
-              all = [];
-              break;
-            }
-            if (!mt || mt.length === 0) break;
-            all = all.concat(mt as Record<string, unknown>[]);
-            if (mt.length < pageSize) break;
-            offset += pageSize;
+          // Pages are read several at a time (`pagedRead.ts`); the first error ends the
+          // read with no rows, as the sequential loop did.
+          const { rows: all, error: mtErr } = await readAllPages<Record<string, unknown>>(
+            async (offset, limit) =>
+              await sb.rpc("get_supply_chain_data_multi_tier", {
+                p_project_id: projectId,
+                p_user_id: user.id,
+                p_user_email: user.email,
+                p_limit: limit,
+                p_offset: offset,
+              }),
+            { maxPages: 50 },
+          );
+          if (mtErr) {
+            // The tree degrades in the grid; the flat rows above are
+            // unaffected. Never fail the stage over this read — but the
+            // degradation names itself: `deepError` reaches the toolbar
+            // (§4 D178), a console line is not a display (§5.3 T2).
+            console.warn("[useStageRows] deep-lane read failed — tree numbers unavailable", mtErr);
+            if (!cancelled)
+              setDeepError(
+                `get_supply_chain_data_multi_tier: ${String((mtErr as { message?: string })?.message ?? JSON.stringify(mtErr))}`,
+              );
           }
           if (!cancelled) setDeepRows(all);
         }
@@ -547,11 +571,7 @@ export function useStageRows({ projectId, plantName, stage }: Args) {
           try {
             // Same direct read the Item Master editor uses (its RLS admits it;
             // the lane tables' does not — see projectLanes.ts).
-            const { data: masterRows, error: masterErr } = await sb
-              .from("materials")
-              .select("material_id")
-              .eq("project_id", projectId)
-              .limit(50_000);
+            const { data: masterRows, error: masterErr } = await masterP!;
             if (masterErr) throw masterErr;
             for (const m of (masterRows ?? []) as Record<string, unknown>[]) {
               const mat = String(m.material_id ?? "").trim();
@@ -706,7 +726,7 @@ export function useStageRows({ projectId, plantName, stage }: Args) {
           // PLAN.md §24 WP 14.2 — each row's uploaded forecast series, shown
           // read-only with its source; the series itself is uploaded in Project
           // manager (the `demand_forecasts` dataset).
-          const fq = await fetchProjectForecasts(projectId, user);
+          const fq = await forecastsP!;
           if (fq.error) console.warn("[useStageRows] demand forecast read failed", fq.error);
           const bucketsByRow = new Map<string, ForecastBucket[]>();
           for (const f of fq.rows as unknown as ForecastBucket[]) {
