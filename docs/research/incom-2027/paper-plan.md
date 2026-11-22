@@ -347,9 +347,12 @@ The journal version tests that directly.
    that Google can update — the run date pins it, and the paper must state it.
    *Run:* pilot-1, 22 Nov 2026, worked end to end (replay 71 of 71 exact, OpenAI $0.09)
    until Gemini 2.5 Flash's free quota ran out after 12 answers. That led to the simpler
-   design (`measurement-protocol.md` §3.12). Pilot-2 repeats the check on Gemini 3.5
-   Flash-Lite and the 100-question set; its record goes to `results/pilot-2/` on
-   `incom-results`.
+   design (`measurement-protocol.md` §3.12). Pilot-2, on Gemini 3.5 Flash-Lite and the
+   100-question set (`results/pilot-2/` on `incom-results`), answered all 60 GPT-5 mini
+   questions and Gemini's 20 plain-chat ones, and replayed 80 of 80 exactly. Gemini's 40
+   tool answers all failed: Gemini 3 rejects tool results sent under the role *function*.
+   That is fixed (`geminiToolResultRole`), and pilot-3 re-runs it. *From `main`*, a run
+   starts with Actions → *Run workflow*. A merge into `main` never starts one.
 7. **Power analysis and pre-registration** — fix the sample size; publish on OSF.
    *Claude drafts; Phu submits.*
    *Power analysis done:* `scripts/research/power_battery.py`, which simulates the

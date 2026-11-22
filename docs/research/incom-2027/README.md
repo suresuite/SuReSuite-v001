@@ -4,11 +4,11 @@ Everything from this line of work lives in three places:
 
 | Place | What it holds |
 |---|---|
-| **Branch `claude/t4-2-t4-4-hwr-scope-mn0pid`** of `suresuite/SuReSuite-v001` | The paper, the pre-registration, the experiment's code and the platform changes. **Not merged into `main` yet.** |
+| **`main`** of `suresuite/SuReSuite-v001`, once PR #454 is merged (until then, branch `claude/t4-2-t4-4-hwr-scope-mn0pid`) | The paper, the pre-registration, the experiment's code and the platform changes. |
 | **Branch `incom-results`** of the same repository | Every live run's record, written by the experiment's workflow: `results/<run>/`. |
 | **Private repository `suresuite/suresuite-v2`** | The euroFMX grant record (HWR Berlin): `docs/handover.md` and the person-month model in `pm-model/`. It is kept out of this repository on purpose. |
 
-The paths below are relative to the repository root on the first branch.
+The paths below are relative to the repository root.
 
 ## 1. The IFAC INCOM 2027 paper
 
@@ -41,12 +41,12 @@ Marco Forgione is acknowledged; euroFMX (GA 101299128), WP4 / T4.2 is credited.
 | Scorer, statistics, analysis, power | `scripts/research/score_battery.py`, `battery_stats.py`, `analyze_battery.py`, `power_battery.py` |
 | The record's checks | `scripts/research/record_tools.py` (verify, replay, spend) |
 | Hand coding, after the main run | `scripts/research/hand_coding.py` |
-| Live runs | `.github/workflows/incom-battery.yml`, started by editing `.github/incom-battery-request` |
+| Live runs | `.github/workflows/incom-battery.yml`. On `main`: Actions → *INCOM 2027 experiment (live models)* → *Run workflow*. On another branch: by editing `.github/incom-battery-request`. A merge never starts a run. |
 | Worked example on the Control Unit tutorial network | `scripts/research/make_demo.py` → `fixtures/battery/control-unit/` |
 
 ## 3. SuReSuite improvements that came out of this work
 
-These are changes to the platform itself. They reach users only when this branch is merged and deployed.
+These are changes to the platform itself. They reach users when PR #454 is merged, which deploys the AI chat function and one migration.
 
 | Improvement | Where | Why |
 |---|---|---|
@@ -55,6 +55,7 @@ These are changes to the platform itself. They reach users only when this branch
 | The spend tool no longer cuts its ranking silently at 50 rows | `supabase/functions/project-ai-chat/tools.ts` (`get_procurement_spend`) | A supplier ranked 51st looked like one with no spend. |
 | GPT-5 reasoning effort as an option | `providers.ts` (`reasoningEffort`) | The product default stays *low*. |
 | Gemini 3 models get a thinking level instead of a zero budget | `providers.ts` (`geminiThinkingConfig`) | Gemini 3 rejects the old setting; Gemini 2.5 requests are unchanged. |
+| Gemini 3 models get tool results in a user turn | `providers.ts` (`geminiToolResultRole`) | Found by pilot-2: Gemini 3 rejects the old role *function*, so no tool answer worked. Gemini 2.5 requests are unchanged. |
 | Proposal, not built: an AI-evaluation API | `docs/research/incom-2027/notebook/README.md` | Lets an organisation measure the assistant on its own network. It needs a row in the blueprint before any code is written. |
 
 ## 4. euroFMX (HWR Berlin)
@@ -68,14 +69,14 @@ This repository holds a one-line pointer to it in `CLAUDE.md` and nothing more.
 ## 5. The discussion itself
 
 - **The conversation:** the Claude Code session https://claude.ai/code/session_01PGLddS6Ni599vHuYmBVwUV.
-- **Every decision, with its reason:** the commit messages on the branch (`git log origin/main..` on it) and the change log in `measurement-protocol.md` §3.12.
+- **Every decision, with its reason:** the commit messages (PR #454 lists them all) and the change log in `measurement-protocol.md` §3.12.
 
 ## 6. Open items
 
 | Who | What |
 |---|---|
-| Claude | Pilot-2 on Gemini 3.5 Flash-Lite (third attempt) → read `results/pilot-2/`. |
+| Phu | Merge PR #454. `main` is already red from PR #453 (one stale line reference to `MapView.tsx`); the merge neither causes nor fixes that. |
+| Both | Pilot-3, after the merge: a short re-run of Gemini's tool arms with the role fix, as §3.6 requires. It starts with *Run workflow* on `main`, at a cost of cents. |
 | Phu | Share the design doc with Prof. Ivanov and get his sign-off. |
 | Phu | Review the question templates (§3.4) and name the second coder. |
 | Both | OSF registration (Claude prepares the text), then the main run of 600 answers. |
-| Later | A pull request into `main` when you want the platform changes live. `main` is currently red from another merge. |

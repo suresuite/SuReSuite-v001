@@ -1,7 +1,8 @@
 name: INCOM 2027 experiment (live models)
 
 # The INCOM 2027 study — docs/research/incom-2027/paper-plan.md §4, work-plan
-# steps 6 (pilot) and 8 (main run). Runs the 200-question battery under plain
+# steps 6 (pilot) and 8 (main run). Runs the main-run question set (100 of the
+# 200-question battery, subset-100.json; a pilot asks a sample of it) under plain
 # chat (A0) / tools only (A1) / full architecture (A2) × the requested models
 # against the REAL providers, scores every response, and publishes the raw
 # responses, the scores, a summary and a run manifest to the `incom-results`
@@ -12,17 +13,20 @@ name: INCOM 2027 experiment (live models)
 #
 # TRIGGERS — the repo's git-native idiom (model-eval-request, seed-request):
 #   * push a change to .github/incom-battery-request, holding lines such as
-#       mode=pilot          pilot | main (main asks all 200 questions) | demo (the notebook's
+#       mode=pilot          pilot | main (the 100-question set) | demo (the notebook's
 #                           Control Unit worked example: 14 questions, run_name demo-control-unit)
 #       limit=20            pilot only: number of QUESTIONS, each under every condition
 #       reps=1
 #       models=gpt-5-mini,gemini-3.5-flash-lite
 #       pace=gemini=6000    minimum ms between requests to a provider (free tier)
-#       concurrency=4
-#       run_name=pilot-1    results land in results/<run_name>/ — REUSE a name to RESUME
-#     This works from any branch and is how a Claude session starts a run.
-#   * workflow_dispatch — only once this file is on the default branch
-#     (GitHub lists dispatchable workflows from the default branch only).
+#       concurrency=1       one question at a time (§3.3)
+#       run_name=pilot-3    REQUIRED: results land in results/<run_name>/ — REUSE a name to RESUME
+#     This works from any branch EXCEPT main, and is how a Claude session starts
+#     a run. A push without the file, or without run_name, stops before any call.
+#   * workflow_dispatch (Actions → this workflow → Run workflow) — only once this
+#     file is on the default branch, and the ONLY way a run starts on main: a
+#     merge carries the request file into main, and must not send a question to
+#     a paid model.
 #
 # SECRETS: OPENAI_API_KEY and GEMINI_API_KEY (Settings → Secrets and variables
 # → Actions). A requested model whose key is missing FAILS the run before any
@@ -53,11 +57,11 @@ on:
         description: "Comma list of model ids (providers.ts MODEL_REGISTRY)"
         default: "gpt-5-mini,gemini-3.5-flash-lite"
       concurrency:
-        description: "Jobs in flight at once"
-        default: "4"
+        description: "Jobs in flight at once (the protocol runs one question at a time)"
+        default: "1"
       run_name:
         description: "results/<run_name>/ — reuse a name to resume"
-        default: "pilot-1"
+        required: true
   push:
     paths:
       - ".github/incom-battery-request"
@@ -69,6 +73,8 @@ concurrency:
 
 jobs:
   run:
+    # A push to main (a merge) never starts a run; there, use Run workflow.
+    if: github.event_name == 'workflow_dispatch' || github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     # Under the hosted runner's 6-hour cap. The battery step has its own,
     # shorter limit so the score-and-publish steps still run after it.
@@ -91,6 +97,8 @@ jobs:
         run: |
           if [ "$EVENT" = "push" ]; then
             F=.github/incom-battery-request
+            # A deleted request file must not fall back to defaults and spend money.
+            [ -f "$F" ] || { echo "::error::$F is missing; nothing was run"; exit 1; }
             get() { grep -oP "^$1=\K.+" "$F" | tail -1 || true; }
             MODE=$(get mode); LIMIT=$(get limit); REPS=$(get reps)
             MODELS=$(get models); CONC=$(get concurrency); NAME=$(get run_name)
@@ -105,10 +113,12 @@ jobs:
           if [ "$MODE" = "demo" ]; then SUBSET=""; else SUBSET=fixtures/battery/seed-2027/subset-100.json; fi
           # Validate everything that reaches a command line or a path.
           [[ "$MODE" =~ ^(pilot|main|demo)$ ]] || { echo "::error::mode must be pilot, main or demo"; exit 1; }
-          # pilot: a sample of the study's questions; main: all 200; demo: the
-          # notebook's worked example (the Control Unit network, all 14 questions).
+          # pilot: a sample of the main-run set; main: the 100-question set; demo:
+          # the notebook's worked example (the Control Unit network, all 14 questions).
           if [ "$MODE" = "pilot" ]; then LIMIT=${LIMIT:-20}; else LIMIT=""; fi
-          if [ "$MODE" = "demo" ]; then TESTBED=control-unit; NAME=${NAME:-demo-control-unit}; else TESTBED=""; NAME=${NAME:-pilot-1}; fi
+          if [ "$MODE" = "demo" ]; then TESTBED=control-unit; NAME=${NAME:-demo-control-unit}; else TESTBED=""; fi
+          # No default run name: resuming the wrong run would mix two designs in one record.
+          [ -n "$NAME" ] || { echo "::error::run_name is required (results/<run_name>/; reuse a name to resume)"; exit 1; }
           [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::run_name may use letters, digits, . _ - only"; exit 1; }
           [[ "$MODELS" =~ ^[a-z0-9.,-]+$ ]] || { echo "::error::models must be a comma list of model ids"; exit 1; }
           [[ "$PACE" =~ ^[a-z]+=[0-9]+(,[a-z]+=[0-9]+)*$ ]] || { echo "::error::pace must look like gemini=6000"; exit 1; }
