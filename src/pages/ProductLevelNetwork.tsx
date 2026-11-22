@@ -1092,7 +1092,7 @@ export default function NetworkVisualization({ isCollapsed, setIsCollapsed }: Ne
             />
 
             {/* §10 right rail */}
-            <div className="flex min-w-0 flex-col gap-4">
+            <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
               <LensSummary
                 cells={[
                   { label: 'Nodes', value: allNodes.length },
@@ -1144,11 +1144,12 @@ export default function NetworkVisualization({ isCollapsed, setIsCollapsed }: Ne
                   : null
               } />
             </div>
-          </div>
 
-          <div className="hidden md:block">
+          {/* Under the graph, in the same column: the right rail spans both rows, so the analytics begin where
+              the graph ends instead of below the end of the rail. */}
+          <div className="hidden min-w-0 md:block">
           {showAnalytics && (
-            <div className="mt-8 flex flex-col gap-5">
+            <div className="flex flex-col gap-5">
               <LensAnalyticsHeader
                 subtitle="Supplier volume and material spread, and the centrality of every material in this lens."
                 meta={
@@ -1193,6 +1194,7 @@ export default function NetworkVisualization({ isCollapsed, setIsCollapsed }: Ne
               )}
             </div>
           )}
+          </div>
           </div>
 
         </div>
