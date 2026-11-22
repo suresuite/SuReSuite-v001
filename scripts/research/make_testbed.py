@@ -173,7 +173,7 @@ def to_snapshot(tables: dict) -> dict:
     }
 
 
-def to_chat_text(tables: dict, seed: int, variant: str) -> str:
+def to_chat_text(tables: dict, seed: int, variant: str, title: str | None = None) -> str:
     """The plain-chat rendering: every row the tools can reach, as CSV."""
     def block(title: str, note: str, cols: list[str], rows: list[dict]) -> str:
         buf = io.StringIO()
@@ -184,7 +184,7 @@ def to_chat_text(tables: dict, seed: int, variant: str) -> str:
         return f"## {title} ({len(rows)} rows)\n{note}\n\n```csv\n{buf.getvalue()}```\n"
 
     head = (
-        f"# Project data — synthetic supply network (seed {seed}, {variant})\n\n"
+        f"# Project data — {title or f'synthetic supply network (seed {seed}, {variant})'}\n\n"
         "Units: volume = units per week; unit_price = EUR per unit; lead_time = weeks; "
         "consumption_rate = units of the material per unit of the product.\n"
     )

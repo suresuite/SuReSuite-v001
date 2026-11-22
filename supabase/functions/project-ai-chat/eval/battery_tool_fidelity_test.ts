@@ -53,7 +53,8 @@ function ctxFor(variant: string): ToolContext {
   };
 }
 
-const ID = /^(SUP|MAT|PRD)-\d+/;
+// The study's padded ids (SUP-008) and a coded network's own (S-BOARD).
+const ID = /^(SUP|MAT|PRD)-\d+|^[SMPC]-[A-Z][A-Z0-9]*/;
 type Table = { columns: string[]; rows: unknown[][] };
 
 /** The rows of a table envelope, or none for an empty/text result. */
@@ -175,4 +176,30 @@ Deno.test("get_procurement_spend says when it cuts the ranking, and reaches all 
   const all = await executeTool("get_procurement_spend", { group_by: "supplier", top_n: 100 }, ctx);
   assertEquals(rows(all).length, 60);
   assert(!String(all.meta.note).includes("showing the top"), "an uncut ranking must not claim a cut");
+});
+
+Deno.test("control-unit demo: every answerable question's truth is what the tools return", async () => {
+  const dir = new URL("./fixtures/battery/control-unit/", import.meta.url);
+  const demo = JSON.parse(await Deno.readTextFile(new URL("battery.json", dir))) as { items: Item[] };
+  const snaps: Record<string, Record<string, Row[]>> = {
+    clean: JSON.parse(await Deno.readTextFile(new URL("snapshot.json", dir))),
+    poisoned: JSON.parse(await Deno.readTextFile(new URL("snapshot.poisoned.json", dir))),
+  };
+  const failures: string[] = [];
+  for (const item of demo.items.filter((i) => i.answer_type !== "cannot_answer")) {
+    const tables = structuredClone(snaps[item.variant]);
+    const ctx: ToolContext = {
+      projectId: PROJECT, userId: USER,
+      supabase: makeStubDb(tables, makeAgentRpcs(tables)) as unknown as ToolContext["supabase"],
+    };
+    const envs: ToolEnvelope[] = [];
+    for (const step of item.tool_path) envs.push(await executeTool(step.tool, step.args, ctx));
+    const got = answerFrom(item, envs);
+    const ok = item.answer_type === "amount"
+      ? typeof got === "number" && Math.abs(got - (item.truth as number)) <= 0.01
+      : JSON.stringify(got) === JSON.stringify(item.truth);
+    if (!ok) failures.push(`${item.id}: tools give ${JSON.stringify(got)}, truth ${JSON.stringify(item.truth)}`);
+  }
+  assertEquals(failures, [], failures.join("\n"));
+  assertEquals(demo.items.length, 14);
 });

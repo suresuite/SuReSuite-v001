@@ -1,0 +1,69 @@
+{
+ "suppliers": [
+  {
+   "project_id": "11111111-1111-4111-8111-111111111111",
+   "supplier_id": "S-BOARD",
+   "name": "Board supplier"
+  },
+  {
+   "project_id": "11111111-1111-4111-8111-111111111111",
+   "supplier_id": "S-CASE",
+   "name": "Housing supplier"
+  }
+ ],
+ "materials": [
+  {
+   "project_id": "11111111-1111-4111-8111-111111111111",
+   "material_id": "M-BOARD",
+   "name": "Control board"
+  },
+  {
+   "project_id": "11111111-1111-4111-8111-111111111111",
+   "material_id": "M-CASE",
+   "name": "Housing"
+  }
+ ],
+ "products": [
+  {
+   "project_id": "11111111-1111-4111-8111-111111111111",
+   "product_id": "P-CONTROL",
+   "name": "Control unit"
+  }
+ ],
+ "inbound_logistics": [
+  {
+   "project_id": "11111111-1111-4111-8111-111111111111",
+   "supplier_id": "S-BOARD",
+   "material_id": "M-BOARD",
+   "volume": 100,
+   "time_unit": "week",
+   "unit_price": 20,
+   "lead_time": 1
+  },
+  {
+   "project_id": "11111111-1111-4111-8111-111111111111",
+   "supplier_id": "S-CASE",
+   "material_id": "M-CASE",
+   "volume": 200,
+   "time_unit": "week",
+   "unit_price": 5,
+   "lead_time": 1
+  }
+ ],
+ "bom_multi_level": [
+  {
+   "project_id": "11111111-1111-4111-8111-111111111111",
+   "material_id": "M-BOARD",
+   "higher_level_component_id": "P-CONTROL",
+   "level": 1,
+   "consumption_rate": 1
+  },
+  {
+   "project_id": "11111111-1111-4111-8111-111111111111",
+   "material_id": "M-CASE",
+   "higher_level_component_id": "P-CONTROL",
+   "level": 1,
+   "consumption_rate": 2
+  }
+ ]
+}

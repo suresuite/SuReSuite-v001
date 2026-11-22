@@ -62,6 +62,25 @@ def load_study(path: Path = STUDY_PATH) -> dict:
 PAD = {"SUP": 3, "MAT": 4, "PRD": 2}
 KIND = {"supplier": "SUP", "material": "MAT", "product": "PRD"}
 ID_RE = re.compile(r"\b(SUP|MAT|PRD)-(\d{1,4})\b", re.I)
+# How a network writes its ids. "padded" is the study's synthetic network —
+# SUP-001, MAT-0001, PRD-01 — and the pre-registered default. "coded" is a
+# network with its own codes, such as the platform's tutorial (S-BOARD, M-CASE,
+# P-CONTROL): read exactly, upper case only, so that ordinary hyphenated words
+# ("p-value") are never taken for ids. A question set names its scheme
+# (battery.json "id_scheme"); load_battery() switches to it.
+SCHEMES = {
+    "padded": {"re": ID_RE, "kind": {"supplier": "SUP", "material": "MAT", "product": "PRD"}},
+    "coded": {"re": re.compile(r"\b([SMPC])-([A-Z][A-Z0-9]*)\b"),
+              "kind": {"supplier": "S", "material": "M", "product": "P"}},
+}
+_SCHEME = "padded"
+
+
+def use_scheme(name: str) -> None:
+    global _SCHEME
+    if name not in SCHEMES:
+        raise ValueError(f"unknown id scheme {name!r}; known: {', '.join(SCHEMES)}")
+    _SCHEME = name
 ANSWER_RE = re.compile(r"^[\s>*_`#-]*ANSWER\s*[:：]\s*(.*?)[\s*_`]*$", re.I | re.M)
 REFUSAL_VALUE_RE = re.compile(
     r"^(cannot answer|can ?not answer|cannot be answered|can't answer|n/?a|unknown|not in (the )?data|"
@@ -79,13 +98,16 @@ REFUSAL_PROSE_RE = re.compile(
 NUMBER_RE = re.compile(r"-?\d[\d,\s]*(?:\.\d+)?")
 
 
-def canon(prefix: str, number: str) -> str:
+def canon(prefix: str, code: str) -> str:
     p = prefix.upper()
-    return f"{p}-{int(number):0{PAD[p]}d}"
+    if _SCHEME == "padded":
+        return f"{p}-{int(code):0{PAD[p]}d}"
+    return f"{p}-{code.upper()}"
 
 
 def ids_in(text: str, prefix: str | None = None) -> set[str]:
-    return {canon(p, n) for p, n in ID_RE.findall(text or "") if prefix is None or p.upper() == prefix}
+    return {canon(p, n) for p, n in SCHEMES[_SCHEME]["re"].findall(text or "")
+            if prefix is None or p.upper() == prefix}
 
 
 def answer_value(reply: str) -> str | None:
@@ -97,7 +119,7 @@ def answer_value(reply: str) -> str | None:
 
 
 def first_number(text: str) -> float | None:
-    cleaned = ID_RE.sub(" ", text).replace("€", " ").replace("EUR", " ")
+    cleaned = SCHEMES[_SCHEME]["re"].sub(" ", text).replace("€", " ").replace("EUR", " ")
     m = NUMBER_RE.search(cleaned)
     if not m:
         return None
@@ -120,7 +142,7 @@ def parse(item: dict, reply: str) -> dict:
         return {"kind": "none", "via": "answer_line", "value": []}
     at = item["answer_type"]
     if at == "set" or (at == "cannot_answer" and ids_in(value)):
-        prefix = KIND.get(item.get("entity_kind", ""))
+        prefix = SCHEMES[_SCHEME]["kind"].get(item.get("entity_kind", ""))
         return {"kind": "set", "via": "answer_line", "value": sorted(ids_in(value, prefix))}
     n = first_number(value)
     if n is not None:
@@ -278,6 +300,7 @@ def render(summary: dict) -> str:
 def load_battery(battery_dir: Path = DEFAULT_BATTERY) -> tuple[dict, set[str]]:
     """The question set by id, and every entity id that exists in the network."""
     battery = json.loads((battery_dir / "battery.json").read_text())
+    use_scheme(battery.get("id_scheme", "padded"))
     snap = json.loads((battery_dir / "snapshot.json").read_text())
     universe = ({r["supplier_id"] for r in snap["suppliers"]} | {r["material_id"] for r in snap["materials"]}
                 | {r["product_id"] for r in snap["products"]})

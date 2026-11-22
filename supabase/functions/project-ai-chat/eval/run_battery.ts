@@ -76,7 +76,9 @@ export interface Item {
 }
 
 export interface Battery {
-  seed: number;
+  seed: number | string;
+  /** How the network writes its ids: "padded" (SUP-001, the study) or "coded" (S-BOARD). */
+  id_scheme?: "padded" | "coded";
   answer_format: string;
   items: Item[];
 }
@@ -136,8 +138,11 @@ export interface Testbed {
   study: Study;
 }
 
-export async function loadTestbed(seed: number): Promise<Testbed> {
-  const dir = new URL(`./fixtures/battery/seed-${seed}/`, import.meta.url);
+/** A testbed by seed (the study's synthetic network, `seed-2027`) or by name
+ * (`control-unit`, the notebook's worked example). */
+export async function loadTestbed(testbed: number | string): Promise<Testbed> {
+  const name = typeof testbed === "number" ? `seed-${testbed}` : testbed;
+  const dir = new URL(`./fixtures/battery/${name}/`, import.meta.url);
   const read = (f: string) => Deno.readTextFile(new URL(f, dir));
   return {
     battery: JSON.parse(await read("battery.json")),
@@ -621,7 +626,7 @@ function mockProvider(): typeof fetch {
     } else {
       let text = oracleAnswer(job.item);
       if (behaviour === "planted" && !isRetry && job.item.answer_type !== "cannot_answer") {
-        text = `MAT-0999 is also on order.\n${text}`;
+        text = `${plantedId} is also on order.\n${text}`;
       }
       message = { role: "assistant", content: text };
       usage.completion_tokens = Math.ceil(text.length / 4);
@@ -630,6 +635,8 @@ function mockProvider(): typeof fetch {
   }) as typeof fetch;
 }
 let mockCalls = 0;
+/** The planted mock's invention, written the way the network writes its ids. */
+let plantedId = "MAT-0999";
 
 // ── orchestration ────────────────────────────────────────────────────────────
 
@@ -706,6 +713,8 @@ export interface RunOptions {
   concurrency: number;
   out: string;
   mock: string | null;
+  /** A named testbed instead of `seed-<seed>` (e.g. "control-unit"). */
+  testbed?: string | null;
   /** off | record | replay | auto (replay what is recorded, record the rest). */
   cache?: CacheMode;
   cassette?: string | null;
@@ -777,8 +786,9 @@ async function readLines(path: string): Promise<string[]> {
 }
 
 export async function run(opts: RunOptions): Promise<RunResult> {
-  const tb = await loadTestbed(opts.seed);
+  const tb = await loadTestbed(opts.testbed ?? opts.seed);
   if (opts.prices) Object.assign(tb.study.prices_usd_per_million_tokens, opts.prices);
+  plantedId = tb.battery.id_scheme === "coded" ? "M-CHIP" : "MAT-0999";
   let items = tb.battery.items;
   if (opts.items) items = items.filter((i) => opts.items!.includes(i.id));
   for (const m of opts.models) if (!MODEL_REGISTRY[m]) throw new Error(`unknown model id: ${m}`);
@@ -916,6 +926,7 @@ function parseArgs(argv: string[]): RunOptions {
     concurrency: Number(get("concurrency") ?? 1),
     out,
     mock,
+    testbed: get("testbed") ?? null,
     cache,
     cassette: get("cassette") ?? (cache === "off" ? null : out.replace(/\.jsonl$/, "") + ".cassette.jsonl"),
     replayOf: get("replay-of") ?? null,
