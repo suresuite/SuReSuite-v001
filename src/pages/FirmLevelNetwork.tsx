@@ -1533,6 +1533,8 @@ export default function FirmLevelNetwork({ isCollapsed, setIsCollapsed }: FirmLe
                       projectId={globalSelectedProjectId}
                       plantData={projects.find(p => p.id === globalSelectedProjectId) ?? null}
                       countryRiskMap={countryRiskMap}
+                      firms={networkNodes}
+                      firmEdges={networkEdges}
                     />
                   </Suspense>
                 ) : undefined
