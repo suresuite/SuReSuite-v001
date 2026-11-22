@@ -397,12 +397,19 @@ The journal version tests that directly.
     responses lets anyone re-run the whole pipeline offline, with no key: the workflow
     replays every run and publishes whether each answer came out exactly the same
     (`record_tools.py verify | replay`). At publication: a Zenodo deposit with a DOI.
+    *The report a reader runs:* `docs/research/incom-2027/notebook/` — a Jupyter notebook
+    that opens any published run, checks its chain and manifest, replays it, re-scores every
+    answer and rebuilds Table 2 and Fig. 2, offline and with no key. Its worked example, on
+    the platform's Control Unit tutorial network, shows the method question by question, and
+    in live mode it reads that network through the SuReSuite API (`mode=demo` in the
+    workflow records it).
 
 **Files** — `scripts/research/`: `make_testbed.py`, `make_battery.py`,
-`score_battery.py`, `battery_stats.py`, `analyze_battery.py`, `power_battery.py` and
-their tests; `supabase/functions/project-ai-chat/eval/`: `run_battery.ts` (all three
+`score_battery.py`, `battery_stats.py`, `analyze_battery.py`, `power_battery.py`,
+`record_tools.py`, `hand_coding.py`, `make_demo.py`, `build_notebook.py` and their tests; `supabase/functions/project-ai-chat/eval/`: `run_battery.ts` (all three
 arms, condition tags) and `fixtures/battery/`; `.github/workflows/incom-battery.yml`;
-`docs/research/incom-2027/` for the paper. *As built:* the runner is a new
+`docs/research/incom-2027/` for the paper and `docs/research/incom-2027/notebook/` for the
+report notebook. *As built:* the runner is a new
 `run_battery.ts` rather than an extension of `run_model_eval.ts`, and the analysis is a
 new script rather than an extension of `compute_indicators.py` — that script reads
 platform telemetry, which this experiment does not produce.

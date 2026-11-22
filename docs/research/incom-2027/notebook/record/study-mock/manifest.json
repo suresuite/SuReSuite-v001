@@ -1,0 +1,10 @@
+{
+  "record": "study-mock",
+  "what": "the experiment's synthetic network (seed 2027), 24 of its 200 questions",
+  "model": "OFFLINE MOCK \u2014 not a language model. A stand-in that answers every question correctly and slips one invented id into each answerable reply, until the live recording replaces it.",
+  "runner": "supabase/functions/project-ai-chat/eval/run_battery.ts --mock=planted --reps=1 --limit=24",
+  "files": {
+    "raw.jsonl": "4ef9b62ba32709488f7d12d119b598c3f26de894929bfedd129195f25dc6710a",
+    "cassette.jsonl": "954d817f5ef16fffaaf276b0a5897f071375154b0064deedeaec04c09d2f1924"
+  }
+}

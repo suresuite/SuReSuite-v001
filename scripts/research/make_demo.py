@@ -25,6 +25,7 @@ import csv
 import hashlib
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -61,6 +62,49 @@ def read_tables() -> dict:
         "bom": [{"product_id": r["product_id"], "material_id": r["material_id"],
                  "consumption_rate": number(r["consumption_rate"])} for r in rows("bom_single_level")],
     }
+
+
+# The fields every question's answer is computed from. Display names are not among
+# them: a platform dataset version holds what a run reads, which has no names.
+QUESTION_FIELDS = {
+    "suppliers": ("supplier_id",),
+    "materials": ("material_id",),
+    "products": ("product_id",),
+    "inbound_logistics": ("supplier_id", "material_id", "volume", "time_unit", "unit_price", "lead_time"),
+    "bom": ("product_id", "material_id", "consumption_rate"),
+}
+
+
+def tables_from_snapshot(snapshot: dict) -> dict:
+    """The same tables, read from a platform dataset version — the `snapshot` the
+    SuReSuite /v1 API returns — so a project can be checked against the tutorial
+    data the questions were computed from."""
+    inputs = snapshot.get("inputs") if isinstance(snapshot.get("inputs"), dict) else snapshot
+    source = {"inbound_logistics": "inbound", "bom": "bom"}
+    return {table: [{f: r.get(f) for f in fields} for r in inputs.get(source.get(table, table)) or []]
+            for table, fields in QUESTION_FIELDS.items()}
+
+
+def differences(expected: dict, actual: dict) -> list[str]:
+    """What separates two networks in the fields the questions are computed from;
+    empty when the answers computed from one are the answers for the other."""
+    def value(v):
+        if isinstance(v, str):
+            try:
+                return round(float(v), 6)
+            except ValueError:
+                return v.strip()
+        return round(float(v), 6) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
+
+    out = []
+    for table, fields in QUESTION_FIELDS.items():
+        want = Counter(tuple(value(r.get(f)) for f in fields) for r in expected.get(table, []))
+        got = Counter(tuple(value(r.get(f)) for f in fields) for r in actual.get(table, []))
+        if want != got:
+            parts = [f"missing {sorted(map(str, (want - got).elements()))}" if want - got else "",
+                     f"not in the tutorial {sorted(map(str, (got - want).elements()))}" if got - want else ""]
+            out.append(f"{table} ({', '.join(fields)}): " + "; ".join(p for p in parts if p))
+    return out
 
 
 def poison(tables: dict) -> dict:

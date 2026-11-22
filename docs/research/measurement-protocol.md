@@ -293,7 +293,9 @@ $2.40 for GPT-5 mini's 1,800 answers and well under $10 for Gemini's, with the p
 prompt caching — the cap is not reached. If it is, the run ends inside a repetition block:
 the analysis then uses the blocks complete in all six conditions (§3.8), and the paper
 reports the power for that number of repetitions from `power-analysis.md`. The rule
-depends on cost only, never on any outcome.
+depends on cost only, never on any outcome. The caps see the runs the study's workflow
+makes, because the study's keys exist only as its repository secrets; the notebook's worked
+example (§3.11) runs there too, at about $0.10 per model.
 
 <!-- BEGIN GENERATED: study-settings — scripts/research/protocol_blocks.py -->
 | Setting | Value |
@@ -463,6 +465,12 @@ Labelled as exploratory in the paper, never as tests of H1–H5:
   retry — from the cassette with no network and must reproduce every delivered answer
   exactly; its result is published with each run. `scripts/research/record_tools.py`
   checks the chain, the manifest and the replay.
+- **The report notebook.** `docs/research/incom-2027/notebook/` opens any published run,
+  checks its chain and manifest, replays it, re-scores every answer and rebuilds the
+  paper's tables and Fig. 2 with the same code, offline and with no key. A worked example
+  on the platform's Control Unit tutorial network (14 questions, generated like the
+  study's by `scripts/research/make_demo.py`) shows the method answer by answer. It is
+  not confirmatory data and is not analysed.
 - **Availability.** Network seed and generator, question set, prompts, raw responses, the
   cassette, scores, analysis code and outputs are published openly with the paper
   (paper-plan step 12) and deposited with a DOI. Raw responses land on the repository's
