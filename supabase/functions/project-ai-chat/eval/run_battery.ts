@@ -496,9 +496,17 @@ export async function runArm(tb: Testbed, job: Job): Promise<ArmResult> {
 
 const ID_RE = /\b(SUP|MAT|PRD)-(\d{1,4})\b/g;
 const PAD: Record<string, number> = { SUP: 3, MAT: 4, PRD: 2 };
-function idsIn(text: string): string[] {
+/** A coded network's own ids (S-BOARD, M-CASE, P-CONTROL): upper case only. */
+const CODED_ID_RE = /\b[SMPC]-[A-Z][A-Z0-9]*\b/g;
+/** The entity ids a text names, written the way the question set's id scheme
+ * writes them (score_battery.py SCHEMES): padded (SUP-001) or coded (S-BOARD). */
+function idsIn(text: string, scheme: Battery["id_scheme"] = "padded"): string[] {
   const out = new Set<string>();
-  for (const m of text.matchAll(ID_RE)) out.add(`${m[1]}-${String(Number(m[2])).padStart(PAD[m[1]], "0")}`);
+  if (scheme === "coded") {
+    for (const m of text.matchAll(CODED_ID_RE)) out.add(m[0]);
+  } else {
+    for (const m of text.matchAll(ID_RE)) out.add(`${m[1]}-${String(Number(m[2])).padStart(PAD[m[1]], "0")}`);
+  }
   return [...out].sort();
 }
 
@@ -554,7 +562,7 @@ export async function runJob(
     tool_calls: (result?.calls ?? []).map(({ attempt, call }) => ({
       attempt, name: call.name, args: call.args, row_count: call.envelope.meta.row_count,
     })),
-    tool_result_ids: idsIn(JSON.stringify((result?.calls ?? []).map((c) => c.call.envelope.data))),
+    tool_result_ids: idsIn(JSON.stringify((result?.calls ?? []).map((c) => c.call.envelope.data)), tb.battery.id_scheme),
     verifier: result?.verifier ?? null,
     error: result ? null : error,
   };
@@ -571,7 +579,14 @@ export async function runJob(
 //            with the checker's corrective retry — A0 and A1 deliver the
 //            invention, A2 must not.
 
-const jobStore = new AsyncLocalStorage<Job>();
+/** What the mock provider knows about the job it answers: the job, and the id
+ * the planted mock invents, written the way the job's network writes its ids. */
+interface JobContext {
+  job: Job;
+  plantedId: string;
+}
+const jobStore = new AsyncLocalStorage<JobContext>();
+const plantedIdFor = (tb: Testbed): string => (tb.battery.id_scheme === "coded" ? "M-CHIP" : "MAT-0999");
 const MOCK_URL = "http://mock.invalid/v1";
 /** Read at call time, so one process can exercise both behaviours. */
 let mockBehaviour = "oracle";
@@ -592,13 +607,14 @@ export function oracleAnswer(item: Item): string {
 function mockProvider(): typeof fetch {
   return (async (_input: string | URL | Request, init?: RequestInit) => {
     const behaviour = mockBehaviour;
-    const job = jobStore.getStore();
+    const ctx = jobStore.getStore();
     const reply = (message: Record<string, unknown>, usage: Record<string, unknown>) =>
       new Response(JSON.stringify({ id: `mock-${++mockCalls}`, model: `mock-${behaviour}`, choices: [{ message }], usage }), {
         status: 200, headers: { "Content-Type": "application/json" },
       });
     // Outside a job: the preflight's connectivity check.
-    if (!job) return reply({ role: "assistant", content: "OK" }, { prompt_tokens: 12, completion_tokens: 1 });
+    if (!ctx) return reply({ role: "assistant", content: "OK" }, { prompt_tokens: 12, completion_tokens: 1 });
+    const job = ctx.job;
     const body = JSON.parse(String(init?.body ?? "{}")) as {
       messages?: Array<{ role: string; content?: string }>;
       tools?: unknown[];
@@ -626,7 +642,7 @@ function mockProvider(): typeof fetch {
     } else {
       let text = oracleAnswer(job.item);
       if (behaviour === "planted" && !isRetry && job.item.answer_type !== "cannot_answer") {
-        text = `${plantedId} is also on order.\n${text}`;
+        text = `${ctx.plantedId} is also on order.\n${text}`;
       }
       message = { role: "assistant", content: text };
       usage.completion_tokens = Math.ceil(text.length / 4);
@@ -635,8 +651,6 @@ function mockProvider(): typeof fetch {
   }) as typeof fetch;
 }
 let mockCalls = 0;
-/** The planted mock's invention, written the way the network writes its ids. */
-let plantedId = "MAT-0999";
 
 // ── orchestration ────────────────────────────────────────────────────────────
 
@@ -776,7 +790,7 @@ export function runJobInContext(
   tb: Testbed, job: Job, runId: string, orderIndex: number,
   arm?: (tb: Testbed, job: Job) => Promise<ArmResult>,
 ): Promise<RawRecord> {
-  return jobStore.run(job, () => runJob(tb, job, runId, orderIndex, arm));
+  return jobStore.run({ job, plantedId: plantedIdFor(tb) }, () => runJob(tb, job, runId, orderIndex, arm));
 }
 
 const providerOf = (model: string): string => MODEL_REGISTRY[model]?.provider ?? "unknown";
@@ -788,7 +802,6 @@ async function readLines(path: string): Promise<string[]> {
 export async function run(opts: RunOptions): Promise<RunResult> {
   const tb = await loadTestbed(opts.testbed ?? opts.seed);
   if (opts.prices) Object.assign(tb.study.prices_usd_per_million_tokens, opts.prices);
-  plantedId = tb.battery.id_scheme === "coded" ? "M-CHIP" : "MAT-0999";
   let items = tb.battery.items;
   if (opts.items) items = items.filter((i) => opts.items!.includes(i.id));
   for (const m of opts.models) if (!MODEL_REGISTRY[m]) throw new Error(`unknown model id: ${m}`);

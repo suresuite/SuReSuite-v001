@@ -15,7 +15,7 @@ publishes (results/<run>/ on the incom-results branch). Timestamps make the
 recordings differ run to run, so there is no --check: the manifest's hashes,
 the chains and the replay are what hold them.
 
-Usage:  python3.13 scripts/research/make_notebook_records.py [--deno PATH]
+Usage:  python3.13 scripts/research/make_notebook_records.py [--deno PATH] [--only NAME ...]
 """
 from __future__ import annotations
 
@@ -41,8 +41,12 @@ RECORDS = {
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--deno", default=shutil.which("deno") or "deno")
+    ap.add_argument("--only", action="append", choices=list(RECORDS),
+                    help="re-record only this folder (repeatable); the others are left as they are")
     args = ap.parse_args()
     for name, spec in RECORDS.items():
+        if args.only and name not in args.only:
+            continue
         folder = OUT / name
         folder.mkdir(parents=True, exist_ok=True)
         for f in ("raw.jsonl", "cassette.jsonl"):

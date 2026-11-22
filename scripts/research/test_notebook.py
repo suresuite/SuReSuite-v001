@@ -132,9 +132,12 @@ class Executes(unittest.TestCase):
         self.assertEqual(self.text.count("the record is intact"), 2)
         self.assertNotIn("NOT INTACT", self.text)
 
-    def test_it_reports_the_checker_boundary_the_worked_example_shows(self):
-        self.assertIn("in **11 of 14** answers (M-CHIP)", self.text)
-        self.assertIn("contain no digit", self.text)
+    def test_the_full_architecture_stops_the_invented_word_code(self):
+        # The bundled worked example: the mock invents M-CHIP in every answerable
+        # reply; tools alone deliver it, the checker (which learns word-code ids
+        # since 22 Nov 2026) asks for a corrected reply each time.
+        self.assertIn("**11 of 14** plain-chat answers, **11 of 14** with tools only, and **0 of 14** "
+                      "with the full architecture, whose checker asked for a corrected reply 11 times", self.text)
 
     def test_it_rebuilds_the_papers_tables_and_figure(self):
         report = bn.TARGET.parent / "_work" / "report" / "study-mock"

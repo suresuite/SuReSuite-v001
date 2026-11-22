@@ -117,11 +117,10 @@ release check into evidence a customer can read.
 3. **Questions on real data.** The generator's traps need ids absent from the network and an
    injected copy of one supplier's name. On a company's network that copy must stay inside the
    evaluation and never reach the project.
-4. **The checker's id rule.** The worked example shows that the checker treats a word as a
-   possible id only when it contains a digit, while `docs/design/ai-agents.md` §22 asks for "the
-   syntactic id patterns the project's data exhibits". An invented id on a network with
-   word-code ids (S-BOARD) is not caught today, and an evaluation API would report that on every
-   such network.
+4. **What it would have caught.** The worked example found that the checker learned only ids
+   containing a digit, so on a network with word-code ids (S-BOARD) every invented code passed.
+   Fixed on 22 November 2026 (`docs/design/ai-agents.md` §22.3); an evaluation API would find gaps
+   of this kind on each organisation's own network, before its users do.
 5. **Its place in the plan.** This is AI and experimentation platform work. It needs a row in
    the blueprint's roadmap (`docs/design/next-gen-platform-design.md` §13) and in the AI-agent
    design's §7 before any code is written.

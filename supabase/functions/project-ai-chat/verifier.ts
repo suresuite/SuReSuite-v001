@@ -17,7 +17,9 @@
 //
 // The id lexicon is LEARNED per request from the envelopes (§22.3/§20.7):
 // shape signatures compiled from the ids the tools actually returned — never
-// a hardcoded, project-shaped regex. False-positive posture: extraction is
+// a hardcoded, project-shaped regex. Both id families are learned: ids with a
+// digit (SUP-008, 001409784A) and word codes with none (S-BOARD; see
+// signatureOf). False-positive posture: extraction is
 // deliberately narrow (id-shaped tokens + numbers with ≥ 3 significant
 // digits or %/currency markers); hedged prose with neither always passes.
 //
@@ -78,11 +80,28 @@ interface Vocabulary {
   idSignatures: Set<string>;
 }
 
+/** A word code: an id with no digit, made of upper-case letters only, two or
+ * more segments joined by "-" or "_" — S-BOARD, P-CONTROL, SUP_ALPHA. Upper
+ * case only, so prose ("lead-time", "p-value") never qualifies. */
+const WORD_CODE = /^[A-Z]+(?:[-_][A-Z]+)+$/;
+
 /** Shape signature: digit runs → '9', letter runs → 'A', separators kept.
  * "001409784A" → "9A" · "MAT-4" → "A-9" · "S1" → "A9". Signatures are
  * learned only from tokens that mix digits with letters/separators — pure
- * numbers belong to the numeric-claim rule, not the id rule. */
+ * numbers belong to the numeric-claim rule, not the id rule.
+ *
+ * A word code gets the same abstraction under its own "w:" family, so the two
+ * families never collide: "S-BOARD" → "w:A-A". Like "A-9" (learned from
+ * SUP-008, it also checks an invented MAT-0999), the shape is kind-free: a turn
+ * that returned only supplier codes still checks an invented material code
+ * (M-CHIP). Keeping the first segment ("w:S-U") was measured and rejected: it
+ * let M-CHIP through wherever the turn showed no M- code. The cost is the one
+ * the digit rule already carries ("COVID-19" on a SUP-008 network): on a turn
+ * whose data holds word codes, an upper-case hyphenated word absent from the
+ * data ("ABC-XYZ") is asked about in the corrective retry. On a turn whose data
+ * holds none, no word-code shape is learned and nothing changes. */
 function signatureOf(token: string): string {
+  if (WORD_CODE.test(token)) return `w:${token.replace(/[A-Z]+/g, "A")}`;
   return token
     .replace(/[0-9]+/g, "9")
     .replace(/[A-Za-z]+/g, "A");
@@ -90,6 +109,8 @@ function signatureOf(token: string): string {
 
 function isIdShapedCandidate(token: string): boolean {
   if (token.length < 2) return false;
+  // Word codes carry no digit (S-BOARD); every other id shape needs one.
+  if (WORD_CODE.test(token)) return true;
   if (!/\d/.test(token)) return false;
   // Purely numeric tokens (incl. decimals like "82.4") are NUMBERS — they
   // belong to the numeric-claim rule, never the id rule.

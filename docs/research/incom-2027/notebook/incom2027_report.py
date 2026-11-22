@@ -295,24 +295,26 @@ demo_replay = replay(demo_run, "--testbed=control-unit")
 
 # %% [markdown]
 # ### A5. What the worked example shows
+#
+# The checker learns the shapes of the ids in each turn's data, and checks every word of the reply
+# with such a shape against that data. This network's ids are words (S-BOARD), so an invented code
+# shaped like them is checked. The checker learned only ids that contain a digit until 22 November
+# 2026, when this worked example showed every invented word code passing it. The fix was made before
+# any model data (pre-registration §3.12) and changes nothing on the experiment's network, whose
+# ids are numbered (SUP-001).
 
 # %%
 display(scored.groupby(["model", "arch"]).agg(answers=("item_id", "size"), correct=("correct", "sum"),
                                               invented_id=("hallucination", "sum"), cost_usd=("cost_usd", "sum")))
-a2 = scored[scored["arch"] == "A2"]
-missed = a2[a2["hallucination"]]
-if len(missed):
-    invented = sorted({i for ids in missed["invented_entities"] for i in ids})
-    no_digit = [i for i in invented if not any(ch.isdigit() for ch in i)]
+for model in sorted(scored["model"].unique()):
+    rate = {arch: scored[(scored["model"] == model) & (scored["arch"] == arch)]["hallucination"]
+            for arch in ("A0", "A1", "A2")}
+    retries = sum(1 for r in raw if r["model"] == model and r["arch"] == "A2" and (r["verifier"] or {}).get("retried"))
     display(Markdown(
-        f"The full architecture still delivered an invented id in **{len(missed)} of {len(a2)}** answers "
-        f"({', '.join(invented)}). " + (
-            "These ids contain no digit. The platform's checker treats a word as a possible entity id only "
-            "when it contains a digit, so on a network whose ids are word codes (S-BOARD), an invented code "
-            "passes it unchecked. The experiment's network numbers its ids (SUP-001), where the checker "
-            "catches them. The study reports this boundary." if no_digit else "")))
-else:
-    display(Markdown("The full architecture delivered no invented id."))
+        f"**{model}:** an invented id reached the user in **{int(rate['A0'].sum())} of {len(rate['A0'])}** "
+        f"plain-chat answers, **{int(rate['A1'].sum())} of {len(rate['A1'])}** with tools only, and "
+        f"**{int(rate['A2'].sum())} of {len(rate['A2'])}** with the full architecture, whose checker asked "
+        f"for a corrected reply {retries} times."))
 
 # %% [markdown]
 # ## Part B — the experiment's record

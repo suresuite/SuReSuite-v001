@@ -115,6 +115,26 @@ Deno.test("planted: A0 and A1 deliver an invented id; A2's checker blocks it and
   }
 });
 
+Deno.test("planted on the Control Unit network: word-code inventions are caught too", async () => {
+  // The worked example's ids are words (S-BOARD); the mock invents M-CHIP.
+  const demo = await loadTestbed("control-unit");
+  const restore = configure("planted");
+  try {
+    const answerable = demo.battery.items.filter((i) => i.answer_type !== "cannot_answer");
+    for (const item of answerable) {
+      const r: Record<string, RawRecord> = {};
+      for (const arch of ARCHS) r[arch] = await runJobInContext(demo, { item, arch, model: MODEL, rep: 1 }, "test", 0);
+      assert(r.A0.reply!.includes("M-CHIP") && r.A1.reply!.includes("M-CHIP"), `${item.id}: A0 and A1 deliver it`);
+      assert(!r.A2.reply!.includes("M-CHIP"), `${item.id}: the full architecture must not`);
+      assertEquals(r.A2.verifier, { verified: true, retried: true, fallback: false, violation_counts: {} }, item.id);
+    }
+    const l1 = await runJobInContext(demo, { item: answerable.find((i) => i.template === "L1")!, arch: "A1", model: MODEL, rep: 1 }, "test", 0);
+    assert(l1.tool_result_ids.includes("M-BOARD"), `the record names the network's own ids: ${l1.tool_result_ids}`);
+  } finally {
+    restore();
+  }
+});
+
 Deno.test("run order is a seeded shuffle: same seed, same order; every job exactly once", () => {
   const items = tb.battery.items.slice(0, 10);
   const order = (seed: number) =>
