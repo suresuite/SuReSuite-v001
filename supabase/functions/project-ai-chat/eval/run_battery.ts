@@ -79,10 +79,17 @@ export interface RawRecord {
   order_index: number;
   variant: string;
   started_at: string;
+  /** Wall time of the DELIVERED attempt: request to delivered reply, tool calls,
+   * the provider client's own retry and A2's corrective retry included. */
   latency_ms: number;
   model_label: string | null;
   reply: string | null;
-  usage: { input_tokens: number; output_tokens: number; provider_calls: number };
+  /** Tokens of the delivered attempt, over every model call of its turn. */
+  usage: Meter;
+  /** A failed first attempt the runner retried (after the provider client's own
+   * retry was spent): its error, time and tokens — counted, never folded into
+   * the delivered answer's latency or usage. Null when the first attempt held. */
+  runner_retry: { error: string; latency_ms: number; usage: Meter } | null;
   tool_calls: Array<{ attempt: number; name: string; args: Record<string, unknown>; row_count: number }>;
   tool_result_ids: string[];
   verifier: { verified: boolean; retried: boolean; fallback: boolean; violation_counts: Record<string, number> } | null;
@@ -184,7 +191,7 @@ ${projectData}`;
 // responses themselves. AsyncLocalStorage keeps the count per job even when
 // jobs run concurrently.
 
-interface Meter { input_tokens: number; output_tokens: number; provider_calls: number }
+export interface Meter { input_tokens: number; output_tokens: number; provider_calls: number }
 const meterStore = new AsyncLocalStorage<Meter>();
 let fetchInstalled = false;
 
@@ -210,7 +217,7 @@ function installMeteredFetch(inner: typeof fetch): void {
 
 // ── the arms ─────────────────────────────────────────────────────────────────
 
-interface ArmResult {
+export interface ArmResult {
   reply: string;
   model_label: string | null;
   calls: Array<{ attempt: number; call: RecordedToolCall }>;
@@ -221,7 +228,7 @@ export function promptFor(tb: Testbed, item: Item): string {
   return `${item.question}\n\n${tb.battery.answer_format}`;
 }
 
-async function runArm(tb: Testbed, job: Job): Promise<ArmResult> {
+export async function runArm(tb: Testbed, job: Job): Promise<ArmResult> {
   const prompt = promptFor(tb, job.item);
   if (job.arch === "A0") {
     const system = buildA0System(resolveModel(job.model).label, tb.chatData[job.item.variant]);
@@ -284,21 +291,34 @@ function idsIn(text: string): string[] {
   return [...out].sort();
 }
 
-export async function runJob(tb: Testbed, job: Job, runId: string, orderIndex: number): Promise<RawRecord> {
-  const meter: Meter = { input_tokens: 0, output_tokens: 0, provider_calls: 0 };
+export async function runJob(
+  tb: Testbed, job: Job, runId: string, orderIndex: number,
+  arm: (tb: Testbed, job: Job) => Promise<ArmResult> = runArm,
+): Promise<RawRecord> {
   const startedAt = new Date().toISOString();
-  const t0 = performance.now();
+  let meter: Meter = { input_tokens: 0, output_tokens: 0, provider_calls: 0 };
+  let latency = 0;
   let result: ArmResult | null = null;
   let error: string | null = null;
+  let runnerRetry: RawRecord["runner_retry"] = null;
   // One runner-level retry on a thrown provider error, after the provider's
-  // own §20.5 retry has already been spent. Pre-registered.
+  // own §20.5 retry has already been spent. Pre-registered. Each attempt has
+  // its own clock and meter, so the delivered answer's latency and tokens are
+  // its own: a failed attempt and the wait before the retry are recorded in
+  // `runner_retry`, never folded in (H5 compares latency and tokens per answer).
   for (let attempt = 0; attempt < 2 && !result; attempt++) {
+    meter = { input_tokens: 0, output_tokens: 0, provider_calls: 0 };
+    const t0 = performance.now();
     try {
-      result = await meterStore.run(meter, () => runArm(tb, job));
+      result = await meterStore.run(meter, () => arm(tb, job));
       error = null;
     } catch (e) {
       error = (e instanceof Error ? e.message : String(e)).slice(0, 400);
-      if (attempt === 0) await new Promise((r) => setTimeout(r, Number(Deno.env.get("BATTERY_RETRY_MS") ?? 15000)));
+    }
+    latency = Math.round(performance.now() - t0);
+    if (!result && attempt === 0) {
+      runnerRetry = { error: error ?? "", latency_ms: latency, usage: meter };
+      await new Promise((r) => setTimeout(r, Number(Deno.env.get("BATTERY_RETRY_MS") ?? 15000)));
     }
   }
   return {
@@ -310,10 +330,11 @@ export async function runJob(tb: Testbed, job: Job, runId: string, orderIndex: n
     order_index: orderIndex,
     variant: job.item.variant,
     started_at: startedAt,
-    latency_ms: Math.round(performance.now() - t0),
+    latency_ms: latency,
     model_label: result?.model_label ?? null,
     reply: result?.reply ?? null,
     usage: meter,
+    runner_retry: runnerRetry,
     tool_calls: (result?.calls ?? []).map(({ attempt, call }) => ({
       attempt, name: call.name, args: call.args, row_count: call.envelope.meta.row_count,
     })),
@@ -462,8 +483,11 @@ export function configure(mock: string | null): () => void {
 }
 
 /** One job with its identity available to the mock provider. */
-export function runJobInContext(tb: Testbed, job: Job, runId: string, orderIndex: number): Promise<RawRecord> {
-  return jobStore.run(job, () => runJob(tb, job, runId, orderIndex));
+export function runJobInContext(
+  tb: Testbed, job: Job, runId: string, orderIndex: number,
+  arm?: (tb: Testbed, job: Job) => Promise<ArmResult>,
+): Promise<RawRecord> {
+  return jobStore.run(job, () => runJob(tb, job, runId, orderIndex, arm));
 }
 
 export async function run(opts: RunOptions): Promise<{ written: number; skipped: number; errors: number }> {

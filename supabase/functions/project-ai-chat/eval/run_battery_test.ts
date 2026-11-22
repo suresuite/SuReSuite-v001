@@ -17,6 +17,7 @@ import {
   keyOf,
   loadTestbed,
   run,
+  runArm,
   runJobInContext,
   type Item,
   type RawRecord,
@@ -149,6 +150,42 @@ Deno.test("a pilot keeps whole questions under every condition; a rerun resumes;
   } finally {
     restore();
     await Deno.remove(out);
+  }
+});
+
+Deno.test("a runner retry is recorded beside the answer, never folded into its latency or tokens", async () => {
+  // H5 compares latency and tokens PER ANSWER. A failed first attempt and the
+  // wait before the runner's retry belong to the run's cost, not to the answer.
+  const restore = configure("oracle");
+  const savedWait = Deno.env.get("BATTERY_RETRY_MS");
+  Deno.env.set("BATTERY_RETRY_MS", "0");
+  let attempts = 0;
+  const flaky = async (t: typeof tb, job: Parameters<typeof runArm>[1]) => {
+    attempts++;
+    const result = await runArm(t, job); // a real (mock) provider call: tokens are metered
+    if (attempts === 1) {
+      await new Promise((r) => setTimeout(r, 250));
+      throw new Error("HTTP 503 after the provider's own retry");
+    }
+    return result;
+  };
+  try {
+    const rec = await runJobInContext(tb, { item: firstOf("L1"), arch: "A0", model: MODEL, rep: 1 }, "test", 0, flaky);
+    assertEquals(rec.error, null);
+    assert(rec.runner_retry !== null, "the failed first attempt must be recorded");
+    assertEquals(rec.runner_retry!.error, "HTTP 503 after the provider's own retry");
+    assertEquals(rec.usage.provider_calls, 1, "the answer's usage must be its own attempt's");
+    assertEquals(rec.runner_retry!.usage.provider_calls, 1);
+    assert(rec.usage.input_tokens > 0 && rec.runner_retry!.usage.input_tokens > 0);
+    assert(rec.runner_retry!.latency_ms >= 250, "the failed attempt keeps its own time");
+    assert(rec.latency_ms < rec.runner_retry!.latency_ms - 150, "the answer's latency must exclude the failed attempt");
+
+    const clean = await runJobInContext(tb, { item: firstOf("L1"), arch: "A0", model: MODEL, rep: 2 }, "test", 1);
+    assertEquals(clean.runner_retry, null);
+  } finally {
+    if (savedWait === undefined) Deno.env.delete("BATTERY_RETRY_MS");
+    else Deno.env.set("BATTERY_RETRY_MS", savedWait);
+    restore();
   }
 });
 

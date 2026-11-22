@@ -125,10 +125,11 @@ jobs:
         working-directory: supabase/functions/project-ai-chat/eval
         run: deno test --allow-env --allow-read --allow-write --allow-run battery_tool_fidelity_test.ts run_battery_test.ts local_provider_test.ts
 
-      - name: "Offline: scorer, analysis and power tests; question-set drift"
+      - name: "Offline: scorer, analysis, power and protocol tests; question-set drift"
         run: |
           python3 -m pip install -q -r scripts/research/requirements.txt
-          python3 -m unittest scripts/research/test_score_battery.py scripts/research/test_analysis_power.py
+          python3 -m unittest scripts/research/test_score_battery.py scripts/research/test_analysis_power.py \
+            scripts/research/test_protocol.py
           python3 scripts/research/make_battery.py --check
 
       - name: Require a key for every requested model

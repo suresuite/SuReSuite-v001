@@ -49,6 +49,9 @@ KEY = ["item_id", "arch", "model", "rep"]
 # Pre-registered: the worst-case sensitivity analysis is interpreted when more
 # than this share of a condition's expected responses is missing.
 MISSING_TRIGGER = 0.02
+# The sign-flip p-value is computed exactly (all 2^k sign patterns) up to this
+# many non-zero paired differences, by Monte Carlo above it.
+EXACT_MAX = 16
 
 
 def load_scored(path: Path | str) -> tuple[pd.DataFrame, int]:
@@ -137,13 +140,13 @@ def _sign_matrix(k: int) -> np.ndarray:
 
 def _signflip_p(nonzero: np.ndarray, n_perm: int, rng: np.random.Generator) -> float:
     """Two-sided sign-flip randomisation p-value for the sum of paired differences.
-    Exact enumeration up to 16 non-zero differences; Monte Carlo (with the +1
-    correction) above that."""
+    Exact enumeration up to EXACT_MAX non-zero differences; Monte Carlo (with
+    the +1 correction) above that."""
     k = len(nonzero)
     if k == 0:
         return 1.0
     observed = abs(nonzero.sum())
-    if k <= 16:
+    if k <= EXACT_MAX:
         sums = np.abs(_sign_matrix(k) @ nonzero)
         return float(np.mean(sums >= observed - 1e-12))
     signs = rng.choice((-1.0, 1.0), size=(n_perm, k))

@@ -281,7 +281,8 @@ def score_records(raw_rows: list[dict], items: dict, universe: set[str]) -> list
     scored = []
     for raw in raw_rows:
         item = items[raw["item_id"]]
-        base = {k: raw.get(k) for k in ("item_id", "arch", "model", "rep", "latency_ms", "usage", "error", "model_label")}
+        base = {k: raw.get(k) for k in ("item_id", "arch", "model", "rep", "latency_ms", "usage", "runner_retry",
+                                        "error", "model_label")}
         base.update(family=item["family"], template=item["template"], answer_type=item["answer_type"])
         if raw.get("error"):
             scored.append({**base, "correct": None})

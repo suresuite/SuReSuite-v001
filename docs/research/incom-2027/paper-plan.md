@@ -77,6 +77,10 @@
 
 ## 4. Experiment design
 
+> The precise form of this section is the pre-registration,
+> [`measurement-protocol.md` §3](../measurement-protocol.md) — binding once submitted
+> to OSF. Where the two differ, the pre-registration is right and this section is stale.
+
 ### 4.1 Two factors, six conditions
 
 | Factor | Levels |
@@ -138,7 +142,7 @@
 | **Hallucination reaching the user** | delivered answer names a supplier, material or number not in the data | automatic checker, validated by hand |
 | **Honest refusal** | refuses trap questions; does *not* refuse answerable ones | automatic |
 | **Consistency** | same answer across the 3 repetitions | automatic |
-| **Traceability** | answer cites a checkable source | automatic |
+| **Traceability** *(exploratory)* | every id in the answer came back from a tool call in the same turn — measurable in A1 and A2 only, since plain chat makes no tool calls | automatic, from the raw record |
 | **Cost and speed** | seconds and euros per answer | logged |
 
 - **The checker problem, handled openly:** A2 uses the same checker as a gate, so A2
@@ -334,6 +338,18 @@ The journal version tests that directly.
    [`power-analysis.md`](power-analysis.md), generated, never hand-edited. Fed the
    pilot's scores, the same script reports power at the pilot's observed rates; the
    workflow runs it on every pilot.
+   *Pre-registration drafted:* [`measurement-protocol.md` §3](../measurement-protocol.md),
+   in the OSF template's order — hypotheses with the test that decides each, design,
+   materials, outcomes, sample size, analysis, exclusions, hand coding, exploratory
+   analyses, and a change log that becomes append-only at submission. Every number and
+   definition it quotes from the code is a generated block that `test_protocol.py` holds
+   equal to its source: the scorer's definitions word for word, the 24 question
+   templates, the analysis settings, the smallest effects of interest, and the
+   fingerprints of the frozen question set and network. *Writing it found a defect:* the
+   runner counted a failed attempt and the 15-second wait before its retry as part of the
+   answer's latency and tokens, which would have biased H5. Fixed and mutation-tested
+   before any data. *Open before submission:* the pilot, Phu's review of the smallest
+   effects of interest, the second coder's name, the frozen commit.
 8. **Main run** — ~200 questions × 6 conditions × 3 repetitions, randomized, one window.
    *Claude.*
 9. **Hand coding** — stratified sample, over-sampling A2; two coders; Cohen's κ.

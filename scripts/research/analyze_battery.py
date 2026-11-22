@@ -36,6 +36,8 @@ import score_battery as sb  # noqa: E402
 ARCH_LABEL = {"A0": "Plain chat", "A1": "Tools only", "A2": "Full architecture"}
 MODEL_LABEL = {"gpt-5-mini": "GPT-5 mini", "gemini-2.5-flash": "Gemini 2.5 Flash"}
 ALPHA = 0.05
+# Pre-registered resampling settings and the seed of every random draw.
+SEED, N_PERM, N_BOOT = 2027, 10_000, 5_000
 # H4: the full architecture may raise over-refusal on answerable questions by
 # less than this many proportion points and still count as "not timid".
 NONINFERIORITY_MARGIN = 0.05
@@ -299,7 +301,7 @@ def figure(df: pd.DataFrame, out_base: Path) -> None:
     plt.close(fig)
 
 
-def analyse(rows: list[dict], *, seed: int = 2027, n_perm: int = 10_000, n_boot: int = 5_000) -> dict:
+def analyse(rows: list[dict], *, seed: int = SEED, n_perm: int = N_PERM, n_boot: int = N_BOOT) -> dict:
     df, failed = bs.frame(rows)
     rng = np.random.default_rng(seed)
     main = hypotheses(df, rng=rng, n_perm=n_perm, n_boot=n_boot)  # first: the sensitivity run must not move it
@@ -372,9 +374,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--scored", type=Path, required=True)
     ap.add_argument("--out-dir", type=Path, required=True)
-    ap.add_argument("--seed", type=int, default=2027)
-    ap.add_argument("--permutations", type=int, default=10_000)
-    ap.add_argument("--bootstrap", type=int, default=5_000)
+    ap.add_argument("--seed", type=int, default=SEED)
+    ap.add_argument("--permutations", type=int, default=N_PERM)
+    ap.add_argument("--bootstrap", type=int, default=N_BOOT)
     args = ap.parse_args()
 
     rows = [json.loads(l) for l in args.scored.read_text().splitlines() if l.strip()]
