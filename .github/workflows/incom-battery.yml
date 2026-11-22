@@ -16,7 +16,7 @@ name: INCOM 2027 experiment (live models)
 #                           Control Unit worked example: 14 questions, run_name demo-control-unit)
 #       limit=20            pilot only: number of QUESTIONS, each under every condition
 #       reps=1
-#       models=gpt-5-mini,gemini-2.5-flash-lite
+#       models=gpt-5-mini,gemini-3.5-flash-lite
 #       pace=gemini=6000    minimum ms between requests to a provider (free tier)
 #       concurrency=4
 #       run_name=pilot-1    results land in results/<run_name>/ — REUSE a name to RESUME
@@ -51,7 +51,7 @@ on:
         default: "1"
       models:
         description: "Comma list of model ids (providers.ts MODEL_REGISTRY)"
-        default: "gpt-5-mini,gemini-2.5-flash-lite"
+        default: "gpt-5-mini,gemini-3.5-flash-lite"
       concurrency:
         description: "Jobs in flight at once"
         default: "4"
@@ -99,7 +99,7 @@ jobs:
             MODELS="$IN_MODELS"; CONC="$IN_CONCURRENCY"; NAME="$IN_RUN_NAME"
           fi
           MODE=${MODE:-pilot}; REPS=${REPS:-1}; CONC=${CONC:-1}
-          MODELS=${MODELS:-gpt-5-mini,gemini-2.5-flash-lite}
+          MODELS=${MODELS:-gpt-5-mini,gemini-3.5-flash-lite}
           PACE=$( [ "$EVENT" = "push" ] && get pace || true ); PACE=${PACE:-gemini=6000}
           # pilot and main ask the 100-question main-run set (§3.6); demo its own 14.
           if [ "$MODE" = "demo" ]; then SUBSET=""; else SUBSET=fixtures/battery/seed-2027/subset-100.json; fi

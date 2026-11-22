@@ -34,7 +34,7 @@ import battery_stats as bs  # noqa: E402
 import score_battery as sb  # noqa: E402
 
 ARCH_LABEL = {"A0": "Plain chat", "A1": "Tools only", "A2": "Full architecture"}
-MODEL_LABEL = {"gpt-5-mini": "GPT-5 mini", "gemini-2.5-flash-lite": "Gemini 2.5 Flash-Lite",
+MODEL_LABEL = {"gpt-5-mini": "GPT-5 mini", "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
                "gemini-2.5-flash": "Gemini 2.5 Flash"}
 ALPHA = 0.05
 # Pre-registered resampling settings and the seed of every random draw.

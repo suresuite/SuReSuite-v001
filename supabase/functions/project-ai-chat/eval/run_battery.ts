@@ -26,7 +26,7 @@
 //
 // Usage (from this directory):
 //   deno run --allow-env --allow-read --allow-write --allow-net --allow-run run_battery.ts \
-//     --models=gpt-5-mini,gemini-2.5-flash-lite --reps=1 --out=raw.jsonl [--archs=A0,A1,A2]
+//     --models=gpt-5-mini,gemini-3.5-flash-lite --reps=1 --out=raw.jsonl [--archs=A0,A1,A2]
 //     [--limit=20] [--order-seed=2027] [--concurrency=4] [--items=L1-SUP-053,...]
 //     [--items-file=fixtures/battery/seed-2027/subset-100.json] [--min-gap-ms=gemini=6000]
 //   … --mock=oracle|planted|quota   offline: no provider is called (see mockProvider)
@@ -58,8 +58,8 @@ import { MODEL_REGISTRY, resolveModel, runChat } from "../providers.ts";
 // Study-only model (pre-registration §3.3): the lighter Gemini, whose free tier
 // can carry the study. Registered here, in the runner, so the product's model
 // picker is unchanged; the platform resolves it like any registry model.
-MODEL_REGISTRY["gemini-2.5-flash-lite"] ??= {
-  id: "gemini-2.5-flash-lite", label: "Gemini 2.5 Flash-Lite", provider: "gemini", apiModel: "gemini-2.5-flash-lite",
+MODEL_REGISTRY["gemini-3.5-flash-lite"] ??= {
+  id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite", provider: "gemini", apiModel: "gemini-3.5-flash-lite",
 };
 import { personaToolDeclarations } from "../personaTools.ts";
 import type { ToolContext, ToolEnvelope } from "../tools.ts";

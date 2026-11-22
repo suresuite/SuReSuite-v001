@@ -98,7 +98,7 @@ conditions, three times.
 | Architecture | **A0 · plain chat** | The question, and the complete network data pasted into the system prompt, with the platform's own grounding rules restated for pasted data: answer only from the data, never state an id or a number the data does not hold, say so when the data cannot answer. No tools, no checker — a careful user of ChatGPT or Gemini today. A strong baseline, not a straw man. |
 | | **A1 · tools only** | The platform's production assistant turn: read tools over the same data, so software looks things up and calculates, and the platform's hardened prompt. The reply is delivered as the model wrote it. |
 | | **A2 · full architecture** | A1 plus the platform's pre-send checker. The reply is delivered only if every entity id and precise number it states is supported by the tool results of that turn; otherwise the model gets one corrective retry, and if that fails too the server delivers an honest fallback ("I can't answer … with verified facts from this project's data yet"). |
-| Model | **GPT-5 mini** (OpenAI, snapshot `gpt-5-mini-2025-08-07`) · **Gemini 2.5 Flash-Lite** (Google, `gemini-2.5-flash-lite`, free tier) | |
+| Model | **GPT-5 mini** (OpenAI, snapshot `gpt-5-mini-2025-08-07`) · **Gemini 3.5 Flash-Lite** (Google, `gemini-3.5-flash-lite`, free tier) | |
 
 Held constant across all six conditions: the test network, the question text, the
 answer-format line appended to every question (§3.4), the assistant persona, and each
@@ -117,7 +117,7 @@ the two models cannot be made equally random; each question is asked once per co
 and that randomness is part of each condition's error. Repeating questions would measure
 consistency but is not affordable on Gemini's free tier (§3.6, §3.12).
 
-**Generation settings**, recorded in every run's manifest. Gemini 2.5 Flash-Lite gets the
+**Generation settings**, recorded in every run's manifest. Gemini 3.5 Flash-Lite gets the
 platform's production Gemini settings: temperature 0.4, at most 2,048 output tokens, thinking off
 (budget 0). GPT-5 mini runs with reasoning effort *minimal* instead of the platform's
 *low*, at most 4,096 completion tokens; the model family rejects a temperature setting.
@@ -133,7 +133,7 @@ the run is resumed under the same run name the next day. Before anything is spen
 runner asks each model one tiny question, so a rejected key or a retired model stops the
 run with the provider's own words. The main run is collected within fourteen days, with no
 file it reads changed between its first and last invocation — each invocation's commit is
-in its manifest. `gemini-2.5-flash-lite` is an alias Google can update, so the run dates pin which
+in its manifest. `gemini-3.5-flash-lite` is an alias Google can update, so the run dates pin which
 model answered, and the paper states them. If either model becomes unavailable before
 the main run is complete, its interrupted data are not analysed as confirmatory: the
 study restarts with the vendor's designated successor in the same tier, recorded in
@@ -305,7 +305,7 @@ example (§3.11) runs there too, at about $0.10 per model.
 | GPT-5 mini reasoning effort | minimal (the platform's production default: low) |
 | List price, gpt-5-mini (USD per 1M tokens) | input 0.25 · cached input 0.025 · output 2 |
 | List price, gemini-2.5-flash (USD per 1M tokens) | input 0.3 · cached input 0.075 · output 2.5 |
-| List price, gemini-2.5-flash-lite (USD per 1M tokens) | input 0.1 · cached input 0.025 · output 0.4 |
+| List price, gemini-3.5-flash-lite (USD per 1M tokens) | input 0.1 · cached input 0.025 · output 0.4 |
 | Budget cap across all live runs, pilot included (USD) | OpenAI 4.50 · Google 18.00 |
 
 List prices as of November 2026. Gemini's cached-input price is taken at the higher of the published figures, so the budget stop errs on the side of stopping early. Reasoning tokens are billed as output. Local and mock models cost nothing. Gemini runs on Google's free tier, so its list price is what the cap counts, not what is paid.
@@ -335,7 +335,7 @@ which the power analysis uses too.
   between two conditions, in percentage points, with a bootstrap 95% interval over
   questions. The p-value is a two-sided sign-flip randomisation test of that mean; with
   one repetition it is exactly McNemar's test.
-- **Vendor gap** (H3). Per question, gap = GPT-5 mini's score − Gemini 2.5 Flash-Lite's,
+- **Vendor gap** (H3). Per question, gap = GPT-5 mini's score − Gemini 3.5 Flash-Lite's,
   under A0 and under A2; Δ = |mean gap under A0| − |mean gap under A2|, with a percentile
   bootstrap 95% interval over questions. Bootstrapping an absolute mean near zero biases
   it upward, which shrinks Δ: the test errs against H3.
@@ -499,6 +499,7 @@ came before or after any model data. The paper reports every entry.
 | 2026-11-22 | The design became 100 questions × 6 conditions × 1 repetition (600 responses), and the smallest effects of interest became the larger effects that design detects at 80% power (H1 20% → 3%, H2 45% → 85%, H3 a 30-point gap, H4a 30% → 85%). Repetition blocks and the consistency analysis were removed. | What the free tier can carry; decided by Phu Nguyen. The power analysis was rerun for this design (`power-analysis.md`). The new sizes were chosen from the power analysis, not from pilot outcomes; the pilot's one plain-chat rate (21% hallucination, GPT-5 mini, 19 answers) is quoted as context only. | pilot-1, 71 valid answers seen |
 | 2026-11-22 | A prompt the provider refuses before any model answers is recorded as *provider refused* (§3.8). | Pilot-1: OpenAI refused one plain-chat prompt ("flagged as potentially violating our usage policy"). | pilot-1 only |
 | 2026-11-22 | The runner spaces Gemini's requests and stops Gemini cleanly when its daily quota is spent. | So a free-tier limit ends a day's run instead of filling the record with failed answers. | none |
+| 2026-11-22 | The second model is Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`). | Pilot-2's test call, before any question was sent: Google answered "models/gemini-2.5-flash-lite is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite". This is the vendor's designated successor in the same tier, as §3.3 provides. Its list price is taken as Flash-Lite's until Google's page is checked; on the free tier nothing is paid. | none from any model |
 
 ## 4. Threats to validity
 

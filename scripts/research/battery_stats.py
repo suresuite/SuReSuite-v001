@@ -45,7 +45,7 @@ import score_battery as _sb
 
 ARCHS = ("A0", "A1", "A2")
 # Fixed colour/order slots: colour follows the model, never its rank.
-STUDY_MODELS = ("gpt-5-mini", "gemini-2.5-flash-lite")
+STUDY_MODELS = ("gpt-5-mini", "gemini-3.5-flash-lite")
 # One response = one question × condition × repetition.
 KEY = ["item_id", "arch", "model", "rep"]
 # Pre-registered (study.json): a repetition block counts as complete when every

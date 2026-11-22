@@ -183,8 +183,8 @@ Deno.test("pacing spaces a provider's requests by the minimum gap", async () => 
 });
 
 Deno.test("the study's lighter Gemini is registered for the runner only", () => {
-  assertEquals(MODEL_REGISTRY["gemini-2.5-flash-lite"]?.apiModel, "gemini-2.5-flash-lite");
-  assertEquals(MODEL_REGISTRY["gemini-2.5-flash-lite"]?.provider, "gemini");
+  assertEquals(MODEL_REGISTRY["gemini-3.5-flash-lite"]?.apiModel, "gemini-3.5-flash-lite");
+  assertEquals(MODEL_REGISTRY["gemini-3.5-flash-lite"]?.provider, "gemini");
 });
 
 Deno.test("run order is a seeded shuffle: same seed, same order; every job exactly once", () => {
