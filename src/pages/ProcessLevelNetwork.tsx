@@ -1323,11 +1323,6 @@ export default function ProcessLevelNetwork({ isCollapsed, setIsCollapsed }: Net
           nodeId={selectedNode?.id ?? null}
           projectId={globalSelectedProjectId ?? null}
           plantName={projects.find((p) => p.id === globalSelectedProjectId)?.plant_name ?? null}
-          connectedEdges={
-            selectedNode
-              ? allEdges.filter((edge) => edge.source === selectedNode.id || edge.target === selectedNode.id)
-              : []
-          }
           onSuccess={fetchData}
         />
       </div>

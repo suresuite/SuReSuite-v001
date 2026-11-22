@@ -31,6 +31,26 @@ describe("StartTimeControl", () => {
   });
 });
 
+describe("StartTimeControl, inline", () => {
+  it("puts the 'entered as' choice on the value's own row — a selector, not a switch above it", () => {
+    const html = renderToStaticMarkup(<StartTimeControl inline event={base} onChange={noop} projectStart={null} horizonWeeks={52} />);
+    expect(html).not.toContain('role="radiogroup"');
+    expect(html).toContain("Disruption event start time: entered as");
+    // the three readings are all offered; without a project start only the run week can be chosen
+    expect(html.match(/<option/g)?.length).toBe(3);
+    expect(html.match(/<option[^>]*disabled/g)?.length).toBe(2);
+    expect(html).toContain("Run week 25");
+  });
+
+  it("keeps each reading's own control beside the selector", () => {
+    const ev = { ...base, start_anchor: { kind: "iso_week" as const, value: "2027-W26", project_start: "2027-01-04" } };
+    const html = renderToStaticMarkup(<StartTimeControl inline event={ev} onChange={noop} projectStart="2027-01-04" horizonWeeks={156} />);
+    expect(html).toContain("entered as");
+    expect(html).toContain("ISO year");
+    expect(html.match(/disabled=""/g) ?? []).toHaveLength(0);
+  });
+});
+
 describe("AnchorDriftNote", () => {
   it("is silent while the project start is unchanged, and offers both choices once it moves", () => {
     const ev = { ...base, start_anchor: { kind: "iso_week" as const, value: "2027-W26", project_start: "2027-01-04" } };

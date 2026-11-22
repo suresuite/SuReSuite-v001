@@ -1857,13 +1857,10 @@ export default function FirmLevelNetwork({ isCollapsed, setIsCollapsed }: FirmLe
         open={disruptionDialogOpen}
         onOpenChange={setDisruptionDialogOpen}
         nodeId={selectedNode?.id ?? null}
+        nodeLabel={selectedNode?.data.label ?? null}
+        nodeTier={selectedNode?.data.tier ?? null}
         projectId={globalSelectedProjectId ?? null}
         plantName={projects.find((p) => p.id === globalSelectedProjectId)?.plant_name ?? null}
-        connectedEdges={
-          selectedNode
-            ? allEdges.filter((edge) => edge.source === selectedNode.id || edge.target === selectedNode.id)
-            : []
-        }
         onSuccess={fetchData}
       />
     </PageLayout>
