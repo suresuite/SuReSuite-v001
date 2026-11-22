@@ -113,6 +113,7 @@ import { M, MobileChip, MobileGroup, MobilePanel, MobileRow } from '@/components
 import { formatMoney, MONEY_SYMBOL } from "@/lib/sim/money";
 import { WeeksInput } from "@/components/sim/WeeksInput";
 import { formatDuration } from "@/lib/sim/planningTime";
+import { empiricalToEngineUnits } from "@/lib/sim/empiricalUnits";
 import { VALIDATION_SCENARIO_NAME, findValidationBaseline } from "@/lib/sim/validationBaseline";
 import { planningPeriodOptions, quarterOf } from "@/lib/versions/versionLabels";
 
@@ -1225,7 +1226,10 @@ export function RunValidateStage({
       .map((l) => l.split(/[,;\t]/).pop()?.trim() ?? "")
       .map((s) => parseFloat(s))
       .filter((n) => !Number.isNaN(n));
-    setEmpirical((cur) => ({ ...cur, [kpi]: { fileName: file.name, values } }));
+    // The slot says "CSV (%)", so a percentage is what people upload; the run's fill rate and utilisations
+    // are fractions, and the tests compare like with like.
+    const unit = KPI_OPTIONS.find((k) => k.id === kpi)?.unit ?? "";
+    setEmpirical((cur) => ({ ...cur, [kpi]: { fileName: file.name, values: empiricalToEngineUnits(unit, values) } }));
     toast.success(`Loaded ${values.length} empirical points for ${kpi}`);
   };
 
