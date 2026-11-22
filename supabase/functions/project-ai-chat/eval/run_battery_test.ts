@@ -8,12 +8,13 @@
 // real tool handlers and the real pre-send checker run.
 
 import { assert, assertEquals } from "./harness/asserts.ts";
-import { buildSystemPrompt, geminiThinkingConfig, MODEL_REGISTRY, runChat } from "../providers.ts";
+import { buildSystemPrompt, geminiThinkingConfig, geminiToolResultRole, MODEL_REGISTRY, runChat } from "../providers.ts";
 import {
   ARCHS,
   buildA0System,
   buildJobs,
   configure,
+  ctxFor,
   keyOf,
   loadTestbed,
   GENESIS,
@@ -185,6 +186,39 @@ Deno.test("pacing spaces a provider's requests by the minimum gap", async () => 
 Deno.test("thinking off, in each Gemini generation's own dialect", () => {
   assertEquals(geminiThinkingConfig("gemini-2.5-flash"), { thinkingBudget: 0 }, "the product's model: unchanged");
   assertEquals(geminiThinkingConfig("gemini-3.5-flash-lite"), { thinkingLevel: "minimal" });
+});
+
+Deno.test("tool results go back to Gemini under each generation's own role", async () => {
+  assertEquals(geminiToolResultRole("gemini-2.5-flash"), "function", "the product's model: unchanged");
+  assertEquals(geminiToolResultRole("gemini-3.5-flash-lite"), "user");
+  // The request itself, as pilot-2 sent it: a stubbed Gemini calls one tool and
+  // then answers. Gemini 3 refused the second request when the tool result rode
+  // under role "function" (HTTP 400, "Role 'function' is not supported").
+  const savedFetch = globalThis.fetch;
+  const savedKey = Deno.env.get("GEMINI_API_KEY");
+  Deno.env.set("GEMINI_API_KEY", "test-key");
+  try {
+    for (const [modelId, role] of [["gemini-3.5-flash-lite", "user"], ["gemini-2.5-flash", "function"]] as const) {
+      const bodies: Array<{ contents: Array<{ role: string; parts: Array<Record<string, unknown>> }> }> = [];
+      globalThis.fetch = ((_url: string | URL | Request, init?: RequestInit) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        const parts = bodies.length === 1
+          ? [{ functionCall: { name: "get_supplier_materials", args: { supplier: "SUP-001" } } }]
+          : [{ text: "ANSWER: NONE" }];
+        return Promise.resolve(new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts }, finishReason: "STOP" }] })));
+      }) as typeof fetch;
+      const out = await runChat(modelId, "Which materials does supplier SUP-001 supply?", [], ctxFor(tb, "clean"));
+      assertEquals(out.reply, "ANSWER: NONE");
+      assertEquals(bodies.length, 2);
+      const last = bodies[1].contents.at(-1)!;
+      assert(last.parts.some((p) => "functionResponse" in p), "the second request carries the tool result");
+      assertEquals(last.role, role, `${modelId}: tool result role`);
+    }
+  } finally {
+    globalThis.fetch = savedFetch;
+    if (savedKey === undefined) Deno.env.delete("GEMINI_API_KEY");
+    else Deno.env.set("GEMINI_API_KEY", savedKey);
+  }
 });
 
 Deno.test("the study's lighter Gemini is registered for the runner only", () => {

@@ -166,7 +166,7 @@ export async function loadTestbed(testbed: number | string): Promise<Testbed> {
   };
 }
 
-function ctxFor(tb: Testbed, variant: string): ToolContext {
+export function ctxFor(tb: Testbed, variant: string): ToolContext {
   const tables = structuredClone(tb.snapshots[variant]);
   return {
     projectId: PROJECT,

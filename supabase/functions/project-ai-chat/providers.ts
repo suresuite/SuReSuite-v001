@@ -419,8 +419,20 @@ interface GeminiContent { role: "user" | "model" | "function"; parts: GeminiPart
  * reject a budget of 0 ("Request contains an invalid argument"); "minimal" is
  * the closest they offer to off. Gemini 2.x requests are byte-identical to before. */
 export function geminiThinkingConfig(apiModel: string): Record<string, unknown> {
-  const generation = Number(/^gemini-(\d+)/.exec(apiModel)?.[1] ?? 0);
-  return generation >= 3 ? { thinkingLevel: "minimal" } : { thinkingBudget: 0 };
+  return geminiGeneration(apiModel) >= 3 ? { thinkingLevel: "minimal" } : { thinkingBudget: 0 };
+}
+
+/** The role a tool result is sent back under, in the dialect of the model's
+ * generation. Gemini 2.x accepts the legacy role "function"; Gemini 3 and later
+ * reject it ("Role 'function' is not supported. Please use a valid role: user,
+ * model.", pilot-2 of the INCOM 2027 study) and take function responses in a
+ * user turn. Gemini 2.x requests are byte-identical to before. */
+export function geminiToolResultRole(apiModel: string): "user" | "function" {
+  return geminiGeneration(apiModel) >= 3 ? "user" : "function";
+}
+
+function geminiGeneration(apiModel: string): number {
+  return Number(/^gemini-(\d+)/.exec(apiModel)?.[1] ?? 0);
 }
 
 async function runGemini(
@@ -510,14 +522,14 @@ async function runGemini(
       const name = fc.functionCall!.name;
       const args = fc.functionCall!.args ?? {};
       if (!ctx) {
-        contents.push({ role: "function", parts: [{ functionResponse: { name, response: { error: "no_project_attached" } } }] });
+        contents.push({ role: geminiToolResultRole(model.apiModel), parts: [{ functionResponse: { name, response: { error: "no_project_attached" } } }] });
         continue;
       }
       const result: ToolEnvelope = await executeTool(name, args, ctx);
       onToolResult?.(name, args, result);
       toolCalls.push({ name, args, ok: result.meta.note !== "error", row_count: result.meta.row_count });
       if (result.meta.row_count > 0 || result.kind === "bullets") pushPart(collectedParts, { kind: result.kind, data: result.data });
-      contents.push({ role: "function", parts: [{ functionResponse: { name, response: result as unknown as Record<string, unknown> } }] });
+      contents.push({ role: geminiToolResultRole(model.apiModel), parts: [{ functionResponse: { name, response: result as unknown as Record<string, unknown> } }] });
     }
   }
   // MAX_HOPS exhaustion. The loop above has just executed the final hop's tool

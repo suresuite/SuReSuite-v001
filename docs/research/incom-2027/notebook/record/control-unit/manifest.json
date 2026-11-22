@@ -4,7 +4,7 @@
   "model": "OFFLINE MOCK \u2014 not a language model. A stand-in that answers every question correctly and slips one invented id into each answerable reply, until the live recording replaces it.",
   "runner": "supabase/functions/project-ai-chat/eval/run_battery.ts --mock=planted --reps=1 --testbed=control-unit",
   "files": {
-    "raw.jsonl": "007780cdc01b70c1a30007718bb1cbcf6e8ce8256f057febb925af833b0f8e4b",
-    "cassette.jsonl": "dc95eb583875666fab53c9baa951f2a7a399ebcd223f5c307b40cc51f1218fd1"
+    "raw.jsonl": "150557483e8a2aabbe9eac33d62c9ccc984998b1f5819f8e8c82edaee4bccea6",
+    "cassette.jsonl": "d6b51ba01e6a251693d445dbac857ddf5a7ae3d1a3842c859bdb93024befe77f"
   }
 }
