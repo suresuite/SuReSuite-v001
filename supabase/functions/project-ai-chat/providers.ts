@@ -386,6 +386,15 @@ interface GeminiPart {
 }
 interface GeminiContent { role: "user" | "model" | "function"; parts: GeminiPart[] }
 
+/** Thinking off, in the dialect of the model's generation. Gemini 2.x takes a
+ * token budget, where 0 turns thinking off. Gemini 3 and later take a level and
+ * reject a budget of 0 ("Request contains an invalid argument"); "minimal" is
+ * the closest they offer to off. Gemini 2.x requests are byte-identical to before. */
+export function geminiThinkingConfig(apiModel: string): Record<string, unknown> {
+  const generation = Number(/^gemini-(\d+)/.exec(apiModel)?.[1] ?? 0);
+  return generation >= 3 ? { thinkingLevel: "minimal" } : { thinkingBudget: 0 };
+}
+
 async function runGemini(
   apiKey: string, model: ModelSpec, system: string,
   userMessage: string, history: ChatTurn[], ctx: ToolContext | null,
@@ -417,7 +426,7 @@ async function runGemini(
         systemInstruction: { role: "system", parts: [{ text: system }] },
         contents,
         ...(ctx ? { tools: [{ functionDeclarations: tools }] } : {}),
-        generationConfig: { temperature: 0.4, maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 } },
+        generationConfig: { temperature: 0.4, maxOutputTokens: 2048, thinkingConfig: geminiThinkingConfig(model.apiModel) },
       }),
     });
     if (!res.ok) {
@@ -469,7 +478,7 @@ async function runGemini(
         body: JSON.stringify({
           systemInstruction: { role: "system", parts: [{ text: system }] },
           contents,
-          generationConfig: { temperature: 0.4, maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 } },
+          generationConfig: { temperature: 0.4, maxOutputTokens: 2048, thinkingConfig: geminiThinkingConfig(model.apiModel) },
         }),
       });
       if (closing.ok) {

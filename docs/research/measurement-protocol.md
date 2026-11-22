@@ -118,10 +118,12 @@ and that randomness is part of each condition's error. Repeating questions would
 consistency but is not affordable on Gemini's free tier (§3.6, §3.12).
 
 **Generation settings**, recorded in every run's manifest. Gemini 3.5 Flash-Lite gets the
-platform's production Gemini settings: temperature 0.4, at most 2,048 output tokens, thinking off
-(budget 0). GPT-5 mini runs with reasoning effort *minimal* instead of the platform's
-*low*, at most 4,096 completion tokens; the model family rejects a temperature setting.
-Minimal makes the two models comparable — neither reasons before it answers — and it is
+platform's production Gemini settings: temperature 0.4, at most 2,048 output tokens, and
+thinking at its lowest setting — level *minimal*, the closest a Gemini 3 model offers to off
+(Gemini 2.x models take a budget of 0 instead). GPT-5 mini runs with reasoning effort
+*minimal* instead of the platform's *low*, at most 4,096 completion tokens; the model family
+rejects a temperature setting. Minimal on both sides makes the two models comparable —
+neither reasons at length before it answers — and it is
 the setting at which the study fits its budget (§3.6).
 
 **Order and timing.** The runner sends every question under every condition once, shuffled
@@ -500,6 +502,7 @@ came before or after any model data. The paper reports every entry.
 | 2026-11-22 | A prompt the provider refuses before any model answers is recorded as *provider refused* (§3.8). | Pilot-1: OpenAI refused one plain-chat prompt ("flagged as potentially violating our usage policy"). | pilot-1 only |
 | 2026-11-22 | The runner spaces Gemini's requests and stops Gemini cleanly when its daily quota is spent. | So a free-tier limit ends a day's run instead of filling the record with failed answers. | none |
 | 2026-11-22 | The second model is Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`). | Pilot-2's test call, before any question was sent: Google answered "models/gemini-2.5-flash-lite is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite". This is the vendor's designated successor in the same tier, as §3.3 provides. Its list price is taken as Flash-Lite's until Google's page is checked; on the free tier nothing is paid. | none from any model |
+| 2026-11-22 | Gemini 3.5 Flash-Lite runs with thinking level *minimal*; the platform's Gemini request had hard-coded a thinking budget of 0. | Pilot-2's second test call, before any question was sent: Google answered "Request contains an invalid argument" (HTTP 400). Gemini 3 models take a thinking level, not a budget. `providers.ts` now sends each Gemini generation its own setting; the product's Gemini 2.5 Flash request is byte-identical to before. | none from any model |
 
 ## 4. Threats to validity
 

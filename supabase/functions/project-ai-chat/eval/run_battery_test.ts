@@ -8,7 +8,7 @@
 // real tool handlers and the real pre-send checker run.
 
 import { assert, assertEquals } from "./harness/asserts.ts";
-import { buildSystemPrompt, MODEL_REGISTRY, runChat } from "../providers.ts";
+import { buildSystemPrompt, geminiThinkingConfig, MODEL_REGISTRY, runChat } from "../providers.ts";
 import {
   ARCHS,
   buildA0System,
@@ -180,6 +180,11 @@ Deno.test("pacing spaces a provider's requests by the minimum gap", async () => 
     setPacing({});
     restore();
   }
+});
+
+Deno.test("thinking off, in each Gemini generation's own dialect", () => {
+  assertEquals(geminiThinkingConfig("gemini-2.5-flash"), { thinkingBudget: 0 }, "the product's model: unchanged");
+  assertEquals(geminiThinkingConfig("gemini-3.5-flash-lite"), { thinkingLevel: "minimal" });
 });
 
 Deno.test("the study's lighter Gemini is registered for the runner only", () => {

@@ -1,4 +1,5 @@
 # INCOM 2027 pilot — read by .github/workflows/incom-battery.yml
+# attempt 3: Gemini 3.5 Flash-Lite with thinking level minimal
 mode=pilot
 limit=20
 reps=1
