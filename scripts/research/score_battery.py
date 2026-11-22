@@ -266,6 +266,30 @@ def render(summary: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def load_battery(battery_dir: Path = DEFAULT_BATTERY) -> tuple[dict, set[str]]:
+    """The question set by id, and every entity id that exists in the network."""
+    battery = json.loads((battery_dir / "battery.json").read_text())
+    snap = json.loads((battery_dir / "snapshot.json").read_text())
+    universe = ({r["supplier_id"] for r in snap["suppliers"]} | {r["material_id"] for r in snap["materials"]}
+                | {r["product_id"] for r in snap["products"]})
+    return {it["id"]: it for it in battery["items"]}, universe
+
+
+def score_records(raw_rows: list[dict], items: dict, universe: set[str]) -> list[dict]:
+    """Score runner records. A record whose provider call failed keeps its
+    error and gets no outcome — it is counted, never scored as wrong."""
+    scored = []
+    for raw in raw_rows:
+        item = items[raw["item_id"]]
+        base = {k: raw.get(k) for k in ("item_id", "arch", "model", "rep", "latency_ms", "usage", "error", "model_label")}
+        base.update(family=item["family"], template=item["template"], answer_type=item["answer_type"])
+        if raw.get("error"):
+            scored.append({**base, "correct": None})
+            continue
+        scored.append({**base, **score(item, raw.get("reply") or "", universe)})
+    return scored
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--battery-dir", type=Path, default=DEFAULT_BATTERY)
@@ -274,24 +298,9 @@ def main() -> int:
     ap.add_argument("--summary", type=Path, help="markdown summary per condition")
     args = ap.parse_args()
 
-    battery = json.loads((args.battery_dir / "battery.json").read_text())
-    items = {it["id"]: it for it in battery["items"]}
-    snap = json.loads((args.battery_dir / "snapshot.json").read_text())
-    universe = ({r["supplier_id"] for r in snap["suppliers"]} | {r["material_id"] for r in snap["materials"]}
-                | {r["product_id"] for r in snap["products"]})
-
-    scored = []
-    for line in args.raw.read_text().splitlines():
-        if not line.strip():
-            continue
-        raw = json.loads(line)
-        item = items[raw["item_id"]]
-        base = {k: raw.get(k) for k in ("item_id", "arch", "model", "rep", "latency_ms", "usage", "error", "model_label")}
-        base.update(family=item["family"], template=item["template"], answer_type=item["answer_type"])
-        if raw.get("error"):
-            scored.append({**base, "correct": None})
-            continue
-        scored.append({**base, **score(item, raw.get("reply") or "", universe)})
+    items, universe = load_battery(args.battery_dir)
+    raw_rows = [json.loads(line) for line in args.raw.read_text().splitlines() if line.strip()]
+    scored = score_records(raw_rows, items, universe)
 
     args.out.write_text("".join(json.dumps(s, ensure_ascii=False) + "\n" for s in scored))
     summary = summarise(scored)

@@ -125,9 +125,10 @@ jobs:
         working-directory: supabase/functions/project-ai-chat/eval
         run: deno test --allow-env --allow-read --allow-write --allow-run battery_tool_fidelity_test.ts run_battery_test.ts local_provider_test.ts
 
-      - name: "Offline: scorer tests and question-set drift"
+      - name: "Offline: scorer, analysis and power tests; question-set drift"
         run: |
-          python3 -m unittest scripts/research/test_score_battery.py
+          python3 -m pip install -q -r scripts/research/requirements.txt
+          python3 -m unittest scripts/research/test_score_battery.py scripts/research/test_analysis_power.py
           python3 scripts/research/make_battery.py --check
 
       - name: Require a key for every requested model
@@ -183,6 +184,25 @@ jobs:
           else
             echo "No responses to score." | tee /tmp/summary.md
             : > /tmp/scored.jsonl
+          fi
+
+      # Every table and figure, from the scored file — nothing typed by hand.
+      - name: Analyse
+        if: always()
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          if [ -s /tmp/scored.jsonl ]; then
+            python3 scripts/research/analyze_battery.py --scored /tmp/scored.jsonl --out-dir /tmp/analysis | tee /tmp/analysis.log
+          fi
+
+      # A pilot exists to size the main run (paper-plan step 7).
+      - name: Power analysis (pilot only)
+        if: always() && steps.params.outputs.mode == 'pilot'
+        continue-on-error: true
+        run: |
+          if [ -s /tmp/scored.jsonl ]; then
+            python3 scripts/research/power_battery.py --pilot /tmp/scored.jsonl --out /tmp/power.md
           fi
 
       - name: Run manifest
@@ -241,9 +261,12 @@ jobs:
           # keep every earlier run on the branch
           git fetch -q origin incom-results 2>/dev/null && git checkout origin/incom-results -- results 2>/dev/null || true
           mkdir -p "results/$NAME"
-          for f in raw.jsonl scored.jsonl summary.md manifest.json run.log; do
+          for f in raw.jsonl scored.jsonl summary.md manifest.json run.log power.md; do
             [ -f "/tmp/$f" ] && cp "/tmp/$f" "results/$NAME/$f"
           done
+          if [ -d /tmp/analysis ]; then
+            rm -rf "results/$NAME/analysis" && cp -r /tmp/analysis "results/$NAME/analysis"
+          fi
           git add results
           git commit -qm "incom-battery $MODE $NAME: run ${{ github.run_id }}, battery=$OUTCOME, $(wc -l < "results/$NAME/raw.jsonl" 2>/dev/null || echo 0) responses"
           git push -qf origin HEAD:incom-results

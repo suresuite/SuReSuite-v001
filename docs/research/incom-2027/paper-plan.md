@@ -156,7 +156,11 @@
   smaller in A2 than in A0.
 - **H4 — Honest, not timid:** A2 refuses more trap questions than A0 without refusing
   more answerable ones.
-- **H5 — The price of safety:** A2 is slower and costs more per answer than A0.
+- **H5 — The price of safety:** A2 is slower than A0. Its token cost is tested in
+  **both directions**: plain chat pastes the whole dataset into every question, so the
+  full architecture may well be the cheaper one. *(Changed 2026-11-22, before any live
+  data and before pre-registration: the offline mock run had A2 using fewer tokens than
+  A0, so "A2 costs more" was not a safe one-sided expectation.)*
 
 H3 is the bridge to data sovereignty: if the architecture makes results less dependent
 on the model, then swapping in a self-hosted model later becomes a manageable change.
@@ -164,14 +168,43 @@ The journal version tests that directly.
 
 ### 4.8 Analysis
 
+> **Changed 2026-11-22, before any live data.** The first version of this section made a
+> mixed-effects logistic regression the main analysis. Building the analysis on the
+> offline mock data showed why that cannot work here — see the third bullet. The design
+> is unchanged; only the statistical test is.
+
 - **Descriptive:** rates per condition with 95% confidence intervals (Wilson method).
-- **Main model:** mixed-effects logistic regression — outcome ~ architecture × model +
-  question family, with a random effect per question. The interaction term tests H3.
-- **Simple paired tests** for readability: Cochran's Q across architectures; McNemar for
-  pairs (e.g. A2 vs A0), Holm-corrected.
-- **Effect sizes:** odds ratios with confidence intervals.
-- **Pilot first:** a small pilot gives realistic rates; a simulation-based power analysis
-  then fixes the final number of questions **before** the main run.
+- **The question is the unit.** Every question is answered in every condition, so each
+  comparison is the same question under two conditions. A question's score in a
+  condition is the share of its 3 repetitions with the outcome (0, ⅓, ⅔ or 1).
+- **Why not a logistic regression as the main test:** the full architecture is *designed*
+  to push hallucinations to zero. When a condition has no events, a logistic model cannot
+  estimate the effect at all — the odds ratio is infinite ("separation") — so it fails
+  exactly where the effect is strongest. The tests below have no such problem.
+- **Main tests — paired, question by question:** the effect is the average per-question
+  difference in **percentage points**, with a bootstrap 95% confidence interval over
+  questions; the p-value comes from a sign-flip randomisation test, which with one
+  repetition *is* the exact McNemar test. Holm correction within each hypothesis.
+- **H3** is tested directly as the shrinking of the vendor gap:
+  Δ = |gap under plain chat| − |gap under the full architecture|, with a bootstrap
+  confidence interval; supported when the interval lies above zero.
+- **H4** has two parts: more refusals on trap questions (paired test), and
+  **non-inferiority** on answerable ones — over-refusal may rise by less than 5 points
+  (the interval's upper bound must stay below 5 pp), for each model.
+- **H5:** Wilcoxon signed-rank test per question — latency one-sided (A2 slower), tokens
+  two-sided.
+- **Effect sizes in percentage points,** not odds ratios: a manager reads "hallucinations
+  fell by 9 points" directly.
+- **Supporting model:** a clustered logistic regression (GEE, clustered by question)
+  wherever it can be estimated; the output says plainly when separation prevents it.
+- **Cochran's Q is dropped:** the hypotheses name specific pairs, so an omnibus "do the
+  three differ at all?" test answers a question nobody asked.
+- **Sample size — fixed by simulation, using the same tests:** 3 repetitions is the
+  smallest count at which every smallest effect of interest reaches ≥ 80% power, at
+  every level of question-to-question variation tried, including none at all (the least
+  favourable case) — [`power-analysis.md`](power-analysis.md). The pilot checks the
+  pipeline and the baseline rates; the rule for changing the sample size after it is
+  written into the pre-registration.
 - **Pre-register** hypotheses, outcomes, sample size and analysis on OSF before the main
   run.
 
@@ -293,23 +326,43 @@ The journal version tests that directly.
    that Google can update — the run date pins it, and the paper must state it.
 7. **Power analysis and pre-registration** — fix the sample size; publish on OSF.
    *Claude drafts; Phu submits.*
+   *Power analysis done:* `scripts/research/power_battery.py`, which simulates the
+   **same** tests the paper reports (`battery_stats.py`), so the power is the power of
+   the analysis actually run. Decision: **200 questions × 3 repetitions**, robust to any
+   question-to-question variation from none to strong; 1 repetition would be badly
+   underpowered and 2 fall short when questions are alike. Record:
+   [`power-analysis.md`](power-analysis.md), generated, never hand-edited. Fed the
+   pilot's scores, the same script reports power at the pilot's observed rates; the
+   workflow runs it on every pilot.
 8. **Main run** — ~200 questions × 6 conditions × 3 repetitions, randomized, one window.
    *Claude.*
 9. **Hand coding** — stratified sample, over-sampling A2; two coders; Cohen's κ.
    *Phu + a second coder at HWR (to be named).*
 10. **Analysis** — one script produces every table and figure from the raw logs; nothing
     typed by hand. *Claude.*
+    *Built ahead of the data:* `scripts/research/analyze_battery.py` (Tables 2–3, the
+    hypothesis table, Fig. 2, in Markdown, CSV and LaTeX) on the shared statistics core
+    `battery_stats.py`. Proven before real data exists: with one repetition its test
+    equals the exact McNemar test; with no effect it rejects about 5% of the time; it
+    recovers effects planted in simulated data; on the runner's real offline output it
+    reproduces the scorer's summary and the planted 62.5-point drop exactly
+    (`test_analysis_power.py`). The workflow runs it on every live run and publishes
+    `analysis/` beside the scores.
 11. **Writing** — Phu leads introduction and discussion; Claude drafts method and
     results; Prof. Ivanov reviews.
 12. **Replication package** — network seed, questions, answers, prompts, raw outputs and
     scripts, published openly. *Claude.*
 
-**Files** — new: `scripts/research/make_testbed.py`, `scripts/research/make_battery.py`,
-`supabase/functions/project-ai-chat/eval/fixtures/battery/`, the analysis script, and
-`docs/research/incom-2027/` for the paper. Extended: `eval/run_model_eval.ts` (A0 arm,
-condition tags) and `scripts/research/compute_indicators.py` (per-condition outcomes,
-paired tests). `docs/research/measurement-protocol.md` becomes the pre-registration text
-— the one description of the design, which the paper cites rather than restates.
+**Files** — `scripts/research/`: `make_testbed.py`, `make_battery.py`,
+`score_battery.py`, `battery_stats.py`, `analyze_battery.py`, `power_battery.py` and
+their tests; `supabase/functions/project-ai-chat/eval/`: `run_battery.ts` (all three
+arms, condition tags) and `fixtures/battery/`; `.github/workflows/incom-battery.yml`;
+`docs/research/incom-2027/` for the paper. *As built:* the runner is a new
+`run_battery.ts` rather than an extension of `run_model_eval.ts`, and the analysis is a
+new script rather than an extension of `compute_indicators.py` — that script reads
+platform telemetry, which this experiment does not produce.
+`docs/research/measurement-protocol.md` becomes the pre-registration text — the one
+description of the design, which the paper cites rather than restates.
 
 ---
 
