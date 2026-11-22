@@ -248,12 +248,38 @@ The journal version tests that directly.
    cut now stated) and mutation-tested. Worth one sentence in the paper's method section:
    evaluation fed back into the build, as design science expects. *Phu's realism review
    still open.*
-3. **Scoring** — correctness rules per family and the hallucination checker. *Claude.*
-4. **Three architecture arms** — add the plain-chat arm (A0) to the evaluation harness;
+3. ✅ **Scoring** — correctness rules per family and the hallucination checker. *Claude.*
+   *Done:* `scripts/research/score_battery.py`, 19 tests. **Independent of the platform's
+   checker** — it judges the delivered reply against the full ground truth, which the
+   checker never sees, so A2 is not graded by its own gate. Operational definitions are
+   in the script's header, ready for the pre-registration.
+4. ✅ **Three architecture arms** — add the plain-chat arm (A0) to the evaluation harness;
    A1 and A2 already exist (checker off / on). Every answer tagged with its condition.
    *Claude.*
+   *Done:* `eval/run_battery.ts` + `eval/run_battery_test.ts` (6 tests). Seeded random
+   order, paired pilots, resumable output, latency and token usage per response. Two
+   decisions a reviewer will ask about:
+   - **A0 gets the platform's own grounding rules**, restated for pasted data — and, like
+     the platform prompt, **no** rule about instructions hidden in data (parity on the
+     injection questions; a test fails if the two ever diverge).
+   - **A1 and A2 send the identical prompt.** The platform's `VERIFIER_ENABLED` flag also
+     switches to a hardened prompt, so toggling it would change prompt *and* gate at
+     once. Both arms run the hardened prompt; only the gate differs.
+
+   *Offline evidence* (mock model, real tools, real checker, 24 questions): the oracle
+   mock scores 100% correct with 0 hallucinations in all three arms; the planted mock,
+   which adds an invented id, has it **delivered in 15 of 15 answerable questions by A0
+   and by A1, and in 0 of 15 by A2** — every one caught, retried and verified. Every arm
+   kept the right final answer, which is why hallucination is scored on the whole reply.
+
+   *Found on the way:* type-checking showed that adding the self-hosted rungs had left
+   three other model call sites (router, summaries, extraction) falling through to
+   DeepSeek — a local rung's data would have left the partner's network. Fixed and
+   mutation-tested; recorded in `ai-agents.md` §25.3.
 5. **Model access** — API keys for GPT-5 mini and Gemini 2.5 Flash; record exact versions.
-   *Phu.*
+   *Phu.* Concretely: add `OPENAI_API_KEY` and `GEMINI_API_KEY` as GitHub Actions
+   repository secrets (Settings → Secrets and variables → Actions). This session cannot
+   reach OpenAI, so live runs happen in GitHub Actions.
 6. **Pilot** — ~20 questions × 6 conditions × 1 repetition: check the pipeline, measure
    rates, tokens and cost. *Claude runs; Phu provides keys.*
 7. **Power analysis and pre-registration** — fix the sample size; publish on OSF.

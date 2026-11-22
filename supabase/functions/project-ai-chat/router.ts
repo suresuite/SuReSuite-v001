@@ -8,6 +8,7 @@
 
 import { cleanEnv } from "../_shared/env.ts";
 import { fetchWithTimeout } from "../_shared/fetchTimeout.ts";
+import { localEndpoint } from "./localEndpoint.ts";
 
 export type Route = "advisory" | "artifact" | "mixed";
 
@@ -361,7 +362,7 @@ export function resolveRoutedUtterance(
 /** Minimal model shape the classifier needs (providers.ts::ModelSpec). */
 export interface ClassifierModel {
   id: string;
-  provider: "gemini" | "openai" | "deepseek";
+  provider: "gemini" | "openai" | "deepseek" | "local";
   apiModel: string;
 }
 
@@ -444,6 +445,34 @@ export function makeClassifier(model: ClassifierModel): ClassifierCall | null {
     };
   }
 
+  if (model.provider === "local") {
+    // §25 sovereign inference: classify on the partner's own server or not at
+    // all. Before this branch a local rung fell through to the DeepSeek call
+    // below and sent the user's question to api.deepseek.com.
+    const ep = localEndpoint(model);
+    if (!ep) return null;
+    return async (prompt) => {
+      const res = await fetchWithTimeout(`${ep.baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${ep.key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: ep.apiModel,
+          messages: [{ role: "user", content: prompt }],
+          response_format: { type: "json_object" }, // best-effort, as for DeepSeek
+          temperature: 0,
+          max_tokens: 300,
+        }),
+      });
+      if (!res.ok) throw new Error(`classifier request failed (${res.status})`);
+      const data = await res.json();
+      return String(data?.choices?.[0]?.message?.content ?? "");
+    };
+  }
+
+  // Fail closed: only the two hosted dialects below are reachable from here.
+  // A provider this function does not know gets no classifier — never someone
+  // else's endpoint.
+  if (model.provider !== "openai" && model.provider !== "deepseek") return null;
   const isOpenAI = model.provider === "openai";
   const key = cleanEnv(isOpenAI ? "OPENAI_API_KEY" : "DEEPSEEK_API_KEY");
   if (!key) return null;

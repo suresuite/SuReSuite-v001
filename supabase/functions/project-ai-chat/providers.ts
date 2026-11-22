@@ -15,6 +15,7 @@ import {
 
 import { cleanEnv } from "../_shared/env.ts";
 import { fetchWithTimeout } from "../_shared/fetchTimeout.ts";
+import { LOCAL_SLOT_ENV } from "./localEndpoint.ts";
 
 export type ProviderId = "gemini" | "openai" | "deepseek" | "local";
 
@@ -49,12 +50,11 @@ export const MODEL_REGISTRY: Record<string, ModelSpec> = {
  * rung across deployments; the MODEL NAME behind a slot is read at dispatch,
  * because it differs per partner. The resolved name is folded into the label
  * so it reaches `ChatRunResult.model` — a comparison that cannot say which
- * weights produced a number is not a measurement (T4). */
-export const LOCAL_SLOT_ENV: Record<string, string> = {
-  "local-small": "LOCAL_MODEL_SMALL",
-  "local-mid": "LOCAL_MODEL_MID",
-  "local-large": "LOCAL_MODEL_LARGE",
-};
+ * weights produced a number is not a measurement (T4).
+ *
+ * The slot table lives in localEndpoint.ts, the one module every model call
+ * site asks where a local rung's traffic goes (re-exported here). */
+export { LOCAL_SLOT_ENV } from "./localEndpoint.ts";
 
 /** Resolve a local slot to the model the deployment actually serves.
  *

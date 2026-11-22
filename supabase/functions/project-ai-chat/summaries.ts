@@ -16,6 +16,7 @@
 
 import { cleanEnv } from "../_shared/env.ts";
 import { fetchWithTimeout } from "../_shared/fetchTimeout.ts";
+import { localEndpoint } from "./localEndpoint.ts";
 
 /** §14.3 trigger threshold (DEFAULT): refresh when this many messages have
  * accumulated past the summarized prefix. */
@@ -70,7 +71,9 @@ ${block}`;
 }
 
 interface SummaryModel {
-  provider: "gemini" | "openai" | "deepseek";
+  /** The slot id — needed to resolve a self-hosted rung's model name. */
+  id?: string;
+  provider: "gemini" | "openai" | "deepseek" | "local";
   apiModel: string;
 }
 
@@ -98,6 +101,31 @@ export async function runSummaryModel(model: SummaryModel, prompt: string): Prom
     const data = await res.json();
     const parts: Array<{ text?: string }> = data?.candidates?.[0]?.content?.parts ?? [];
     return parts.map((p) => p.text ?? "").join("").trim();
+  }
+  if (model.provider === "local") {
+    // §25 sovereign inference: the conversation is exactly the data that must
+    // not leave, so a local rung summarises on the partner's own server or not
+    // at all. Before this branch it fell through to api.deepseek.com.
+    const ep = localEndpoint(model);
+    if (!ep) throw new Error("LOCAL_MODEL_BASE_URL or the rung's model name is not configured.");
+    const res = await fetchWithTimeout(`${ep.baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${ep.key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: ep.apiModel,
+        messages: [{ role: "user", content: prompt }],
+        temperature: 0,
+        max_tokens: SUMMARY_MAX_OUTPUT_TOKENS,
+      }),
+    });
+    if (!res.ok) throw new Error(`summary request failed (${res.status})`);
+    const data = await res.json();
+    return String(data?.choices?.[0]?.message?.content ?? "").trim();
+  }
+  // Fail closed: a provider without a dialect here gets no summary — never
+  // another provider's endpoint.
+  if (model.provider !== "openai" && model.provider !== "deepseek") {
+    throw new Error(`no summary dialect for provider ${model.provider}`);
   }
   const isOpenAI = model.provider === "openai";
   const key = cleanEnv(isOpenAI ? "OPENAI_API_KEY" : "DEEPSEEK_API_KEY");

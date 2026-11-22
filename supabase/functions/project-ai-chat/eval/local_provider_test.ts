@@ -18,6 +18,9 @@
 
 import { assert, assertEquals, assertStringIncludes } from "./harness/asserts.ts";
 import { LOCAL_SLOT_ENV, MODEL_REGISTRY, resolveLocalSpec, runChat } from "../providers.ts";
+import { makeClassifier } from "../router.ts";
+import { runSummaryModel } from "../summaries.ts";
+import { makeExtractor } from "../cartographerTools.ts";
 
 const LOCAL_VARS = ["LOCAL_MODEL_BASE_URL", "LOCAL_MODEL_API_KEY", ...Object.values(LOCAL_SLOT_ENV)];
 
@@ -147,5 +150,59 @@ Deno.test("an explicit key is sent when the local server wants one", async () =>
     await runChat("local-small", "hello", [], null);
     assertEquals(seen[0].auth, "Bearer s3cret");
   });
+  clearLocalEnv();
+});
+
+// ── every model call site, not only the chat dispatcher ─────────────────────
+//
+// The router's classifier, the rolling summary and the cartographer's extractor
+// each pick a provider dialect themselves. Before localEndpoint.ts, all three
+// read "Gemini, else OpenAI, otherwise DeepSeek" — so a local rung's question,
+// conversation and documents went to api.deepseek.com whenever a DeepSeek key
+// was set. These two tests are that leak's precondition and its cure.
+
+const HOSTED_KEYS = ["GEMINI_API_KEY", "OPENAI_API_KEY", "DEEPSEEK_API_KEY"];
+
+async function withHostedKeysSet(fn: () => Promise<void>): Promise<void> {
+  const saved = HOSTED_KEYS.map((k) => [k, Deno.env.get(k)] as const);
+  for (const k of HOSTED_KEYS) Deno.env.set(k, "dummy-hosted-key");
+  try {
+    await fn();
+  } finally {
+    for (const [k, v] of saved) v === undefined ? Deno.env.delete(k) : Deno.env.set(k, v);
+  }
+}
+
+Deno.test("no path from a local rung to a hosted provider — even with every hosted key set", async () => {
+  clearLocalEnv();
+  await withHostedKeysSet(() =>
+    withStubbedFetch("must not be called", async (seen) => {
+      const spec = MODEL_REGISTRY["local-small"];
+      assertEquals(makeClassifier(spec), null, "router: no classifier, rather than a hosted one");
+      assertEquals(makeExtractor("local-small"), null, "cartographer: no extractor, rather than a hosted one");
+      let refused = false;
+      try { await runSummaryModel(spec, "summarise this conversation"); } catch { refused = true; }
+      assert(refused, "summaries: refuse, rather than call a hosted provider");
+      assertEquals(seen.length, 0, "nothing may be sent anywhere");
+    })
+  );
+});
+
+Deno.test("a configured local rung classifies, summarises and extracts on the local server only", async () => {
+  configure({ small: "qwen3-8b-instruct-q4_K_M" });
+  await withHostedKeysSet(() =>
+    withStubbedFetch('{"ok": true}', async (seen) => {
+      const spec = MODEL_REGISTRY["local-small"];
+      await makeClassifier(spec)!("classify this question");
+      await runSummaryModel(spec, "summarise this conversation");
+      await makeExtractor("local-small")!("extract entities from this document");
+      assertEquals(seen.length, 3);
+      for (const call of seen) {
+        assertEquals(call.url, "http://localhost:8000/v1/chat/completions");
+        assertEquals(call.body.model, "qwen3-8b-instruct-q4_K_M");
+        for (const host of HOSTED_HOSTS) assert(!call.url.includes(host), `reached ${host}`);
+      }
+    })
+  );
   clearLocalEnv();
 });

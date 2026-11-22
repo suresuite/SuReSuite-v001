@@ -3494,7 +3494,26 @@ deployment config, resolved at dispatch. The resolved name is folded into the ru
 model label, so a measurement can still say which weights produced it — a comparison
 that cannot name its own weights is not a measurement (T4).
 
-### 25.3 What this does not yet solve
+### 25.3 Every model call site, not only chat
+
+The chat dispatcher is one of FOUR places that call a model. The intent router's
+classifier, the rolling conversation summary (§14.3) and the cartographer's extraction
+sub-call each pick a provider dialect themselves, and all three used to read "Gemini,
+else OpenAI, otherwise DeepSeek". The first cut of this section added the local rungs to
+the dispatcher only — so a local rung's classification prompt, conversation and
+documents would have gone to `api.deepseek.com` whenever a DeepSeek key was configured:
+the exact leak this section exists to prevent. Type-checking the eval suite caught it
+(`ProviderId` gained `"local"`; the router's own model type had not).
+
+The rule now: **every call site asks `localEndpoint.ts` where a local rung's traffic
+goes and gets the partner's own server or nothing** — the classifier and extractor
+return null, the summary refuses — and each call site **fails closed** for any provider
+it has no dialect for, rather than falling through to another provider's endpoint.
+`eval/local_provider_test.ts` pins it with the leak's precondition — every hosted key
+set, no local server — and asserts that nothing is sent anywhere; mutation-tested
+against the original three files.
+
+### 25.4 What this does not yet solve
 
 - **Tool-calling quality.** Small open-weight models emit malformed tool calls far more
   often than the hosted ones. Constrained decoding (JSON schema / grammar) belongs in
