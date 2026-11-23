@@ -1,0 +1,10 @@
+{
+  "record": "control-unit",
+  "what": "the Control Unit worked example, all 14 questions",
+  "model": "OFFLINE MOCK \u2014 not a language model. A stand-in that answers every question correctly and slips one invented id into each answerable reply, until the live recording replaces it.",
+  "runner": "supabase/functions/project-ai-chat/eval/run_battery.ts --mock=planted --reps=1 --testbed=control-unit",
+  "files": {
+    "raw.jsonl": "150557483e8a2aabbe9eac33d62c9ccc984998b1f5819f8e8c82edaee4bccea6",
+    "cassette.jsonl": "d6b51ba01e6a251693d445dbac857ddf5a7ae3d1a3842c859bdb93024befe77f"
+  }
+}

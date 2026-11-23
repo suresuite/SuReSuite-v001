@@ -52,6 +52,12 @@ export const CHAT_MODEL_CODES: Record<string, string> = {
   'gpt-5': 'openai/gpt-5',
   'gpt-5-mini': 'openai/gpt-5-mini',
   'deepseek-chat': 'deepseek/deepseek-chat',
+  // Self-hosted rungs — mirror of providers.ts CHAT_MODEL_CODES. A deployment
+  // without LOCAL_MODEL_BASE_URL simply never grants these codes, so they stay
+  // invisible rather than being offered and failing.
+  'local-small': 'local/local-small',
+  'local-mid': 'local/local-mid',
+  'local-large': 'local/local-large',
 };
 
 export interface EffectiveModels {

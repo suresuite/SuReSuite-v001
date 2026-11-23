@@ -3592,6 +3592,8 @@ The §4.3 JSONB shape is unchanged (kinds `tool_call · table_rows · registry �
 
 *As built (H1):* verification runs on every persona and agent reply **when a project is attached** — a no-project chat has no tools, no grounded vocabulary and no project claims, and its prompt already forbids numeric facts (§2.1 project block), so running layer 1 there would only manufacture false positives on conceptual prose. Model prose is verified *before* the deterministic server notes (mode notice, memory confirmation, drafting-failure line) are appended. The `verifier.blocked_reply` event kind joins the §7.1 CHECK via migration `20260724000001_verifier_event.sql` (the per-phase CHECK-extension pattern of `20260721000001`/`20260723000001`; no new store).
 
+*As built (2026-11-22), word-code ids:* layer 1 learns two id families from the turn's vocabulary — ids that contain a digit (signature: digit runs → `9`, letter runs → `A`, so SUP-008 → `A-9`) and **word codes** with none: upper-case segments joined by `-` or `_` (S-BOARD → `w:A-A`, under their own family so the two never collide). Until this date only the first family was learned, so on a project whose ids are words every invented code passed unchecked: on the INCOM 2027 worked example (the tutorial Control Unit network) a planted "M-CHIP" reached the user in 11 of 11 answerable questions with the reply marked verified. The word-code shape is kind-free like `A-9`, so a turn that returned only supplier codes still checks an invented material code. Keeping the first segment (`w:S-U`) was measured and rejected: it missed M-CHIP wherever the turn showed no M- code. The accepted cost is the one the digit family already carries ("COVID-19" on a SUP-008 project): on a turn whose data holds word codes, an upper-case hyphenated word absent from that data (ABC-XYZ) is named in the corrective retry. On a turn whose data holds none, nothing is learned and nothing changes. Pinned in `eval/coverage_test.ts` (an invented code beside supplier codes only is caught; grounded codes and lower-case prose pass; a numbered-id turn learns no word-code shape) and `eval/run_battery_test.ts` (the planted mock on the Control Unit network). On the study's numbered network the change is inert: 1,200 mock answers gave identical replies, tool calls and verdicts before and after.
+
 ### 22.4 The hardened persona prompt — `buildSystemPrompt` v2 (verbatim; supersedes §2.1's text when `VERIFIER_ENABLED`)
 
 Inputs: unchanged (`modelLabel`, `agentId`, `hasProject`, `summary`). Output contract: prose + optional `[n]` markers; parts unchanged. Deterministic gates: the §22.3 verifier; the §19.3 tools as they land; the §21.5 budgets. The §19.4 grammar is folded in verbatim (its four rules appear under DATA RULES); the additions beyond §19.4 are the RESULTS rule, the marker instruction, and the refusal formula pointer:
@@ -4484,3 +4486,88 @@ Every recipe obeys the standing rules, so they are stated once here and not repe
 **Verification after A.3.** Deterministic tier 382 passed; benchmark 148 tasks, 148/148; mutations red: A.2 five (the "no model" guard cannot be removed without a compile error, which is its check), A.3 nine. vitest 2065, `contract:check` 0 failures, typecheck 15/15, `audit:ui` clean, eslint at baseline. Offline only, as below.
 
 **Verification after A.1.** Deterministic tier 371 passed (15 new in `network_skills_test.ts`); the benchmark is 114 tasks (42 new, on a network-heavy stub in four states: analysed, stale, never analysed, with a firm network), 114/114; 12 mutations, each red. vitest 2065, `contract:check` 0 failures, typecheck 15/15 held, `audit:ui` clean, eslint unchanged at its baseline. **Verified offline only:** the stub RPCs mirror the SQL reads' shape; the SQL reads themselves are proved by `supabase/rehearsal/890` and `910`, but no test here runs the chat tools against a real database, and nothing was measured against a live model (38(z)).
+
+---
+
+## 29. Sovereign inference — running the agent layer on the partner's own hardware *(added 2026-11-21, euroFMX T4.2)*
+
+### 29.1 Why
+
+euroFMX partners will not send supply chain data to an external AI service. A bill of
+materials, a supplier list and a cost structure are the most commercially sensitive
+things a manufacturer holds, and no contractual assurance about a hosted API makes a
+procurement department comfortable. If the platform cannot run against a model on the
+partner's own hardware, it cannot be used on the partner's own data — which is the only
+data that matters.
+
+**This is cheap for us precisely because of §24.4.** The floor — no fabricated entity
+reaches a user, no number comes from language, no mutation happens without a human —
+is held by deterministic code: the tools, the recomputation gate, the pre-send verifier
+and the proposal fabric. None of it depends on model strength. A weaker model buys more
+verifier interventions and more retries; it does not buy a weaker guarantee. So moving
+to a small self-hosted model is a change in **quality of service**, not in safety — and
+that is what makes sovereign deployment viable rather than reckless.
+
+It also follows that the claim is testable: the safety indicators should be flat across
+models while the service indicators degrade. `docs/research/measurement-protocol.md`
+owns that experiment; this section owns only the deployment surface.
+
+### 29.2 The deployment surface
+
+One OpenAI-compatible server. vLLM, Ollama, llama.cpp's server and TGI all speak this
+dialect, so a single adapter covers every realistic partner deployment, and it reuses
+`runOpenAICompatible` — the same client that already serves DeepSeek — rather than
+adding a provider stack.
+
+| Variable | Meaning |
+|---|---|
+| `LOCAL_MODEL_BASE_URL` | the server, e.g. `http://localhost:8000/v1`. Required; absent ⇒ the rungs are refused, never silently substituted |
+| `LOCAL_MODEL_API_KEY` | optional; most local servers authenticate nothing |
+| `LOCAL_MODEL_SMALL` / `_MID` / `_LARGE` | the model each rung serves, **including quantisation** |
+
+**Three slots, not three model names.** The weights a partner runs differ per partner
+and per GPU, and open-weight releases move faster than migrations. The *slot* is the
+stable thing an `ai_models` row, a grant and a telemetry row can name; the *model* is
+deployment config, resolved at dispatch. The resolved name is folded into the run's
+model label, so a measurement can still say which weights produced it — a comparison
+that cannot name its own weights is not a measurement (T4).
+
+### 29.3 Every model call site, not only chat
+
+The chat dispatcher is one of FOUR places that call a model. The intent router's
+classifier, the rolling conversation summary (§14.3) and the cartographer's extraction
+sub-call each pick a provider dialect themselves, and all three used to read "Gemini,
+else OpenAI, otherwise DeepSeek". The first cut of this section added the local rungs to
+the dispatcher only — so a local rung's classification prompt, conversation and
+documents would have gone to `api.deepseek.com` whenever a DeepSeek key was configured:
+the exact leak this section exists to prevent. Type-checking the eval suite caught it
+(`ProviderId` gained `"local"`; the router's own model type had not).
+
+The rule now: **every call site asks `localEndpoint.ts` where a local rung's traffic
+goes and gets the partner's own server or nothing** — the classifier and extractor
+return null, the summary refuses — and each call site **fails closed** for any provider
+it has no dialect for, rather than falling through to another provider's endpoint.
+`eval/local_provider_test.ts` pins it with the leak's precondition — every hosted key
+set, no local server — and asserts that nothing is sent anywhere; mutation-tested
+against the original three files.
+
+### 29.4 What this does not yet solve
+
+- **Tool-calling quality.** Small open-weight models emit malformed tool calls far more
+  often than the hosted ones. Constrained decoding (JSON schema / grammar) belongs in
+  the structured-output dialect table — the same problem `GEMINI_ROUTE_SCHEMA` already
+  solves for Flash — and is not yet wired for the local path. Until it is, a rung that
+  cannot emit a parseable call is **a result to report, not a bug to hide**.
+- **Determinism.** The non-gpt-5 branch runs at `temperature: 0.4`. For a published
+  comparison that is variance we are not accounting for; fixing it uniformly across
+  providers is the measurement protocol's to specify, not this section's to change
+  unilaterally.
+- **Embeddings and the judge.** The §7.7 coverage judge still calls a hosted model. A
+  fully sovereign deployment needs that path local too, or the honest statement that
+  evaluation — not operation — reaches outside.
+- **The chat picker does not offer the rungs.** `ModelPicker.tsx` lists hosted models
+  only, and `eval/hidden_models_test.ts` names the self-hosted rungs as the one exception
+  to "the picker offers the registry minus the hidden set" (§25 Q0). A deployment that
+  configures them reaches them through the evaluation runner, or through a caller that
+  names the rung and holds a grant for it. Offering them in the picker needs the client
+  to know the deployment configured them, which is not built.

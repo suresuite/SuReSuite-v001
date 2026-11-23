@@ -42,7 +42,7 @@
 // evidence), and a --matrix run requires the full agent roster — a subset
 // would publish an incomplete vocabulary.
 
-import { MODEL_REGISTRY, resolveModel, runChat, type ModelSpec } from "../providers.ts";
+import { LOCAL_SLOT_ENV, MODEL_REGISTRY, resolveModel, runChat, type ModelSpec } from "../providers.ts";
 import {
   AGENT_PRECEDENCE,
   buildClassifierPrompt,
@@ -254,8 +254,31 @@ async function evalCorpus(model: ModelSpec, mock: boolean): Promise<CorpusMetric
   };
 }
 
+/** The credential/endpoint variable each provider is reached through.
+ *
+ * A `Record` keyed by `ProviderId` rather than a chained ternary ON PURPOSE:
+ * the ternary's final branch silently claimed every unknown provider for
+ * DeepSeek's key, so adding the self-hosted rungs would have had the harness
+ * gate them on `DEEPSEEK_API_KEY`. Typed exhaustively, a new provider without
+ * its config is a compile error instead. */
+const PROVIDER_ENV: Record<ModelSpec["provider"], string> = {
+  gemini: "GEMINI_API_KEY",
+  openai: "OPENAI_API_KEY",
+  deepseek: "DEEPSEEK_API_KEY",
+  local: "LOCAL_MODEL_BASE_URL",
+};
+
 function keyFor(provider: ModelSpec["provider"]): string {
-  return provider === "gemini" ? "GEMINI_API_KEY" : provider === "openai" ? "OPENAI_API_KEY" : "DEEPSEEK_API_KEY";
+  return PROVIDER_ENV[provider];
+}
+
+/** Every variable `spec` needs before it can be scored. A self-hosted rung
+ * needs its slot variable too (providers.ts `LOCAL_SLOT_ENV`) — the base URL
+ * alone lets the run start and then throws mid-turn, which would report a
+ * configuration mistake as a model failure. */
+function envFor(spec: ModelSpec): string[] {
+  const slot = LOCAL_SLOT_ENV[spec.id];
+  return slot ? [keyFor(spec.provider), slot] : [keyFor(spec.provider)];
 }
 
 async function loadFixtureFrom(dir: string, id: string): Promise<Fixture> {
@@ -1798,8 +1821,9 @@ export async function runModelEval(opts: {
   for (const id of candidates) {
     const spec = MODEL_REGISTRY[id];
     if (!spec) throw new Error(`unknown model id: ${id}`);
-    if (!mock && !Deno.env.get(keyFor(spec.provider))) {
-      console.warn(`skipping ${id}: ${keyFor(spec.provider)} not configured`);
+    const missing = envFor(spec).filter((v) => !Deno.env.get(v));
+    if (!mock && missing.length > 0) {
+      console.warn(`skipping ${id}: ${missing.join(", ")} not configured`);
       continue;
     }
     models.push(spec);

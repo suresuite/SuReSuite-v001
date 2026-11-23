@@ -68,6 +68,7 @@ import {
 import { canonicalJson, sha256Hex } from "./telemetry.ts";
 import { deploymentEnabledAgents } from "./router.ts";
 import { resolveModel } from "./providers.ts";
+import { localEndpoint } from "./localEndpoint.ts";
 import { cleanEnv } from "../_shared/env.ts";
 import { fetchWithTimeout } from "../_shared/fetchTimeout.ts";
 import { loadGateDataset } from "../_shared/validationGate.ts";
@@ -468,6 +469,32 @@ export function makeExtractor(modelCode: string | null | undefined): ExtractorCa
       return parts.map((p) => p.text ?? "").join("");
     };
   }
+  if (model.provider === "local") {
+    // §29 sovereign inference: documents are extracted on the partner's own
+    // server or not at all. Before this branch a local rung fell through to
+    // api.deepseek.com with the document text.
+    const ep = localEndpoint(model);
+    if (!ep) return null;
+    return async (prompt) => {
+      const res = await fetchWithTimeout(`${ep.baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${ep.key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: ep.apiModel,
+          messages: [{ role: "user", content: prompt }],
+          response_format: { type: "json_object" },
+          temperature: 0,
+          max_tokens: 2048,
+        }),
+      });
+      if (!res.ok) throw new Error(`extraction request failed (${res.status})`);
+      const data = await res.json();
+      return String(data?.choices?.[0]?.message?.content ?? "");
+    };
+  }
+  // Fail closed: a provider without a dialect here gets no extractor
+  // (`dependency_missing`) — never another provider's endpoint.
+  if (model.provider !== "openai" && model.provider !== "deepseek") return null;
   const isOpenAI = model.provider === "openai";
   const key = cleanEnv(isOpenAI ? "OPENAI_API_KEY" : "DEEPSEEK_API_KEY");
   if (!key) return null;

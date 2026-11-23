@@ -1,5 +1,6 @@
 // Multi-provider chat dispatcher with shared tool-calling.
-// Supports Gemini, OpenAI (gpt-5 family), and DeepSeek (OpenAI-compatible).
+// Supports Gemini, OpenAI (gpt-5 family), DeepSeek, and a SELF-HOSTED rung —
+// all three of the latter over the same OpenAI-compatible client.
 
 import { executeTool, ToolContext, ToolDeclaration, toolDeclarations, ToolEnvelope } from "./tools.ts";
 import { resolveAgent } from "./agents.ts";
@@ -18,8 +19,9 @@ import {
 
 import { cleanEnv } from "../_shared/env.ts";
 import { fetchWithTimeout } from "../_shared/fetchTimeout.ts";
+import { LOCAL_SLOT_ENV } from "./localEndpoint.ts";
 
-export type ProviderId = "gemini" | "openai" | "deepseek";
+export type ProviderId = "gemini" | "openai" | "deepseek" | "local";
 
 export interface ModelSpec {
   id: string;           // client-facing id, e.g. "gemini-2.5-flash"
@@ -33,7 +35,48 @@ export const MODEL_REGISTRY: Record<string, ModelSpec> = {
   "gpt-5":            { id: "gpt-5",            label: "GPT-5",            provider: "openai", apiModel: "gpt-5-2025-08-07" },
   "gpt-5-mini":       { id: "gpt-5-mini",       label: "GPT-5 mini",       provider: "openai", apiModel: "gpt-5-mini-2025-08-07" },
   "deepseek-chat":    { id: "deepseek-chat",    label: "DeepSeek",         provider: "deepseek", apiModel: "deepseek-chat" },
+  // Self-hosted rungs — see LOCAL_SLOT_ENV. `apiModel` is deliberately empty:
+  // the slot is stable, the model it serves is deployment config.
+  "local-small":      { id: "local-small",      label: "Local (small)",    provider: "local", apiModel: "" },
+  "local-mid":        { id: "local-mid",        label: "Local (mid)",      provider: "local", apiModel: "" },
+  "local-large":      { id: "local-large",      label: "Local (large)",    provider: "local", apiModel: "" },
 };
+
+/** Sovereign inference: the self-hosted rungs.
+ *
+ * A partner runs ONE OpenAI-compatible server — vLLM, Ollama, llama.cpp or TGI
+ * all speak this dialect — at `LOCAL_MODEL_BASE_URL`, and names the model each
+ * rung serves. Nothing in a local turn leaves their network, which is the
+ * whole point: euroFMX partners will not send supply chain data to a hosted
+ * provider.
+ *
+ * The slot IDS are stable so `ai_models` rows, grants and telemetry can name a
+ * rung across deployments; the MODEL NAME behind a slot is read at dispatch,
+ * because it differs per partner. The resolved name is folded into the label
+ * so it reaches `ChatRunResult.model` — a comparison that cannot say which
+ * weights produced a number is not a measurement (T4).
+ *
+ * The slot table lives in localEndpoint.ts, the one module every model call
+ * site asks where a local rung's traffic goes (re-exported here). */
+export { LOCAL_SLOT_ENV } from "./localEndpoint.ts";
+
+/** Resolve a local slot to the model the deployment actually serves.
+ *
+ * Throws rather than falling back, for the reason `isKnownModelId` exists: an
+ * unconfigured rung that silently became something else would be a silent
+ * model swap, which §23.4 forbids — and in a measurement it would be a lie. */
+export function resolveLocalSpec(model: ModelSpec): ModelSpec {
+  const envName = LOCAL_SLOT_ENV[model.id];
+  const apiModel = envName ? cleanEnv(envName) : "";
+  if (!apiModel) {
+    throw new Error(
+      `${envName ?? "LOCAL_MODEL_*"} is not configured — the ${model.id} rung has no model name. ` +
+        `Set it to the model your local server serves, including quantisation ` +
+        `(e.g. "qwen3-8b-instruct-q4_K_M").`,
+    );
+  }
+  return { ...model, apiModel, label: `${model.label} · ${apiModel}` };
+}
 
 /** The model served when a caller names none. Must stay a provider this
  * deployment actually has quota for: an unfunded default fails EVERY
@@ -166,6 +209,12 @@ export interface RunChatOptions {
    * the §20.5 provider-retry wait counts because it burns real wall time).
    * Absent ⇒ unmetered, byte-identical behavior (golden-transcript pinned). */
   budget?: RequestBudget;
+  /** GPT-5 family only: the reasoning effort sent with every completion of the
+   * turn. Absent ⇒ "low", the platform's production setting (byte-identical
+   * requests; the golden-transcript suite pins them). The INCOM 2027 study
+   * sets "minimal", so that both study models answer without reasoning —
+   * Gemini already runs with thinking off — and so the study fits its budget. */
+  reasoningEffort?: "minimal" | "low" | "medium" | "high";
 }
 
 export interface ChatRunResult {
@@ -365,6 +414,27 @@ interface GeminiPart {
 }
 interface GeminiContent { role: "user" | "model" | "function"; parts: GeminiPart[] }
 
+/** Thinking off, in the dialect of the model's generation. Gemini 2.x takes a
+ * token budget, where 0 turns thinking off. Gemini 3 and later take a level and
+ * reject a budget of 0 ("Request contains an invalid argument"); "minimal" is
+ * the closest they offer to off. Gemini 2.x requests are byte-identical to before. */
+export function geminiThinkingConfig(apiModel: string): Record<string, unknown> {
+  return geminiGeneration(apiModel) >= 3 ? { thinkingLevel: "minimal" } : { thinkingBudget: 0 };
+}
+
+/** The role a tool result is sent back under, in the dialect of the model's
+ * generation. Gemini 2.x accepts the legacy role "function"; Gemini 3 and later
+ * reject it ("Role 'function' is not supported. Please use a valid role: user,
+ * model.", pilot-2 of the INCOM 2027 study) and take function responses in a
+ * user turn. Gemini 2.x requests are byte-identical to before. */
+export function geminiToolResultRole(apiModel: string): "user" | "function" {
+  return geminiGeneration(apiModel) >= 3 ? "user" : "function";
+}
+
+function geminiGeneration(apiModel: string): number {
+  return Number(/^gemini-(\d+)/.exec(apiModel)?.[1] ?? 0);
+}
+
 async function runGemini(
   apiKey: string, model: ModelSpec, system: string,
   userMessage: string, history: ChatTurn[], ctx: ToolContext | null,
@@ -392,7 +462,7 @@ async function runGemini(
       body: JSON.stringify({
         systemInstruction: { role: "system", parts: [{ text: system }] },
         contents,
-        generationConfig: { temperature: 0.4, maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 } },
+        generationConfig: { temperature: 0.4, maxOutputTokens: 2048, thinkingConfig: geminiThinkingConfig(model.apiModel) },
       }),
     });
     if (!closing.ok) return "";
@@ -426,7 +496,7 @@ async function runGemini(
         systemInstruction: { role: "system", parts: [{ text: system }] },
         contents,
         ...(ctx ? { tools: [{ functionDeclarations: tools }] } : {}),
-        generationConfig: { temperature: 0.4, maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 } },
+        generationConfig: { temperature: 0.4, maxOutputTokens: 2048, thinkingConfig: geminiThinkingConfig(model.apiModel) },
       }),
     });
     if (!res.ok) {
@@ -452,14 +522,14 @@ async function runGemini(
       const name = fc.functionCall!.name;
       const args = fc.functionCall!.args ?? {};
       if (!ctx) {
-        contents.push({ role: "function", parts: [{ functionResponse: { name, response: { error: "no_project_attached" } } }] });
+        contents.push({ role: geminiToolResultRole(model.apiModel), parts: [{ functionResponse: { name, response: { error: "no_project_attached" } } }] });
         continue;
       }
       const result: ToolEnvelope = await executeTool(name, args, ctx);
       onToolResult?.(name, args, result);
       toolCalls.push({ name, args, ok: result.meta.note !== "error", row_count: result.meta.row_count });
       if (result.meta.row_count > 0 || result.kind === "bullets") pushPart(collectedParts, { kind: result.kind, data: result.data });
-      contents.push({ role: "function", parts: [{ functionResponse: { name, response: result as unknown as Record<string, unknown> } }] });
+      contents.push({ role: geminiToolResultRole(model.apiModel), parts: [{ functionResponse: { name, response: result as unknown as Record<string, unknown> } }] });
     }
   }
   // MAX_HOPS exhaustion. The loop above has just executed the final hop's tool
@@ -495,6 +565,7 @@ async function runOpenAICompatible(
   tools: ReadonlyArray<ToolDeclaration>,
   onToolResult?: RunChatOptions["onToolResult"],
   budget?: RequestBudget,
+  reasoningEffort: NonNullable<RunChatOptions["reasoningEffort"]> = "low",
 ): Promise<ChatRunResult> {
   const messages: any[] = [{ role: "system", content: system }];
   for (const h of history.slice(-8)) messages.push({ role: h.role, content: h.content.slice(0, 2000) });
@@ -509,7 +580,7 @@ async function runOpenAICompatible(
     const closingBody: any = { model: model.apiModel, messages };
     if (model.provider === "openai" && model.apiModel.startsWith("gpt-5")) {
       closingBody.max_completion_tokens = 4096;
-      closingBody.reasoning_effort = "low";
+      closingBody.reasoning_effort = reasoningEffort;
     } else {
       closingBody.temperature = 0.4;
       closingBody.max_tokens = 2048;
@@ -550,7 +621,7 @@ async function runOpenAICompatible(
     // give a generous cap — otherwise the visible answer comes back empty.
     if (model.provider === "openai" && model.apiModel.startsWith("gpt-5")) {
       body.max_completion_tokens = 4096;
-      body.reasoning_effort = "low";
+      body.reasoning_effort = reasoningEffort;
     } else {
       body.temperature = 0.4;
       body.max_tokens = 2048;
@@ -657,12 +728,30 @@ export async function runChat(
   if (model.provider === "openai") {
     const key = cleanEnv("OPENAI_API_KEY");
     if (!key) throw new Error("OPENAI_API_KEY is not configured.");
-    return metered(runOpenAICompatible("https://api.openai.com/v1", key, model, system, userMessage, history, ctx, tools, opts?.onToolResult, opts?.budget));
+    return metered(runOpenAICompatible("https://api.openai.com/v1", key, model, system, userMessage, history, ctx, tools, opts?.onToolResult, opts?.budget, opts?.reasoningEffort));
   }
   if (model.provider === "deepseek") {
     const key = cleanEnv("DEEPSEEK_API_KEY");
     if (!key) throw new Error("DEEPSEEK_API_KEY is not configured.");
     return metered(runOpenAICompatible("https://api.deepseek.com/v1", key, model, system, userMessage, history, ctx, tools, opts?.onToolResult, opts?.budget));
+  }
+  if (model.provider === "local") {
+    const baseUrl = cleanEnv("LOCAL_MODEL_BASE_URL");
+    if (!baseUrl) {
+      throw new Error(
+        "LOCAL_MODEL_BASE_URL is not configured — point it at your OpenAI-compatible " +
+          "server, e.g. http://localhost:8000/v1",
+      );
+    }
+    // Most local servers authenticate nothing. Send a placeholder so the
+    // Authorization header is well-formed rather than absent; a server that
+    // DOES check reads LOCAL_MODEL_API_KEY.
+    const key = cleanEnv("LOCAL_MODEL_API_KEY") || "local";
+    const resolved = resolveLocalSpec(model);
+    return metered(runOpenAICompatible(
+      baseUrl.replace(/\/+$/, ""), key, resolved, system, userMessage, history, ctx, tools,
+      opts?.onToolResult, opts?.budget,
+    ));
   }
   throw new Error(`Unsupported provider: ${(model as any).provider}`);
 }

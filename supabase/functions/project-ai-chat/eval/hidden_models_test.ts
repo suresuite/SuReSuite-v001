@@ -25,8 +25,14 @@ Deno.test("hidden models stay in the registry (history, eval and matrix still na
   assert(!isHiddenModelId(DEFAULT_MODEL_ID), "the default model must never be hidden");
 });
 
-Deno.test("the client picker offers exactly the registry minus the hidden set", async () => {
+Deno.test("the client picker offers exactly the registry minus the hidden set and the self-hosted rungs", async () => {
   const ids = pickerIds(await Deno.readTextFile(PICKER));
-  const served = Object.keys(MODEL_REGISTRY).filter((id) => !HIDDEN_MODEL_IDS.has(id)).sort();
+  // The self-hosted rungs (ai-agents.md §29) are deployment config: a server
+  // without LOCAL_MODEL_BASE_URL refuses them, and the client cannot see that
+  // setting, so the picker does not offer them yet (§29.4). Every other model
+  // the server serves must be offered.
+  const served = Object.values(MODEL_REGISTRY)
+    .filter((m) => !HIDDEN_MODEL_IDS.has(m.id) && m.provider !== "local")
+    .map((m) => m.id).sort();
   assertEquals([...ids].sort(), served);
 });

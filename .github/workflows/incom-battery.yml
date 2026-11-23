@@ -1,0 +1,398 @@
+name: INCOM 2027 experiment (live models)
+
+# The INCOM 2027 study — docs/research/incom-2027/paper-plan.md §4, work-plan
+# steps 6 (pilot) and 8 (main run). Runs the main-run question set (100 of the
+# 200-question battery, subset-100.json; a pilot asks a sample of it) under plain
+# chat (A0) / tools only (A1) / full architecture (A2) × the requested models
+# against the REAL providers, scores every response, and publishes the raw
+# responses, the scores, a summary and a run manifest to the `incom-results`
+# branch, readable over plain git.
+#
+# WHY ACTIONS, NOT A CLAUDE SESSION. The session's egress proxy refuses
+# api.openai.com, so a live run cannot happen there.
+#
+# TRIGGERS — the repo's git-native idiom (model-eval-request, seed-request):
+#   * push a change to .github/incom-battery-request, holding lines such as
+#       mode=pilot          pilot | main (the 100-question set) | demo (the notebook's
+#                           Control Unit worked example: 14 questions, run_name demo-control-unit)
+#       limit=20            pilot only: number of QUESTIONS, each under every condition
+#       reps=1
+#       models=gpt-5-mini,gemini-3.5-flash-lite
+#       pace=gemini=6000    minimum ms between requests to a provider (free tier)
+#       concurrency=1       one question at a time (§3.3)
+#       run_name=pilot-3    REQUIRED: results land in results/<run_name>/ — REUSE a name to RESUME
+#     This works from any branch EXCEPT main, and is how a Claude session starts
+#     a run. A push without the file, or without run_name, stops before any call.
+#   * workflow_dispatch (Actions → this workflow → Run workflow) — only once this
+#     file is on the default branch, and the ONLY way a run starts on main: a
+#     merge carries the request file into main, and must not send a question to
+#     a paid model.
+#
+# SECRETS: OPENAI_API_KEY and GEMINI_API_KEY (Settings → Secrets and variables
+# → Actions). A requested model whose key is missing FAILS the run before any
+# call — never a silent skip, which would publish a comparison with one arm
+# quietly missing (§23.4).
+#
+# MONEY IS SPENT LAST: the offline battery, runner and sovereignty tests and the
+# scorer's tests run first in the same job, so a broken pipeline costs nothing.
+#
+# RESUMABLE: the run starts from the run_name's earlier raw.jsonl and publishes
+# even when it fails or times out, so re-pushing the same run_name continues
+# where it stopped. Responses that errored are retried on resume.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [pilot, main, demo]
+        default: pilot
+      limit:
+        description: "Pilot only: number of questions (each under every condition)"
+        default: "20"
+      reps:
+        description: "Repetitions per question and condition"
+        default: "1"
+      models:
+        description: "Comma list of model ids (providers.ts MODEL_REGISTRY)"
+        default: "gpt-5-mini,gemini-3.5-flash-lite"
+      concurrency:
+        description: "Jobs in flight at once (the protocol runs one question at a time)"
+        default: "1"
+      run_name:
+        description: "results/<run_name>/ — reuse a name to resume"
+        required: true
+  push:
+    paths:
+      - ".github/incom-battery-request"
+
+# Live runs cost money and share one results branch; never overlap two.
+concurrency:
+  group: incom-battery
+  cancel-in-progress: false
+
+jobs:
+  run:
+    # A push to main (a merge) never starts a run; there, use Run workflow.
+    if: github.event_name == 'workflow_dispatch' || github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Under the hosted runner's 6-hour cap. The battery step has its own,
+    # shorter limit so the score-and-publish steps still run after it.
+    timeout-minutes: 345
+    permissions:
+      contents: write   # publish to the incom-results branch
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve parameters
+        id: params
+        env:
+          EVENT: ${{ github.event_name }}
+          IN_MODE: ${{ inputs.mode }}
+          IN_LIMIT: ${{ inputs.limit }}
+          IN_REPS: ${{ inputs.reps }}
+          IN_MODELS: ${{ inputs.models }}
+          IN_CONCURRENCY: ${{ inputs.concurrency }}
+          IN_RUN_NAME: ${{ inputs.run_name }}
+        run: |
+          if [ "$EVENT" = "push" ]; then
+            F=.github/incom-battery-request
+            # A deleted request file must not fall back to defaults and spend money.
+            [ -f "$F" ] || { echo "::error::$F is missing; nothing was run"; exit 1; }
+            get() { grep -oP "^$1=\K.+" "$F" | tail -1 || true; }
+            MODE=$(get mode); LIMIT=$(get limit); REPS=$(get reps)
+            MODELS=$(get models); CONC=$(get concurrency); NAME=$(get run_name)
+          else
+            MODE="$IN_MODE"; LIMIT="$IN_LIMIT"; REPS="$IN_REPS"
+            MODELS="$IN_MODELS"; CONC="$IN_CONCURRENCY"; NAME="$IN_RUN_NAME"
+          fi
+          MODE=${MODE:-pilot}; REPS=${REPS:-1}; CONC=${CONC:-1}
+          MODELS=${MODELS:-gpt-5-mini,gemini-3.5-flash-lite}
+          PACE=$( [ "$EVENT" = "push" ] && get pace || true ); PACE=${PACE:-gemini=6000}
+          # pilot and main ask the 100-question main-run set (§3.6); demo its own 14.
+          if [ "$MODE" = "demo" ]; then SUBSET=""; else SUBSET=fixtures/battery/seed-2027/subset-100.json; fi
+          # Validate everything that reaches a command line or a path.
+          [[ "$MODE" =~ ^(pilot|main|demo)$ ]] || { echo "::error::mode must be pilot, main or demo"; exit 1; }
+          # pilot: a sample of the main-run set; main: the 100-question set; demo:
+          # the notebook's worked example (the Control Unit network, all 14 questions).
+          if [ "$MODE" = "pilot" ]; then LIMIT=${LIMIT:-20}; else LIMIT=""; fi
+          if [ "$MODE" = "demo" ]; then TESTBED=control-unit; NAME=${NAME:-demo-control-unit}; else TESTBED=""; fi
+          # No default run name: resuming the wrong run would mix two designs in one record.
+          [ -n "$NAME" ] || { echo "::error::run_name is required (results/<run_name>/; reuse a name to resume)"; exit 1; }
+          [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::run_name may use letters, digits, . _ - only"; exit 1; }
+          [[ "$MODELS" =~ ^[a-z0-9.,-]+$ ]] || { echo "::error::models must be a comma list of model ids"; exit 1; }
+          [[ "$PACE" =~ ^[a-z]+=[0-9]+(,[a-z]+=[0-9]+)*$ ]] || { echo "::error::pace must look like gemini=6000"; exit 1; }
+          for n in "$REPS" "$CONC" ${LIMIT:+"$LIMIT"}; do
+            [[ "$n" =~ ^[0-9]+$ ]] || { echo "::error::reps, concurrency and limit must be whole numbers"; exit 1; }
+          done
+          {
+            echo "mode=$MODE"; echo "limit=$LIMIT"; echo "reps=$REPS"
+            echo "models=$MODELS"; echo "concurrency=$CONC"; echo "run_name=$NAME"; echo "testbed=$TESTBED"
+            echo "pace=$PACE"; echo "subset=$SUBSET"
+          } >> "$GITHUB_OUTPUT"
+          echo "resolved: mode=$MODE limit=${LIMIT:-all} reps=$REPS models=$MODELS concurrency=$CONC run_name=$NAME testbed=${TESTBED:-seed-2027}"
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.7   # pinned, as in ai-agent-model-eval.yml (§4 D165)
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # ── Offline gates: nothing is spent unless the apparatus is sound ──────
+      - name: "Offline: battery, runner and sovereignty tests"
+        working-directory: supabase/functions/project-ai-chat/eval
+        run: deno test --allow-env --allow-read --allow-write --allow-run battery_tool_fidelity_test.ts run_battery_test.ts local_provider_test.ts
+
+      - name: "Offline: scorer, analysis, power and protocol tests; question-set drift"
+        run: |
+          python3 -m pip install -q -r scripts/research/requirements.txt
+          python3 -m unittest scripts/research/test_score_battery.py scripts/research/test_analysis_power.py \
+            scripts/research/test_protocol.py scripts/research/test_hand_coding.py scripts/research/test_record.py \
+            scripts/research/test_notebook.py scripts/research/test_simple_design.py
+          python3 scripts/research/make_battery.py --check
+          python3 scripts/research/make_subset.py --check
+          python3 scripts/research/make_demo.py --check
+          python3 scripts/research/build_notebook.py --check
+
+      - name: Require a key for every requested model
+        env:
+          MODELS: ${{ steps.params.outputs.models }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          missing=0
+          for m in ${MODELS//,/ }; do
+            case "$m" in
+              gpt-*)    [ -n "$OPENAI_API_KEY" ] || { echo "::error::$m needs the OPENAI_API_KEY repository secret"; missing=1; } ;;
+              gemini-*) [ -n "$GEMINI_API_KEY" ] || { echo "::error::$m needs the GEMINI_API_KEY repository secret"; missing=1; } ;;
+              *)        echo "::error::$m is not a model this study runs"; missing=1 ;;
+            esac
+          done
+          [ "$missing" = 0 ] || { echo "No provider was called. Add the secret(s) under Settings → Secrets and variables → Actions."; exit 1; }
+
+      # Resume this run's record and cassette, and count what every OTHER run of
+      # the study has spent: the budget caps (study.json) cover all live runs.
+      - name: Resume from earlier responses under this run name
+        id: resume
+        env:
+          NAME: ${{ steps.params.outputs.run_name }}
+        run: |
+          : > /tmp/raw.jsonl
+          : > /tmp/raw.cassette.jsonl
+          mkdir -p /tmp/results
+          if git fetch -q origin incom-results 2>/dev/null; then
+            git show "origin/incom-results:results/$NAME/raw.jsonl" > /tmp/raw.jsonl 2>/dev/null || : > /tmp/raw.jsonl
+            git show "origin/incom-results:results/$NAME/cassette.jsonl" > /tmp/raw.cassette.jsonl 2>/dev/null || : > /tmp/raw.cassette.jsonl
+            git archive origin/incom-results results 2>/dev/null | tar -x -C /tmp 2>/dev/null || true
+          fi
+          SPENT=$(python3 scripts/research/record_tools.py spend --results /tmp/results --exclude "$NAME")
+          echo "spent=$SPENT" >> "$GITHUB_OUTPUT"
+          echo "starting from $(wc -l < /tmp/raw.jsonl) earlier response line(s); other runs spent: ${SPENT:-nothing}"
+
+      # ── The live run ────────────────────────────────────────────────────
+      - name: "Live: run the battery"
+        id: battery
+        timeout-minutes: 320
+        working-directory: supabase/functions/project-ai-chat/eval
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MODELS: ${{ steps.params.outputs.models }}
+          REPS: ${{ steps.params.outputs.reps }}
+          LIMIT: ${{ steps.params.outputs.limit }}
+          CONC: ${{ steps.params.outputs.concurrency }}
+          SPENT: ${{ steps.resume.outputs.spent }}
+          TESTBED: ${{ steps.params.outputs.testbed }}
+          PACE: ${{ steps.params.outputs.pace }}
+          SUBSET: ${{ steps.params.outputs.subset }}
+        run: |
+          set -o pipefail
+          # Preflight first (one tiny call per model), then the battery in
+          # repetition blocks; every provider response is recorded in the
+          # cassette, and a provider that reaches its cap stops (study.json).
+          deno run --allow-env --allow-read --allow-write --allow-net run_battery.ts \
+            --models="$MODELS" --reps="$REPS" ${LIMIT:+--limit="$LIMIT"} \
+            --order-seed=2027 --concurrency="$CONC" --out=/tmp/raw.jsonl ${TESTBED:+--testbed="$TESTBED"} \
+            ${SUBSET:+--items-file="$SUBSET"} ${PACE:+--min-gap-ms="$PACE"} \
+            --cache=record --cassette=/tmp/raw.cassette.jsonl ${SPENT:+--spent-usd="$SPENT"} 2>&1 | tee /tmp/run.log
+          tail -n 1 /tmp/run.log > /tmp/run_result.json
+
+      # The record proves itself: re-run every answer from the cassette with no
+      # network and no key, and require each one to come out exactly the same.
+      - name: Replay check (offline, no key)
+        if: always()
+        continue-on-error: true
+        working-directory: supabase/functions/project-ai-chat/eval
+        env:
+          MODELS: ${{ steps.params.outputs.models }}
+          REPS: ${{ steps.params.outputs.reps }}
+          LIMIT: ${{ steps.params.outputs.limit }}
+          TESTBED: ${{ steps.params.outputs.testbed }}
+          SUBSET: ${{ steps.params.outputs.subset }}
+        run: |
+          set -o pipefail
+          if [ -s /tmp/raw.jsonl ] && [ -s /tmp/raw.cassette.jsonl ]; then
+            : > /tmp/replay.jsonl
+            deno run --allow-env --allow-read --allow-write run_battery.ts \
+              --models="$MODELS" --reps="$REPS" ${LIMIT:+--limit="$LIMIT"} --order-seed=2027 --concurrency=4 \
+              ${TESTBED:+--testbed="$TESTBED"} ${SUBSET:+--items-file="$SUBSET"} --out=/tmp/replay.jsonl --cache=replay --cassette=/tmp/raw.cassette.jsonl --replay-of=/tmp/raw.jsonl > /dev/null
+            cd "$GITHUB_WORKSPACE"
+            python3 scripts/research/record_tools.py replay --live /tmp/raw.jsonl --replay /tmp/replay.jsonl \
+              --out /tmp/replay_check.json
+          fi
+
+      - name: Verify the record's hash chains
+        if: always()
+        continue-on-error: true
+        run: |
+          if [ -s /tmp/raw.jsonl ]; then
+            python3 scripts/research/record_tools.py verify /tmp/raw.jsonl /tmp/raw.cassette.jsonl | tee /tmp/verify.log
+          fi
+
+      - name: Score
+        if: always()
+        env:
+          TESTBED: ${{ steps.params.outputs.testbed }}
+        run: |
+          if [ -s /tmp/raw.jsonl ]; then
+            python3 scripts/research/score_battery.py --raw /tmp/raw.jsonl \
+              --battery-dir "supabase/functions/project-ai-chat/eval/fixtures/battery/${TESTBED:-seed-2027}" \
+              --out /tmp/scored.jsonl --summary /tmp/summary.md | tee /tmp/score.log
+          else
+            echo "No responses to score." | tee /tmp/summary.md
+            : > /tmp/scored.jsonl
+          fi
+
+      # Every table and figure, from the scored file — nothing typed by hand.
+      # Not for the demo: 14 questions on a tutorial network test no hypothesis.
+      - name: Analyse
+        if: always() && steps.params.outputs.mode != 'demo'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          if [ -s /tmp/scored.jsonl ]; then
+            python3 scripts/research/analyze_battery.py --scored /tmp/scored.jsonl --out-dir /tmp/analysis | tee /tmp/analysis.log
+          fi
+
+      # A pilot exists to size the main run (paper-plan step 7).
+      - name: Power analysis (pilot only)
+        if: always() && steps.params.outputs.mode == 'pilot'
+        continue-on-error: true
+        run: |
+          if [ -s /tmp/scored.jsonl ]; then
+            python3 scripts/research/power_battery.py --pilot /tmp/scored.jsonl --out /tmp/power.md
+          fi
+
+      # The pre-registered hand-coding sample (§3.9), drawn from the main run.
+      # coding_sheet.csv + coding_instructions.md go to the coders; coding_key.csv
+      # links rows to conditions and stays with the authors.
+      - name: Hand-coding sample (main run only)
+        if: always() && steps.params.outputs.mode == 'main'
+        continue-on-error: true
+        run: |
+          if [ -s /tmp/raw.jsonl ]; then
+            python3 scripts/research/hand_coding.py sample --raw /tmp/raw.jsonl --out-dir /tmp/coding
+          fi
+
+      - name: Run manifest
+        if: always()
+        working-directory: supabase/functions/project-ai-chat/eval
+        env:
+          MODELS: ${{ steps.params.outputs.models }}
+          PARAMS: ${{ toJSON(steps.params.outputs) }}
+          BATTERY_OUTCOME: ${{ steps.battery.outcome }}
+          TESTBED: ${{ steps.params.outputs.testbed }}
+        run: |
+          # The exact upstream model behind each id, read from the code that
+          # ran — so a result can say which weights produced it (T4).
+          deno eval --allow-read --allow-env '
+            const { MODEL_REGISTRY } = await import(new URL("../providers.ts", `file://${Deno.cwd()}/`).href);
+            const ids = (Deno.env.get("MODELS") ?? "").split(",").filter(Boolean);
+            console.log(JSON.stringify(Object.fromEntries(ids.map((i) => [i, MODEL_REGISTRY[i] ?? null]))));
+          ' > /tmp/models.json 2>/dev/null || echo '{}' > /tmp/models.json
+          python3 - <<'PY'
+          import hashlib, json, os, platform, subprocess
+          testbed = os.environ.get("TESTBED") or "seed-2027"
+          seed_dir = f"fixtures/battery/{testbed}"
+          sha = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest()
+          lines = lambda p: sum(1 for _ in open(p)) if os.path.exists(p) else 0
+          def load(p):
+              try:
+                  return json.load(open(p))
+              except Exception:
+                  return None
+          study = {k: v for k, v in json.load(open("fixtures/battery/study.json")).items() if not k.startswith("$")}
+          replay = load("/tmp/replay_check.json")
+          # Every file the publish step copies, under its published name, with its
+          # SHA-256: `record_tools.py verify results/<run>` checks them all.
+          published = {"raw.jsonl": "/tmp/raw.jsonl", "cassette.jsonl": "/tmp/raw.cassette.jsonl",
+                       "scored.jsonl": "/tmp/scored.jsonl", "summary.md": "/tmp/summary.md", "run.log": "/tmp/run.log",
+                       "power.md": "/tmp/power.md", "run_result.json": "/tmp/run_result.json",
+                       "replay_check.json": "/tmp/replay_check.json", "verify.log": "/tmp/verify.log"}
+          files = {name: sha(path) for name, path in published.items() if os.path.isfile(path)}
+          for d in ("analysis", "coding"):
+              for root, _, names in os.walk(f"/tmp/{d}"):
+                  for n in names:
+                      path = os.path.join(root, n)
+                      files[os.path.relpath(path, "/tmp")] = sha(path)
+          manifest = {
+            "study": "INCOM 2027 — docs/research/incom-2027/paper-plan.md §4",
+            "testbed": testbed,
+            "what": ("the Control Unit worked example (docs/research/incom-2027/notebook)" if testbed == "control-unit"
+                     else "the experiment's synthetic network (seed 2027)"),
+            "github": {"run_id": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+                       "sha": os.environ["GITHUB_SHA"], "ref": os.environ["GITHUB_REF_NAME"],
+                       "trigger": os.environ["GITHUB_EVENT_NAME"]},
+            "finished_utc": subprocess.run(["date", "-u", "+%Y-%m-%dT%H:%M:%SZ"], capture_output=True, text=True).stdout.strip(),
+            "params": json.loads(os.environ["PARAMS"]),
+            "battery_outcome": os.environ.get("BATTERY_OUTCOME"),
+            "models": json.load(open("/tmp/models.json")),
+            "generation_settings": "as committed at the sha above: providers.ts — Gemini temperature 0.4, thinking off; "
+                                   f"GPT-5 family reasoning_effort {study['gpt5_reasoning_effort']} (study.json; the "
+                                   "platform default is low; the family rejects temperature)",
+            "order_seed": 2027,
+            "order": "repetition blocks, each shuffled with the order seed",
+            "study_settings": study,
+            "study_settings_sha256": sha("fixtures/battery/study.json"),
+            "battery_sha256": sha(f"{seed_dir}/battery.json"),
+            "testbed_manifest_sha256": sha(f"{seed_dir}/manifest.json"),
+            "responses": lines("/tmp/raw.jsonl"),
+            "run_result": load("/tmp/run_result.json"),
+            "replay_check": None if replay is None else {k: replay[k] for k in ("live", "replayed", "identical", "reproduced")},
+            "files": files,
+            "deno": subprocess.run(["deno", "--version"], capture_output=True, text=True).stdout.split("\n")[0],
+            "python": platform.python_version(),
+          }
+          json.dump(manifest, open("/tmp/manifest.json", "w"), indent=2)
+          print(json.dumps(manifest, indent=2))
+          PY
+
+      - name: Publish to the incom-results branch
+        if: always()
+        env:
+          NAME: ${{ steps.params.outputs.run_name }}
+          MODE: ${{ steps.params.outputs.mode }}
+          OUTCOME: ${{ steps.battery.outcome }}
+        run: |
+          git config user.name "incom-battery"
+          git config user.email "actions@github.com"
+          git checkout -q --orphan incom-results-tmp
+          git rm -rfq . || true
+          # keep every earlier run on the branch
+          git fetch -q origin incom-results 2>/dev/null && git checkout origin/incom-results -- results 2>/dev/null || true
+          mkdir -p "results/$NAME"
+          for f in raw.jsonl scored.jsonl summary.md manifest.json run.log power.md run_result.json replay_check.json verify.log; do
+            [ -f "/tmp/$f" ] && cp "/tmp/$f" "results/$NAME/$f"
+          done
+          [ -f /tmp/raw.cassette.jsonl ] && cp /tmp/raw.cassette.jsonl "results/$NAME/cassette.jsonl"
+          for d in analysis coding; do
+            if [ -d "/tmp/$d" ]; then
+              rm -rf "results/$NAME/$d" && cp -r "/tmp/$d" "results/$NAME/$d"
+            fi
+          done
+          git add results
+          git commit -qm "incom-battery $MODE $NAME: run ${{ github.run_id }}, battery=$OUTCOME, $(wc -l < "results/$NAME/raw.jsonl" 2>/dev/null || echo 0) responses"
+          git push -qf origin HEAD:incom-results
+          echo "published results/$NAME/ to incom-results"

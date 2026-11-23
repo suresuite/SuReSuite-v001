@@ -1,10 +1,10 @@
 {
   "$generator": "scripts/data-contract/introspect.mjs",
   "$doc": "EFFECTIVE schema replayed from supabase/migrations/*.sql in filename order. Generated — do not edit; `npm run contract:introspect -- --check` fails on drift.",
-  "migrations_found": 416,
-  "migrations_applied": 408,
+  "migrations_found": 417,
+  "migrations_applied": 409,
   "first_migration": "20250815000000_approved_users_base.sql",
-  "last_migration": "20261112000001_personal_key_owner_by_membership.sql",
+  "last_migration": "20261121000001_local_inference_provider.sql",
   "counts": {
     "tables": 94,
     "views": 8,

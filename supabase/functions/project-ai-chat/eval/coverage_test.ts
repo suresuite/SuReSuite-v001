@@ -604,6 +604,60 @@ Deno.test("the id lexicon is learned from THIS turn's envelopes — a differentl
   assert(foreign.violations.every((v) => v.class === "number"), JSON.stringify(foreign.violations));
 });
 
+// ── word-code ids are learned too (§22.3: the patterns the data exhibits) ───
+
+Deno.test("word-code ids (S-BOARD) are learned: an invented M-CHIP is caught even beside supplier codes only", async () => {
+  // The Control Unit tutorial network writes its ids as words, with no digit.
+  // The digit rule learned nothing from them, so an invented code passed.
+  const suppliersOnly: ToolEnvelope = {
+    kind: "table",
+    data: { columns: ["Supplier", "Spend"], rows: [["S-BOARD", 2000], ["S-CASE", 1000]] },
+    meta: { tool: "get_procurement_spend", row_count: 2 },
+  };
+  const calls = [call("get_procurement_spend", { group_by: "supplier" }, suppliersOnly)];
+  const ask = "What is our weekly spend with supplier S-CASE?";
+  const invented = await verifyReply({
+    reply: "S-CASE: EUR 1,000 a week. M-CHIP is also on order.",
+    calls, citations: [], userMessage: ask, projectId: PROJECT,
+  });
+  assert(!invented.ok, "M-CHIP has the shape of the turn's codes and is in no tool result");
+  assertEquals(invented.violations.map((v) => v.token), ["M-CHIP"]);
+
+  const materials: ToolEnvelope = {
+    kind: "table",
+    data: { columns: ["Material"], rows: [["M-BOARD"], ["M-CASE"]] },
+    meta: { tool: "get_bom_relations", row_count: 2 },
+  };
+  const grounded = await verifyReply({
+    reply: "P-CONTROL uses M-BOARD and M-CASE; the lead-time is one week and the p-value is not relevant.",
+    calls: [call("get_bom_relations", { direction: "product_to_materials", entity: "P-CONTROL" }, materials)],
+    citations: [], userMessage: "Which materials go into product P-CONTROL?", projectId: PROJECT,
+  });
+  assert(grounded.ok, `grounded codes and lower-case prose must pass: ${JSON.stringify(grounded.violations)}`);
+});
+
+Deno.test("a turn whose data holds no word code learns no word-code shape — numbered networks are unchanged", async () => {
+  const env: ToolEnvelope = {
+    kind: "table",
+    data: { columns: ["Material"], rows: [["MAT-0001"], ["MAT-0002"]] },
+    meta: { tool: "get_supplier_materials", row_count: 2 },
+  };
+  const calls = [call("get_supplier_materials", { supplier: "SUP-001" }, env)];
+  const vocab = buildGroundedVocabulary(calls, undefined, "materials of SUP-001?");
+  assert(![...vocab.idSignatures].some((s) => s.startsWith("w:")), "no word-code shape from numbered ids");
+  const prose = await verifyReply({
+    reply: "SUP-001 supplies MAT-0001 and MAT-0002; an ABC-XYZ analysis would rank them.",
+    calls, citations: [], userMessage: "materials of SUP-001?", projectId: PROJECT,
+  });
+  assert(prose.ok, `upper-case prose is not an id on a numbered network: ${JSON.stringify(prose.violations)}`);
+  const invented = await verifyReply({
+    reply: "SUP-001 supplies MAT-0001, MAT-0002 and MAT-0999.",
+    calls, citations: [], userMessage: "materials of SUP-001?", projectId: PROJECT,
+  });
+  assertEquals(invented.violations.filter((v) => v.class === "entity").map((v) => v.token), ["MAT-0999"],
+               "the digit rule is unchanged");
+});
+
 // ── §19.5 / §10 entry 38(t): list_project_entities labels by master name ─────
 
 Deno.test("cov-04 snapshot: list_project_entities labels suppliers with their master NAME, so a name fragment is findable", async () => {

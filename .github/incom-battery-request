@@ -1,0 +1,9 @@
+# INCOM 2027 pilot — read by .github/workflows/incom-battery.yml
+# attempt 3: Gemini 3.5 Flash-Lite with thinking level minimal
+mode=pilot
+limit=20
+reps=1
+models=gpt-5-mini,gemini-3.5-flash-lite
+concurrency=1
+pace=gemini=6000
+run_name=pilot-2
