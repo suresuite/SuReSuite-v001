@@ -115,7 +115,7 @@ export const toolDeclarations = [
   {
     name: "list_project_entities",
     description:
-      "List suppliers, customers, materials and plants known for the project. Use this FIRST when the user mentions an entity by name so you can resolve it to a canonical id before calling other tools.",
+      "List suppliers, customers, materials and plants known for the project. Use this FIRST when the user mentions an entity by name so you can resolve it to a canonical id before calling other tools. The list returns at most 100 rows and is truncated on larger projects; when it is, meta.note gives the rows shown and the TRUE total per entity type. An id missing from a truncated list may still exist — absence from a truncated list is not evidence that an entity does not exist.",
     parameters: {
       type: "object",
       properties: {
@@ -278,10 +278,22 @@ async function listProjectEntities(args: Record<string, unknown>, ctx: ToolConte
   }
 
   const rows = out.slice(0, limit);
+  // A cut list must SAY it was cut, with the TRUE total per type: an id beyond
+  // the cut is otherwise indistinguishable from one that does not exist, and a
+  // model resolving an id here declined valid requests on that basis (INCOM
+  // 2027 pilot, 560 materials). Same rule as get_procurement_spend's note.
+  let note: string | undefined;
+  if (rows.length < out.length) {
+    const perType = new Map<string, number>();
+    for (const r of out) perType.set(r.type, (perType.get(r.type) ?? 0) + 1);
+    const totals = [...perType].map(([t, n]) => `${t}: ${n}`).join(", ");
+    note = `truncated: showing ${rows.length} of ${out.length} entities (${totals}). ` +
+      `An id missing from this list may still exist — absence here is not evidence that it does not exist.`;
+  }
   return envelope("list_project_entities", "table", {
     columns: ["type", "id", "label"],
     rows: rows.map((r) => [r.type, r.id, r.label]),
-  }, rows.length);
+  }, rows.length, note);
 }
 
 // Shared loader: all inbound procurement rows for the project.
