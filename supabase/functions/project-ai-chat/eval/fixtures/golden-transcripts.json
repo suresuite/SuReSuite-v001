@@ -87,7 +87,7 @@
               "functionDeclarations": [
                 {
                   "name": "list_project_entities",
-                  "description": "List suppliers, customers, materials and plants known for the project. Use this FIRST when the user mentions an entity by name so you can resolve it to a canonical id before calling other tools.",
+                  "description": "List suppliers, customers, materials and plants known for the project. Use this FIRST when the user mentions an entity by name so you can resolve it to a canonical id before calling other tools. The list returns at most 100 rows and is truncated on larger projects; when it is, meta.note gives the rows shown and the TRUE total per entity type. An id missing from a truncated list may still exist — absence from a truncated list is not evidence that an entity does not exist.",
                   "parameters": {
                     "type": "object",
                     "properties": {
@@ -308,7 +308,7 @@
               "functionDeclarations": [
                 {
                   "name": "list_project_entities",
-                  "description": "List suppliers, customers, materials and plants known for the project. Use this FIRST when the user mentions an entity by name so you can resolve it to a canonical id before calling other tools.",
+                  "description": "List suppliers, customers, materials and plants known for the project. Use this FIRST when the user mentions an entity by name so you can resolve it to a canonical id before calling other tools. The list returns at most 100 rows and is truncated on larger projects; when it is, meta.note gives the rows shown and the TRUE total per entity type. An id missing from a truncated list may still exist — absence from a truncated list is not evidence that an entity does not exist.",
                   "parameters": {
                     "type": "object",
                     "properties": {
@@ -615,7 +615,7 @@
               "type": "function",
               "function": {
                 "name": "list_project_entities",
-                "description": "List suppliers, customers, materials and plants known for the project. Use this FIRST when the user mentions an entity by name so you can resolve it to a canonical id before calling other tools.",
+                "description": "List suppliers, customers, materials and plants known for the project. Use this FIRST when the user mentions an entity by name so you can resolve it to a canonical id before calling other tools. The list returns at most 100 rows and is truncated on larger projects; when it is, meta.note gives the rows shown and the TRUE total per entity type. An id missing from a truncated list may still exist — absence from a truncated list is not evidence that an entity does not exist.",
                 "parameters": {
                   "type": "object",
                   "properties": {
@@ -790,7 +790,7 @@
               "type": "function",
               "function": {
                 "name": "list_project_entities",
-                "description": "List suppliers, customers, materials and plants known for the project. Use this FIRST when the user mentions an entity by name so you can resolve it to a canonical id before calling other tools.",
+                "description": "List suppliers, customers, materials and plants known for the project. Use this FIRST when the user mentions an entity by name so you can resolve it to a canonical id before calling other tools. The list returns at most 100 rows and is truncated on larger projects; when it is, meta.note gives the rows shown and the TRUE total per entity type. An id missing from a truncated list may still exist — absence from a truncated list is not evidence that an entity does not exist.",
                 "parameters": {
                   "type": "object",
                   "properties": {
@@ -999,7 +999,7 @@
               "type": "function",
               "function": {
                 "name": "list_project_entities",
-                "description": "List suppliers, customers, materials and plants known for the project. Use this FIRST when the user mentions an entity by name so you can resolve it to a canonical id before calling other tools.",
+                "description": "List suppliers, customers, materials and plants known for the project. Use this FIRST when the user mentions an entity by name so you can resolve it to a canonical id before calling other tools. The list returns at most 100 rows and is truncated on larger projects; when it is, meta.note gives the rows shown and the TRUE total per entity type. An id missing from a truncated list may still exist — absence from a truncated list is not evidence that an entity does not exist.",
                 "parameters": {
                   "type": "object",
                   "properties": {
@@ -1174,7 +1174,7 @@
               "type": "function",
               "function": {
                 "name": "list_project_entities",
-                "description": "List suppliers, customers, materials and plants known for the project. Use this FIRST when the user mentions an entity by name so you can resolve it to a canonical id before calling other tools.",
+                "description": "List suppliers, customers, materials and plants known for the project. Use this FIRST when the user mentions an entity by name so you can resolve it to a canonical id before calling other tools. The list returns at most 100 rows and is truncated on larger projects; when it is, meta.note gives the rows shown and the TRUE total per entity type. An id missing from a truncated list may still exist — absence from a truncated list is not evidence that an entity does not exist.",
                 "parameters": {
                   "type": "object",
                   "properties": {
