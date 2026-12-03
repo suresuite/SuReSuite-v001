@@ -10,6 +10,7 @@ import { useGlobalProject } from "@/hooks/useGlobalProject";
 import { useProjectChat } from "@/hooks/useProjectChat";
 import { useProjects } from "@/hooks/useProjects";
 import { MessageBubble } from "./MessageBubble";
+import { InFlightLine } from "./parts/ProcessLine";
 import { AssistantMascot } from "./AssistantMascot";
 import { CHAT_MODELS, ModelPicker, getModelLabel, getStoredModel, setStoredModel } from "./ModelPicker";
 
@@ -457,12 +458,8 @@ export function FloatingChatBubble() {
               </div>
             )}
             {messages.map((m) => <MessageBubble key={m.id} message={m} />)}
-            {loading && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Thinking…
-              </div>
-            )}
+            {/* §30.6: one honest line while a turn is in flight. */}
+            {loading && <InFlightLine />}
             {error && (
               <div className="rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">
                 {error}

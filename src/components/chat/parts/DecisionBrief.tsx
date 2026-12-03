@@ -303,7 +303,9 @@ function MethodBody({ steps, rule, toolActivity }: { steps: BriefStep[]; rule: s
       )}
       {rule && (
         <p className="mb-0 mt-2 leading-[1.55] text-foreground [text-wrap:pretty]">
-          <span className="font-medium">Rule applied:</span> {rule}
+          {/* What the field IS, not a claim that it ran: on a partial study
+              the procedure reports the rule and a skipped step beside it. */}
+          <span className="font-medium">Decision rule:</span> {rule}
         </p>
       )}
       {toolActivity ? <div className="mt-2">{toolActivity}</div> : null}

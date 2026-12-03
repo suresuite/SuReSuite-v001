@@ -39,6 +39,56 @@ export function specGate(payload: Record<string, unknown> | undefined): SpecGate
   return { findings, ackRequired: !blocked && findings.some((f) => f.severity === "warn"), blocked };
 }
 
+/**
+ * What a person approving a spec needs, and no more (ai-agents.md §30.6): what
+ * will run, on which model, how much compute. Every string is read from the
+ * stored payload; the one figure composed here is the total the card has
+ * always stated for a comparison (replications per arm × the arms listed).
+ * Everything else about the spec is `experimentSpecRows`, one click down.
+ */
+export interface SpecSummary {
+  /** The decision question the run answers, as stored. */
+  question: string | null;
+  /** What kind of result this run is (§27): it follows a Validated Model, it
+   * is exploratory, or the card states neither. */
+  basis: { kind: "validated" | "exploratory" | "unstated"; text: string };
+  /** How many deviations from the model's protocol the card lists. */
+  deviations: number;
+  /** Total compute, as the card states it; null when no replications are stored. */
+  compute: string | null;
+  /** The arms a comparison lists; 0 for a single run. */
+  arms: number;
+}
+
+function comparisonArms(payload: Record<string, unknown>): Array<Record<string, unknown>> | null {
+  const arms = Array.isArray(payload.arms) ? (payload.arms as Array<Record<string, unknown>>) : null;
+  return payload.experiment_type === "comparison" && arms ? arms : null;
+}
+
+/** The comparison's total, exactly as the replications row has always put it. */
+function comparisonCompute(n: number, arms: number): string {
+  return `${n} per arm × ${arms} arms = ${n * arms} (same random numbers in every arm)`;
+}
+
+export function specSummary(payload: Record<string, unknown> | undefined): SpecSummary {
+  const p = payload ?? {};
+  const arms = comparisonArms(p);
+  const modelName = typeof p.model_name === "string" && p.model_name ? p.model_name : null;
+  const basis: SpecSummary["basis"] = p.validated_model_id
+    ? { kind: "validated", text: `Follows Validated Model ${modelName ? `"${modelName}"` : String(p.validated_model_id).slice(0, 8)}` }
+    : p.run_mode === "exploratory"
+      ? { kind: "exploratory", text: "Exploratory — follows no Validated Model, not a validated result" }
+      : { kind: "unstated", text: "This card names no Validated Model" };
+  const n = p.replications != null ? Number(p.replications) : null;
+  return {
+    question: typeof p.question === "string" && p.question.trim() ? p.question.trim() : null,
+    basis,
+    deviations: p.validated_model_id && Array.isArray(p.deviations) ? p.deviations.length : 0,
+    compute: n === null ? null : arms ? comparisonCompute(n, arms.length) : `${n} ${n === 1 ? "replication" : "replications"}`,
+    arms: arms ? arms.length : 0,
+  };
+}
+
 function weeks(days: unknown): number | null {
   const n = Number(days);
   return Number.isFinite(n) ? Math.round(n / 7) : null;
@@ -147,7 +197,7 @@ export function experimentSpecRows(payload: Record<string, unknown> | undefined)
   if (payload.replications != null) {
     const n = Number(payload.replications);
     const value = arms && payload.experiment_type === "comparison"
-      ? `${n} per arm × ${arms.length} arms = ${n * arms.length} (same random numbers in every arm)`
+      ? comparisonCompute(n, arms.length)
       : String(payload.replications);
     rows.push({ table: "simulation_runs", entity: "—", field: "replications", value, source: "spec" });
   }

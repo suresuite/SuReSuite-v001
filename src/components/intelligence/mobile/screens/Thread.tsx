@@ -16,7 +16,7 @@
  * in order.
  */
 import * as React from "react";
-import { ArrowUp, ChevronDown, Paperclip, Square } from "lucide-react";
+import { ArrowUp, ChevronDown, Paperclip } from "lucide-react";
 import { MobilePageHeader } from "@/components/mobile";
 import { useProjectChat, type ChatMessage } from "@/hooks/useProjectChat";
 import type { Thread as ThreadRecord } from "@/hooks/useChatThreads";
@@ -29,6 +29,8 @@ import { SourcesSheet, type SourceCitation } from "./SourcesSheet";
 import { IntelModelSheet } from "./IntelModelSheet";
 import { AttachContextSheet, type AttachedItem } from "./AttachContextSheet";
 import { MessagePart } from "../../MessageParts";
+import { PlanCard, type PlanPartData } from "@/components/chat/PlanCard";
+import { isFinishedPlanPart } from "@/components/chat/parts/processSummary";
 import { DecisionBrief } from "@/components/chat/parts/DecisionBrief";
 import { briefOfMessage } from "@/components/chat/parts/briefOfMessage";
 import { cn } from "@/lib/utils";
@@ -83,7 +85,9 @@ function UserTurn({ msg }: { msg: ChatMessage }) {
 }
 
 /** The centred marker between two intelligences in one thread (handoff
- *  trace §Handoff): two badges around an arrow, then what carried over. */
+ *  trace §Handoff): two badges around an arrow, then the sources the answer
+ *  before the handoff cited — its own citations, and nothing when it cited
+ *  none (§30.1 U4: no row is filled in from a persona's declared domains). */
 function HandoffMarker({
   fromId,
   toId,
@@ -108,7 +112,7 @@ function HandoffMarker({
       {carried.length > 0 && (
         <div className="w-full overflow-hidden rounded-[4px] border border-[#d4d4d4]">
           <div className="border-b border-[#d4d4d4] bg-[#fafafa] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#525252]">
-            carried over
+            cited before the handoff
           </div>
           {carried.map((item, i) => (
             <div
@@ -150,6 +154,9 @@ export function AnswerBlock({
   // §30.6: a valid Decision Brief IS the answer and renders in place of the
   // prose. One this build cannot read yields null, and the prose renders.
   const brief = briefOfMessage(msg);
+  // §30.6: when the brief arrives, its finished plan folds into the brief's
+  // method layer. A plan still waiting keeps its own line below.
+  const foldedPlans = brief ? (msg.parts ?? []).filter(isFinishedPlanPart) : [];
   const proposalPart = msg.parts?.find((p) => p.kind === "proposal");
   const proposalId = proposalPart ? (proposalPart.data as { proposal_id?: string })?.proposal_id : undefined;
 
@@ -160,14 +167,26 @@ export function AnswerBlock({
   return (
     <div className="flex flex-shrink-0 flex-col gap-3">
       {brief ? (
-        <DecisionBrief brief={brief} onSend={onSend} />
+        <DecisionBrief
+          brief={brief}
+          onSend={onSend}
+          toolActivity={
+            foldedPlans.length > 0 ? (
+              <>
+                {foldedPlans.map((p, i) => (
+                  <PlanCard key={i} data={p.data as PlanPartData} />
+                ))}
+              </>
+            ) : undefined
+          }
+        />
       ) : (
         <AnswerProse text={msg.content} onOpenSources={onOpenSources} />
       )}
 
       {/* other parts (kpi/table/bullets/plan) — the existing part cards. */}
       {(msg.parts ?? [])
-        .filter((p) => p.kind !== "evidence" && p.kind !== "proposal")
+        .filter((p) => p.kind !== "evidence" && p.kind !== "proposal" && !foldedPlans.includes(p))
         .map((part, i) => (
           <MessagePart key={i} part={part} />
         ))}
@@ -247,7 +266,6 @@ export function ThreadScreen({
   const [input, setInput] = React.useState("");
   const [focused, setFocused] = React.useState(false);
   const [sourcesFor, setSourcesFor] = React.useState<ChatMessage | null>(null);
-  const [stopped, setStopped] = React.useState(false);
   const [turnStartedAt, setTurnStartedAt] = React.useState<number | null>(null);
   const [attachOpen, setAttachOpen] = React.useState(false);
   const [attached, setAttached] = React.useState<AttachedItem[]>([]);
@@ -281,7 +299,6 @@ export function ThreadScreen({
     if (!text || loading) return;
     setInput("");
     setAttached([]);
-    setStopped(false);
     setTurnStartedAt(Date.now());
     void send(withAttachedContext(text, attached), {
       model,
@@ -295,7 +312,6 @@ export function ThreadScreen({
   // composer is the user's and is left alone.
   const sendFollowUp = (text: string) => {
     if (loading) return;
-    setStopped(false);
     setTurnStartedAt(Date.now());
     void send(text, {
       model,
@@ -304,7 +320,11 @@ export function ThreadScreen({
     });
   };
 
-  const showWorking = loading && !stopped && turnStartedAt != null;
+  // The working line is shown for exactly as long as the request is in
+  // flight. There is no Stop: `send` cannot be aborted (supabase-js's
+  // functions.invoke takes no AbortSignal here), so a Stop control could only
+  // hide this line while the turn carried on and its answer landed anyway.
+  const showWorking = loading && turnStartedAt != null;
 
   // A thread's intelligence sequence — first-appearance order of everyone
   // who has answered so far, which is what turns "ask the other" into a
@@ -350,7 +370,7 @@ export function ThreadScreen({
                 key={`handoff-${m.id}`}
                 fromId={fromId}
                 toId={intelId}
-                carried={carriedCitations.length > 0 ? carriedCitations : getIntel(fromId).reads.split(" · ")}
+                carried={carriedCitations}
               />
             );
           }
@@ -378,7 +398,7 @@ export function ThreadScreen({
           );
         })}
 
-        {showWorking && <WorkingState intelId={activeIntelId} turnStartedAt={turnStartedAt} onStop={() => setStopped(true)} />}
+        {showWorking && <WorkingState turnStartedAt={turnStartedAt} />}
 
         {error && !showWorking && (
           <div className="flex-shrink-0 rounded-[4px] border border-[#f0c7cb] bg-[#fdf2f3] px-3 py-2 text-[12.5px] text-[#8a2a30]">
@@ -409,7 +429,7 @@ export function ThreadScreen({
                   submit();
                 }
               }}
-              placeholder={showWorking ? "Answering…" : `Ask the ${getIntel(activeIntelId).name.toLowerCase()}…`}
+              placeholder={showWorking ? "Working on it…" : `Ask the ${getIntel(activeIntelId).name.toLowerCase()}…`}
               className="min-h-[22px] max-h-[120px] flex-1 resize-none overflow-y-auto rounded-[inherit] border-0 bg-transparent py-0.5 text-[15px] leading-[1.4] text-[#171717] outline-none focus-visible:ring-0 focus-visible:ring-offset-0 appearance-none [-webkit-tap-highlight-color:transparent] placeholder:text-[#9a9a9a]"
             />
           </div>
@@ -437,15 +457,15 @@ export function ThreadScreen({
             </div>
             <button
               type="button"
-              onClick={showWorking ? () => setStopped(true) : submit}
-              disabled={!showWorking && !input.trim()}
-              aria-label={showWorking ? "Stop" : "Send"}
+              onClick={submit}
+              disabled={loading || !input.trim()}
+              aria-label="Send"
               className={cn(
                 "grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full transition-colors duration-200 motion-reduce:transition-none",
-                showWorking || input.trim() ? "bg-[#18181b] text-white" : "bg-[#f0f0f0] text-[#b8b8b8]",
+                !loading && input.trim() ? "bg-[#18181b] text-white" : "bg-[#f0f0f0] text-[#b8b8b8]",
               )}
             >
-              {showWorking ? <Square className="h-3 w-3 fill-current" /> : <ArrowUp className="h-4 w-4" />}
+              <ArrowUp className="h-4 w-4" />
             </button>
           </div>
         </div>

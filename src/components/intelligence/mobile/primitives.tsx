@@ -49,8 +49,8 @@ export function CredibilityChip({
 }: {
   status: CredibilityStatus;
   children: React.ReactNode;
-  /** A leading meaning dot — the read strip's "healthy artefact" mark
-   *  (§6.5), which is teal rather than the chip's own text colour. */
+  /** A leading meaning dot, for a caller that has a reported state to mark.
+   *  The read strip no longer sets one (§30.1 U4). */
   dot?: boolean;
   dotColor?: string;
   className?: string;
@@ -81,11 +81,10 @@ export function CredibilityChip({
   );
 }
 
-/** The teal dot for a healthy read-strip artefact (§6.5) — not a status. */
-const READ_HEALTHY_DOT = "#14b8c4";
-
-/** The answer's read strip (§6.5): mono `read` label, then one chip per
- *  artefact — teal-dot neutral for healthy, amber status chip for stale. */
+/** The answer's read strip (§6.5): mono `cited` label, then one neutral chip
+ *  per source the answer cites. A chip is amber only when the caller says
+ *  that source is stale. It used to lead every chip with a teal "healthy"
+ *  dot — a state no citation carries (ai-agents.md §30.1 finding U4). */
 export function ReadStrip({
   items,
   className,
@@ -96,14 +95,9 @@ export function ReadStrip({
   if (items.length === 0) return null;
   return (
     <div className={cn("mt-3 flex flex-wrap items-center gap-1.5", className)}>
-      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#8a8a8a]">read</span>
+      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#8a8a8a]">cited</span>
       {items.map((it, i) => (
-        <CredibilityChip
-          key={i}
-          status={it.stale ? "stale" : "neutral"}
-          dot={!it.stale}
-          dotColor={READ_HEALTHY_DOT}
-        >
+        <CredibilityChip key={i} status={it.stale ? "stale" : "neutral"}>
           {it.label}
         </CredibilityChip>
       ))}

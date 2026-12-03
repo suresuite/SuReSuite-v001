@@ -11,6 +11,9 @@ import React, { useEffect, useRef, useState } from "react";
 import type { ChatMessage } from "@/hooks/useProjectChat";
 import { ActivityGroup, AgentDivider, MessagePart, MetaRow } from "./MessageParts";
 import { ProposalCard } from "@/components/chat/ProposalCard";
+import { PlanCard, type PlanPartData } from "@/components/chat/PlanCard";
+import { InFlightLine } from "@/components/chat/parts/ProcessLine";
+import { isFinishedPlanPart } from "@/components/chat/parts/processSummary";
 import { DecisionBrief } from "@/components/chat/parts/DecisionBrief";
 import { briefOfMessage } from "@/components/chat/parts/briefOfMessage";
 import { MobileProse } from "@/components/mobile";
@@ -103,7 +106,10 @@ export function MessageStream({
           // text renders exactly as it always has.
           const brief = briefOfMessage(m);
           const evidence = mergedMeta && !brief ? parts.find((p) => p.kind === "evidence") : undefined;
-          const bodyParts = evidence ? parts.filter((p) => p !== evidence) : parts;
+          // §30.6: when the brief arrives, its finished plan folds into the
+          // brief's method layer. A plan still waiting keeps its own line.
+          const foldedPlans = brief ? parts.filter(isFinishedPlanPart) : [];
+          const bodyParts = parts.filter((p) => p !== evidence && !foldedPlans.includes(p));
           return (
             <div key={m.id}>
               {brief && (
@@ -111,7 +117,14 @@ export function MessageStream({
                   brief={brief}
                   onSend={onSend}
                   toolActivity={
-                    m.toolCalls && m.toolCalls.length > 0 ? <ActivityGroup toolCalls={m.toolCalls} /> : undefined
+                    foldedPlans.length > 0 || (m.toolCalls && m.toolCalls.length > 0) ? (
+                      <>
+                        {foldedPlans.map((p, i) => (
+                          <PlanCard key={"plan" + i} data={p.data as PlanPartData} />
+                        ))}
+                        {m.toolCalls && m.toolCalls.length > 0 && <ActivityGroup toolCalls={m.toolCalls} />}
+                      </>
+                    ) : undefined
                   }
                 />
               )}
@@ -162,11 +175,9 @@ export function MessageStream({
           );
         })}
 
-        {loading && (
-          <div className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-foreground" /> Thinking…
-          </div>
-        )}
+        {/* §30.6: a turn in flight reports nothing until it returns, so the
+            line says only that, and how long it has really been. */}
+        {loading && <InFlightLine />}
         {error && (
           <div className="rounded-sm border border-[#f0c7cb] bg-[#fdf2f3] px-3 py-2 text-[12.5px] text-[#8a2a30]">
             {error}

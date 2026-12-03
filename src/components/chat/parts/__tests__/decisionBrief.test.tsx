@@ -23,6 +23,7 @@ const {
   recommend,
   tie,
   incomplete,
+  impact_only,
   none_meets_target,
   recommendExploratory,
   recommendWithDeviations,
@@ -315,7 +316,7 @@ describe("layers 2 and 3 are collapsed until asked for", () => {
     // Nothing of layer 2 or 3 is in the page until its line is opened.
     const closed = textIn(view.root);
     expect(closed).not.toContain(recommend.method[0].label);
-    expect(closed).not.toContain("Rule applied:");
+    expect(closed).not.toContain("Decision rule:");
     expect(closed).not.toContain(recommend.assumptions[0]);
     expect(closed).not.toContain(recommend.details[0].title);
     expect(host(view, (n) => n.type === "table")).toHaveLength(0);
@@ -335,9 +336,9 @@ describe("layers 2 and 3 are collapsed until asked for", () => {
     const items = host(view, (n) => n.type === "li");
     expect(items).toHaveLength(recommend.method.length);
     items.forEach((li, i) => expect(textIn(li).endsWith(recommend.method[i].status)).toBe(true));
-    expect(open).toContain("Rule applied: " + recommend.rule);
+    expect(open).toContain("Decision rule: " + recommend.rule);
     // The surface's tool-activity row lives here, after the rule.
-    expect(open.indexOf("TOOL-ACTIVITY-ROW")).toBeGreaterThan(open.indexOf("Rule applied:"));
+    expect(open.indexOf("TOOL-ACTIVITY-ROW")).toBeGreaterThan(open.indexOf("Decision rule:"));
     // The other two lines did not move.
     expect(disclosure(view, "Assumptions and limits").props["aria-expanded"]).toBe(false);
     expect(disclosure(view, "Full results").props["aria-expanded"]).toBe(false);
@@ -345,6 +346,15 @@ describe("layers 2 and 3 are collapsed until asked for", () => {
     click(disclosure(view, "How this was worked out"));
     expect(disclosure(view, "How this was worked out").props["aria-expanded"]).toBe(false);
     expect(textIn(view.root)).not.toContain(recommend.method[0].label);
+  });
+
+  it("never says the rule was applied: a partial study prints the rule beside its skipped step", () => {
+    const view = mount(incomplete);
+    click(disclosure(view, "How this was worked out"));
+    const open = read(view);
+    expect(open).toContain("Decision rule: " + incomplete.rule);
+    expect(open).not.toMatch(/rule applied/i);
+    for (const s of incomplete.method) expect(open).toContain(s.status);
   });
 
   it("opens the assumptions on click, then the protocol deviations", () => {
@@ -462,6 +472,54 @@ describe("the figures and the rows", () => {
     const zeroLabel = host(view, (n) => n.type === "span" && textIn(n) === "0" && n.props.style?.left !== undefined);
     expect(zeroLabel).toHaveLength(1);
     expect(zeroLabel[0].props.style.left).toBe(zeroLines[0].props.x1);
+  });
+
+  it("a basis every row shares is printed once, as given; rows that differ each print their own", () => {
+    const basis = recommend.arms.find((a) => a.delta)!.delta!.basis;
+    const shared = mount(recommend);
+    expect(textIn(shared.root).split(basis)).toHaveLength(2);
+    expect(armRows(shared).some((r) => textIn(r).includes(basis))).toBe(false);
+
+    // Derived from the fixture: one arm's difference is descriptive, so "how
+    // each difference was formed" is no longer one statement for the table.
+    const mixed: DecisionBriefData = structuredClone(recommend);
+    const odd = mixed.arms.find((a) => a.role === "strategy" && !a.recommended)!;
+    odd.delta!.paired = false;
+    odd.delta!.basis = "descriptive \u2014 not like-for-like";
+    const view = mount(mixed);
+    const rows = armRows(view);
+    mixed.arms.forEach((a, i) => {
+      if (a.delta) expect(textIn(rows[i])).toContain(a.delta.basis);
+    });
+  });
+
+  it("draws every whisker on its row's first line, the printed interval beside it", () => {
+    const plots = host(mount(recommendSixArms), (n) => n.type === "svg" && n.props.role === "img");
+    const ys = plots.map((p) => p.findAll((n) => n.type === "circle")[0].props.cy);
+    expect(ys.length).toBeGreaterThan(1);
+    expect(typeof ys[0]).toBe("number");
+    expect(new Set(ys).size).toBe(1);
+  });
+
+  it("one named arm wears the ink chip; tied arms wear the outlined one, with the same word", () => {
+    const chips = (b: DecisionBriefData) =>
+      host(mount(b), (n) => n.type === "span" && textIn(n) === "recommended").map((n) => String(n.props.className));
+    const solo = chips(recommend);
+    expect(solo).toHaveLength(1);
+    expect(solo[0]).toContain("bg-foreground");
+    const tied = chips(tie);
+    expect(tied).toHaveLength(tie.arms.filter((a) => a.recommended).length);
+    for (const c of tied) {
+      expect(c).not.toContain("bg-foreground");
+      expect(c).toContain("border-foreground");
+    }
+  });
+
+  it("prints no stated-cost column where there is no strategy to cost", () => {
+    const headers = (b: DecisionBriefData) => host(mount(b), (n) => n.props.role === "columnheader").map(textIn);
+    expect(headers(recommend)).toContain("Stated cost");
+    expect(headers(impact_only)).not.toContain("Stated cost");
+    expect(textIn(mount(impact_only).root)).not.toContain("Stated cost");
   });
 
   it("a strategy row carries its interval, its stated cost and its verdict word", () => {

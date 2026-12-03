@@ -18,6 +18,7 @@ import { ModeNotice, type ModeNoticeData } from "./ModeNotice";
 import { EvidenceList } from "./EvidenceList";
 import { DecisionBrief } from "./parts/DecisionBrief";
 import { briefOfMessage } from "./parts/briefOfMessage";
+import { isFinishedPlanPart } from "./parts/processSummary";
 
 /**
  * MessageBubble renders the §17.2 readability grammar (ai-agents.md v1.2
@@ -125,6 +126,9 @@ export function MessageBubble({ message, onSuggestUtterance, onSend }: MessageBu
   // briefOfMessage() returns null and the reply text below is the fallback.
   const brief = briefOfMessage(message);
   const hasToolCalls = Boolean(message.toolCalls && message.toolCalls.length > 0);
+  // §30.6: when the brief arrives, its finished plan folds into the brief's
+  // method layer. A plan still waiting keeps its own line below.
+  const foldedPlans = brief ? (message.parts ?? []).filter(isFinishedPlanPart) : [];
 
   return (
     <div className="flex justify-start">
@@ -133,7 +137,16 @@ export function MessageBubble({ message, onSuggestUtterance, onSend }: MessageBu
           <DecisionBrief
             brief={brief}
             onSend={onSend}
-            toolActivity={hasToolCalls ? <ActivityGroup calls={message.toolCalls ?? []} /> : undefined}
+            toolActivity={
+              foldedPlans.length > 0 || hasToolCalls ? (
+                <>
+                  {foldedPlans.map((p, i) => (
+                    <PlanCard key={i} data={p.data as PlanPartData} />
+                  ))}
+                  {hasToolCalls && <ActivityGroup calls={message.toolCalls ?? []} />}
+                </>
+              ) : undefined
+            }
           />
         )}
         {!brief && anchors.length > 0 && (
@@ -196,10 +209,10 @@ export function MessageBubble({ message, onSuggestUtterance, onSend }: MessageBu
           if (p.kind === "evidence") {
             return <EvidenceList key={i} data={p.data} />;
           }
-          // H3 (§21.2): the live task-plan checklist — the part carries a
+          // H3 (§21.2), §30.6: the live plan as one line — the part carries a
           // snapshot; the card subscribes to the chat_plans row.
           if (p.kind === "plan") {
-            return <PlanCard key={i} data={p.data as PlanPartData} />;
+            return foldedPlans.includes(p) ? null : <PlanCard key={i} data={p.data as PlanPartData} />;
           }
           return null;
         })}

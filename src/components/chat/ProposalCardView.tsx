@@ -11,11 +11,24 @@
  * Provenance is never implied: the chip says "AI-drafted — verify" or
  * "computed from your data", the value table always shows [low, high], method
  * and source, and apply failures surface the server's reason with Retry
- * rather than a silent revert. Rejected cards stay in the thread at reduced
- * opacity — the audit trail is the point.
+ * rather than a silent revert. Rejected and expired cards stay in the thread
+ * at reduced opacity — the audit trail is the point — and each says which it
+ * is: an expired card is not a rejected one.
+ *
+ * §30.6: an experiment spec is SHORTENED to what a person approving needs —
+ * what will run (title and question), on which Validated Model or that it is
+ * exploratory, the total compute, the findings to acknowledge, Approve /
+ * Reject. The arm table and the rest of the spec sit behind ONE disclosure,
+ * collapsed by default. Nothing that gates the approval is ever inside it:
+ * the findings and the acknowledgment are always on the card's face. Other
+ * artifact types render as they always have.
+ *
+ * The card never computes: every figure is a string the container read from
+ * the stored payload.
  */
-import React, { useState } from "react";
-import { AGENT_COLOR, AGENT_MONO, LAYER, TD, TH, tint } from "../intelligence/piUi";
+import React, { useId, useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { LAYER, TD, TH, tint } from "../intelligence/piUi";
 import { cn } from "@/lib/utils";
 import { FROZEN_CELL, FROZEN_CELL_ON_TINT } from '@/components/shared';
 
@@ -37,7 +50,7 @@ export interface Proposal {
   agentId?: string;
   artifactType: "parameter_estimate" | "item_master_diff" | string;
   provenance: string;
-  status: "proposed" | "approved" | "applied" | "rejected";
+  status: "proposed" | "approved" | "applied" | "rejected" | "expired";
   applyError?: string | null;
   appliedAt?: string | null;
   expiresLabel?: string;
@@ -49,6 +62,16 @@ export interface Proposal {
   /** Warnings and no block: the reviewer must acknowledge them to run. The
    * server honors the acknowledgment only because the card displayed them. */
   ackRequired?: boolean;
+  /** Experiment specs only: the card's short form (§30.6 — see
+   * `specSummary` in lib/chat/experimentSpecCard.ts). When present, `rows`
+   * and `citations` go behind the one disclosure. */
+  spec?: {
+    question: string | null;
+    basis: { kind: "validated" | "exploratory" | "unstated"; text: string };
+    deviations: number;
+    compute: string | null;
+    arms: number;
+  };
 }
 
 /** What the reviewer decided on the card, sent with the apply request. */
@@ -64,9 +87,11 @@ export interface ReviewOptions {
  * value table so it sizes to the bubble it is inside. Desktop passes nothing
  * and renders exactly what it rendered before.
  */
+const SPEC_KICKER = "pt-px font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground";
+
 const STATUS_COLOR = (p: Proposal) => {
   if (p.status === "applied") return LAYER.process;
-  if (p.status === "rejected") return "#9a9a9a";
+  if (p.status === "rejected" || p.status === "expired") return "#6b6b6b";
   if (p.status === "approved" && p.applyError) return LAYER.brand;
   return LAYER.firm;
 };
@@ -85,8 +110,22 @@ export function ProposalCardView({
   skin?: boolean;
 }) {
   const [ack, setAck] = useState(false);
-  const color = AGENT_COLOR[proposal.agentId ?? ""] ?? LAYER.firm;
-  const mono = AGENT_MONO[proposal.agentId ?? ""] ?? proposal.agent.slice(0, 2).toUpperCase();
+  const [showDetail, setShowDetail] = useState(false);
+  const detailId = useId() + "-detail";
+  // §17.2: colour encodes the CLASS of content, never the agent. A proposal
+  // wears the proposal colour whoever drafted it. (This used to look the
+  // drafting specialist up in a table keyed by PERSONA ids, which no
+  // specialist id is in, so it fell back to this colour every time — and to
+  // the first two letters of the name for the badge, "V&" for the V&V
+  // Analyst.) The badge is the drafter's initials.
+  const color = LAYER.firm;
+  const mono = (proposal.agent.match(/[A-Za-z0-9]+/g) ?? [])
+    .map((w) => w.charAt(0))
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  const spec = proposal.spec;
+  const closed = proposal.status === "rejected" || proposal.status === "expired";
   const isParam = proposal.artifactType === "parameter_estimate";
   const applying = proposal.status === "approved" && !proposal.applyError;
   const failed = proposal.status === "approved" && Boolean(proposal.applyError);
@@ -95,48 +134,16 @@ export function ProposalCardView({
   const needsAck = Boolean(proposal.ackRequired) && (proposal.status === "proposed" || failed);
   const runOpts: ReviewOptions | undefined = proposal.ackRequired && ack ? { acknowledgeWarnings: true } : undefined;
 
-  return (
-    <div
-      className={cn(
-        "mt-2 border px-3 py-2.5",
-        skin ? "m-cq rounded-[4px] border-[#d4d4d4] bg-white" : "rounded-sm border-[--hair-border]",
-      )}
-      style={{ borderLeft: "2px solid " + color, opacity: proposal.status === "rejected" ? 0.55 : 1 }}
-    >
-      {/* Inside a two-column wide band this card can be narrower than 320px,
-          and the viewport no longer says so — the container query does
-          (v2 §5.5). Below that width the head stacks rather than wrapping the
-          status onto a line of its own. */}
-      <div className={cn('flex flex-wrap items-center gap-2', skin && 'm-cq-stack')}>
-        <span
-          className="flex h-[22px] w-[22px] items-center justify-center rounded-sm font-mono text-[9px] font-semibold"
-          style={{ background: tint(color, 0.12), color }}
-        >
-          {mono}
-        </span>
-        <span className="text-[13px] font-semibold text-foreground">{proposal.agent}</span>
-        <span
-          className={cn(
-            "px-[7px] py-px text-[10.5px] font-medium",
-            skin
-              ? "rounded-[3px] border border-[#d4d4d4] font-mono text-[#525252]"
-              : "rounded-sm bg-[#f4f4f4] text-muted-foreground",
-          )}
-        >
-          {proposal.provenance}
-        </span>
-        <span
-          className="ml-auto font-mono text-[10px] uppercase tracking-[0.08em]"
-          style={{ color: STATUS_COLOR(proposal) }}
-        >
-          {proposal.status}
-        </span>
-      </div>
-
-      <div className="mt-1.5 text-[13.5px] font-medium text-foreground">{proposal.title}</div>
-
+  // The spec in full: the value table and the citations. On an experiment
+  // spec this is the ONE disclosure's content; on any other card it is the
+  // card's body, as it has always been.
+  const detail = (
+    <>
       <div className="mt-2 overflow-x-auto">
-        <table className="w-full border-collapse">
+        {/* A spec's rows are sentences: in a narrow card the table keeps a
+            readable width and scrolls under its frozen first column instead
+            of crushing every value to a word a line. */}
+        <table className={cn("w-full border-collapse", spec && "min-w-[38rem]")}>
           <thead>
             <tr>
               {!isParam && <th className={cn(TH, FROZEN_CELL_ON_TINT)}>Table</th>}
@@ -177,6 +184,88 @@ export function ProposalCardView({
           ))}
         </div>
       )}
+    </>
+  );
+
+  return (
+    <div
+      role="region"
+      aria-label={"Proposal: " + proposal.title}
+      data-proposal-status={proposal.status}
+      className={cn(
+        "mt-2 border px-3 py-2.5",
+        skin ? "m-cq rounded-[4px] border-[#d4d4d4] bg-white" : "rounded-sm border-[--hair-border]",
+      )}
+      // A closed card steps back. An expired one less far than a rejected
+      // one: its one sentence still has to be read (4.5:1 at 0.7).
+      style={{ borderLeft: "2px solid " + color, opacity: proposal.status === "rejected" ? 0.55 : closed ? 0.7 : 1 }}
+    >
+      {/* Inside a two-column wide band this card can be narrower than 320px,
+          and the viewport no longer says so — the container query does
+          (v2 §5.5). Below that width the head stacks rather than wrapping the
+          status onto a line of its own. */}
+      <div className={cn('flex flex-wrap items-center gap-2', skin && 'm-cq-stack')}>
+        <span
+          className="flex h-[22px] w-[22px] items-center justify-center rounded-sm font-mono text-[9px] font-semibold"
+          style={{ background: tint(color, 0.12), color }}
+        >
+          {mono}
+        </span>
+        <span className="text-[13px] font-semibold text-foreground">{proposal.agent}</span>
+        <span
+          className={cn(
+            "px-[7px] py-px text-[10.5px] font-medium",
+            skin
+              ? "rounded-[3px] border border-[#d4d4d4] font-mono text-[#525252]"
+              : "rounded-sm bg-[#f4f4f4] text-muted-foreground",
+          )}
+        >
+          {proposal.provenance}
+        </span>
+        {/* aria-live: a status change (applied, expired, from another tab)
+            is announced. The status is always this printed word. */}
+        <span
+          aria-live="polite"
+          className="ml-auto font-mono text-[10px] uppercase tracking-[0.08em]"
+          style={{ color: STATUS_COLOR(proposal) }}
+        >
+          {proposal.status}
+        </span>
+      </div>
+
+      <div className={cn("mt-1.5 text-foreground", spec ? "text-[14.5px] font-semibold leading-[1.35]" : "text-[13.5px] font-medium")}>
+        {proposal.title}
+      </div>
+
+      {spec ? (
+        <>
+          {/* What will run: the question, in the words it was stored in. */}
+          {spec.question && (
+            <p className="mb-0 mt-1 text-[13px] leading-[1.5] text-muted-foreground [text-wrap:pretty]">{spec.question}</p>
+          )}
+          <dl className="mb-0 mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 border-y border-[--zinc-border] py-2 text-[12.5px] leading-[1.45]">
+            <dt className={SPEC_KICKER}>Model</dt>
+            <dd className={cn("m-0 [text-wrap:pretty]", spec.basis.kind === "validated" ? "text-foreground" : "font-semibold text-foreground")}>
+              {spec.basis.kind !== "validated" ? <span aria-hidden="true">⚠ </span> : null}
+              {spec.basis.text}
+              {spec.deviations > 0 && (
+                <span className="font-normal text-muted-foreground">
+                  <span aria-hidden="true"> · </span>
+                  {spec.deviations} protocol {spec.deviations === 1 ? "deviation" : "deviations"}
+                </span>
+              )}
+            </dd>
+            {spec.compute && (
+              <>
+                <dt className={SPEC_KICKER}>Compute</dt>
+                <dd className="m-0 font-mono text-[12px] tabular-nums text-foreground">{spec.compute}</dd>
+              </>
+            )}
+          </dl>
+        </>
+      ) : (
+        detail
+      )}
 
       {findings.length > 0 && (
         <div className="mt-2 rounded-sm border border-[#ecd9a6] bg-[#fdf8ec] px-2.5 py-1.5 text-[12px] text-[#6b5414]">
@@ -191,10 +280,10 @@ export function ProposalCardView({
             ))}
           </ul>
           {needsAck && (
-            <label className="mt-1.5 flex items-start gap-1.5">
+            <label className="mt-1.5 flex min-h-11 items-center gap-2 md:min-h-0 md:items-start md:gap-1.5">
               <input
                 type="checkbox"
-                className="mt-[3px]"
+                className="shrink-0 md:mt-[3px]"
                 checked={ack}
                 onChange={(e) => setAck(e.target.checked)}
               />
@@ -209,6 +298,13 @@ export function ProposalCardView({
 
       {proposal.status === "proposed" && proposal.expiresLabel && (
         <div className="mt-1.5 text-[11px] text-muted-foreground">{proposal.expiresLabel}</div>
+      )}
+
+      {/* An expired card is not a rejected one: nobody decided against it. */}
+      {proposal.status === "expired" && (
+        <div aria-live="polite" className="mt-2 rounded-sm border border-[--hair-border] px-2.5 py-1.5 text-[12px] text-foreground">
+          Expired — nobody approved or rejected this card in time, and nothing was run. Ask again for a fresh one.
+        </div>
       )}
 
       {applying && (
@@ -241,14 +337,14 @@ export function ProposalCardView({
               onClick={() => onApprove(proposal.id, runOpts)}
               disabled={blocked || (Boolean(proposal.ackRequired) && !ack)}
               title={proposal.ackRequired && !ack ? "Tick the box above to run with these warnings" : undefined}
-              className="rounded-sm bg-foreground px-3 py-1.5 text-[12.5px] text-background disabled:opacity-40"
+              className="min-h-11 rounded-sm bg-foreground px-3 py-1.5 text-[12.5px] text-background disabled:opacity-40 md:min-h-0"
             >
               Approve
             </button>
             <button
               type="button"
               onClick={() => onReject(proposal.id)}
-              className="rounded-sm border border-[--hair-border] bg-background px-3 py-1.5 text-[12.5px] text-foreground"
+              className="min-h-11 rounded-sm border border-[--hair-border] bg-background px-3 py-1.5 text-[12.5px] text-foreground md:min-h-0"
             >
               Reject
             </button>
@@ -261,20 +357,39 @@ export function ProposalCardView({
               onClick={() => onRetry(proposal.id, runOpts)}
               disabled={blocked || (Boolean(proposal.ackRequired) && !ack)}
               title={proposal.ackRequired && !ack ? "Tick the box above to run with these warnings" : undefined}
-              className="rounded-sm bg-foreground px-3 py-1.5 text-[12.5px] text-background disabled:opacity-40"
+              className="min-h-11 rounded-sm bg-foreground px-3 py-1.5 text-[12.5px] text-background disabled:opacity-40 md:min-h-0"
             >
               Retry
             </button>
             <button
               type="button"
               onClick={() => onReject(proposal.id)}
-              className="rounded-sm border border-[--hair-border] bg-background px-3 py-1.5 text-[12.5px] text-foreground"
+              className="min-h-11 rounded-sm border border-[--hair-border] bg-background px-3 py-1.5 text-[12.5px] text-foreground md:min-h-0"
             >
               Reject
             </button>
           </>
         )}
       </div>
+
+      {/* §30.6: the arm table and the rest of the spec, one click down. */}
+      {spec && (
+        <div className="mt-2.5 border-t border-[--zinc-border]">
+          <button
+            type="button"
+            onClick={() => setShowDetail((v) => !v)}
+            aria-expanded={showDetail}
+            aria-controls={detailId}
+            className="flex min-h-11 w-full items-center gap-2 py-1.5 text-left text-[12.5px] leading-[1.45] text-muted-foreground hover:text-foreground md:min-h-0 md:py-1"
+          >
+            <ChevronRight aria-hidden="true" className={cn("h-3 w-3 shrink-0 transition-transform", showDetail && "rotate-90")} />
+            <span className="min-w-0 flex-1 font-medium [text-wrap:pretty]">
+              {spec.arms > 0 ? "Show the " + spec.arms + " arms and settings" : "Show the settings"}
+            </span>
+          </button>
+          {showDetail && <div id={detailId}>{detail}</div>}
+        </div>
+      )}
     </div>
   );
 }
