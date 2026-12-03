@@ -16,6 +16,7 @@ import { COMPARISON_ARMS_MAX, experimentTypesEnabled } from "../experimentTools.
 import { dbOf, fmt, orderKpis, signed, type Skill, type SkillInput, type SkillOptions, type SkillResult } from "./common.ts";
 import { disruptionSubject } from "./disruptionSubject.ts";
 import { parseRunChoice } from "../modelContext.ts";
+import { MITIGATION_WORDS, RESPONSE_COMPARE } from "./vocabulary.ts";
 import {
   compareOnKpi,
   draftStudy,
@@ -27,8 +28,9 @@ import {
   type StudyArm,
 } from "./study.ts";
 
-const MITIGATION_WORDS =
-  /\b(mitigat\w*|recover(?:y|ies)?\s+(?:option|plan|strateg\w*|playbook\w*)|playbooks?|reduce\s+(?:the\s+)?(?:impact|damage|effect)|lessen\s+the\s+impact|(?:best|which|cheapest|least[-\s]cost(?:ly)?|most\s+cost[-\s]effective)\s+(?:response|strategy|strategies|option|playbook|way\s+to\s+(?:respond|recover))|how\s+(?:do|can|should)\s+(?:we|i)\s+(?:respond|handle|protect|recover|mitigate|cope)|what\s+should\s+(?:we|i)\s+do\s+about)\b/i;
+// The recognition words are rows of the one vocabulary table
+// (skills/vocabulary.ts, ai-agents.md section 30.3-5): MITIGATION_WORDS and
+// RESPONSE_COMPARE are built there, so a wording is added in one place.
 
 interface PlaybookRow {
   id: string;
@@ -51,11 +53,6 @@ async function loadPlaybooks(ctx: ToolContext): Promise<PlaybookRow[]> {
 }
 
 const num = (v: unknown): number | null => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
-
-/** Naming recovery responses side by side is a mitigation comparison even
- * without the word "mitigate": "compare expedite and backup supplier for …". */
-const RESPONSE_COMPARE =
-  /\b(compare|vs\.?|versus|which|best|better)\b[\s\S]*\b(expedit\w*|backup\s+supplier|capacity\s+surge|safety\s+buffer|reallocat\w*|recovery\s+(?:response|strateg\w*|playbook\w*))\b/i;
 
 export const mitigationSkill: Skill = {
   id: "mitigation",

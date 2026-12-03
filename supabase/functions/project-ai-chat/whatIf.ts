@@ -53,6 +53,13 @@ import {
   type RunChoice,
   type RunMode,
 } from "./modelContext.ts";
+import {
+  DISRUPTION_WORDS,
+  FULL_OUTAGE_WORDS,
+  QUESTION_WORDS,
+  VOCABULARY,
+  withoutNonDisruptions,
+} from "./skills/vocabulary.ts";
 
 /** The engine's event rule, exported by scsim (`registry_export.disruption_rule`). */
 export const WHATIF_RULE = (registry as unknown as { disruption: DisruptionRule }).disruption;
@@ -86,25 +93,86 @@ export interface WhatIfAsk {
   rerun: boolean;
 }
 
-const DISRUPTION_WORDS =
-  /\b(disrupt\w*|outages?|shut\s*downs?|shuts?\s+down|goes\s+down|go\s+down|down\s+for|offline|fail(?:s|ed|ure)?|stops?\s+(?:supplying|shipping|delivering)|strikes?|closures?|closed|capacity\s+(?:cut|reduction|drop|loss)|cuts?\s+capacity|loses?\s+capacity)\b/i;
-const QUESTION_WORDS =
-  /\b(what\s+if|what\s+happens|what\s+would|what\s+will|what'?s\s+the\s+(?:impact|effect)|impact\s+of|effect\s+of|simulate|stress[-\s]?test|run\s+(?:a\s+)?(?:scenario|simulation|what-?if)|how\s+(?:bad|much|would))\b/i;
+// The words a what-if is recognised by are rows of the ONE vocabulary table
+// (skills/vocabulary.ts, ai-agents.md section 30.3-5): a wording is added
+// there, and proved in eval/language_test.ts.
+const T = VOCABULARY.timing;
+const TG = VOCABULARY.target;
 
 /** Tokens that look like ids but are time words ("w22", "wk4", "d10", "q3"). */
-const TIME_TOKEN = /^(?:w|wk|wks|week|weeks|d|day|days|q|m|mo|month|months|h|hr|rep|reps)\d+$/i;
+const TIME_TOKEN = new RegExp(TG.timeToken, "i");
+/** A word after "supplier" that is not its name ("supplier outage"). */
+const NOT_A_NAME = new Set<string>(TG.notAName);
+/** A capitalised word in subject position that is not a supplier's name. */
+const NOT_A_SUBJECT = new Set<string>(TG.notASubject);
+const DISRUPTION_WORDS_ALL = new RegExp(DISRUPTION_WORDS.source, "gi");
+/** "has an", "suffers a 3 week" - what may stand between a named subject and
+ * its disruption word. */
+const BEFORE_WORD = new RegExp(`(?:\\s+(?:${TG.betweenSubjectAndWord.join("|")}|\\d+|-))*\\s*$`, "i");
+/** One to three capitalised words at the end of a string: a name. */
+const TRAILING_NAME = /((?:[A-Z][\w&.-]*\s+){0,2}[A-Z][\w&.-]*)\s*$/;
+
+const RANGE = new RegExp(
+  `\\b(?:${T.weekWord})\\s*#?\\s*(\\d{1,3})\\s*(?:${T.rangeJoin})\\s*(?:(?:${T.weekWord})\\s*)?#?\\s*(\\d{1,3})\\b`,
+  "i",
+);
+const RANGE_BETWEEN = new RegExp(
+  `\\bbetween\\s+(?:${T.weekWord})\\s*#?\\s*(\\d{1,3})\\s+and\\s+(?:(?:${T.weekWord})\\s*)?#?\\s*(\\d{1,3})\\b`,
+  "i",
+);
+const START_WEEK = new RegExp(`\\b(?:${T.weekWord})\\s*#?\\s*(\\d{1,3})\\b(?!\\s*(?:weeks?|wks?|days?)\\b)`, "i");
+const NUMBER_WORD = Object.keys(T.numberWords).join("|");
+/** Every way a duration is written, each with the weeks-or-unit it reads. */
+const DURATION_FORMS: Array<{ re: RegExp; read: (m: RegExpMatchArray) => { n: number; unit: string } }> = [
+  // "4 weeks", "4-week", "21 days", "2 months", "4weeks"
+  { re: new RegExp(`\\b(\\d{1,3})\\s*[- ]?\\s*(${T.unit})\\b`, "i"), read: (m) => ({ n: Number(m[1]), unit: m[2] }) },
+  // "4w"
+  { re: /\b(\d{1,3})w\b/i, read: (m) => ({ n: Number(m[1]), unit: "week" }) },
+  // "four weeks", "two months"
+  {
+    re: new RegExp(`\\b(${NUMBER_WORD})[- ]\\s*(${T.unit})\\b`, "i"),
+    read: (m) => ({ n: T.numberWords[m[1].toLowerCase()], unit: m[2] }),
+  },
+  // "for a month", "lasting a week" - "a" is one only after a duration word
+  {
+    re: new RegExp(`\\b(?:${T.aUnitAfter})\\s+(?:(?:about|around|roughly)\\s+)?an?\\s+(week|day|month|fortnight)\\b`, "i"),
+    read: (m) => ({ n: 1, unit: m[1] }),
+  },
+  // "a couple of weeks"
+  { re: /\bcouple\s+(?:of\s+)?(weeks|days|months)\b/i, read: (m) => ({ n: 2, unit: m[1] }) },
+];
+
+const CUT_BY = VOCABULARY.disruption.cutBy.map((src) => new RegExp(src, "i"));
+const CUT_TO = VOCABULARY.disruption.cutTo.map((src) => new RegExp(src, "i"));
+const CUT_HALF = new RegExp(VOCABULARY.disruption.cutHalf.join("|"), "i");
+
+/** A duration in the engine's weeks: days and months are rounded the way
+ * the mapper rounds a schedule's days. */
+function weeksOf(n: number, unit: string): number {
+  const u = unit.toLowerCase();
+  if (u.startsWith("day")) return Math.max(1, pyRound(n / DAYS_PER_TICK));
+  if (u.startsWith("month")) return Math.max(1, pyRound((n * 30.4375) / DAYS_PER_TICK));
+  if (u.startsWith("fortnight")) return n * 2;
+  return n;
+}
 
 /** Read one disruption what-if out of a message, or null when it is not one.
  * Deliberately conservative: it needs a disruption word AND a question/run
  * word AND a target; anything else goes to the router as before. */
 export function parseWhatIf(message: string, opts?: { requireQuestion?: boolean }): WhatIfAsk | null {
   const text = String(message ?? "").slice(0, 2000);
+  // The sentence with the senses that are NOT a disruption blanked out ("the
+  // outage report", "S1's price goes down", "down to two suppliers"). Same
+  // length as `text`, so its indexes are the sentence's.
+  const worded = withoutNonDisruptions(text);
   // §26 M2/M5 read a disruption out of an EARLIER message ("how do I
   // mitigate it?"), which need not be phrased as a question.
-  if (!DISRUPTION_WORDS.test(text) || (opts?.requireQuestion !== false && !QUESTION_WORDS.test(text))) return null;
+  if (!DISRUPTION_WORDS.test(worded) || (opts?.requireQuestion !== false && !QUESTION_WORDS.test(text))) return null;
 
-  // --- targets: "the plant", "supplier X", or id-shaped tokens (S001, S-104)
-  const targets: string[] = [];
+  // --- targets: "the plant", "supplier X", id-shaped tokens (S001, S-104),
+  // or a capitalised name that is the subject of the disruption ("Bosch is
+  // down") - the shapes the engine's rule can resolve to a supplier or the plant.
+  let targets: string[] = [];
   const push = (t: string) => {
     const v = t.replace(/^[("'`]+|[)"'`.,;:!?]+$/g, "").trim();
     if (v && !TIME_TOKEN.test(v) && !targets.some((x) => x.toLowerCase() === v.toLowerCase())) targets.push(v);
@@ -112,10 +180,21 @@ export function parseWhatIf(message: string, opts?: { requireQuestion?: boolean 
   if (/\b(?:the\s+)?(?:plant|factory)\b/i.test(text)) push("plant");
   for (const m of text.matchAll(/\bsuppliers?\s+(?:named\s+|called\s+)?["'`]?([A-Za-z0-9][\w.-]{0,40})/gi)) {
     const word = m[1];
-    // "supplier outage", "supplier at week" — a word, not a name.
-    if (!/^(?:outage|disruption|failure|at|in|on|for|of|is|goes|shuts?|with|and|the|a|an|that|which|down)$/i.test(word)) push(word);
+    // "supplier outage", "supplier at week", "supplier can't" — a word, not a name.
+    if (!NOT_A_NAME.has(word.toLowerCase())) push(word);
   }
   for (const m of text.matchAll(/\b([A-Za-z]{1,4}[-_]?\d{1,6})\b/g)) push(m[1]);
+  for (const m of worded.matchAll(DISRUPTION_WORDS_ALL)) {
+    const name = text.slice(0, m.index).replace(BEFORE_WORD, "").match(TRAILING_NAME)?.[1];
+    if (!name) continue;
+    const words = name.split(/\s+/);
+    while (words.length > 0 && NOT_A_SUBJECT.has(words[0].toLowerCase())) words.shift();
+    if (words.length === 0 || words.some((w) => NOT_A_SUBJECT.has(w.toLowerCase()) || NOT_A_NAME.has(w.toLowerCase()))) continue;
+    if (words.join("").length >= 3) push(words.join(" "));
+  }
+  // "supplier Acme Metals goes dark" reads both "Acme" and "Acme Metals":
+  // keep the fuller name, which is the one that resolves unambiguously.
+  targets = targets.filter((t) => !targets.some((o) => o !== t && o.toLowerCase().startsWith(`${t.toLowerCase()} `)));
   if (targets.length === 0) return null;
 
   // --- timing. A RANGE first ("weeks 22-25", "week 22 to 25"), then the start
@@ -123,7 +202,7 @@ export function parseWhatIf(message: string, opts?: { requireQuestion?: boolean 
   // BEFORE the unit) — the word order is what tells them apart.
   let startWeek: number | null = null;
   let durationWeeks: number | null = null;
-  const range = text.match(/\b(?:weeks?|wks?)\s*#?\s*(\d{1,3})\s*(?:-|–|—|to|through|thru|until)\s*(?:weeks?\s*|wks?\s*)?(\d{1,3})\b/i);
+  const range = text.match(RANGE) ?? text.match(RANGE_BETWEEN);
   if (range) {
     const a = Number(range[1]);
     const b = Number(range[2]);
@@ -133,7 +212,7 @@ export function parseWhatIf(message: string, opts?: { requireQuestion?: boolean 
     }
   }
   if (startWeek === null) {
-    const s = text.match(/\b(?:weeks?|wks?|w)\s*#?\s*(\d{1,3})\b(?!\s*(?:weeks?|wks?|days?)\b)/i);
+    const s = text.match(START_WEEK);
     if (s) startWeek = Number(s[1]);
     else {
       const d = text.match(/\bday\s*#?\s*(\d{1,4})\b/i);
@@ -141,28 +220,29 @@ export function parseWhatIf(message: string, opts?: { requireQuestion?: boolean 
     }
   }
   if (durationWeeks === null) {
-    const dur = text.match(/\b(\d{1,3})\s*[- ]?\s*(weeks?|wks?|days?|months?)\b/i);
-    if (dur) {
-      const n = Number(dur[1]);
-      const unit = dur[2].toLowerCase();
-      durationWeeks = unit.startsWith("day")
-        ? Math.max(1, pyRound(n / DAYS_PER_TICK))
-        : unit.startsWith("month")
-        ? Math.max(1, pyRound((n * 30.4375) / DAYS_PER_TICK))
-        : n;
+    // The duration written FIRST in the sentence, whatever its form.
+    let first: { index: number; weeks: number } | null = null;
+    for (const form of DURATION_FORMS) {
+      const m = text.match(form.re);
+      if (!m || m.index === undefined || (first && m.index >= first.index)) continue;
+      const { n, unit } = form.read(m);
+      first = { index: m.index, weeks: weeksOf(n, unit) };
     }
+    if (first) durationWeeks = first.weeks;
   }
 
   // --- effect. "40% capacity cut" / "cut capacity by 40%" ⇒ a capacity
-  // reduction BY that share; "outage", "shut down", "goes down" ⇒ full outage.
+  // reduction BY that share; "at 60% capacity" ⇒ BY the rest; "outage",
+  // "shut down", "is down" ⇒ full outage.
   let magnitudePct: number | null = null;
-  const cut =
-    text.match(/\b(\d{1,3})\s*%\s*(?:of\s+)?(?:capacity\s*)?(?:cut|reduction|drop|loss|less|lower)/i) ??
-    text.match(/\b(?:cut|reduc\w*|drop\w*|lose|loses|losing)\s+(?:its\s+|their\s+)?(?:capacity\s+)?(?:by\s+)?(\d{1,3})\s*%/i);
-  if (cut) {
-    const pct = Number(cut[1]);
+  const by = CUT_BY.map((re) => worded.match(re)).find((m) => m);
+  const to = by ? null : CUT_TO.map((re) => worded.match(re)).find((m) => m);
+  if (by || to) {
+    const pct = by ? Number(by[1]) : 100 - Number(to![1]);
     if (pct > 0 && pct <= 100) magnitudePct = pct;
-  } else if (/\b(outages?|shut\s*downs?|shuts?\s+down|goes\s+down|go\s+down|offline|fails?|failure|full(?:y)?\s+down|stops?\s+(?:supplying|shipping|delivering))\b/i.test(text)) {
+  } else if (CUT_HALF.test(worded)) {
+    magnitudePct = 50;
+  } else if (FULL_OUTAGE_WORDS.test(worded)) {
     magnitudePct = WHATIF_RULE.full_outage_pct;
   }
 

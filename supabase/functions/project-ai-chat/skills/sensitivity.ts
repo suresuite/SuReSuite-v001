@@ -14,6 +14,7 @@ import { COMPARISON_ARMS_MAX, experimentTypesEnabled } from "../experimentTools.
 import { fmt, orderKpis, signed, type Skill, type SkillInput, type SkillResult } from "./common.ts";
 import { disruptionSubject } from "./disruptionSubject.ts";
 import { parseRunChoice } from "../modelContext.ts";
+import { DATA_FACTORS, SENSITIVITY_WORDS, SWEEP_FACTOR_WORDS } from "./vocabulary.ts";
 import {
   compareOnKpi,
   draftStudy,
@@ -25,15 +26,15 @@ import {
   type StudyArm,
 } from "./study.ts";
 
-const SENSITIVITY_WORDS = /\b(sensitiv\w*|how\s+much\s+does\s+it\s+matter|vary(?:ing)?\s+the|sweep|what\s+if\s+it\s+lasts?\s+(?:longer|shorter))\b/i;
-const DATA_FACTORS = /\b(lead[-\s]?times?|demand|cv|variabilit\w*|safety\s+stock|reorder|price|cost|moq|holding)\b/i;
+// The recognition words are rows of the one vocabulary table
+// (skills/vocabulary.ts, ai-agents.md section 30.3-5).
 
 type Factor = "duration" | "magnitude" | "start";
 
 function factorOf(text: string): Factor | null {
-  if (/\b(duration|long|lasts?|length)\b/i.test(text)) return "duration";
-  if (/\b(severity|severe|magnitude|capacity|how\s+bad|share|percent|%)\b/i.test(text)) return "magnitude";
-  if (/\b(start|when|timing|week\s+it\s+(?:hits|starts))\b/i.test(text)) return "start";
+  if (SWEEP_FACTOR_WORDS.duration.test(text)) return "duration";
+  if (SWEEP_FACTOR_WORDS.magnitude.test(text)) return "magnitude";
+  if (SWEEP_FACTOR_WORDS.start.test(text)) return "start";
   return null;
 }
 

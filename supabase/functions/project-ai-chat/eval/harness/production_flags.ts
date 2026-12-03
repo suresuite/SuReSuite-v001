@@ -44,6 +44,45 @@ export const ANCHOR_FLAGS: readonly string[] = [
   "CLOSED_LOOP_ENABLED",
 ];
 
+/** Every deployment flag the chat function reads, set by the deploy step or
+ * not. "All flags off" clears exactly these and "every flag on" sets exactly
+ * these, so a surface test's three states mean what their names say. A flag
+ * the function reads that is missing here fails persona_surface_test.ts (it
+ * scans the function's source), so the list cannot fall behind the code.
+ * DRAFT_MODEL_GUARD is section 30.3-4's kill switch (default on). */
+export const EVERY_FLAG: readonly string[] = [
+  ...KNOWN_FLAGS,
+  "ROUTER_V2_SIGNALS",
+  "MODEL_MATRIX_ENABLED",
+  "CARTOGRAPHER_PRODUCT_LEVEL",
+  "CARTOGRAPHER_LIVE_FETCH",
+  "CARTOGRAPHER_GLEIF_LIVE",
+  "SENTINEL_LIVE_FETCH",
+  "MODELER_SKILLS",
+  "WHATIF_LOOP_ENABLED",
+  "DRAFT_MODEL_GUARD",
+];
+
+/** Flags that are not on/off switches: a list, or a kill switch whose "on"
+ * is its default (unset). */
+const LIST_FLAGS: readonly string[] = ["AGENT_ENABLED_IDS", "AGENT_EXPERIMENT_TYPES", "MODELER_SKILLS"];
+
+/**
+ * The most permissive deployment: every switch "true", every agent enabled,
+ * every experiment type allowed, every skill on. `agentIds` is the router's
+ * roster (router.ts AGENT_PRECEDENCE) - passed in so this harness restates no
+ * list of agents. MODELER_SKILLS is left unset because unset IS "every skill";
+ * pass EVERY_FLAG as withFlags' `clear` so a value another test left behind
+ * does not narrow it.
+ */
+export function everyFlagOn(agentIds: readonly string[]): Record<string, string> {
+  const flags: Record<string, string> = {};
+  for (const k of EVERY_FLAG) if (!LIST_FLAGS.includes(k)) flags[k] = "true";
+  flags.AGENT_ENABLED_IDS = agentIds.join(",");
+  flags.AGENT_EXPERIMENT_TYPES = "single,comparison,doe,battery";
+  return flags;
+}
+
 const ASSIGNMENT = /^([A-Z][A-Z0-9_]*)=(.*)$/;
 
 function unquote(v: string): string {

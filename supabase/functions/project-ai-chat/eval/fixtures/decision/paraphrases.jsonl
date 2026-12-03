@@ -1,0 +1,244 @@
+{"id": "L-D-01", "vocab": "disruption", "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?", "note": "the owner's sentence (ai-agents.md section 30.5 DF-01)", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-02", "vocab": "disruption", "utterance": "what if S001 is down in weeks 22\u201325?", "note": "the what-if skill's published example (section 30.1 F3)", "expect": {"targets": ["S001"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-03", "vocab": "disruption", "utterance": "what if S1 is unavailable for 3 weeks from week 10", "expect": {"targets": ["S1"], "startWeek": 10, "durationWeeks": 3, "magnitudePct": 100}}
+{"id": "L-D-04", "vocab": "disruption", "utterance": "what if supplier S001 can't deliver for 2 weeks starting week 8", "expect": {"targets": ["S001"], "startWeek": 8, "durationWeeks": 2, "magnitudePct": 100}}
+{"id": "L-D-05", "vocab": "disruption", "utterance": "what happens if S-104 cannot deliver in weeks 30-33", "expect": {"targets": ["S-104"], "startWeek": 30, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-06", "vocab": "disruption", "utterance": "what if S1 goes dark for 6 weeks from week 12", "expect": {"targets": ["S1"], "startWeek": 12, "durationWeeks": 6, "magnitudePct": 100}}
+{"id": "L-D-07", "vocab": "disruption", "utterance": "what if S2 loses 40% of capacity for a month", "expect": {"targets": ["S2"], "startWeek": null, "durationWeeks": 4, "magnitudePct": 40}}
+{"id": "L-D-08", "vocab": "disruption", "utterance": "what if S1 is out for 4 weeks from week 22", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-09", "vocab": "disruption", "utterance": "S1 out for 4 weeks from week 22 - impact on fill rate?", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-10", "vocab": "disruption", "utterance": "what's the impact if S003 is offline weeks 14-17", "expect": {"targets": ["S003"], "startWeek": 14, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-11", "vocab": "disruption", "utterance": "what if the plant is down for 2 weeks from week 20", "expect": {"targets": ["plant"], "startWeek": 20, "durationWeeks": 2, "magnitudePct": 100}}
+{"id": "L-D-12", "vocab": "disruption", "utterance": "what happens if the factory shuts down for 3 weeks at week 15", "expect": {"targets": ["plant"], "startWeek": 15, "durationWeeks": 3, "magnitudePct": 100}}
+{"id": "L-D-13", "vocab": "disruption", "utterance": "simulate an S1 outage in week 22 for 4 weeks", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-14", "vocab": "disruption", "utterance": "what if supplier Acme goes down for 5 weeks from week 9", "expect": {"targets": ["Acme"], "startWeek": 9, "durationWeeks": 5, "magnitudePct": 100}}
+{"id": "L-D-15", "vocab": "disruption", "utterance": "what if supplier Bosch is down weeks 18-21", "expect": {"targets": ["Bosch"], "startWeek": 18, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-16", "vocab": "disruption", "utterance": "what if S1 and S2 are both down for 4 weeks from week 22", "expect": {"targets": ["S1", "S2"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-17", "vocab": "disruption", "utterance": "what if S1 stops delivering for 8 weeks from week 5", "expect": {"targets": ["S1"], "startWeek": 5, "durationWeeks": 8, "magnitudePct": 100}}
+{"id": "L-D-18", "vocab": "disruption", "utterance": "what if S12 has a strike in weeks 40-41", "expect": {"targets": ["S12"], "startWeek": 40, "durationWeeks": 2, "magnitudePct": null}}
+{"id": "L-D-19", "vocab": "disruption", "utterance": "what if S1 is hit by a 3 week outage starting week 22", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 3, "magnitudePct": 100}}
+{"id": "L-D-20", "vocab": "disruption", "utterance": "what would happen if S7 went down for 2 weeks in week 30", "expect": {"targets": ["S7"], "startWeek": 30, "durationWeeks": 2, "magnitudePct": 100}}
+{"id": "L-D-21", "vocab": "disruption", "utterance": "what if S1 is not available from week 22 for 4 weeks", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-22", "vocab": "disruption", "utterance": "what if S4 can not supply us for 6 weeks from week 11", "expect": {"targets": ["S4"], "startWeek": 11, "durationWeeks": 6, "magnitudePct": 100}}
+{"id": "L-D-23", "vocab": "disruption", "utterance": "what if S1 is unable to ship for 3 weeks from week 7", "expect": {"targets": ["S1"], "startWeek": 7, "durationWeeks": 3, "magnitudePct": 100}}
+{"id": "L-D-24", "vocab": "disruption", "utterance": "what if S9 halts deliveries for 5 weeks from week 26", "expect": {"targets": ["S9"], "startWeek": 26, "durationWeeks": 5, "magnitudePct": 100}}
+{"id": "L-D-25", "vocab": "disruption", "utterance": "what if S1 capacity drops by 30% for 8 weeks from week 12", "expect": {"targets": ["S1"], "startWeek": 12, "durationWeeks": 8, "magnitudePct": 30}}
+{"id": "L-D-26", "vocab": "disruption", "utterance": "what if S3 runs at half capacity for 6 weeks from week 10", "expect": {"targets": ["S3"], "startWeek": 10, "durationWeeks": 6, "magnitudePct": 50}}
+{"id": "L-D-27", "vocab": "disruption", "utterance": "what if S5 loses 25% of its capacity in weeks 12-19", "expect": {"targets": ["S5"], "startWeek": 12, "durationWeeks": 8, "magnitudePct": 25}}
+{"id": "L-D-28", "vocab": "disruption", "utterance": "what if S1 drops to 60% capacity for 4 weeks from week 22", "note": "running AT 60% of capacity is a reduction BY 40%", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 40}}
+{"id": "L-D-29", "vocab": "disruption", "utterance": "what if supplier S001 is completely down for 4 weeks from week 22", "expect": {"targets": ["S001"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-30", "vocab": "disruption", "utterance": "what if S6 closes for 2 weeks in week 33", "expect": {"targets": ["S6"], "startWeek": 33, "durationWeeks": 2, "magnitudePct": null}}
+{"id": "L-D-31", "vocab": "disruption", "utterance": "how bad is it if S1 is down for 4 weeks from week 22", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-32", "vocab": "disruption", "utterance": "S1 down 4 wks from wk 22 - what happens to service level?", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-33", "vocab": "disruption", "utterance": "what if s1 is down for 4 weeks from week 22", "expect": {"targets": ["s1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-34", "vocab": "disruption", "utterance": "what if S1 is disrupted for 4 weeks from week 22", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": null}}
+{"id": "L-D-35", "vocab": "disruption", "utterance": "what if Bosch is down for 4 weeks from week 22?", "note": "a supplier NAME as the subject of the disruption, without the word supplier", "expect": {"targets": ["Bosch"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-36", "vocab": "disruption", "utterance": "what happens if Acme Metals goes dark in weeks 10-12", "expect": {"targets": ["Acme Metals"], "startWeek": 10, "durationWeeks": 3, "magnitudePct": 100}}
+{"id": "L-D-37", "vocab": "disruption", "utterance": "suppose S1 is down for 4 weeks from week 22", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-38", "vocab": "disruption", "utterance": "how does a 4 week S2 outage from week 30 affect OTIF", "expect": {"targets": ["S2"], "startWeek": 30, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-39", "vocab": "disruption", "utterance": "what if S1 is down 40% for 4 weeks from week 22", "note": "DOWN BY a share is a capacity reduction, not an outage", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 40}}
+{"id": "L-D-40", "vocab": "disruption", "utterance": "S1 is down for 4 weeks from week 22", "question": false, "note": "a statement, read as the SUBJECT of a follow-up (requireQuestion: false)", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-D-41", "vocab": "disruption", "utterance": "supplier S001 goes dark in weeks 22-25", "question": false, "expect": {"targets": ["S001"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-01", "vocab": "timing", "utterance": "what if S1 goes down in weeks 22-25", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-02", "vocab": "timing", "utterance": "what if S1 goes down in weeks 22 - 25", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-03", "vocab": "timing", "utterance": "what if S1 goes down weeks 22\u201325", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-04", "vocab": "timing", "utterance": "what if S1 goes down from week 22 to week 25", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-05", "vocab": "timing", "utterance": "what if S1 goes down weeks 22 to 25", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-06", "vocab": "timing", "utterance": "what if S1 goes down wk 22-25", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-07", "vocab": "timing", "utterance": "what if S1 goes down w22-w25", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-08", "vocab": "timing", "utterance": "what if S1 goes down between week 22 and week 25", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-09", "vocab": "timing", "utterance": "what if S1 goes down from week 22 through week 25", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-10", "vocab": "timing", "utterance": "what if S1 goes down week 22 thru 25", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-11", "vocab": "timing", "utterance": "what if S1 goes down from wk 22 until wk 25", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-12", "vocab": "timing", "utterance": "what if S1 goes down for 4 weeks starting week 22", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-13", "vocab": "timing", "utterance": "what if S1 goes down for four weeks from week 22", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-14", "vocab": "timing", "utterance": "what if S1 goes down for six weeks beginning week 12", "expect": {"targets": ["S1"], "startWeek": 12, "durationWeeks": 6, "magnitudePct": 100}}
+{"id": "L-T-15", "vocab": "timing", "utterance": "what if S1 goes down for a month from week 10", "expect": {"targets": ["S1"], "startWeek": 10, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-16", "vocab": "timing", "utterance": "what if S1 goes down for two months from week 10", "expect": {"targets": ["S1"], "startWeek": 10, "durationWeeks": 9, "magnitudePct": 100}}
+{"id": "L-T-17", "vocab": "timing", "utterance": "what if S1 goes down for 2 months from week 10", "expect": {"targets": ["S1"], "startWeek": 10, "durationWeeks": 9, "magnitudePct": 100}}
+{"id": "L-T-18", "vocab": "timing", "utterance": "what if S1 goes down for 1 month starting week 4", "expect": {"targets": ["S1"], "startWeek": 4, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-19", "vocab": "timing", "utterance": "what if S1 goes down on day 70 for 21 days", "expect": {"targets": ["S1"], "startWeek": 10, "durationWeeks": 3, "magnitudePct": 100}}
+{"id": "L-T-20", "vocab": "timing", "utterance": "what if S1 goes down day 140 for 28 days", "expect": {"targets": ["S1"], "startWeek": 20, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-21", "vocab": "timing", "utterance": "what if S1 goes down for 10 days from week 6", "expect": {"targets": ["S1"], "startWeek": 6, "durationWeeks": 1, "magnitudePct": 100}}
+{"id": "L-T-22", "vocab": "timing", "utterance": "what if S1 goes down week22 for 4weeks", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-23", "vocab": "timing", "utterance": "what if S1 goes down in wk22 for 4wks", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-24", "vocab": "timing", "utterance": "what if S1 goes down for 4w from w22", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-25", "vocab": "timing", "utterance": "what if S1 goes down for a 4-week period from week 22", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-26", "vocab": "timing", "utterance": "what if S1 goes down at week 22 for a week", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 1, "magnitudePct": 100}}
+{"id": "L-T-27", "vocab": "timing", "utterance": "what if S1 goes down in week 22, lasting 6 weeks", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 6, "magnitudePct": 100}}
+{"id": "L-T-28", "vocab": "timing", "utterance": "what if S1 goes down for a couple of weeks from week 30", "expect": {"targets": ["S1"], "startWeek": 30, "durationWeeks": 2, "magnitudePct": 100}}
+{"id": "L-T-29", "vocab": "timing", "utterance": "what if S1 goes down for a fortnight from week 9", "expect": {"targets": ["S1"], "startWeek": 9, "durationWeeks": 2, "magnitudePct": 100}}
+{"id": "L-T-30", "vocab": "timing", "utterance": "what if S1 goes down starting in week 22 and lasting 4 weeks", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-31", "vocab": "timing", "utterance": "what if S1 goes down in week #22 for 3 weeks", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 3, "magnitudePct": 100}}
+{"id": "L-T-32", "vocab": "timing", "utterance": "what if S1 goes down for three weeks, weeks 10 to 12", "expect": {"targets": ["S1"], "startWeek": 10, "durationWeeks": 3, "magnitudePct": 100}}
+{"id": "L-T-33", "vocab": "timing", "utterance": "what if S1 goes down for 12 weeks from week 40", "expect": {"targets": ["S1"], "startWeek": 40, "durationWeeks": 12, "magnitudePct": 100}}
+{"id": "L-T-34", "vocab": "timing", "utterance": "what if S1 goes down for 4 weeks", "expect": {"targets": ["S1"], "startWeek": null, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-T-35", "vocab": "timing", "utterance": "what if S1 goes down in week 22", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": null, "magnitudePct": 100}}
+{"id": "L-T-36", "vocab": "timing", "utterance": "what if S1 goes down", "expect": {"targets": ["S1"], "startWeek": null, "durationWeeks": null, "magnitudePct": 100}}
+{"id": "L-T-37", "vocab": "timing", "utterance": "what if S1 is out for 4 weeks from week 22", "note": "the task's own timing form", "expect": {"targets": ["S1"], "startWeek": 22, "durationWeeks": 4, "magnitudePct": 100}}
+{"id": "L-K-01", "vocab": "kpi", "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?", "note": "the owner's sentence asks about fill rate (section 30.1 F4)", "expect": {"key": "fill_rate"}}
+{"id": "L-K-02", "vocab": "kpi", "utterance": "what happens to service level if S1 is down for 4 weeks", "expect": {"key": "service_level"}}
+{"id": "L-K-03", "vocab": "kpi", "utterance": "how does an S1 outage affect OTIF?", "expect": {"key": "otif"}}
+{"id": "L-K-04", "vocab": "kpi", "utterance": "impact on on-time in-full if S2 fails", "expect": {"key": "otif"}}
+{"id": "L-K-05", "vocab": "kpi", "utterance": "on time in full", "expect": {"key": "otif"}}
+{"id": "L-K-06", "vocab": "kpi", "utterance": "what does it do to our backlog", "expect": {"key": "backlog"}}
+{"id": "L-K-07", "vocab": "kpi", "utterance": "what about back orders", "expect": {"key": "backlog"}}
+{"id": "L-K-08", "vocab": "kpi", "utterance": "peak backlog during the outage", "expect": {"key": "max_backlog"}}
+{"id": "L-K-09", "vocab": "kpi", "utterance": "maximum backlog", "expect": {"key": "max_backlog"}}
+{"id": "L-K-10", "vocab": "kpi", "utterance": "how much lost sales would a plant shutdown cause", "expect": {"key": "lost_sales"}}
+{"id": "L-K-11", "vocab": "kpi", "utterance": "lost revenue from the outage", "expect": {"key": "lost_sales"}}
+{"id": "L-K-12", "vocab": "kpi", "utterance": "lost sales value", "expect": {"key": "lost_sales"}}
+{"id": "L-K-13", "vocab": "kpi", "utterance": "what is the cost of an S1 outage", "expect": {"key": "total_cost"}}
+{"id": "L-K-14", "vocab": "kpi", "utterance": "total cost impact of losing S3 for a month", "expect": {"key": "total_cost"}}
+{"id": "L-K-15", "vocab": "kpi", "utterance": "how do costs change if S1 is unavailable", "expect": {"key": "total_cost"}}
+{"id": "L-K-16", "vocab": "kpi", "utterance": "cost of resilience for this scenario", "expect": {"key": "cost_of_resilience"}}
+{"id": "L-K-17", "vocab": "kpi", "utterance": "what happens to revenue if the plant is down 2 weeks", "expect": {"key": "revenue"}}
+{"id": "L-K-18", "vocab": "kpi", "utterance": "what happens to sales if S1 is down", "expect": {"key": "revenue"}}
+{"id": "L-K-19", "vocab": "kpi", "utterance": "does profit suffer if S1 goes dark", "expect": {"key": "profit"}}
+{"id": "L-K-20", "vocab": "kpi", "utterance": "what is the hit to profitability", "expect": {"key": "profit"}}
+{"id": "L-K-21", "vocab": "kpi", "utterance": "how long is the time to recover after an S1 outage", "expect": {"key": "ttr_weeks"}}
+{"id": "L-K-22", "vocab": "kpi", "utterance": "what is our recovery time if S1 is down 4 weeks", "expect": {"key": "ttr_weeks"}}
+{"id": "L-K-23", "vocab": "kpi", "utterance": "TTR for an S1 outage", "expect": {"key": "ttr_weeks"}}
+{"id": "L-K-24", "vocab": "kpi", "utterance": "how long until we recover from an S1 outage", "expect": {"key": "ttr_weeks"}}
+{"id": "L-K-25", "vocab": "kpi", "utterance": "which strategy gives the fastest recovery", "expect": {"key": "ttr_weeks"}}
+{"id": "L-K-26", "vocab": "kpi", "utterance": "time to survive if S1 stops delivering", "expect": {"key": "tts_weeks"}}
+{"id": "L-K-27", "vocab": "kpi", "utterance": "TTS if the plant is down", "expect": {"key": "tts_weeks"}}
+{"id": "L-K-28", "vocab": "kpi", "utterance": "survival time under an S2 outage", "expect": {"key": "tts_weeks"}}
+{"id": "L-K-29", "vocab": "kpi", "utterance": "fillrate impact of an S1 outage", "expect": {"key": "fill_rate"}}
+{"id": "L-K-30", "vocab": "kpi", "utterance": "fill-rate", "expect": {"key": "fill_rate"}}
+{"id": "L-K-31", "vocab": "kpi", "utterance": "what happens to service levels", "expect": {"key": "service_level"}}
+{"id": "L-K-32", "vocab": "kpi", "utterance": "otif", "expect": {"key": "otif"}}
+{"id": "L-K-33", "vocab": "kpi", "utterance": "capacity utilization during the outage", "expect": {"key": "capacity_utilization"}}
+{"id": "L-K-34", "vocab": "kpi", "utterance": "what happens to fill rate and cost if S1 is down", "note": "two KPIs named: the FIRST one is the ask", "expect": {"key": "fill_rate"}}
+{"id": "L-K-35", "vocab": "kpi", "utterance": "cost and fill rate", "expect": {"key": "total_cost"}}
+{"id": "L-K-36", "vocab": "kpi", "utterance": "what happens if S1 is down for 4 weeks", "note": "no KPI named: the caller falls back to the persona lens", "expect": {"key": null}}
+{"id": "L-K-37", "vocab": "kpi", "utterance": "which response is most cost-effective?", "note": "a goal phrase, not a KPI", "expect": {"key": null}}
+{"id": "L-K-38", "vocab": "kpi", "utterance": "the cost cap of the playbook", "note": "a stated cost cap is not the cost KPI", "expect": {"key": null}}
+{"id": "L-K-39", "vocab": "kpi", "utterance": "what is the lowest-cost option", "expect": {"key": null}}
+{"id": "L-G-01", "vocab": "goal", "utterance": "keep service level above 95%", "note": "a percentage on a KPI stored as a fraction is converted (section 30.5 DF-15)", "expect": {"kind": "target", "kpi": "service_level", "op": ">=", "value": 0.95, "text": "service level \u2265 95%"}}
+{"id": "L-G-02", "vocab": "goal", "utterance": "fill rate of at least 0.9", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.9, "text": "fill rate \u2265 0.9"}}
+{"id": "L-G-03", "vocab": "goal", "utterance": "backlog under 500", "note": "an absolute KPI: the number is taken as written", "expect": {"kind": "target", "kpi": "backlog", "op": "<=", "value": 500, "text": "backlog \u2264 500"}}
+{"id": "L-G-04", "vocab": "goal", "utterance": "keep fill rate at or above 95%", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.95}}
+{"id": "L-G-05", "vocab": "goal", "utterance": "we need OTIF of at least 98%", "expect": {"kind": "target", "kpi": "otif", "op": ">=", "value": 0.98}}
+{"id": "L-G-06", "vocab": "goal", "utterance": "maintain a 95% fill rate", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.95}}
+{"id": "L-G-07", "vocab": "goal", "utterance": "service level must not drop below 90%", "expect": {"kind": "target", "kpi": "service_level", "op": ">=", "value": 0.9}}
+{"id": "L-G-08", "vocab": "goal", "utterance": "fill rate >= 0.97", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.97}}
+{"id": "L-G-09", "vocab": "goal", "utterance": "service level \u2265 95%", "expect": {"kind": "target", "kpi": "service_level", "op": ">=", "value": 0.95}}
+{"id": "L-G-10", "vocab": "goal", "utterance": "keep backlog below 1,000 units", "expect": {"kind": "target", "kpi": "backlog", "op": "<=", "value": 1000, "text": "backlog \u2264 1,000"}}
+{"id": "L-G-11", "vocab": "goal", "utterance": "lost sales under 50k", "expect": {"kind": "target", "kpi": "lost_sales", "op": "<=", "value": 50000, "text": "lost sales \u2264 50,000"}}
+{"id": "L-G-12", "vocab": "goal", "utterance": "total cost no more than 2 million", "expect": {"kind": "target", "kpi": "total_cost", "op": "<=", "value": 2000000}}
+{"id": "L-G-13", "vocab": "goal", "utterance": "keep costs under \u20ac1.5m", "expect": {"kind": "target", "kpi": "total_cost", "op": "<=", "value": 1500000}}
+{"id": "L-G-14", "vocab": "goal", "utterance": "time to recover within 6 weeks", "expect": {"kind": "target", "kpi": "ttr_weeks", "op": "<=", "value": 6, "text": "time to recover \u2264 6 weeks"}}
+{"id": "L-G-15", "vocab": "goal", "utterance": "recovery time under 8 weeks", "expect": {"kind": "target", "kpi": "ttr_weeks", "op": "<=", "value": 8}}
+{"id": "L-G-16", "vocab": "goal", "utterance": "keep fill rate above 95", "note": "a bare number above 1 on a fraction KPI can only be a percentage", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.95, "text": "fill rate \u2265 95%"}}
+{"id": "L-G-17", "vocab": "goal", "utterance": "fill rate at least 95 percent", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.95}}
+{"id": "L-G-18", "vocab": "goal", "utterance": "keep the fill rate over 0.92", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.92}}
+{"id": "L-G-19", "vocab": "goal", "utterance": "hold service level at 97%", "note": "'at' takes the KPI's direction: higher is better, so at least", "expect": {"kind": "target", "kpi": "service_level", "op": ">=", "value": 0.97}}
+{"id": "L-G-20", "vocab": "goal", "utterance": "cap lost sales at 100k", "expect": {"kind": "target", "kpi": "lost_sales", "op": "<=", "value": 100000}}
+{"id": "L-G-21", "vocab": "goal", "utterance": "target 95% service level", "expect": {"kind": "target", "kpi": "service_level", "op": ">=", "value": 0.95}}
+{"id": "L-G-22", "vocab": "goal", "utterance": "minimum fill rate of 90%", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.9}}
+{"id": "L-G-23", "vocab": "goal", "utterance": "keep peak backlog under 2000", "expect": {"kind": "target", "kpi": "max_backlog", "op": "<=", "value": 2000}}
+{"id": "L-G-24", "vocab": "goal", "utterance": "fill rate should stay above 93%", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.93}}
+{"id": "L-G-25", "vocab": "goal", "utterance": "we want at least 95% fill rate", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.95}}
+{"id": "L-G-26", "vocab": "goal", "utterance": "no more than 300 units of backlog", "expect": {"kind": "target", "kpi": "backlog", "op": "<=", "value": 300}}
+{"id": "L-G-27", "vocab": "goal", "utterance": "keep OTIF above 0.9", "expect": {"kind": "target", "kpi": "otif", "op": ">=", "value": 0.9}}
+{"id": "L-G-28", "vocab": "goal", "utterance": "service level not below 0.9", "expect": {"kind": "target", "kpi": "service_level", "op": ">=", "value": 0.9}}
+{"id": "L-G-29", "vocab": "goal", "utterance": "revenue of at least 2m", "expect": {"kind": "target", "kpi": "revenue", "op": ">=", "value": 2000000}}
+{"id": "L-G-30", "vocab": "goal", "utterance": "time to survive of at least 3 weeks", "expect": {"kind": "target", "kpi": "tts_weeks", "op": ">=", "value": 3}}
+{"id": "L-G-31", "vocab": "goal", "utterance": "keep utilization below 85%", "expect": {"kind": "target", "kpi": "capacity_utilization", "op": "<=", "value": 0.85}}
+{"id": "L-G-32", "vocab": "goal", "utterance": "what if S2 loses 40% of capacity for a month, and how do we keep fill rate above 95%?", "note": "the 40% is the disruption; the 95% is the target", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.95}}
+{"id": "L-G-33", "vocab": "goal", "utterance": "cheapest way to keep fill rate above 95%", "note": "a target beats 'cheapest': the rule becomes cheapest that meets the target", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.95}}
+{"id": "L-G-34", "vocab": "goal", "utterance": "what is the cheapest way to protect us", "expect": {"kind": "cheapest"}}
+{"id": "L-G-35", "vocab": "goal", "utterance": "which is the most cost-effective response", "expect": {"kind": "cheapest"}}
+{"id": "L-G-36", "vocab": "goal", "utterance": "lowest-cost option that helps", "expect": {"kind": "cheapest"}}
+{"id": "L-G-37", "vocab": "goal", "utterance": "least expensive response", "expect": {"kind": "cheapest"}}
+{"id": "L-G-38", "vocab": "goal", "utterance": "backlog below 5%", "note": "UNIT RULE: a percentage is never converted for a KPI stored as an absolute number", "expect": null}
+{"id": "L-G-39", "vocab": "goal", "utterance": "lost sales under 10%", "note": "UNIT RULE: as above", "expect": null}
+{"id": "L-G-40", "vocab": "goal", "utterance": "fill rate above 150%", "note": "UNIT RULE: a fraction KPI cannot be targeted above 100%", "expect": null}
+{"id": "L-G-41", "vocab": "goal", "utterance": "fill rate above 2m", "note": "UNIT RULE: a magnitude suffix is not a fraction", "expect": null}
+{"id": "L-G-42", "vocab": "goal", "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?", "note": "timing numbers are not a target", "expect": null}
+{"id": "L-G-43", "vocab": "goal", "utterance": "what happens to backlog under a 4 week outage at S1", "note": "'under a 4 week outage' is not 'under 4'", "expect": null}
+{"id": "L-G-44", "vocab": "goal", "utterance": "what is the recovery time if S1 is down for under 3 weeks", "note": "the bound belongs to the disruption, across 'if'", "expect": null}
+{"id": "L-X-01", "vocab": "decision", "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?", "note": "the owner's sentence", "expect": {"decision": true}}
+{"id": "L-X-02", "vocab": "decision", "utterance": "what should we do?", "expect": {"decision": true}}
+{"id": "L-X-03", "vocab": "decision", "utterance": "what should I do about it", "expect": {"decision": true}}
+{"id": "L-X-04", "vocab": "decision", "utterance": "and what should we do", "expect": {"decision": true}}
+{"id": "L-X-05", "vocab": "decision", "utterance": "what do we do", "expect": {"decision": true}}
+{"id": "L-X-06", "vocab": "decision", "utterance": "what can we do about it", "expect": {"decision": true}}
+{"id": "L-X-07", "vocab": "decision", "utterance": "what do you recommend?", "expect": {"decision": true}}
+{"id": "L-X-08", "vocab": "decision", "utterance": "what would you recommend", "expect": {"decision": true}}
+{"id": "L-X-09", "vocab": "decision", "utterance": "what's your recommendation", "expect": {"decision": true}}
+{"id": "L-X-10", "vocab": "decision", "utterance": "what do you suggest", "expect": {"decision": true}}
+{"id": "L-X-11", "vocab": "decision", "utterance": "what would you advise", "expect": {"decision": true}}
+{"id": "L-X-12", "vocab": "decision", "utterance": "recommend a response", "expect": {"decision": true}}
+{"id": "L-X-13", "vocab": "decision", "utterance": "what is the right action", "expect": {"decision": true}}
+{"id": "L-X-14", "vocab": "decision", "utterance": "what is the recommended action", "expect": {"decision": true}}
+{"id": "L-X-15", "vocab": "decision", "utterance": "what action should we take", "expect": {"decision": true}}
+{"id": "L-X-16", "vocab": "decision", "utterance": "what steps should we take", "expect": {"decision": true}}
+{"id": "L-X-17", "vocab": "decision", "utterance": "what's the best response", "expect": {"decision": true}}
+{"id": "L-X-18", "vocab": "decision", "utterance": "what would be the best response", "expect": {"decision": true}}
+{"id": "L-X-19", "vocab": "decision", "utterance": "what should our response be", "expect": {"decision": true}}
+{"id": "L-X-20", "vocab": "decision", "utterance": "how should we respond?", "expect": {"decision": true}}
+{"id": "L-X-21", "vocab": "decision", "utterance": "how should we react", "expect": {"decision": true}}
+{"id": "L-X-22", "vocab": "decision", "utterance": "what is the best way to respond", "expect": {"decision": true}}
+{"id": "L-X-23", "vocab": "decision", "utterance": "how do we protect ourselves", "expect": {"decision": true}}
+{"id": "L-X-24", "vocab": "decision", "utterance": "how can we protect ourselves against this", "expect": {"decision": true}}
+{"id": "L-X-25", "vocab": "decision", "utterance": "how do we best protect the fill rate", "expect": {"decision": true}}
+{"id": "L-X-26", "vocab": "decision", "utterance": "what is the plan", "expect": {"decision": true}}
+{"id": "L-X-27", "vocab": "decision", "utterance": "what's our best option", "expect": {"decision": true}}
+{"id": "L-X-28", "vocab": "decision", "utterance": "what are our options?", "expect": {"decision": true}}
+{"id": "L-X-29", "vocab": "decision", "utterance": "what's the best course of action", "expect": {"decision": true}}
+{"id": "L-X-30", "vocab": "decision", "utterance": "what is the right move", "expect": {"decision": true}}
+{"id": "L-X-31", "vocab": "decision", "utterance": "which strategy should we choose", "expect": {"decision": true}}
+{"id": "L-X-32", "vocab": "decision", "utterance": "which mitigation is best", "expect": {"decision": true}}
+{"id": "L-X-33", "vocab": "decision", "utterance": "which playbook should we use", "expect": {"decision": true}}
+{"id": "L-X-34", "vocab": "decision", "utterance": "how do we mitigate this", "expect": {"decision": true}}
+{"id": "L-X-35", "vocab": "decision", "utterance": "tell me what to do", "expect": {"decision": true}}
+{"id": "L-X-36", "vocab": "decision", "utterance": "if S1 is down 4 weeks from week 22, how should we respond?", "expect": {"decision": true}}
+{"id": "L-N-01", "vocab": "near_miss", "utterance": "the outage report is late", "expect": {"whatif": null, "drafts": null, "subject": null, "decision": false}}
+{"id": "L-N-02", "vocab": "near_miss", "utterance": "we are down to two suppliers", "expect": {"whatif": null, "drafts": null, "subject": null, "decision": false}}
+{"id": "L-N-03", "vocab": "near_miss", "utterance": "write down the lead time", "expect": {"whatif": null, "drafts": null, "decision": false}}
+{"id": "L-N-04", "vocab": "near_miss", "utterance": "cut down the supplier list", "expect": {"whatif": null, "drafts": null, "decision": false}}
+{"id": "L-N-05", "vocab": "near_miss", "utterance": "how do I close a scenario?", "expect": {"whatif": null, "drafts": null, "decision": false}}
+{"id": "L-N-06", "vocab": "near_miss", "utterance": "what if we raise safety stock?", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-07", "vocab": "near_miss", "utterance": "explain the disruption schedule", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-08", "vocab": "near_miss", "utterance": "who are our suppliers?", "expect": {"whatif": null, "drafts": null, "decision": false}}
+{"id": "L-N-09", "vocab": "near_miss", "utterance": "what did the last run show?", "expect": {"whatif": null, "drafts": null, "decision": false}}
+{"id": "L-N-10", "vocab": "near_miss", "utterance": "hi", "expect": {"whatif": null, "drafts": null, "decision": false}}
+{"id": "L-N-11", "vocab": "near_miss", "utterance": "what if demand is down 20% in week 5?", "note": "a demand change, and no supplier or plant", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-12", "vocab": "near_miss", "utterance": "what happens to S1 orders if demand is down 20% for 4 weeks", "note": "DEMAND is down, not S1", "expect": {"whatif": null, "drafts": null, "subject": null}}
+{"id": "L-N-13", "vocab": "near_miss", "utterance": "what if S1's price goes down by 5%", "note": "a price, not the supplier", "expect": {"whatif": null, "drafts": null, "subject": null}}
+{"id": "L-N-14", "vocab": "near_miss", "utterance": "what happens if S1's lead time goes down by a week", "expect": {"whatif": null, "drafts": null, "subject": null}}
+{"id": "L-N-15", "vocab": "near_miss", "utterance": "what happens when we are down to S1 only", "note": "'down to' is what remains, not an outage", "expect": {"whatif": null, "drafts": null, "subject": null}}
+{"id": "L-N-16", "vocab": "near_miss", "utterance": "what if S1 is down to one shift", "expect": {"whatif": null, "drafts": null, "subject": null}}
+{"id": "L-N-17", "vocab": "near_miss", "utterance": "what would the outage report for S1 show", "note": "a report about outages", "expect": {"whatif": null, "drafts": null, "subject": null}}
+{"id": "L-N-18", "vocab": "near_miss", "utterance": "what is the disruption risk of S1", "expect": {"whatif": null, "drafts": null, "subject": null}}
+{"id": "L-N-19", "vocab": "near_miss", "utterance": "what would the failure rate of S1 tell us", "expect": {"whatif": null, "drafts": null, "subject": null}}
+{"id": "L-N-20", "vocab": "near_miss", "utterance": "what if S1 failed its audit", "note": "an audit, not a delivery", "expect": {"whatif": null, "drafts": null, "subject": null}}
+{"id": "L-N-21", "vocab": "near_miss", "utterance": "what happens if the PO with S1 is closed", "note": "a purchase order, not the supplier", "expect": {"whatif": null, "drafts": null, "subject": null}}
+{"id": "L-N-22", "vocab": "near_miss", "utterance": "how much would a down payment to S1 cost", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-23", "vocab": "near_miss", "utterance": "what if we break the S1 spend down by material", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-24", "vocab": "near_miss", "utterance": "how would I shut down my laptop", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-25", "vocab": "near_miss", "utterance": "what if S1 cuts its price for 4 weeks", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-26", "vocab": "near_miss", "utterance": "what happens if we strike a deal with S1", "expect": {"whatif": null, "drafts": null, "subject": null}}
+{"id": "L-N-27", "vocab": "near_miss", "utterance": "what is the strike price in the S1 contract", "expect": {"whatif": null, "drafts": null, "subject": null}}
+{"id": "L-N-28", "vocab": "near_miss", "utterance": "what if we slow down orders to S1 in week 12", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-29", "vocab": "near_miss", "utterance": "how much stock do we hold for S1 parts", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-30", "vocab": "near_miss", "utterance": "is the plant data complete?", "expect": {"whatif": null, "drafts": null, "decision": false}}
+{"id": "L-N-31", "vocab": "near_miss", "utterance": "what if the plant runs a second shift from week 10", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-32", "vocab": "near_miss", "utterance": "which supplier can deliver M001?", "note": "'can deliver' is not 'can't deliver'", "expect": {"whatif": null, "drafts": null, "decision": false}}
+{"id": "L-N-33", "vocab": "near_miss", "utterance": "what happens if S1 delivers on time in weeks 22-25", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-34", "vocab": "near_miss", "utterance": "what if S1 is available again in week 30", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-35", "vocab": "near_miss", "utterance": "what if the S1 report is out by Friday", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-36", "vocab": "near_miss", "utterance": "how do I write down a supplier outage in the notes?", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-37", "vocab": "near_miss", "utterance": "when was the last disruption?", "expect": {"whatif": null, "drafts": null, "decision": false}}
+{"id": "L-N-38", "vocab": "near_miss", "utterance": "did S1 have an outage last year?", "note": "a question about history: no what-if words", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-39", "vocab": "near_miss", "utterance": "the supplier list is out of date", "expect": {"whatif": null, "drafts": null, "decision": false}}
+{"id": "L-N-40", "vocab": "near_miss", "utterance": "supplier can't be found in the master data", "note": "'supplier can' is not a supplier called can", "expect": {"whatif": null, "drafts": null, "decision": false}}
+{"id": "L-N-41", "vocab": "near_miss", "utterance": "what if we drop the price of P1 by 10%", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-42", "vocab": "near_miss", "utterance": "what happens if we cut the order quantity for S1 by 40%", "note": "a quantity, not capacity", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-43", "vocab": "near_miss", "utterance": "how do I shut down a running simulation?", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-44", "vocab": "near_miss", "utterance": "what would a failed import of the S1 file do", "note": "an import failed, not the supplier", "expect": {"whatif": null, "drafts": null, "subject": null}}
+{"id": "L-N-45", "vocab": "near_miss", "utterance": "what if fill rate goes down by 5%", "note": "a KPI going down is not a target going down", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-N-46", "vocab": "near_miss", "utterance": "what does a closed loop mean for S1", "expect": {"whatif": null, "drafts": null, "subject": null}}
+{"id": "L-N-47", "vocab": "near_miss", "utterance": "recommend a good book", "note": "decision words alone are not a disruption ask", "expect": {"whatif": null, "drafts": null}}
