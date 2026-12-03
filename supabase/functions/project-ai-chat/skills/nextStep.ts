@@ -148,7 +148,7 @@ async function reportAnswer(ctx: ToolContext, m: Extract<NextStepMatch, { kind: 
   const runs = studyReportRuns(b);
   const exportWay = () =>
     `The same evidence can be exported today. ${EXPORT_PATH} The study's runs: ${runList(runs)}. ` +
-    `Each also opens in the Simulation Lab at /simulation-lab?run=<run id>.`;
+    `Each also opens in the Simulation Lab at /simulation-lab?run=<run id>. Carry the study's trust line with them: ${b.trust.text}.`;
 
   if (!enabled) {
     // The brief does not offer the report here; a typed ask is answered honestly.
@@ -191,8 +191,8 @@ async function reportAnswer(ctx: ToolContext, m: Extract<NextStepMatch, { kind: 
   const drafter = AGENT_TURNS[REPORT_AGENT_ID]?.name ?? "Report Builder";
   return {
     reply: `The ${drafter} ${proposal.duplicate ? "already has" : "drafted"} ONE report card of ${NEXT_STEP_MARK}, because a report is filed only as a card you approve: ` +
-      `"${proposal.title}". It cites exactly the study's ${runs.length} runs (${runList(runs)}), states the outcome as the answer did (${b.headline}) ` +
-      `and carries its trust line (${b.trust.text}). ` +
+      `"${proposal.title}". It cites exactly the study's ${runs.length} runs (${runList(runs)}), states the outcome as the answer did ` +
+      `and carries the study's trust line, both in its title. ` +
       "Every figure in it is read from those runs when the document is made; nothing renders until you approve the card.",
     // A report card binds no plan: it is not a run the answer waits on.
     parts: [{ kind: "proposal", data: env.data }],
@@ -208,9 +208,13 @@ function overridesText(config: Record<string, unknown>): string {
   const parts: string[] = [];
   for (const [k, v] of Object.entries(config)) {
     if (v === null || v === undefined || v === "") continue;
-    const name = k === "responses" ? "responses" : k === "recovery_target_days" ? "recovery target (days)" : k === "cost_cap" ? "stated cost cap" : k.replace(/_/g, " ");
     const value = Array.isArray(v) ? v.map((x) => String(x).replace(/_/g, " ")).join(", ") : typeof v === "number" ? fmt(v) : typeof v === "object" ? JSON.stringify(v) : String(v);
-    parts.push(`${name} ${value}`);
+    parts.push(
+      k === "responses" ? `responses: ${value}`
+      : k === "recovery_target_days" ? `recovery target: ${value} days`
+      : k === "cost_cap" ? `stated cost cap: ${value}`
+      : `${k.replace(/_/g, " ")}: ${value}`,
+    );
   }
   return parts.length ? parts.join("; ") : "it states no override";
 }

@@ -1,6 +1,7 @@
 {
   "id": "ed-01-simple-run",
-  "description": "ai-agents.md §5.4 ed-01 — existing scenario + saved version → valid spec proposal; replications equal the active card's recommendation; grounding = {policy_hash} of the bound version; acknowledge_warnings false; findings_preview attached.",
+  "description": "ai-agents.md §5.4 ed-01 — existing scenario + saved version → valid spec proposal; replications equal the active card's recommendation; grounding = {policy_hash} of the bound version; acknowledge_warnings false; findings_preview attached. NOTE (WP D.2, §27): the stub pins current_policy_hash to the bound version's hash (ph-run), as the closed-loop fixtures do, so the project is still on the policy its active card was validated under: the card is IN FORCE and a draft that names no model follows it. Without the pin, the stub's state-derived hash makes the card look policy-drifted and such a draft is refused.",
+  "stub": { "current_policy_hash": "ph-run" },
   "project_snapshot": {
     "materials": [
       {

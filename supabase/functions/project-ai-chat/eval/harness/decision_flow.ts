@@ -150,6 +150,10 @@ export interface DfFixture {
   mode?: ChatMode;
   /** false = the user lacks the Designer grant. */
   designer_grant?: boolean;
+  /** Further agent grants the account holds besides the Designer's (WP D.4:
+   * "report-builder", for a report bound to the study). Still intersected
+   * with the deployment's enabled agents. */
+  grants?: string[];
   utterance: string;
   history?: Array<{ role: string; content: string }>;
   /** The disruption the question states, as data: what an already-finished
@@ -453,7 +457,7 @@ export class Flow {
   /** The user's capability grants for agents, as the chat function resolves
    * them: the deployment's enabled agents the account is granted. */
   private enabledAgents(): string[] {
-    const granted = this.fixture.designer_grant === false ? [] : ["experiment-designer"];
+    const granted = [...(this.fixture.designer_grant === false ? [] : ["experiment-designer"]), ...(this.fixture.grants ?? [])];
     return deploymentEnabledAgents().filter((a) => granted.includes(a));
   }
 

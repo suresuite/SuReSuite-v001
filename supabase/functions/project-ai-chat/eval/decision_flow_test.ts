@@ -48,6 +48,8 @@ import type { PlanStep } from "../planTools.ts";
 import type { DecisionBriefData } from "../../_shared/decisionBrief.ts";
 import type { Row } from "./harness/stub_db.ts";
 import { executeTool } from "../tools.ts"; // DF-22: the Sentinel's own tools
+import { EVERY_FLAG, everyFlagOn, productionFlags, withFlags } from "./harness/production_flags.ts"; // DF-04, DF-23 (WP D.4)
+import { AGENT_PRECEDENCE } from "../router.ts"; // DF-04, DF-23 (WP D.4)
 
 const FIXTURES = await loadFixtures();
 const EXPEDITE = "Expedite Shipments";
@@ -201,6 +203,120 @@ async function branch(fx: DfFixture, over: Partial<DfFixture>, body: (f: Flow) =
 
 /** The answer turn: the newest turn that carries a brief, else the last. */
 const answerOf = (f: Flow): TurnRecord | null => [...f.turns].reverse().find((t) => t.brief) ?? f.turns[f.turns.length - 1] ?? null;
+
+// ── WP D.4: a brief's follow-ups, under the two flag states ─────────────────
+
+/** The flag states DF-04 and DF-23 hold their report clauses under: the
+ * values the deploy step sets (the Report Builder is not among its agents),
+ * and every flag on with the account granted the Report Builder. */
+const D4_STATES: ReadonlyArray<{ name: string; flags: () => Record<string, string>; grants: string[] }> = [
+  { name: "production flags", flags: () => productionFlags(), grants: [] },
+  { name: "all-on", flags: () => everyFlagOn(AGENT_PRECEDENCE), grants: ["report-builder"] },
+];
+
+/** A fresh thread of the scenario under one flag state: every flag the
+ * function reads is cleared first, so a state means what its name says. */
+function inD4State<T>(state: (typeof D4_STATES)[number], fx: DfFixture, body: (f: Flow) => Promise<T>): Promise<Flow> {
+  return withFlags(state.flags(), () => branch(fx, { grants: state.grants }, async (f) => void (await body(f))), EVERY_FLAG);
+}
+
+/** The study's finished runs, as the brief names them. */
+const studyRunsOf = (b: DecisionBriefData): string[] =>
+  b.arms.filter((a) => a.state === "done" && a.value?.run_id).map((a) => String(a.value!.run_id));
+const fullIdsIn = (t: string): string[] => [...new Set((t.match(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/g) ?? []))];
+/** Decision-report cards the thread holds (the `cards` reader counts specs). */
+const reportCards = (f: Flow): Row[] => f.tables.proposals.filter((p) => p.artifact_type === "decision_report");
+/** A reply that says an action HAPPENED (a run started, a strategy adopted). */
+const CLAIMS_ACTION =
+  /\b(?:I(?:'ve| have)?\s+(?:started|launched|run|adopted|applied|changed|switched|set|filed|submitted)|(?:has|have) been\s+(?:started|adopted|applied|changed|filed|submitted)|is now\s+(?:adopted|running|applied|active|in effect))\b/i;
+
+/** "make a report" after a study answer (WP D.4). With the Report Builder:
+ * ONE decision-report card whose every section and citation is exactly the
+ * study's finished runs, its outcome, recommendation and trust line the
+ * brief's. Without it: no card, the brief offers no report, and the reply
+ * says so, lists exactly the study's runs and names the export page. */
+async function checkStudyReport(c: Clauses, f: Flow, answer: TurnRecord, p: string, reportOn: boolean): Promise<TurnRecord> {
+  const b = answer.brief!;
+  const study = studyRunsOf(b);
+  const before = reportCards(f).length;
+  const r = await f.ask("make a report");
+  const filed = reportCards(f).slice(before);
+  if (reportOn) {
+    const card = filed[0];
+    const pl = (card?.payload ?? {}) as { evidence_runs?: string[]; sections?: Array<Record<string, unknown>>; study?: Record<string, unknown> };
+    const sectionRuns = (pl.sections ?? []).flatMap((s) => {
+      const src = (s.source ?? {}) as { args?: { run_id?: string }; baseline_run_id?: string; scenario_run_id?: string };
+      return [src.args?.run_id, src.baseline_run_id, src.scenario_run_id].filter((x): x is string => !!x);
+    });
+    const cites = ((card?.citations ?? []) as Array<{ kind: string; ref: string }>).filter((x) => x.kind === "run").map((x) => x.ref);
+    c.check(
+      `${p}"make a report" cites exactly the study's runs`,
+      r.skill === "nextstep" && filed.length === 1 && card.agent_id === "report-builder" && card.status === "proposed" &&
+        sameSet(pl.evidence_runs ?? [], study) && sameSet([...new Set(sectionRuns)], study) && sameSet(cites, study) &&
+        sameSet(fullIdsIn(r.reply), study),
+      JSON.stringify({ skill: r.skill, filed: filed.length, evidence: pl.evidence_runs, sectionRuns: [...new Set(sectionRuns)], cites, study }),
+    );
+    const s = (pl.study ?? {}) as { outcome?: string; recommended?: string[]; trust?: { text?: string; mode?: string } };
+    c.check(
+      `${p}the report states the outcome, the recommendation and the trust line as the brief does`,
+      s.outcome === b.outcome && sameSet(s.recommended ?? [], recommendedOf(b)) && s.trust?.text === b.trust.text && s.trust?.mode === b.trust.mode &&
+        String(card?.title ?? "").includes(b.headline) && String(card?.title ?? "").includes(b.trust.text),
+      `${card?.title}: ${JSON.stringify(s)}`,
+    );
+    const step = b.next_steps.find((x) => x.id === "report");
+    c.check(`${p}the brief offers the report of exactly its runs`, !!step && sameSet(fullIdsIn(step.message ?? ""), study), JSON.stringify(step ?? null));
+  } else {
+    c.check(
+      `${p}"make a report" cites exactly the study's runs`,
+      r.skill === "nextstep" && filed.length === 0 && sameSet(fullIdsIn(r.reply), study) && /\bnot enabled\b/.test(r.reply) &&
+        r.reply.includes("Policies (/policies)") && r.reply.includes("Verifiable exports") && r.reply.includes("Export results"),
+      `${r.skill} (${filed.length} card(s)): ${r.reply}`,
+    );
+    c.check(`${p}without the Report Builder the brief offers no report`, !b.next_steps.some((x) => x.id === "report"), JSON.stringify(b.next_steps.map((x) => x.id)));
+  }
+  return r;
+}
+
+/** "do it" after a study answer (WP D.4): the brief's primary next step is
+ * taken (a send step) or named exactly (a link); after a recommendation the
+ * reply says adopting it is the user's decision, what the playbook changes
+ * and where a planner records it. It never says an action happened. */
+async function checkDoIt(c: Clauses, f: Flow, answer: TurnRecord, p: string): Promise<TurnRecord> {
+  const b = answer.brief!;
+  const runs = f.runs.length, specs = f.cards.length;
+  const primary = b.next_steps.find((x) => x.primary) ?? b.next_steps[0];
+  const d = await f.ask("do it");
+  const filedNew = f.cards.length > specs;
+  c.check(
+    `${p}"do it" files the next-step card or names the page`,
+    d.skill === "nextstep" &&
+      (primary?.kind === "link"
+        ? d.reply.includes(primary.href ?? "\u0000") && d.reply.includes(primary.label) && !filedNew
+        : filedNew || d.reply.includes(primary?.message ?? "\u0000")) &&
+      f.runs.length === runs,
+    `${d.skill}: ${d.reply}`,
+  );
+  c.check(
+    `${p}"do it" never says an action happened`,
+    !CLAIMS_ACTION.test(d.reply) && (primary?.kind !== "link" || /Nothing was started or changed/.test(d.reply)),
+    d.reply,
+  );
+  if (b.outcome === "recommend") {
+    const rec = recommendedOf(b)[0];
+    const pb = f.tables.recovery_playbooks.find((x) => String(x.name) === rec);
+    const cfg = (pb?.config ?? {}) as { cost_cap?: number; recovery_target_days?: number; responses?: string[] };
+    c.check(
+      `${p}"do it" after a recommendation: the user's decision, the playbook's overrides, where a planner records it`,
+      d.reply.includes(`Adopting ${rec} is your decision`) && /outside the simulator/.test(d.reply) &&
+        (cfg.responses ?? []).every((x) => d.reply.includes(x.replace(/_/g, " "))) &&
+        (cfg.recovery_target_days === undefined || d.reply.includes(`${cfg.recovery_target_days} days`)) &&
+        (cfg.cost_cap === undefined || d.reply.includes(Number(cfg.cost_cap).toLocaleString("en-US"))) &&
+        d.reply.includes("/simulation-lab") && d.reply.includes('"Recovery playbook"'),
+      d.reply,
+    );
+  }
+  return d;
+}
 
 /** DF-22 (WP D.2): the REAL Sentinel files an alert on this flow's project -
  * an authoritative register entry naming supplier S1, assessed and drafted

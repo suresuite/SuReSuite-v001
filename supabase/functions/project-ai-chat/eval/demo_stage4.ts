@@ -93,6 +93,14 @@ say(`router> route=${route.route} agent=${route.agent_id} intent=${route.intent}
 
 const tables = await loadSnapshot();
 const { db, upstash, upstashCalls } = makeHarness(tables);
+// WP D.2 (§27): a card that names no model follows the project's Validated
+// Model only while that model is in force. The ed world's card carries the
+// placeholder policy hash "ph-run", which the stub's current_policy_hash
+// never equals (a drifted model, refused); this acceptance scenario is a
+// project still on the policy it was validated under, so the card is
+// stamped with the hash the project has now and the Designer's card follows it.
+tables.model_validations[0].policy_hash =
+  String((await db.rpc("current_policy_hash", { p_project_id: PROJECT })).data);
 const ctx: ToolContext = {
   projectId: PROJECT, userId: USER,
   supabase: db as unknown as ToolContext["supabase"],
@@ -116,6 +124,7 @@ const ns = payload.new_scenario as Record<string, unknown>;
 say(`card>  "${proposal.title}"`);
 say(`card>  scenario: ${ns.name} (new, ${ns.horizon_days}d, ${(ns.disruption_schedule as unknown[]).length} event)`);
 say(`card>  policy version: ${payload.policy_version_label} · grounding.policy_hash=${(proposal.grounding as Record<string, unknown>).policy_hash}`);
+say(`card>  follows Validated Model: ${payload.validated_model_id ?? "none"} (the user named no model; the one in force was followed)`);
 say(`card>  replications: ${payload.replications} · acknowledge_warnings: ${payload.acknowledge_warnings} (model can never set it)`);
 say(`card>  gate pre-check: ${payload.gate_status} · findings_preview: ${(payload.findings_preview as unknown[]).length} finding(s)`);
 
