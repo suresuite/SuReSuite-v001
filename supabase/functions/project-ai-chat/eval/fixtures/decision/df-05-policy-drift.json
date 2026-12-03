@@ -1,0 +1,180 @@
+{
+  "id": "DF-05",
+  "title": "Policies changed since validation",
+  "description": "Stops and asks; each of the three choices yields the stated run and label.",
+  "project": {
+    "variant": "policy_drift"
+  },
+  "persona": "risk-analyst",
+  "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?",
+  "disruption": {
+    "supplier": "S1",
+    "start_week": 22,
+    "duration_weeks": 4
+  },
+  "arms": [
+    {
+      "label": "No recovery",
+      "worker_result": {
+        "reps": [
+          0.86,
+          0.87,
+          0.88
+        ]
+      }
+    },
+    {
+      "label": "Expedite Shipments",
+      "worker_result": {
+        "reps": [
+          0.94,
+          0.96,
+          0.98
+        ]
+      }
+    },
+    {
+      "label": "Activate Backup Supplier",
+      "worker_result": {
+        "reps": [
+          0.905,
+          0.91,
+          0.925
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "needs_choice",
+    "cards": 0,
+    "runs": 0,
+    "model_calls": 0,
+    "labels": [
+      "run as validated",
+      "run as exploratory",
+      "re-validate first",
+      "Run & Validate"
+    ],
+    "plan_statuses": null
+  },
+  "extra": {
+    "branches": {
+      "run as validated": {
+        "arms": [
+          {
+            "label": "No recovery",
+            "worker_result": {
+              "reps": [
+                0.86,
+                0.87,
+                0.88
+              ]
+            }
+          },
+          {
+            "label": "Expedite Shipments",
+            "worker_result": {
+              "reps": [
+                0.94,
+                0.96,
+                0.98
+              ]
+            }
+          },
+          {
+            "label": "Activate Backup Supplier",
+            "worker_result": {
+              "reps": [
+                0.905,
+                0.91,
+                0.925
+              ]
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "recommend",
+          "cards": 1,
+          "runs": 3,
+          "trust": "model",
+          "versions": "validated"
+        }
+      },
+      "run as exploratory": {
+        "arms": [
+          {
+            "label": "Baseline (no disruption)",
+            "worker_result": {
+              "reps": [
+                0.96,
+                0.97,
+                0.98,
+                0.97,
+                0.96
+              ]
+            }
+          },
+          {
+            "label": "No recovery",
+            "worker_result": {
+              "reps": [
+                0.86,
+                0.87,
+                0.88,
+                0.87,
+                0.86
+              ]
+            }
+          },
+          {
+            "label": "Expedite Shipments",
+            "worker_result": {
+              "reps": [
+                0.94,
+                0.96,
+                0.98,
+                0.95,
+                0.95
+              ]
+            }
+          },
+          {
+            "label": "Activate Backup Supplier",
+            "worker_result": {
+              "reps": [
+                0.905,
+                0.91,
+                0.925,
+                0.91,
+                0.9
+              ]
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "recommend",
+          "cards": 1,
+          "runs": 4,
+          "trust": "exploratory",
+          "versions": "current"
+        }
+      },
+      "re-validate first": {
+        "arms": [],
+        "expect": {
+          "outcome": null,
+          "cards": 0,
+          "runs": 0
+        }
+      }
+    }
+  },
+  "known_red": {
+    "K2": [
+      "run as exploratory: the exploratory label is stated once in the answer"
+    ],
+    "N6": [
+      "re-validate first: the choice is answered by a skill, not left to the model"
+    ]
+  }
+}

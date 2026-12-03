@@ -12,7 +12,7 @@
 
 import { runChat, type ChatRunResult } from "../providers.ts";
 import { executeTool, type ToolContext, type ToolEnvelope } from "../tools.ts";
-import { planToolEnabled } from "../planTools.ts";
+import { planPart, planToolEnabled, sweepPlanIntegrity } from "../planTools.ts";
 import { verifyWithRetry, type RecordedToolCall, type VerifyWithRetryResult } from "../verifier.ts";
 import type { RequestBudget } from "../budgets.ts";
 import type { Skill, SkillInput, SkillOptions, SkillResult } from "./common.ts";
@@ -189,15 +189,25 @@ export async function closeSkillPlan(
   /** The step that waited on the run — "run", or an appended "run-retry"
    * when a Retry rebound the plan (planTools.ts, §10 entry 38(ah)). */
   runStepId = "run",
+  /** The skill answered over a failed arm (SkillResult.runFailure): the RUN
+   * step fails with this note and the answer step is done - the comparison
+   * ran and reported a partial study; it did not fail (K1). */
+  runFailure?: string | null,
 ): Promise<{ kind: string; data: unknown } | null> {
   const base = plan.steps.map((s) => ({ ...s }));
-  const set = (id: string, status: string) => base.map((s) => (s.id === id ? { ...s, status } : s));
-  let steps = set(runStepId, "done");
+  const set = (id: string, patch: Record<string, unknown>) => base.map((s) => (s.id === id ? { ...s, ...patch } : s));
+  let steps = set(runStepId, runFailure ? { status: "failed", note: runFailure.slice(0, 200) } : { status: "done" });
   await executeTool("update_task_plan", { plan_id: plan.id, steps }, ctx);
   steps = steps.map((s) => (s.id === "answer" ? { ...s, status: "active" } : s));
   await executeTool("update_task_plan", { plan_id: plan.id, steps }, ctx);
-  steps = steps.map((s) => (s.id === "answer" ? { ...s, status: answered ? "done" : "failed" } : s));
+  steps = steps.map((s) => (s.id === "answer" ? { ...s, status: answered || runFailure ? "done" : "failed" } : s));
   const last = await executeTool("update_task_plan", { plan_id: plan.id, steps }, ctx);
+  // Every step is terminal now: the PLAN's status follows them (section 21.3).
+  // update_task_plan writes steps only, and this branch runs no integrity
+  // sweep after it, so without this the part emitted with the brief said
+  // "active" and no surface could fold a finished plan into its brief (K3).
+  const swept = await sweepPlanIntegrity(ctx.supabase as unknown as Parameters<typeof sweepPlanIntegrity>[0], { planId: plan.id, userId: ctx.userId });
+  if (swept.plan && swept.plan.status !== "active") return planPart(swept.plan);
   return last.kind === "plan" ? { kind: "plan", data: last.data } : null;
 }
 

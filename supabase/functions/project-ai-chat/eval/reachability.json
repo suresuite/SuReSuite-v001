@@ -1,0 +1,89 @@
+{
+  "//": [
+    "Suite TC-R (ai-agents.md section 30.3-6, 30.5; closes the roster half of section 30.1 F10).",
+    "Every registered tool and every routable agent that is on NO surface under the production deploy's flags",
+    "(supabase-functions.yml, read by harness/production_flags.ts), with why and who decides. reachability_test.ts",
+    "measures the surfaces and fails for an unreachable name missing here AND for a name here that has become reachable.",
+    "Measured 2026-12-03: 24 of 36 registered tools reachable; 2 of 9 routable agents (vv-analyst, experiment-designer)."
+  ],
+  "tools": {
+    "draft_item_master_update": {
+      "reason": "Declared only on the data-steward agent's turn; data-steward is not in production AGENT_ENABLED_IDS.",
+      "owner": "product owner: enabling data-steward in AGENT_ENABLED_IDS (no section 30.8 decision names it)"
+    },
+    "get_parameter_estimates": {
+      "reason": "Declared only on the cost-estimator agent's turn; cost-estimator is not in production AGENT_ENABLED_IDS.",
+      "owner": "product owner: enabling cost-estimator in AGENT_ENABLED_IDS (no section 30.8 decision names it)"
+    },
+    "draft_parameter_estimate": {
+      "reason": "Declared only on the cost-estimator agent's turn; cost-estimator is not in production AGENT_ENABLED_IDS.",
+      "owner": "product owner: enabling cost-estimator in AGENT_ENABLED_IDS (no section 30.8 decision names it)"
+    },
+    "ingest_network_evidence": {
+      "reason": "Declared only on the network-cartographer agent's turn; network-cartographer is not in production AGENT_ENABLED_IDS.",
+      "owner": "product owner: enabling network-cartographer in AGENT_ENABLED_IDS (no section 30.8 decision names it)"
+    },
+    "get_network_evidence": {
+      "reason": "Declared only on the network-cartographer agent's turn; network-cartographer is not in production AGENT_ENABLED_IDS.",
+      "owner": "product owner: enabling network-cartographer in AGENT_ENABLED_IDS (no section 30.8 decision names it)"
+    },
+    "get_bom_rate_estimates": {
+      "reason": "Declared only on the network-cartographer agent's turn, and there only under CARTOGRAPHER_PRODUCT_LEVEL; neither is set in production.",
+      "owner": "product owner: enabling network-cartographer and CARTOGRAPHER_PRODUCT_LEVEL (no section 30.8 decision names it)"
+    },
+    "draft_network_map_diff": {
+      "reason": "Declared only on the network-cartographer agent's turn; network-cartographer is not in production AGENT_ENABLED_IDS.",
+      "owner": "product owner: enabling network-cartographer in AGENT_ENABLED_IDS (no section 30.8 decision names it)"
+    },
+    "assess_event": {
+      "reason": "Declared only on the disruption-sentinel agent's turn; disruption-sentinel is not in production AGENT_ENABLED_IDS.",
+      "owner": "section 30.8 owner decision 5 (enabling the Disruption Sentinel in production)"
+    },
+    "get_risk_alerts": {
+      "reason": "Declared only on the disruption-sentinel agent's turn - on no persona surface and executed by no skill (section 30.1 F10); disruption-sentinel is not in production AGENT_ENABLED_IDS.",
+      "owner": "section 30.8 owner decision 5 (enabling the Disruption Sentinel in production)"
+    },
+    "draft_risk_alert": {
+      "reason": "Declared only on the disruption-sentinel agent's turn; disruption-sentinel is not in production AGENT_ENABLED_IDS.",
+      "owner": "section 30.8 owner decision 5 (enabling the Disruption Sentinel in production)"
+    },
+    "draft_policy_bundle": {
+      "reason": "Declared only on the policy-configurator agent's turn; policy-configurator is not in production AGENT_ENABLED_IDS.",
+      "owner": "section 30.8 owner decision 2 (whether to enable policy-configurator and report-builder)"
+    },
+    "draft_decision_report": {
+      "reason": "Declared only on the report-builder agent's turn; report-builder is not in production AGENT_ENABLED_IDS.",
+      "owner": "section 30.8 owner decision 2 (whether to enable policy-configurator and report-builder)"
+    }
+  },
+  "agents": {
+    "data-steward": {
+      "reason": "Routable (router.ts AGENT_PRECEDENCE) and has a turn runner, but is not in production AGENT_ENABLED_IDS.",
+      "owner": "product owner: AGENT_ENABLED_IDS (no section 30.8 decision names it)"
+    },
+    "cost-estimator": {
+      "reason": "Routable and has a turn runner, but is not in production AGENT_ENABLED_IDS.",
+      "owner": "product owner: AGENT_ENABLED_IDS (no section 30.8 decision names it)"
+    },
+    "network-cartographer": {
+      "reason": "Routable and has a turn runner, but is not in production AGENT_ENABLED_IDS.",
+      "owner": "product owner: AGENT_ENABLED_IDS (no section 30.8 decision names it)"
+    },
+    "disruption-sentinel": {
+      "reason": "Routable and has a turn runner, but is not in production AGENT_ENABLED_IDS.",
+      "owner": "section 30.8 owner decision 5"
+    },
+    "policy-configurator": {
+      "reason": "Routable and has a turn runner, but is not in production AGENT_ENABLED_IDS.",
+      "owner": "section 30.8 owner decision 2"
+    },
+    "explainer": {
+      "reason": "Still in router.ts AGENT_PRECEDENCE with NO turn runner (agentTurn.ts AGENT_TURNS has no entry), and not in production AGENT_ENABLED_IDS - routed, it could only fall back to advisory.",
+      "owner": "WP D.1 (section 30.3-6: explainer leaves the router's list until it has a runner) - not yet done"
+    },
+    "report-builder": {
+      "reason": "Routable and has a turn runner, but is not in production AGENT_ENABLED_IDS.",
+      "owner": "section 30.8 owner decision 2"
+    }
+  }
+}

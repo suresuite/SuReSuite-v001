@@ -556,6 +556,15 @@ export async function runDecision(
   ].filter(Boolean);
 
   const part = briefPart(buildStudyBrief(facts), req.skill);
+  // The plan's run step says which arm failed and why, so the process line
+  // reads "an arm failed", never "the comparison failed" (K1).
+  const errors = failedLabels.map((l) => {
+    const st = states[arms.findIndex((a) => a.label === l)];
+    return st?.state === "failed" && st.error ? `${l} (${st.error})` : l;
+  });
+  const runFailure = failedLabels.length
+    ? `${errors.join(", ")} did not finish — asking again re-runs only ${failedLabels.length === 1 ? "that arm" : "those arms"}`.slice(0, 200)
+    : undefined;
   return {
     reply: lead + lines.join("\n\n"),
     // The brief IS the answer on a surface that renders it; the per-arm table
@@ -564,6 +573,7 @@ export async function runDecision(
     calls,
     outcome: rule.outcome === "incomplete" ? "incomplete" : "answered",
     interpretation: null,
+    ...(runFailure ? { runFailure } : {}),
   };
 }
 
@@ -646,6 +656,7 @@ interface DecideMatch {
 export const decideSkill: Skill = {
   id: "decide",
   drafts: true,
+  answersFailedRuns: true,
   describe: "answers a risk question end to end: the simulated impact against the baseline, each response strategy compared on the same model, and one recommended action by a stated rule",
   example: "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?",
   recognize(input: SkillInput): DecideMatch | null {

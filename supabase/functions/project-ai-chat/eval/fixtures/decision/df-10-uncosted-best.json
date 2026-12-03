@@ -1,0 +1,94 @@
+{
+  "id": "DF-10",
+  "title": "The most effective strategy states no cost",
+  "description": "Ranked on effect; \"cheapest\" claimed only among costed arms; the missing cost is said. With no cost stated anywhere, \"cheapest\" is not used.",
+  "project": {
+    "variant": "validated",
+    "playbooks": [
+      {
+        "name": "Expedite Shipments",
+        "cost_cap": null,
+        "recovery_target_days": 10
+      },
+      {
+        "name": "Activate Backup Supplier",
+        "cost_cap": 20000,
+        "recovery_target_days": 14
+      }
+    ]
+  },
+  "persona": "risk-analyst",
+  "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?",
+  "disruption": {
+    "supplier": "S1",
+    "start_week": 22,
+    "duration_weeks": 4
+  },
+  "arms": [
+    {
+      "label": "No recovery",
+      "worker_result": {
+        "reps": [
+          0.86,
+          0.87,
+          0.88
+        ]
+      }
+    },
+    {
+      "label": "Expedite Shipments",
+      "worker_result": {
+        "reps": [
+          0.94,
+          0.96,
+          0.98
+        ]
+      }
+    },
+    {
+      "label": "Activate Backup Supplier",
+      "worker_result": {
+        "reps": [
+          0.905,
+          0.91,
+          0.925
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "recommend",
+    "cards": 1,
+    "runs": 3,
+    "model_calls": 1,
+    "recommended_arm": "Activate Backup Supplier",
+    "labels": [
+      "Expedite Shipments also helps; it states no cost"
+    ],
+    "plan_statuses": {
+      "check": "done",
+      "run": "done",
+      "answer": "done"
+    },
+    "reply_numbers_in_stub": true
+  },
+  "extra": {
+    "no_costs_playbooks": [
+      {
+        "name": "Expedite Shipments",
+        "cost_cap": null,
+        "recovery_target_days": 10
+      },
+      {
+        "name": "Activate Backup Supplier",
+        "cost_cap": null,
+        "recovery_target_days": 14
+      }
+    ]
+  },
+  "known_red": {
+    "N7": [
+      "no costs anywhere: the word \"cheapest\" is not used"
+    ]
+  }
+}

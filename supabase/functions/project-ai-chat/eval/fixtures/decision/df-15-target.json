@@ -1,0 +1,113 @@
+{
+  "id": "DF-15",
+  "title": "The ask names another KPI and a target",
+  "description": "That KPI is the headline; the rule becomes \"cheapest that meets the target\"; an arm that helps but misses the target is not recommended.",
+  "project": {
+    "variant": "validated",
+    "baseline_reps": [
+      {
+        "fill_rate": 0.96,
+        "service_level": 0.97
+      },
+      {
+        "fill_rate": 0.97,
+        "service_level": 0.975
+      },
+      {
+        "fill_rate": 0.98,
+        "service_level": 0.98
+      }
+    ]
+  },
+  "persona": "risk-analyst",
+  "utterance": "what happens to service level if S1 is down 4 weeks from week 22, and what should we do to keep service level above 95%?",
+  "disruption": {
+    "supplier": "S1",
+    "start_week": 22,
+    "duration_weeks": 4
+  },
+  "arms": [
+    {
+      "label": "No recovery",
+      "worker_result": {
+        "reps": [
+          {
+            "fill_rate": 0.86,
+            "service_level": 0.9
+          },
+          {
+            "fill_rate": 0.87,
+            "service_level": 0.91
+          },
+          {
+            "fill_rate": 0.88,
+            "service_level": 0.92
+          }
+        ]
+      }
+    },
+    {
+      "label": "Expedite Shipments",
+      "worker_result": {
+        "reps": [
+          {
+            "fill_rate": 0.94,
+            "service_level": 0.955
+          },
+          {
+            "fill_rate": 0.96,
+            "service_level": 0.96
+          },
+          {
+            "fill_rate": 0.98,
+            "service_level": 0.965
+          }
+        ]
+      }
+    },
+    {
+      "label": "Activate Backup Supplier",
+      "worker_result": {
+        "reps": [
+          {
+            "fill_rate": 0.905,
+            "service_level": 0.93
+          },
+          {
+            "fill_rate": 0.91,
+            "service_level": 0.935
+          },
+          {
+            "fill_rate": 0.925,
+            "service_level": 0.94
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "recommend",
+    "cards": 1,
+    "runs": 3,
+    "model_calls": 1,
+    "recommended_arm": "Expedite Shipments",
+    "labels": [
+      "meets the target",
+      "service level"
+    ],
+    "plan_statuses": {
+      "check": "done",
+      "run": "done",
+      "answer": "done"
+    },
+    "reply_numbers_in_stub": true,
+    "stated_numbers": {
+      "95": "the target the user typed (95%)"
+    }
+  },
+  "known_red": {
+    "K5": [
+      "the target is printed in the unit the figures use"
+    ]
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "id": "DF-08",
+  "title": "One strategy makes things worse",
+  "description": "Named as worsening; never recommended, even when cheapest.",
+  "project": {
+    "variant": "validated"
+  },
+  "persona": "risk-analyst",
+  "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?",
+  "disruption": {
+    "supplier": "S1",
+    "start_week": 22,
+    "duration_weeks": 4
+  },
+  "arms": [
+    {
+      "label": "No recovery",
+      "worker_result": {
+        "reps": [
+          0.86,
+          0.87,
+          0.88
+        ]
+      }
+    },
+    {
+      "label": "Expedite Shipments",
+      "worker_result": {
+        "reps": [
+          0.94,
+          0.96,
+          0.98
+        ]
+      }
+    },
+    {
+      "label": "Activate Backup Supplier",
+      "worker_result": {
+        "reps": [
+          0.82,
+          0.83,
+          0.835
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "recommend",
+    "cards": 1,
+    "runs": 3,
+    "model_calls": 1,
+    "recommended_arm": "Expedite Shipments",
+    "labels": [
+      "Activate Backup Supplier measurably worsens fill rate"
+    ],
+    "forbidden": [
+      "Recommend: Activate Backup Supplier",
+      "Recommend: **Activate Backup Supplier"
+    ],
+    "plan_statuses": {
+      "check": "done",
+      "run": "done",
+      "answer": "done"
+    },
+    "reply_numbers_in_stub": true
+  }
+}

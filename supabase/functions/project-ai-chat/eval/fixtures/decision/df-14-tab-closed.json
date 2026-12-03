@@ -1,0 +1,73 @@
+{
+  "id": "DF-14",
+  "title": "The tab is closed during the run and reopened later",
+  "description": "The answer appears once, with no second question; a second completion event posts nothing (idempotent).",
+  "project": {
+    "variant": "validated"
+  },
+  "persona": "risk-analyst",
+  "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?",
+  "disruption": {
+    "supplier": "S1",
+    "start_week": 22,
+    "duration_weeks": 4
+  },
+  "arms": [
+    {
+      "label": "No recovery",
+      "worker_result": {
+        "reps": [
+          0.86,
+          0.87,
+          0.88
+        ]
+      }
+    },
+    {
+      "label": "Expedite Shipments",
+      "worker_result": {
+        "reps": [
+          0.94,
+          0.96,
+          0.98
+        ]
+      }
+    },
+    {
+      "label": "Activate Backup Supplier",
+      "worker_result": {
+        "reps": [
+          0.905,
+          0.91,
+          0.925
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "recommend",
+    "cards": 1,
+    "runs": 3,
+    "model_calls": 1,
+    "recommended_arm": "Activate Backup Supplier",
+    "plan_statuses": {
+      "check": "done",
+      "run": "done",
+      "answer": "done"
+    },
+    "reply_numbers_in_stub": true
+  },
+  "known_red": {
+    "N3": [
+      "a second completion event posts nothing"
+    ]
+  },
+  "pending_package": {
+    "D.7": {
+      "why": "with no surface open nothing posts the resume; WP D.7 (owner decision 3) marks the plan ready in the database when the last arm finishes",
+      "clauses": [
+        "the answer is computed with no client completion event"
+      ]
+    }
+  }
+}

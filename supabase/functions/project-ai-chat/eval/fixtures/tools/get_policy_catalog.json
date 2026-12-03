@@ -1,0 +1,102 @@
+{
+  "tool": "get_policy_catalog",
+  "owner": "TC2",
+  "family": "core",
+  "read_only": true,
+  "tables": {
+    "policy_defaults": [
+      { "project_id": "99999999-9999-4999-8999-999999999999", "fulfillment_strategy": "Foreign Plan", "sourcing": { "rule": "Foreign Corp" } }
+    ]
+  },
+  "foreign_markers": ["Foreign Corp", "Foreign Plan"],
+  "cases": {
+    "TC-1": {
+      "known_red": "executeTool validates no argument against the declaration: stage 7 (wrong type) and stage \"warehouse\" (outside the enum) are each read as 'all' and the whole 23-row catalog comes back; an unknown argument is ignored. (The declaration requires nothing, so there is no missing-argument call.)",
+      "section30": "TC-1",
+      "calls": [
+        { "label": "wrong-typed stage", "args": { "stage": 7 }, "red": true, "expect": { "error": true, "text_matches": ["stage"] } },
+        { "label": "stage outside its enum", "args": { "stage": "warehouse" }, "red": true, "expect": { "error": true, "text_matches": ["warehouse"] } },
+        { "label": "unknown argument", "args": { "policy_id": "mode_shift" }, "red": true, "expect": { "error": true, "text_matches": ["policy_id"] } }
+      ]
+    },
+    "TC-2": {
+      "calls": [
+        {
+          "label": "the transport stage: id, ref, stage, status and milestone verbatim from registry.generated.json",
+          "args": { "stage": "transport" },
+          "expect": {
+            "kind": "table",
+            "note": null,
+            "row_count": 4,
+            "columns": ["catalog_ref", "id", "stage", "status", "milestone", "summary", "params", "required_data"],
+            "cells": [
+              { "row": 0, "col": 0, "value": "P-T.1" }, { "row": 0, "col": 1, "value": "multimodal_lane_portfolio" }, { "row": 0, "col": 3, "value": "planned" }, { "row": 0, "col": 4, "value": "M7 (edge split)" },
+              { "row": 1, "col": 0, "value": "P-T.2" }, { "row": 1, "col": 1, "value": "expedited_shipments" }, { "row": 1, "col": 3, "value": "implemented" }, { "row": 1, "col": 4, "value": "-" },
+              { "row": 1, "col": 6, "value": "decision: string ∈ {revenue_positive, always_during_disruption}; premium_pct_of_cost: number [1..50]; scope: string ∈ {disrupted_materials, all}" },
+              { "row": 2, "col": 0, "value": "P-T.3" }, { "row": 2, "col": 4, "value": "M7 (needs P-T.1)" },
+              { "row": 3, "col": 0, "value": "P-T.4" }, { "row": 3, "col": 1, "value": "leadtime_hedging" }, { "row": 3, "col": 4, "value": "M8" }
+            ]
+          }
+        },
+        {
+          "label": "the status filter keeps exactly the implemented customer policies",
+          "args": { "stage": "customer", "status": "implemented" },
+          "expect": {
+            "row_count": 3,
+            "cells": [
+              { "row": 0, "col": 0, "value": "P-C.1" }, { "row": 1, "col": 0, "value": "P-C.2" },
+              { "row": 1, "col": 7, "value": "outbound_logistics.volume (required); customers.priority_weight (defaulted); customers.segment (defaulted)" }
+            ]
+          }
+        }
+      ]
+    },
+    "TC-3": {
+      "calls": [
+        {
+          "label": "an empty project gets the engine's catalog unchanged (the catalog is not project data), no invented row",
+          "args": { "stage": "transport" },
+          "state": "empty",
+          "expect": { "kind": "table", "row_count": 4 }
+        },
+        {
+          "label": "a filter that matches nothing is stated as such",
+          "args": { "stage": "cross", "status": "implemented" },
+          "expect": { "stated_empty": true, "note": "empty", "data": "No catalog entries match that filter." }
+        }
+      ]
+    },
+    "TC-4": {
+      "n/a": "The tool takes no entity id or name to resolve: stage and status are enums, and a value outside them is TC-1's call."
+    },
+    "TC-5": {
+      "calls": [
+        {
+          "label": "another project's policy rows never reach the catalog",
+          "args": {},
+          "expect": { "row_count": 23 }
+        }
+      ]
+    },
+    "TC-6": {
+      "n/a": "The tool needs no capability, page right or agent beyond read access to the project, and index.ts checks that (checkpoint 1, the ai_chat feature) before any ToolContext exists; the handler reads no ctx field at all, so there is no denied path inside the tool to call."
+    },
+    "TC-7": {
+      "n/a": "No cap: the handler returns every registry entry the filter keeps (23 with no filter), so there is no truncation to state."
+    },
+    "TC-8": {
+      "n/a": "No user-authored text reaches it: every cell comes from _shared/registry.generated.json, generated from the engine registry; the handler reads no supplier, material, scenario or playbook name from the project."
+    },
+    "TC-9": { "calls": [{ "label": "two calls on one state", "args": {}, "expect": { "row_count": 23 } }] },
+    "TC-10": {
+      "known_red": "No kill switch of its own: COVERAGE_TOOLS_ENABLED off removes it from the persona surfaces only; it stays declared on agent policy-configurator (governed by AGENT_ENABLED_IDS), and the handler refuses nothing by flag - it returns the catalog.",
+      "section30": "TC-10",
+      "flag": "COVERAGE_TOOLS_ENABLED",
+      "off": null,
+      "mode": "absent",
+      "calls": [
+        { "label": "with COVERAGE_TOOLS_ENABLED off the handler refuses and names the flag", "args": {}, "red": true, "expect": { "note_matches": "COVERAGE_TOOLS_ENABLED" } }
+      ]
+    }
+  }
+}

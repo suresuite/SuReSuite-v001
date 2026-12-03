@@ -1,0 +1,71 @@
+{
+  "id": "DF-20",
+  "title": "The disruption starts inside the warm-up, or runs past the horizon",
+  "description": "Refused with the first measurable week; or asks before extending (section 27.8-2).",
+  "project": {
+    "variant": "validated"
+  },
+  "persona": "risk-analyst",
+  "utterance": "what happens to fill rate if S1 is down 4 weeks from week 1, and what should we do?",
+  "disruption": {
+    "supplier": "S1",
+    "start_week": 1,
+    "duration_weeks": 4
+  },
+  "arms": [
+    {
+      "label": "No recovery",
+      "worker_result": {
+        "reps": [
+          0.86,
+          0.87,
+          0.88
+        ]
+      }
+    },
+    {
+      "label": "Expedite Shipments",
+      "worker_result": {
+        "reps": [
+          0.94,
+          0.96,
+          0.98
+        ]
+      }
+    },
+    {
+      "label": "Activate Backup Supplier",
+      "worker_result": {
+        "reps": [
+          0.905,
+          0.91,
+          0.925
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "invalid",
+    "cards": 0,
+    "runs": 0,
+    "model_calls": 0,
+    "labels": [
+      "warm-up",
+      "measured from week 3"
+    ],
+    "plan_statuses": null,
+    "stated_numbers": {
+      "3": "the first measurable week: the protocol's warm-up week 2, plus one",
+      "6": "the start the skill suggests: warm-up week + 4",
+      "55": "the last week of the 6-week disruption from week 50",
+      "63": "the horizon the skill would run when extended: week 55 plus the recovery tail",
+      "52": "the model's protocol horizon"
+    }
+  },
+  "extra": {
+    "horizon": {
+      "utterance": "what happens to fill rate if S1 is down 6 weeks from week 50, and what should we do?",
+      "then": "extend the horizon"
+    }
+  }
+}

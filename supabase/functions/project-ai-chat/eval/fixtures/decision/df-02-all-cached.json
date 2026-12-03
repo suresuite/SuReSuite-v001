@@ -1,0 +1,62 @@
+{
+  "id": "DF-02",
+  "title": "Everything already run",
+  "description": "0 cards, 0 runs, 0 model calls; the same brief as DF-01.",
+  "project": {
+    "variant": "validated"
+  },
+  "persona": "risk-analyst",
+  "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?",
+  "disruption": {
+    "supplier": "S1",
+    "start_week": 22,
+    "duration_weeks": 4
+  },
+  "arms": [
+    {
+      "label": "No recovery",
+      "worker_result": {
+        "already_done": true,
+        "reps": [
+          0.86,
+          0.87,
+          0.88
+        ]
+      }
+    },
+    {
+      "label": "Expedite Shipments",
+      "worker_result": {
+        "already_done": true,
+        "reps": [
+          0.94,
+          0.96,
+          0.98
+        ]
+      }
+    },
+    {
+      "label": "Activate Backup Supplier",
+      "worker_result": {
+        "already_done": true,
+        "reps": [
+          0.905,
+          0.91,
+          0.925
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "recommend",
+    "cards": 0,
+    "runs": 0,
+    "model_calls": 0,
+    "recommended_arm": "Activate Backup Supplier",
+    "labels": [
+      "follows Validated Model \"Q4 baseline\""
+    ],
+    "plan_statuses": null,
+    "reply_numbers_in_stub": true
+  }
+}

@@ -27,6 +27,7 @@ import { MITIGATION_WORDS, RESPONSE_COMPARE } from "./vocabulary.ts";
 export const mitigationSkill: Skill = {
   id: "mitigation",
   drafts: true,
+  answersFailedRuns: true,
   describe: "compares recovery playbooks against a disruption by simulating each one on the same random numbers, and recommends the cheapest that measurably helps",
   example: "how do I mitigate an S001 outage in weeks 22–25?",
   recognize(input: SkillInput) {

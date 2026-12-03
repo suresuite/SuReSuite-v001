@@ -1,0 +1,69 @@
+{
+  "id": "DF-19",
+  "title": "\"...if my most critical supplier fails\"",
+  "description": "The supplier comes from the stored analysis with its date; a stale analysis is marked OUT OF DATE; with none, no supplier is picked.",
+  "project": {
+    "variant": "validated",
+    "network": {
+      "analysed": true
+    }
+  },
+  "persona": "risk-analyst",
+  "utterance": "what happens if my most critical supplier is down for 4 weeks from week 22, and what should we do?",
+  "disruption": {
+    "supplier": "S2",
+    "start_week": 22,
+    "duration_weeks": 4
+  },
+  "arms": [
+    {
+      "label": "No recovery",
+      "worker_result": {
+        "reps": [
+          0.86,
+          0.87,
+          0.88
+        ]
+      }
+    },
+    {
+      "label": "Expedite Shipments",
+      "worker_result": {
+        "reps": [
+          0.94,
+          0.96,
+          0.98
+        ]
+      }
+    },
+    {
+      "label": "Activate Backup Supplier",
+      "worker_result": {
+        "reps": [
+          0.905,
+          0.91,
+          0.925
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "proposed",
+    "cards": 1,
+    "runs": 0,
+    "model_calls": 1,
+    "labels": [
+      "By the stored analysis",
+      "S2 (Borealis)",
+      "2026-11-03"
+    ],
+    "forbidden": [
+      "OUT OF DATE"
+    ],
+    "plan_statuses": {
+      "check": "done",
+      "run": "awaiting_approval",
+      "answer": "pending"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "id": "DF-21",
+  "title": "The project has no playbooks",
+  "description": "Impact only (what-if); says no strategy is defined and where to add one.",
+  "project": {
+    "variant": "validated",
+    "playbooks": []
+  },
+  "persona": "risk-analyst",
+  "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?",
+  "disruption": {
+    "supplier": "S1",
+    "start_week": 22,
+    "duration_weeks": 4
+  },
+  "arms": [
+    {
+      "label": "No recovery",
+      "worker_result": {
+        "reps": [
+          0.86,
+          0.87,
+          0.88
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "impact_only",
+    "cards": 1,
+    "runs": 1,
+    "model_calls": 1,
+    "recommended_arm": null,
+    "labels": [
+      "defines no recovery strategy",
+      "Recovery playbooks"
+    ],
+    "forbidden": [
+      "Recommend",
+      "none_helps"
+    ],
+    "plan_statuses": {
+      "check": "done",
+      "run": "done",
+      "answer": "done"
+    },
+    "reply_numbers_in_stub": true
+  }
+}

@@ -271,7 +271,12 @@ export class Flow {
   readonly history: Array<{ role: string; content: string }>;
   /** label -> run id, for arms the driver seeded or an approval started. */
   readonly armRuns = new Map<string, string>();
+  /** Run rows an approval started - the only way a run row may come to be. */
+  readonly startedByApproval = new Set<string>();
+  /** Run rows that existed when each approval began (no run before approval). */
+  readonly runsAtApproval: number[] = [];
   private readonly runsAtStart: Set<string>;
+  private rekeyed = 0;
   private readonly mock: FetchMock;
   private next = 20;
 
@@ -540,6 +545,7 @@ export class Flow {
   async approve(): Promise<ApplyRecord> {
     const card = this.openCard();
     const id = String(card.id);
+    this.runsAtApproval.push(this.runs.length);
     card.status = "approved";
     card.reviewed_by = USER;
     const before = new Set(this.tables.simulation_runs.map((r) => String(r.id)));
@@ -563,23 +569,58 @@ export class Flow {
       await this.advance(id, { note: message });
       return { ok: false, error: message, code, result: null, runs: new Map() };
     }
+    // The stub numbers its rows 00000000-…-0000000000NN, so every run an
+    // approval starts shares its first eight characters - the very handle a
+    // reply names a run by ("run 1a2b3c4d"). Give each a distinct head
+    // before anything reads it, or "explain reads THAT run" cannot be told
+    // from "explain reads the first run it finds".
+    result = this.rekeyRuns(before, result);
     await this.db.rpc("mark_agent_proposal_applied", { p_proposal_id: id, p_result: result });
     await this.advance(id, { runId: result.run_id });
 
     const started = this.tables.simulation_runs.filter((r) => !before.has(String(r.id)));
+    for (const r of started) this.startedByApproval.add(String(r.id));
     const runs = new Map<string, string>();
     if (result.arms) for (const a of result.arms) runs.set(a.label, a.run_id);
     else {
+      // A one-arm card names no arm: read which one it is from the scenario
+      // it wrote - a playbook's overrides, no disruption (the baseline), or
+      // the disruption alone (the reference).
       const scenario = this.tables.scenarios.find((s) => String(s.id) === result.scenario_id);
       const named = this.fixture.arms.find((a) => String(scenario?.name ?? "").endsWith(`· ${a.label}`));
-      const waiting = this.fixture.arms.filter((a) => !this.armRuns.has(a.label) && a.label !== BASELINE);
-      const label = named?.label ?? (waiting.length === 1 ? waiting[0].label : REFERENCE);
+      const overrides = JSON.stringify(scenario?.recovery_overrides ?? {});
+      const playbook = this.tables.recovery_playbooks.find((p) => !p.is_system && JSON.stringify(p.config ?? {}) === overrides);
+      const undisrupted = ((scenario?.disruption_schedule ?? []) as unknown[]).length === 0;
+      const label = named?.label ?? (playbook ? String(playbook.name) : undisrupted ? BASELINE : REFERENCE);
       runs.set(label, result.run_id);
     }
     for (const [label, rid] of runs) {
       if (started.some((r) => String(r.id) === rid)) this.armRuns.set(label, rid);
     }
     return { ok: true, error: null, code: null, result, runs };
+  }
+
+  /** Every new run id -> one with a distinct first group, in every table. */
+  private rekeyRuns(before: Set<string>, result: ExperimentSpecApplyResult): ExperimentSpecApplyResult {
+    const map = new Map<string, string>();
+    for (const r of this.tables.simulation_runs) {
+      const id = String(r.id);
+      if (before.has(id)) continue;
+      this.rekeyed++;
+      const head = `a${String(this.rekeyed).padStart(2, "0")}c0de${String(this.rekeyed).padStart(1, "0")}`.slice(0, 8);
+      map.set(id, `${head}${id.slice(8)}`);
+    }
+    if (map.size === 0) return result;
+    const swap = (v: unknown): unknown => {
+      if (typeof v === "string") return map.get(v) ?? v;
+      if (Array.isArray(v)) return v.map(swap);
+      if (v && typeof v === "object") return Object.fromEntries(Object.entries(v as Row).map(([k, x]) => [k, swap(x)]));
+      return v;
+    };
+    for (const rows of Object.values(this.tables)) {
+      for (const row of rows) for (const [k, v] of Object.entries(row)) row[k] = swap(v);
+    }
+    return swap(result) as ExperimentSpecApplyResult;
   }
 
   /** The user rejects the open card. */
@@ -695,20 +736,27 @@ export class Flow {
    * browser's trigger (src/lib/chat/planResume.ts), one per run id - and
    * again for each run the plan is rebound to that has already finished.
    */
-  async finish(order?: string[]): Promise<ApplyRecord | null> {
+  async finish(order?: string[] | "bound-first", onResume?: (t: TurnRecord) => void): Promise<ApplyRecord | null> {
     if (!this.cards.some((p) => p.status === "proposed")) return null;
     const applied = await this.approve();
     if (!applied.ok) return applied;
     this.startArms();
     const byLabel = new Map(this.fixture.arms.map((a) => [a.label, a]));
-    const labels = order ?? this.fixture.arms.filter((a) => applied.runs.has(a.label)).map((a) => a.label);
+    const started = this.fixture.arms.filter((a) => applied.runs.has(a.label)).map((a) => a.label);
+    // "bound-first": the run the plan waits on ends first, so the resume
+    // finds the rest still running - the "Running n of N" path.
+    const boundLabel = [...applied.runs].find(([, id]) => id === this.boundRunId())?.[0];
+    const labels = order === "bound-first"
+      ? [...(boundLabel ? [boundLabel] : []), ...started.filter((l) => l !== boundLabel)]
+      : order ?? started;
     const posted = new Set<string>();
     const settle = async () => {
       for (let i = 0; i < 8; i++) {
         const bound = this.boundRunId();
         if (!bound || posted.has(bound) || !["done", "failed"].includes(this.runStatus(bound))) return;
         posted.add(bound);
-        await this.resume();
+        const rec = await this.resume();
+        onResume?.(rec);
       }
     };
     for (const label of labels) {
@@ -765,6 +813,9 @@ export class Flow {
           if (d) {
             add(d.mean);
             add(d.ci);
+            // Section 28 A.4: the replications a difference of this size
+            // would take to resolve, n * (half-width / |mean|)^2 + 1, rounded up.
+            if (d.mean !== 0 && d.ci > 0) add(Math.ceil(d.n * (d.ci / Math.abs(d.mean)) ** 2) + 1);
           }
           const ma = meanOf([...a.reps.values()]) ?? a.agg;
           const mb = meanOf([...b.reps.values()]) ?? b.agg;
@@ -777,6 +828,40 @@ export class Flow {
   }
 }
 
+/**
+ * Numbers a reply may print that are no run's FIGURE: what the user typed,
+ * the disruption's weeks, a replication count a run row or the protocol
+ * states, the 95 of "95%", and small counts (arms, runs, steps). The ground
+ * law (T1) is about measured values; counts are asserted by the cards and
+ * runs clauses. Anything else must be in `groundedFigures` or named, with
+ * its reason, in the fixture's `stated_numbers`.
+ */
+export function structuralNumbers(flow: Flow): Set<string> {
+  const out = new Set<string>(["95"]);
+  for (let i = 0; i <= 12; i++) out.add(String(i));
+  const texts = [flow.fixture.utterance, ...(flow.fixture.steps ?? []), ...flow.turns.map((t) => t.utterance ?? ""), ...(flow.fixture.history ?? []).map((h) => h.content)];
+  for (const t of texts) for (const n of numbersIn(t)) out.add(n.replace(/^[+-]/, ""));
+  const d = flow.fixture.disruption;
+  if (d) for (const n of [d.start_week, d.duration_weeks, d.start_week + d.duration_weeks - 1, d.magnitude_pct ?? 100]) out.add(String(n));
+  for (const r of flow.tables.simulation_runs) for (const k of ["rep_count_done", "rep_count_target"]) if (r[k] != null) out.add(String(r[k]));
+  for (const c of flow.tables.model_validations ?? []) {
+    const proto = (c.protocol ?? {}) as Row;
+    for (const k of ["replications", "horizon_weeks", "warmup_week"]) if (proto[k] != null) out.add(String(proto[k]));
+  }
+  for (const c of flow.cards) {
+    const p = (c.payload ?? {}) as Row;
+    if (p.replications != null) out.add(String(p.replications));
+  }
+  for (const [n] of Object.entries(flow.fixture.expect.stated_numbers ?? {})) out.add(n);
+  return out;
+}
+
+/** Every figure of a text that neither the rows nor the structure explain. */
+export function ungrounded(flow: Flow, text: string, grounded = flow.groundedFigures()): string[] {
+  const structural = structuralNumbers(flow);
+  return numbersIn(text).filter((n) => !grounded.has(n) && !structural.has(n.replace(/^[+-]/, "")) && !grounded.has(n.replace(/^\+/, "")));
+}
+
 /** mirror: the outcomes the resume counts as an answer when it closes the
  * plan (project-ai-chat/index.ts). */
 export const RESUME_ANSWERED: readonly string[] = ["hit", "answered"];
@@ -787,10 +872,17 @@ export function numbersIn(text: string): string[] {
   const bare = text
     .replace(/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi, " ")
     .replace(/\brun\s+[0-9a-f]{8}\b/gi, " ")
+    // A bare run head with a letter in it ("a01c0de1") is a name, not a figure.
+    .replace(/\b(?=[0-9a-f]*[a-f])[0-9a-f]{8}\b/gi, " ")
+    // An engine version ("scsim-1.4.0") names a build, not a figure.
+    .replace(/\b[a-z]+-\d+(?:\.\d+){2}(?:[+.][\w.]+)?/gi, " ")
+    // A date is a stored analysis's provenance, not a measured figure.
+    .replace(/\b\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z?)?\b/g, " ")
     .replace(/[–—]/g, " ")
     .replace(/\b[A-Za-z]+-?\d+\b/g, " ")
     .replace(/\b\d+-(?=[a-z])/gi, (m) => `${m.slice(0, -1)} `);
-  return bare.match(/[+-]?\d[\d,]*(?:\.\d+)?/g) ?? [];
+  // A thousands separator sits between digits; a trailing comma is prose.
+  return (bare.match(/[+-]?\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,+$/, ""));
 }
 
 /** Every printed string of a brief: what a surface shows, never a raw number. */

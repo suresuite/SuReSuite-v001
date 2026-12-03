@@ -82,6 +82,11 @@ export interface SkillResult {
    * generic ones ("Run 4 arms on Validated Model X"). The step ids — check,
    * run, answer — and their order never change (section 21.1). */
   planLabels?: { check?: string; run?: string; answer?: string };
+  /** A study that answered over a FAILED arm (section 30.3-2 row 1): the
+   * comparison ran and reported, so the plan's answer step is done and its
+   * RUN step carries this note - which arm failed, and that asking again
+   * re-runs only it (section 21.3: the step that failed says why). */
+  runFailure?: string;
 }
 
 export interface Skill {
@@ -91,6 +96,11 @@ export interface Skill {
   /** One-line description for the capabilities answer (M.6). */
   describe: string;
   example: string;
+  /** A study skill whose answer READS a failed arm (the `incomplete` brief):
+   * when the run its plan waits on fails, the resume runs the skill instead of
+   * closing the plan on the run's error - the finished arms are still shown,
+   * the failed one named, and a retry of it offered (section 30.5 DF-11). */
+  answersFailedRuns?: boolean;
   /** Conservative: return a match only when sure; null falls through. */
   recognize(input: SkillInput): unknown | null;
   run(ctx: ToolContext, match: unknown, input: SkillInput, opts: SkillOptions): Promise<SkillResult>;

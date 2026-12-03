@@ -1,0 +1,34 @@
+{
+  "//": [
+    "Suite TC (ai-agents.md section 30.5): registered tools whose fixture is not written yet, with the share that owns it.",
+    "tool_contract_test.ts FAILS on a non-empty list unless TC_ALLOW_PENDING=1, and prints it either way.",
+    "A tool leaves this list in the same change that adds eval/fixtures/tools/<tool>.json; the last share empties it."
+  ],
+  "pending": {
+    "get_data_completeness": "TC2",
+    "draft_item_master_update": "TC2",
+    "draft_policy_bundle": "TC2",
+    "get_validation_status": "TC2",
+    "get_run_results": "TC2",
+    "draft_model_card_narrative": "TC2",
+    "draft_experiment_spec": "TC2",
+    "find_completed_run": "TC2",
+    "update_task_plan": "TC2",
+    "get_project_memory": "TC2",
+    "get_critical_nodes": "TC3",
+    "get_network_metrics": "TC3",
+    "get_analysis_status": "TC3",
+    "get_network_structure": "TC3",
+    "get_stress_results": "TC3",
+    "draft_decision_report": "TC3",
+    "get_parameter_estimates": "TC3",
+    "draft_parameter_estimate": "TC3",
+    "ingest_network_evidence": "TC3",
+    "get_network_evidence": "TC3",
+    "get_bom_rate_estimates": "TC3",
+    "draft_network_map_diff": "TC3",
+    "assess_event": "TC3",
+    "get_risk_alerts": "TC3",
+    "draft_risk_alert": "TC3"
+  }
+}

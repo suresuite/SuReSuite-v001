@@ -1,0 +1,105 @@
+{
+  "id": "DF-11",
+  "title": "One arm fails at the worker",
+  "description": "incomplete; finished arms shown; the failed arm named; a retry card for that arm only; no recommendation.",
+  "project": {
+    "variant": "validated"
+  },
+  "persona": "risk-analyst",
+  "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?",
+  "disruption": {
+    "supplier": "S1",
+    "start_week": 22,
+    "duration_weeks": 4
+  },
+  "arms": [
+    {
+      "label": "No recovery",
+      "worker_result": {
+        "reps": [
+          0.86,
+          0.87,
+          0.88
+        ]
+      }
+    },
+    {
+      "label": "Expedite Shipments",
+      "worker_result": {
+        "failed": true,
+        "error": "worker out of memory"
+      }
+    },
+    {
+      "label": "Activate Backup Supplier",
+      "worker_result": {
+        "reps": [
+          0.905,
+          0.91,
+          0.925
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "incomplete",
+    "cards": 2,
+    "runs": 4,
+    "model_calls": 1,
+    "recommended_arm": null,
+    "labels": [
+      "Expedite Shipments did not finish",
+      "run the missing arms again"
+    ],
+    "forbidden": [
+      "Recommend:"
+    ],
+    "reply_numbers_in_stub": true
+  },
+  "extra": {
+    "retry_reps": [
+      0.94,
+      0.96,
+      0.98
+    ],
+    "bound_fails_arms": [
+      {
+        "label": "No recovery",
+        "worker_result": {
+          "reps": [
+            0.86,
+            0.87,
+            0.88
+          ]
+        }
+      },
+      {
+        "label": "Expedite Shipments",
+        "worker_result": {
+          "reps": [
+            0.94,
+            0.96,
+            0.98
+          ]
+        }
+      },
+      {
+        "label": "Activate Backup Supplier",
+        "worker_result": {
+          "failed": true,
+          "error": "worker out of memory"
+        }
+      }
+    ]
+  },
+  "known_red": {
+    "K1": [
+      "the plan says which arm failed, not that the comparison failed"
+    ],
+    "N1": [
+      "the bound arm fails: the answer is the incomplete brief",
+      "the bound arm fails: the finished arms are shown and the failed arm named",
+      "the bound arm fails: a retry for that arm is offered"
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "id": "DF-13",
+  "title": "The card is rejected",
+  "description": "0 runs; the plan closes; the reply says so and offers the Lab steps.",
+  "project": {
+    "variant": "validated"
+  },
+  "persona": "risk-analyst",
+  "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?",
+  "disruption": {
+    "supplier": "S1",
+    "start_week": 22,
+    "duration_weeks": 4
+  },
+  "arms": [
+    {
+      "label": "No recovery",
+      "worker_result": {
+        "reps": [
+          0.86,
+          0.87,
+          0.88
+        ]
+      }
+    },
+    {
+      "label": "Expedite Shipments",
+      "worker_result": {
+        "reps": [
+          0.94,
+          0.96,
+          0.98
+        ]
+      }
+    },
+    {
+      "label": "Activate Backup Supplier",
+      "worker_result": {
+        "reps": [
+          0.905,
+          0.91,
+          0.925
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "proposed",
+    "cards": 1,
+    "runs": 0,
+    "model_calls": 1
+  },
+  "known_red": {
+    "N2": [
+      "the plan closes on the rejection",
+      "a reply says the card was rejected and gives the Lab steps"
+    ]
+  }
+}
