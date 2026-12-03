@@ -20,15 +20,15 @@
       "lower_is_better": false
     },
     "target": {
-      "text": "fill rate ≥ 85%",
+      "text": "fill rate ≥ 0.85",
       "raw": 0.85,
       "op": ">="
     }
   },
   "outcome": "none_needed",
   "headline": "No response is needed to meet the target",
-  "reason": "With no response fill rate is 0.87, which already meets the target (fill rate ≥ 85%).",
-  "rule": "Among the strategies whose paired 95% interval against no response excludes zero on the helpful side and whose mean fill rate meets the target (fill rate ≥ 85%), the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked.",
+  "reason": "With no response fill rate is 0.87, which already meets the target (fill rate ≥ 0.85).",
+  "rule": "Among the strategies whose paired 95% interval against no response excludes zero on the helpful side and whose mean fill rate meets the target (fill rate ≥ 0.85), the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked.",
   "interpretation": null,
   "figures": [
     {
@@ -164,7 +164,7 @@
     {
       "id": "understand",
       "label": "Understood the question",
-      "detail": "supplier S1 outage (lead-time delay), weeks 4–9 (6 wk) · KPI: fill rate · target: fill rate ≥ 85%",
+      "detail": "supplier S1 outage (lead-time delay), weeks 4–9 (6 wk) · KPI: fill rate · target: fill rate ≥ 0.85",
       "status": "done"
     },
     {
@@ -195,7 +195,8 @@
   "method_summary": "4 runs · 5 steps",
   "assumptions": [
     "Costs are the playbooks' stated cost caps, not simulated costs.",
-    "The strategies compared are this project's recovery playbooks; no other response was tested."
+    "The strategies compared are this project's recovery playbooks; no other response was tested.",
+    "The target as you stated it, fill rate ≥ 85%, is read as fill rate ≥ 0.85: the run rows store fill rate as a share between 0 and 1."
   ],
   "details": [
     {

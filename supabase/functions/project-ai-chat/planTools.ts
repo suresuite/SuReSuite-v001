@@ -606,7 +606,10 @@ export type ResumeOutcome =
   | { kind: "error"; error: string; reply: string; plan: PlanRow | null }
   /** Zero-LLM branches: templated reply + plan part; nothing reaches a model. */
   | { kind: "progress"; reply: string; plan: PlanRow }
-  | { kind: "closed"; reply: string; plan: PlanRow }
+  /** `already`: the plan was closed BEFORE this request - a duplicate
+   * completion event, or a second tab. Nothing changed, so nothing is posted
+   * (section 30.5 DF-14: a second completion event posts nothing). */
+  | { kind: "closed"; reply: string; plan: PlanRow; already?: boolean; rejected?: boolean }
   /** The run finished: the request executes the read-and-cite step (§20.4
    * step 5) as its agent turn, with the deterministic instruction below. */
   | { kind: "run_done"; plan: PlanRow; stepId: string; runId: string; utterance: string };
@@ -651,7 +654,7 @@ export async function runResumePreStep(
     return { kind: "closed", reply: "This plan expired (14-day TTL) — ask again to start fresh.", plan };
   }
   if (plan.status !== "active") {
-    return { kind: "closed", reply: `This plan is already ${plan.status} — nothing to resume.`, plan };
+    return { kind: "closed", reply: `This plan is already ${plan.status} — nothing to resume.`, plan, already: true };
   }
 
   // §21.4 retry rebind (v1.7, ai-agents.md §10 entry 38(ah)). The client
@@ -703,6 +706,11 @@ export async function runResumePreStep(
         plan = await writePlan(db, args.userId, { id: plan.id, thread_id: plan.thread_id, steps: plan.steps, status });
       } catch { /* report the stored state */ }
       const failedSteps = plan.steps.filter((s) => s.status === "failed");
+      // §21.4: a rejection fails the bound step with the note "rejected" and
+      // the persona acknowledges it - the caller words that answer (DF-13).
+      if (failedSteps.some((s) => s.note === "rejected")) {
+        return { kind: "closed", reply: `The card was rejected, so nothing ran and this plan is ${status}.`, plan, rejected: true };
+      }
       const failedNote = failedSteps.length > 0
         ? ` Step "${failedSteps[0].id}" failed${failedSteps[0].note ? `: ${failedSteps[0].note}` : ""}.`
         : "";
@@ -737,11 +745,13 @@ export async function runResumePreStep(
       // fall through to the awaiting_run branch below
     } else if (status === "rejected" || status === "expired") {
       const fresh = await markPlanStepFailed(db, plan, step.id, status === "rejected" ? "rejected" : "proposal expired", args.userId);
-      return {
-        kind: "closed",
-        reply: `The proposal bound to plan step "${step.id}" was ${status} — that step failed and the plan is ${fresh.status}.`,
-        plan: fresh,
-      };
+      return status === "rejected"
+        ? { kind: "closed", reply: `The card was rejected, so nothing ran and this plan is ${fresh.status}.`, plan: fresh, rejected: true }
+        : {
+          kind: "closed",
+          reply: `The proposal bound to plan step "${step.id}" was ${status} — that step failed and the plan is ${fresh.status}.`,
+          plan: fresh,
+        };
     } else {
       return {
         kind: "progress",

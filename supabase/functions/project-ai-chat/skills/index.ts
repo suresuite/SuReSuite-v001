@@ -16,7 +16,8 @@
 import { parseWhatIf, runWhatIfLoop, whatIfInterpretationMessage, whatIfLoopEnabled, whatIfReply } from "../whatIf.ts";
 import type { Skill, SkillId, SkillInput, SkillResult } from "./common.ts";
 import { parseRunChoice } from "../modelContext.ts";
-import { parseSkillNote } from "./runner.ts";
+import { parseSkillNote, resumeInput } from "./runner.ts";
+import type { ToolContext } from "../tools.ts";
 import { decideSkill, whatIfHitAnswer } from "./decision.ts";
 import { mitigationSkill } from "./mitigation.ts";
 import { sensitivitySkill } from "./sensitivity.ts";
@@ -183,3 +184,33 @@ export function skillAnswersFailedRun(plan: { steps: Array<{ id: string; note?: 
   const ref = parseSkillNote(plan.steps.find((s) => s.id === "answer")?.note);
   return !!ref && skillById(ref.skillId)?.answersFailedRuns === true;
 }
+
+/** The Lab steps that answer a skill plan whose card was REJECTED (§21.4: the
+ * persona acknowledges the rejection; section 30.5 DF-13). The skill re-runs
+ * on its stored question with drafting off - no card, no run, no model call -
+ * and hands back the exact Simulation Lab steps it would have filed. null
+ * when the plan is no skill's or the skill states none. */
+export async function rejectedPlanLabSteps(
+  ctx: ToolContext,
+  plan: { steps: Array<{ id: string; note?: string }> },
+  history: SkillInput["history"],
+  opts: { enabledAgents: string[]; personaId: string | null },
+): Promise<string | null> {
+  const ref = parseSkillNote(plan.steps.find((s) => s.id === "answer")?.note);
+  const skill = ref ? skillById(ref.skillId) : null;
+  if (!ref || !skill) return null;
+  const input: SkillInput = ref.subject ? resumeInput(ref) : { utterance: ref.utterance, history };
+  const match = skill.recognize(input);
+  if (match === null || match === undefined) return null;
+  try {
+    const r = await skill.run(ctx, match, input, {
+      canDraft: false, draftBlockedReason: "the card was rejected", enabledAgents: opts.enabledAgents, personaId: opts.personaId,
+    });
+    return r.labSteps ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Said when a rejected skill plan states no Lab steps of its own. */
+export const REJECTED_FALLBACK = "To run it yourself, set it up in the Simulation Lab.";

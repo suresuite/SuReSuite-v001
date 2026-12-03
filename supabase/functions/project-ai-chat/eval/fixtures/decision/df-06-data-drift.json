@@ -168,13 +168,5 @@
         }
       }
     }
-  },
-  "known_red": {
-    "K2": [
-      "run as exploratory: the exploratory label is stated once in the answer"
-    ],
-    "N6": [
-      "re-validate first: the choice is answered by a skill, not left to the model"
-    ]
   }
 }

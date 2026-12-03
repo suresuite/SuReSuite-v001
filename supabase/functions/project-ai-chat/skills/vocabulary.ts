@@ -29,7 +29,7 @@
 // joined as alternatives inside one word-bounded group, so an entry must
 // begin and end on a word character.
 
-import { LOWER_IS_BETTER } from "./common.ts";
+import { fmt, LOWER_IS_BETTER } from "./common.ts";
 
 /** How a KPI's value is stored in a run row - which decides whether a stated
  * percentage can be converted (parseGoal's unit rule). */
@@ -721,6 +721,18 @@ export function parseGoal(utterance: string): Goal | null {
   const target = readTarget(text);
   if (target) return target.goal;
   return CHEAPEST.test(text) ? { kind: "cheapest" } : null;
+}
+
+/**
+ * A stated target as an ANSWER prints it: in the unit the run rows store the
+ * KPI in, through the reply's own formatter - "service level ≥ 0.95" beside
+ * arm figures printed 0.96 and 0.975, never "≥ 95%" beside them (section
+ * 30.5 DF-15). `Goal.text` keeps the user's own wording for the assumptions.
+ */
+export function targetText(goal: Extract<Goal, { kind: "target" }>): string {
+  const row = (VOCABULARY.kpi as readonly KpiRow[]).find((r) => r.key === goal.kpi);
+  if (!row || row.unit !== "fraction") return goal.text;
+  return `${row.label} ${goal.op === ">=" ? GE : LE} ${fmt(goal.value)}`;
 }
 
 /**

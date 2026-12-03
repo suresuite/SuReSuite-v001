@@ -555,6 +555,10 @@ export interface PreparedWhatIf {
   model: ModelContext;
   /** One sentence the reply carries about HOW this is run (or null). */
   modeNote: string | null;
+  /** Exploratory only: WHY it is exploratory ("this project has no Validated
+   * Model"), for a reply that already prints the exploratory label and must
+   * not print it twice (section 30.5 DF-04, K2). */
+  modeWhy?: string | null;
   /** The scenario length a NEW scenario gets (the model's, unless extended). */
   horizonDays: number;
   /** The scenario whose world an exploratory scenario copies (or null). */
@@ -755,6 +759,7 @@ export async function prepareWhatIf(
       events, schedule, askedKey, defaults, scenarios, supplierIds, base, isBaseline,
       versionId, replications, durationWeeks: durationWeeks!, magnitude: magnitude!,
       mode, model, modeNote, horizonDays, seedScenarioId: seedScenario?.id ?? null,
+      modeWhy: decision.kind === "follow" ? null : decision.why,
     },
   };
 }

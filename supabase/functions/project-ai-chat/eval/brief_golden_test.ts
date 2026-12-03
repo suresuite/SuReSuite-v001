@@ -16,7 +16,7 @@
 // run's replications and every difference a paired difference, printed by
 // the one formatter.
 
-import { assert, assertEquals } from "./harness/asserts.ts";
+import { assert, assertEquals, assertStringIncludes } from "./harness/asserts.ts";
 import {
   ask,
   type AskOptions,
@@ -207,14 +207,19 @@ Deno.test("B goldens: what distinguishes each case is in its payload", () => wit
   assertEquals(get("recommend_with_deviations").trust.deviations, ["Replications: 5 (the model's protocol states 3)"]);
   assertEquals(get("recommend_with_deviations").trust.replications, 5);
   assertEquals(get("tie").headline, "Tie: Activate Backup Supplier and Expedite Shipments");
-  assertEquals(get("none_needed").question.target, { text: "fill rate ≥ 85%", raw: 0.85, op: ">=" });
+  // K5: the target is printed in the unit the figures use; the user's "85%"
+  // is kept in the assumptions.
+  assertEquals(get("none_needed").question.target, { text: "fill rate ≥ 0.85", raw: 0.85, op: ">=" });
+  assert(get("none_needed").assumptions.some((a) => a.includes("fill rate ≥ 85%")), "the user's own wording of the target is not kept");
   assertEquals(get("incomplete").arms.filter((a) => a.state === "failed").map((a) => a.label), ["Activate Backup Supplier"]);
   assertEquals([get("impact_only").rule, get("impact_only").arms.map((a) => a.role)], ["", ["baseline", "reference"]]);
   // The steps each brief offers: one primary link into the Simulation Lab,
   // and messages only - nothing here applies anything.
   const steps = (name: string) => get(name).next_steps.map((s) => s.id);
   assertEquals(steps("recommend"), ["lab", "report", "explain"]);
-  assertEquals(steps("none_resolved"), ["lab", "report", "resolve", "explain"]);
+  // K6: this golden's closest difference needs more replications than a chat
+  // card may run, so no re-run is offered (DF-07 pins the offer within the cap).
+  assertEquals(steps("none_resolved"), ["lab", "report", "explain"]);
   assertEquals(steps("incomplete"), ["lab", "retry", "explain"]);
   assertEquals(steps("impact_only"), ["lab", "decide", "report", "explain"]);
   for (const c of CASES) {
@@ -225,8 +230,7 @@ Deno.test("B goldens: what distinguishes each case is in its payload", () => wit
   const decide = get("impact_only").next_steps.find((s) => s.id === "decide")!;
   const history = [{ role: "user", content: CASES.find((c) => c.name === "impact_only")!.utterance }, { role: "assistant", content: "A completed run already answers this." }];
   assertEquals(matchSkill({ utterance: decide.message!, history })?.skill.id, "decide");
-  // The re-ask a none_resolved brief offers is the same question at more replications.
-  const resolve = get("none_resolved").next_steps.find((s) => s.id === "resolve")!;
-  assertEquals(matchSkill({ utterance: resolve.message!, history: [] })?.skill.id, "decide");
-  assert(/with \d+ replications$/.test(resolve.message!), resolve.message);
+  // Beyond the cap the brief says the cap would not resolve it, and where to go.
+  assertStringIncludes(get("none_resolved").reason, "runs at most 200 replications, so a re-run here would not resolve it");
+  assertStringIncludes(get("none_resolved").reason, "Simulation Lab");
 }));

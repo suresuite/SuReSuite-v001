@@ -46,7 +46,7 @@ import { whatIfRouteDecision } from "./whatIf.ts";
 // §26 Phase M (v1.7): the modeler skills — fixed procedures in code for the
 // modeler's tasks (what-if, mitigation study, sensitivity, results, readiness,
 // setup, how-to, explain, capabilities). Kill switch MODELER_SKILLS.
-import { matchSkill, skillAnswersFailedRun, skillById } from "./skills/index.ts";
+import { matchSkill, REJECTED_FALLBACK, rejectedPlanLabSteps, skillAnswersFailedRun, skillById } from "./skills/index.ts";
 import { closeSkillPlan, parseSkillNote, resumeInput, runSkillTurn, waitSkillPlanOn } from "./skills/runner.ts";
 // Importing agentTurn.ts registers the staged draft tools (draftTools.ts,
 // configuratorTools.ts, vvTools.ts, memory.ts) into the shared executeTool
@@ -479,7 +479,7 @@ serve(async (req) => {
         steps_by_status: stepsByStatus(plan.steps),
         resume_count: plan.resume_count,
       });
-      const finishResume = async (result: ChatRunResult): Promise<Response> => {
+      const finishResume = async (result: ChatRunResult, o: { noop?: boolean } = {}): Promise<Response> => {
         const latencyMs = Date.now() - _t0;
         for (const call of result.toolCalls ?? []) {
           sha256Hex(canonicalJson(call.args ?? {})).then((argsSha) =>
@@ -498,6 +498,10 @@ serve(async (req) => {
           resumed_plan_id: resumePlanId,
           ...budgetTelemetryPayload(budget),
         }, { latency_ms: latencyMs });
+        // A resume of a plan that was already closed changed nothing: it is
+        // answered with `noop` and appended to no thread (DF-14), so a
+        // duplicate completion event cannot post a second message.
+        if (o.noop) return jsonResponse({ ...result, reply: '', parts: [], noop: true } as unknown as Record<string, unknown>);
         let persisted = false;
         const storeOn = (Deno.env.get('CHAT_STORE_ENABLED') ?? '').trim().toLowerCase() === 'true';
         if (storeOn && typeof threadId === 'string' && uuidRe.test(threadId)) {
@@ -540,18 +544,23 @@ serve(async (req) => {
         if (outcome.kind === 'progress' || outcome.kind === 'closed') {
           // Zero-LLM branches (§21.4: a poll costs nothing) — templated
           // reply + the live plan part; resume_count untouched.
-          if (outcome.kind === 'closed') {
+          if (outcome.kind === 'closed' && !outcome.already) {
             telemetry.emit('plan.step_changed', planTelemetryPayload(outcome.plan));
             if (outcome.plan.status !== 'active') {
               telemetry.emit('plan.closed', { ...planTelemetryPayload(outcome.plan), status: outcome.plan.status });
             }
           }
+          // A rejected card (§21.4): the persona acknowledges it with the
+          // exact Lab steps its skill would have filed (DF-13).
+          const labSteps = outcome.kind === 'closed' && outcome.rejected && ctx !== null
+            ? (await rejectedPlanLabSteps(ctx as ToolContext, outcome.plan, history, { enabledAgents, personaId: agentId ?? null })) ?? REJECTED_FALLBACK
+            : null;
           return await finishResume({
-            reply: outcome.reply,
+            reply: labSteps ? `${outcome.reply} ${labSteps}` : outcome.reply,
             parts: [planPart(outcome.plan)],
             toolCalls: [],
             model: resolvedModel.label,
-          });
+          }, { noop: outcome.kind === 'closed' && outcome.already === true });
         }
 
         // Run done ⇒ execute the read-and-cite step (§20.4 step 5) as this

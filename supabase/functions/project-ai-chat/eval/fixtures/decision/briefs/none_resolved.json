@@ -23,7 +23,7 @@
   },
   "outcome": "none_resolved",
   "headline": "No strategy shows a measurable effect at 3 replications",
-  "reason": "No strategy's paired 95% interval on fill rate against no response excludes zero on the helpful side, so none is named. The closest is Expedite Shipments (+0.0033 ± 0.0517); a difference of that size would take more than 200 replications to resolve.",
+  "reason": "No strategy's paired 95% interval on fill rate against no response excludes zero on the helpful side, so none is named. The closest is Expedite Shipments (+0.0033 ± 0.0517); a difference of that size would take more than 200 replications to resolve. A card from this chat runs at most 200 replications, so a re-run here would not resolve it; a study that large is set up in the Simulation Lab.",
   "rule": "Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked.",
   "interpretation": null,
   "figures": [
@@ -148,12 +148,6 @@
       "label": "Create decision report",
       "kind": "send",
       "message": "Create a decision report of this study (runs 99999999-9999-4999-8999-999999999900, 99999999-9999-4999-8999-999999999901, 99999999-9999-4999-8999-999999999911, 99999999-9999-4999-8999-999999999912)"
-    },
-    {
-      "id": "resolve",
-      "label": "Re-run with 200 replications",
-      "kind": "send",
-      "message": "what happens to fill rate if S1 is down for 6 weeks from week 4, and what should we do with 200 replications"
     },
     {
       "id": "explain",

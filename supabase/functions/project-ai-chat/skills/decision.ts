@@ -20,7 +20,8 @@
 
 import type { ToolContext } from "../tools.ts";
 import { personaLens } from "../agents.ts";
-import { COMPARISON_ARMS_MAX, experimentTypesEnabled } from "../experimentTools.ts";
+import { COMPARISON_ARMS_MAX, EXPERIMENT_AGENT_ID, experimentTypesEnabled, REPLICATIONS_MAX } from "../experimentTools.ts";
+import { AGENT_TURNS } from "../agentTurn.ts";
 import { parseRunChoice } from "../modelContext.ts";
 import { provenanceLine, type Provenance } from "../networkTools.ts";
 import {
@@ -78,7 +79,7 @@ import { replicationsToResolve } from "./evidence.ts";
 import { draftSingleArm, draftStudy, locateArms, progressLine, studyHorizonDays, studyTable, type ArmResult, type ArmState, type StudyArm } from "./study.ts";
 import { disruptionSubject } from "./disruptionSubject.ts";
 import { criticalWhatIfSkill } from "./stress.ts";
-import { DECISION_WORDS, kpiByKey, MITIGATION_WORDS, parseGoal, parseKpi, RESPONSE_COMPARE, unreadTarget, type KpiHit } from "./vocabulary.ts";
+import { DECISION_WORDS, kpiByKey, MITIGATION_WORDS, parseGoal, parseKpi, RESPONSE_COMPARE, targetText, unreadTarget, type KpiHit } from "./vocabulary.ts";
 
 export const REFERENCE_LABEL = "No recovery";
 export const BASELINE_LABEL = "Baseline (no disruption)";
@@ -227,8 +228,12 @@ export async function runDecision(
   const what = describeEvents(prep.events);
   const shortWhat = what.replace(/ \(\d+ wk\)/g, "");
   const followLabel = prep.mode === "model" ? `follows Validated Model "${prep.model.name}"` : "EXPLORATORY — not a validated result";
+  // The exploratory label is stated ONCE, with its reason; the prepared
+  // note repeats the label, so it is not appended after it (K2).
   const how = prep.mode === "model"
     ? ` Every arm ${followLabel}.${prep.modeNote ? ` ${prep.modeNote}` : ""}`
+    : prep.modeWhy
+    ? ` ${followLabel} (${prep.modeWhy}).`
     : ` ${followLabel}. ${prep.modeNote ?? ""}`.trimEnd();
   const assumed = how + (prep.defaults.length ? ` I assumed ${prep.defaults.join(", ")}.` : "");
 
@@ -295,12 +300,12 @@ export async function runDecision(
       const why = !opts.canDraft
         ? (opts.draftBlockedReason ?? "drafting isn't available here")
         : "comparison experiments are not enabled in this deployment";
+      const labSteps = `In the Simulation Lab you can run it as a design of experiments with the "Recovery playbook" factor: ` +
+        `${cardArms.map((a) => a.label).join(", ")}, ${prep.replications} replications each.` +
+        (reused.length ? ` Already finished: ${reused.join(", ")}.` : "");
       return {
-        reply: `${lead}No study has compared mitigations for ${what} yet, and I couldn't draft one (${why}). ` +
-          `In the Simulation Lab you can run it as a design of experiments with the "Recovery playbook" factor: ` +
-          `${cardArms.map((a) => a.label).join(", ")}, ${prep.replications} replications each.` +
-          (reused.length ? ` Already finished: ${reused.join(", ")}.` : "") + assumed,
-        parts: [], calls, outcome: "not_proposed",
+        reply: `${lead}No study has compared mitigations for ${what} yet, and I couldn't draft one (${why}). ${labSteps}${assumed}`,
+        parts: [], calls, outcome: "not_proposed", labSteps,
       };
     }
     const title = `${req.skill === "decide" ? "Decision" : "Mitigation"} study: ${shortWhat}`;
@@ -317,10 +322,15 @@ export async function runDecision(
     const promise = [
       withBaseline ? "state the impact against the baseline" : "",
       `rank the strategies with paired 95% intervals on ${planned}`,
-      `recommend the cheapest that measurably helps${goal ? ` and meets the target (${goal.text})` : ""}`,
+      // "Cheapest" only when a strategy states a cost (section 30.3-2 row 9).
+      `recommend ${strategies.some((a) => a.stated_cost != null) ? "the cheapest that measurably helps" : "the one that measurably helps most (no playbook states a cost)"}${goal ? ` and meets the target (${targetText(goal)})` : ""}`,
     ].filter(Boolean);
+    // Section 30.5 P-7: the card is the Experiment Designer's (proposals.agent_id),
+    // so the reply names who drafted it and why, once.
+    const drafter = AGENT_TURNS[EXPERIMENT_AGENT_ID]?.name ?? "Experiment Designer";
     return {
-      reply: `${lead}I've drafted ONE ${n === 1 ? "run" : "study"} card for ${what}: ${cardArms.map((a) => a.label).join(", ")} — ` +
+      reply: `${lead}The ${drafter} drafted ONE ${n === 1 ? "run" : "study"} card for ${what}, because a run is filed only as a card you approve: ` +
+        `${cardArms.map((a) => a.label).join(", ")} — ` +
         `${n} ${n === 1 ? "run" : "runs"} × ${prep.replications} replications on the same random numbers.` +
         (reused.length ? ` Already finished and reused, not run again: ${reused.join(", ")}.` : "") +
         ` Nothing runs until you approve it; once ${n === 1 ? "the run finishes" : "the runs finish"} I'll ${promise.slice(0, -1).join(", ")}${promise.length > 1 ? " and " : ""}${promise[promise.length - 1]}.` +
@@ -359,8 +369,13 @@ export async function runDecision(
   }
   // A target binds only the KPI it was stated on; on another KPI it is said
   // to be unused, never applied to a different measure.
-  const target = goal && kpi.source === "asked" ? { text: goal.text, value: goal.value, op: goal.op } : null;
-  const targetNote = goal && !target ? `The target (${goal.text}) could not be applied: the runs do not report that KPI.` : "";
+  // Printed in the unit the figures use (K5); the user's own wording is kept
+  // in the assumptions when it differs.
+  const target = goal && kpi.source === "asked" ? { text: targetText(goal), value: goal.value, op: goal.op } : null;
+  const targetNote = goal && !target ? `The target (${targetText(goal)}) could not be applied: the runs do not report that KPI.` : "";
+  const targetAsStated = goal && target && target.text !== goal.text
+    ? `The target as you stated it, ${goal.text}, is read as ${target.text}: the run rows store ${kpi.label} as a share between 0 and 1.`
+    : "";
 
   const valueOf = (i: number): number | null => {
     const l = loaded[i];
@@ -446,7 +461,14 @@ export async function runDecision(
   const method: BriefStep[] = [
     {
       id: "understand", label: "Understood the question",
-      detail: `${what} · KPI: ${kpi.label} · ${target ? `target: ${target.text}` : "goal: the cheapest strategy that measurably helps"}`,
+      detail: `${what} · KPI: ${kpi.label} · ${
+        target
+          ? `target: ${target.text}`
+          : strategies.some((a) => a.stated_cost != null)
+          ? "goal: the cheapest strategy that measurably helps"
+          // Row 9: with no stated cost anywhere the word "cheapest" is not used.
+          : "goal: the strategy with the largest measurable effect (no strategy states a cost)"
+      }`,
       status: "done",
     },
     { id: "model", label: prep.mode === "model" ? "Validated Model found" : "No Validated Model followed", detail: followLabel, status: "done" },
@@ -472,6 +494,7 @@ export async function runDecision(
     ...(capNote ? [capNote] : []),
     ...kpi.notes,
     ...(targetNote ? [targetNote] : []),
+    ...(targetAsStated ? [targetAsStated] : []),
     ...(unread ? [unread] : []),
     ...(uncostedNote ? [uncostedNote] : []),
     ...(impact && !impact.paired ? [`The impact is a descriptive difference, not a paired one: ${impact.why}.`] : []),
@@ -530,7 +553,7 @@ export async function runDecision(
     `each simulated on the same ${reps} replications (paired, 95% intervals).`;
   const retry = rule.outcome === "incomplete"
     ? ` Say "${question.replace(/\s*[?.!]+\s*$/, "")}${RETRY_SUFFIX}" and I'll draft a card that re-runs only what failed.`
-    : rule.outcome === "none_resolved" && resolve
+    : rule.outcome === "none_resolved" && resolve && resolve.need <= REPLICATIONS_MAX
     ? ` Ask again "with ${resolveReplications(resolve.need).ask} replications" to separate them.`
     : "";
   const lines = [

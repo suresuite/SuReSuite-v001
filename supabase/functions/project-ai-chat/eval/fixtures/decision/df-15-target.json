@@ -104,10 +104,5 @@
     "stated_numbers": {
       "95": "the target the user typed (95%)"
     }
-  },
-  "known_red": {
-    "K5": [
-      "the target is printed in the unit the figures use"
-    ]
   }
 }

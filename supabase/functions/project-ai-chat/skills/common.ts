@@ -87,6 +87,10 @@ export interface SkillResult {
    * RUN step carries this note - which arm failed, and that asking again
    * re-runs only it (section 21.3: the step that failed says why). */
   runFailure?: string;
+  /** When the skill could not draft: the exact Simulation Lab steps for what
+   * it would have filed. A rejected card's plan is answered with them (§21.4:
+   * the persona acknowledges a rejection; section 30.5 DF-13). */
+  labSteps?: string;
 }
 
 export interface Skill {

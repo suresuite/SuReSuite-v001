@@ -272,12 +272,12 @@ const DRIVERS: Record<string, Driver> = {
     c.check("no Validated Model: no card, the validation offer", first.outcome === "no_model" && flow.cards.length === 0 && /Run & Validate/.test(first.reply) && /run it anyway as exploratory/.test(first.reply), first.reply);
     const card = await flow.ask("run it anyway as exploratory");
     c.check("the card is EXPLORATORY", flow.cards.length === 1 && payloadOf(flow.cards[0]).run_mode === "exploratory" && /EXPLORATORY/.test(card.reply));
-    c.check("the exploratory label is stated once in the card reply", (card.reply.match(EXPLORATORY_SAID) ?? []).length <= 1, card.reply);
+    c.check("the exploratory label is stated once in the card reply", (card.reply.match(EXPLORATORY_SAID) ?? []).length === 1, card.reply);
     await flow.finish();
     const answer = answerOf(flow)!;
     c.check("EXPLORATORY in the brief", answer.brief?.trust.mode === "exploratory" && /EXPLORATORY/.test(answer.brief.trust.text));
     c.check("no run follows a model it does not have", flow.runs.every((r) => !r.model_validation_id));
-    c.check("the exploratory label is stated once in the answer", (answer.reply.match(EXPLORATORY_SAID) ?? []).length <= 1, answer.reply);
+    c.check("the exploratory label is stated once in the answer", (answer.reply.match(EXPLORATORY_SAID) ?? []).length === 1, answer.reply);
     checkOracle(c, flow, answer.brief);
     return { answer };
   },
@@ -373,6 +373,13 @@ const DRIVERS: Record<string, Driver> = {
     c.check("an incomplete answer files no card by itself", flow.cards.length === 1);
     const ans = stepOf(flow, "answer");
     c.check("the plan says which arm failed, not that the comparison failed", ans?.status !== "failed" || (ans.note ?? "").includes(EXPEDITE), `answer step ${ans?.status}: "${ans?.note}"`);
+    // K1, as decided from section 21.3: the step that failed is the RUN step,
+    // and its note is a sentence a reader can use; the answer was given.
+    const runStep = stepOf(flow, "run");
+    c.check("K1: the run step carries the failure, names the arm and says a retry re-runs only it; the answer step is done",
+      runStep?.status === "failed" && (runStep.note ?? "").includes(`${EXPEDITE} (worker out of memory) did not finish`) &&
+        /re-runs only that arm/.test(runStep.note ?? "") && ans?.status === "done",
+      `run step ${runStep?.status}: "${runStep?.note}"; answer step ${ans?.status}`);
     // The retry: a card for the failed arm only, then the complete study.
     const retry = b.next_steps.find((s) => s.id === "retry");
     const t = await flow.ask(retry?.message ?? "");
@@ -414,6 +421,15 @@ const DRIVERS: Record<string, Driver> = {
     c.check("the plan closes on the rejection", flow.plan?.status !== "active", `plan ${flow.plan?.status}: ${JSON.stringify(flow.planStatuses())}`);
     const after = flow.posted.slice(before).map((m) => m.content).join("\n");
     c.check("a reply says the card was rejected and gives the Lab steps", /reject/i.test(after) && /Simulation Lab/.test(after), `${flow.posted.length - before} message(s) after the rejection`);
+    // N2, the server's half: once a resume reaches it after the rejection
+    // (the client posts none today), the plan closes and the reply is the
+    // acknowledgement with the exact Lab steps - no card, no run, no model.
+    const ack = flow.plan?.status === "active" ? await flow.resume() : null;
+    c.check("N2 server half: a resume after the rejection closes the plan and answers with the exact Lab steps",
+      !!ack && flow.plan?.status !== "active" && /^The card was rejected, so nothing ran/.test(ack.reply) &&
+        /In the Simulation Lab you can run it as a design of experiments with the "Recovery playbook" factor: No recovery, Expedite Shipments, Activate Backup Supplier/.test(ack.reply) &&
+        flow.cards.length === 1 && flow.runs.length === 0,
+      `plan ${flow.plan?.status}: ${ack?.reply ?? "(the client already resumed)"}`);
     return { answer: t };
   },
 
@@ -431,6 +447,10 @@ const DRIVERS: Record<string, Driver> = {
     const dup = await flow.resume();
     c.check("a second completion event computes nothing", dup.skill === null && dup.tools.length === 0 && !dup.brief);
     c.check("a second completion event posts nothing", flow.posted.length === n, `it posted: "${flow.posted[flow.posted.length - 1]?.content}"`);
+    // N3, the server's half: a resume of a plan closed before it is answered
+    // noop - no reply, no part, nothing appended by index.ts. The clause
+    // above waits on the client's half (it renders any reply it is given).
+    c.check("N3 server half: a second completion event is answered with no reply and no part", dup.reply === "" && dup.parts.length === 0, `reply "${dup.reply}"`);
     c.check("one brief in the thread", flow.posted.filter((m) => m.parts.some((x) => x.kind === "brief")).length === 1);
     return { answer };
   },
@@ -444,7 +464,9 @@ const DRIVERS: Record<string, Driver> = {
     const misses = armOf(b, BACKUP);
     c.check("an arm that helps but misses the target is not recommended, though cheaper", misses?.verdict === "helps" && misses.meets_target === false && !misses.recommended);
     const t = b.question.target?.text ?? "";
-    const typed = /\b95\s*%/;
+    // A target worded in percent; "paired, 95%" is the interval's confidence
+    // level, not a target, and stays.
+    const typed = /(?:[\u2265\u2264]|at least|at most|above|below)\s*95\s*%/;
     c.check("the target is printed in the unit the figures use", !typed.test(t) && !typed.test(answer.reply.replace(/keep service level above 95%/, "")) && /0\.95\b/.test(t), `target "${t}"; figures ${b.figures.map((f) => f.text).join(", ")}`);
     checkOracle(c, flow, b);
     return { answer };
@@ -532,6 +554,10 @@ const DRIVERS: Record<string, Driver> = {
     const answer = answerOf(flow)!;
     const why = await flow.ask("why?");
     c.check("\"why?\" after the brief is answered by the explain skill", why.skill === "explain", `claimed by ${why.skill ?? "no skill: the model's free loop"}`);
+    // N4: it explains the run the answer measured - the study's no-response
+    // run, named in the reply - and not whichever run finished last.
+    const noResponseRun = answer.brief?.arms.find((a) => a.role === "reference")?.value?.run_id ?? "";
+    c.check("N4: \"why?\" reads the study's no-response run", noResponseRun !== "" && JSON.stringify(why.tools).includes(noResponseRun), JSON.stringify(why.tools));
     const cards = flow.cards.length, runs = flow.runs.length;
     await flow.ask("make a report");
     await flow.ask("do it");
@@ -606,6 +632,8 @@ async function driftChoices(flow: Flow, c: Clauses, fx: DfFixture, what: "policy
       const choice = await f.ask(say);
       if (br.expect.cards === 0) {
         c.check(`${say}: the choice is answered by a skill, not left to the model`, choice.skill !== null, `claimed by ${choice.skill ?? "no skill"}`);
+        // N6: the answer is the re-validate step itself, and nothing is filed.
+        c.check(`${say}: the answer says what changed and gives the re-validate step`, choice.skill === "model" && /stale/.test(choice.reply) && /Policies → Run & Validate/.test(choice.reply), choice.reply.slice(0, 240));
         common(c, f, null, { model_calls: 1, cards: 0, runs: 0 }, `${say}: `);
         return;
       }
@@ -617,7 +645,7 @@ async function driftChoices(flow: Flow, c: Clauses, fx: DfFixture, what: "policy
       c.check(`${say}: every run reads the stated ${what} version`, f.runs.length > 0 && f.runs.every(wantVersion), JSON.stringify(f.runs.map((r) => [r.policy_version_id, r.dataset_version_id])));
       c.check(`${say}: the stated label`, a.brief?.trust.mode === br.expect.trust, `${a.brief?.trust.text}`);
       if (br.expect.trust === "exploratory") {
-        c.check(`${say}: the exploratory label is stated once in the answer`, (a.reply.match(EXPLORATORY_SAID) ?? []).length <= 1, a.reply);
+        c.check(`${say}: the exploratory label is stated once in the answer`, (a.reply.match(EXPLORATORY_SAID) ?? []).length === 1, a.reply);
       }
       checkOracle(c, f, a.brief, `${say}: `);
       common(c, f, a, { ...br.expect, model_calls: 1 } as Partial<DfExpect>, `${say}: `);

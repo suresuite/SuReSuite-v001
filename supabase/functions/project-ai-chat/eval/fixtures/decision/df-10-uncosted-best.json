@@ -85,10 +85,5 @@
         "recovery_target_days": 14
       }
     ]
-  },
-  "known_red": {
-    "N7": [
-      "no costs anywhere: the word \"cheapest\" is not used"
-    ]
   }
 }

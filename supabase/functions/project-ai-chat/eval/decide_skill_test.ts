@@ -477,11 +477,11 @@ Deno.test("DF target: a stated target changes the rule - the cheapest that helps
   // Backup helps (0.9133) and misses 95%; Expedite (0.96) meets it.
   const { turn } = await ask(await decisionHarness({ patch: bothArms }), `what happens if ${OUTAGE}, and what should we do to keep fill rate above 95%?`);
   const b = briefOf(turn);
-  assertEquals(b.question.target, { text: "fill rate ≥ 95%", raw: 0.95, op: ">=" });
+  assertEquals(b.question.target, { text: "fill rate ≥ 0.95", raw: 0.95, op: ">=" });
   assertEquals([b.outcome, b.headline], ["recommend", "Recommend: Expedite Shipments"]);
   assertEquals(b.arms.map((a) => a.meets_target), [null, false, true, false]);
-  assertStringIncludes(b.rule, "meets the target (fill rate ≥ 95%)");
-  assertStringIncludes(turn.reply, "meets the target (fill rate ≥ 95%) at 0.96");
+  assertStringIncludes(b.rule, "meets the target (fill rate ≥ 0.95)");
+  assertStringIncludes(turn.reply, "meets the target (fill rate ≥ 0.95) at 0.96");
 
   // The target is already met with no response: nothing is recommended.
   const met = briefOf((await ask(await decisionHarness({ patch: bothArms }), `what happens if ${OUTAGE}, and what should we do to keep fill rate above 85%?`)).turn);

@@ -20,7 +20,7 @@ import { matchSkill } from "../skills/index.ts";
 import { executeTool } from "../tools.ts";
 import { personaToolDeclarations } from "../personaTools.ts";
 import { runChat } from "../providers.ts";
-import { verifyWithRetry, type RecordedToolCall } from "../verifier.ts";
+import { verifyReply, verifyWithRetry, type RecordedToolCall } from "../verifier.ts";
 import { DRAFTER_NAMES } from "../../../../src/lib/chat/drafters.ts";
 import type { DecisionBriefData } from "../../_shared/decisionBrief.ts";
 
@@ -31,10 +31,6 @@ const ASK = "what happens if S1 is down 4 weeks from week 22, and what should we
 
 /** Cases the build does not meet today: case -> defect id (reported). */
 const KNOWN_RED: Record<string, string> = {
-  "P-6 risk-analyst": "N10",
-  "P-6 logistics-planner": "N10",
-  "P-6 general": "N10",
-  "P-7": "N9",
 };
 
 async function expectRed(id: string, body: () => Promise<void>): Promise<void> {
@@ -201,13 +197,15 @@ for (const id of PERSONAS) {
         assert(!v.reply.includes(planted.figure), `${id}: the planted ${planted.figure} leaked into the shipped reply`);
         assert(/verified facts/.test(v.reply), `${id}: the shipped reply is not the honest template: ${v.reply}`);
         // The same figure WITH the tool result behind it passes: the stop is
-        // about grounding, not about numbers.
+        // about grounding, not about numbers. A figure read from a run is a
+        // simulation-result sentence, so it carries the run's [1] (§22.3
+        // layer 2) - the control states it the way a grounded reply must.
         const env = await executeTool("get_run_results", { run_id: "99999999-9999-4999-8999-999999999900" }, flow.ctx);
         const ok = await verifyWithRetry({
           projectId: flow.ctx.projectId,
           db: flow.ctx.supabase,
           userMessage: personaLens(id).openers[0],
-          attempt: { reply: "The baseline run's fill rate is 0.97.", calls: [{ name: "get_run_results", args: { run_id: "99999999-9999-4999-8999-999999999900" }, envelope: env }] },
+          attempt: { reply: "The baseline run's fill rate is 0.97 [1].", calls: [{ name: "get_run_results", args: { run_id: "99999999-9999-4999-8999-999999999900" }, envelope: env }] },
           retry: null,
         });
         assert(ok.verified && !ok.fallback, `${id}: a grounded figure was stopped: ${JSON.stringify(ok.violationCounts)}`);
@@ -216,6 +214,21 @@ for (const id of PERSONAS) {
       }
     })));
 }
+
+// N10's widening is about measurements, not names: a decimal that is part of a
+// section, a version or an id carries no claim, and a signed delta does.
+Deno.test("P-6 (names are not figures): a section, a version and an id pass with no tool behind them; a stated -0.05 delta is stopped", async () => {
+  const names = await verifyReply({
+    reply: "Per \u00a75.3 and spec v1.4 (engine 1.4.0), item S1.2 and part TRON-1.2 are named here.",
+    calls: [], citations: [], userMessage: "which sections apply?", projectId: "p",
+  });
+  assert(names.ok, `a name was read as a figure: ${JSON.stringify(names.violations)}`);
+  const delta = await verifyReply({
+    reply: "The playbook moves fill rate by -0.05 versus no response.",
+    calls: [], citations: [], userMessage: "does it help?", projectId: "p",
+  });
+  assertEquals(delta.violations.map((v) => `${v.class}:${v.token}`), ["number:0.05"], "a signed delta with nothing behind it shipped");
+});
 
 // ── P-7: a specialist's draft is attributed ─────────────────────────────────
 

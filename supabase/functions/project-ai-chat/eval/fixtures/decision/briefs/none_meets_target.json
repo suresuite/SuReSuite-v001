@@ -20,15 +20,15 @@
       "lower_is_better": false
     },
     "target": {
-      "text": "fill rate ≥ 99%",
+      "text": "fill rate ≥ 0.99",
       "raw": 0.99,
       "op": ">="
     }
   },
   "outcome": "none_meets_target",
   "headline": "No strategy that helps meets the target",
-  "reason": "Expedite Shipments and Activate Backup Supplier measurably help fill rate, but no strategy that helps reaches the target (fill rate ≥ 99%).",
-  "rule": "Among the strategies whose paired 95% interval against no response excludes zero on the helpful side and whose mean fill rate meets the target (fill rate ≥ 99%), the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked.",
+  "reason": "Expedite Shipments and Activate Backup Supplier measurably help fill rate, but no strategy that helps reaches the target (fill rate ≥ 0.99).",
+  "rule": "Among the strategies whose paired 95% interval against no response excludes zero on the helpful side and whose mean fill rate meets the target (fill rate ≥ 0.99), the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked.",
   "interpretation": null,
   "figures": [
     {
@@ -164,7 +164,7 @@
     {
       "id": "understand",
       "label": "Understood the question",
-      "detail": "supplier S1 outage (lead-time delay), weeks 4–9 (6 wk) · KPI: fill rate · target: fill rate ≥ 99%",
+      "detail": "supplier S1 outage (lead-time delay), weeks 4–9 (6 wk) · KPI: fill rate · target: fill rate ≥ 0.99",
       "status": "done"
     },
     {
@@ -195,7 +195,8 @@
   "method_summary": "4 runs · 5 steps",
   "assumptions": [
     "Costs are the playbooks' stated cost caps, not simulated costs.",
-    "The strategies compared are this project's recovery playbooks; no other response was tested."
+    "The strategies compared are this project's recovery playbooks; no other response was tested.",
+    "The target as you stated it, fill rate ≥ 99%, is read as fill rate ≥ 0.99: the run rows store fill rate as a share between 0 and 1."
   ],
   "details": [
     {

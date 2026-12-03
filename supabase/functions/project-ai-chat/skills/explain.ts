@@ -24,6 +24,58 @@ import {
 const EXPLAIN_WORDS =
   /\bwhy\s+(?:did|does|is|was|were|do)\b[^?]*\b(fill\s*rate|service|backlog|stock[-\s]?outs?|lost\s+sales|cost|revenue|profit|ttr|tts|drop\w*|fall\w*|fell|spik\w*|ris\w*|rose|low|high|bad|worse)\b/i;
 
+/** A bare "why?" (or "why is that?") right after an answer that measured a
+ * run: it asks about THAT answer, so it is the explain skill's (DF-23). */
+const BARE_WHY = /^\s*(?:and\s+|but\s+|so\s+)?why(?:\s+(?:is\s+that|was\s+that|so|that|not))?\s*[?.!]*\s*$/i;
+
+/** The run the previous answer measured, by its printed handle: the run "with
+ * no response" a decision names, else the first run it names that is not the
+ * baseline it was measured against. */
+function runOfPriorAnswer(history: SkillInput["history"]): string | null {
+  const prior = [...history].reverse().find((h) => h.role === "assistant")?.content ?? "";
+  const noResponse = /with no response \(run ([0-9a-f]{8})\)/i.exec(prior);
+  if (noResponse) return noResponse[1].toLowerCase();
+  for (const m of prior.matchAll(/(baseline, )?\brun ([0-9a-f]{8})/gi)) if (!m[1]) return m[2].toLowerCase();
+  return null;
+}
+
+/** Is a run's disruption KNOWN to be none? A run row stamped since §27 says
+ * so itself; an older row with no stamp is read through its scenario. An
+ * unstamped row is never assumed undisrupted - that read a legacy OUTAGE run
+ * as the baseline and printed "0.87 vs 0.87 with no disruption" (N8). */
+async function undisrupted(db: ReturnType<typeof dbOf>, r: RunRow): Promise<boolean> {
+  if (Array.isArray(r.disruption_schedule)) return r.disruption_schedule.length === 0;
+  if (!r.scenario_id) return false;
+  try {
+    const { data } = await db.from("scenarios").select("id,disruption_schedule").eq("id", r.scenario_id).maybeSingle();
+    const sched = (data as { disruption_schedule?: unknown } | null)?.disruption_schedule;
+    return Array.isArray(sched) && sched.length === 0;
+  } catch {
+    return false;
+  }
+}
+
+/** The run's no-disruption counterpart. A run that followed a Validated
+ * Model is measured against that model's own no-disruption evidence run -
+ * the baseline the study's brief measured against, so the two answers agree
+ * (section 30.5 DF-01, DF-23). Otherwise: a finished run of the same policy
+ * version whose disruption is known to be none. */
+async function baselineOf(db: ReturnType<typeof dbOf>, run: RunRow, runs: RunRow[]): Promise<RunRow | undefined> {
+  if (run.model_validation_id) {
+    try {
+      const { data } = await db.from("model_validations").select("id,evidence_run_id").eq("id", run.model_validation_id).maybeSingle();
+      const ev = String((data as { evidence_run_id?: unknown } | null)?.evidence_run_id ?? "");
+      const hit = runs.find((r) => r.id === ev && r.id !== run.id);
+      if (hit && await undisrupted(db, hit)) return hit;
+    } catch { /* fall through to the version's own baseline */ }
+  }
+  for (const r of runs) {
+    if (r.id === run.id || r.policy_version_id !== run.policy_version_id) continue;
+    if (await undisrupted(db, r)) return r;
+  }
+  return undefined;
+}
+
 function targetLabel(t: unknown): string {
   const s = String(t ?? "");
   if (s === "node:plant" || s === "plant") return "the plant";
@@ -36,6 +88,10 @@ export const explainSkill: Skill = {
   describe: "explains a result from the run's own timeline — warm-up, the disruption window, recovery — against the no-disruption baseline",
   example: "why did fill rate drop at week 24 in the last run?",
   recognize(input: SkillInput) {
+    if (BARE_WHY.test(input.utterance)) {
+      const ref = runOfPriorAnswer(input.history);
+      return ref ? { week: null, ref } : null;
+    }
     if (!EXPLAIN_WORDS.test(input.utterance)) return null;
     const wk = input.utterance.match(/\bweek\s*#?\s*(\d{1,3})\b/i);
     const ref = input.utterance.match(/\b([0-9a-f]{8})\b/i);
@@ -82,9 +138,7 @@ export const explainSkill: Skill = {
 
     // The run against its no-disruption counterpart: same policy version and
     // seed, empty schedule — the impact the disruption caused.
-    const baseline = runs.find((r) =>
-      r.id !== run.id && (r.disruption_schedule ?? []).length === 0 && r.policy_version_id === run.policy_version_id
-    );
+    const baseline = await baselineOf(dbOf(ctx), run, runs);
     const k = scalarKpis(run);
     const keys = orderKpis(k.keys(), 4);
     const kb = baseline ? scalarKpis(baseline) : null;

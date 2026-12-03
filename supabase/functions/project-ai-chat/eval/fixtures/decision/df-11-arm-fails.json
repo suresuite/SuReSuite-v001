@@ -91,15 +91,5 @@
         }
       }
     ]
-  },
-  "known_red": {
-    "K1": [
-      "the plan says which arm failed, not that the comparison failed"
-    ],
-    "N1": [
-      "the bound arm fails: the answer is the incomplete brief",
-      "the bound arm fails: the finished arms are shown and the failed arm named",
-      "the bound arm fails: a retry for that arm is offered"
-    ]
   }
 }

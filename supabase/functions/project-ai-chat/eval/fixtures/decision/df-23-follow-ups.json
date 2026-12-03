@@ -98,14 +98,6 @@
       }
     ]
   },
-  "known_red": {
-    "N4": [
-      "\"why?\" after the brief is answered by the explain skill"
-    ],
-    "N8": [
-      "explain measures the run against the study's own baseline"
-    ]
-  },
   "pending_package": {
     "D.4": {
       "why": "the report bound to the study's runs and the next-step card are WP D.4; report-builder is not enabled in this deployment",

@@ -32,7 +32,7 @@ import { BASE_RUN, BASE_SCEN, MODEL, validatedProject, VER } from "./model_fixtu
 import { networkProject } from "./network_fixture.ts";
 import type { ToolContext } from "../../tools.ts";
 import "../../agentTurn.ts"; // registers the handlers, as the chat function does
-import { matchSkill, skillById } from "../../skills/index.ts";
+import { matchSkill, REJECTED_FALLBACK, rejectedPlanLabSteps, skillAnswersFailedRun, skillById } from "../../skills/index.ts";
 import { closeSkillPlan, parseSkillNote, resumeInput, runSkillTurn, waitSkillPlanOn } from "../../skills/runner.ts";
 import { planPart, runResumePreStep, type PlanStep } from "../../planTools.ts";
 import { makeRequestBudget } from "../../budgets.ts";
@@ -40,6 +40,7 @@ import { deploymentEnabledAgents, routerEnabled } from "../../router.ts";
 import { applyModeToRoute, type ChatMode } from "../../modes.ts";
 import { whatIfRouteDecision } from "../../whatIf.ts";
 import { fmt, signed } from "../../skills/common.ts";
+import { parseGoal } from "../../skills/vocabulary.ts";
 import { applyExperimentSpec, type ExperimentSpecApplyResult } from "../../../agent-apply/experimentSpecApply.ts";
 import { checkApplyQuota } from "../../../agent-apply/index.ts";
 import { briefViolations, type DecisionBriefData, isDecisionBrief } from "../../../_shared/decisionBrief.ts";
@@ -630,6 +631,10 @@ export class Flow {
     await this.advance(String(card.id), { note: "rejected" });
     card.status = "rejected";
     card.reviewed_by = USER;
+    // The client half of section 21.4 "the persona acknowledges": it posts the
+    // resume after a rejection only once useProposals.tsx does (read from
+    // its source); the server half is runResumePreStep's `rejected`.
+    if (CLIENT_RESUMES_ON_REJECT) await this.resume();
   }
 
   // ── the worker ────────────────────────────────────────────────────────────
@@ -665,8 +670,18 @@ export class Flow {
     const persona = this.fixture.persona;
     const outcome = await runResumePreStep(this.db, { planId: String(plan.id), userId: USER, modelCode: "gpt-5", answersFailedRun: skillAnswersFailedRun });
     let rec: TurnRecord;
+    // mirror: project-ai-chat/index.ts finishResume - a plan closed before
+    // this request is answered `noop`: no reply, no part, no append.
+    const noop = outcome.kind === "closed" && outcome.already === true;
     if (outcome.kind !== "run_done") {
-      rec = this.record("resume", null, null, null, outcome.reply, outcome.plan ? [planPart(outcome.plan)] : [], [], false);
+      // mirror: project-ai-chat/index.ts - a rejected card's plan is answered
+      // with the Lab steps its skill would have filed.
+      const labSteps = outcome.kind === "closed" && outcome.rejected
+        ? (await rejectedPlanLabSteps(this.ctx, outcome.plan, this.history, { enabledAgents: this.enabledAgents(), personaId: persona })) ?? REJECTED_FALLBACK
+        : null;
+      rec = noop
+        ? this.record("resume", null, null, null, "", [], [], false)
+        : this.record("resume", null, null, null, labSteps ? `${outcome.reply} ${labSteps}` : outcome.reply, outcome.plan ? [planPart(outcome.plan)] : [], [], false);
       rec.resume = outcome.kind;
     } else {
       // mirror: project-ai-chat/index.ts, the skill branch of the resume.
@@ -700,9 +715,14 @@ export class Flow {
       }
     }
     this.turns.push(rec);
-    this.history.push({ role: "assistant", content: rec.reply });
-    // mirror: the resume's reply is appended to the thread whatever branch made it.
-    this.posted.push({ content: rec.reply, parts: rec.parts });
+    // mirror: the server appends every resume's reply but a no-op's; the
+    // client (src/hooks/useProjectChat.ts sendResume) renders and stores
+    // whatever reply comes back unless it skips a `noop` response - read
+    // from its source, so the day it does, DF-14's clause turns green.
+    if (!noop || !CLIENT_SKIPS_NOOP) {
+      this.history.push({ role: "assistant", content: rec.reply });
+      this.posted.push({ content: rec.reply, parts: rec.parts });
+    }
     return rec;
   }
 
@@ -841,6 +861,11 @@ export function structuralNumbers(flow: Flow): Set<string> {
   for (let i = 0; i <= 12; i++) out.add(String(i));
   const texts = [flow.fixture.utterance, ...(flow.fixture.steps ?? []), ...flow.turns.map((t) => t.utterance ?? ""), ...(flow.fixture.history ?? []).map((h) => h.content)];
   for (const t of texts) for (const n of numbersIn(t)) out.add(n.replace(/^[+-]/, ""));
+  // A target the user typed, in the unit the figures print it ("95%" -> 0.95).
+  for (const t of texts) {
+    const g = parseGoal(t);
+    if (g?.kind === "target") out.add(fmt(g.value));
+  }
   const d = flow.fixture.disruption;
   if (d) for (const n of [d.start_week, d.duration_weeks, d.start_week + d.duration_weeks - 1, d.magnitude_pct ?? 100]) out.add(String(n));
   for (const r of flow.tables.simulation_runs) for (const k of ["rep_count_done", "rep_count_target"]) if (r[k] != null) out.add(String(r[k]));
@@ -865,6 +890,18 @@ export function ungrounded(flow: Flow, text: string, grounded = flow.groundedFig
 /** mirror: the outcomes the resume counts as an answer when it closes the
  * plan (project-ai-chat/index.ts). */
 export const RESUME_ANSWERED: readonly string[] = ["hit", "answered"];
+
+/** Does the client post the resume after a rejection (src/hooks/useProposals.tsx
+ * advanceBoundStep, the failed branch)? */
+const CLIENT_RESUMES_ON_REJECT = /outcome\.note === "rejected"\)\s*postPlanResume\(/.test(
+  await Deno.readTextFile(new URL("../../../../../src/hooks/useProposals.tsx", import.meta.url)),
+);
+
+/** Does the client skip a resume answered `noop` (a plan already closed)?
+ * The server half of DF-14 is index.ts; this is the other half. */
+const CLIENT_SKIPS_NOOP = /\bdata\.noop\b/.test(
+  await Deno.readTextFile(new URL("../../../../../src/hooks/useProjectChat.ts", import.meta.url)),
+);
 
 /** Every number a text prints. Names that carry a digit (S1, MAT-4, "Q4
  * baseline") and run-id heads are not figures and are removed first. */
@@ -914,6 +951,8 @@ export async function mirrorParity(): Promise<string[]> {
   const want: Array<[string, string, string]> = [
     ["the drafting right of a skill turn", handler, "const canDraft = skillHit.skill.drafts && routeDecision.agent_id === 'experiment-designer';"],
     ["a resume never drafts", handler, "opts: { canDraft: false, draftBlockedReason: 'this is the answer to the run you approved', enabledAgents, personaId: agentId ?? null },"],
+    ["a rejected plan is answered with its Lab steps", handler, "? (await rejectedPlanLabSteps(ctx as ToolContext, outcome.plan, history, { enabledAgents, personaId: agentId ?? null })) ?? REJECTED_FALLBACK"],
+    ["a resume of a closed plan posts nothing", handler, "}, { noop: outcome.kind === 'closed' && outcome.already === true });"],
     ["what the resume counts as answered", handler, `const answered = !!turn && [${RESUME_ANSWERED.map((o) => `'${o}'`).join(", ")}].includes(turn.result.outcome);`],
     ["a study reads its own failed arm", handler, "answersFailedRun: skillAnswersFailedRun,"],
     ["the run step carries a failed arm", handler, "turn?.result.runFailure,"],

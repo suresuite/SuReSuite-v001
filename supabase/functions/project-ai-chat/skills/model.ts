@@ -21,7 +21,13 @@ const MODEL_ASK =
   /\b(which|what)\s+(?:validated\s+)?model\b|\bis\s+(?:my|the|our)\s+(?:model|baseline)\s+(?:still\s+)?(?:valid(?:ated)?|stale|in\s+force|current|out\s+of\s+date|credible|trustworthy)\b|\bwhy\s+(?:does|is|did)\s+(?:it|my\s+model|the\s+model|the\s+badge)\s+(?:say\s+|show\s+|marked\s+)?(?:stale|drift\w*|not\s+validated|unvalidated)\b|\bwhat\s+(?:has\s+)?changed\s+since\s+(?:i\s+|we\s+)?(?:last\s+)?validat\w*|\b(?:what(?:'s|\s+is)|show(?:\s+me)?)\s+(?:the\s+|my\s+)?(?:model'?s?\s+)?protocol\b|\bprotocol\s+of\s+(?:my|the|our)\s+model\b|\b(?:do|should)\s+(?:i|we)\s+(?:need\s+to\s+|have\s+to\s+)?re[-\s]?validate\b|\bwhat\s+(?:is|'s)\s+(?:my|the|our)\s+baseline\s+run\b|\b(?:credibility|validation)\s+badge\b|\bmodel\s+status\b|\bwhat\s+seed\s+does\s+(?:my|the|our)\s+model\b/i;
 const RUNS_ASK = /\bwhich\s+(?:of\s+my\s+)?runs?\s+(?:followed|follow|used|were|are)\b[^?]*\b(model|explorator\w*)\b/i;
 
-interface ModelMatch { runs: boolean }
+/** The third answer to a drift stop ("or re-validate first", modelContext.ts
+ * decideRun): a choice, not a question - it is answered with how to
+ * re-validate, never left to the model's free loop (section 30.5 DF-05/06). */
+const REVALIDATE_CHOICE =
+  /^\s*(?:ok(?:ay)?[,\s]+)?(?:i'?ll\s+|let'?s\s+|i\s+(?:want|would\s+like)\s+to\s+|we'?ll\s+)?re[-\s]?validate(?:\s+(?:it|first|the\s+model|my\s+model|our\s+model|now|then))*\s*[.!]*\s*$/i;
+
+interface ModelMatch { runs: boolean; revalidate?: boolean }
 
 const day = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
 
@@ -33,6 +39,7 @@ export const modelSkill: Skill = {
   recognize(input: SkillInput): ModelMatch | null {
     const u = input.utterance;
     if (RUNS_ASK.test(u)) return { runs: true };
+    if (REVALIDATE_CHOICE.test(u)) return { runs: false, revalidate: true };
     return MODEL_ASK.test(u) && MODEL_NOUN.test(u) ? { runs: false } : null;
   },
   async run(ctx, match, input): Promise<SkillResult> {
@@ -103,6 +110,15 @@ export const modelSkill: Skill = {
       };
     }
     const reasons = driftReasons(model.drift).join(" and ");
+    if (m.revalidate) {
+      // Re-validating is the Policies page's (the chat has no capability the
+      // Lab and the pages lack, section 30.9): say where, and what follows.
+      return {
+        reply: `${head} It is **stale**: ${reasons} since it was validated. To re-validate with the project as it is now: ` +
+          "Policies → Run & Validate — I can't start that from the chat. Once the new model is validated, ask your question again and every run will follow it.",
+        parts: [part], calls, outcome: "revalidate",
+      };
+    }
     const replayable = !(offer?.kind === "moved" && !offer.replayable);
     const options = [
       replayable

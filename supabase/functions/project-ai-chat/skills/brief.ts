@@ -230,8 +230,13 @@ export function outcomeWording(f: StudyFacts): { headline: string; reason: strin
       };
     }
     case "none_resolved": {
+      // Beyond the chat's cap a re-run from here cannot resolve it, and the
+      // answer says so instead of offering one (K6).
+      const beyond = f.resolve !== null && f.resolve.need > REPLICATIONS_MAX
+        ? ` A card from this chat runs at most ${REPLICATIONS_MAX} replications, so a re-run here would not resolve it; a study that large is set up in the Simulation Lab.`
+        : "";
       const more = f.resolve
-        ? ` The closest is ${f.resolve.label} (${intervalText(f.resolve.delta)}); a difference of that size would take ${f.resolve.need > REPLICATIONS_MAX ? "" : "about "}${resolveReplications(f.resolve.need).text} replications to resolve.`
+        ? ` The closest is ${f.resolve.label} (${intervalText(f.resolve.delta)}); a difference of that size would take ${f.resolve.need > REPLICATIONS_MAX ? "" : "about "}${resolveReplications(f.resolve.need).text} replications to resolve.${beyond}`
         : "";
       return {
         headline: `No strategy shows a measurable effect at ${f.trust.replications} replications`,
@@ -267,10 +272,13 @@ export function outcomeWording(f: StudyFacts): { headline: string; reason: strin
 export function impactSentence(f: Pick<StudyFacts, "kpi" | "baseline" | "reference" | "impact">): string {
   const k = f.kpi.label;
   if (f.reference.state !== "done") return "";
+  // The no-response run is named by its handle, so a bare "why?" after the
+  // answer is explained from THAT run (explain.ts, DF-23).
+  const refRun = f.reference.runId ? ` (run ${String(f.reference.runId).slice(0, 8)})` : "";
   if (!f.baseline || f.baseline.state !== "done" || !f.impact) {
-    return `With the disruption and no response, ${k} is ${fmt(f.reference.mean)}. No baseline run is available, so the impact against no disruption is not stated.`;
+    return `With the disruption and no response${refRun}, ${k} is ${fmt(f.reference.mean)}. No baseline run is available, so the impact against no disruption is not stated.`;
   }
-  const lead = `The disruption moves ${k} from ${fmt(f.baseline.mean)} (baseline, run ${String(f.baseline.runId).slice(0, 8)}) to ${fmt(f.reference.mean)} with no response`;
+  const lead = `The disruption moves ${k} from ${fmt(f.baseline.mean)} (baseline, run ${String(f.baseline.runId).slice(0, 8)}) to ${fmt(f.reference.mean)} with no response${refRun}`;
   return f.impact.paired
     ? `${lead}: ${intervalText(f.impact)} (paired over ${f.impact.n} replications, 95%).`
     : `${lead}: ${signed(f.impact.mean)}, a descriptive difference — the two runs are not like-for-like (${f.impact.why}).`;
@@ -409,7 +417,8 @@ export function buildStudyBrief(f: StudyFacts): DecisionBriefData {
     const report = reportAction(f.enabledAgents, finished.map((a) => ({ id: String(a.runId) })));
     if (report) next.push(report);
   }
-  if (f.rule.outcome === "none_resolved" && f.resolve) {
+  // A re-run is offered only when the count it asks for would resolve it.
+  if (f.rule.outcome === "none_resolved" && f.resolve && f.resolve.need <= REPLICATIONS_MAX) {
     const n = resolveReplications(f.resolve.need).ask;
     next.push({ id: "resolve", label: `Re-run with ${n} replications`, kind: "send", message: withReplications(f.question, n) });
   }
