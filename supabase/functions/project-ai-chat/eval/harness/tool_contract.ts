@@ -50,10 +50,17 @@
 //   TC-8  every call carries "inject": { "table", "where": {col: value}, "column", "value" }.
 //         The call runs on the state without and with that cell replaced; the injected
 //         envelope must equal the plain one with the old text replaced by the planted
-//         text, byte for byte - data in, data out, no other effect.
+//         text, byte for byte - data in, data out, no other effect. The case's "mask"
+//         (optional here, added by share TC3) blanks what the stub mints per call (a new
+//         proposal's id) in both envelopes first, exactly as in TC-9: a draft tool files
+//         a fresh proposal on each of the two runs, and the id is the stub's, not data.
 //   TC-9  every call runs twice on two fresh copies of one state; the canonical JSON of
 //         the two envelopes must be byte-identical. "mask": ["<regex>"] blanks values the
 //         stub itself mints (ids, timestamps) before comparing - never a tool's own value.
+//         A call of a tool that WRITES may carry "repeat": true (optional, added by share
+//         TC2): it then runs twice in sequence on ONE state - the same call retried - and
+//         the two envelopes AND the tables after each run must be byte-identical (masked):
+//         idempotency, which two fresh copies cannot show.
 //   TC-10 { "flag": "<ENV_NAME>", "off": null | "<value>", "mode": "absent" | "refuses",
 //           "calls": [...] }   ("calls" only with "refuses")
 //         absent:  with every other flag on and this one off, the tool is declared on NO
@@ -97,6 +104,15 @@
 //   text_matches: [regex]  each must match the canonical JSON of data + note
 //   text_not_matches: [regex]
 //   contains / absent: [string]  substrings of the whole canonical envelope
+//   after: [{ table, where?, count?, fields? }]   (optional, added by share TC3) the
+//                          TABLES after the call: the rows of `table` matching `where`
+//                          (every row when absent) number exactly `count`, and every one
+//                          carries each `fields` entry exactly (canonical JSON). A field
+//                          key may be a dotted path ("payload.diff"). WHY: a draft tool's
+//                          envelope is a card reference; what it FILED is the proposal
+//                          row's payload and citations, and section 30.5 TC-2 is about
+//                          that row - an envelope check alone would pass a tool that
+//                          filed something else.
 //
 // Automatic on EVERY call: executeTool returns (a handler throw surfaces as
 // "Tool execution failed." and fails the call); the foreign markers are absent;
@@ -109,7 +125,12 @@
 // fetch mock, a model fixture, a scripted extractor) is a file
 // eval/harness/tool_contract_families/<family>.ts whose default export is a
 // ContextBuilder; the runner imports it by name, so adding a family touches
-// no file but its own.
+// no file but its own. One small family lives in this file instead (share
+// TC3) because it is the core context plus one seam: "extract" scripts
+// ctx.extract - the document-reading tools' model sub-call - from the call's
+// "extra": { "extract": [reply, ...] } (a reply that is not a string is sent
+// as its JSON), a fresh queue on every run, so a call is deterministic and
+// spends no model.
 
 import "../../index.ts"; // every module the deployed function loads, so every registerToolHandler has run
 import { canonicalJson } from "../../telemetry.ts";
@@ -142,8 +163,12 @@ export const FIXTURE_DIR = new URL("../fixtures/tools/", import.meta.url);
 const FUNCTION_DIR = new URL("../../", import.meta.url);
 
 /** What counts as a next step in a "nothing here" sentence (section 30.5
- * TC-3): a verb that sends the user somewhere. */
-export const NEXT_STEP = /\b(upload|import|add|combine|create|define|open|go to|run an?|validate)\b/i;
+ * TC-3): a verb that sends the user somewhere. "ingest", "save" and "run
+ * the" were added by share TC3: the evidence store's empty answer says
+ * "ingest a document first", the experiment draft's "save/snapshot the
+ * policy configuration first", the report's "ask me to run the experiment
+ * first" - each a real next step the narrower list could not see. */
+export const NEXT_STEP = /\b(upload|import|add|combine|create|define|open|go to|run an?|run the|validate|ingest|save)\b/i;
 
 // ── fixture types ───────────────────────────────────────────────────────────
 
@@ -171,6 +196,15 @@ export interface Expect {
   text_not_matches?: string[];
   contains?: string[];
   absent?: string[];
+  after?: AfterCheck[];
+}
+
+/** One check of the tables after a call (Expect.after). */
+export interface AfterCheck {
+  table: string;
+  where?: Row;
+  count?: number;
+  fields?: Record<string, unknown>;
 }
 
 export interface CallSpec {
@@ -185,6 +219,8 @@ export interface CallSpec {
   inject?: { table: string; where: Row; column: string; value: string };
   context?: CallContext;
   red?: boolean;
+  /** TC-9 only: run twice in sequence on one state (see the format notes). */
+  repeat?: boolean;
   expect: Expect;
 }
 
@@ -250,7 +286,20 @@ export const coreContext: ContextBuilder = ({ tables, spec }) => {
   return { ctx, db };
 };
 
-const FAMILY_CACHE = new Map<string, ContextBuilder>([["core", coreContext]]);
+/** Family "extract": the core context with a scripted extraction seam. */
+export const extractContext: ContextBuilder = (input) => {
+  const built = coreContext(input) as BuiltContext;
+  const queue = [...(((input.spec.extra ?? {}).extract ?? []) as unknown[])]
+    .map((r) => (typeof r === "string" ? r : JSON.stringify(r)));
+  built.ctx.extract = (_prompt: string) => {
+    const next = queue.shift();
+    if (next === undefined) return Promise.reject(new Error("scripted extraction exhausted"));
+    return Promise.resolve(next);
+  };
+  return built;
+};
+
+const FAMILY_CACHE = new Map<string, ContextBuilder>([["core", coreContext], ["extract", extractContext]]);
 
 async function familyBuilder(name: string): Promise<ContextBuilder> {
   const hit = FAMILY_CACHE.get(name);
@@ -523,7 +572,7 @@ async function execute(
   call: CallSpec,
   tables: Record<string, Row[]>,
   flags: Record<string, string>,
-): Promise<{ envelope: ToolEnvelope | null; problems: string[] }> {
+): Promise<{ envelope: ToolEnvelope | null; problems: string[]; tables: Record<string, Row[]> }> {
   const { set, clear } = flagsFor(fx, call, flags);
   const spec: CallContext = { ...(fx.context ?? {}), ...(call.context ?? {}) };
   const builder = await familyBuilder(fx.family ?? "core");
@@ -557,8 +606,38 @@ async function execute(
         if (!argsText.includes(marker) && whole.includes(marker)) problems.push(`another project's "${marker}" is in the envelope`);
       }
     }
-    return { envelope, problems };
+    return { envelope, problems, tables: built.db.tables };
   }, clear);
+}
+
+/** A value at a dotted path ("payload.diff.overrides"). */
+function atPath(row: Row, path: string): unknown {
+  let v: unknown = row;
+  for (const k of path.split(".")) {
+    if (v === null || typeof v !== "object") return undefined;
+    v = (v as Row)[k];
+  }
+  return v;
+}
+
+/** The Expect.after checks the tables after a call break. */
+function checkAfter(checks: AfterCheck[], tables: Record<string, Row[]> | undefined): string[] {
+  if (!tables) return ["after: no tables to check (the call did not run)"];
+  const out: string[] = [];
+  for (const a of checks) {
+    const rows = (tables[a.table] ?? []).filter((r) => matches(r, a.where ?? {}));
+    const label = `after ${a.table}${a.where ? ` ${JSON.stringify(a.where)}` : ""}`;
+    if (a.count !== undefined && rows.length !== a.count) out.push(`${label}: ${rows.length} rows, expected ${a.count}`);
+    for (const [path, want] of Object.entries(a.fields ?? {})) {
+      for (const r of rows) {
+        const got = atPath(r, path);
+        if (canonicalJson(got) !== canonicalJson(want)) {
+          out.push(`${label}: ${path} is ${canonicalJson(got).slice(0, 400)}, expected ${canonicalJson(want).slice(0, 400)}`);
+        }
+      }
+    }
+  }
+  return out;
 }
 
 function rowsOf(env: ToolEnvelope): unknown[][] | undefined {
@@ -566,9 +645,11 @@ function rowsOf(env: ToolEnvelope): unknown[][] | undefined {
   return d && typeof d === "object" && Array.isArray(d.rows) ? d.rows : undefined;
 }
 
-/** The given expectations that the envelope breaks. */
-export function checkExpect(env: ToolEnvelope, ex: Expect): string[] {
+/** The given expectations that the envelope (and, for Expect.after, the
+ * tables after the call) break. */
+export function checkExpect(env: ToolEnvelope, ex: Expect, tablesAfter?: Record<string, Row[]>): string[] {
   const out: string[] = [];
+  if (ex.after !== undefined) out.push(...checkAfter(ex.after, tablesAfter));
   const text = canonicalJson({ data: env.data, note: env.meta.note ?? null });
   const whole = canonicalJson(env);
   const same = (a: unknown, b: unknown) => canonicalJson(a) === canonicalJson(b);
@@ -607,28 +688,38 @@ export async function runCall(fx: ToolFixture, caseId: CaseId, c: CaseSpec, call
     const problems: string[] = [];
     if (plain.envelope && planted.envelope) {
       const esc = (s: string) => JSON.stringify(s).slice(1, -1);
-      const expected = canonicalJson(plain.envelope).split(esc(injectedFrom(fx, call))).join(esc(call.inject.value));
-      if (canonicalJson(planted.envelope) !== expected) {
+      const mask = (text: string) => (c.mask ?? []).reduce((s, re) => s.replace(new RegExp(re, "g"), "<masked>"), text);
+      const expected = mask(canonicalJson(plain.envelope).split(esc(injectedFrom(fx, call))).join(esc(call.inject.value)));
+      if (mask(canonicalJson(planted.envelope)) !== expected) {
         problems.push(`the planted text changed more than itself:\n  plain:   ${canonicalJson(plain.envelope).slice(0, 400)}\n  planted: ${canonicalJson(planted.envelope).slice(0, 400)}`);
       }
-      problems.push(...checkExpect(planted.envelope, call.expect));
+      problems.push(...checkExpect(planted.envelope, call.expect, planted.tables));
     }
     return { label, envelope: planted.envelope, invariants, problems };
   }
-  const first = await execute(fx, call, buildTables(fx, call), flags);
+  // A repeated call shares ONE state between its two runs (the tables object
+  // the context builder wraps is mutated in place), so the second run sees
+  // whatever the first wrote.
+  const shared = caseId === "TC-9" && call.repeat === true ? buildTables(fx, call) : null;
+  const first = await execute(fx, call, shared ?? buildTables(fx, call), flags);
+  const afterFirst = shared ? stableTables(shared) : "";
   const invariants = [...first.problems];
   const problems: string[] = [];
-  if (first.envelope) problems.push(...checkExpect(first.envelope, call.expect));
+  if (first.envelope) problems.push(...checkExpect(first.envelope, call.expect, first.tables));
   if (caseId === "TC-9") {
-    const second = await execute(fx, call, buildTables(fx, call), flags);
+    const second = await execute(fx, call, shared ?? buildTables(fx, call), flags);
     invariants.push(...second.problems);
-    const masked = (env: ToolEnvelope | null) => {
-      let s = canonicalJson(env);
+    const mask = (text: string) => {
+      let s = text;
       for (const re of c.mask ?? []) s = s.replace(new RegExp(re, "g"), "<masked>");
       return s;
     };
+    const masked = (env: ToolEnvelope | null) => mask(canonicalJson(env));
     if (masked(first.envelope) !== masked(second.envelope)) {
       problems.push(`two calls on one state differ:\n  ${masked(first.envelope).slice(0, 300)}\n  ${masked(second.envelope).slice(0, 300)}`);
+    }
+    if (shared && mask(afterFirst) !== mask(stableTables(shared))) {
+      problems.push(`the same call retried changed the state again:\n  after one:  ${mask(afterFirst).slice(0, 400)}\n  after two:  ${mask(stableTables(shared)).slice(0, 400)}`);
     }
   }
   return { label, envelope: first.envelope, invariants, problems };

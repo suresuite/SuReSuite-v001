@@ -28,7 +28,7 @@
 //   nexus_stress        { project_id, created_at, result: <the RPC's payload> }
 //   level_hashes        { project_id, scope, hash }  (current_level_hash; none = unknown)
 
-import { type ContextBuilder, coreContext } from "../tool_contract.ts";
+import { type BuiltContext, type ContextBuilder, coreContext } from "../tool_contract.ts";
 import { makeAgentRpcs, makeStubDb, type Row } from "../stub_db.ts";
 import type { ToolContext } from "../../../tools.ts";
 
@@ -109,9 +109,10 @@ const scopedContext: ContextBuilder = (input) => {
     return row ? structuredClone(row.result) : { run_id: null };
   };
 
+  // The core context (project, user, draft attribution) over THIS stub.
   const db = makeStubDb(tables, rpcs);
-  const base = coreContext({ ...input });
-  const ctx: ToolContext = { ...base.ctx, supabase: db as unknown as ToolContext["supabase"] };
+  const { ctx: base } = coreContext({ ...input }) as BuiltContext;
+  const ctx: ToolContext = { ...base, supabase: db as unknown as ToolContext["supabase"] };
   return { ctx, db };
 };
 

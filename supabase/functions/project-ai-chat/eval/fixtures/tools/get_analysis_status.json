@@ -1,0 +1,409 @@
+{
+  "tool": "get_analysis_status",
+  "owner": "TC2",
+  "family": "scoped",
+  "read_only": true,
+  "allowed_rpcs": [
+    "analysis_current_run",
+    "analysis_latest_run"
+  ],
+  "tables": {
+    "analysis_runs": [
+      {
+        "project_id": "11111111-1111-4111-8111-111111111111",
+        "id": "cccccccc-cccc-4ccc-8ccc-cccccccccc01",
+        "analysis_kind": "critical_nodes",
+        "status": "succeeded",
+        "input_scope": "process",
+        "started_at": "2026-11-03T09:00:00Z",
+        "finished_at": "2026-11-03T09:00:02Z",
+        "is_current": true,
+        "params": {
+          "method": "demand_at_risk",
+          "threshold": 0.5,
+          "demand_basis": "weekly_volume"
+        }
+      },
+      {
+        "project_id": "11111111-1111-4111-8111-111111111111",
+        "id": "cccccccc-cccc-4ccc-8ccc-cccccccccc02",
+        "analysis_kind": "product_metrics",
+        "status": "succeeded",
+        "input_scope": "process",
+        "started_at": "2026-11-03T09:01:00Z",
+        "finished_at": "2026-11-03T09:01:01Z",
+        "is_current": false,
+        "params": {}
+      },
+      {
+        "project_id": "99999999-9999-4999-8999-999999999999",
+        "id": "99999999-cccc-4ccc-8ccc-cccccccccc91",
+        "analysis_kind": "critical_nodes",
+        "status": "succeeded",
+        "input_scope": "process",
+        "started_at": "2026-12-01T09:00:00Z",
+        "finished_at": "2026-12-01T09:00:00Z",
+        "is_current": true,
+        "params": {
+          "method": "demand_at_risk",
+          "threshold": 0.5,
+          "demand_basis": "weekly_volume"
+        }
+      },
+      {
+        "project_id": "99999999-9999-4999-8999-999999999999",
+        "id": "99999999-cccc-4ccc-8ccc-cccccccccc92",
+        "analysis_kind": "product_metrics",
+        "status": "succeeded",
+        "input_scope": "process",
+        "started_at": "2026-12-01T09:01:00Z",
+        "finished_at": "2026-12-01T09:01:00Z",
+        "is_current": true,
+        "params": {}
+      },
+      {
+        "project_id": "99999999-9999-4999-8999-999999999999",
+        "id": "99999999-cccc-4ccc-8ccc-cccccccccc95",
+        "analysis_kind": "nexus_stress",
+        "status": "succeeded",
+        "input_scope": "simulation",
+        "started_at": "2026-12-01T10:00:00Z",
+        "finished_at": "2026-12-01T10:00:00Z",
+        "is_current": true,
+        "params": {}
+      },
+      {
+        "project_id": "11111111-1111-4111-8111-111111111111",
+        "id": "cccccccc-cccc-4ccc-8ccc-cccccccccc03",
+        "analysis_kind": "network_metrics",
+        "status": "succeeded",
+        "input_scope": "firm",
+        "started_at": "2026-11-02T08:00:00Z",
+        "finished_at": "2026-11-02T08:00:05Z",
+        "is_current": true,
+        "params": {}
+      },
+      {
+        "project_id": "11111111-1111-4111-8111-111111111111",
+        "id": "cccccccc-cccc-4ccc-8ccc-cccccccccc04",
+        "analysis_kind": "prominence",
+        "status": "succeeded",
+        "input_scope": "firm",
+        "started_at": "2026-11-02T08:01:00Z",
+        "finished_at": "2026-11-02T08:01:03Z",
+        "is_current": true,
+        "params": {}
+      },
+      {
+        "project_id": "99999999-9999-4999-8999-999999999999",
+        "id": "99999999-cccc-4ccc-8ccc-cccccccccc93",
+        "analysis_kind": "network_metrics",
+        "status": "succeeded",
+        "input_scope": "firm",
+        "started_at": "2026-12-01T08:00:00Z",
+        "finished_at": "2026-12-01T08:00:00Z",
+        "is_current": true,
+        "params": {}
+      }
+    ]
+  },
+  "foreign_markers": [
+    "SX9",
+    "MX9",
+    "Foreign Corp",
+    "Foreign Alloy",
+    "Foreign City",
+    "99999999-cccc",
+    "777.77",
+    "7777"
+  ],
+  "cases": {
+    "TC-1": {
+      "known_red": "executeTool validates no argument against the declaration: the declaration has no properties, and an unknown argument is ignored - the six-row status table comes back. (Nothing is required and nothing is typed, so there is no missing- or wrong-type call.)",
+      "section30": "TC-1",
+      "calls": [
+        {
+          "label": "unknown argument",
+          "args": {
+            "kind": "critical_nodes"
+          },
+          "red": true,
+          "expect": {
+            "error": true,
+            "text_matches": [
+              "\"kind\""
+            ]
+          }
+        }
+      ]
+    },
+    "TC-2": {
+      "calls": [
+        {
+          "label": "each analysis kind: its run's day, level and state by the current-else-newest rule; never-run kinds said so",
+          "args": {},
+          "expect": {
+            "kind": "table",
+            "note": null,
+            "row_count": 6,
+            "columns": [
+              "Analysis",
+              "Last computed",
+              "Data level",
+              "State",
+              "Re-run on"
+            ],
+            "rows": [
+              [
+                "Critical (nexus) nodes",
+                "2026-11-03",
+                "process",
+                "current",
+                "the Product-level network page (Nexus nodes)"
+              ],
+              [
+                "Product-level network metrics",
+                "2026-11-03",
+                "process",
+                "out of date",
+                "the Product-level network page (Network metrics)"
+              ],
+              [
+                "Firm-level network metrics",
+                "2026-11-02",
+                "firm",
+                "current",
+                "the Firm-level network page"
+              ],
+              [
+                "Firm-level prominence",
+                "2026-11-02",
+                "firm",
+                "current",
+                "the Firm-level network page"
+              ],
+              [
+                "Process-level structure",
+                "-",
+                "-",
+                "never run",
+                "the Process-level network page"
+              ],
+              [
+                "Nexus stress test",
+                "-",
+                "-",
+                "never run",
+                "the Simulation Lab (stress test)"
+              ]
+            ],
+            "contains": [
+              "\"run_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccc02\"",
+              "\"source\":\"none\""
+            ]
+          }
+        },
+        {
+          "label": "a newer run that is not current does not displace the current one",
+          "args": {},
+          "add": {
+            "analysis_runs": [
+              {
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "id": "cccccccc-cccc-4ccc-8ccc-cccccccccc11",
+                "analysis_kind": "critical_nodes",
+                "status": "succeeded",
+                "input_scope": "process",
+                "started_at": "2026-11-30T09:00:00Z",
+                "finished_at": "2026-11-30T09:00:02Z",
+                "is_current": false,
+                "params": {}
+              }
+            ]
+          },
+          "expect": {
+            "cells": [
+              {
+                "row": 0,
+                "col": 1,
+                "value": "2026-11-03"
+              },
+              {
+                "row": 0,
+                "col": 3,
+                "value": "current"
+              }
+            ],
+            "contains": [
+              "\"run_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccc01\""
+            ]
+          }
+        }
+      ]
+    },
+    "TC-3": {
+      "calls": [
+        {
+          "label": "an empty project: every kind stated as never run, with the page that runs it; no date or level invented",
+          "args": {},
+          "state": "empty",
+          "expect": {
+            "row_count": 6,
+            "rows": [
+              [
+                "Critical (nexus) nodes",
+                "-",
+                "-",
+                "never run",
+                "the Product-level network page (Nexus nodes)"
+              ],
+              [
+                "Product-level network metrics",
+                "-",
+                "-",
+                "never run",
+                "the Product-level network page (Network metrics)"
+              ],
+              [
+                "Firm-level network metrics",
+                "-",
+                "-",
+                "never run",
+                "the Firm-level network page"
+              ],
+              [
+                "Firm-level prominence",
+                "-",
+                "-",
+                "never run",
+                "the Firm-level network page"
+              ],
+              [
+                "Process-level structure",
+                "-",
+                "-",
+                "never run",
+                "the Process-level network page"
+              ],
+              [
+                "Nexus stress test",
+                "-",
+                "-",
+                "never run",
+                "the Simulation Lab (stress test)"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "TC-4": {
+      "n/a": "The tool takes no argument at all, so there is no entity to resolve."
+    },
+    "TC-5": {
+      "calls": [
+        {
+          "label": "another project's current stress-test run does not make this project's stress test current",
+          "args": {},
+          "expect": {
+            "cells": [
+              {
+                "row": 5,
+                "col": 3,
+                "value": "never run"
+              }
+            ]
+          }
+        },
+        {
+          "label": "with this project empty, the other project's runs are not reported",
+          "args": {},
+          "state": "empty",
+          "expect": {
+            "rows": [
+              [
+                "Critical (nexus) nodes",
+                "-",
+                "-",
+                "never run",
+                "the Product-level network page (Nexus nodes)"
+              ],
+              [
+                "Product-level network metrics",
+                "-",
+                "-",
+                "never run",
+                "the Product-level network page (Network metrics)"
+              ],
+              [
+                "Firm-level network metrics",
+                "-",
+                "-",
+                "never run",
+                "the Firm-level network page"
+              ],
+              [
+                "Firm-level prominence",
+                "-",
+                "-",
+                "never run",
+                "the Firm-level network page"
+              ],
+              [
+                "Process-level structure",
+                "-",
+                "-",
+                "never run",
+                "the Process-level network page"
+              ],
+              [
+                "Nexus stress test",
+                "-",
+                "-",
+                "never run",
+                "the Simulation Lab (stress test)"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "TC-6": {
+      "n/a": "The tool needs no capability, page right or agent beyond read access to the project, and index.ts checks that (checkpoint 1, the ai_chat feature) before any ToolContext exists; the handler reads ctx.projectId as already authorised, so there is no denied path inside the tool to call."
+    },
+    "TC-7": {
+      "n/a": "No cap and nothing to cut: one row per analysis kind, always the same six kinds."
+    },
+    "TC-8": {
+      "n/a": "No user-authored text reaches it: the envelope carries the kinds' fixed labels and pages, run ids, days and level enums; the handler reads no supplier, material, scenario or playbook name."
+    },
+    "TC-9": {
+      "calls": [
+        {
+          "label": "two calls on one state",
+          "args": {},
+          "expect": {
+            "row_count": 6
+          }
+        }
+      ]
+    },
+    "TC-10": {
+      "known_red": "No kill switch of its own: COVERAGE_TOOLS_ENABLED off removes it from the persona surfaces only; the network skills still execute it directly (governed by MODELER_SKILLS), and the handler refuses nothing by flag - it returns the status table.",
+      "section30": "TC-10",
+      "flag": "COVERAGE_TOOLS_ENABLED",
+      "off": null,
+      "mode": "absent",
+      "calls": [
+        {
+          "label": "with COVERAGE_TOOLS_ENABLED off the handler refuses and names the flag",
+          "args": {},
+          "red": true,
+          "expect": {
+            "note_matches": "COVERAGE_TOOLS_ENABLED"
+          }
+        }
+      ]
+    }
+  }
+}
