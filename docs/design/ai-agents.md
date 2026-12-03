@@ -4646,9 +4646,34 @@ Steps 1–3 and 6–7 cost no model call. One optional interpretation call (veri
 ### 30.3 Design decisions that make it lean
 
 1. **One new skill, `decide`, composed from existing ones — no new agent, no new artifact type.** It reuses the what-if parser, `resolveModelContext`/`decideRun`, `locateArms`, `draft_experiment_spec` (comparison), the M.3 plan and resume, and `compareOnKpi`. It claims a message that asks for impact *and* a response ("…and what should we do / which mitigation / how do we protect…"). Mitigation and what-if keep their narrower asks and are re-expressed as the same procedure with fewer arms, so there is one comparison code path, not three.
-2. **The decision rule is data, stated in the answer.** Default: *the cheapest strategy whose paired interval on the asked KPI excludes zero in the helpful direction; if a service target is stated, the cheapest that meets it.* Outcomes are a closed set: `recommend(arm)` · `none_resolved` (every interval spans zero — say how many replications a difference of that size would need, the §28 A.4 rule) · `none_helps` · `tie(arms)` (never broken arbitrarily) · `incomplete` (an arm failed; no recommendation is made over a partial study). An arm with no stated cost can be ranked on effect and is never called "cheapest".
+2. **The decision rule is data, stated in the answer.** It is one pure function (`skills/decisionRule.ts::decideRecommendation`) over the per-replication values of the arms; nothing else in the system picks a strategy. *(Made exact on 2026-12-03, before any code; two outcomes were added for a stated target.)*
+
+   **Inputs.** The KPI *k*: the one the question names; else the persona's default (30.3-3); else the first of `KPI_ORDER` the runs carry — and when the asked KPI is not in the runs, the answer says which KPI it used instead (T2). Its direction (`LOWER_IS_BETTER`). The **reference** arm *R* (the disruption with no response). The **strategy** arms *Sᵢ*, each with the cost its playbook states (`cost_cap`), or none. Optionally a **target** on *k* ("keep service level at or above 0.95").
+
+   **Verdict per strategy** — the paired 95% interval of *Sᵢ − R* over the replications both share (`pairedDelta`): **helps** (the interval excludes zero on the helpful side), **worsens** (excludes zero on the harmful side), **not resolved** (spans zero), **no pairs** (fewer than two shared replications).
+
+   **Outcome — the first row that applies:**
+
+   | # | Condition | Outcome |
+   |---|---|---|
+   | 1 | an arm of the study (the reference included) failed | `incomplete` — the finished arms are shown; no recommendation |
+   | 2 | a target is stated and *R*'s mean already meets it | `none_needed` |
+   | 3 | **eligible** = strategies that *help* (and, with a target, whose mean meets it). None eligible, and a target is stated while some strategy helps | `none_meets_target` |
+   | 4 | none eligible, and at least one strategy is *not resolved* or has *no pairs* | `none_resolved` — with the replications a difference of that size would take (`replicationsToResolve`, the §28 A.4 rule) |
+   | 5 | none eligible otherwise (every strategy worsens) | `none_helps` |
+   | 6 | some eligible strategy states a cost: take the lowest stated cost; **one** strategy at that cost | `recommend` — basis *cheapest that measurably helps* (or *cheapest that meets the target*) |
+   | 7 | several eligible strategies at that lowest cost: one of them is better than each of the others by a paired interval that excludes zero | `recommend` — basis *equal lowest cost, larger effect* |
+   | 8 | …otherwise | `tie` — all of them named, sorted by name, none picked |
+   | 9 | no eligible strategy states a cost: one is better than each of the others by a paired interval that excludes zero | `recommend` — basis *largest effect; no strategy states a cost*. The word "cheapest" is not used |
+   | 10 | …otherwise | `tie` |
+
+   An eligible strategy with no stated cost, when others state one (rows 6–8), is listed as "also helps; states no cost, so it is not compared on cost" and is never called cheaper or dearer. Costs are the playbooks' stated caps, not simulated costs, and the answer says so. The order of the strategy arms never changes the outcome. A `pending` arm is not an outcome: the study is in flight and the answer is a progress line.
+
+   **The impact** is *R* minus the **baseline** (the no-disruption run of the same model): paired when the two runs are like-for-like (`pairingOf`), otherwise a descriptive difference labelled as one.
+
+   **No silent cap.** A card holds at most six arms (`COMPARISON_ARMS_MAX`). When the project has more playbooks than fit, the answer names the ones compared and the ones left out.
 3. **A persona is a lens over the same procedure, declared in data.** Each persona gets a small table — default headline KPI, default goal, three opening questions — and nothing else. The Risk Analyst defaults to fill rate and "cheapest that measurably helps"; the Inventory Strategist to service level and working capital. Numbers never differ by persona (30.5, suite P). Preamble sentences that mandate a tool are kept only when that tool is on the persona's surface under production flags (closes F9).
-4. **The guardrail moves from the skills to the tool.** `draft_experiment_spec` refuses a draft that names neither a Validated Model nor `exploratory: true` (closes F7 for the Designer's model-driven turn and for the Sentinel's linked spec, §27.9 deviation 3). The Designer's two prompts are corrected to describe the comparison type (F8).
+4. **The guardrail moves from the skills to the tool.** A `draft_experiment_spec` call that names neither a Validated Model nor `exploratory: true` is decided by the tool with the skills' own rule (`resolveModelContext` + `decideRun`): a model in force that the project still matches is **followed** and the card says so; no model, or a drifted one, is **refused** with the reason and the offered next step — the caller cannot pick for the user (§27.8-3). This closes F7 for the Designer's model-driven turn and for the Sentinel's linked spec (§27.9 deviation 3). Kill switch `DRAFT_MODEL_GUARD` (default on, §9 convention). The Designer's two prompts are corrected to describe the comparison type and this rule (F8).
 5. **Understanding is widened by a paraphrase table, not by the model.** The disruption, timing, KPI and goal vocabularies become one exported table with a paraphrase suite (30.5, suite L). The classifier stays the tie-break.
 6. **The roster is stated honestly.** Every registered tool and every routable agent is either reachable under production flags or listed with its reason and owner in one file (`eval/reachability.json`). `explainer` leaves the router's list until it has a runner. This removes nothing that works; it stops the picker, the router and the docs from promising what production cannot do (F10).
 7. **Resume does not need an open tab** — *owner decision 3 below.* The lean option is a database trigger on run completion that marks the plan step ready, so the answer is computed on the user's next visit with no extra question; a server-posted resume is the alternative.
@@ -4779,7 +4804,7 @@ What a deterministic test cannot show is that a *model* obeys a preamble. That i
 
 **Structure.**
 
-- **One part kind, `brief`,** emitted by the server with every figure, interval, verdict word and label already computed; the client formats and never computes (§4.6 non-negotiable 1). The interval plot is drawn from the three numbers the payload carries.
+- **One part kind, `brief`,** emitted by the server with every figure, interval, verdict word and label already computed; the client formats and never computes (§4.6 non-negotiable 1). The interval plot is drawn from the three numbers the payload carries. Its shape is ONE file read by both sides, `supabase/functions/_shared/decisionBrief.ts` (`DecisionBriefData`, the outcome set of 30.3-2 plus `impact_only` for a what-if, and `briefViolations` — the invariants every brief must hold, checked where it is made and in every surface's tests). When a message carries a brief, the brief is the answer: the surface shows it in place of the prose, which the brief contains in full.
 - **One renderer per part, shared by all three surfaces** (`src/components/chat/parts/`), using the bubble's token table; the page and phone files become layout shells. The five duplicated pairs collapse to five components (closes U1).
 - **Outcome wording is fixed per rule outcome** (30.3-2), so `none_resolved` reads "No strategy shows a measurable effect at 30 replications" and never names a winner.
 - **Removed:** the phone's timed "reading" steps, the blanket "validated" stamp and the fallback "completed read" rows (U4); the dead files in U5.
