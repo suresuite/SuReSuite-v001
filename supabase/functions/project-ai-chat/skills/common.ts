@@ -33,7 +33,10 @@ export type SkillId =
   | "stress"
   | "criticalwhatif"
   | "status"
-  | "capabilities";
+  | "capabilities"
+  // section 30.5 DF-23 (WP D.4): a Decision Brief's follow-ups ("make a
+  // report", "do it"); asked first by matchSkill, never a member of SKILLS.
+  | "nextstep";
 
 export interface SkillInput {
   /** The message being answered (a bare "do it" already re-routed). */

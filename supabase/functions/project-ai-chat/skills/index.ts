@@ -31,6 +31,7 @@ import { criticalWhatIfSkill, stressSkill } from "./stress.ts";
 import { significanceSkill, statusSkill } from "./evidence.ts";
 import { optimizeSkill, outOfScopeSkill, predictSkill } from "./guards.ts";
 import { centralitySkill, criticalSkill, networkSkill } from "./network.ts";
+import { type NextStepMatch, nextStepEnabled, nextStepSkill } from "./nextStep.ts";
 
 export type { Skill, SkillId, SkillInput, SkillOptions, SkillResult } from "./common.ts";
 
@@ -147,6 +148,15 @@ export interface SkillHit {
 
 export function matchSkill(input: SkillInput): SkillHit | null {
   const skills = enabledSkills();
+  // section 30.5 DF-23 (WP D.4): right after a study answer, "do it" is the
+  // brief's next step and "make a report" is a report OF THAT STUDY - unless
+  // a drafting skill reads the message as a question of its own.
+  if (nextStepEnabled()) {
+    const next = nextStepSkill.recognize(input) as NextStepMatch | null;
+    if (next && (next.kind === "doit" || !skills.some((s) => s.drafts && s.recognize(input) != null))) {
+      return { skill: nextStepSkill, match: next, input };
+    }
+  }
   for (const skill of skills) {
     const match = skill.recognize(input);
     if (match !== null && match !== undefined) return { skill, match, input };

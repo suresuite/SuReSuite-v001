@@ -189,11 +189,10 @@ async function reportAnswer(ctx: ToolContext, m: Extract<NextStepMatch, { kind: 
   }
   const proposal = env.data as { title: string; duplicate?: boolean };
   const drafter = AGENT_TURNS[REPORT_AGENT_ID]?.name ?? "Report Builder";
-  const recommended = b.arms.filter((a) => a.recommended).map((a) => a.label);
   return {
     reply: `The ${drafter} ${proposal.duplicate ? "already has" : "drafted"} ONE report card of ${NEXT_STEP_MARK}, because a report is filed only as a card you approve: ` +
-      `"${proposal.title}". It cites exactly the study's ${runs.length} runs (${runList(runs)}), states the outcome as the answer did — ${b.headline}` +
-      `${recommended.length === 1 && b.outcome === "recommend" ? "" : ""} — and carries its trust line (${b.trust.text}). ` +
+      `"${proposal.title}". It cites exactly the study's ${runs.length} runs (${runList(runs)}), states the outcome as the answer did (${b.headline}) ` +
+      `and carries its trust line (${b.trust.text}). ` +
       "Every figure in it is read from those runs when the document is made; nothing renders until you approve the card.",
     // A report card binds no plan: it is not a run the answer waits on.
     parts: [{ kind: "proposal", data: env.data }],
