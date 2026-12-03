@@ -102,7 +102,9 @@ export interface BriefArm {
   /** The verdict as printed: "helps", "makes it worse", "not resolved",
    * "no response", "baseline", "failed", "cannot be compared". */
   verdict_text: string;
-  /** With a stated target: does this arm's mean meet it. null = no target. */
+  /** With a stated target: does this arm's mean meet it. null = no target,
+   * or an arm with no mean (failed, or no replication) — "misses the target"
+   * is never printed beside an arm nobody measured. */
   meets_target: boolean | null;
   /** true on the arm(s) the outcome names: one for `recommend`, several for `tie`. */
   recommended: boolean;

@@ -242,3 +242,5 @@
 {"id": "L-N-45", "vocab": "near_miss", "utterance": "what if fill rate goes down by 5%", "note": "a KPI going down is not a target going down", "expect": {"whatif": null, "drafts": null}}
 {"id": "L-N-46", "vocab": "near_miss", "utterance": "what does a closed loop mean for S1", "expect": {"whatif": null, "drafts": null, "subject": null}}
 {"id": "L-N-47", "vocab": "near_miss", "utterance": "recommend a good book", "note": "decision words alone are not a disruption ask", "expect": {"whatif": null, "drafts": null}}
+{"id": "L-X-37", "vocab": "decision", "utterance": "What happens if my most critical supplier is down for 4 weeks, and what should we do?", "note": "the Risk Analyst's opening question (_shared/personaLens.ts)", "expect": {"decision": true}}
+{"id": "L-X-38", "vocab": "decision", "utterance": "what happens if S1 is down for 4 weeks from week 22, and how do we mitigate it?", "note": "impact and response in one sentence: the decide skill's ask", "expect": {"decision": true}}

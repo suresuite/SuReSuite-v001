@@ -393,6 +393,12 @@ export interface ScenarioRow {
   created_at?: unknown;
 }
 
+/** Does the scenario respond to its disruption with nothing? (No recovery
+ * overrides: the reference arm of a study, and every plain what-if.) */
+export function noResponse(s: ScenarioRow): boolean {
+  return Object.keys((s.recovery_overrides ?? {}) as Record<string, unknown>).length === 0;
+}
+
 /** The disruption a schedule entry means to the ENGINE, as one comparable key:
  * the target the mapper keeps, the start and duration in the weeks it rounds
  * to, and the effect. Two entries with the same key run identically. */
@@ -777,7 +783,7 @@ async function findModelRun(
 
 /** The model's own baseline run: its evidence run when that simulated no
  * disruption, else the newest finished no-disruption run that followed it. */
-async function modelBaselineRunId(db: Db, prep: PreparedWhatIf): Promise<string | null> {
+export async function modelBaselineRunId(db: Db, prep: PreparedWhatIf): Promise<string | null> {
   const { model, scenarios, isBaseline, supplierIds } = prep;
   if (!model.card) return null;
   const ev = model.evidenceScenario;
@@ -805,7 +811,14 @@ export async function runWhatIfLoop(
   }
   const prep = p.prep;
   const { events, schedule, askedKey, defaults, scenarios, supplierIds, isBaseline, versionId, replications, mode, model } = prep;
-  const matching = scenarios.filter((s) => scheduleKey(s.disruption_schedule, supplierIds) === askedKey).slice(0, 5);
+  // A what-if is the disruption with NO response. A scenario of the same
+  // schedule that also carries recovery overrides is a strategy arm of a
+  // study (§30.3-1): its run measures the response, and answering from it
+  // would state a strategy's KPI as the disruption's impact. Every approved
+  // decision study leaves such scenarios behind, newest first.
+  const matching = scenarios
+    .filter((s) => noResponse(s) && scheduleKey(s.disruption_schedule, supplierIds) === askedKey)
+    .slice(0, 5);
   const followLabel = mode === "model" ? `follows Validated Model "${model.name}"` : "EXPLORATORY — not a validated result";
 
   const answerFrom = async (runId: string, scenarioName: string, baselineRunId: string | null, paired: boolean) => {

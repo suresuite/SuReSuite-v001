@@ -611,7 +611,7 @@ serve(async (req) => {
               match,
               input,
               // A resume answers; it never files another card.
-              opts: { canDraft: false, draftBlockedReason: 'this is the answer to the run you approved', enabledAgents },
+              opts: { canDraft: false, draftBlockedReason: 'this is the answer to the run you approved', enabledAgents, personaId: agentId ?? null },
               ctx: skillCtx,
               modelId: model,
               personaId: agentId ?? null,
@@ -1089,7 +1089,9 @@ serve(async (req) => {
           skill: skillHit.skill,
           match: skillHit.match,
           input: skillHit.input,
-          opts: { canDraft, draftBlockedReason, enabledAgents },
+          // The persona is a lens over the skill (section 30.3-3): it picks
+          // the default headline KPI of a decision answer, never a number.
+          opts: { canDraft, draftBlockedReason, enabledAgents, personaId: agentId ?? null },
           ctx: skillCtx,
           modelId: model,
           personaId: agentId ?? null,

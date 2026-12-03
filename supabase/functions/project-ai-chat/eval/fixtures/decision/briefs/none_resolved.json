@@ -1,0 +1,282 @@
+{
+  "version": 1,
+  "skill": "decide",
+  "persona": {
+    "id": "risk-analyst",
+    "name": "Risk Analyst"
+  },
+  "trust": {
+    "mode": "model",
+    "text": "follows Validated Model \"Q4 baseline\"",
+    "model_name": "Q4 baseline",
+    "replications": 3,
+    "deviations": []
+  },
+  "question": {
+    "disruption": "supplier S1 outage (lead-time delay), weeks 4–9 (6 wk)",
+    "kpi": {
+      "key": "fill_rate",
+      "label": "fill rate",
+      "lower_is_better": false
+    },
+    "target": null
+  },
+  "outcome": "none_resolved",
+  "headline": "No strategy shows a measurable effect at 3 replications",
+  "reason": "No strategy's paired 95% interval on fill rate against no response excludes zero on the helpful side, so none is named. The closest is Expedite Shipments (+0.0033 ± 0.0517); a difference of that size would take more than 200 replications to resolve.",
+  "rule": "Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked.",
+  "interpretation": null,
+  "figures": [
+    {
+      "label": "Baseline",
+      "text": "0.97",
+      "raw": 0.9700000000000001,
+      "run_id": "99999999-9999-4999-8999-999999999900"
+    },
+    {
+      "label": "With the disruption",
+      "text": "0.87",
+      "raw": 0.87,
+      "run_id": "99999999-9999-4999-8999-999999999901"
+    }
+  ],
+  "arms": [
+    {
+      "label": "Baseline (no disruption)",
+      "role": "baseline",
+      "state": "done",
+      "value": {
+        "text": "0.97",
+        "raw": 0.9700000000000001,
+        "run_id": "99999999-9999-4999-8999-999999999900"
+      },
+      "delta": null,
+      "stated_cost": null,
+      "verdict": "baseline",
+      "verdict_text": "baseline",
+      "meets_target": null,
+      "recommended": false
+    },
+    {
+      "label": "No recovery",
+      "role": "reference",
+      "state": "done",
+      "value": {
+        "text": "0.87",
+        "raw": 0.87,
+        "run_id": "99999999-9999-4999-8999-999999999901"
+      },
+      "delta": {
+        "text": "-0.1 ± 0",
+        "mean": -0.09999999999999998,
+        "ci": 0,
+        "n": 3,
+        "paired": true,
+        "basis": "paired, 95%"
+      },
+      "stated_cost": null,
+      "verdict": "reference",
+      "verdict_text": "no response",
+      "meets_target": null,
+      "recommended": false
+    },
+    {
+      "label": "Expedite Shipments",
+      "role": "strategy",
+      "state": "done",
+      "value": {
+        "text": "0.8733",
+        "raw": 0.8733333333333334,
+        "run_id": "99999999-9999-4999-8999-999999999911"
+      },
+      "delta": {
+        "text": "+0.0033 ± 0.0517",
+        "mean": 0.003333333333333336,
+        "ci": 0.051715623794405204,
+        "n": 3,
+        "paired": true,
+        "basis": "paired, 95%"
+      },
+      "stated_cost": {
+        "text": "50,000",
+        "raw": 50000,
+        "run_id": null
+      },
+      "verdict": "not_resolved",
+      "verdict_text": "not resolved",
+      "meets_target": null,
+      "recommended": false
+    },
+    {
+      "label": "Activate Backup Supplier",
+      "role": "strategy",
+      "state": "done",
+      "value": {
+        "text": "0.8667",
+        "raw": 0.8666666666666667,
+        "run_id": "99999999-9999-4999-8999-999999999912"
+      },
+      "delta": {
+        "text": "-0.0033 ± 0.0517",
+        "mean": -0.003333333333333336,
+        "ci": 0.0517156237944052,
+        "n": 3,
+        "paired": true,
+        "basis": "paired, 95%"
+      },
+      "stated_cost": {
+        "text": "20,000",
+        "raw": 20000,
+        "run_id": null
+      },
+      "verdict": "not_resolved",
+      "verdict_text": "not resolved",
+      "meets_target": null,
+      "recommended": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "lab",
+      "label": "Open in Simulation Lab",
+      "kind": "link",
+      "href": "/simulation-lab?run=99999999-9999-4999-8999-999999999901",
+      "primary": true
+    },
+    {
+      "id": "report",
+      "label": "Create decision report",
+      "kind": "send",
+      "message": "Create a decision report of this study (runs 99999999-9999-4999-8999-999999999900, 99999999-9999-4999-8999-999999999901, 99999999-9999-4999-8999-999999999911, 99999999-9999-4999-8999-999999999912)"
+    },
+    {
+      "id": "resolve",
+      "label": "Re-run with 200 replications",
+      "kind": "send",
+      "message": "what happens to fill rate if S1 is down for 6 weeks from week 4, and what should we do with 200 replications"
+    },
+    {
+      "id": "explain",
+      "label": "Why did fill rate move?",
+      "kind": "send",
+      "message": "Why did fill rate drop in run 99999999?"
+    }
+  ],
+  "method": [
+    {
+      "id": "understand",
+      "label": "Understood the question",
+      "detail": "supplier S1 outage (lead-time delay), weeks 4–9 (6 wk) · KPI: fill rate · goal: the cheapest strategy that measurably helps",
+      "status": "done"
+    },
+    {
+      "id": "model",
+      "label": "Validated Model found",
+      "detail": "follows Validated Model \"Q4 baseline\"",
+      "status": "done"
+    },
+    {
+      "id": "cache",
+      "label": "Finished runs reused",
+      "detail": "4 of 4 arms — nothing was run for this answer",
+      "status": "done"
+    },
+    {
+      "id": "compare",
+      "label": "Compared on fill rate",
+      "detail": "2 strategies against no response, paired 95% intervals over 3 replications",
+      "status": "done"
+    },
+    {
+      "id": "rule",
+      "label": "Decision rule applied",
+      "detail": "none resolved",
+      "status": "done"
+    }
+  ],
+  "method_summary": "4 runs · 5 steps",
+  "assumptions": [
+    "Costs are the playbooks' stated cost caps, not simulated costs.",
+    "The strategies compared are this project's recovery playbooks; no other response was tested."
+  ],
+  "details": [
+    {
+      "title": "Every headline KPI per arm (difference against no response, paired 95%)",
+      "columns": [
+        "Arm",
+        "fill_rate",
+        "Δ fill_rate (95% CI)",
+        "backlog_peak",
+        "Δ backlog_peak (95% CI)",
+        "Stated cost"
+      ],
+      "rows": [
+        [
+          "No recovery",
+          "0.87",
+          "reference",
+          "412",
+          "reference",
+          "—"
+        ],
+        [
+          "Expedite Shipments",
+          "0.8733",
+          "+0.0033 ± 0.0517 (unresolved)",
+          "—",
+          "—",
+          "50,000"
+        ],
+        [
+          "Activate Backup Supplier",
+          "0.8667",
+          "-0.0033 ± 0.0517 (unresolved)",
+          "—",
+          "—",
+          "20,000"
+        ]
+      ]
+    },
+    {
+      "title": "The disruption against the baseline",
+      "columns": [
+        "KPI",
+        "Baseline",
+        "With the disruption",
+        "Difference"
+      ],
+      "rows": [
+        [
+          "fill_rate",
+          "0.97",
+          "0.87",
+          "-0.1 ± 0"
+        ],
+        [
+          "backlog_peak",
+          "100",
+          "412",
+          "+312 (descriptive)"
+        ]
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "id": "99999999-9999-4999-8999-999999999900",
+      "label": "Baseline (no disruption)"
+    },
+    {
+      "id": "99999999-9999-4999-8999-999999999901",
+      "label": "No recovery"
+    },
+    {
+      "id": "99999999-9999-4999-8999-999999999911",
+      "label": "Expedite Shipments"
+    },
+    {
+      "id": "99999999-9999-4999-8999-999999999912",
+      "label": "Activate Backup Supplier"
+    }
+  ]
+}

@@ -70,13 +70,25 @@ export function resumeInput(ref: { utterance: string; subject: string | null }):
   return { utterance: ref.utterance, history: ref.subject ? [{ role: "user", content: ref.subject }] : [] };
 }
 
-async function filePlan(ctx: ToolContext, skill: Skill, input: SkillInput, proposalId: string, title: string, subject?: string): Promise<{ planId: string | null; part: { kind: string; data: unknown } | null }> {
+async function filePlan(
+  ctx: ToolContext,
+  skill: Skill,
+  input: SkillInput,
+  proposalId: string,
+  title: string,
+  subject?: string,
+  /** A drafting skill may word the three steps itself (section 30.6: the
+   * process reads "Run 4 arms on Validated Model X"). The ids and their
+   * order are the plan's contract and never change. */
+  labels?: SkillResult["planLabels"],
+): Promise<{ planId: string | null; part: { kind: string; data: unknown } | null }> {
   if (!planToolEnabled() || !ctx.draft?.threadId) return { planId: null, part: null };
   const note = skillNote(skill.id, input.utterance, subject);
+  const worded = (text: string | undefined, fallback: string) => (text && text.trim() ? text.trim().slice(0, 120) : fallback);
   const steps = (check: string, run: string, ref?: Record<string, string>) => [
-    { id: "check", label: "Look for a finished run that already answers it", status: check },
-    { id: "run", label: "Run it — waits for your approval", status: run, ...(ref ? { ref } : {}) },
-    { id: "answer", label: "Answer from the results", status: "pending", note },
+    { id: "check", label: worded(labels?.check, "Look for a finished run that already answers it"), status: check },
+    { id: "run", label: worded(labels?.run, "Run it — waits for your approval"), status: run, ...(ref ? { ref } : {}) },
+    { id: "answer", label: worded(labels?.answer, "Answer from the results"), status: "pending", note },
   ];
   const created = await executeTool("update_task_plan", { title: title.slice(0, 140), steps: steps("active", "pending") }, ctx);
   const planId = created.kind === "plan" ? String((created.data as Record<string, unknown>).plan_id ?? "") : "";
@@ -104,9 +116,15 @@ export async function runSkillTurn(args: {
   /** Resume turns re-run the skill; they never file a second plan. */
   resuming?: boolean;
 }): Promise<SkillTurn> {
-  const result = await args.skill.run(args.ctx, args.match, args.input, args.opts);
+  // The persona is a lens the skill reads (section 30.3-3); a caller that
+  // did not put it in the options still passes it here.
+  const result = await args.skill.run(args.ctx, args.match, args.input, {
+    ...args.opts,
+    personaId: args.opts.personaId ?? args.personaId,
+  });
   let reply = result.reply;
   let verdict: SkillVerdict | null = null;
+  let verifiedProse = "";
 
   if (result.interpretation) {
     try {
@@ -126,7 +144,10 @@ export async function runSkillTurn(args: {
           nearestAction: null,
         });
         if (v.fallback) prose = "";
-        else verdict = { ...v, reply: prose };
+        else {
+          verdict = { ...v, reply: prose };
+          verifiedProse = prose;
+        }
       }
       if (prose) {
         reply = result.leadWithInterpretation ? `${prose}${result.footer ? `\n\n${result.footer}` : ""}` : `${reply}\n\n${prose}`;
@@ -136,11 +157,18 @@ export async function runSkillTurn(args: {
     }
   }
 
-  const parts = [...result.parts];
+  // A brief IS the answer on a surface that renders it, so the verified
+  // interpretation rides on it too (decisionBrief.ts `interpretation`: set
+  // only after the verifier passed it, never an unverified sentence).
+  const parts = result.parts.map((p) =>
+    p.kind === "brief" && verifiedProse && p.data && typeof p.data === "object"
+      ? { ...p, data: { ...(p.data as Record<string, unknown>), interpretation: verifiedProse } }
+      : p
+  );
   let planId: string | null = null;
   if (result.proposal && !result.proposal.duplicate && !args.resuming) {
     try {
-      const filed = await filePlan(args.ctx, args.skill, args.input, result.proposal.proposal_id, result.proposal.title, result.subjectText);
+      const filed = await filePlan(args.ctx, args.skill, args.input, result.proposal.proposal_id, result.proposal.title, result.subjectText, result.planLabels);
       planId = filed.planId;
       if (filed.part) parts.push(filed.part);
     } catch (e) {

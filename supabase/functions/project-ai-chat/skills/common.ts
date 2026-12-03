@@ -14,6 +14,7 @@ import type { ProposalPartData } from "../draftTools.ts";
 
 export type SkillId =
   | "whatif"
+  | "decide"
   | "mitigation"
   | "results"
   | "readiness"
@@ -48,6 +49,9 @@ export interface SkillOptions {
   draftBlockedReason?: string;
   /** Agents routable for this caller — next-step offers name only these. */
   enabledAgents: string[];
+  /** The persona the question was asked under (section 30.3-3): a LENS —
+   * it picks the default headline KPI and nothing else. Never a number. */
+  personaId?: string | null;
 }
 
 export interface SkillResult {
@@ -74,6 +78,10 @@ export interface SkillResult {
   /** Runs of a multi-arm study still running: a resume that finds the study
    * unfinished waits on one of them instead of failing the answer. */
   pendingRunIds?: string[];
+  /** The plan's three step labels, when the skill can say more than the
+   * generic ones ("Run 4 arms on Validated Model X"). The step ids — check,
+   * run, answer — and their order never change (section 21.1). */
+  planLabels?: { check?: string; run?: string; answer?: string };
 }
 
 export interface Skill {

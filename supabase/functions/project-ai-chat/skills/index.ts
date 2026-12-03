@@ -1,8 +1,10 @@
 // The Phase M skill registry (ai-agents.md §26, WP M.1).
 //
 // ORDER IS PRECEDENCE: the first skill whose conservative recognizer claims a
-// message runs it. More specific asks come first — "how do I mitigate the
-// S001 outage?" is a mitigation ask even though it names a disruption, and
+// message runs it. More specific asks come first — "what happens if S001 is
+// down, and what should we do?" is a decision even though it is a what-if,
+// "how do I mitigate the S001 outage?" is a mitigation ask even though it
+// names a disruption, and
 // "why did fill rate drop?" is an explanation even though it names a KPI.
 // A message no skill claims goes to the router and the free tool loop as
 // before (with the §21.5 wrap-up reserve).
@@ -14,6 +16,7 @@
 import { parseWhatIf, runWhatIfLoop, whatIfInterpretationMessage, whatIfLoopEnabled, whatIfReply } from "../whatIf.ts";
 import type { Skill, SkillId, SkillInput, SkillResult } from "./common.ts";
 import { parseRunChoice } from "../modelContext.ts";
+import { decideSkill, whatIfHitAnswer } from "./decision.ts";
 import { mitigationSkill } from "./mitigation.ts";
 import { sensitivitySkill } from "./sensitivity.ts";
 import { resultsSkill } from "./results.ts";
@@ -29,7 +32,10 @@ import { centralitySkill, criticalSkill, networkSkill } from "./network.ts";
 
 export type { Skill, SkillId, SkillInput, SkillOptions, SkillResult } from "./common.ts";
 
-/** M1 — the §20.8 loop, unchanged, behind the skill contract. */
+/** M1 — the §20.8 loop, unchanged, behind the skill contract. Since Phase D
+ * a HIT also carries the Decision Brief (section 30.6, outcome
+ * `impact_only`), built here from the loop's own outcome: the loop, what it
+ * returns and its tests are untouched. */
 export const whatIfSkill: Skill = {
   id: "whatif",
   drafts: true,
@@ -43,9 +49,12 @@ export const whatIfSkill: Skill = {
       canDraft: opts.canDraft,
       draftBlockedReason: opts.draftBlockedReason,
     });
+    const answer = whatIfHitAnswer(wi, {
+      skill: "whatif", utterance: input.utterance, personaId: opts.personaId, enabledAgents: opts.enabledAgents,
+    });
     return {
-      reply: whatIfReply(wi.outcome),
-      parts: wi.parts,
+      reply: whatIfReply(wi.outcome) + answer.extra,
+      parts: answer.parts,
       calls: wi.calls,
       proposal: wi.outcome.kind === "proposed" ? wi.outcome.proposal : null,
       interpretation: whatIfInterpretationMessage(input.utterance, wi.outcome),
@@ -84,6 +93,9 @@ export const capabilitiesSkill: Skill = {
 /** Precedence order (see header). */
 export const SKILLS: readonly Skill[] = [
   capabilitiesSkill,
+  // section 30.3-1 — a question that asks for the impact AND a response is
+  // the whole decision, before the narrower asks it is composed from.
+  decideSkill,
   mitigationSkill,
   sensitivitySkill,
   explainSkill,

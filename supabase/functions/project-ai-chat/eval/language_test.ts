@@ -23,6 +23,7 @@
 import { assert, assertEquals } from "./harness/asserts.ts";
 import { parseWhatIf } from "../whatIf.ts";
 import { matchSkill, SKILLS, whatIfSkill } from "../skills/index.ts";
+import { personaLens } from "../agents.ts";
 import { KPI_ORDER, LOWER_IS_BETTER } from "../skills/common.ts";
 import { DECISION_WORDS, kpiInRuns, parseGoal, parseKpi, VOCABULARY } from "../skills/vocabulary.ts";
 import registry from "../../_shared/registry.generated.json" with { type: "json" };
@@ -82,6 +83,23 @@ Deno.test("L fixture: the what-if skill's published example is a row (read from 
     rows.some((r) => r.vocab === "disruption" && r.utterance === whatIfSkill.example),
     `"${whatIfSkill.example}" is published by the what-if skill and is not a disruption row`,
   );
+});
+
+// The decide skill answers the owner's question end to end (section 30.3-1).
+// Its published example IS the owner's sentence, and the Risk Analyst's
+// opening question is the same ask about a supplier the stored analysis
+// names: both are decision rows, and both are claimed by decide - not by
+// what-if (which would stop at the impact) nor mitigation (which would skip it).
+Deno.test("L fixture: the decide skill's example and the Risk Analyst's opener are decision rows, claimed by decide", () => {
+  const decide = SKILLS.find((s) => s.id === "decide");
+  assert(decide, "no decide skill is registered");
+  assertEquals(decide.example, OWNER_SENTENCE);
+  const opener = personaLens("risk-analyst").openers[0];
+  for (const u of [decide.example, opener]) {
+    assert(rows.some((r) => r.vocab === "decision" && r.utterance === u), `"${u}" is not a decision row`);
+    assert(DECISION_WORDS.test(u), `"${u}" carries no decision words`);
+    assertEquals(claimedBy(u), { id: "decide", drafts: true }, u);
+  }
 });
 
 // ── one test per row ────────────────────────────────────────────────────────
