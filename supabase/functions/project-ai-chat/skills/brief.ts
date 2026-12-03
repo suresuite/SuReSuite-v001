@@ -29,7 +29,7 @@ import {
 } from "../../_shared/decisionBrief.ts";
 import { personaLens, resolveAgent } from "../agents.ts";
 import { REPLICATIONS_MAX } from "../experimentTools.ts";
-import { describeEvents, type KpiRow as WhatIfKpiRow, type WhatIfOutcome } from "../whatIf.ts";
+import { describeEvents, exploratoryWhy, type KpiRow as WhatIfKpiRow, type WhatIfOutcome } from "../whatIf.ts";
 import { fmt, intervalText, LOWER_IS_BETTER, orderKpis, signed } from "./common.ts";
 import type { RuleResult, RuleVerdict } from "./decisionRule.ts";
 import { explainSkill } from "./explain.ts";
@@ -546,7 +546,8 @@ export function buildWhatIfBrief(hit: WhatIfHit, asked: KpiHit | null, o: WhatIf
 
   const method: BriefStep[] = [
     { id: "understand", label: "Understood the question", detail: `${what} · KPI: ${choice.label}`, status: "done" },
-    { id: "model", label: mode === "model" ? "Validated Model found" : "No Validated Model followed", detail: trustText, status: "done" },
+    // The exploratory label is the trust line's to state; this step says why (WP D.4: once).
+    { id: "model", label: mode === "model" ? "Validated Model found" : "No Validated Model followed", detail: mode === "model" ? trustText : hit.modeWhy ?? null, status: "done" },
     { id: "cache", label: "Finished run reused", detail: `run ${hit.runId.slice(0, 8)}, ${hit.reps} replications — nothing was run`, status: "done" },
     row.baseline !== null
       ? { id: "compare", label: `Compared on ${choice.label} against the baseline`, detail: impact?.paired ? `paired 95% interval over ${impact.n} replications` : "descriptive — the two runs are not paired", status: "done" }
@@ -554,7 +555,8 @@ export function buildWhatIfBrief(hit: WhatIfHit, asked: KpiHit | null, o: WhatIf
   ];
   const assumptions = [
     ...hit.defaults.map((d) => `Assumed ${d}.`),
-    ...(hit.modeNote ? [hit.modeNote] : []),
+    // Exploratory: the reason, not the label again - the trust line states it (WP D.4).
+    ...(mode !== "model" && hit.modeWhy ? [exploratoryWhy(hit.modeWhy)] : hit.modeNote ? [hit.modeNote] : []),
     ...choice.notes,
     ...(row.baseline === null ? ["No baseline run exists, so the impact against no disruption is not stated."] : []),
     ...(impact && !impact.paired ? ["The difference is descriptive, not paired: the two runs do not share their random numbers."] : []),

@@ -32,7 +32,7 @@ import {
   type Tables,
   withEnv,
 } from "./harness/decision_fixture.ts";
-import { fmt, mean, pairedDelta, signed } from "../skills/common.ts";
+import { fmt, intervalText, mean, pairedDelta } from "../skills/common.ts";
 import { matchSkill } from "../skills/index.ts";
 import { briefViolations, type DecisionBriefData, isDecisionBrief } from "../../_shared/decisionBrief.ts";
 
@@ -101,8 +101,22 @@ const CASES: Case[] = [
   { name: "recommend_with_deviations", outcome: "recommend", skill: "decide", utterance: `${DECIDE_ASK} with 5 replications`, patch: fiveReplications },
 ];
 
+/**
+ * The fixture's run ids share their first eight characters ("99999999-..."),
+ * so a golden built on them could not show that a step names ONE run. Each
+ * golden's runs get a head of their own - "ab00cd00-...", "ab11cd11-..." -
+ * swapped through every table, so the stub stays one consistent project
+ * (WP D.4: the explain step names exactly its run).
+ */
+const FIXTURE_RUN = /99999999-9999-4999-8999-9999999999(\d\d)/g;
+const goldenRunId =(nn: string) => `ab${nn}cd${nn}-9999-4999-8999-9999999999${nn}`;
+function distinctRunIds(t: Tables): void {
+  const swapped = JSON.parse(JSON.stringify(t).replace(FIXTURE_RUN, (_, nn: string) => goldenRunId(nn))) as Tables;
+  for (const k of Object.keys(t)) t[k] = swapped[k];
+}
+
 async function produce(c: Case): Promise<{ brief: DecisionBriefData; tables: Tables; reply: string }> {
-  const h = await decisionHarness({ patch: c.patch });
+  const h = await decisionHarness({ patch: (t) => { c.patch?.(t); distinctRunIds(t); } });
   const { skill, turn } = await ask(h, c.utterance, ASKER);
   assertEquals(skill, c.skill, `${c.name}: answered by another skill`);
   assertEquals(h.tables.proposals.length, 0, `${c.name}: the answer filed a card`);
@@ -166,7 +180,8 @@ for (const c of CASES) {
       const d = against ? pairedDelta(own, repsOf(against.value!.run_id!)) : null;
       assert(d, `${a.label}: no paired difference in the stub rows`);
       assertEquals([a.delta!.mean, a.delta!.ci, a.delta!.n, a.delta!.paired], [d.mean, d.ci, d.n, true], a.label);
-      assertEquals(a.delta!.text, `${signed(d.mean)} ± ${fmt(d.ci)}`, a.label);
+      // The one interval rule: both halves at one precision (WP D.4).
+      assertEquals(a.delta!.text, intervalText(d), a.label);
       if (a.role === "strategy") {
         const playbook = tables.recovery_playbooks.find((p) => p.name === a.label)!;
         const cost = (playbook.config as { cost_cap: number }).cost_cap;

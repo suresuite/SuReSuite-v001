@@ -368,13 +368,15 @@ export function experimentToolDeclarations(): ReadonlyArray<ToolDeclaration> {
 // ---------- §5.4 system-prompt template (verbatim) ----------
 
 /** §30.3-4 (F8): the Validated Model rule as the draft tool enforces it — one
- * sentence pair shared by both templates, so they cannot say two things. */
+ * sentence pair shared by both templates, so they cannot say two things. It
+ * is worded to be true whether or not DRAFT_MODEL_GUARD is on (off, the tool
+ * never refuses for this reason), so the switch moves no prompt byte. */
 const MODEL_RULE_LINES = `Every run follows the project's Validated Model or is labelled
   exploratory: send validated_model_id to follow the model, or
-  exploratory: true ONLY when the user asked for an exploratory run. With
-  neither, the tool follows the model in force when the project still
-  matches it, and otherwise files nothing and says why — relay that reason
-  and its next step; never choose for the user.`;
+  exploratory: true ONLY when the user asked for an exploratory run. When
+  the tool files nothing and says why (no model, or the project moved since
+  it was validated), relay that reason and its next step — never choose for
+  the user.`;
 
 /** §26 M.2 / §30.3-4 (F8): what a comparison is, stated only where this
  * deployment runs one (AGENT_EXPERIMENT_TYPES), so no prompt offers a type

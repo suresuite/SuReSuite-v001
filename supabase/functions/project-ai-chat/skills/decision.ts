@@ -26,6 +26,7 @@ import { parseRunChoice } from "../modelContext.ts";
 import { provenanceLine, type Provenance } from "../networkTools.ts";
 import {
   describeEvents,
+  exploratoryWhy,
   modelBaselineRunId,
   parseWhatIf,
   prepareWhatIf,

@@ -252,3 +252,37 @@ for (const id of PERSONAS) {
         }
       })));
 }
+
+// ── P-7, every drafting skill: the what-if card and the sweep card ──────────
+// (WP D.4 item 8.) The decide card named its drafter; the plain what-if and
+// the sensitivity sweep file the SAME specialist's card and did not.
+
+/** The reply names the card's drafter exactly once, with the reason. */
+function drafterNamedOnce(what: string, reply: string, card: Record<string, unknown> | undefined): void {
+  assert(card !== undefined, `${what}: no card was filed`);
+  const drafter = DRAFTER_NAMES[String(card.agent_id ?? "")];
+  assert(!!drafter, `${what}: the card names no specialist (agent_id ${card.agent_id})`);
+  const said = reply.split(drafter).length - 1;
+  assertEquals(said, 1, `${what}: the reply names "${drafter}" ${said} times: ${reply.slice(0, 200)}`);
+  const sentence = reply.split(/(?<=\.)\s+/).find((s) => s.includes(drafter)) ?? "";
+  assert(/because|so that|\bto (?:run|compare|draft)|drafts/i.test(sentence), `${what}: the reply says who drafted but not why: ${sentence}`);
+}
+
+const OTHER_DRAFTS: Array<{ skill: string; utterance: string }> = [
+  { skill: "whatif", utterance: "what if S1 is down 4 weeks from week 22?" },
+  { skill: "sensitivity", utterance: "how sensitive is fill rate to how long S1 is down from week 22?" },
+];
+
+for (const d of OTHER_DRAFTS) {
+  Deno.test(`P-7 ${d.skill}: its card's reply names who drafted and why, once, the way decide's does`, () =>
+    withEnv(FLOW_ENV, async () => {
+      const flow = await Flow.start(fixture({ persona: "risk-analyst", utterance: d.utterance }));
+      try {
+        const t = await flow.ask(d.utterance);
+        assertEquals([t.skill, t.outcome], [d.skill, "proposed"], t.reply.slice(0, 200));
+        drafterNamedOnce(d.skill, t.reply, flow.cards[0]);
+      } finally {
+        flow.close();
+      }
+    }));
+}

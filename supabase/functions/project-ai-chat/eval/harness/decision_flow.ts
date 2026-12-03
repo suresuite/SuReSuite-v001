@@ -885,10 +885,23 @@ export function structuralNumbers(flow: Flow): Set<string> {
   return out;
 }
 
+/** A figure printed at a fixed precision, as `fmt` prints the same value:
+ * "-0.1000" is "-0.1", "0.0000" is "0", "12.0" is "12" (the interval rule pads
+ * both halves of "mean ± half-width" to one precision, WP D.4). The value is
+ * unchanged - only the zeros a fixed precision adds are dropped. */
+export function unpadded(n: string): string {
+  if (!/\.\d*0$/.test(n)) return n;
+  const t = n.replace(/0+$/, "").replace(/\.$/, "");
+  return /^[+-]?0$/.test(t) ? t.replace(/^[+-]/, "") : t;
+}
+
 /** Every figure of a text that neither the rows nor the structure explain. */
 export function ungrounded(flow: Flow, text: string, grounded = flow.groundedFigures()): string[] {
   const structural = structuralNumbers(flow);
-  return numbersIn(text).filter((n) => !grounded.has(n) && !structural.has(n.replace(/^[+-]/, "")) && !grounded.has(n.replace(/^\+/, "")));
+  return numbersIn(text).filter((p) => {
+    const n = unpadded(p);
+    return !grounded.has(n) && !structural.has(n.replace(/^[+-]/, "")) && !grounded.has(n.replace(/^\+/, ""));
+  });
 }
 
 /** mirror: the outcomes the resume counts as an answer when it closes the

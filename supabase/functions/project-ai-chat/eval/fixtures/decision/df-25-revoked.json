@@ -57,10 +57,5 @@
       "run": "failed",
       "answer": "pending"
     }
-  },
-  "known_red": {
-    "N5": [
-      "the refusal gives the re-validate step"
-    ]
   }
 }

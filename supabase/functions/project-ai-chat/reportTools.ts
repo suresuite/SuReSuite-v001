@@ -43,6 +43,9 @@ import {
   proposalEnvelope,
 } from "./draftTools.ts";
 import { getRunResultsDeclaration } from "./vvTools.ts";
+import { REPLICATIONS_MAX } from "./experimentTools.ts";
+import { fmt, intervalText, loadRepKpis, mean, pairedDelta } from "./skills/common.ts";
+import type { BriefArm, DecisionBriefData } from "../_shared/decisionBrief.ts";
 import {
   loadCompletedRun,
   REPORT_FORMATS,
@@ -304,13 +307,9 @@ export function missingRunRefusal(role: string, runId: string | null, mode: "ask
   return `${named} ${remedy}`;
 }
 
-async function draftDecisionReport(
-  args: Record<string, unknown>,
-  ctx: ToolContext,
-): Promise<ToolEnvelope> {
-  const tool = "draft_decision_report";
-
-  // §13.2 checkpoints 2-3: deployment kill switches + agent_proposals capability.
+/** §13.2 checkpoints 2-3, shared by every way a report card is drafted:
+ * deployment kill switches + the agent_proposals capability. null = open. */
+function reportGate(tool: string, ctx: ToolContext): ToolEnvelope | null {
   if (!deploymentEnabledAgents().includes(REPORT_AGENT_ID)) {
     return failureEnvelope(tool, "agent_disabled", "The Report Builder agent is not enabled in this deployment.");
   }
@@ -324,6 +323,19 @@ async function draftDecisionReport(
   if (!ctx.draft || !ctx.draft.canProposals) {
     return failureEnvelope(tool, "agent_disabled", "Proposal drafting is not enabled for this account (agent_proposals).");
   }
+  return null;
+}
+
+async function draftDecisionReport(
+  args: Record<string, unknown>,
+  ctx: ToolContext,
+): Promise<ToolEnvelope> {
+  const tool = "draft_decision_report";
+
+  // §13.2 checkpoints 2-3: deployment kill switches + agent_proposals capability.
+  const closed = reportGate(tool, ctx);
+  if (closed) return closed;
+  if (!ctx.draft) return failureEnvelope(tool, "agent_disabled", "Proposal drafting is not enabled for this account (agent_proposals).");
   const mode: "ask" | "review" = ctx.draft.mode === "ask" ? "ask" : "review";
 
   // §16.1 output contract, enforced deterministically.
@@ -580,6 +592,313 @@ async function draftDecisionReport(
     artifact_type: REPORT_ARTIFACT_TYPE,
     summary,
     provenance: "llm_drafted",
+  });
+}
+
+// ---------- the decision report BOUND TO A STUDY (section 30.5 DF-23, WP D.4) ----------
+//
+// "make a report" after a Decision Brief (skills/nextStep.ts). No model call
+// and no template choice: every word of the spec is the brief's, and the
+// binding is DATA, not prompt text -
+//   - the runs the report cites ARE the brief's finished runs, exactly;
+//   - the trust line (follows Validated Model "...", or EXPLORATORY), the
+//     rule's outcome and the recommendation are carried as the brief states
+//     them, in the title and in the payload's `study` block;
+//   - a figure the spec would print that is no study run row's value (or
+//     arithmetic on those rows), and no figure the brief itself printed,
+//     refuses the draft (`not_grounded`), naming the figure.
+// The card is a proposal: nothing renders until a human approves it. It is
+// not a registered tool - the model never reaches it.
+
+export const STUDY_REPORT_TEMPLATE_ID = "decision-study";
+export const STUDY_REPORT_TEMPLATE_LABEL = "Decision study";
+const STUDY_REPORT_TOOL = "draft_decision_report";
+
+/** The runs a study report cites: every run of the brief whose arm finished,
+ * in the brief's own order. */
+export function studyReportRuns(brief: DecisionBriefData): Array<{ id: string; label: string }> {
+  const done = new Set(brief.arms.filter((a) => a.state === "done" && a.value?.run_id).map((a) => String(a.value!.run_id)));
+  return brief.runs.filter((r) => done.has(r.id));
+}
+
+/** A figure printed at a fixed precision, as `fmt` prints the same value
+ * ("-0.1000" is "-0.1"): the interval rule pads, the value is unchanged. */
+function unpadded(n: string): string {
+  if (!/\.\d*0$/.test(n)) return n;
+  const t = n.replace(/0+$/, "").replace(/\.$/, "");
+  return /^[+-]?0$/.test(t) ? "0" : t;
+}
+
+/** Every figure a text prints, without its sign. Run ids and their heads,
+ * names that carry a digit ("S1", "Q4 baseline"), engine versions and dates
+ * are not figures. */
+export function figuresIn(text: string): string[] {
+  const bare = text
+    .replace(/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi, " ")
+    .replace(/\brun\s+[0-9a-f]{8}\b/gi, " ")
+    .replace(/\b(?=[0-9a-f]*[a-f])[0-9a-f]{8}\b/gi, " ")
+    .replace(/\b[a-z]+-\d+(?:\.\d+){2}(?:[+.][\w.]+)?/gi, " ")
+    .replace(/\b\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z?)?\b/g, " ")
+    .replace(/[–—]/g, " ")
+    .replace(/\b[A-Za-z]+-?\d+\b/g, " ")
+    .replace(/\b\d+-(?=[a-z])/gi, (m) => `${m.slice(0, -1)} `);
+  return (bare.match(/[+-]?\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => unpadded(n.replace(/,+$/, "")).replace(/^[+-]/, ""));
+}
+
+/**
+ * Every figure a study report may print: each study run's KPI values (its
+ * aggregate, every replication, their mean), the paired difference and its
+ * half-width between any two of the study's runs (as the one interval rule
+ * prints them) with the replications such a difference would take to
+ * resolve, the plain difference of their means; the figures the brief
+ * itself printed (its values, intervals, stated costs, target, replications,
+ * protocol deviations, and the disruption's own weeks); and "95" of "95%"
+ * and the chat's replication ceiling. Nothing else.
+ */
+export async function studyReportFigures(db: Db, projectId: string, brief: DecisionBriefData, runIds: string[]): Promise<Set<string>> {
+  const out = new Set<string>(["95", String(REPLICATIONS_MAX)]);
+  const add = (v: unknown) => {
+    const n = typeof v === "number" ? v : Number(v);
+    if (v === null || v === undefined || v === "" || !Number.isFinite(n)) return;
+    out.add(fmt(Math.abs(n)));
+  };
+  const addText = (t: string | null | undefined) => {
+    for (const n of figuresIn(t ?? "")) out.add(n);
+  };
+  const series: Array<{ id: string; kpis: Map<string, Map<number, number>>; agg: Record<string, unknown> }> = [];
+  for (const id of runIds) {
+    let agg: Record<string, unknown> = {};
+    try {
+      const { data } = await db.from("simulation_runs").select("id,project_id,aggregate_kpis,rep_count_done,rep_count_target")
+        .eq("id", id).eq("project_id", projectId).maybeSingle();
+      const row = (data ?? {}) as Record<string, unknown>;
+      agg = (row.aggregate_kpis ?? {}) as Record<string, unknown>;
+      add(row.rep_count_done);
+      add(row.rep_count_target);
+    } catch { /* a run with no row adds nothing */ }
+    series.push({ id, kpis: await loadRepKpis(db, id), agg });
+  }
+  const keys = new Set<string>();
+  for (const s of series) {
+    for (const [k, v] of Object.entries(s.agg)) {
+      keys.add(k);
+      add(v);
+    }
+    for (const [k, reps] of s.kpis) {
+      keys.add(k);
+      for (const v of reps.values()) add(v);
+      add(mean([...reps.values()]));
+    }
+  }
+  for (const k of keys) {
+    for (const a of series) {
+      for (const b of series) {
+        if (a.id === b.id) continue;
+        const ra = a.kpis.get(k);
+        const rb = b.kpis.get(k);
+        const d = ra && rb ? pairedDelta(ra, rb) : null;
+        if (d) {
+          for (const half of intervalText(d).split(" ± ")) out.add(unpadded(half).replace(/^[+-]/, ""));
+          add(d.mean);
+          add(d.ci);
+          // Section 28 A.4: the replications a difference of this size would take.
+          if (d.mean !== 0 && d.ci > 0) add(Math.ceil(d.n * (d.ci / Math.abs(d.mean)) ** 2) + 1);
+        }
+        const ma = ra ? mean([...ra.values()]) : Number(a.agg[k]);
+        const mb = rb ? mean([...rb.values()]) : Number(b.agg[k]);
+        if (Number.isFinite(ma) && Number.isFinite(mb)) add(ma - mb);
+      }
+    }
+  }
+  // The figures the brief printed - by their fields, never its free text.
+  for (const f of brief.figures) addText(f.text);
+  for (const a of brief.arms) {
+    addText(a.value?.text);
+    addText(a.delta?.text);
+    addText(a.stated_cost?.text);
+  }
+  addText(brief.question.target?.text);
+  addText(brief.question.disruption);
+  for (const d of brief.trust.deviations) addText(d);
+  add(brief.trust.replications);
+  return out;
+}
+
+/** How an arm reads in its section's heading - the brief's own words. */
+function armLine(a: BriefArm): string {
+  if (a.role === "baseline") return "the baseline, no disruption";
+  if (a.role === "reference") return `the disruption with no response${a.delta ? ` · ${a.delta.text} against the baseline` : ""}`;
+  return `${a.recommended ? "recommended · " : ""}${a.verdict_text}${a.delta ? ` · ${a.delta.text} against no response` : ""}`;
+}
+
+/** The report's title: the brief's headline and its trust line, whole. */
+export function studyReportTitle(brief: DecisionBriefData): string {
+  const tail = ` (${brief.trust.text})`;
+  const head = `Decision report — ${brief.headline}`;
+  return head.length + tail.length <= 140 ? `${head}${tail}` : `${head.slice(0, Math.max(0, 139 - tail.length))}…${tail}`;
+}
+
+/**
+ * Draft ONE decision-report card of a study, bound to its brief. `brief` is
+ * the brief the study's answer carried, recomputed from the stored runs by
+ * the caller (skills/nextStep.ts). Gated exactly as draft_decision_report.
+ */
+export async function draftStudyReport(ctx: ToolContext, brief: DecisionBriefData): Promise<ToolEnvelope> {
+  const tool = STUDY_REPORT_TOOL;
+  const closed = reportGate(tool, ctx);
+  if (closed) return closed;
+  if (!ctx.draft) return failureEnvelope(tool, "agent_disabled", "Proposal drafting is not enabled for this account (agent_proposals).");
+  if (brief.outcome === "incomplete") {
+    return failureEnvelope(
+      tool,
+      "dependency_missing",
+      `${brief.headline}. A decision report is drafted only over a finished study; re-run the missing arms first.`,
+    );
+  }
+  const db = ctx.supabase as unknown as Db;
+
+  // The study's runs, exactly - each must still be a completed run of this project.
+  const cited = studyReportRuns(brief);
+  if (cited.length === 0) return failureEnvelope(tool, "dependency_missing", missingRunRefusal("study run", null, ctx.draft.mode === "ask" ? "ask" : "review"));
+  for (const r of cited) {
+    if (!uuidRe.test(r.id) || !(await loadCompletedRun(db, ctx.projectId, r.id))) {
+      return failureEnvelope(tool, "dependency_missing", `Run ${r.id} (${r.label}) is not a completed run in this project, so the study cannot be reported.`);
+    }
+  }
+  const ids = cited.map((r) => r.id);
+
+  // Sections: every finished run's KPIs, then the comparisons the brief made -
+  // the disruption against the baseline, each strategy against no response.
+  const byId = new Map(brief.arms.filter((a) => a.value?.run_id).map((a) => [String(a.value!.run_id), a]));
+  const sections: ReportSectionSpec[] = cited.map((r) => {
+    const arm = byId.get(r.id)!;
+    return {
+      kind: "kpi_grid" as const,
+      title: `${r.label} — ${armLine(arm)} · run ${r.id.slice(0, 8)}`,
+      source: { tool: "get_run_results" as const, args: { run_id: r.id } },
+    };
+  });
+  const baseline = brief.arms.find((a) => a.role === "baseline" && a.state === "done")?.value?.run_id ?? null;
+  const reference = brief.arms.find((a) => a.role === "reference" && a.state === "done")?.value?.run_id ?? null;
+  if (baseline && reference) {
+    sections.push({ kind: "run_comparison", title: "The disruption against the baseline", source: { baseline_run_id: baseline, scenario_run_id: reference } });
+  }
+  for (const a of brief.arms) {
+    if (a.role !== "strategy" || a.state !== "done" || !a.value?.run_id || !reference) continue;
+    sections.push({ kind: "run_comparison", title: `${a.label} against no response`, source: { baseline_run_id: reference, scenario_run_id: a.value.run_id } });
+  }
+  // The binding, checked rather than assumed: every run a section names is a study run.
+  const named = sections.flatMap((s) =>
+    s.kind === "kpi_grid" ? [s.source.args.run_id] : s.kind === "run_comparison" ? [s.source.baseline_run_id, s.source.scenario_run_id] : []
+  );
+  if (named.some((id) => !ids.includes(id)) || ids.some((id) => !named.includes(id))) {
+    return failureEnvelope(tool, "not_grounded", "The report's sections do not cite exactly the study's runs.");
+  }
+
+  const title = studyReportTitle(brief);
+  const recommended = brief.arms.filter((a) => a.recommended).map((a) => a.label);
+  const study = {
+    brief_version: brief.version,
+    skill: brief.skill,
+    outcome: brief.outcome,
+    headline: brief.headline,
+    reason: brief.reason,
+    rule: brief.rule,
+    recommended,
+    trust: brief.trust,
+    question: brief.question,
+    persona: brief.persona,
+    runs: cited,
+  };
+
+  // The figure guard: nothing printed that the study's runs (or the brief's
+  // own printed figures) do not carry.
+  const allowed = await studyReportFigures(db, ctx.projectId, brief, ids);
+  const printed = [title, ...sections.map((s) => s.title), study.headline, study.reason, study.rule, study.trust.text, ...study.trust.deviations];
+  const loose = [...new Set(printed.flatMap(figuresIn).filter((n) => !allowed.has(n)))];
+  if (loose.length > 0) {
+    return failureEnvelope(
+      tool,
+      "not_grounded",
+      `The report would print ${loose.join(", ")}, which is no value of the study's runs and no figure its answer stated - nothing was drafted.`,
+    );
+  }
+
+  const format: ReportFormat = "pdf";
+  const payload: Record<string, unknown> = {
+    schema_version: 1,
+    prompt_version: REPORT_PROMPT_VERSION,
+    template_id: STUDY_REPORT_TEMPLATE_ID,
+    template_label: STUDY_REPORT_TEMPLATE_LABEL,
+    title,
+    format,
+    sections,
+    evidence_runs: ids,
+    study,
+  };
+  if (canonicalJson(payload).length > MAX_PAYLOAD_BYTES) {
+    return failureEnvelope(tool, "too_large", "The report spec exceeds the 256 KB payload limit.");
+  }
+
+  const citations: Array<Record<string, unknown>> = ids.map((id) => ({ kind: "run", ref: id }));
+  for (const s of sections) {
+    if (s.kind === "kpi_grid") {
+      const sha = (await sha256Hex(canonicalJson(s.source.args ?? {}))).slice(0, 12);
+      citations.push({ kind: "tool_call", ref: `${s.source.tool}#${sha}` });
+    }
+  }
+  citations.push({ kind: "user_message", ref: `thread:${ctx.draft.threadId ?? "current"}`, quote: ctx.draft.utterance.slice(0, 500) });
+  if (citations.length > MAX_CITATIONS) citations.length = MAX_CITATIONS;
+
+  const summary = `template ${STUDY_REPORT_TEMPLATE_ID} · ${format} · ${sections.length} section(s), all deterministic · ` +
+    `cites the study's ${ids.length} run(s) ${ids.map((id) => id.slice(0, 8)).join(", ")} · ${brief.trust.text}`;
+  const idemKey = await reportIdempotencyKey({ template_id: STUDY_REPORT_TEMPLATE_ID, format, sections });
+
+  try {
+    const { data: existing } = await ctx.supabase
+      .from("proposals")
+      .select("id,status,title")
+      .eq("project_id", ctx.projectId)
+      .eq("idempotency_key", idemKey)
+      .in("status", ["draft", "proposed", "approved"])
+      .limit(1)
+      .maybeSingle();
+    if (existing?.id) {
+      return proposalEnvelope(tool, {
+        proposal_id: String(existing.id), status: String(existing.status ?? "proposed"), title: String(existing.title ?? title),
+        artifact_type: REPORT_ARTIFACT_TYPE, summary, provenance: "deterministic", duplicate: true,
+      });
+    }
+  } catch { /* the RPC's own idempotency check still converges below */ }
+
+  const { data: proposalId, error } = await ctx.supabase.rpc("create_agent_proposal", {
+    p_project_id: ctx.projectId,
+    p_agent_id: REPORT_AGENT_ID,
+    p_artifact_type: REPORT_ARTIFACT_TYPE,
+    p_title: title,
+    p_payload: payload,
+    p_citations: citations,
+    // Every section is resolved from stored runs at render time and every
+    // word is the brief's: nothing here is a model's.
+    p_provenance: "deterministic",
+    p_grounding: {},
+    p_idempotency_key: idemKey,
+    p_thread_id: ctx.draft.threadId,
+    p_model_code: ctx.draft.modelCode,
+    p_provider_code: ctx.draft.providerCode,
+    p_user_id: ctx.userId,
+    p_user_email: ctx.draft.userEmail,
+    p_status: "proposed",
+  });
+  if (error) {
+    const msg = String(error.message ?? "proposal creation failed");
+    if (msg.includes("too_large")) return failureEnvelope(tool, "too_large", msg);
+    console.error("create_agent_proposal failed:", msg);
+    return { kind: "text", data: "Filing the proposal failed — try again.", meta: { tool, row_count: 0, note: "error" } };
+  }
+  return proposalEnvelope(tool, {
+    proposal_id: String(proposalId), status: "proposed", title,
+    artifact_type: REPORT_ARTIFACT_TYPE, summary, provenance: "deterministic",
   });
 }
 

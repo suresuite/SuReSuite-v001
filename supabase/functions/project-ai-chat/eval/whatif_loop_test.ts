@@ -160,7 +160,8 @@ Deno.test("V row 1 (hit): a finished run of the MODEL answers, PAIRED against th
     const reply = whatIfReply(wi.outcome);
     assertStringIncludes(reply, 'follows Validated Model "Q4 baseline"');
     assertStringIncludes(reply, "0.87");
-    assertStringIncludes(reply, "-0.1 ± 0", "fill rate 0.86/0.87/0.88 vs 0.96/0.97/0.98, per replication");
+    // WP D.4: a zero half-width prints at its neighbours' precision.
+    assertStringIncludes(reply, "-0.1000 ± 0.0000", "fill rate 0.86/0.87/0.88 vs 0.96/0.97/0.98, per replication");
     assertStringIncludes(reply, "paired");
     const table = wi.parts.find((p) => p.kind === "table")!.data as { columns: string[] };
     assertEquals(table.columns[4], "Difference (paired, 95% CI)");

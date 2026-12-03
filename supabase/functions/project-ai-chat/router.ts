@@ -9,6 +9,7 @@
 import { cleanEnv } from "../_shared/env.ts";
 import { fetchWithTimeout } from "../_shared/fetchTimeout.ts";
 import { localEndpoint } from "./localEndpoint.ts";
+import { followsStudyAnswer } from "./skills/studyAnswer.ts";
 
 export type Route = "advisory" | "artifact" | "mixed";
 
@@ -399,12 +400,17 @@ export const CONFIRMATION_RE =
   /^\s*(do it|yes[,!]?\s*do it|yes[,!]?\s*please(\s+do(\s+it)?)?|please do(\s+it)?|go ahead)\s*[.!]*\s*$/i;
 
 /** Resolve the utterance the router should classify: a bare confirmation
- * follow-up re-routes the previous user message (§6.2 step 3). */
+ * follow-up re-routes the previous user message (§6.2 step 3). After a study
+ * answer (a Decision Brief) it does NOT: there "do it" means the brief's next
+ * step, which the skill registry answers (skills/nextStep.ts, section 30.5
+ * DF-23) - re-routing it would re-ask the question the brief just answered.
+ * No agent is added or removed by this: it only keeps the user's words. */
 export function resolveRoutedUtterance(
   message: string,
   history: Array<{ role: string; content: string }>,
 ): string {
   if (!CONFIRMATION_RE.test(message)) return message;
+  if (followsStudyAnswer(history)) return message;
   for (let i = history.length - 1; i >= 0; i--) {
     const h = history[i];
     if (h?.role === "user" && typeof h.content === "string" && h.content.trim()) {

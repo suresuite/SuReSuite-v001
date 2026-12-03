@@ -47,6 +47,7 @@ import { matchSkill } from "../skills/index.ts";
 import type { PlanStep } from "../planTools.ts";
 import type { DecisionBriefData } from "../../_shared/decisionBrief.ts";
 import type { Row } from "./harness/stub_db.ts";
+import { executeTool } from "../tools.ts"; // DF-22: the Sentinel's own tools
 
 const FIXTURES = await loadFixtures();
 const EXPEDITE = "Expedite Shipments";
@@ -200,6 +201,40 @@ async function branch(fx: DfFixture, over: Partial<DfFixture>, body: (f: Flow) =
 
 /** The answer turn: the newest turn that carries a brief, else the last. */
 const answerOf = (f: Flow): TurnRecord | null => [...f.turns].reverse().find((t) => t.brief) ?? f.turns[f.turns.length - 1] ?? null;
+
+/** DF-22 (WP D.2): the REAL Sentinel files an alert on this flow's project -
+ * an authoritative register entry naming supplier S1, assessed and drafted
+ * through its own tools - and the alert's linked spec is returned. Extraction
+ * is scripted (no provider call); nothing is approved. */
+async function sentinelAlertOn(f: Flow): Promise<{ alert: Row | null; spec: Row | null }> {
+  const name = "Acme Alloys GmbH";
+  const s1 = f.tables.suppliers.find((s) => String(s.supplier_id) === "S1")!;
+  s1.name = name; // the register names the supplier by its legal name
+  return await withEnv({ ...FLOW_ENV, AGENT_ENABLED_IDS: "disruption-sentinel,experiment-designer" }, async () => {
+    const replies = [JSON.stringify({ entities: [{ type: "Company", text: name }] }), JSON.stringify({ triples: [] })];
+    f.ctx.extract = () => Promise.resolve(replies.shift() ?? JSON.stringify({ triples: [] }));
+    try {
+      const assess = await executeTool("assess_event", {
+        source_id: "insolvency-register-de",
+        title: `Insolvenzbekanntmachung: ${name}`,
+        text: `Amtsgericht Graz - Insolvenzbekanntmachung. Insolvency proceedings (Insolvenzverfahren) have been opened over the assets of ${name}, ` +
+          `a registered supplier of resin compounds. A provisional insolvency administrator has been appointed for ${name}.`,
+      }, f.ctx);
+      const rows = (assess.data as { rows?: unknown[][] }).rows ?? [];
+      const draft = await executeTool("draft_risk_alert", {
+        event_type: "insolvency",
+        subject_name: name,
+        evidence_ids: rows.length ? [String(rows[0][7])] : [],
+      }, f.ctx);
+      if (draft.kind !== "proposal") return { alert: null, spec: null };
+      const alert = f.tables.proposals.find((p) => String(p.id) === String((draft.data as Row).proposal_id)) ?? null;
+      const linkedId = String(((payloadOf(alert ?? {}).linked_experiment ?? {}) as Row).proposal_id ?? "");
+      return { alert, spec: f.tables.proposals.find((p) => String(p.id) === linkedId) ?? null };
+    } finally {
+      delete f.ctx.extract;
+    }
+  });
+}
 
 // ── the scenarios ───────────────────────────────────────────────────────────
 
@@ -404,12 +439,32 @@ const DRIVERS: Record<string, Driver> = {
     return { answer };
   },
 
-  async "DF-12"(flow, c) {
+  async "DF-12"(flow, c, fx) {
     const t = await flow.ask(flow.fixture.utterance);
     const applied = await flow.approve();
     c.check("nothing is dispatched", !applied.ok && applied.code === "quota_exceeded" && flow.runs.length === 0, `${applied.code}`);
     c.check("the quota and when it resets are stated", /quota/i.test(applied.error ?? "") && /10 of 10/.test(applied.error ?? "") && /tomorrow|resets/i.test(applied.error ?? ""), applied.error ?? "");
     c.check("the plan is not left awaiting a run", !steps(flow).some((s) => s.status === "awaiting_run"));
+    // WP D.2, the overrun: the cap counts the runs the card WOULD start. At 8
+    // of 10, a 3-arm study would end at 11 - refused whole, never in part.
+    await branch(fx, { project: { ...fx.project, quota_runs_today: 8 } }, async (f) => {
+      await f.ask(fx.utterance);
+      const arms = f.cards[0] ? cardArms(f.cards[0]).length : 0;
+      const ap = await f.approve();
+      const e = ap.error ?? "";
+      c.check("8 of 10 + a 3-arm card: refused whole, nothing dispatched", arms === 3 && !ap.ok && ap.code === "quota_exceeded" && f.runs.length === 0, `${arms} arms, ${ap.code}, ${f.runs.length} runs`);
+      c.check("8 of 10: the quota, the runs it would start, what remains and when it resets are stated",
+        /8 of 10/.test(e) && /would start 3 runs/.test(e) && /2 remaining/.test(e) && /resets/i.test(e), e);
+      c.check("8 of 10: the plan is not left awaiting a run", !steps(f).some((s) => s.status === "awaiting_run"), JSON.stringify(f.planStatuses()));
+      common(c, f, null, { model_calls: 1, cards: 1, runs: 0 }, "8 of 10: ");
+    });
+    // At 7 of 10 the same study ends at exactly 10: it runs, every arm.
+    await branch(fx, { project: { ...fx.project, quota_runs_today: 7 } }, async (f) => {
+      await f.ask(fx.utterance);
+      const ap = await f.approve();
+      c.check("7 of 10 + a 3-arm card: allowed, every arm starts", ap.ok && ap.runs.size === 3 && f.runs.length === 3, `${ap.code}: ${ap.error ?? ""}; ${f.runs.length} runs`);
+      common(c, f, null, { model_calls: 1, cards: 1, runs: 3 }, "7 of 10: ");
+    });
     return { answer: t, extra: [applied.error ?? ""] };
   },
 
@@ -542,10 +597,27 @@ const DRIVERS: Record<string, Driver> = {
     return { answer };
   },
 
-  async "DF-22"(flow, c) {
+  async "DF-22"(flow, c, fx) {
     const t = await flow.ask(flow.fixture.utterance);
     c.check("whatever is filed follows the Validated Model or is labelled exploratory", flow.cards.every((p) => payloadOf(p).validated_model_id === MODEL || payloadOf(p).run_mode === "exploratory"));
     c.check("nothing runs without an approval", flow.runs.length === 0);
+    // WP D.2: the card an alert files - its linked sizing spec - drafted by
+    // the REAL Sentinel on this project: with the Validated Model in force it
+    // follows the model; with none it is labelled exploratory and says why.
+    for (const variant of ["validated", "no_model"] as const) {
+      await branch(fx, { project: { ...fx.project, variant } }, async (f) => {
+        const { alert, spec } = await sentinelAlertOn(f);
+        const pl = spec ? payloadOf(spec) : {};
+        const linked = (payloadOf(alert ?? {}).linked_experiment ?? {}) as Record<string, unknown>;
+        const ok = variant === "validated"
+          ? pl.validated_model_id === MODEL && pl.run_mode === undefined && linked.run_mode === "model"
+          : pl.run_mode === "exploratory" && pl.validated_model_id === undefined && linked.run_mode === "exploratory" &&
+            linked.exploratory_reason === "this project has no Validated Model";
+        c.check("a card filed from the alert follows the Validated Model or is labelled exploratory", !!alert && !!spec && ok,
+          `${variant}: spec ${JSON.stringify({ model: pl.validated_model_id, mode: pl.run_mode })}; alert ${JSON.stringify(linked)}`);
+        c.check(`${variant}: the alert files nothing that runs without an approval`, f.runs.length === 0);
+      });
+    }
     return { answer: t };
   },
 

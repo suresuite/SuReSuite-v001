@@ -82,10 +82,9 @@
   ],
   "pending_package": {
     "D.2": {
-      "why": "the Sentinel's linked spec under the section 27 rules (and reading the alert's event as the disruption) is WP D.2, not built",
+      "why": "the typed follow-up cannot reach the alert without a skills/ change (D.4's files): the skills read a disruption from the user's own words only, never from the thread's open risk_alert, so \"what should we do about it?\" has no subject. The smallest change is in skills/mitigation.ts: when the follow-up names no disruption, read the thread's newest open risk_alert and decide on its linked_experiment.disruption_schedule (WP D.2 report, needs_from_others). The other D.2 clause - the alert's own card follows the Validated Model or is labelled exploratory - is real since WP D.2 and checked by the driver",
       "clauses": [
-        "the alert's event becomes the disruption",
-        "a card filed from the alert follows the Validated Model or is labelled exploratory"
+        "the alert's event becomes the disruption"
       ]
     }
   }

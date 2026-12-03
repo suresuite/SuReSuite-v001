@@ -46,8 +46,9 @@ import { matchSkill, SKILLS } from "../skills/index.ts";
 import { mitigationSkill } from "../skills/mitigation.ts";
 import { BASELINE_LABEL, decideSkill, REFERENCE_LABEL } from "../skills/decision.ts";
 import { briefPart } from "../skills/brief.ts";
-import { fmt, mean, pairedDelta, signed } from "../skills/common.ts";
+import { fmt, intervalText, mean, pairedDelta } from "../skills/common.ts";
 import { personaLens, SERVER_AGENTS } from "../agents.ts";
+import { kpiHeading, kpiLabel } from "../skills/vocabulary.ts";
 import { briefViolations, type DecisionBriefData, isDecisionBrief } from "../../_shared/decisionBrief.ts";
 
 const ENV = { ...DESIGNER, CHAT_STORE_ENABLED: "true", PLAN_TOOL_ENABLED: "true" };
@@ -219,8 +220,10 @@ Deno.test("DF hit: every number in the reply and the brief is a stub row's, or a
     // baseline, each strategy against the disruption with no response.
     const d = pairedDelta(own, a.role === "reference" ? baseline : reference)!;
     assertEquals([a.delta!.mean, a.delta!.ci, a.delta!.n], [d.mean, d.ci, d.n], a.label);
-    assertEquals(a.delta!.text, `${signed(d.mean)} ± ${fmt(d.ci)}`, a.label);
-    allowed.add(signed(d.mean)).add(fmt(d.ci));
+    // The one interval rule (WP D.4): both halves at one precision.
+    assertEquals(a.delta!.text, intervalText(d), a.label);
+    const [dm, dci] = intervalText(d).split(" ± ");
+    allowed.add(dm).add(dci);
     if (a.role === "strategy") {
       assertEquals(a.stated_cost!.raw, costs[a.label], a.label);
       assertEquals(a.stated_cost!.text, fmt(costs[a.label]), a.label);
@@ -402,7 +405,8 @@ Deno.test("DF loop: the approved card's runs ARE the arms - the resumed answer r
     if (a.role === "baseline") assertEquals(a.value!.run_id, runId("00"));
     else assert(mine.has(String(a.value!.run_id)), `${a.label} reads run ${a.value!.run_id}, which the approval did not start`);
   }
-  assertEquals(armOf(b, REFERENCE_LABEL).delta!.text, "-0.1 \u00b1 0");
+  // WP D.4: a zero half-width prints at its neighbours' precision.
+  assertEquals(armOf(b, REFERENCE_LABEL).delta!.text, "-0.1000 \u00b1 0.0000");
 }));
 
 Deno.test("DF loop: the one-arm card, approved, completes the study - the same question is then answered", () => withEnv(ENV, async () => {
@@ -663,4 +667,92 @@ Deno.test("DF wire: the brief part survives the message store's JSON round trip 
   assertEquals(stored.length, 1);
   assert(stored[0].kind === "brief" && isDecisionBrief(stored[0].data), "the stored part is not a decision brief");
   assertEquals(briefViolations(stored[0].data), []);
+}));
+
+// ── WP D.4: the printed forms ───────────────────────────────────────────────
+// Each case below was red before its fix (section 30.5, WP D.4 items 4-7).
+
+/** Every "mean ± half-width" a text prints, with each half's decimals. */
+const intervalsIn = (text: string) =>
+  [...text.matchAll(/([+-]?\d[\d,]*(?:\.(\d+))?) ± (\d[\d,]*(?:\.(\d+))?)/g)].map((m) => ({ text: m[0], places: [(m[2] ?? "").length, (m[4] ?? "").length] }));
+
+Deno.test("D.4 interval: ONE rule - both halves at one precision, so a zero half-width prints as its neighbours do", () => withEnv(ENV, async () => {
+  assertEquals(intervalText({ mean: -0.1, ci: 0 }), "-0.1000 ± 0.0000");
+  assertEquals(intervalText({ mean: 0.0433, ci: 0.0072 }), "+0.0433 ± 0.0072");
+  assertEquals(intervalText({ mean: 312, ci: 0 }), "+312.0 ± 0.0");
+  assertEquals(intervalText({ mean: -1500, ci: 20.4 }), "-1,500 ± 20");
+  // The value is fmt's: the rule pads, it never rounds differently.
+  for (const v of [-0.1, 0.0433, 0.04333333, 0.0248438, 12.34, 0.00004]) {
+    assertEquals(Number(intervalText({ mean: v, ci: 0 }).split(" ± ")[0].replace(/,/g, "")), Number(fmt(v)), String(v));
+  }
+  // Every interval the study prints - the reply, the brief, its evidence
+  // tables - has its halves at one precision. The disruption's own impact
+  // here has a zero half-width (0.86/0.87/0.88 against 0.96/0.97/0.98).
+  const { turn } = await ask(await decisionHarness({ patch: withBacklog }), DECIDE_ASK);
+  const printed = intervalsIn([turn.reply, JSON.stringify(turn.parts)].join("\n"));
+  assert(printed.length >= 6, `only ${printed.length} intervals printed`);
+  for (const p of printed) assertEquals(p.places[0], p.places[1], `"${p.text}" prints its two halves at two precisions`);
+  assert(printed.some((p) => p.text === "-0.1000 ± 0.0000"), "the zero-width impact is not printed at its neighbours' precision");
+}));
+
+Deno.test("D.4 KPI names: the evidence tables print each KPI by its vocabulary label, never its raw key", () => withEnv(ENV, async () => {
+  assertEquals([kpiLabel("fill_rate"), kpiLabel("max_backlog"), kpiLabel("otif")], ["fill rate", "peak backlog", "OTIF"]);
+  // An engine spelling the table lists under `also` is printed under ITS label.
+  assertEquals(kpiLabel("lost_sales_value"), "lost sales value");
+  // A key the table does not know is printed in words, never as the key.
+  assertEquals([kpiLabel("backlog_peak"), kpiHeading("backlog_peak")], ["backlog peak", "Backlog peak"]);
+
+  const b = briefOf((await ask(await decisionHarness({ patch: withBacklog }), DECIDE_ASK)).turn);
+  // (The fixture's base runs also carry a "backlog_peak" the table does not know.)
+  assertEquals(b.details[0].columns, [
+    "Arm", "Fill rate", "Δ fill rate (95% CI)", "Peak backlog", "Δ peak backlog (95% CI)",
+    "Backlog peak", "Δ backlog peak (95% CI)", "Stated cost",
+  ]);
+  assertEquals(b.details[1].rows.map((r) => r[0]), ["Fill rate", "Peak backlog", "Backlog peak"]);
+  const w = briefOf((await ask(await decisionHarness({ patch: withBacklog }), "what if S1 goes down at week 4 for 6 weeks?")).turn);
+  for (const t of [...b.details, ...w.details]) {
+    for (const cell of [...t.columns, ...t.rows.map((r) => r[0])]) {
+      assert(!/[a-z]_[a-z]/i.test(cell), `"${t.title}" prints a raw KPI key: "${cell}"`);
+    }
+  }
+}));
+
+Deno.test("D.4 exploratory: the label is stated ONCE in the reply and ONCE in the brief - on decide and on a what-if", () => withEnv(ENV, async () => {
+  const said = (s: string) => (s.match(/not a validated result/gi) ?? []).length;
+  const cases = [
+    { name: "decide", utterance: `${DECIDE_ASK} run it as exploratory with 3 replications` },
+    { name: "what-if", utterance: "what if S1 goes down at week 4 for 6 weeks? run it as exploratory" },
+  ];
+  for (const c of cases) {
+    const { turn } = await ask(await decisionHarness({ patch: bothArms }), c.utterance);
+    const b = briefOf(turn);
+    assertEquals(b.trust.mode, "exploratory", c.name);
+    assertEquals(said(turn.reply), 1, `${c.name}: the reply states the label ${said(turn.reply)} times: ${turn.reply}`);
+    assertEquals(said(JSON.stringify(b)), 1, `${c.name}: the brief states the label ${said(JSON.stringify(b))} times`);
+    // The trust line carries it; the reason is still said, in other words.
+    assertStringIncludes(b.trust.text, "not a validated result");
+    assert(b.assumptions.some((a) => /exploratory/i.test(a) && /asked for an exploratory run/.test(a)), `${c.name}: the reason is not stated: ${b.assumptions.join(" | ")}`);
+    assertStringIncludes(turn.reply, "you asked for an exploratory run");
+  }
+}));
+
+Deno.test("D.4 explain step: it names the no-response run WHOLE, asks the label's own question, and reads exactly that run", () => withEnv(ENV, async () => {
+  const h = await decisionHarness({ patch: bothArms });
+  const b = briefOf((await ask(h, DECIDE_ASK)).turn);
+  const ex = b.next_steps.find((s) => s.id === "explain");
+  const ref = b.arms.find((a) => a.role === "reference")?.value?.run_id;
+  assertEquals(ref, runId("01"));
+  assertEquals([ex?.label, ex?.message], ["Why did fill rate drop?", `Why did fill rate drop in run ${runId("01")}?`]);
+  // Every finished run of this stub shares the head "99999999": only the
+  // whole id names one of them.
+  const sharing = h.tables.simulation_runs.filter((r) => String(r.id).startsWith(runId("01").slice(0, 8)) && r.status === "done");
+  assert(sharing.length >= 4, `only ${sharing.length} runs share the head`);
+  const { skill, turn } = await ask(h, ex!.message!);
+  assertEquals(skill, "explain");
+  assertEquals(turn.result.calls.map((c) => c.args.run_id), [runId("01")], "explain read another run than the one the step names");
+  assertStringIncludes(turn.reply, `Run ${runId("01").slice(0, 8)}`);
+  // A whole id that is no finished run of the project is said to be so.
+  const none = await ask(h, `Why did fill rate drop in run ${runId("77")}?`);
+  assertEquals([none.skill, none.turn.result.outcome, none.turn.result.calls.length], ["explain", "no_runs", 0]);
+  assertStringIncludes(none.turn.reply, runId("77"));
 }));

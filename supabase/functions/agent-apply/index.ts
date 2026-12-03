@@ -220,7 +220,9 @@ export async function checkApplyQuota(db: any, args: {
     const today = rows.filter((r) => ts(r.created_at) >= dayStart.getTime()).length;
     if (today + starting > EXPERIMENT_DAILY_CAP) {
       const remaining = Math.max(0, EXPERIMENT_DAILY_CAP - today);
-      return `Daily agent-run quota reached: ${today} of ${EXPERIMENT_DAILY_CAP} agent-applied runs today for you on this ` +
+      // "reached" only when it is; a card that merely does not fit says so.
+      const head = today >= EXPERIMENT_DAILY_CAP ? "Daily agent-run quota reached" : "Daily agent-run quota: this card does not fit";
+      return `${head}: ${today} of ${EXPERIMENT_DAILY_CAP} agent-applied runs today for you on this ` +
         `project (${remaining} remaining), and approving this card would start ${starting} run${starting === 1 ? "" : "s"}. ` +
         (starting > 1 ? "Nothing was started — a study is never run in part. " : "Nothing was started. ") +
         `The quota resets at midnight UTC: try again tomorrow, or run it manually from the Lab.`;
