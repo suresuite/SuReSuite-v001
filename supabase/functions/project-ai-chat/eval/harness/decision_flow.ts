@@ -663,7 +663,7 @@ export class Flow {
     const plan = this.plan;
     if (!plan) throw new Error(`${this.fixture.id}: no plan to resume`);
     const persona = this.fixture.persona;
-    const outcome = await runResumePreStep(this.db, { planId: String(plan.id), userId: USER, modelCode: "gpt-5" });
+    const outcome = await runResumePreStep(this.db, { planId: String(plan.id), userId: USER, modelCode: "gpt-5", answersFailedRun: skillAnswersFailedRun });
     let rec: TurnRecord;
     if (outcome.kind !== "run_done") {
       rec = this.record("resume", null, null, null, outcome.reply, outcome.plan ? [planPart(outcome.plan)] : [], [], false);
@@ -690,7 +690,7 @@ export class Flow {
         rec.resume = "waiting";
       } else {
         const answered = !!turn && RESUME_ANSWERED.includes(turn.result.outcome);
-        const closed = await closeSkillPlan(this.ctx, planRow, answered, outcome.stepId);
+        const closed = await closeSkillPlan(this.ctx, planRow, answered, outcome.stepId, turn?.result.runFailure);
         rec = this.record(
           "resume", null, resumeSkill.id, turn?.result.outcome ?? null,
           turn?.reply ?? `The run finished, but I couldn't re-read the question "${skillRef.utterance}" — ask it again and I'll answer from the run.`,
@@ -915,6 +915,8 @@ export async function mirrorParity(): Promise<string[]> {
     ["the drafting right of a skill turn", handler, "const canDraft = skillHit.skill.drafts && routeDecision.agent_id === 'experiment-designer';"],
     ["a resume never drafts", handler, "opts: { canDraft: false, draftBlockedReason: 'this is the answer to the run you approved', enabledAgents, personaId: agentId ?? null },"],
     ["what the resume counts as answered", handler, `const answered = !!turn && [${RESUME_ANSWERED.map((o) => `'${o}'`).join(", ")}].includes(turn.result.outcome);`],
+    ["a study reads its own failed arm", handler, "answersFailedRun: skillAnswersFailedRun,"],
+    ["the run step carries a failed arm", handler, "turn?.result.runFailure,"],
     ["a study still running waits", handler, "const stillRunning = turn?.result.outcome === 'in_progress' ? (turn.result.pendingRunIds ?? []) : [];"],
     ["the quota is checked before the apply", apply, "const quotaViolation = await checkApplyQuota(svc, {"],
     ["an approval advances the bound step", client, 'p_status: "awaiting_run",'],

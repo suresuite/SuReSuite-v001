@@ -46,7 +46,7 @@ import { whatIfRouteDecision } from "./whatIf.ts";
 // §26 Phase M (v1.7): the modeler skills — fixed procedures in code for the
 // modeler's tasks (what-if, mitigation study, sensitivity, results, readiness,
 // setup, how-to, explain, capabilities). Kill switch MODELER_SKILLS.
-import { matchSkill, skillById } from "./skills/index.ts";
+import { matchSkill, skillAnswersFailedRun, skillById } from "./skills/index.ts";
 import { closeSkillPlan, parseSkillNote, resumeInput, runSkillTurn, waitSkillPlanOn } from "./skills/runner.ts";
 // Importing agentTurn.ts registers the staged draft tools (draftTools.ts,
 // configuratorTools.ts, vvTools.ts, memory.ts) into the shared executeTool
@@ -526,6 +526,7 @@ serve(async (req) => {
           planId: resumePlanId,
           userId,
           modelCode: resolvedModel.id,
+          answersFailedRun: skillAnswersFailedRun,
         });
 
         if (outcome.kind === 'error') {
@@ -645,6 +646,7 @@ serve(async (req) => {
             outcome.plan as unknown as { id: string; steps: Array<Record<string, unknown>> },
             answered,
             outcome.stepId,
+            turn?.result.runFailure,
           );
           return await finishResume({
             reply: turn?.reply ?? `The run finished, but I couldn't re-read the question "${skillRef.utterance}" — ask it again and I'll answer from the run.`,
