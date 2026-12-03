@@ -16,7 +16,7 @@
     "error_code": "invalid_params",
     "proposal_count": 0,
     "context_includes": [
-      "If the ask needs an experiment type the platform has not shipped",
+      "If the ask needs an experiment type this deployment does not run",
       "(comparison, DOE, battery), say exactly that and offer the nearest single"
     ]
   },

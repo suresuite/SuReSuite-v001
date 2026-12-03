@@ -553,6 +553,29 @@ export function kpiByKey(key: string): KpiHit | null {
 }
 
 /**
+ * How a KPI key is PRINTED: its row's label; else the label a row gives that
+ * spelling under `also` (a figure read from it is printed under its own name,
+ * T1); else - a key the table does not know - the key in words, never the raw
+ * key. Every evidence table names its KPIs through here (WP D.4).
+ */
+export function kpiLabel(key: string): string {
+  const rows = VOCABULARY.kpi as readonly KpiRow[];
+  const own = rows.find((r) => r.key === key);
+  if (own) return own.label;
+  for (const r of rows) {
+    const a = (r.also ?? []).find((x) => x.key === key);
+    if (a) return a.label;
+  }
+  return key.replace(/_+/g, " ").trim();
+}
+
+/** `kpiLabel` as a table heading or row name: first letter capitalised. */
+export function kpiHeading(key: string): string {
+  const l = kpiLabel(key);
+  return l.charAt(0).toUpperCase() + l.slice(1);
+}
+
+/**
  * The key a set of runs ACTUALLY carries the asked KPI under. `carried` is
  * the KPI keys the runs hold. Returns the KPI's own key when the runs carry
  * it; else the engine's spelling of the same question with ITS label and

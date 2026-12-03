@@ -189,6 +189,29 @@ export function signed(n: number): string {
   return `${n >= 0 ? "+" : ""}${fmt(n)}`;
 }
 
+/** The decimals `fmt` keeps for a magnitude: 4 below 10, 1 below 1000, 0 from there. */
+function placesFor(a: number): number {
+  return a >= 1000 ? 0 : a >= 10 ? 1 : 4;
+}
+
+/** `n` rounded exactly as `fmt` rounds it, printed at a FIXED number of places. */
+function fixed(n: number, places: number): string {
+  if (places === 0) return Math.round(n).toLocaleString("en-US");
+  const f = 10 ** places;
+  return (Math.round(n * f) / f).toFixed(places);
+}
+
+/** THE one rule for a difference and its 95% half-width ("+0.0433 ± 0.0072"):
+ * both halves print at the places `fmt` gives the larger of the two, padded,
+ * so a zero half-width prints at the precision of its neighbours
+ * ("-0.1000 ± 0.0000", never "-0.1 ± 0"). Every surface that prints a paired
+ * difference prints it through here (section 30.5, WP D.4). */
+export function intervalText(d: { mean: number; ci: number }): string {
+  if (!Number.isFinite(d.mean) || !Number.isFinite(d.ci)) return `${signed(d.mean)} ± ${fmt(d.ci)}`;
+  const places = placesFor(Math.max(Math.abs(d.mean), Math.abs(d.ci)));
+  return `${d.mean >= 0 ? "+" : ""}${fixed(d.mean, places)} ± ${fixed(d.ci, places)}`;
+}
+
 /** Headline KPIs first — the order a decision reader expects. */
 export const KPI_ORDER = [
   "fill_rate", "service_level", "otif", "backlog", "max_backlog", "lost_sales",

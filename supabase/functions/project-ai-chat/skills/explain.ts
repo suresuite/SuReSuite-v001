@@ -11,6 +11,7 @@ import {
   dbOf,
   fmt,
   loadRecentRuns,
+  loadRun,
   orderKpis,
   scalarKpis,
   signed,
@@ -27,6 +28,9 @@ const EXPLAIN_WORDS =
 /** A bare "why?" (or "why is that?") right after an answer that measured a
  * run: it asks about THAT answer, so it is the explain skill's (DF-23). */
 const BARE_WHY = /^\s*(?:and\s+|but\s+|so\s+)?why(?:\s+(?:is\s+that|was\s+that|so|that|not))?\s*[?.!]*\s*$/i;
+
+/** A whole run id, as the brief's explain step names it. */
+const FULL_RUN_ID = /\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/i;
 
 /** The run the previous answer measured, by its printed handle: the run "with
  * no response" a decision names, else the first run it names that is not the
@@ -94,14 +98,33 @@ export const explainSkill: Skill = {
     }
     if (!EXPLAIN_WORDS.test(input.utterance)) return null;
     const wk = input.utterance.match(/\bweek\s*#?\s*(\d{1,3})\b/i);
-    const ref = input.utterance.match(/\b([0-9a-f]{8})\b/i);
-    return { week: wk ? Number(wk[1]) : null, ref: ref ? ref[1].toLowerCase() : null };
+    // A whole run id is that run and no other (the brief's explain step names
+    // one, WP D.4); a typed head is the newest finished run it starts.
+    const full = input.utterance.match(FULL_RUN_ID);
+    const ref = full ? null : input.utterance.match(/\b([0-9a-f]{8})\b/i);
+    return {
+      week: wk ? Number(wk[1]) : null,
+      ref: full ? full[1].toLowerCase() : ref ? ref[1].toLowerCase() : null,
+      exact: !!full,
+    };
   },
   async run(ctx, match): Promise<SkillResult> {
-    const m = match as { week: number | null; ref: string | null };
+    const m = match as { week: number | null; ref: string | null; exact?: boolean };
     const calls: SkillResult["calls"] = [];
     const runs = (await loadRecentRuns(dbOf(ctx), ctx.projectId, 30)).filter((r) => r.status === "done");
-    const run: RunRow | undefined = m.ref ? runs.find((r) => r.id.startsWith(m.ref!)) : runs[0];
+    let run: RunRow | undefined;
+    if (m.ref && m.exact) {
+      const one = runs.find((r) => r.id === m.ref) ?? await loadRun(dbOf(ctx), ctx.projectId, m.ref);
+      if (!one || one.status !== "done") {
+        return {
+          reply: `Run ${m.ref} is not a finished run of this project, so there is nothing of it to explain.`,
+          parts: [], calls, outcome: "no_runs",
+        };
+      }
+      run = one;
+    } else {
+      run = m.ref ? runs.find((r) => r.id.startsWith(m.ref!)) : runs[0];
+    }
     if (!run) {
       return { reply: "There's no finished run to explain yet.", parts: [], calls, outcome: "no_runs" };
     }

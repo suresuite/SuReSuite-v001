@@ -14,6 +14,7 @@ import {
   ciHalfWidth95,
   dbOf,
   fmt,
+  intervalText,
   LOWER_IS_BETTER,
   loadRepKpis,
   loadRun,
@@ -21,10 +22,10 @@ import {
   orderKpis,
   pairedDelta,
   scalarKpis,
-  signed,
   type RunRow,
   type SkillResult,
 } from "./common.ts";
+import { kpiHeading, kpiLabel } from "./vocabulary.ts";
 
 export interface StudyArm {
   label: string;
@@ -214,7 +215,8 @@ export function studyTable(results: ArmResult[]): { kind: string; data: unknown 
   if (results.length === 0) return null;
   const kpis = orderKpis(results.flatMap((r) => [...r.kpis.keys()]), 4);
   if (kpis.length === 0) return null;
-  const columns = ["Arm", ...kpis.flatMap((k) => [k, `Δ ${k} (95% CI)`]), "Stated cost"];
+  // The KPIs by their printed names (the one vocabulary table), never a raw key.
+  const columns = ["Arm", ...kpis.flatMap((k) => [kpiHeading(k), `Δ ${kpiLabel(k)} (95% CI)`]), "Stated cost"];
   const per = kpis.map((k) => compareOnKpi(results, k));
   const rows = results.map((r, i) => [
     r.label,
@@ -223,7 +225,7 @@ export function studyTable(results: ArmResult[]): { kind: string; data: unknown 
       const delta = c.verdict === "reference"
         ? "reference"
         : c.delta
-        ? `${signed(c.delta.mean)} ± ${fmt(c.delta.ci)}${c.verdict === "unresolved" ? " (unresolved)" : ""}`
+        ? `${intervalText(c.delta)}${c.verdict === "unresolved" ? " (unresolved)" : ""}`
         : "—";
       return [fmt(c.value), delta];
     }),

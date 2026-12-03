@@ -553,7 +553,11 @@ export class Flow {
 
     // mirror: agent-apply/index.ts - the quota is checked before anything
     // mutates, and a denial is not an apply attempt.
-    const violation = await checkApplyQuota(this.db, { artifactType: "experiment_spec", projectId: PROJECT, userId: USER });
+    const violation = await checkApplyQuota(this.db, {
+      artifactType: "experiment_spec", projectId: PROJECT, userId: USER,
+      // mirror: agent-apply/index.ts passes the card's payload (the arms it would start).
+      payload: card.payload as Record<string, unknown>,
+    });
     if (violation) {
       await this.advance(id, { note: violation });
       return { ok: false, error: violation, code: "quota_exceeded", result: null, runs: new Map() };
@@ -958,6 +962,7 @@ export async function mirrorParity(): Promise<string[]> {
     ["the run step carries a failed arm", handler, "turn?.result.runFailure,"],
     ["a study still running waits", handler, "const stillRunning = turn?.result.outcome === 'in_progress' ? (turn.result.pendingRunIds ?? []) : [];"],
     ["the quota is checked before the apply", apply, "const quotaViolation = await checkApplyQuota(svc, {"],
+    ["the quota counts the runs the card would start", apply, "payload: (proposal.payload ?? null) as Record<string, unknown> | null,"],
     ["an approval advances the bound step", client, 'p_status: "awaiting_run",'],
     ["a rejection fails the bound step", client, 'await advanceBoundStep(id, { kind: "failed", note: "rejected" });'],
   ];

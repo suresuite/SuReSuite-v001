@@ -33,12 +33,14 @@
 
 import { executeTool, type ToolContext, type ToolEnvelope } from "./tools.ts";
 import type { ProposalPartData } from "./draftTools.ts";
-import { loadRepKpis, pairedDelta } from "./skills/common.ts";
+import { intervalText, loadRepKpis, pairedDelta } from "./skills/common.ts";
+import { AGENT_TURNS } from "./agentTurn.ts";
 import {
   AGENT_REPLICATIONS_DEFAULT_CAP,
   AGENT_REPLICATIONS_HARD_CAP,
   experimentTypesEnabled,
   DISRUPTION_EVENTS_MAX,
+  EXPERIMENT_AGENT_ID,
   REPLICATIONS_MAX,
   REPLICATIONS_MIN,
 } from "./experimentTools.ts";
@@ -57,6 +59,7 @@ import {
   DISRUPTION_WORDS,
   FULL_OUTAGE_WORDS,
   QUESTION_WORDS,
+  kpiHeading,
   VOCABULARY,
   withoutNonDisruptions,
 } from "./skills/vocabulary.ts";
@@ -322,6 +325,9 @@ export type WhatIfOutcome =
     /** §27: "follows Validated Model …" or "EXPLORATORY — …". */
     followLabel?: string;
     modeNote?: string | null;
+    /** Exploratory only: WHY, for a surface that already prints the label
+     * and must not print it twice (WP D.4: the label is stated once). */
+    modeWhy?: string | null;
     /** true when the differences are paired per replication (same seed). */
     paired?: boolean;
   }
@@ -852,6 +858,7 @@ export async function runWhatIfLoop(
       baselineRunId,
       followLabel,
       modeNote: prep.modeNote,
+      modeWhy: prep.modeWhy ?? null,
       paired: kpis.some((k) => k.delta),
     };
     if (kpis.length > 0) run.parts.push(kpiPart(kpis, baselineRunId !== null));
@@ -1012,10 +1019,11 @@ function kpiPart(kpis: KpiRow[], withBaseline: boolean): { kind: string; data: u
     ? ["KPI", "With disruption", "± CI", "Baseline", paired ? "Difference (paired, 95% CI)" : "Difference"]
     : ["KPI", "With disruption", "± CI"];
   const rows = kpis.map((k) => {
-    const base = [k.kpi, fmt(k.value), k.ci === null ? "—" : fmt(k.ci)];
+    // The KPI by its printed name (the one vocabulary table), never a raw key.
+    const base = [kpiHeading(k.kpi), fmt(k.value), k.ci === null ? "—" : fmt(k.ci)];
     if (!withBaseline) return base;
     const diff = k.delta
-      ? `${k.delta.mean >= 0 ? "+" : ""}${fmt(k.delta.mean)} ± ${fmt(k.delta.ci)}`
+      ? intervalText(k.delta)
       : k.baseline === null ? "—" : fmt(k.value - k.baseline);
     return [...base, k.baseline === null ? "—" : fmt(k.baseline), diff];
   });
@@ -1036,6 +1044,12 @@ function labInstructions(events: ResolvedEvent[], versionId: string, reps: numbe
 // 5. The words. Deterministic for every branch; index.ts may ask the model
 // for an interpretation paragraph on a hit only.
 // ---------------------------------------------------------------------------
+
+/** Why a result is exploratory, in words that do NOT repeat the label: for a
+ * surface that already printed "EXPLORATORY — not a validated result". */
+export function exploratoryWhy(why: string): string {
+  return `Why exploratory: ${why.replace(/\.$/, "")}.`;
+}
 
 export function whatIfReply(outcome: WhatIfOutcome): string {
   const assumed = "defaults" in outcome && outcome.defaults.length > 0
@@ -1060,7 +1074,7 @@ export function whatIfReply(outcome: WhatIfOutcome): string {
         ? ` ${headline.kpi} came out at ${fmt(headline.value)}` +
           (headline.baseline !== null
             ? ` against ${fmt(headline.baseline)} with no disruption` +
-              (d ? ` (${d.mean >= 0 ? "+" : ""}${fmt(d.mean)} ± ${fmt(d.ci)}, paired over ${d.n} replications; baseline run ${outcome.baselineRunId})` : ` (run ${outcome.baselineRunId})`)
+              (d ? ` (${intervalText(d)}, paired over ${d.n} replications; baseline run ${outcome.baselineRunId})` : ` (run ${outcome.baselineRunId})`)
             : "") + "."
         : "";
       const compare = outcome.baselineRunId
@@ -1068,11 +1082,16 @@ export function whatIfReply(outcome: WhatIfOutcome): string {
           ? " The difference is paired: both runs use the same random numbers, so it is the disruption's effect."
           : " Differences are descriptive — the two runs are not paired.")
         : " No baseline run exists to compare against yet.";
+      // The exploratory label is stated ONCE: the follow label already says
+      // it, so the reason follows it instead of a note that says it again.
+      const how = outcome.modeWhy && outcome.followLabel
+        ? ` ${exploratoryWhy(outcome.modeWhy)}`
+        : outcome.modeNote ? ` ${outcome.modeNote}` : "";
       return `A completed run already answers this: run ${outcome.runId} (scenario "${outcome.scenarioName}", ` +
         `${outcome.reps} replications${outcome.followLabel ? `, ${outcome.followLabel}` : ""}` +
         `${outcome.engine ? `, engine version ${outcome.engine}` : ""}) simulated ${describeEvents(outcome.events)}.` +
         lead + compare +
-        (outcome.modeNote ? ` ${outcome.modeNote}` : "") +
+        how +
         assumed;
     }
     case "proposed": {
@@ -1085,8 +1104,12 @@ export function whatIfReply(outcome: WhatIfOutcome): string {
         : outcome.withBaseline
         ? `run ${what} together with the model's no-disruption baseline (two runs on the same random numbers, so the difference is the disruption's effect)`
         : `run a new scenario with ${what}`;
-      return `${why}I've drafted a proposal to ${where} — ${outcome.proposal.summary}. ` +
-        `Nothing runs until you approve the card below; the answer arrives here when the run finishes.` +
+      // Section 30.5 P-7: the card is the Experiment Designer's
+      // (proposals.agent_id), so the reply names who drafted it and why, once,
+      // the way the decide skill's card does.
+      const drafter = AGENT_TURNS[EXPERIMENT_AGENT_ID]?.name ?? "Experiment Designer";
+      return `${why}The ${drafter} drafted ONE card to ${where}, because a run is filed only as a card you approve — ${outcome.proposal.summary}. ` +
+        `Nothing runs until you approve it; the answer arrives here when the run finishes.` +
         (outcome.modeNote ? ` ${outcome.modeNote}` : "") +
         assumed;
     }

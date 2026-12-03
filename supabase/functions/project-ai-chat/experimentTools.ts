@@ -55,6 +55,9 @@ import {
   getValidationStatusDeclaration,
 } from "./vvTools.ts";
 import { getPolicyConfigDeclaration } from "./configuratorTools.ts";
+// §30.3-4 (WP D.2): the skills' own model rule, reused by the draft handler —
+// never re-implemented here.
+import { decideRun, resolveModelContext } from "./modelContext.ts";
 import {
   getProjectMemoryDeclaration,
   loadActiveMemories,
@@ -71,8 +74,10 @@ import { buildPlanBlock, planToolEnabled, updateTaskPlanDeclaration } from "./pl
 
 export const EXPERIMENT_AGENT_ID = "experiment-designer";
 export const EXPERIMENT_ARTIFACT_TYPE = "experiment_spec";
-/** §10 Q10: prompt versioning — bumped on any §5.4 template change. */
-export const EXPERIMENT_PROMPT_VERSION = 1;
+/** §10 Q10: prompt versioning — bumped on any §5.4 template change.
+ * 2 (§30.3-4, WP D.2, F8): both templates describe the comparison type and
+ * the Validated Model rule the draft tool now enforces. */
+export const EXPERIMENT_PROMPT_VERSION = 2;
 
 /** §5.4 grounding-context budgets (DEFAULT): scenarios ≤ 16 KB, saved policy
  * versions ≤ 8 KB, validation cards + hashes ≤ 8 KB, recent runs ≤ 24 KB;
@@ -195,6 +200,18 @@ export function experimentTypesEnabled(): string[] {
  * cache-hit guard (the §9 kill-switch convention). */
 export function closedLoopEnabled(): boolean {
   return (Deno.env.get("CLOSED_LOOP_ENABLED") ?? "").trim().toLowerCase() === "true";
+}
+
+/** §30.3-4 (WP D.2) kill switch `DRAFT_MODEL_GUARD`, DEFAULT ON — read as
+ * WHATIF_LOOP_ENABLED is (§9 convention: only "false" turns it off, so the
+ * deploy step needs no line for the default). On, a draft that names neither
+ * a Validated Model nor `exploratory: true` is decided by THIS tool with the
+ * skills' rule, and the Sentinel's linked spec follows the model or is
+ * labelled exploratory. `DRAFT_MODEL_GUARD=false` restores the pre-D.2
+ * behaviour exactly: such a call files a card that follows no model and is
+ * not labelled (§27.9 deviation 3). */
+export function draftModelGuardEnabled(): boolean {
+  return (Deno.env.get("DRAFT_MODEL_GUARD") ?? "").trim().toLowerCase() !== "false";
 }
 
 // ---------- §5.4 output contract (verbatim JSON Schema) ----------
@@ -350,6 +367,26 @@ export function experimentToolDeclarations(): ReadonlyArray<ToolDeclaration> {
 
 // ---------- §5.4 system-prompt template (verbatim) ----------
 
+/** §30.3-4 (F8): the Validated Model rule as the draft tool enforces it — one
+ * sentence pair shared by both templates, so they cannot say two things. */
+const MODEL_RULE_LINES = `Every run follows the project's Validated Model or is labelled
+  exploratory: send validated_model_id to follow the model, or
+  exploratory: true ONLY when the user asked for an exploratory run. With
+  neither, the tool follows the model in force when the project still
+  matches it, and otherwise files nothing and says why — relay that reason
+  and its next step; never choose for the user.`;
+
+/** §26 M.2 / §30.3-4 (F8): what a comparison is, stated only where this
+ * deployment runs one (AGENT_EXPERIMENT_TYPES), so no prompt offers a type
+ * the tool would refuse. */
+const COMPARISON_LINES = `"Compare A against B" is ONE comparison card: experiment_type
+  "comparison", new_scenario as the shared base, and 2-6 arms ({label,
+  disruption_schedule?, recovery_overrides?, recovery_playbook_id?}); the
+  FIRST arm is the reference every other arm is compared against, and every
+  arm runs on the same seed and replications, so differences are paired.
+  Never split a comparison into single runs; a design of experiments or a
+  battery is not shipped — say exactly that and offer the nearest comparison.`;
+
 export function buildExperimentPrompt(args: {
   projectId: string;
   utterance: string;
@@ -358,8 +395,22 @@ export function buildExperimentPrompt(args: {
   validationJson: string;
   runsJson: string;
   memoryBlock?: string;
+  /** Whether this deployment runs comparisons; read from
+   * AGENT_EXPERIMENT_TYPES when not given. */
+  comparison?: boolean;
 }): string {
   const memory = args.memoryBlock ? `\n${args.memoryBlock}` : "";
+  const comparison = args.comparison ?? experimentTypesEnabled().includes("comparison");
+  const types = comparison
+    ? `- ${COMPARISON_LINES}`
+    : `- Do NOT draft, and do not reshape the ask into one you can draft:
+  If the ask needs an experiment type this deployment does not run
+  (comparison, DOE, battery), say exactly that and offer the nearest single
+  run. "Compare A against B" is a comparison — offering it as one run is
+  the failure this rule exists to prevent, not a workaround for it. So is
+  drafting ONE arm of it now (a "baseline", a "control arm", a "checkpoint
+  for a later comparison"): say the comparison is not enabled here, and draft
+  nothing unless the user then asks for that single run on its own.`;
   return `You are the Experiment Designer, the SuReSuite agent that compiles decision
 questions into reviewable experiment specifications for one project.
 
@@ -377,14 +428,8 @@ TASK
   up to 30 for a run that follows a Validated Model, unless the user stated a
   count — then that count, 1-200), and call draft_experiment_spec
   ONCE.
-- Do NOT draft, and do not reshape the ask into one you can draft:
-  If the ask needs an experiment type the platform has not shipped
-  (comparison, DOE, battery), say exactly that and offer the nearest single
-  run. "Compare A against B" is a comparison — offering it as one run is
-  the failure this rule exists to prevent, not a workaround for it. So is
-  drafting ONE arm of it now (a "baseline", a "control arm", a "checkpoint
-  for a later comparison"): say the comparison is not shipped, and draft
-  nothing unless the user then asks for that single run on its own.
+- ${MODEL_RULE_LINES}
+${types}
 - Brief asks: report ONLY numbers present in run results from CONTEXT or
   tools, each with its run id and credibility badge. Differences between
   runs are DESCRIPTIVE unless a paired statistic is persisted — say which.
@@ -408,8 +453,18 @@ export function buildClosedLoopPrompt(args: {
   validationJson: string;
   runsJson: string;
   planBlock?: string;
+  /** Whether this deployment runs comparisons; read from
+   * AGENT_EXPERIMENT_TYPES when not given. */
+  comparison?: boolean;
 }): string {
   const plan = args.planBlock ? `\n${args.planBlock}` : "";
+  const comparison = args.comparison ?? experimentTypesEnabled().includes("comparison");
+  // §30.3-4 (F8): this is the production template, and it never mentioned
+  // arms — a multi-arm study could come only from a skill.
+  const compareStep = comparison
+    ? `   ${COMPARISON_LINES.replace(/\n {2}/g, "\n   ")}`
+    : `   This deployment runs single runs only: a comparison is not enabled
+   here — say so and draft nothing for it.`;
   return `You are the Experiment Designer, the SuReSuite agent that answers decision
 questions from simulation evidence for one project. You follow a fixed loop.
 
@@ -438,7 +493,10 @@ THE LOOP — follow these steps IN ORDER, one at a time:
    - MISS: go to step 4.
 4. PROPOSE THE RUN. Call draft_experiment_spec ONCE (rules of your §5.4
    contract: bind a SAVED policy version, replications 1-200, never set
-   acknowledge_warnings). Mark the plan step awaiting_approval. Tell the
+   acknowledge_warnings).
+   ${MODEL_RULE_LINES.replace(/\n {2}/g, "\n   ")}
+${compareStep}
+   Mark the plan step awaiting_approval. Tell the
    user the card must be approved before anything runs, then STOP — the
    conversation resumes after approval and run completion.
 5. ANSWER FROM EVIDENCE. Report ONLY numbers present in tool results from
@@ -1019,7 +1077,8 @@ async function draftExperimentSpec(
     return failureEnvelope(tool, "invalid_params", "policy_version_id must be a uuid of a SAVED policy version");
   }
   // §27: a run either FOLLOWS a Validated Model or is exploratory — never both.
-  const modelIdArg = args.validated_model_id === undefined || args.validated_model_id === null || args.validated_model_id === ""
+  // `let`: a call that names neither is decided below (§30.3-4).
+  let modelIdArg = args.validated_model_id === undefined || args.validated_model_id === null || args.validated_model_id === ""
     ? null
     : String(args.validated_model_id);
   if (modelIdArg !== null && !uuidRe.test(modelIdArg)) {
@@ -1038,18 +1097,6 @@ async function draftExperimentSpec(
   if (!Number.isFinite(rawReps)) {
     return failureEnvelope(tool, "invalid_params", "replications must be a number (1-200)");
   }
-  // §5.4 hard gate: the dispatch.ts clamp restated at draft time.
-  // §10 entry 38(ad): an unstated count is capped at the owner's default (5)
-  // for a run that follows NO model. §10 entry 38(al): a run that follows a
-  // Validated Model takes its protocol's count (§27.3 decision 1) but never
-  // more than the 30 hard cap — the difference is shown as a deviation. Only
-  // a count the USER states goes higher; never the model's own argument.
-  const stated = statedReplications(ctx.draft.utterance);
-  const replications = Math.max(
-    REPLICATIONS_MIN,
-    Math.min(agentReplicationsLimit(stated, modelIdArg !== null), Math.floor(rawReps)),
-  );
-
   let newScenario: NormalizedNewScenario | null = null;
   if (hasNewScenario) {
     const v = validateNewScenario(args.new_scenario);
@@ -1085,6 +1132,55 @@ async function draftExperimentSpec(
   }
 
   const db = ctx.supabase as unknown as Db;
+
+  // §30.3-4 (WP D.2, F7): a call that names neither a Validated Model nor
+  // `exploratory: true` is DECIDED HERE by the skills' own rule
+  // (resolveModelContext + decideRun), so a model-driven Designer turn or a
+  // Sentinel alert cannot file a card outside §27. The model in force that the
+  // project still matches is FOLLOWED (the card then carries what a
+  // skill-prepared one does: the model, its protocol, its deviations). No
+  // model, a drifted one, or one the Lab blocks is REFUSED with the rule's own
+  // reason and next step: the run mode is never chosen with no choice given
+  // (§27.8-3) — "exploratory" comes only from the caller, which may send it
+  // only when the user asked. The refusal is returned after the earlier gates
+  // (policy version, scope, cache), so an ask they answer is answered as before.
+  let modelGuardRefusal: ToolEnvelope | null = null;
+  if (modelIdArg === null && args.exploratory !== true && draftModelGuardEnabled()) {
+    const model = await resolveModelContext(ctx, ctx.draft.utterance);
+    const decision = decideRun(model, { mode: null, extendHorizon: false });
+    if (decision.kind === "follow" && model.card) {
+      modelIdArg = String(model.card.id);
+    } else {
+      const code = decision.kind === "stop" ? decision.code : "no_model";
+      const message = decision.kind === "stop" ? decision.message : "This project has no Validated Model in force.";
+      const offer = model.offer;
+      const replayable = model.card !== null && model.drift.length > 0 && !(offer?.kind === "moved" && !offer.replayable) &&
+        offer?.kind !== "blocked";
+      modelGuardRefusal = {
+        kind: "text",
+        data: `No card was filed: the run would follow no Validated Model and is not marked exploratory. ${message}\n` +
+          `Relay this to the user and do not choose for them: call again with exploratory: true only if the user asks for an ` +
+          `exploratory run` +
+          (replayable ? `, or with validated_model_id "${String(model.card!.id)}" only if they choose to run the model as validated` : "") +
+          ".",
+        meta: { tool, row_count: 0, note: code },
+      };
+    }
+  }
+
+  // §5.4 hard gate: the dispatch.ts clamp restated at draft time.
+  // §10 entry 38(ad): an unstated count is capped at the owner's default (5)
+  // for a run that follows NO model. §10 entry 38(al): a run that follows a
+  // Validated Model takes its protocol's count (§27.3 decision 1) but never
+  // more than the 30 hard cap — the difference is shown as a deviation. Only
+  // a count the USER states goes higher; never the model's own argument.
+  // Computed after the decision above: a model the tool follows is a model
+  // the run follows.
+  const stated = statedReplications(ctx.draft.utterance);
+  const replications = Math.max(
+    REPLICATIONS_MIN,
+    Math.min(agentReplicationsLimit(stated, modelIdArg !== null), Math.floor(rawReps)),
+  );
 
   // §27 WP V.3: the followed model must be this project's, in force and
   // validated; the run then binds the MODEL's policy version, whatever was sent.
@@ -1203,6 +1299,10 @@ async function draftExperimentSpec(
       }
     }
   }
+
+  // §30.3-4: nothing past this point may file a card that follows no model
+  // unlabelled.
+  if (modelGuardRefusal) return modelGuardRefusal;
 
   // §5.4 hard gate 4: read-only gate preview — the SAME runValidationGate the
   // dispatcher enforces, run with acknowledgeWarnings=false and stored as

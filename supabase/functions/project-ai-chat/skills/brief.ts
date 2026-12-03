@@ -30,7 +30,7 @@ import {
 import { personaLens, resolveAgent } from "../agents.ts";
 import { REPLICATIONS_MAX } from "../experimentTools.ts";
 import { describeEvents, type KpiRow as WhatIfKpiRow, type WhatIfOutcome } from "../whatIf.ts";
-import { fmt, LOWER_IS_BETTER, orderKpis, signed } from "./common.ts";
+import { fmt, intervalText, LOWER_IS_BETTER, orderKpis, signed } from "./common.ts";
 import type { RuleResult, RuleVerdict } from "./decisionRule.ts";
 import { explainSkill } from "./explain.ts";
 import { kpiByKey, kpiInRuns, type KpiHit } from "./vocabulary.ts";
@@ -101,8 +101,9 @@ export function chooseKpi(args: {
 
 // ── the printed forms ───────────────────────────────────────────────────────
 
-/** A difference with its 95% half-width, as every surface prints it. */
-export const intervalText = (d: { mean: number; ci: number }): string => `${signed(d.mean)} ± ${fmt(d.ci)}`;
+/** A difference with its 95% half-width, as every surface prints it: the one
+ * rule lives in common.ts, and is re-exported here for the brief's callers. */
+export { intervalText };
 
 export function figure(value: number | null, runId: string | null): BriefFigure {
   return { text: fmt(value), raw: value !== null && Number.isFinite(value) ? value : null, run_id: runId };
@@ -319,12 +320,16 @@ function rankStrategies(f: StudyFacts): Array<{ arm: ArmFact; verdict: RuleVerdi
 }
 
 /** The explain skill's question about a run, only when that skill claims it:
- * a next step must never be a sentence the product then fails to answer. */
+ * a next step must never be a sentence the product then fails to answer. The
+ * message names the run by its WHOLE id, so the explain skill resolves exactly
+ * that run even where another shares its first eight characters, and it asks
+ * the label's own question in the label's own words (WP D.4). */
 function explainAction(kpiLabel: string, runId: string, moved: number | null): BriefAction | null {
   const verb = moved === null || moved === 0 ? "change" : moved < 0 ? "drop" : "rise";
-  const message = `Why did ${kpiLabel} ${verb} in run ${runId.slice(0, 8)}?`;
+  const label = `Why did ${kpiLabel} ${verb}?`;
+  const message = `Why did ${kpiLabel} ${verb} in run ${runId}?`;
   if (explainSkill.recognize({ utterance: message, history: [] }) == null) return null;
-  return { id: "explain", label: `Why did ${kpiLabel} move?`, kind: "send", message };
+  return { id: "explain", label, kind: "send", message };
 }
 
 function reportAction(enabledAgents: string[], runs: Array<{ id: string }>): BriefAction | null {

@@ -99,7 +99,9 @@ import {
 } from "./cartographerTools.ts";
 // Importing experimentTools registers draft_experiment_spec into the shared
 // executeTool registry — the ONLY route the linked spec is drafted through.
-import { AGENT_REPLICATIONS_HARD_CAP } from "./experimentTools.ts";
+import { AGENT_REPLICATIONS_HARD_CAP, draftModelGuardEnabled } from "./experimentTools.ts";
+// §30.3-4 (WP D.2): the linked spec's run mode is decided by the skills' rule.
+import { decideRun, resolveModelContext } from "./modelContext.ts";
 
 export const SENTINEL_AGENT_ID = "disruption-sentinel";
 export const SENTINEL_ARTIFACT_TYPE = "risk_alert";
@@ -910,6 +912,36 @@ async function draftRiskAlert(
 
   const scenarioName = `Sentinel: ${eventType} at ${subjectName}`.slice(0, 120);
   const disruptionSchedule = shapeDisruptionSchedule(eventType as EventType, target.entity_id);
+
+  // §30.3-4 (WP D.2; closes §27.9 deviation 3): the linked sizing spec is a
+  // chat experiment like any other, so it goes through the §27 rule — the
+  // skills' own (resolveModelContext + decideRun). It FOLLOWS the Validated
+  // Model in force when the project still matches it; otherwise it is
+  // labelled EXPLORATORY with the rule's own reason. It is never filed
+  // unlabelled. An alert cannot stop and ask as a Designer turn does: the
+  // reviewer of the alert card reads the label and the reason before
+  // anything runs, and approving it is the choice. Guard off: as before.
+  let linkedRunMode: Record<string, unknown> = {};
+  let linkedModeFields: Record<string, unknown> = {};
+  if (draftModelGuardEnabled()) {
+    const model = await resolveModelContext(ctx, ctx.draft.utterance);
+    const follow = decideRun(model, { mode: null, extendHorizon: false });
+    if (follow.kind === "follow" && model.card) {
+      linkedRunMode = { validated_model_id: String(model.card.id) };
+      linkedModeFields = { run_mode: "model", validated_model_id: String(model.card.id), model_name: model.name };
+      // The spec binds the MODEL's policy version (draft_experiment_spec does,
+      // whatever is sent); the alert names the version that will run.
+      const mv = model.card.policy_version_id;
+      if (typeof mv === "string" && mv) policyVersionId = mv;
+    } else {
+      const explore = decideRun(model, { mode: "exploratory", extendHorizon: false });
+      linkedRunMode = { exploratory: true };
+      linkedModeFields = {
+        run_mode: "exploratory",
+        exploratory_reason: explore.kind === "explore" ? explore.why : "this project has no Validated Model in force",
+      };
+    }
+  }
   const specEnv = await executeTool("draft_experiment_spec", {
     new_scenario: {
       name: scenarioName,
@@ -918,6 +950,7 @@ async function draftRiskAlert(
     },
     policy_version_id: policyVersionId,
     replications,
+    ...linkedRunMode,
     title: scenarioName.slice(0, 140),
     question: `What does a ${eventType} at ${subjectName} do to this network?`.slice(0, 500),
   }, ctx);
@@ -993,6 +1026,9 @@ async function draftRiskAlert(
       disruption_schedule: disruptionSchedule,
       policy_version_id: policyVersionId,
       replications,
+      // §30.3-4: which model the sizing run follows, or that it is
+      // exploratory and why (absent with DRAFT_MODEL_GUARD=false).
+      ...linkedModeFields,
     },
     // §18.3 hard gate 5: pending BY CONSTRUCTION — no code path here writes
     // a number into the impact block, and the schema has no impact field.
@@ -1052,7 +1088,13 @@ async function draftRiskAlert(
   const summary =
     `${severity} · ${eventType} at "${subjectName}" — verified (${tally.sourceIds.length} source(s)` +
     `${nAuth > 0 ? `, ${nAuth} authoritative` : ""}) · ${exposure.matches.length} matched entit${exposure.matches.length === 1 ? "y" : "ies"} · ` +
-    `linked sizing run pending approval · impact pending until it completes`;
+    `linked sizing run pending approval` +
+    (linkedModeFields.run_mode === "model"
+      ? ` (follows Validated Model "${String(linkedModeFields.model_name)}")`
+      : linkedModeFields.run_mode === "exploratory"
+      ? ` (EXPLORATORY — ${String(linkedModeFields.exploratory_reason)})`
+      : "") +
+    ` · impact pending until it completes`;
 
   // §4.2: an identical live ask converges on the existing card.
   try {
