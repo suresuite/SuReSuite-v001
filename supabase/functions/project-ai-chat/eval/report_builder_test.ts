@@ -46,6 +46,21 @@ import {
 } from "../../agent-apply/index.ts";
 import { applyModeToRoute, ASK_MODE_AGENT_ALLOWLIST, modeAllowsAgent } from "../modes.ts";
 import { AGENT_PRECEDENCE, AGENT_ROSTER } from "../router.ts";
+// WP D.4: the decision report of a study, bound to its brief.
+import { draftStudyReport, figuresIn, STUDY_REPORT_TEMPLATE_ID, studyReportRuns } from "../reportTools.ts";
+import {
+  ask as askSkill,
+  BACKUP as BACKUP_PLAYBOOK,
+  DECIDE_ASK,
+  decisionHarness,
+  DESIGNER,
+  EXPEDITE as EXPEDITE_PLAYBOOK,
+  fills,
+  seedArm,
+  type Tables,
+} from "./harness/decision_fixture.ts";
+import { type DecisionBriefData, isDecisionBrief } from "../../_shared/decisionBrief.ts";
+import { EXPORT_PATH } from "../skills/nextStep.ts";
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
 const USER = "22222222-2222-4222-8222-222222222222";

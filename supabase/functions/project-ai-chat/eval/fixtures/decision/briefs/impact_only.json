@@ -23,7 +23,7 @@
   },
   "outcome": "impact_only",
   "headline": "With the disruption, fill rate is 0.87",
-  "reason": "Against 0.97 with no disruption: -0.1 ± 0 (paired over 3 replications, 95%).",
+  "reason": "Against 0.97 with no disruption: -0.1000 ± 0.0000 (paired over 3 replications, 95%).",
   "rule": "",
   "interpretation": null,
   "figures": [
@@ -31,13 +31,13 @@
       "label": "Baseline",
       "text": "0.97",
       "raw": 0.97,
-      "run_id": "99999999-9999-4999-8999-999999999900"
+      "run_id": "ab00cd00-9999-4999-8999-999999999900"
     },
     {
       "label": "With the disruption",
       "text": "0.87",
       "raw": 0.87,
-      "run_id": "99999999-9999-4999-8999-999999999901"
+      "run_id": "ab01cd01-9999-4999-8999-999999999901"
     }
   ],
   "arms": [
@@ -48,7 +48,7 @@
       "value": {
         "text": "0.97",
         "raw": 0.97,
-        "run_id": "99999999-9999-4999-8999-999999999900"
+        "run_id": "ab00cd00-9999-4999-8999-999999999900"
       },
       "delta": null,
       "stated_cost": null,
@@ -64,10 +64,10 @@
       "value": {
         "text": "0.87",
         "raw": 0.87,
-        "run_id": "99999999-9999-4999-8999-999999999901"
+        "run_id": "ab01cd01-9999-4999-8999-999999999901"
       },
       "delta": {
-        "text": "-0.1 ± 0",
+        "text": "-0.1000 ± 0.0000",
         "mean": -0.09999999999999998,
         "ci": 0,
         "n": 3,
@@ -86,7 +86,7 @@
       "id": "lab",
       "label": "Open in Simulation Lab",
       "kind": "link",
-      "href": "/simulation-lab?run=99999999-9999-4999-8999-999999999901",
+      "href": "/simulation-lab?run=ab01cd01-9999-4999-8999-999999999901",
       "primary": true
     },
     {
@@ -99,13 +99,13 @@
       "id": "report",
       "label": "Create decision report",
       "kind": "send",
-      "message": "Create a decision report of this study (runs 99999999-9999-4999-8999-999999999900, 99999999-9999-4999-8999-999999999901)"
+      "message": "Create a decision report of this study (runs ab00cd00-9999-4999-8999-999999999900, ab01cd01-9999-4999-8999-999999999901)"
     },
     {
       "id": "explain",
-      "label": "Why did fill rate move?",
+      "label": "Why did fill rate drop?",
       "kind": "send",
-      "message": "Why did fill rate drop in run 99999999?"
+      "message": "Why did fill rate drop in run ab01cd01-9999-4999-8999-999999999901?"
     }
   ],
   "method": [
@@ -124,7 +124,7 @@
     {
       "id": "cache",
       "label": "Finished run reused",
-      "detail": "run 99999999, 3 replications — nothing was run",
+      "detail": "run ab01cd01, 3 replications — nothing was run",
       "status": "done"
     },
     {
@@ -151,14 +151,14 @@
       ],
       "rows": [
         [
-          "fill_rate",
+          "Fill rate",
           "0.87",
           "—",
           "0.97",
-          "-0.1 ± 0"
+          "-0.1000 ± 0.0000"
         ],
         [
-          "backlog_peak",
+          "Backlog peak",
           "412",
           "—",
           "100",
@@ -169,11 +169,11 @@
   ],
   "runs": [
     {
-      "id": "99999999-9999-4999-8999-999999999900",
+      "id": "ab00cd00-9999-4999-8999-999999999900",
       "label": "Baseline (no disruption)"
     },
     {
-      "id": "99999999-9999-4999-8999-999999999901",
+      "id": "ab01cd01-9999-4999-8999-999999999901",
       "label": "With the disruption"
     }
   ]

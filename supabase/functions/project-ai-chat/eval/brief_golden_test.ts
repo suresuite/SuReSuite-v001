@@ -109,7 +109,7 @@ const CASES: Case[] = [
  * (WP D.4: the explain step names exactly its run).
  */
 const FIXTURE_RUN = /99999999-9999-4999-8999-9999999999(\d\d)/g;
-const goldenRunId =(nn: string) => `ab${nn}cd${nn}-9999-4999-8999-9999999999${nn}`;
+const goldenRunId = (nn: string) => `ab${nn}cd${nn}-9999-4999-8999-9999999999${nn}`;
 function distinctRunIds(t: Tables): void {
   const swapped = JSON.parse(JSON.stringify(t).replace(FIXTURE_RUN, (_, nn: string) => goldenRunId(nn))) as Tables;
   for (const k of Object.keys(t)) t[k] = swapped[k];

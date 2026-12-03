@@ -25,7 +25,7 @@
   },
   "outcome": "recommend",
   "headline": "Recommend: Activate Backup Supplier",
-  "reason": "It measurably improves fill rate by +0.044 ± 0.0052 over no response, at the lowest stated cost of the strategies that measurably help (20,000).",
+  "reason": "It measurably improves fill rate by +0.0440 ± 0.0052 over no response, at the lowest stated cost of the strategies that measurably help (20,000).",
   "rule": "Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked.",
   "interpretation": null,
   "figures": [
@@ -33,19 +33,19 @@
       "label": "Baseline",
       "text": "0.97",
       "raw": 0.97,
-      "run_id": "99999999-9999-4999-8999-999999999900"
+      "run_id": "ab00cd00-9999-4999-8999-999999999900"
     },
     {
       "label": "With the disruption",
       "text": "0.87",
       "raw": 0.8699999999999999,
-      "run_id": "99999999-9999-4999-8999-999999999901"
+      "run_id": "ab01cd01-9999-4999-8999-999999999901"
     },
     {
       "label": "With Activate Backup Supplier",
       "text": "0.914",
       "raw": 0.914,
-      "run_id": "99999999-9999-4999-8999-999999999912"
+      "run_id": "ab12cd12-9999-4999-8999-999999999912"
     }
   ],
   "arms": [
@@ -56,7 +56,7 @@
       "value": {
         "text": "0.97",
         "raw": 0.97,
-        "run_id": "99999999-9999-4999-8999-999999999900"
+        "run_id": "ab00cd00-9999-4999-8999-999999999900"
       },
       "delta": null,
       "stated_cost": null,
@@ -72,10 +72,10 @@
       "value": {
         "text": "0.87",
         "raw": 0.8699999999999999,
-        "run_id": "99999999-9999-4999-8999-999999999901"
+        "run_id": "ab01cd01-9999-4999-8999-999999999901"
       },
       "delta": {
-        "text": "-0.1 ± 0",
+        "text": "-0.1000 ± 0.0000",
         "mean": -0.09999999999999998,
         "ci": 0,
         "n": 5,
@@ -95,10 +95,10 @@
       "value": {
         "text": "0.914",
         "raw": 0.914,
-        "run_id": "99999999-9999-4999-8999-999999999912"
+        "run_id": "ab12cd12-9999-4999-8999-999999999912"
       },
       "delta": {
-        "text": "+0.044 ± 0.0052",
+        "text": "+0.0440 ± 0.0052",
         "mean": 0.04400000000000004,
         "ci": 0.005193420452842235,
         "n": 5,
@@ -122,10 +122,10 @@
       "value": {
         "text": "0.96",
         "raw": 0.96,
-        "run_id": "99999999-9999-4999-8999-999999999911"
+        "run_id": "ab11cd11-9999-4999-8999-999999999911"
       },
       "delta": {
-        "text": "+0.09 ± 0.0098",
+        "text": "+0.0900 ± 0.0098",
         "mean": 0.08999999999999997,
         "ci": 0.009814642122869286,
         "n": 5,
@@ -148,20 +148,20 @@
       "id": "lab",
       "label": "Open in Simulation Lab",
       "kind": "link",
-      "href": "/simulation-lab?run=99999999-9999-4999-8999-999999999912",
+      "href": "/simulation-lab?run=ab12cd12-9999-4999-8999-999999999912",
       "primary": true
     },
     {
       "id": "report",
       "label": "Create decision report",
       "kind": "send",
-      "message": "Create a decision report of this study (runs 99999999-9999-4999-8999-999999999900, 99999999-9999-4999-8999-999999999901, 99999999-9999-4999-8999-999999999911, 99999999-9999-4999-8999-999999999912)"
+      "message": "Create a decision report of this study (runs ab00cd00-9999-4999-8999-999999999900, ab01cd01-9999-4999-8999-999999999901, ab11cd11-9999-4999-8999-999999999911, ab12cd12-9999-4999-8999-999999999912)"
     },
     {
       "id": "explain",
-      "label": "Why did fill rate move?",
+      "label": "Why did fill rate drop?",
       "kind": "send",
-      "message": "Why did fill rate drop in run 99999999?"
+      "message": "Why did fill rate drop in run ab01cd01-9999-4999-8999-999999999901?"
     }
   ],
   "method": [
@@ -207,10 +207,10 @@
       "title": "Every headline KPI per arm (difference against no response, paired 95%)",
       "columns": [
         "Arm",
-        "fill_rate",
-        "Δ fill_rate (95% CI)",
-        "backlog_peak",
-        "Δ backlog_peak (95% CI)",
+        "Fill rate",
+        "Δ fill rate (95% CI)",
+        "Backlog peak",
+        "Δ backlog peak (95% CI)",
         "Stated cost"
       ],
       "rows": [
@@ -225,7 +225,7 @@
         [
           "Expedite Shipments",
           "0.96",
-          "+0.09 ± 0.0098",
+          "+0.0900 ± 0.0098",
           "—",
           "—",
           "50,000"
@@ -233,7 +233,7 @@
         [
           "Activate Backup Supplier",
           "0.914",
-          "+0.044 ± 0.0052",
+          "+0.0440 ± 0.0052",
           "—",
           "—",
           "20,000"
@@ -250,13 +250,13 @@
       ],
       "rows": [
         [
-          "fill_rate",
+          "Fill rate",
           "0.97",
           "0.87",
-          "-0.1 ± 0"
+          "-0.1000 ± 0.0000"
         ],
         [
-          "backlog_peak",
+          "Backlog peak",
           "100",
           "412",
           "+312 (descriptive)"
@@ -266,19 +266,19 @@
   ],
   "runs": [
     {
-      "id": "99999999-9999-4999-8999-999999999900",
+      "id": "ab00cd00-9999-4999-8999-999999999900",
       "label": "Baseline (no disruption)"
     },
     {
-      "id": "99999999-9999-4999-8999-999999999901",
+      "id": "ab01cd01-9999-4999-8999-999999999901",
       "label": "No recovery"
     },
     {
-      "id": "99999999-9999-4999-8999-999999999911",
+      "id": "ab11cd11-9999-4999-8999-999999999911",
       "label": "Expedite Shipments"
     },
     {
-      "id": "99999999-9999-4999-8999-999999999912",
+      "id": "ab12cd12-9999-4999-8999-999999999912",
       "label": "Activate Backup Supplier"
     }
   ]

@@ -50,8 +50,18 @@ async function loadSnapshot(): Promise<Record<string, Row[]>> {
   return structuredClone(f.project_snapshot) as Record<string, Row[]>;
 }
 
+// WP D.2 (§27): ed-01 pins current_policy_hash to its version's hash, so the
+// project is still on the policy its active card was validated under — the
+// card is in force and a draft that names no model follows it. Honoured here
+// exactly as the eval harnesses honour it.
+const POLICY_HASH_PIN: string | undefined = JSON.parse(await Deno.readTextFile(
+  new URL("./fixtures/experiment-designer/ed-01-simple-run.json", import.meta.url),
+)).stub?.current_policy_hash;
+
 function makeHarness(tables: Record<string, Row[]>) {
-  const db = makeStubDb(tables, makeAgentRpcs(tables));
+  const rpcs = makeAgentRpcs(tables);
+  if (POLICY_HASH_PIN) rpcs.current_policy_hash = () => POLICY_HASH_PIN;
+  const db = makeStubDb(tables, rpcs);
   const upstashCalls: (string | number)[][] = [];
   const upstash = (args: (string | number)[]) => { upstashCalls.push(args); return Promise.resolve("ok"); };
   return { db, upstash, upstashCalls };
@@ -93,14 +103,6 @@ say(`router> route=${route.route} agent=${route.agent_id} intent=${route.intent}
 
 const tables = await loadSnapshot();
 const { db, upstash, upstashCalls } = makeHarness(tables);
-// WP D.2 (§27): a card that names no model follows the project's Validated
-// Model only while that model is in force. The ed world's card carries the
-// placeholder policy hash "ph-run", which the stub's current_policy_hash
-// never equals (a drifted model, refused); this acceptance scenario is a
-// project still on the policy it was validated under, so the card is
-// stamped with the hash the project has now and the Designer's card follows it.
-tables.model_validations[0].policy_hash =
-  String((await db.rpc("current_policy_hash", { p_project_id: PROJECT })).data);
 const ctx: ToolContext = {
   projectId: PROJECT, userId: USER,
   supabase: db as unknown as ToolContext["supabase"],

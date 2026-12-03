@@ -948,9 +948,10 @@ Deno.test("DF K8: every golden brief's explain and decide steps are claimed by t
     if (ex) {
       n++;
       assertEquals(matchSkill({ utterance: ex.message!, history: [] })?.skill.id, "explain", `${e.name}: "${ex.message}"`);
-      const head = /run ([0-9a-f]{8})\?/.exec(ex.message!)?.[1];
+      // WP D.4: the step names the WHOLE run id (no head two runs can share).
+      const named = /run ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\?/.exec(ex.message!)?.[1];
       const ref = b.arms.find((a) => a.role === "reference");
-      assert(head && ref?.value?.run_id?.startsWith(head), `${e.name}: the explain step names ${head}, not the no-response run ${ref?.value?.run_id}`);
+      assert(named && ref?.value?.run_id === named, `${e.name}: the explain step names ${named}, not the no-response run ${ref?.value?.run_id}`);
     }
     const dec = b.next_steps.find((s) => s.id === "decide");
     if (dec) {
