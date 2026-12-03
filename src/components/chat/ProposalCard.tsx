@@ -7,6 +7,7 @@ import {
 } from "@/components/chat/ProposalCardView";
 import { useProposal, type Proposal } from "@/hooks/useProposals";
 import { EXPERIMENT_SPEC, experimentSpecRows, specGate, specSummary } from "@/lib/chat/experimentSpecCard";
+import { drafterName } from "@/lib/chat/drafters";
 
 /**
  * Proposal card (ai-agents.md §4.6) — the reviewable unit of Layer B output,
@@ -19,19 +20,6 @@ import { EXPERIMENT_SPEC, experimentSpecRows, specGate, specSummary } from "@/li
  * payload/applied_result (no client-side recomputation). Every existing call
  * site (`MessageBubble`, `ChatWorkspace`) keeps passing `{ proposalId }`.
  */
-
-/** agent_id → display name (§4.5). */
-const AGENT_NAME: Record<string, string> = {
-  "data-steward": "Data Steward",
-  "cost-estimator": "Cost Estimator",
-  "network-cartographer": "Network Cartographer",
-  "disruption-sentinel": "Disruption Sentinel",
-  "policy-configurator": "Policy Configurator",
-  "vv-analyst": "V&V Analyst",
-  "experiment-designer": "Experiment Designer",
-  explainer: "Explainer",
-  "report-builder": "Report Builder",
-};
 
 /** provenance → the label the card shows; provenance is never implied (§4.6). */
 const PROVENANCE_LABEL: Record<Proposal["provenance"], string> = {
@@ -149,7 +137,7 @@ export function ProposalCard({ proposalId, onSuggestUtterance, skin = false }: P
   const view: ProposalView = {
     id: proposal.id,
     title: proposal.title,
-    agent: AGENT_NAME[proposal.agent_id] ?? proposal.agent_id,
+    agent: drafterName(proposal.agent_id),
     agentId: proposal.agent_id,
     artifactType: proposal.artifact_type,
     provenance: PROVENANCE_LABEL[proposal.provenance] ?? proposal.provenance,

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import type { ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import type { ChatMessage } from "@/hooks/useProjectChat";
@@ -11,13 +11,13 @@ import { DataTable } from "./DataTable";
 import { KpiCards } from "./KpiCards";
 import { BulletList } from "./BulletList";
 import { ActivityGroup } from "./ActivityGroup";
-import { ProposalCard } from "./ProposalCard";
-import { PlanCard, type PlanPartData } from "./PlanCard";
+import type { PlanPartData } from "./PlanCard";
+import { CONNECTED_PARTS, type LiveParts } from "./parts/liveParts";
 import { MemoryChip, type MemoryOfferData } from "./MemoryChip";
 import { ModeNotice, type ModeNoticeData } from "./ModeNotice";
 import { EvidenceList } from "./EvidenceList";
 import { DecisionBrief } from "./parts/DecisionBrief";
-import { briefOfMessage } from "./parts/briefOfMessage";
+import { NO_FOLDED_PLANS, briefOfMessage, isPlanFoldedElsewhere } from "./parts/briefOfMessage";
 import { isFinishedPlanPart } from "./parts/processSummary";
 
 /**
@@ -80,9 +80,22 @@ interface MessageBubbleProps {
    * exactly as if typed. Without it the brief shows the step disabled and
    * says why. */
   onSend?: (message: string) => void;
+  /** Where a plan and a proposal get their rows (parts/liveParts.tsx): the
+   * database in the app, fixtures in the review gallery and the tests. */
+  liveParts?: LiveParts;
+  /** §30.6: the plans the THREAD's briefs have folded in
+   * (plansFoldedIntoBriefs). A finished plan is drawn once, inside the brief
+   * that answers it, so the turn that filed it no longer shows its line. */
+  foldedPlanIds?: ReadonlySet<string>;
 }
 
-export function MessageBubble({ message, onSuggestUtterance, onSend }: MessageBubbleProps) {
+export function MessageBubble({
+  message,
+  onSuggestUtterance,
+  onSend,
+  liveParts = CONNECTED_PARTS,
+  foldedPlanIds = NO_FOLDED_PLANS,
+}: MessageBubbleProps) {
   const isUser = message.role === "user";
 
   // Sticky section anchors for long replies (§17.2 turn-level structure).
@@ -141,7 +154,7 @@ export function MessageBubble({ message, onSuggestUtterance, onSend }: MessageBu
               foldedPlans.length > 0 || hasToolCalls ? (
                 <>
                   {foldedPlans.map((p, i) => (
-                    <PlanCard key={i} data={p.data as PlanPartData} />
+                    <Fragment key={i}>{liveParts.plan(p.data as PlanPartData)}</Fragment>
                   ))}
                   {hasToolCalls && <ActivityGroup calls={message.toolCalls ?? []} />}
                 </>
@@ -186,10 +199,7 @@ export function MessageBubble({ message, onSuggestUtterance, onSend }: MessageBu
             return (
               <div key={i}>
                 {divider}
-                <ProposalCard
-                  proposalId={(p.data as { proposal_id?: string })?.proposal_id}
-                  onSuggestUtterance={onSuggestUtterance}
-                />
+                {liveParts.proposal((p.data as { proposal_id?: string })?.proposal_id, { onSuggestUtterance })}
               </div>
             );
           }
@@ -212,7 +222,9 @@ export function MessageBubble({ message, onSuggestUtterance, onSend }: MessageBu
           // H3 (§21.2), §30.6: the live plan as one line — the part carries a
           // snapshot; the card subscribes to the chat_plans row.
           if (p.kind === "plan") {
-            return foldedPlans.includes(p) ? null : <PlanCard key={i} data={p.data as PlanPartData} />;
+            return foldedPlans.includes(p) || isPlanFoldedElsewhere(p, foldedPlanIds) ? null : (
+              <Fragment key={i}>{liveParts.plan(p.data as PlanPartData)}</Fragment>
+            );
           }
           return null;
         })}

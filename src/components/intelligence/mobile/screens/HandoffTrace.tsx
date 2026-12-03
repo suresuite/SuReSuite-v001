@@ -17,7 +17,7 @@ import * as React from "react";
 import { MobilePageHeader, MobilePanel, MobileRow } from "@/components/mobile";
 import type { Thread } from "@/hooks/useChatThreads";
 import type { Proposal } from "@/hooks/useProposals";
-import { IntelBadge } from "../primitives";
+import { DrafterBadge } from "../primitives";
 import { getIntel } from "../intel";
 import { buildSegments, turnRow } from "./handoffSegments";
 
@@ -74,7 +74,7 @@ export function HandoffTraceScreen({
           {proposals.map((p) => (
             <MobileRow
               key={p.id}
-              leading={<IntelBadge id={p.agent_id} />}
+              leading={<DrafterBadge agentId={p.agent_id} />}
               label={p.title}
               sub={p.status}
             />

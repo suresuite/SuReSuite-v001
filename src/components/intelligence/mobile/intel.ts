@@ -21,6 +21,8 @@
  * closest of the five badges instead of inventing a sixth.
  */
 
+import { drafterInitials, drafterName } from "@/lib/chat/drafters";
+
 export interface ScIntel {
   /** = the specialist agent_id proposals.agent_id stores for this intelligence. */
   id: string;
@@ -82,21 +84,45 @@ export const SC_INTEL: ScIntel[] = [
 
 export const DEFAULT_INTEL_ID = "data-steward";
 
+/** One of the five intelligences, by ITS OWN id (a thread's intelligence, a
+ *  roster row). The fallback is for an id this build does not know; it is
+ *  never the way to name who drafted a proposal — that is `drafterOf`. */
 export function getIntel(id: string | null | undefined): ScIntel {
   return SC_INTEL.find((a) => a.id === id) ?? SC_INTEL[SC_INTEL.length - 1];
 }
 
-/** Some specialists share a badge (experiment-designer reads like the V&V
- *  analyst's "which strategy held up" remit). Anything ungrouped falls
- *  through to the id-equality check in `getIntel`. */
-const SPECIALIST_ALIASES: Record<string, string> = {
-  "experiment-designer": "vv-analyst",
-};
+/** Who drafted a proposal, as the phone prints it. */
+export interface Drafter {
+  badge: string;
+  name: string;
+  fg: string;
+  bg: string;
+  /** The intelligence this drafter IS, when it is one of the five. */
+  intel: ScIntel | null;
+}
 
-export function specialistToIntelId(agentId: string | null | undefined): string {
-  if (!agentId) return DEFAULT_INTEL_ID;
-  const resolved = SPECIALIST_ALIASES[agentId] ?? agentId;
-  return SC_INTEL.some((a) => a.id === resolved) ? resolved : DEFAULT_INTEL_ID;
+/**
+ * The drafter a proposal actually carries (`proposals.agent_id`).
+ *
+ * Five specialists are intelligences and wear their badge. The other four
+ * (experiment-designer, cost-estimator, explainer, report-builder) have no
+ * badge here, and used to be given the LAST intelligence's — an experiment
+ * spec read "DQ · data quality". They are named by their own name and
+ * initials on a neutral badge, exactly as the page's card names them
+ * (lib/chat/drafters.ts); an id this build does not know is printed as
+ * stored. Nobody is ever given another specialist's identity.
+ */
+export function drafterOf(agentId: string | null | undefined): Drafter {
+  const intel = SC_INTEL.find((a) => a.id === agentId) ?? null;
+  if (intel) return { badge: intel.badge, name: intel.name, fg: intel.fg, bg: intel.bg, intel };
+  const name = drafterName(agentId);
+  return {
+    badge: name ? drafterInitials(name) || "—" : "—",
+    name: name || "Drafter not recorded",
+    fg: "#3f3f46",
+    bg: "#e9e9ec",
+    intel: null,
+  };
 }
 
 /** Legacy persona (`thread.agentId`, from `lib/chat/agents.ts`) → the closest

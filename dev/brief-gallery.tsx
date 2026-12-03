@@ -1,19 +1,37 @@
 /**
  * The Decision Brief review gallery (ai-agents.md §30.6) — every fixture, at
- * the page's reading width and inside a 390px phone column.
+ * the page's reading width and inside a 390px phone column, and the three
+ * parts COMPOSED in the real surfaces over a scripted thread.
  *
  *   npx vite --port 5199 --strictPort   →   /dev/brief-gallery.html
- *   ?only=<fixture>   one fixture in the page's reading column, at whatever
- *                     width the viewport is — which is how a real phone-width
- *                     screenshot is taken
- *   ?only=process-<state>   the process line in one state (ProcessLine)
- *   ?only=process-all       every process state, and the in-flight line
- *   ?only=card-<state>      the shortened approval card (ProposalCardView)
+ *   ?only=<fixture>          one hand-written brief in the page's reading
+ *                            column, at whatever width the viewport is — which
+ *                            is how a real phone-width screenshot is taken
+ *   ?only=server-<name>      one of the SERVER's own briefs, the same way
+ *                            (project-ai-chat/eval/fixtures/decision/briefs/)
+ *   ?only=process-<state>    the process line in one state (ProcessLine)
+ *   ?only=process-all        every process state, and the in-flight line
+ *   ?only=card-<state>       the shortened approval card (ProposalCardView)
+ *   ?only=conversation-<surface>-<state>
+ *                            the thread in one state, in a REAL surface:
+ *                            surface  page | phone | bubble
+ *                            state    waiting | running | failed | answered
+ *                            &brief=<fixture> or &brief=server-<name> picks
+ *                            the answer of the answered state
+ *   &theme=dark              the same, under the `.dark` tokens of index.css.
+ *                            The app itself is light-locked (App.tsx pins
+ *                            forcedTheme="light"), so this is a check of the
+ *                            tokens the new parts use, not a mode a user has.
  *
  * Review only. It is not shipped: index.html is the build's single input.
- * It imports nothing but pure components — no API client — so it runs with
- * no environment, and it gets every brief from the fixtures module, which is
- * the one place a brief may be written down.
+ *
+ * It mounts NO connected component. The three surfaces are the app's own
+ * pure views — `ChatWorkspaceView` (the page), `ThreadView` (the phone),
+ * `ChatBubblePanel` (the bubble) — and the two live parts of a message, the
+ * plan and the proposal, are rendered from fixtures through the `liveParts`
+ * prop every surface takes (src/components/chat/parts/liveParts.tsx). So no
+ * hook that reaches the API ever runs here and the page needs no environment;
+ * every brief comes from the fixtures module or from the server's own files.
  *
  * This folder is outside tailwind's content globs on purpose, so the page's
  * own chrome is inline style and every class it shows comes from src/.
@@ -21,7 +39,7 @@
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "../src/index.css";
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { DecisionBrief } from "../src/components/chat/parts/DecisionBrief";
@@ -35,25 +53,62 @@ import {
   type CardFixtureName,
   type ProcessFixtureName,
 } from "../src/components/chat/parts/__fixtures__/process";
+import {
+  CONVERSATION_STATES,
+  conversation,
+  staticParts,
+  type ConversationState,
+} from "../src/components/chat/parts/__fixtures__/conversation";
+import { isDecisionBrief, type DecisionBriefData } from "../supabase/functions/_shared/decisionBrief";
+import { ChatWorkspaceView } from "../src/components/intelligence/ChatWorkspace";
+import { ChatComposerView } from "../src/components/intelligence/ChatComposer";
+import { ThreadView } from "../src/components/intelligence/mobile/screens/Thread";
+import { ChatBubblePanel } from "../src/components/chat/FloatingChatBubble";
 
 const processNames = Object.keys(PROCESS_FIXTURES) as ProcessFixtureName[];
 const cardNames = Object.keys(CARD_FIXTURES) as CardFixtureName[];
-
 const names = Object.keys(BRIEF_FIXTURES) as BriefFixtureName[];
-const only = new URLSearchParams(window.location.search).get("only");
+
+/* The server's own briefs: one real brief per outcome, written by the decide
+   skill and kept current by a server test. Read as files, never copied. */
+const SERVER_BRIEFS: Record<string, DecisionBriefData> = Object.fromEntries(
+  Object.entries(
+    import.meta.glob("../supabase/functions/project-ai-chat/eval/fixtures/decision/briefs/*.json", {
+      eager: true,
+      import: "default",
+    }) as Record<string, unknown>,
+  )
+    .map(([path, data]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.json$/, ""), data] as const)
+    .filter((entry): entry is readonly [string, DecisionBriefData] => isDecisionBrief(entry[1]))
+    .sort(([a], [b]) => a.localeCompare(b)),
+);
+const serverNames = Object.keys(SERVER_BRIEFS);
+
+const query = new URLSearchParams(window.location.search);
+const only = query.get("only");
+if (query.get("theme") === "dark") document.documentElement.classList.add("dark");
+
+/** A brief by its gallery name: a hand-written fixture, or `server-<file>`. */
+function briefNamed(name: string | null): DecisionBriefData | null {
+  if (!name) return null;
+  if (name.startsWith("server-")) return SERVER_BRIEFS[name.slice(7)] ?? null;
+  return (BRIEF_FIXTURES as Record<string, DecisionBriefData>)[name] ?? null;
+}
+
+const PAGE_BG = "hsl(var(--background))";
 
 const caption: CSSProperties = {
   font: '500 11px "JetBrains Mono Variable", ui-monospace, monospace',
   letterSpacing: "0.08em",
-  color: "#6b6b6b",
+  color: "hsl(var(--muted-foreground))",
   margin: "0 0 8px",
 };
 
-export function Frame({ name, frame, width }: { name: BriefFixtureName; frame: string; width: number | null }) {
+export function Frame({ name, brief, frame, width }: { name: string; brief: DecisionBriefData; frame: string; width: number | null }) {
   const [sent, setSent] = useState<string | null>(null);
   return (
-    <div data-fixture={name} data-frame={frame} style={{ width: width ?? "100%", maxWidth: "100%", background: "#ffffff" }}>
-      <DecisionBrief brief={BRIEF_FIXTURES[name]} onSend={setSent} />
+    <div data-fixture={name} data-frame={frame} style={{ width: width ?? "100%", maxWidth: "100%", background: PAGE_BG }}>
+      <DecisionBrief brief={brief} onSend={setSent} />
       {sent !== null && (
         <p data-sent style={{ ...caption, margin: "8px 0 0" }}>
           onSend → {sent}
@@ -94,9 +149,155 @@ function CardFrame({ name }: { name: CardFixtureName }) {
   );
 }
 
-const column: CSSProperties = { maxWidth: 880, margin: "0 auto", padding: 16, boxSizing: "border-box", background: "#ffffff", minHeight: "100vh" };
+/* ── the conversation, in the real surfaces ───────────────────────────── */
+
+type SurfaceName = "page" | "phone" | "bubble";
+const SURFACES: SurfaceName[] = ["page", "phone", "bubble"];
+
+/** What a surface was asked to do, printed under it: the surfaces here post
+ * nothing, so a click reports instead. */
+function useReport() {
+  const [did, setDid] = useState<string | null>(null);
+  return { did, report: setDid };
+}
+
+function Report({ did }: { did: string | null }) {
+  return did === null ? null : (
+    <p data-did style={{ ...caption, margin: 0, padding: "6px 12px", background: PAGE_BG }}>
+      {did}
+    </p>
+  );
+}
+
+function ConversationSurface({ surface, state, brief }: { surface: SurfaceName; state: ConversationState; brief: DecisionBriefData }) {
+  const thread = conversation(state, brief);
+  const { did, report } = useReport();
+  const [input, setInput] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const liveParts = staticParts(thread, {
+    onApprove: () => report("approve"),
+    onReject: () => report("reject"),
+    onRetry: () => report("retry"),
+  });
+  const onSend = (message: string) => report("onSend → " + message);
+  const submit = () => {
+    if (input.trim()) report("submit → " + input.trim());
+    setInput("");
+  };
+
+  if (surface === "page") {
+    // The page's workspace column: it fills the panel it is given (the page
+    // gives it the viewport less the app chrome) and the stream scrolls.
+    return (
+      <div data-conversation={state} data-surface="page" style={{ display: "grid", gridTemplateRows: "minmax(0, 1fr) auto", height: "100vh" }}>
+        <ChatWorkspaceView
+          agentId="risk-analyst"
+          onAgentChange={() => {}}
+          userName=""
+          messages={thread.messages}
+          loading={false}
+          error={null}
+          threadMode="ask"
+          onModeChange={() => {}}
+          onSend={onSend}
+          liveParts={liveParts}
+          composer={
+            <ChatComposerView
+              value={input}
+              onChange={setInput}
+              onSubmit={submit}
+              placeholder="Ask the Risk Analyst…"
+              projects={[{ id: "p-1", name: "Demo plant" }]}
+              projectId="p-1"
+              onProjectChange={() => {}}
+              model="gpt-5"
+              onModelChange={() => {}}
+              mode="ask"
+              onModeChange={() => {}}
+              modelOptions={[{ id: "gpt-5", label: "GPT-5" }]}
+            />
+          }
+        />
+        <Report did={did} />
+      </div>
+    );
+  }
+
+  if (surface === "phone") {
+    // The phone's thread screen. --pi-chrome is the app's bottom reservation
+    // (PageLayout publishes it); here there is no tab bar to reserve for.
+    return (
+      <div data-conversation={state} data-surface="phone" style={{ ["--pi-chrome" as string]: "0px", background: "#ffffff" }}>
+        <ThreadView
+          threadTitle={thread.messages[0].content}
+          threadAgentId="risk-analyst"
+          messages={thread.messages}
+          loading={false}
+          turnStartedAt={null}
+          error={null}
+          input={input}
+          onInputChange={setInput}
+          onSubmit={submit}
+          inputRef={inputRef}
+          activeIntelId="disruption-sentinel"
+          modelLabel="GPT-5"
+          attached={[]}
+          onBack={() => report("back")}
+          onOpenAttach={() => report("attach")}
+          onOpenIntelSheet={() => report("intelligence and model")}
+          onOpenSources={() => report("sources")}
+          onOpenProposal={(id) => report("open proposal " + id)}
+          onOpenTrace={() => report("trace")}
+          onHandOff={(id) => report("hand off → " + id)}
+          onSend={onSend}
+          liveParts={liveParts}
+        >
+          <Report did={did} />
+        </ThreadView>
+      </div>
+    );
+  }
+
+  // The bubble: a 480px panel on a wide screen. The app fixes it to the
+  // viewport's corner; here it sits in the flow at the same width, as tall as
+  // the viewport allows (the app's default is 760px).
+  return (
+    <div data-conversation={state} data-surface="bubble" style={{ padding: 12, display: "flex", justifyContent: "flex-end", minHeight: "100vh", boxSizing: "border-box", background: "hsl(var(--muted))" }}>
+      <div>
+        <ChatBubblePanel
+          style={{ width: 480, height: "min(760px, calc(100vh - 24px))", position: "relative" }}
+          messages={thread.messages}
+          loading={false}
+          error={null}
+          input={input}
+          onInputChange={setInput}
+          onSubmit={submit}
+          onSend={onSend}
+          hasProject
+          liveParts={liveParts}
+          filterBar={<span style={{ ...caption, margin: 0, letterSpacing: 0 }}>Demo plant · GPT-5 (pickers not mounted)</span>}
+        />
+        <Report did={did} />
+      </div>
+    </div>
+  );
+}
+
+const column: CSSProperties = { maxWidth: 880, margin: "0 auto", padding: 16, boxSizing: "border-box", background: PAGE_BG, minHeight: "100vh" };
 
 export function Gallery() {
+  if (only && only.startsWith("conversation-")) {
+    const [, surface, state] = only.split("-");
+    if (SURFACES.includes(surface as SurfaceName) && CONVERSATION_STATES.includes(state as ConversationState)) {
+      return (
+        <ConversationSurface
+          surface={surface as SurfaceName}
+          state={state as ConversationState}
+          brief={briefNamed(query.get("brief")) ?? BRIEF_FIXTURES.recommend}
+        />
+      );
+    }
+  }
   if (only === "process-all") {
     return (
       <main style={column}>
@@ -128,21 +329,56 @@ export function Gallery() {
       </main>
     );
   }
-  if (only && names.includes(only as BriefFixtureName)) {
+  const single = briefNamed(only);
+  if (only && single) {
     return (
       // The page's reading column: max-w-[880px] with a 16px gutter, so the
       // card is 848px on a desktop and the viewport less 32px on a phone.
-      <main style={{ maxWidth: 880, margin: "0 auto", padding: 16, boxSizing: "border-box", background: "#ffffff", minHeight: "100vh" }}>
-        <Frame name={only as BriefFixtureName} frame="only" width={null} />
+      <main style={column}>
+        <Frame name={only} brief={single} frame="only" width={null} />
       </main>
     );
   }
+  const pair = (name: string, brief: DecisionBriefData) => (
+    <section key={name} style={{ margin: "0 0 44px" }}>
+      <p style={caption}>{name} · reading column (848px)</p>
+      <Frame name={name} brief={brief} frame="desktop" width={848} />
+      <p style={{ ...caption, margin: "20px 0 8px" }}>{name} · phone column (390px, 16px gutter)</p>
+      <div style={{ width: 390, maxWidth: "100%", padding: "0 16px", boxSizing: "border-box", border: "1px dashed #d4d4d4" }}>
+        <Frame name={name} brief={brief} frame="phone" width={null} />
+      </div>
+    </section>
+  );
+  const heading: CSSProperties = { font: '600 15px "Inter Variable", system-ui, sans-serif', margin: "0 0 4px", color: "hsl(var(--foreground))" };
   return (
-    <main style={{ padding: "24px 24px 64px", background: "#ffffff" }}>
-      <h1 style={{ font: '600 15px "Inter Variable", system-ui, sans-serif', margin: "0 0 4px" }}>Decision Brief gallery</h1>
+    <main style={{ padding: "24px 24px 64px", background: PAGE_BG }}>
+      <h1 style={heading}>Decision Brief gallery</h1>
       <p style={{ ...caption, letterSpacing: 0, margin: "0 0 28px" }}>
-        {names.length} fixtures from src/components/chat/parts/__fixtures__/briefs.ts · review only, not shipped
+        {names.length} hand-written fixtures from src/components/chat/parts/__fixtures__/briefs.ts · {serverNames.length} briefs from the
+        server · review only, not shipped
       </p>
+      <section style={{ margin: "0 0 44px", maxWidth: 848 }}>
+        <h2 style={heading}>Conversation · the parts composed in the real surfaces</h2>
+        <p style={{ ...caption, letterSpacing: 0 }}>
+          Each opens the app's own view (ChatWorkspaceView, ThreadView, ChatBubblePanel) over the scripted thread, full screen.
+        </p>
+        {SURFACES.map((surface) => (
+          <p key={surface} style={{ ...caption, letterSpacing: 0 }}>
+            {surface}:{" "}
+            {CONVERSATION_STATES.map((state) => (
+              <a key={state} href={"?only=conversation-" + surface + "-" + state} style={{ marginRight: 12, color: "hsl(var(--foreground))" }}>
+                {state}
+              </a>
+            ))}
+            <a href={"?only=conversation-" + surface + "-answered&brief=recommendSixArms"} style={{ marginRight: 12, color: "hsl(var(--foreground))" }}>
+              answered, six arms
+            </a>
+            <a href={"?only=conversation-" + surface + "-answered&brief=server-recommend"} style={{ color: "hsl(var(--foreground))" }}>
+              answered, the server's brief
+            </a>
+          </p>
+        ))}
+      </section>
       <section style={{ margin: "0 0 44px", maxWidth: 848 }}>
         <p style={caption}>process line · every state</p>
         <InFlightLine />
@@ -156,16 +392,10 @@ export function Gallery() {
           <CardFrame key={name} name={name} />
         ))}
       </section>
-      {names.map((name) => (
-        <section key={name} style={{ margin: "0 0 44px" }}>
-          <p style={caption}>{name} · reading column (848px)</p>
-          <Frame name={name} frame="desktop" width={848} />
-          <p style={{ ...caption, margin: "20px 0 8px" }}>{name} · phone column (390px, 16px gutter)</p>
-          <div style={{ width: 390, maxWidth: "100%", padding: "0 16px", boxSizing: "border-box", border: "1px dashed #d4d4d4" }}>
-            <Frame name={name} frame="phone" width={null} />
-          </div>
-        </section>
-      ))}
+      <h2 style={{ ...heading, margin: "0 0 16px" }}>From the server · one real brief per outcome</h2>
+      {serverNames.map((name) => pair("server-" + name, SERVER_BRIEFS[name]))}
+      <h2 style={{ ...heading, margin: "0 0 16px" }}>Hand-written fixtures</h2>
+      {names.map((name) => pair(name, BRIEF_FIXTURES[name]))}
     </main>
   );
 }

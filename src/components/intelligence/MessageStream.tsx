@@ -10,12 +10,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { ChatMessage } from "@/hooks/useProjectChat";
 import { ActivityGroup, AgentDivider, MessagePart, MetaRow } from "./MessageParts";
-import { ProposalCard } from "@/components/chat/ProposalCard";
-import { PlanCard, type PlanPartData } from "@/components/chat/PlanCard";
+import type { PlanPartData } from "@/components/chat/PlanCard";
+import { CONNECTED_PARTS, type LiveParts } from "@/components/chat/parts/liveParts";
 import { InFlightLine } from "@/components/chat/parts/ProcessLine";
 import { isFinishedPlanPart } from "@/components/chat/parts/processSummary";
 import { DecisionBrief } from "@/components/chat/parts/DecisionBrief";
-import { briefOfMessage } from "@/components/chat/parts/briefOfMessage";
+import { briefOfMessage, isPlanFoldedElsewhere, plansFoldedIntoBriefs } from "@/components/chat/parts/briefOfMessage";
 import { MobileProse } from "@/components/mobile";
 import { useProseLines } from "@/hooks/useViewport";
 import { cn } from "@/lib/utils";
@@ -52,6 +52,10 @@ interface MessageStreamProps {
   /** §30.6: posts a Decision Brief's next step as the user's next message,
    *  exactly as if typed. */
   onSend?: (message: string) => void;
+  /** Where a plan and a proposal get their rows (parts/liveParts.tsx). The
+   *  app passes nothing and they read the database; the review gallery and
+   *  the tests pass fixtures. Everything else here is a view of `messages`. */
+  liveParts?: LiveParts;
 }
 
 export function MessageStream({
@@ -66,6 +70,7 @@ export function MessageStream({
   skin = false,
   mergedMeta = false,
   onSend,
+  liveParts = CONNECTED_PARTS,
 }: MessageStreamProps) {
   const streamRef = useRef<HTMLDivElement | null>(null);
   const proseLines = useProseLines();
@@ -76,6 +81,9 @@ export function MessageStream({
     const el = streamRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages.length, loading]);
+
+  // §30.6: a finished plan is drawn once — inside the brief that answers it.
+  const foldedPlanIds = React.useMemo(() => plansFoldedIntoBriefs(messages), [messages]);
 
   return (
     <div ref={streamRef} className={cn("min-h-0 flex-1 overflow-y-auto overflow-x-hidden", className)}>
@@ -109,7 +117,10 @@ export function MessageStream({
           // §30.6: when the brief arrives, its finished plan folds into the
           // brief's method layer. A plan still waiting keeps its own line.
           const foldedPlans = brief ? parts.filter(isFinishedPlanPart) : [];
-          const bodyParts = parts.filter((p) => p !== evidence && !foldedPlans.includes(p));
+          // The turn that FILED that plan no longer shows it a second time.
+          const bodyParts = parts.filter(
+            (p) => p !== evidence && !foldedPlans.includes(p) && !isPlanFoldedElsewhere(p, foldedPlanIds),
+          );
           return (
             <div key={m.id}>
               {brief && (
@@ -120,7 +131,7 @@ export function MessageStream({
                     foldedPlans.length > 0 || (m.toolCalls && m.toolCalls.length > 0) ? (
                       <>
                         {foldedPlans.map((p, i) => (
-                          <PlanCard key={"plan" + i} data={p.data as PlanPartData} />
+                          <React.Fragment key={"plan" + i}>{liveParts.plan(p.data as PlanPartData)}</React.Fragment>
                         ))}
                         {m.toolCalls && m.toolCalls.length > 0 && <ActivityGroup toolCalls={m.toolCalls} />}
                       </>
@@ -151,11 +162,15 @@ export function MessageStream({
                       {d?.agent && <AgentDivider agentName={d.agent} />}
                       {/* The container resolves the proposal (approve/
                           apply state) and renders ProposalCardView. */}
-                      <ProposalCard proposalId={d.proposal_id} skin={skin} />
+                      {liveParts.proposal(d?.proposal_id, { skin })}
                     </React.Fragment>
                   );
                 }
                 const key = m.id + ":" + i;
+                // §21.2: the plan is a live row too — one line, current.
+                if (part.kind === "plan") {
+                  return <React.Fragment key={key}>{liveParts.plan(part.data as PlanPartData)}</React.Fragment>;
+                }
                 return (
                   <MessagePart
                     key={key}

@@ -97,12 +97,24 @@ describe("the line prints exactly what was reported", () => {
     expect(summary.details[0].alert).toBe(true);
   });
 
-  it("failed: the step that failed and its reason", () => {
+  it("failed: the status word and the reason, as the server wrote it", () => {
     const view = mount(failed);
-    expect(textIn(lineOf(view))).toBe(
-      "Failed · Run it — waits for your approval · quota_exceeded: this project has used its 40 chat runs for today",
-    );
+    // The failed step's label describes waiting; between "Failed" and the
+    // reason it read as a state. It is not on the line.
+    expect(textIn(lineOf(view))).toBe("Failed · quota_exceeded: this project has used its 40 chat runs for today");
+    expect(textIn(lineOf(view))).not.toContain("waits for your approval");
     expect(view.root.findByProps({ role: "region" }).props["data-process-state"]).toBe("failed");
+    // …and it is one click down, beside the step's own status word.
+    act(() => {
+      toggleOf(view).props.onClick();
+    });
+    expect(allText(view)).toContain("Run it — waits for your approvalfailed");
+  });
+
+  it("failed with no reason given: the line names the step that failed", () => {
+    const steps = failed.plan.steps.map((s) => (s.status === "failed" ? { ...s, note: undefined } : s));
+    const view = mount({ ...failed, plan: { ...failed.plan, steps } });
+    expect(textIn(lineOf(view))).toBe("Failed · Run it — waits for your approval");
   });
 
   it("done: the word and the step count, as a secondary line", () => {

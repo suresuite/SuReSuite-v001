@@ -30,6 +30,7 @@ import React, { useId, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { LAYER, TD, TH, tint } from "../intelligence/piUi";
 import { cn } from "@/lib/utils";
+import { drafterInitials } from "@/lib/chat/drafters";
 import { FROZEN_CELL, FROZEN_CELL_ON_TINT } from '@/components/shared';
 
 export interface ProposalRow {
@@ -89,11 +90,21 @@ export interface ReviewOptions {
  */
 const SPEC_KICKER = "pt-px font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground";
 
-const STATUS_COLOR = (p: Proposal) => {
-  if (p.status === "applied") return LAYER.process;
-  if (p.status === "rejected" || p.status === "expired") return "#6b6b6b";
-  if (p.status === "approved" && p.applyError) return LAYER.brand;
-  return LAYER.firm;
+/**
+ * The status word's ink. A layer hex is a rail and tint colour, not a text
+ * colour: PROPOSED in the amber rail's #e0930b was 2.5:1 on the card, and
+ * APPLIED in the teal was 2.4:1. Each ink here is the darker one of its
+ * family that the card already uses for body text (the pre-run panel's
+ * #6b5414, the applied line's #0f6b60, the failure panel's #8a2a30) and
+ * clears 4.5:1; on a dark ground the family's light ink does. The phone skin
+ * is a white card in either theme, so it keeps the dark inks.
+ */
+const statusInk = (p: Proposal, skin: boolean) => {
+  const pick = (light: string, dark: string) => (skin ? light : light + " " + dark);
+  if (p.status === "applied") return pick("text-[#0f6b60]", "dark:text-teal-300");
+  if (p.status === "rejected" || p.status === "expired") return pick("text-[#6b6b6b]", "dark:text-neutral-400");
+  if (p.status === "approved" && p.applyError) return pick("text-[#8a2a30]", "dark:text-red-400");
+  return pick("text-[#6b5414]", "dark:text-amber-400");
 };
 
 export function ProposalCardView({
@@ -119,11 +130,7 @@ export function ProposalCardView({
   // the first two letters of the name for the badge, "V&" for the V&V
   // Analyst.) The badge is the drafter's initials.
   const color = LAYER.firm;
-  const mono = (proposal.agent.match(/[A-Za-z0-9]+/g) ?? [])
-    .map((w) => w.charAt(0))
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const mono = drafterInitials(proposal.agent);
   const spec = proposal.spec;
   const closed = proposal.status === "rejected" || proposal.status === "expired";
   const isParam = proposal.artifactType === "parameter_estimate";
@@ -205,9 +212,14 @@ export function ProposalCardView({
           (v2 §5.5). Below that width the head stacks rather than wrapping the
           status onto a line of its own. */}
       <div className={cn('flex flex-wrap items-center gap-2', skin && 'm-cq-stack')}>
+        {/* The initials are text: the proposal class's dark ink on its tint
+            (the rail's own amber was 2.3:1 here). */}
         <span
-          className="flex h-[22px] w-[22px] items-center justify-center rounded-sm font-mono text-[9px] font-semibold"
-          style={{ background: tint(color, 0.12), color }}
+          className={cn(
+            "flex h-[22px] w-[22px] items-center justify-center rounded-sm font-mono text-[9px] font-semibold",
+            skin ? "text-[#6b5414]" : "text-[#6b5414] dark:text-amber-400",
+          )}
+          style={{ background: tint(color, 0.12) }}
         >
           {mono}
         </span>
@@ -226,8 +238,7 @@ export function ProposalCardView({
             is announced. The status is always this printed word. */}
         <span
           aria-live="polite"
-          className="ml-auto font-mono text-[10px] uppercase tracking-[0.08em]"
-          style={{ color: STATUS_COLOR(proposal) }}
+          className={cn("ml-auto font-mono text-[10px] uppercase tracking-[0.08em]", statusInk(proposal, skin))}
         >
           {proposal.status}
         </span>

@@ -9,7 +9,7 @@
 import * as React from "react";
 import { Inbox } from "lucide-react";
 import { MobilePageHeader, MobileSegmented, MobileNote, MobilePanel, MobileRow } from "@/components/mobile";
-import { IntelBadge, CredibilityChip } from "../primitives";
+import { DrafterBadge, CredibilityChip } from "../primitives";
 import type { Proposal } from "@/hooks/useProposals";
 
 const AWAITING: Proposal["status"][] = ["proposed", "draft"];
@@ -73,7 +73,7 @@ export function AllProposals({
                   <MobileRow
                     key={p.id}
                     onClick={() => onOpen(p.id)}
-                    leading={<IntelBadge id={p.agent_id} />}
+                    leading={<DrafterBadge agentId={p.agent_id} />}
                     label={p.title}
                     sub={p.status === "proposed" || p.status === "draft" ? "awaiting your decision" : p.status}
                   />
@@ -108,7 +108,7 @@ function AwaitingEmpty({ decided, onOpen }: { decided: Proposal[]; onOpen: (id: 
             <MobileRow
               key={p.id}
               onClick={() => onOpen(p.id)}
-              leading={<IntelBadge id={p.agent_id} />}
+              leading={<DrafterBadge agentId={p.agent_id} />}
               label={p.title}
               sub={p.status}
               trailing={

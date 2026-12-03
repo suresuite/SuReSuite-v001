@@ -9,8 +9,8 @@
  */
 import * as React from "react";
 import { MobilePageHeader, MobileActionBar, MobileNote } from "@/components/mobile";
-import { IntelBadge } from "../primitives";
-import { getIntel } from "../intel";
+import { DrafterBadge } from "../primitives";
+import { drafterOf } from "../intel";
 import type { Proposal } from "@/hooks/useProposals";
 import { markProposalViewed } from "../viewedFlags";
 
@@ -40,7 +40,7 @@ export function FlagScreen({
     );
   }
 
-  const intel = getIntel(proposal.agent_id);
+  const drafter = drafterOf(proposal.agent_id);
   const gap = proposal.status_reason ?? (proposal.payload as { rationale?: string })?.rationale ?? proposal.title;
   const sources = Array.isArray(proposal.citations)
     ? proposal.citations.map((c) => `${String(c.kind ?? "ref")} ${String(c.ref ?? "")}`.trim()).filter(Boolean)
@@ -48,13 +48,13 @@ export function FlagScreen({
 
   return (
     <div className="flex h-[calc(100svh-var(--pi-chrome,170px))] min-h-[420px] flex-col overflow-hidden bg-white">
-      <MobilePageHeader variant="detail" title="Flag" subtitle={`${intel.badge} · ${intel.name.toLowerCase()}`} onBack={onBack} />
+      <MobilePageHeader variant="detail" title="Flag" subtitle={`${drafter.badge} · ${drafter.name.toLowerCase()}`} onBack={onBack} />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-[var(--m-gutter)] pb-4">
         <MobileNote>Nothing was changed and nothing was sent — flags stay in the app.</MobileNote>
 
         <div className="mt-3 mb-1 flex items-center gap-2">
-          <IntelBadge id={proposal.agent_id} />
+          <DrafterBadge agentId={proposal.agent_id} />
           <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#525252]">
             raised without being asked
           </span>

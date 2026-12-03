@@ -159,10 +159,18 @@ export function summarizeProcess({ plan, runs, stepRuns, proposals, now }: Proce
       : steps.find((s) => s.status === "awaiting_approval" || s.status === "awaiting_run" || s.status === "active");
 
   if (!current && (plan.status === "failed" || failedStep)) {
-    // The failed state and its reason: the step that failed and its note.
-    const details: ProcessDetail[] = failedStep
-      ? [{ text: failedStep.label }, ...(readerNote(failedStep.note) ? [{ text: readerNote(failedStep.note)!, alert: true }] : [])]
-      : [{ text: count }];
+    // The failed state and its REASON, as the server wrote it. The failed
+    // step's own label describes what the step was for ("Run it — waits for
+    // your approval"), which read as a state between the word and the reason;
+    // it stays in the opened list, beside its status. A step that failed with
+    // no reason given is named by its label — the line never says less than
+    // which step it was.
+    const reason = readerNote(failedStep?.note);
+    const details: ProcessDetail[] = reason
+      ? [{ text: reason, alert: true }]
+      : failedStep
+        ? [{ text: failedStep.label }]
+        : [{ text: count }];
     return { kind: "failed", state: "Failed", details, position: failedStep ? positionOf(failedStep) : null, secondary: false };
   }
 

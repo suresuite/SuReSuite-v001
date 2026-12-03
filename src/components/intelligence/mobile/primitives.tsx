@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { getIntel, STATUS, type CredibilityStatus } from "./intel";
+import { drafterOf, getIntel, STATUS, type CredibilityStatus } from "./intel";
 
 /** Two-letter mono badge — never an icon or avatar (§1). 22px in lists and
  *  message headers, 24px on the roster and an intelligence's own screen. */
@@ -34,6 +34,26 @@ export function IntelBadge({
       aria-hidden
     >
       {intel.badge}
+    </span>
+  );
+}
+
+/** The badge of whoever DRAFTED a proposal (`proposals.agent_id`): the
+ *  intelligence's own badge when the drafter is one of the five, else the
+ *  specialist's own initials on a neutral ground. Never another specialist's
+ *  badge (intel.ts `drafterOf`). */
+export function DrafterBadge({ agentId, className }: { agentId: string | null | undefined; className?: string }) {
+  const drafter = drafterOf(agentId);
+  return (
+    <span
+      className={cn(
+        "inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[3px] font-mono text-[9.5px] font-semibold",
+        className,
+      )}
+      style={{ background: drafter.bg, color: drafter.fg }}
+      aria-hidden
+    >
+      {drafter.badge}
     </span>
   );
 }

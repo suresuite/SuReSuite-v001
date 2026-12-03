@@ -15,8 +15,8 @@
  */
 import * as React from "react";
 import { MobilePageHeader, MobileActionBar } from "@/components/mobile";
-import { IntelBadge } from "../primitives";
-import { getIntel } from "../intel";
+import { DrafterBadge } from "../primitives";
+import { drafterOf } from "../intel";
 import { versionOrdinal } from "../format";
 import { useProposal } from "@/hooks/useProposals";
 import { EXPERIMENT_SPEC, experimentSpecRows, specGate, specSummary } from "@/lib/chat/experimentSpecCard";
@@ -102,7 +102,8 @@ export function ProposalScreen({
     );
   }
 
-  const intel = getIntel(proposal.agent_id);
+  // The drafter the proposal carries — never another specialist's badge.
+  const drafter = drafterOf(proposal.agent_id);
   const isPolicyDiff = proposal.artifact_type === "policy_bundle_diff";
   const isSpec = proposal.artifact_type === EXPERIMENT_SPEC;
   const gate = isSpec ? specGate(proposal.payload) : null;
@@ -144,11 +145,11 @@ export function ProposalScreen({
 
   return (
     <div className="flex h-[calc(100svh-var(--pi-chrome,170px))] min-h-[420px] flex-col overflow-hidden bg-white">
-      <MobilePageHeader variant="detail" title="Proposal" subtitle={`${intel.badge} · ${intel.name.toLowerCase()}`} onBack={onBack} />
+      <MobilePageHeader variant="detail" title="Proposal" subtitle={`${drafter.badge} · ${drafter.name.toLowerCase()}`} onBack={onBack} />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-[var(--m-gutter)] pb-4">
         <div className="mb-1 flex items-center gap-2">
-          <IntelBadge id={proposal.agent_id} />
+          <DrafterBadge agentId={proposal.agent_id} />
           <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#525252]">
             {proposal.artifact_type.replace(/_/g, " ")}
           </span>

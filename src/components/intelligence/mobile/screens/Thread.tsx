@@ -29,10 +29,16 @@ import { SourcesSheet, type SourceCitation } from "./SourcesSheet";
 import { IntelModelSheet } from "./IntelModelSheet";
 import { AttachContextSheet, type AttachedItem } from "./AttachContextSheet";
 import { MessagePart } from "../../MessageParts";
-import { PlanCard, type PlanPartData } from "@/components/chat/PlanCard";
+import type { PlanPartData } from "@/components/chat/PlanCard";
+import { CONNECTED_PARTS, type LiveParts } from "@/components/chat/parts/liveParts";
 import { isFinishedPlanPart } from "@/components/chat/parts/processSummary";
 import { DecisionBrief } from "@/components/chat/parts/DecisionBrief";
-import { briefOfMessage } from "@/components/chat/parts/briefOfMessage";
+import {
+  NO_FOLDED_PLANS,
+  briefOfMessage,
+  isPlanFoldedElsewhere,
+  plansFoldedIntoBriefs,
+} from "@/components/chat/parts/briefOfMessage";
 import { cn } from "@/lib/utils";
 
 function citationsOf(msg: ChatMessage): SourceCitation[] {
@@ -137,6 +143,8 @@ export function AnswerBlock({
   onOpenTrace,
   onHandOff,
   onSend,
+  liveParts = CONNECTED_PARTS,
+  foldedPlanIds = NO_FOLDED_PLANS,
 }: {
   msg: ChatMessage;
   intelId: string;
@@ -149,6 +157,12 @@ export function AnswerBlock({
   onHandOff: () => void;
   /** §30.6: posts a Decision Brief's next step as the user's next message. */
   onSend?: (message: string) => void;
+  /** Where a plan gets its row (parts/liveParts.tsx): the database in the
+   *  app, fixtures in the review gallery and the tests. */
+  liveParts?: LiveParts;
+  /** §30.6: the plans the THREAD's briefs have folded in. A finished plan is
+   *  drawn once, inside the brief that answers it. */
+  foldedPlanIds?: ReadonlySet<string>;
 }) {
   const citations = citationsOf(msg);
   // §30.6: a valid Decision Brief IS the answer and renders in place of the
@@ -174,7 +188,7 @@ export function AnswerBlock({
             foldedPlans.length > 0 ? (
               <>
                 {foldedPlans.map((p, i) => (
-                  <PlanCard key={i} data={p.data as PlanPartData} />
+                  <React.Fragment key={i}>{liveParts.plan(p.data as PlanPartData)}</React.Fragment>
                 ))}
               </>
             ) : undefined
@@ -186,10 +200,21 @@ export function AnswerBlock({
 
       {/* other parts (kpi/table/bullets/plan) — the existing part cards. */}
       {(msg.parts ?? [])
-        .filter((p) => p.kind !== "evidence" && p.kind !== "proposal" && !foldedPlans.includes(p))
-        .map((part, i) => (
-          <MessagePart key={i} part={part} />
-        ))}
+        .filter(
+          (p) =>
+            p.kind !== "evidence" &&
+            p.kind !== "proposal" &&
+            !foldedPlans.includes(p) &&
+            !isPlanFoldedElsewhere(p, foldedPlanIds),
+        )
+        .map((part, i) =>
+          // §21.2: the plan is a live row — one line, current.
+          part.kind === "plan" ? (
+            <React.Fragment key={i}>{liveParts.plan(part.data as PlanPartData)}</React.Fragment>
+          ) : (
+            <MessagePart key={i} part={part} />
+          ),
+        )}
 
       <ReadStrip items={readItems} className="mt-0" />
 
@@ -237,6 +262,253 @@ export function AnswerBlock({
   );
 }
 
+/* ── the thread, as a pure view ───────────────────────────────────────── */
+
+export interface ThreadViewProps {
+  /** The thread's own title; anything else falls back to the first message. */
+  threadTitle?: string | null;
+  /** The thread's persona (`thread.agentId`), for a turn that records none. */
+  threadAgentId?: string | null;
+  messages: ChatMessage[];
+  loading: boolean;
+  /** When the turn in flight left, or null when none is in flight. */
+  turnStartedAt: number | null;
+  error: string | null;
+  input: string;
+  onInputChange: (value: string) => void;
+  onSubmit: () => void;
+  /** The composer's field — the screen focuses it after a handoff. */
+  inputRef: React.RefObject<HTMLTextAreaElement>;
+  activeIntelId: string;
+  /** The model's label, as the picker prints it. */
+  modelLabel: string;
+  attached: AttachedItem[];
+  onBack: () => void;
+  onOpenAttach: () => void;
+  onOpenIntelSheet: () => void;
+  onOpenSources: (msg: ChatMessage) => void;
+  onOpenProposal: (proposalId: string) => void;
+  onOpenTrace: () => void;
+  /** "Ask the other": route the next turn to `intelId`. */
+  onHandOff: (intelId: string) => void;
+  /** §30.6: posts a Decision Brief's next step as the user's next message. */
+  onSend?: (message: string) => void;
+  liveParts?: LiveParts;
+  /** The screen's sheets. */
+  children?: React.ReactNode;
+}
+
+/**
+ * The thread screen with nothing connected: the header, every turn in order,
+ * the working line, the composer. It reads no hook that reaches the server —
+ * `ThreadScreen` below owns the chat hook and the sheets and hands this the
+ * messages — so the review gallery and the tests mount the phone's real
+ * layout over a scripted thread.
+ */
+export function ThreadView({
+  threadTitle,
+  threadAgentId,
+  messages,
+  loading,
+  turnStartedAt,
+  error,
+  input,
+  onInputChange,
+  onSubmit,
+  inputRef,
+  activeIntelId,
+  modelLabel,
+  attached,
+  onBack,
+  onOpenAttach,
+  onOpenIntelSheet,
+  onOpenSources,
+  onOpenProposal,
+  onOpenTrace,
+  onHandOff,
+  onSend,
+  liveParts = CONNECTED_PARTS,
+  children,
+}: ThreadViewProps) {
+  const [focused, setFocused] = React.useState(false);
+
+  React.useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "22px";
+    el.style.height = Math.min(120, Math.max(22, el.scrollHeight)) + "px";
+  }, [input, inputRef]);
+
+  // The working line is shown for exactly as long as the request is in
+  // flight. There is no Stop: `send` cannot be aborted (supabase-js's
+  // functions.invoke takes no AbortSignal here), so a Stop control could only
+  // hide this line while the turn carried on and its answer landed anyway.
+  const showWorking = loading && turnStartedAt != null;
+
+  // A thread's intelligence sequence — first-appearance order of everyone
+  // who has answered so far, which is what turns "ask the other" into a
+  // recorded handoff rather than a one-off badge swap.
+  const intelSequence = React.useMemo(() => {
+    const seq: string[] = [];
+    for (const m of messages) {
+      if (m.role !== "assistant") continue;
+      const id = personaToIntelId(m.agentId ?? threadAgentId);
+      if (seq[seq.length - 1] !== id) seq.push(id);
+    }
+    return seq;
+  }, [messages, threadAgentId]);
+  const distinctIntel = React.useMemo(() => [...new Set(intelSequence)], [intelSequence]);
+  const hasHandoff = distinctIntel.length > 1;
+
+  const title = threadTitle && threadTitle !== "New chat" ? threadTitle : messages[0]?.content || "New chat";
+
+  const lastAssistantId = [...messages].reverse().find((m) => m.role === "assistant")?.id;
+
+  // §30.6: a finished plan is drawn once — inside the brief that answers it.
+  const foldedPlanIds = React.useMemo(() => plansFoldedIntoBriefs(messages), [messages]);
+
+  let prevAssistant: ChatMessage | null = null;
+
+  return (
+    <div className="flex h-[calc(100svh-var(--pi-chrome,170px))] min-h-[420px] flex-col overflow-hidden">
+      <MobilePageHeader variant="detail" title={title} onBack={onBack} />
+
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-white px-[var(--m-gutter)] py-3">
+        {messages.map((m) => {
+          if (m.role !== "assistant") {
+            return <UserTurn key={m.id} msg={m} />;
+          }
+
+          const intelId = personaToIntelId(m.agentId ?? threadAgentId);
+          const fromId = prevAssistant ? personaToIntelId(prevAssistant.agentId ?? threadAgentId) : null;
+          let marker: React.ReactNode = null;
+          if (prevAssistant && fromId && fromId !== intelId) {
+            const carriedCitations = citationsOf(prevAssistant)
+              .slice(0, 3)
+              .map((c) => c.label ?? c.ref ?? c.kind)
+              .filter((x): x is string => Boolean(x));
+            marker = (
+              <HandoffMarker
+                key={`handoff-${m.id}`}
+                fromId={fromId}
+                toId={intelId}
+                carried={carriedCitations}
+              />
+            );
+          }
+          prevAssistant = m;
+
+          return (
+            <React.Fragment key={m.id}>
+              {marker}
+              <AnswerBlock
+                msg={m}
+                intelId={intelId}
+                showTrace={hasHandoff && m.id === lastAssistantId}
+                onOpenSources={() => onOpenSources(m)}
+                onOpenProposal={onOpenProposal}
+                onOpenTrace={onOpenTrace}
+                onSend={onSend}
+                liveParts={liveParts}
+                foldedPlanIds={foldedPlanIds}
+                onHandOff={() => onHandOff(SC_INTEL.find((a) => a.id !== intelId)?.id ?? SC_INTEL[0].id)}
+              />
+            </React.Fragment>
+          );
+        })}
+
+        {showWorking && <WorkingState turnStartedAt={turnStartedAt} />}
+
+        {error && !showWorking && (
+          <div className="flex-shrink-0 rounded-[4px] border border-[#f0c7cb] bg-[#fdf2f3] px-3 py-2 text-[12.5px] text-[#8a2a30]">
+            {error}
+          </div>
+        )}
+      </div>
+
+      <div className="shrink-0 border-t border-[#ebebeb] bg-white px-4 pb-[10px] pt-[6px]">
+        <div
+          className={cn(
+            "rounded-[22px] border bg-white transition-colors duration-200 motion-reduce:transition-none",
+            focused ? "border-[#18181b]" : "border-[#d4d4d4]",
+          )}
+          style={focused ? { boxShadow: "0 0 0 3px rgba(24,24,27,.09)" } : undefined}
+        >
+          <div className="flex items-end gap-1.5 px-2 py-1.5">
+            <textarea
+              ref={inputRef}
+              rows={1}
+              value={input}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              onChange={(e) => onInputChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  onSubmit();
+                }
+              }}
+              placeholder={showWorking ? "Working on it…" : `Ask the ${getIntel(activeIntelId).name.toLowerCase()}…`}
+              className="min-h-[22px] max-h-[120px] flex-1 resize-none overflow-y-auto rounded-[inherit] border-0 bg-transparent py-0.5 text-[15px] leading-[1.4] text-[#171717] outline-none focus-visible:ring-0 focus-visible:ring-offset-0 appearance-none [-webkit-tap-highlight-color:transparent] placeholder:text-[#9a9a9a]"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-0.5">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onOpenAttach}
+                aria-label={attached.length > 0 ? `Attach ${attached.length}` : "Attach context"}
+                title="Attach context"
+                className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full text-[#525252]"
+              >
+                <Paperclip className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onOpenIntelSheet}
+                className="flex h-[30px] items-center gap-1 rounded-full border border-[#d4d4d4] px-2 font-mono text-[11px] text-[#3f3f46]"
+              >
+                <IntelBadge id={activeIntelId} size={18} />
+                {modelLabel}
+                <ChevronDown className="h-3 w-3 text-[#9a9a9a]" />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={onSubmit}
+              disabled={loading || !input.trim()}
+              aria-label="Send"
+              className={cn(
+                "grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full transition-colors duration-200 motion-reduce:transition-none",
+                !loading && input.trim() ? "bg-[#18181b] text-white" : "bg-[#f0f0f0] text-[#b8b8b8]",
+              )}
+            >
+              <ArrowUp className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+        {attached.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {attached.map((a, i) => (
+              <span
+                key={i}
+                className="rounded-[4px] border border-[#d4d4d4] bg-white px-2 py-1 font-mono text-[10.5px] text-[#525252]"
+              >
+                {a.label}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {children}
+    </div>
+  );
+}
+
+/* ── the thread, connected ────────────────────────────────────────────── */
+
 export interface ThreadScreenProps {
   threadId: string;
   thread: ThreadRecord | undefined;
@@ -250,6 +522,8 @@ export interface ThreadScreenProps {
   onUpdateAgent: (intelId: string) => void;
 }
 
+/** Owns the chat hook, what is being composed and the three sheets; draws
+ *  nothing itself — `ThreadView` does. */
 export function ThreadScreen({
   threadId,
   thread,
@@ -264,7 +538,6 @@ export function ThreadScreen({
 }: ThreadScreenProps) {
   const { messages, loading, error, send } = useProjectChat(threadId);
   const [input, setInput] = React.useState("");
-  const [focused, setFocused] = React.useState(false);
   const [sourcesFor, setSourcesFor] = React.useState<ChatMessage | null>(null);
   const [turnStartedAt, setTurnStartedAt] = React.useState<number | null>(null);
   const [attachOpen, setAttachOpen] = React.useState(false);
@@ -273,13 +546,6 @@ export function ThreadScreen({
   const [activeIntelId, setActiveIntelId] = React.useState(() => personaToIntelId(thread?.agentId));
   const sentInitial = React.useRef(false);
   const taRef = React.useRef<HTMLTextAreaElement | null>(null);
-
-  React.useLayoutEffect(() => {
-    const el = taRef.current;
-    if (!el) return;
-    el.style.height = "22px";
-    el.style.height = Math.min(120, Math.max(22, el.scrollHeight)) + "px";
-  }, [input]);
 
   React.useEffect(() => {
     if (!initialMessage || sentInitial.current) return;
@@ -320,169 +586,34 @@ export function ThreadScreen({
     });
   };
 
-  // The working line is shown for exactly as long as the request is in
-  // flight. There is no Stop: `send` cannot be aborted (supabase-js's
-  // functions.invoke takes no AbortSignal here), so a Stop control could only
-  // hide this line while the turn carried on and its answer landed anyway.
-  const showWorking = loading && turnStartedAt != null;
-
-  // A thread's intelligence sequence — first-appearance order of everyone
-  // who has answered so far, which is what turns "ask the other" into a
-  // recorded handoff rather than a one-off badge swap.
-  const intelSequence = React.useMemo(() => {
-    const seq: string[] = [];
-    for (const m of messages) {
-      if (m.role !== "assistant") continue;
-      const id = personaToIntelId(m.agentId ?? thread?.agentId);
-      if (seq[seq.length - 1] !== id) seq.push(id);
-    }
-    return seq;
-  }, [messages, thread?.agentId]);
-  const distinctIntel = React.useMemo(() => [...new Set(intelSequence)], [intelSequence]);
-  const hasHandoff = distinctIntel.length > 1;
-
-  const title = thread?.title && thread.title !== "New chat" ? thread.title : messages[0]?.content || "New chat";
-
-  const lastAssistantId = [...messages].reverse().find((m) => m.role === "assistant")?.id;
-
-  let prevAssistant: ChatMessage | null = null;
-
   return (
-    <div className="flex h-[calc(100svh-var(--pi-chrome,170px))] min-h-[420px] flex-col overflow-hidden">
-      <MobilePageHeader variant="detail" title={title} onBack={onBack} />
-
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-white px-[var(--m-gutter)] py-3">
-        {messages.map((m) => {
-          if (m.role !== "assistant") {
-            return <UserTurn key={m.id} msg={m} />;
-          }
-
-          const intelId = personaToIntelId(m.agentId ?? thread?.agentId);
-          const fromId = prevAssistant ? personaToIntelId(prevAssistant.agentId ?? thread?.agentId) : null;
-          let marker: React.ReactNode = null;
-          if (prevAssistant && fromId && fromId !== intelId) {
-            const carriedCitations = citationsOf(prevAssistant)
-              .slice(0, 3)
-              .map((c) => c.label ?? c.ref ?? c.kind)
-              .filter((x): x is string => Boolean(x));
-            marker = (
-              <HandoffMarker
-                key={`handoff-${m.id}`}
-                fromId={fromId}
-                toId={intelId}
-                carried={carriedCitations}
-              />
-            );
-          }
-          prevAssistant = m;
-
-          return (
-            <React.Fragment key={m.id}>
-              {marker}
-              <AnswerBlock
-                msg={m}
-                intelId={intelId}
-                showTrace={hasHandoff && m.id === lastAssistantId}
-                onOpenSources={() => setSourcesFor(m)}
-                onOpenProposal={onOpenProposal}
-                onOpenTrace={onOpenTrace}
-                onSend={sendFollowUp}
-                onHandOff={() => {
-                  const otherId = SC_INTEL.find((a) => a.id !== intelId)?.id ?? SC_INTEL[0].id;
-                  setActiveIntelId(otherId);
-                  onUpdateAgent(otherId);
-                  taRef.current?.focus();
-                }}
-              />
-            </React.Fragment>
-          );
-        })}
-
-        {showWorking && <WorkingState turnStartedAt={turnStartedAt} />}
-
-        {error && !showWorking && (
-          <div className="flex-shrink-0 rounded-[4px] border border-[#f0c7cb] bg-[#fdf2f3] px-3 py-2 text-[12.5px] text-[#8a2a30]">
-            {error}
-          </div>
-        )}
-      </div>
-
-      <div className="shrink-0 border-t border-[#ebebeb] bg-white px-4 pb-[10px] pt-[6px]">
-        <div
-          className={cn(
-            "rounded-[22px] border bg-white transition-colors duration-200 motion-reduce:transition-none",
-            focused ? "border-[#18181b]" : "border-[#d4d4d4]",
-          )}
-          style={focused ? { boxShadow: "0 0 0 3px rgba(24,24,27,.09)" } : undefined}
-        >
-          <div className="flex items-end gap-1.5 px-2 py-1.5">
-            <textarea
-              ref={taRef}
-              rows={1}
-              value={input}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  submit();
-                }
-              }}
-              placeholder={showWorking ? "Working on it…" : `Ask the ${getIntel(activeIntelId).name.toLowerCase()}…`}
-              className="min-h-[22px] max-h-[120px] flex-1 resize-none overflow-y-auto rounded-[inherit] border-0 bg-transparent py-0.5 text-[15px] leading-[1.4] text-[#171717] outline-none focus-visible:ring-0 focus-visible:ring-offset-0 appearance-none [-webkit-tap-highlight-color:transparent] placeholder:text-[#9a9a9a]"
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-0.5">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setAttachOpen(true)}
-                aria-label={attached.length > 0 ? `Attach ${attached.length}` : "Attach context"}
-                title="Attach context"
-                className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full text-[#525252]"
-              >
-                <Paperclip className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setIntelSheetOpen(true)}
-                className="flex h-[30px] items-center gap-1 rounded-full border border-[#d4d4d4] px-2 font-mono text-[11px] text-[#3f3f46]"
-              >
-                <IntelBadge id={activeIntelId} size={18} />
-                {getModelLabel(model)}
-                <ChevronDown className="h-3 w-3 text-[#9a9a9a]" />
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={submit}
-              disabled={loading || !input.trim()}
-              aria-label="Send"
-              className={cn(
-                "grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full transition-colors duration-200 motion-reduce:transition-none",
-                !loading && input.trim() ? "bg-[#18181b] text-white" : "bg-[#f0f0f0] text-[#b8b8b8]",
-              )}
-            >
-              <ArrowUp className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-        {attached.length > 0 && (
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {attached.map((a, i) => (
-              <span
-                key={i}
-                className="rounded-[4px] border border-[#d4d4d4] bg-white px-2 py-1 font-mono text-[10.5px] text-[#525252]"
-              >
-                {a.label}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-
+    <ThreadView
+      threadTitle={thread?.title}
+      threadAgentId={thread?.agentId}
+      messages={messages}
+      loading={loading}
+      turnStartedAt={turnStartedAt}
+      error={error}
+      input={input}
+      onInputChange={setInput}
+      onSubmit={submit}
+      inputRef={taRef}
+      activeIntelId={activeIntelId}
+      modelLabel={getModelLabel(model)}
+      attached={attached}
+      onBack={onBack}
+      onOpenAttach={() => setAttachOpen(true)}
+      onOpenIntelSheet={() => setIntelSheetOpen(true)}
+      onOpenSources={setSourcesFor}
+      onOpenProposal={onOpenProposal}
+      onOpenTrace={onOpenTrace}
+      onSend={sendFollowUp}
+      onHandOff={(otherId) => {
+        setActiveIntelId(otherId);
+        onUpdateAgent(otherId);
+        taRef.current?.focus();
+      }}
+    >
       <SourcesSheet
         open={Boolean(sourcesFor)}
         citations={sourcesFor ? citationsOf(sourcesFor) : []}
@@ -511,6 +642,6 @@ export function ThreadScreen({
           setAttachOpen(false);
         }}
       />
-    </div>
+    </ThreadView>
   );
 }
