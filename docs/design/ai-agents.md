@@ -4895,5 +4895,5 @@ Whole agent suite after these packages: **908 passed (93 steps), 0 failed** (442
 5. **A failed arm is re-run only when asked** (the brief's retry step, or a card being filed anyway): an `incomplete` answer never drafts a card by itself.
 6. **Deviations on the trust line are derived from the prepared study** (replications and horizon against the model's protocol), not read back from the run rows' `protocol_overrides`.
 7. **Tests of the UI use `react-test-renderer`**, as the neighbouring tests do; Testing Library is not installed.
-8. **Not removed yet:** the five duplicated renderer pairs (U1) and the dead files (U5); the `/docs` "AI assistant" body is not updated yet.
+8. **Not removed yet:** the five duplicated renderer pairs (U1) and the dead files (U5). The `/docs` "AI assistant" body is updated (a new section, "Asking for a decision", and the closing law rewritten: it said nothing the assistant says is a result, which stopped being true when answers began to be read from finished runs).
 
