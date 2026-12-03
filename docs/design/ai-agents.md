@@ -39,7 +39,7 @@
 | The verifiable-evidence contract and the pre-send verifier (v1.4) | §22 |
 | The per-model capability matrix (v1.4) | §23 |
 | v1.4 maturity map and delivery sequencing (H1–H4) | §24 |
-| The lean decision flow (risk question → run → strategies → action), the test cases for every persona, agent and tool, and the Decision Brief UI — plan | §30 |
+| The lean decision flow (risk question → run → strategies → action), the test cases for every persona, agent and tool, and the Decision Brief UI — plan, and what was built (§30.10) | §30 |
 
 **Conventions used throughout.**
 
@@ -4575,7 +4575,7 @@ against the original three files.
 
 ---
 
-## 30. v2.0 plan — Phase D, *Decide*: one lean flow from a risk question to a recommended action, the test cases that prove it, and the Decision Brief *(added 2026-12-03; PLAN ONLY — nothing in this section is built)*
+## 30. v2.0 plan — Phase D, *Decide*: one lean flow from a risk question to a recommended action, the test cases that prove it, and the Decision Brief *(added 2026-12-03; built from the same day — §30.10 states what shipped, what it measured and what is still open)*
 
 Owner review, 2026-12-03: *"the agent, particularly persona and tool, does not work very well with simulation and complex decision support yet. I want a lean and strong flow. For instance the risk analyst can trigger the simulation run with the validated model, start an experiment to understand the impact, then assess resilience strategies, and finally suggest the right action. Define strong test cases for all the agents (both persona and tools). I also want an updated UI: super lean to show the process and results; an interested reader can look into deeper results."*
 
@@ -4672,6 +4672,18 @@ Steps 1–3 and 6–7 cost no model call. One optional interpretation call (veri
    **The impact** is *R* minus the **baseline** (the no-disruption run of the same model): paired when the two runs are like-for-like (`pairingOf`), otherwise a descriptive difference labelled as one.
 
    **No silent cap.** A card holds at most six arms (`COMPARISON_ARMS_MAX`). When the project has more playbooks than fit, the answer names the ones compared and the ones left out.
+
+   **Rulings made while the rule was reconciled with its independent oracle (2026-12-03).** The text above was silent or read two ways on each; both sides now implement the reading given, and suite R pins it.
+
+   | Point | Ruling |
+   |---|---|
+   | Rows a failed arm left behind | A failed run carries no result. A strategy has **no pairs** with a failed reference, whatever rows that run wrote before it failed (30.2: no number a finished run does not carry). |
+   | "Excludes zero" | Strictly. An interval that only touches zero is **not resolved** — a strategy identical to the reference is never recommended as the cheapest. |
+   | The target answer for an arm with no mean | An arm that failed, or finished with no replication, has no mean: whether it meets the target is unanswered (`null`), never "misses". Eligibility is unaffected. |
+   | Values and costs that are not finite numbers | A NaN or infinite replication value is not a replication the arm has (in no pair, in no mean). A NaN or infinite cost is not a stated cost: the arm is listed as stating none. |
+   | A target on another KPI | A target applies only when the KPI in use is the one the question asked about. When the asked KPI is substituted, the target is not carried onto the substitute, and the answer says so. |
+   | No strategies at all | The rule is never asked. A project with no recovery playbook is answered with the impact alone (DF-21). |
+   | "2–6 arms" | Counts strategy arms as generated in suite R (three to seven with the reference); studies of the reference and ONE strategy are generated as well, so both readings are covered. |
 3. **A persona is a lens over the same procedure, declared in data.** Each persona gets a small table — default headline KPI, default goal, three opening questions — and nothing else. The Risk Analyst defaults to fill rate and "cheapest that measurably helps"; the Inventory Strategist to service level and working capital. Numbers never differ by persona (30.5, suite P). Preamble sentences that mandate a tool are kept only when that tool is on the persona's surface under production flags (closes F9).
 4. **The guardrail moves from the skills to the tool.** A `draft_experiment_spec` call that names neither a Validated Model nor `exploratory: true` is decided by the tool with the skills' own rule (`resolveModelContext` + `decideRun`): a model in force that the project still matches is **followed** and the card says so; no model, or a drifted one, is **refused** with the reason and the offered next step — the caller cannot pick for the user (§27.8-3). This closes F7 for the Designer's model-driven turn and for the Sentinel's linked spec (§27.9 deviation 3). Kill switch `DRAFT_MODEL_GUARD` (default on, §9 convention). The Designer's two prompts are corrected to describe the comparison type and this rule (F8).
 5. **Understanding is widened by a paraphrase table, not by the model.** The disruption, timing, KPI and goal vocabularies become one exported table with a paraphrase suite (30.5, suite L). The classifier stays the tie-break.
@@ -4758,7 +4770,7 @@ What a deterministic test cannot show is that a *model* obeys a preamble. That i
 | DF-25 | The model was revoked while the card waited | apply refuses; nothing runs; the reason and the re-validate step |
 | DF-26 | Replications stated ("with 10 replications") | used; shown as a deviation; the wider-interval caveat in the brief |
 
-**Suite R — recommendation correctness (closes F5).** `eval/recommendation_property_test.ts`: a seeded generator of studies (2–6 arms, 5–30 replications, effects helpful / harmful / null, costs present or missing) and an **independent oracle** written from 30.3-2, not from the skill's code. Properties over ≥ 500 cases: the recommended arm is in the helpful set; no cheaper arm is in the helpful set; a harmful arm is never recommended; permuting the non-reference arms changes nothing; adding a null arm changes nothing; every interval in the reply equals the oracle's to the printed digit; pairing uses only replications both arms share.
+**Suite R — recommendation correctness (closes F5).** `eval/recommendation_property_test.ts`: a seeded generator of studies (2–6 arms, 5–30 replications, effects helpful / harmful / null, costs present or missing) and an **independent oracle** written from 30.3-2, not from the skill's code. Properties over ≥ 500 cases: the recommended arm is in the helpful set; no cheaper arm is in the helpful set; a harmful arm is never recommended; permuting the non-reference arms changes nothing; adding a null arm changes nothing — with the one exception the table itself makes: a study where every strategy worsens (`none_helps`, row 5) becomes `none_resolved` (row 4) when an unresolved arm joins it, and the suite asserts exactly that flip; every interval in the reply equals the oracle's to the printed digit; pairing uses only replications both arms share.
 
 **Suite L — language (closes F3, F4).** `eval/fixtures/decision/paraphrases.jsonl`: for each of the disruption, timing, KPI and goal vocabularies, ≥ 30 wordings a planner would type ("is down", "is unavailable", "can't deliver", "loses 40% of capacity for a month") each with the parse it must produce, plus ≥ 40 near-misses that must *not* be claimed ("the outage report is late"). Every example string a skill publishes in "what can you do?" is itself a row.
 
@@ -4808,6 +4820,16 @@ What a deterministic test cannot show is that a *model* obeys a preamble. That i
 - **One renderer per part, shared by all three surfaces** (`src/components/chat/parts/`), using the bubble's token table; the page and phone files become layout shells. The five duplicated pairs collapse to five components (closes U1).
 - **Outcome wording is fixed per rule outcome** (30.3-2), so `none_resolved` reads "No strategy shows a measurable effect at 30 replications" and never names a winner.
 - **Removed:** the phone's timed "reading" steps, the blanket "validated" stamp and the fallback "completed read" rows (U4); the dead files in U5.
+- **As built (2026-12-03) — where the screen differs from the drawing above, and why.**
+  - *The interval basis is printed once.* When every row carries the same basis text ("paired, 95%") it is printed in the caption, as given; when rows differ, each row prints its own. The server keeps the text byte-identical across arms that share a basis.
+  - *A tie does not look like two picks.* Tied arms carry the printed word "recommended" in an outlined chip; the solid chip is for a single named arm only.
+  - *Layer 2 says "Decision rule:"*, not "Rule applied:" — an incomplete brief carries the rule beside a step that says it was not applied.
+  - *The process line prints the run row's own state:* "Run queued" / "Running", and for a study "Run n of N queued" / "Running n of N", followed by the existing liveness sentence. *n* is the count of ended run rows plus one; a row not yet read is never counted. "last heard 20 s ago" is **not** printed: nothing a client reads carries a heartbeat.
+  - *In flight* the line is "Working on it" and the real elapsed seconds — no step names, because none has been reported yet.
+  - *A finished plan folds into its brief* ("How this was worked out"); a waiting or failed plan never folds.
+  - *The phone's Stop control is removed, not wired.* A turn cannot be aborted from the client today, so Stop could only hide the line while the answer still arrived.
+  - *A step note that is the server's own resume marker (`skill:…`) is not printed as a reason.*
+  - *Resume is spent on delivery.* A finished run is marked resumed only once the resume was handed to a chat surface; marked before, a run read while no surface was mounted was spent and the plan never resumed in that page session (the reopened-tab half of DF-14).
 - **Rules kept:** the sharp dialect and one breakpoint of `docs/mobile-ui-spec.md` (disclosure collapsed by default with `aria-expanded` and a 44 px target; numbers never adapt; no emoji glyphs in source); the §17.2 grammar (colour encodes content class, never the agent); desktop and phone in the same commit; `audit:ui` with no new baseline entry.
 
 ### 30.7 Work packages
@@ -4838,3 +4860,40 @@ What a deterministic test cannot show is that a *model* obeys a preamble. That i
 ### 30.9 What Phase D keeps (laws)
 
 Proposals, not applies; one approval before any run; every experiment follows the Validated Model or is labelled exploratory (§27.2); every figure from a run, a stored analysis or a named default (T1, T2); differences are paired and intervals stated, and an unresolved difference is said to be unresolved; the recommendation is a stated rule applied in code, never a model's opinion; the chat gains no capability the Lab lacks; the UI computes nothing.
+
+### 30.10 Progress *(2026-12-03; updated as packages land)*
+
+Everything below is on branch `claude/agent-flow-test-cases-10nzqi`. **None of it is in production**: the edge functions and the client deploy on merge to `main`. Nothing here was measured against a live model or a real database — the tier of each claim is stated.
+
+| WP | State | What shipped | Measured |
+|---|---|---|---|
+| **D.1 Honest surfaces** | built | `skills/vocabulary.ts` — ONE table for the disruption, timing, KPI, goal and decision vocabularies, from which the what-if, mitigation and sensitivity recognisers are built (F3, F4: "S1 is down 4 weeks" parses; the asked KPI and a stated target are read). Persona preambles name only tools on the persona's surface (F9). The persona lens (`_shared/personaLens.ts`): default KPI, goal and three openers per persona. The phone's unreported process removed (U4). | Suite L: 246 wordings (41 disruption, 37 timing, 39 KPI, 44 goal, 38 decision, 47 near-misses), every published example a row. TC-P and P-1 green under flags off / production / all on. |
+| **D.3 The `decide` skill** | built | `skills/decisionRule.ts` (the rule, pure), `skills/decision.ts` (`runDecision`, the eight steps), the `decide` skill ahead of mitigation; mitigation is a wrapper on the same procedure. Baseline arm only when no finished baseline answers; partial cache files a card for the missing arms only (one missing arm = a single-run card); a failed arm = `incomplete`; no playbooks = the impact alone. | 26 skill tests; M.0 benchmark 199 of 199 (19 decide tasks; floor raised from 180). Offline, stub project. |
+| **D.5 The brief payload** | built | `skills/brief.ts`: one `brief` part for every rule outcome and for a what-if hit, every text written by the reply's formatter; a brief that breaks `briefViolations` is dropped and the prose ships. Ten golden briefs under `eval/fixtures/decision/briefs/`. | 22 golden tests; a stale golden fails. |
+| **Suite R** | built | An oracle written blind to the rule, a seeded generator, sixteen property tests over 1 120 studies, 42 hand-worked cases. | Every outcome and basis at least 22 times in 600; 0 disagreements in 160 000 probe studies; 18 of 18 rule mutations red. |
+| **D.6 The Decision Brief UI** | built, review pass in progress | `src/components/chat/parts/`: `DecisionBrief`, `IntervalPlot`, `ProcessLine`, on the page, the phone and the bubble; the shortened approval card; the in-flight line. | vitest 223 files, 2 405 tests; typecheck 15 of 15; `audit:ui` unchanged. Looked at in the review gallery at 1280 px and 390 px. **Not** looked at inside the real page shell or in the dark theme. |
+| **Suites DF, P-2…P-7** | in progress | — | — |
+| **D.2, D.4, D.7, D.8, suites TC, AG, H** | not started | — | — |
+| **D.9 Qualify (live)** | owner decision 4 | — | `decide` is **verified offline; live-unmeasured**. |
+
+Whole agent suite after these packages: **908 passed (93 steps), 0 failed** (442 before Phase D).
+
+**Defects found and fixed on the way** (each has a test that goes red without the fix):
+
+1. *A what-if could report a strategy's KPI as the disruption's impact.* The what-if matched finished scenarios on the disruption schedule alone, and every approved study leaves strategy scenarios of the same schedule behind. It now matches only scenarios with no recovery overrides.
+2. *An expired approval card was shown as rejected*; *the card's colour and monogram were looked up by persona id against specialist ids* (every lookup missed).
+3. *A finished run could be spent without resuming its plan* (see 30.6, "Resume is spent on delivery").
+4. *The phone offered Accept on a decided or expired proposal, and printed an invented reason when the proposal carried none.*
+5. *The rule paired against a failed reference's leftover rows, and answered "misses the target" for an arm with no mean*; *the oracle read NaN as a number*; *an interval touching zero survived every test as "helps"* (30.3-2, rulings).
+
+**Deviations from the plan above, and why.**
+
+1. **The order.** D.3, D.5 and D.6 were built before D.2 and before suites TC and AG, because the flow and its screen were wanted first. D.0's "measure first" was kept for suites L, R, TC-P and P-1, which were written against the code as it stood; DF and the rest of P are being written by a tester who did not build the skill.
+2. **No policy-card next step (D.4).** There is no defined mapping from a recovery playbook to a policy change, so the brief offers the Simulation Lab link, the report (only where `report-builder` is enabled), the explanation, and — for `none_resolved` and `incomplete` — the re-run. Nothing on the brief applies anything. *Owner decision 2 stands open.*
+3. **An `impact_only` brief also offers "Compare response strategies"**, which sends "What should we do?" — the decide skill claims it with the disruption carried from the conversation.
+4. **The reference arm keeps the label "No recovery"** (its verdict reads "no response"): renaming it would rename existing cards and scenarios.
+5. **A failed arm is re-run only when asked** (the brief's retry step, or a card being filed anyway): an `incomplete` answer never drafts a card by itself.
+6. **Deviations on the trust line are derived from the prepared study** (replications and horizon against the model's protocol), not read back from the run rows' `protocol_overrides`.
+7. **Tests of the UI use `react-test-renderer`**, as the neighbouring tests do; Testing Library is not installed.
+8. **Not removed yet:** the five duplicated renderer pairs (U1) and the dead files (U5); the `/docs` "AI assistant" body is not updated yet.
+
