@@ -23,6 +23,18 @@ export type PartClass =
   | "plan"      // §21.2 task-plan checklist — indigo rail (Phase H3)
   | "brief";    // §30.6 Decision Brief — the answer itself: ink rail, hairline card
 
+/**
+ * The two hairline tokens the sharp dialect draws with (`--zinc-border`,
+ * `--hair-border`) are held in index.css as light hexes in BOTH themes, so
+ * under the `.dark` tokens every rule of a part was a near-white line on a
+ * near-black card. A part that can meet the dark tokens re-points the two on
+ * its own root to the theme's border tones; everything inside it keeps
+ * drawing with the same names. (The app is light-locked today — App.tsx
+ * pins forcedTheme — so this keeps the tokens honest, not a mode a user has.)
+ */
+export const DARK_HAIRLINES =
+  "dark:[--zinc-border:hsl(var(--border-strong))] dark:[--hair-border:hsl(var(--gray-300))]";
+
 export interface PartTreatment {
   /** Card container: surface card with the class-colored left rail. */
   card: string;
@@ -95,7 +107,7 @@ export const PART_TREATMENTS: Record<PartClass, PartTreatment> = {
   // no hue is spent here — hue inside a brief belongs to the verdict words
   // (BRIEF_VERDICT_TONES below) and to nothing else.
   brief: {
-    card: "rounded-sm border border-[--hair-border] border-l-2 border-l-foreground bg-background",
+    card: "rounded-sm border border-[--hair-border] border-l-2 border-l-foreground bg-background " + DARK_HAIRLINES,
     accent: "text-foreground",
     chip: "bg-foreground text-background",
     icon: "text-muted-foreground",

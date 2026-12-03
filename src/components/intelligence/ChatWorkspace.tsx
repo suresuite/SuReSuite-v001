@@ -287,7 +287,7 @@ export function ChatWorkspaceView({
             onClick={() => onAgentChange("")}
             title="Clear the agent"
             aria-label="Clear the agent"
-            className="shrink-0 text-[12px] text-[#b8b8b8] hover:text-foreground"
+            className="shrink-0 text-[12px] text-[--zinc-quiet] hover:text-foreground"
           >
             ✕
           </button>

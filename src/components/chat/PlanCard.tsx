@@ -1,5 +1,5 @@
 import type { RunLivenessInput } from "../../../supabase/functions/_shared/runLiveness";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { resumeOnRunTransition } from "@/lib/chat/planResume";
 import { supabase } from "@/integrations/supabase/client";
@@ -195,7 +195,7 @@ function useRunRows(ids: string[], cardId: string): Record<string, RunLivenessIn
 
 const unique = (xs: Array<string | undefined>): string[] => [...new Set(xs.filter((x): x is string => Boolean(x)))];
 
-export function PlanCard({ data }: { data: PlanPartData }) {
+export function PlanCard({ data, toolActivity }: { data: PlanPartData; toolActivity?: ReactNode }) {
   const cardId = useId();
   const plan = usePlanRow(data, cardId);
   const waiting = useMemo(
@@ -245,5 +245,5 @@ export function PlanCard({ data }: { data: PlanPartData }) {
     [bound],
   );
 
-  return <ProcessLine plan={plan} runs={runs} stepRuns={stepRuns} proposals={proposals} now={now} />;
+  return <ProcessLine plan={plan} runs={runs} stepRuns={stepRuns} proposals={proposals} now={now} toolActivity={toolActivity} />;
 }

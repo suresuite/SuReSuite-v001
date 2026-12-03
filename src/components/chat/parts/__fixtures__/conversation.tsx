@@ -141,7 +141,7 @@ export interface StaticPartHandlers {
 export function staticParts(thread: Conversation, handlers: StaticPartHandlers = {}): LiveParts {
   const noop = () => {};
   return {
-    plan: () => <ProcessLine {...thread.plan} />,
+    plan: (_data, toolActivity) => <ProcessLine {...thread.plan} toolActivity={toolActivity} />,
     proposal: (_proposalId, opts) => (
       <ProposalCardView
         skin={opts.skin}

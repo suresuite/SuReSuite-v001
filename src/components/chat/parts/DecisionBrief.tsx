@@ -338,8 +338,9 @@ function LimitsBody({ assumptions, deviations }: { assumptions: string[]; deviat
 }
 
 const DETAIL_TH =
-  "whitespace-nowrap border-b border-[--zinc-border] bg-[#fafafa] px-2.5 py-1.5 text-left font-mono text-[10px] font-medium uppercase tracking-[0.04em] text-muted-foreground";
-const DETAIL_TD = "whitespace-nowrap border-b border-[#f0f0f0] px-2.5 py-1.5 font-mono text-[12px] tabular-nums text-foreground";
+  "whitespace-nowrap border-b border-[--zinc-border] bg-[#fafafa] px-2.5 py-1.5 text-left font-mono text-[10px] font-medium uppercase tracking-[0.04em] text-muted-foreground dark:bg-muted";
+const DETAIL_TD =
+  "whitespace-nowrap border-b border-[#f0f0f0] px-2.5 py-1.5 font-mono text-[12px] tabular-nums text-foreground dark:border-border";
 
 function DetailTable({ table }: { table: BriefTable }) {
   const columns = listOf<string>(table.columns);

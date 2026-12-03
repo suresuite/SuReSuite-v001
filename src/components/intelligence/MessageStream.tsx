@@ -121,6 +121,11 @@ export function MessageStream({
           const bodyParts = parts.filter(
             (p) => p !== evidence && !foldedPlans.includes(p) && !isPlanFoldedElsewhere(p, foldedPlanIds),
           );
+          // §30.6: the process line replaces the activity row. A turn whose
+          // plan line is drawn here carries its tool activity inside that
+          // line's opened list, not as a second process row beside it.
+          const linePlan = brief ? undefined : bodyParts.find((p) => p.kind === "plan");
+          const activityInLine = Boolean(linePlan && m.toolCalls && m.toolCalls.length > 0);
           return (
             <div key={m.id}>
               {brief && (
@@ -169,7 +174,14 @@ export function MessageStream({
                 const key = m.id + ":" + i;
                 // §21.2: the plan is a live row too — one line, current.
                 if (part.kind === "plan") {
-                  return <React.Fragment key={key}>{liveParts.plan(part.data as PlanPartData)}</React.Fragment>;
+                  return (
+                    <React.Fragment key={key}>
+                      {liveParts.plan(
+                        part.data as PlanPartData,
+                        part === linePlan && activityInLine ? <ActivityGroup toolCalls={m.toolCalls ?? []} /> : undefined,
+                      )}
+                    </React.Fragment>
+                  );
                 }
                 return (
                   <MessagePart
@@ -182,9 +194,9 @@ export function MessageStream({
                 );
               })}
               {brief ? null : mergedMeta ? (
-                <MetaRow toolCalls={m.toolCalls ?? []} evidence={evidence?.data} />
+                <MetaRow toolCalls={activityInLine ? [] : m.toolCalls ?? []} evidence={evidence?.data} />
               ) : (
-                m.toolCalls && m.toolCalls.length > 0 && <ActivityGroup toolCalls={m.toolCalls} />
+                !activityInLine && m.toolCalls && m.toolCalls.length > 0 && <ActivityGroup toolCalls={m.toolCalls} />
               )}
             </div>
           );

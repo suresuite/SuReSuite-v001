@@ -1,6 +1,7 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { Ban, CheckCircle2, ChevronRight, CircleDashed, CircleDot, Hourglass, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DARK_HAIRLINES } from "@/lib/chat/partStyles";
 import { runLiveness } from "../../../../supabase/functions/_shared/runLiveness";
 import { readerNote, runsOfStep, statusWord, summarizeProcess, type ProcessLineProps } from "./processSummary";
 
@@ -30,7 +31,7 @@ import { readerNote, runsOfStep, statusWord, summarizeProcess, type ProcessLineP
  */
 
 const KICKER = "font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground";
-const ALERT_TONE = "text-[#8a2a30]";
+const ALERT_TONE = "text-[#8a2a30] dark:text-red-400";
 
 /* ── marks: static, beside the word, never the only carrier ───────────── */
 
@@ -85,7 +86,14 @@ function StepList({ plan, runs, stepRuns, proposals, now }: ProcessLineProps) {
   );
 }
 
-export function ProcessLine(props: ProcessLineProps) {
+/**
+ * `toolActivity`: the turn's own tool-activity row, when the turn that carries
+ * this plan has one. It sits in the opened list, under the steps, instead of
+ * as a second process row beside the line ("Step 2 of 3" a few pixels above
+ * "Analyzed project data · 2 steps" read as two counts of one thing; §30.6:
+ * the line replaces the activity row).
+ */
+export function ProcessLine({ toolActivity, ...props }: ProcessLineProps & { toolActivity?: ReactNode }) {
   const { plan } = props;
   const [open, setOpen] = useState(false);
   const panelId = useId() + "-steps";
@@ -100,6 +108,7 @@ export function ProcessLine(props: ProcessLineProps) {
       data-process-state={summary.kind}
       className={cn(
         "my-2 w-full min-w-0",
+        DARK_HAIRLINES,
         // In flight it is a hairline row on the plan class's rail; finished,
         // it is a quiet line of text.
         summary.secondary
@@ -144,6 +153,7 @@ export function ProcessLine(props: ProcessLineProps) {
             <span className={KICKER}>plan {statusWord(plan.status)}</span>
           </div>
           <StepList {...props} />
+          {toolActivity ? <div className="mt-2">{toolActivity}</div> : null}
         </div>
       )}
     </div>

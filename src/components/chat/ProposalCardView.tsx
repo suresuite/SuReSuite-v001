@@ -31,6 +31,7 @@ import { ChevronRight } from "lucide-react";
 import { LAYER, TD, TH, tint } from "../intelligence/piUi";
 import { cn } from "@/lib/utils";
 import { drafterInitials } from "@/lib/chat/drafters";
+import { DARK_HAIRLINES } from "@/lib/chat/partStyles";
 import { FROZEN_CELL, FROZEN_CELL_ON_TINT } from '@/components/shared';
 
 export interface ProposalRow {
@@ -99,6 +100,12 @@ const SPEC_KICKER = "pt-px font-mono text-[10px] uppercase tracking-[0.14em] tex
  * clears 4.5:1; on a dark ground the family's light ink does. The phone skin
  * is a white card in either theme, so it keeps the dark inks.
  */
+/** The pre-run warning and the failure panel under the `.dark` tokens: the
+ * same family on a dark ground, not a light panel glaring out of a dark card.
+ * The phone skin keeps its white card, and with it the light panels. */
+const DARK_WARN = "dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200";
+const DARK_FAIL = "dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300";
+
 const statusInk = (p: Proposal, skin: boolean) => {
   const pick = (light: string, dark: string) => (skin ? light : light + " " + dark);
   if (p.status === "applied") return pick("text-[#0f6b60]", "dark:text-teal-300");
@@ -201,11 +208,13 @@ export function ProposalCardView({
       data-proposal-status={proposal.status}
       className={cn(
         "mt-2 border px-3 py-2.5",
-        skin ? "m-cq rounded-[4px] border-[#d4d4d4] bg-white" : "rounded-sm border-[--hair-border]",
+        skin ? "m-cq rounded-[4px] border-[#d4d4d4] bg-white" : cn("rounded-sm border-[--hair-border]", DARK_HAIRLINES),
+        // A closed card steps back. An expired one less far than a rejected
+        // one: its one sentence still has to be read (4.5:1 at 0.7 on white;
+        // on the dark ground the quiet ink needs 0.8 for the same).
+        proposal.status === "rejected" ? "opacity-[0.55]" : closed ? (skin ? "opacity-70" : "opacity-70 dark:opacity-80") : "",
       )}
-      // A closed card steps back. An expired one less far than a rejected
-      // one: its one sentence still has to be read (4.5:1 at 0.7).
-      style={{ borderLeft: "2px solid " + color, opacity: proposal.status === "rejected" ? 0.55 : closed ? 0.7 : 1 }}
+      style={{ borderLeft: "2px solid " + color }}
     >
       {/* Inside a two-column wide band this card can be narrower than 320px,
           and the viewport no longer says so — the container query does
@@ -229,7 +238,7 @@ export function ProposalCardView({
             "px-[7px] py-px text-[10.5px] font-medium",
             skin
               ? "rounded-[3px] border border-[#d4d4d4] font-mono text-[#525252]"
-              : "rounded-sm bg-[#f4f4f4] text-muted-foreground",
+              : "rounded-sm bg-[#f4f4f4] text-muted-foreground dark:bg-muted dark:text-neutral-300",
           )}
         >
           {proposal.provenance}
@@ -279,7 +288,7 @@ export function ProposalCardView({
       )}
 
       {findings.length > 0 && (
-        <div className="mt-2 rounded-sm border border-[#ecd9a6] bg-[#fdf8ec] px-2.5 py-1.5 text-[12px] text-[#6b5414]">
+        <div className={cn("mt-2 rounded-sm border border-[#ecd9a6] bg-[#fdf8ec] px-2.5 py-1.5 text-[12px] text-[#6b5414]", !skin && DARK_WARN)}>
           <div className="font-medium">
             Pre-run check: {blocked ? "blocked" : `${findings.length} warning${findings.length === 1 ? "" : "s"}`}
           </div>
@@ -319,21 +328,21 @@ export function ProposalCardView({
       )}
 
       {applying && (
-        <div className="mt-2 flex items-center gap-1.5 text-[12px] text-[#8a6d1f]">
+        <div className={cn("mt-2 flex items-center gap-1.5 text-[12px] text-[#8a6d1f]", !skin && "dark:text-amber-300")}>
           <span className="h-1.5 w-1.5 animate-pulse rounded-full" style={{ background: LAYER.firm }} />
           applying…
         </div>
       )}
 
       {failed && (
-        <div className="mt-2 rounded-sm border border-[#f0c7cb] bg-[#fdf2f3] px-2.5 py-1.5 text-[12px] text-[#8a2a30]">
+        <div className={cn("mt-2 rounded-sm border border-[#f0c7cb] bg-[#fdf2f3] px-2.5 py-1.5 text-[12px] text-[#8a2a30]", !skin && DARK_FAIL)}>
           {proposal.applyError}
         </div>
       )}
 
       {proposal.status === "applied" && (
         <div
-          className="mt-2 rounded-sm px-2.5 py-1.5 text-[12px] text-[#0f6b60]"
+          className={cn("mt-2 rounded-sm px-2.5 py-1.5 text-[12px] text-[#0f6b60]", !skin && "dark:text-teal-300")}
           style={{ background: tint(LAYER.process, 0.12) }}
         >
           Applied · {proposal.appliedAt}

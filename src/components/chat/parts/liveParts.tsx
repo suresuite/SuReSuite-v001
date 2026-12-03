@@ -16,7 +16,9 @@ import { ProposalCard } from "../ProposalCard";
  * REAL surfaces with no client. One surface, one layout, two sources of rows.
  */
 export interface LiveParts {
-  plan: (data: PlanPartData) => ReactNode;
+  /** `toolActivity`: the turn's tool-activity row, drawn inside the line's
+   *  opened list rather than as a row of its own (ProcessLine). */
+  plan: (data: PlanPartData, toolActivity?: ReactNode) => ReactNode;
   proposal: (
     proposalId: string | null | undefined,
     opts: { skin?: boolean; onSuggestUtterance?: (utterance: string) => void },
@@ -25,6 +27,6 @@ export interface LiveParts {
 
 /** The app's renderers: each reads its row and keeps it current. */
 export const CONNECTED_PARTS: LiveParts = {
-  plan: (data) => <PlanCard data={data} />,
+  plan: (data, toolActivity) => <PlanCard data={data} toolActivity={toolActivity} />,
   proposal: (proposalId, opts) => <ProposalCard proposalId={proposalId} {...opts} />,
 };

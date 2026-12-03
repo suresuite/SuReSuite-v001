@@ -142,6 +142,11 @@ export function MessageBubble({
   // §30.6: when the brief arrives, its finished plan folds into the brief's
   // method layer. A plan still waiting keeps its own line below.
   const foldedPlans = brief ? (message.parts ?? []).filter(isFinishedPlanPart) : [];
+  // §30.6: the process line replaces the activity row. A turn whose plan line
+  // is drawn here carries its tool activity inside that line's opened list.
+  const linePlan = brief
+    ? undefined
+    : (message.parts ?? []).find((p) => p.kind === "plan" && !isPlanFoldedElsewhere(p, foldedPlanIds));
 
   return (
     <div className="flex justify-start">
@@ -223,12 +228,17 @@ export function MessageBubble({
           // snapshot; the card subscribes to the chat_plans row.
           if (p.kind === "plan") {
             return foldedPlans.includes(p) || isPlanFoldedElsewhere(p, foldedPlanIds) ? null : (
-              <Fragment key={i}>{liveParts.plan(p.data as PlanPartData)}</Fragment>
+              <Fragment key={i}>
+                {liveParts.plan(
+                  p.data as PlanPartData,
+                  p === linePlan && hasToolCalls ? <ActivityGroup calls={message.toolCalls ?? []} /> : undefined,
+                )}
+              </Fragment>
             );
           }
           return null;
         })}
-        {!brief && message.toolCalls && message.toolCalls.length > 0 && (
+        {!brief && !linePlan && message.toolCalls && message.toolCalls.length > 0 && (
           <ActivityGroup calls={message.toolCalls} />
         )}
       </div>
