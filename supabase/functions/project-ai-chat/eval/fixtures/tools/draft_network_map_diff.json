@@ -787,20 +787,57 @@
      }
     },
     {
-     "label": "a provisional triple is refused with its source count, never filed",
+     "label": "a link grounded only by a provisional triple is refused with its source count, never filed",
      "args": {
       "rows": [
        {
         "op": "add_supplier",
-        "supplier_name": "Baltic Cathode AS",
+        "supplier_name": "Nordwind Semiconductor GmbH",
         "evidence_ids": [
-         "eeeeeeee-0000-4000-8000-000000000007"
+         "eeeeeeee-0000-4000-8000-000000000001",
+         "eeeeeeee-0000-4000-8000-000000000003",
+         "eeeeeeee-0000-4000-8000-000000000005"
         ]
+       },
+       {
+        "op": "add_supply_link",
+        "supplier_name": "Nordwind Semiconductor GmbH",
+        "material_id": "MAT-CTH",
+        "evidence_ids": [
+         "eeeeeeee-0000-4000-8000-000000000008"
+        ]
+       }
+      ]
+     },
+     "add": {
+      "external_evidence": [
+       {
+        "id": "eeeeeeee-0000-4000-8000-000000000008",
+        "project_id": "11111111-1111-4111-8111-111111111111",
+        "source_id": "gdelt",
+        "url_or_ref": "doc 8",
+        "content_hash": "h-gdelt",
+        "retrieved_at": "2026-01-01T00:00:00.000Z",
+        "confidence": 0.7,
+        "triple": {
+         "subject": {
+          "name": "Nordwind Semiconductor GmbH",
+          "lei": "529900NORDWIND000044"
+         },
+         "relation": "Produces",
+         "object": {
+          "name": "battery cathodes",
+          "type": "Material"
+         },
+         "quote": "Nordwind also makes battery cathodes"
+        },
+        "lei": "529900NORDWIND000044"
        }
       ]
      },
      "expect": {
       "note": "not_grounded",
+      "data": "\"Nordwind Semiconductor GmbH\" Produces \"battery cathodes\" is provisional (1 independent source) — only verified triples (>= 3) may enter a proposal; it stays stored and pending",
       "after": [
        {
         "table": "proposals",
