@@ -29,6 +29,8 @@ import { SourcesSheet, type SourceCitation } from "./SourcesSheet";
 import { IntelModelSheet } from "./IntelModelSheet";
 import { AttachContextSheet, type AttachedItem } from "./AttachContextSheet";
 import { MessagePart } from "../../MessageParts";
+import { DecisionBrief } from "@/components/chat/parts/DecisionBrief";
+import { briefOfMessage } from "@/components/chat/parts/briefOfMessage";
 import { cn } from "@/lib/utils";
 
 function citationsOf(msg: ChatMessage): SourceCitation[] {
@@ -122,7 +124,7 @@ function HandoffMarker({
   );
 }
 
-function AnswerBlock({
+export function AnswerBlock({
   msg,
   intelId,
   showTrace,
@@ -130,6 +132,7 @@ function AnswerBlock({
   onOpenProposal,
   onOpenTrace,
   onHandOff,
+  onSend,
 }: {
   msg: ChatMessage;
   intelId: string;
@@ -140,8 +143,13 @@ function AnswerBlock({
   onOpenProposal: (proposalId: string) => void;
   onOpenTrace: () => void;
   onHandOff: () => void;
+  /** §30.6: posts a Decision Brief's next step as the user's next message. */
+  onSend?: (message: string) => void;
 }) {
   const citations = citationsOf(msg);
+  // §30.6: a valid Decision Brief IS the answer and renders in place of the
+  // prose. One this build cannot read yields null, and the prose renders.
+  const brief = briefOfMessage(msg);
   const proposalPart = msg.parts?.find((p) => p.kind === "proposal");
   const proposalId = proposalPart ? (proposalPart.data as { proposal_id?: string })?.proposal_id : undefined;
 
@@ -151,7 +159,11 @@ function AnswerBlock({
 
   return (
     <div className="flex flex-shrink-0 flex-col gap-3">
-      <AnswerProse text={msg.content} onOpenSources={onOpenSources} />
+      {brief ? (
+        <DecisionBrief brief={brief} onSend={onSend} />
+      ) : (
+        <AnswerProse text={msg.content} onOpenSources={onOpenSources} />
+      )}
 
       {/* other parts (kpi/table/bullets/plan) — the existing part cards. */}
       {(msg.parts ?? [])
@@ -278,6 +290,20 @@ export function ThreadScreen({
     });
   };
 
+  // §30.6: a Decision Brief's next step is a normal send — the same routing
+  // and the same working state as a typed follow-up. The draft in the
+  // composer is the user's and is left alone.
+  const sendFollowUp = (text: string) => {
+    if (loading) return;
+    setStopped(false);
+    setTurnStartedAt(Date.now());
+    void send(text, {
+      model,
+      projectId: thread?.projectId ?? null,
+      agentId: intelToPersonaId(activeIntelId),
+    });
+  };
+
   const showWorking = loading && !stopped && turnStartedAt != null;
 
   // A thread's intelligence sequence — first-appearance order of everyone
@@ -340,6 +366,7 @@ export function ThreadScreen({
                 onOpenSources={() => setSourcesFor(m)}
                 onOpenProposal={onOpenProposal}
                 onOpenTrace={onOpenTrace}
+                onSend={sendFollowUp}
                 onHandOff={() => {
                   const otherId = SC_INTEL.find((a) => a.id !== intelId)?.id ?? SC_INTEL[0].id;
                   setActiveIntelId(otherId);

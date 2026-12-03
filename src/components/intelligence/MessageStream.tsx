@@ -11,6 +11,8 @@ import React, { useEffect, useRef, useState } from "react";
 import type { ChatMessage } from "@/hooks/useProjectChat";
 import { ActivityGroup, AgentDivider, MessagePart, MetaRow } from "./MessageParts";
 import { ProposalCard } from "@/components/chat/ProposalCard";
+import { DecisionBrief } from "@/components/chat/parts/DecisionBrief";
+import { briefOfMessage } from "@/components/chat/parts/briefOfMessage";
 import { MobileProse } from "@/components/mobile";
 import { useProseLines } from "@/hooks/useViewport";
 import { cn } from "@/lib/utils";
@@ -44,6 +46,9 @@ interface MessageStreamProps {
    * nine part kinds either way.
    */
   mergedMeta?: boolean;
+  /** §30.6: posts a Decision Brief's next step as the user's next message,
+   *  exactly as if typed. */
+  onSend?: (message: string) => void;
 }
 
 export function MessageStream({
@@ -57,6 +62,7 @@ export function MessageStream({
   userBubbleClassName,
   skin = false,
   mergedMeta = false,
+  onSend,
 }: MessageStreamProps) {
   const streamRef = useRef<HTMLDivElement | null>(null);
   const proseLines = useProseLines();
@@ -89,11 +95,28 @@ export function MessageStream({
           // The merged row owns the evidence part, so it must not also render
           // as a standalone chip further up the stack.
           const parts = m.parts ?? [];
-          const evidence = mergedMeta ? parts.find((p) => p.kind === "evidence") : undefined;
+          // §30.6: a valid Decision Brief IS the answer — it renders in place
+          // of the reply text, and this message's tool-activity row moves
+          // inside its "How this was worked out" layer. The grounding chip
+          // then stays a part of its own rather than half of a merged row.
+          // A brief this build cannot read yields null here and the reply
+          // text renders exactly as it always has.
+          const brief = briefOfMessage(m);
+          const evidence = mergedMeta && !brief ? parts.find((p) => p.kind === "evidence") : undefined;
           const bodyParts = evidence ? parts.filter((p) => p !== evidence) : parts;
           return (
             <div key={m.id}>
-              {m.content &&
+              {brief && (
+                <DecisionBrief
+                  brief={brief}
+                  onSend={onSend}
+                  toolActivity={
+                    m.toolCalls && m.toolCalls.length > 0 ? <ActivityGroup toolCalls={m.toolCalls} /> : undefined
+                  }
+                />
+              )}
+              {!brief &&
+                m.content &&
                 (skin ? (
                   // Agent prose clamps by lines on a phone (v2 §5.4): a long
                   // reply shows what the device can hold and expands in place.
@@ -130,7 +153,7 @@ export function MessageStream({
                   />
                 );
               })}
-              {mergedMeta ? (
+              {brief ? null : mergedMeta ? (
                 <MetaRow toolCalls={m.toolCalls ?? []} evidence={evidence?.data} />
               ) : (
                 m.toolCalls && m.toolCalls.length > 0 && <ActivityGroup toolCalls={m.toolCalls} />

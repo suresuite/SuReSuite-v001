@@ -111,6 +111,13 @@ export function ChatWorkspace({
     void send(utterance, { model, projectId, agentId });
   };
 
+  // §30.6: a Decision Brief's next step is posted exactly as a typed message
+  // would be. The draft in the composer is the user's and is left alone.
+  const sendFromBrief = (message: string) => {
+    if (loading) return;
+    void send(message, { model, projectId, agentId });
+  };
+
   const composer = (
     <ChatComposer
       value={input}
@@ -273,6 +280,7 @@ export function ChatWorkspace({
             threadMode={threadMode}
             onModeChange={onModeChange}
             mergedMeta
+            onSend={sendFromBrief}
             containerClassName={cn(READING_COL, "gap-3 px-4 pb-4 pt-3.5")}
           />
 

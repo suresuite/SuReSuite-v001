@@ -16,6 +16,8 @@ import { PlanCard, type PlanPartData } from "./PlanCard";
 import { MemoryChip, type MemoryOfferData } from "./MemoryChip";
 import { ModeNotice, type ModeNoticeData } from "./ModeNotice";
 import { EvidenceList } from "./EvidenceList";
+import { DecisionBrief } from "./parts/DecisionBrief";
+import { briefOfMessage } from "./parts/briefOfMessage";
 
 /**
  * MessageBubble renders the §17.2 readability grammar (ai-agents.md v1.2
@@ -73,9 +75,13 @@ interface MessageBubbleProps {
   /** §17.4: lets cards offer a follow-up utterance (prefilled into the
    * composer — e.g. the post-apply "save this decision" suggestion). */
   onSuggestUtterance?: (utterance: string) => void;
+  /** §30.6: posts a Decision Brief's next step as the user's next message,
+   * exactly as if typed. Without it the brief shows the step disabled and
+   * says why. */
+  onSend?: (message: string) => void;
 }
 
-export function MessageBubble({ message, onSuggestUtterance }: MessageBubbleProps) {
+export function MessageBubble({ message, onSuggestUtterance, onSend }: MessageBubbleProps) {
   const isUser = message.role === "user";
 
   // Sticky section anchors for long replies (§17.2 turn-level structure).
@@ -113,11 +119,24 @@ export function MessageBubble({ message, onSuggestUtterance }: MessageBubbleProp
   // The agent-turn divider sits before the first agent-output part (§17.2:
   // persona voice above, agent output below).
   const firstProposalIdx = message.parts?.findIndex((p) => p.kind === "proposal") ?? -1;
+  // §30.6: a valid Decision Brief IS the answer. It renders in place of the
+  // prose and takes this message's tool-activity row into its "How this was
+  // worked out" layer. A brief this build cannot read is not rendered at all:
+  // briefOfMessage() returns null and the reply text below is the fallback.
+  const brief = briefOfMessage(message);
+  const hasToolCalls = Boolean(message.toolCalls && message.toolCalls.length > 0);
 
   return (
     <div className="flex justify-start">
       <div className="w-full max-w-full text-[14px] leading-relaxed text-foreground">
-        {anchors.length > 0 && (
+        {brief && (
+          <DecisionBrief
+            brief={brief}
+            onSend={onSend}
+            toolActivity={hasToolCalls ? <ActivityGroup calls={message.toolCalls ?? []} /> : undefined}
+          />
+        )}
+        {!brief && anchors.length > 0 && (
           <nav
             aria-label="Sections in this reply"
             className="sticky top-0 z-10 mb-1.5 flex flex-wrap gap-1 rounded-md border border-border bg-background/95 px-2 py-1 backdrop-blur"
@@ -138,9 +157,11 @@ export function MessageBubble({ message, onSuggestUtterance }: MessageBubbleProp
             ))}
           </nav>
         )}
-        <div className="prose prose-sm max-w-none dark:prose-invert prose-p:my-1.5 prose-ul:my-1.5 prose-li:my-0.5 prose-headings:mt-3 prose-headings:mb-1.5 prose-pre:bg-surface-elevated prose-pre:border prose-pre:border-border prose-code:before:content-none prose-code:after:content-none prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:text-[12.5px] prose-code:font-mono">
-          <ReactMarkdown components={mdComponents}>{message.content || "_(no response)_"}</ReactMarkdown>
-        </div>
+        {!brief && (
+          <div className="prose prose-sm max-w-none dark:prose-invert prose-p:my-1.5 prose-ul:my-1.5 prose-li:my-0.5 prose-headings:mt-3 prose-headings:mb-1.5 prose-pre:bg-surface-elevated prose-pre:border prose-pre:border-border prose-code:before:content-none prose-code:after:content-none prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:text-[12.5px] prose-code:font-mono">
+            <ReactMarkdown components={mdComponents}>{message.content || "_(no response)_"}</ReactMarkdown>
+          </div>
+        )}
         {message.parts?.map((p, i) => {
           const divider = i === firstProposalIdx
             ? <AgentTurnDivider artifactType={(p.data as { artifact_type?: string })?.artifact_type} />
@@ -182,7 +203,7 @@ export function MessageBubble({ message, onSuggestUtterance }: MessageBubbleProp
           }
           return null;
         })}
-        {message.toolCalls && message.toolCalls.length > 0 && (
+        {!brief && message.toolCalls && message.toolCalls.length > 0 && (
           <ActivityGroup calls={message.toolCalls} />
         )}
       </div>

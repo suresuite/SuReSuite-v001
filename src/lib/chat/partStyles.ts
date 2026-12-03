@@ -20,7 +20,8 @@ export type PartClass =
   | "file"      // report/file cards (Phase 3 consumes this) — emerald rail
   | "error"     // errors & refusals — red-tinted card
   | "evidence"  // §22.2 citation list — slate rail, one line per citation
-  | "plan";     // §21.2 task-plan checklist — indigo rail (Phase H3)
+  | "plan"      // §21.2 task-plan checklist — indigo rail (Phase H3)
+  | "brief";    // §30.6 Decision Brief — the answer itself: ink rail, hairline card
 
 export interface PartTreatment {
   /** Card container: surface card with the class-colored left rail. */
@@ -88,7 +89,47 @@ export const PART_TREATMENTS: Record<PartClass, PartTreatment> = {
     chip: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400",
     icon: "text-indigo-600 dark:text-indigo-400",
   },
+  // §30.6 (Phase D): the Decision Brief. It is the answer, not a card ABOUT
+  // the answer, so its class colour is ink: a hairline card on the sharp
+  // radius with a foreground rail. Nothing else in the grammar wears ink, and
+  // no hue is spent here — hue inside a brief belongs to the verdict words
+  // (BRIEF_VERDICT_TONES below) and to nothing else.
+  brief: {
+    card: "rounded-sm border border-[--hair-border] border-l-2 border-l-foreground bg-background",
+    accent: "text-foreground",
+    chip: "bg-foreground text-background",
+    icon: "text-muted-foreground",
+  },
 };
+
+/**
+ * §30.6: the verdict of one arm of a Decision Brief — a mark and a tone, both
+ * ALWAYS beside the printed word (`verdict_text`, which the server writes).
+ * Keyed on the payload's `verdict`, so the word itself is never chosen here.
+ * The mark differs by shape as well as hue, and every tone clears 4.5:1 on
+ * the card, so the verdict survives greyscale and a colour-blind reader.
+ * `reference` and `baseline` are not verdicts on a strategy: quiet, no mark.
+ */
+export interface VerdictTone {
+  /** A monochrome functional mark; empty = none. */
+  mark: string;
+  /** Text tone for the mark and the word. */
+  tone: string;
+}
+
+export const BRIEF_VERDICT_TONES: Record<string, VerdictTone> = {
+  helps: { mark: "✓", tone: "text-emerald-700 dark:text-emerald-400" },
+  worsens: { mark: "✕", tone: "text-red-700 dark:text-red-400" },
+  not_resolved: { mark: "○", tone: "text-amber-700 dark:text-amber-400" },
+  no_pairs: { mark: "○", tone: "text-muted-foreground" },
+  failed: { mark: "⚠", tone: "text-red-700 dark:text-red-400" },
+  reference: { mark: "", tone: "text-muted-foreground" },
+  baseline: { mark: "", tone: "text-muted-foreground" },
+};
+
+/** An unknown verdict is printed quietly with no mark — never dressed as one
+ * this build knows. */
+export const BRIEF_VERDICT_FALLBACK: VerdictTone = { mark: "", tone: "text-muted-foreground" };
 
 /** Tables longer than this collapse to the first rows + "Show all N" (§17.2). */
 export const TABLE_COLLAPSE_ROWS = 10;

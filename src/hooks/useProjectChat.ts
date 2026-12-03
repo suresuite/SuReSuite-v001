@@ -49,9 +49,12 @@ export interface ChatPart {
   // consent-chip parts (§14.4); "mode_notice" is the §15 Ask-mode refusal
   // chip ("Switch to Review"); "evidence" is the H1 §22.2 citation list
   // ("grounded — N sources"); "plan" carries {plan_id} + a render snapshot
-  // and renders as the H3 §21.2 PlanCard checklist; older clients ignore
-  // unknown kinds.
-  kind: "table" | "kpi" | "bullets" | "text" | "proposal" | "memory_offer" | "memory_saved" | "mode_notice" | "evidence" | "plan";
+  // and renders as the H3 §21.2 PlanCard checklist; "brief" carries a
+  // DecisionBriefData (supabase/functions/_shared/decisionBrief.ts, §30.6)
+  // and IS the answer: a surface renders it in place of the reply text, and
+  // falls back to that text when isDecisionBrief() rejects it; older clients
+  // ignore unknown kinds.
+  kind: "table" | "kpi" | "bullets" | "text" | "proposal" | "memory_offer" | "memory_saved" | "mode_notice" | "evidence" | "plan" | "brief";
   data: unknown;
 }
 
