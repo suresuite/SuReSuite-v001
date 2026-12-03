@@ -255,9 +255,16 @@ export async function answerDoIt(
       const { decision, blocked } = applyModeToRoute(raw, mode);
       const canDraft = hit.skill.drafts && decision.agent_id === "experiment-designer";
       const rctx: ToolContext = { ...ctx, ...(ctx.draft ? { draft: { ...ctx.draft, utterance: hit.input.utterance } } : {}) };
+      const draftBlockedReason = blocked
+        ? "this thread is in Ask mode, which never files proposals"
+        : !routerEnabled()
+        ? "agent drafting is switched off in this deployment"
+        : !opts.enabledAgents.includes("experiment-designer")
+        ? "the Experiment Designer agent isn't enabled for your account"
+        : undefined;
       const r = await hit.skill.run(rctx, hit.match, hit.input, {
         canDraft,
-        draftBlockedReason: blocked ? "this thread is in Ask mode, which never files proposals" : opts.draftBlockedReason,
+        draftBlockedReason,
         enabledAgents: opts.enabledAgents,
         personaId: opts.personaId ?? null,
       });
@@ -265,6 +272,8 @@ export async function answerDoIt(
         ...r,
         reply: `The next step of ${NEXT_STEP_MARK} is "${primary.label}", taken as if you pressed it ("${primary.message}"):\n\n${r.reply}`,
         calls: [...calls, ...r.calls],
+        // A card it files is that skill's: the plan resumes that skill on that message.
+        ...(r.proposal ? { planAs: { skill: hit.skill, input: hit.input } } : {}),
       };
     }
     lines.push(`The next step of ${NEXT_STEP_MARK} is "${primary.label}": say "${primary.message}" to take it.`);

@@ -168,7 +168,15 @@ export async function runSkillTurn(args: {
   let planId: string | null = null;
   if (result.proposal && !result.proposal.duplicate && !args.resuming) {
     try {
-      const filed = await filePlan(args.ctx, args.skill, args.input, result.proposal.proposal_id, result.proposal.title, result.subjectText, result.planLabels);
+      const filed = await filePlan(
+        args.ctx,
+        result.planAs?.skill ?? args.skill,
+        result.planAs?.input ?? args.input,
+        result.proposal.proposal_id,
+        result.proposal.title,
+        result.subjectText,
+        result.planLabels,
+      );
       planId = filed.planId;
       if (filed.part) parts.push(filed.part);
     } catch (e) {

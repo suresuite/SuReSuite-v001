@@ -94,6 +94,11 @@ export interface SkillResult {
    * it would have filed. A rejected card's plan is answered with them (§21.4:
    * the persona acknowledges a rejection; section 30.5 DF-13). */
   labSteps?: string;
+  /** The skill and input a plan filed for `proposal` resumes with, when they
+   * are not this turn's own: a brief's follow-up that took a send step on the
+   * user's behalf ("do it", skills/nextStep.ts) files the card OF that step's
+   * skill, so the resume must re-run THAT skill on THAT message (WP D.4). */
+  planAs?: { skill: Skill; input: SkillInput };
 }
 
 export interface Skill {

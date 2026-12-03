@@ -49,6 +49,8 @@ import { briefPart } from "../skills/brief.ts";
 import { fmt, intervalText, mean, pairedDelta } from "../skills/common.ts";
 import { personaLens, SERVER_AGENTS } from "../agents.ts";
 import { kpiHeading, kpiLabel } from "../skills/vocabulary.ts";
+import { answerDoIt, nextStepSkill } from "../skills/nextStep.ts"; // WP D.4
+import { resolveRoutedUtterance } from "../router.ts"; // WP D.4
 import { briefViolations, type DecisionBriefData, isDecisionBrief } from "../../_shared/decisionBrief.ts";
 
 const ENV = { ...DESIGNER, CHAT_STORE_ENABLED: "true", PLAN_TOOL_ENABLED: "true" };
@@ -756,3 +758,79 @@ Deno.test("D.4 explain step: it names the no-response run WHOLE, asks the label'
   assertEquals([none.skill, none.turn.result.outcome, none.turn.result.calls.length], ["explain", "no_runs", 0]);
   assertStringIncludes(none.turn.reply, runId("77"));
 }));
+
+// ── WP D.4: "do it" after a brief ───────────────────────────────────────────
+// The brief's PRIMARY next step: a link is named exactly, a send step is
+// taken as if pressed. After a recommendation the reply says adopting it is
+// the user's decision, made outside the simulator - what the playbook changes
+// and where a planner records it. It never says an action happened.
+
+/** A reply that says something HAPPENED: a run started, a strategy adopted. */
+const CLAIMS_ACTION =
+  /\b(?:I(?:'ve| have)?\s+(?:started|launched|run|adopted|applied|changed|switched|set|filed|submitted)|(?:has|have) been\s+(?:started|adopted|applied|changed|filed|submitted)|is now\s+(?:adopted|running|applied|active|in effect))\b/i;
+
+Deno.test("D.4 do it: after a recommendation it names the page, the user's decision, the playbook's overrides and where it is recorded - and changes nothing", () => withEnv(ENV, async () => {
+  const h = await decisionHarness({ patch: bothArms });
+  const { turn } = await ask(h, DECIDE_ASK);
+  const b = briefOf(turn);
+  assertEquals(b.outcome, "recommend");
+  const history = [{ role: "user", content: DECIDE_ASK }, { role: "assistant", content: turn.reply }];
+  // The chat function keeps the words after a study answer, and only there.
+  assertEquals(resolveRoutedUtterance("do it", history), "do it");
+  assertEquals(resolveRoutedUtterance("do it", WHAT_IF_HISTORY), WHAT_IF_HISTORY[0].content);
+  const before = JSON.stringify([h.tables.proposals, h.tables.simulation_runs, h.tables.chat_plans, h.tables.recovery_playbooks, h.tables.scenarios]);
+  const { skill, turn: d } = await ask(h, "do it", { history });
+  assertEquals(skill, "nextstep");
+  const lab = b.next_steps.find((s) => s.primary)!;
+  assertEquals(lab.kind, "link");
+  assertStringIncludes(d.reply, `"${lab.label}" — ${lab.href}`);
+  assertStringIncludes(d.reply, "Nothing was started or changed.");
+  const rec = b.arms.find((a) => a.recommended)!.label;
+  assertEquals(rec, "Activate Backup Supplier");
+  assertStringIncludes(d.reply, `Adopting ${rec} is your decision, made outside the simulator`);
+  assertStringIncludes(d.reply, "responses: backup supplier; recovery target: 14 days; stated cost cap: 20,000");
+  assertStringIncludes(d.reply, 'the Simulation Lab (/simulation-lab), stage 2 "Recovery playbook"');
+  assert(!CLAIMS_ACTION.test(d.reply), `"do it" says an action happened: ${d.reply}`);
+  assertEquals(d.parts, []);
+  assertEquals(JSON.stringify([h.tables.proposals, h.tables.simulation_runs, h.tables.chat_plans, h.tables.recovery_playbooks, h.tables.scenarios]), before, "\"do it\" wrote something");
+  // A "do it" with no study answer above is not the brief's.
+  assertEquals(nextStepSkill.recognize({ utterance: "do it", history: WHAT_IF_HISTORY }), null);
+}));
+
+Deno.test("D.4 do it: a SEND primary is taken as if pressed - its own skill answers, and a card it files resumes THAT skill", () =>
+  withEnv({ ...ENV, AGENT_ROUTER_ENABLED: "true" }, async () => {
+    const h = await decisionHarness({ patch: bothArms });
+    const { turn } = await ask(h, DECIDE_ASK);
+    const b = briefOf(turn);
+    const history = [{ role: "user", content: DECIDE_ASK }, { role: "assistant", content: turn.reply }];
+    const opts = { canDraft: false, enabledAgents: ["experiment-designer"], personaId: null };
+    // A read: the explain step as the primary.
+    const ex = b.next_steps.find((s) => s.id === "explain")!;
+    const reads = structuredClone(b);
+    reads.next_steps = [{ ...ex, primary: true }, ...b.next_steps.filter((s) => s.id !== "explain").map((s) => ({ ...s, primary: false }))];
+    h.ctx.draft!.mode = "review";
+    const r = await answerDoIt(h.ctx, reads, history, opts);
+    assert(r.reply.startsWith(`The next step of the study answered above is "${ex.label}", taken as if you pressed it ("${ex.message}")`), r.reply);
+    assertEquals(r.calls.map((c) => c.args.run_id), [b.arms.find((a) => a.role === "reference")!.value!.run_id], "the step's own skill read its own run");
+    assertEquals(r.proposal ?? null, null);
+    // A drafting step: its skill files ONE card through the chat's drafting
+    // gate, and the plan that card binds resumes that skill on that message.
+    const ask8 = "what if S1 is down for 8 weeks from week 4?";
+    const drafts = structuredClone(b);
+    drafts.next_steps = [{ id: "decide", label: "What if it is down longer?", kind: "send", message: ask8, primary: true }];
+    const step = { skill: { ...nextStepSkill, run: () => answerDoIt(h.ctx, drafts, history, opts) }, match: { kind: "doit" }, input: { utterance: "do it", history } };
+    const t = await runSkillTurn({
+      ...step, opts, ctx: h.ctx, modelId: "gpt-5", personaId: null, budget: makeRequestBudget(), verifierOn: false, projectId: PROJECT,
+    });
+    assert(t.result.proposal, `no card: ${t.reply}`);
+    assertEquals(t.result.planAs?.skill.id, "whatif");
+    assertEquals(h.tables.proposals.filter((p) => p.artifact_type === "experiment_spec").length, 1);
+    const note = parseSkillNote(((h.tables.chat_plans[0]?.steps ?? []) as Array<{ id: string; note?: string }>).find((s) => s.id === "answer")?.note);
+    assertEquals([note?.skillId, note?.utterance], ["whatif", ask8], "the plan resumes the step's skill on the step's message");
+    assertEquals(h.tables.simulation_runs.filter((r) => r.status !== "done").length, 0, "nothing runs before the card is approved");
+    // Ask mode: the same step files nothing.
+    h.ctx.draft!.mode = "ask";
+    const asked = await answerDoIt(h.ctx, drafts, history, opts);
+    assertEquals(asked.proposal ?? null, null);
+    assertEquals(h.tables.proposals.filter((p) => p.artifact_type === "experiment_spec").length, 1);
+  }));
