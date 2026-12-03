@@ -16,6 +16,7 @@
 import { parseWhatIf, runWhatIfLoop, whatIfInterpretationMessage, whatIfLoopEnabled, whatIfReply } from "../whatIf.ts";
 import type { Skill, SkillId, SkillInput, SkillResult } from "./common.ts";
 import { parseRunChoice } from "../modelContext.ts";
+import { parseSkillNote } from "./runner.ts";
 import { decideSkill, whatIfHitAnswer } from "./decision.ts";
 import { mitigationSkill } from "./mitigation.ts";
 import { sensitivitySkill } from "./sensitivity.ts";
@@ -171,4 +172,14 @@ export function matchSkill(input: SkillInput): SkillHit | null {
 
 export function skillById(id: string): Skill | null {
   return SKILLS.find((s) => s.id === id) ?? null;
+}
+
+/** Is this plan's answer a study skill that reports a failed arm itself
+ * (Skill.answersFailedRuns)? The resume pre-step asks before it closes a plan
+ * on a failed run, so a study shows its finished arms, names the failed one
+ * and offers its retry (section 30.5 DF-11) - while a single what-if run that
+ * fails is still closed with the run's own error (section 21.4). */
+export function skillAnswersFailedRun(plan: { steps: Array<{ id: string; note?: string }> }): boolean {
+  const ref = parseSkillNote(plan.steps.find((s) => s.id === "answer")?.note);
+  return !!ref && skillById(ref.skillId)?.answersFailedRuns === true;
 }

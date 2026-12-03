@@ -620,7 +620,16 @@ export type ResumeOutcome =
  */
 export async function runResumePreStep(
   db: Db,
-  args: { planId: string; userId: string; modelCode?: string | null },
+  args: {
+    planId: string;
+    userId: string;
+    modelCode?: string | null;
+    /** true when the plan's answer is a study that reads a failed arm
+     * (skills/index.ts skillAnswersFailedRun): a failed bound run then goes
+     * to the answer like a finished one, instead of closing the plan on the
+     * run's error with the finished arms unshown (section 30.5 DF-11). */
+    answersFailedRun?: (plan: PlanRow) => boolean;
+  },
 ): Promise<ResumeOutcome> {
   let plan: PlanRow | null = null;
   try {
@@ -773,7 +782,8 @@ export async function runResumePreStep(
       plan,
     };
   }
-  if (runStatus !== "done") {
+  const answeredAnyway = runStatus === "failed" && args.answersFailedRun?.(plan) === true;
+  if (runStatus !== "done" && !answeredAnyway) {
     // Run failed ⇒ honest step failure with the run's error; no retry
     // without a fresh user ask (§21.4).
     const errMsg = String(run.error_message ?? `run ended with status "${runStatus}"`);
@@ -787,7 +797,8 @@ export async function runResumePreStep(
     };
   }
 
-  // Run done ⇒ this resume reaches the LLM: §21.5 cap 10, then advance the
+  // Run done (or a failed arm the study's skill reports as such) ⇒ this
+  // resume reaches the answer: §21.5 cap 10, then advance the
   // step (awaiting_run → active is a legal §21.1 transition) and record the
   // model that advances it (D3: informational; pi-06).
   if (plan.resume_count >= PLAN_MAX_RESUMES) {
