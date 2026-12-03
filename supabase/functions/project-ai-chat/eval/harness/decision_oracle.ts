@@ -147,9 +147,29 @@ function meets(mean: number, target: OracleTarget): boolean {
   return target.op === ">=" ? mean >= target.value : mean <= target.value;
 }
 
-/** A failed run carries no result, so none of its replications is used. */
+/** The replications an arm can be read on. A failed run carries no result,
+ * so none of its rows is used. And a value that is not a finite number is
+ * not a figure a run carries (section 30.2), so that replication is not one
+ * the arm has: it is in no mean and in no pair.
+ *
+ * WHY THE SECOND HALF IS HERE. Section 30.3 item 2 does not mention such a
+ * value, and the first oracle read it as a number: one NaN made an arm's
+ * interval NaN and the arm "not resolved", and a reference with one infinite
+ * value "already met" every target. The reconciliation with the rule chose
+ * the other reading for both sides (property R-k; HW-28). */
 function usableReps(arm: OracleArm): Map<number, number> {
-  return arm.failed ? new Map<number, number>() : arm.reps;
+  const usable = new Map<number, number>();
+  if (arm.failed) return usable;
+  for (const [index, value] of arm.reps) if (Number.isFinite(value)) usable.set(index, value);
+  return usable;
+}
+
+/** "The cost its playbook states, or none": a cost that is not a finite
+ * number states nothing that can be ordered, so it is none. Read as a
+ * number, NaN made "the lowest stated cost" a cost no arm has - a tie that
+ * named nobody (property R-k; HW-29). */
+function statesCost(arm: OracleArm): boolean {
+  return arm.cost !== null && Number.isFinite(arm.cost);
 }
 
 /** "A is better than B by a paired interval that excludes zero": the interval
@@ -180,7 +200,7 @@ export function oracle(input: OracleInput): OracleResult {
   // Verdict per strategy, in the input order of the strategies.
   const verdicts: OracleVerdict[] = strategies.map((s) => {
     if (s.failed) return { label: s.label, verdict: "failed", delta: null, mean: null, meetsTarget: null };
-    const own = meanOf([...s.reps.values()]);
+    const own = meanOf([...usableReps(s).values()]);
     const meetsTarget = target !== null && own !== null ? meets(own, target) : null;
     const delta = pairedInterval(usableReps(s), usableReps(reference));
     const verdict: OracleVerdictWord = delta === null ? "no_pairs" : sideOf(delta, lowerIsBetter);
@@ -195,7 +215,7 @@ export function oracle(input: OracleInput): OracleResult {
   if (reference.failed || strategies.some((s) => s.failed)) return none("incomplete", 1);
 
   // Row 2 - a target is stated and the reference's mean already meets it.
-  const referenceMean = meanOf([...reference.reps.values()]);
+  const referenceMean = meanOf([...usableReps(reference).values()]);
   if (target !== null && referenceMean !== null && meets(referenceMean, target)) return none("none_needed", 2);
 
   // Eligible = strategies that help and, with a target, whose mean meets it.
@@ -213,7 +233,7 @@ export function oracle(input: OracleInput): OracleResult {
     return none("none_helps", 5);
   }
 
-  const costed = eligible.filter((s) => s.cost !== null);
+  const costed = eligible.filter(statesCost);
 
   if (costed.length > 0) {
     // Rows 6-8 are decided among the eligible strategies that state a cost.
@@ -221,7 +241,7 @@ export function oracle(input: OracleInput): OracleResult {
     let lowest = costed[0].cost as number;
     for (const s of costed) if ((s.cost as number) < lowest) lowest = s.cost as number;
     const atLowest = costed.filter((s) => s.cost === lowest);
-    const uncosted = sortedLabels(eligible.filter((s) => s.cost === null));
+    const uncosted = sortedLabels(eligible.filter((s) => !statesCost(s)));
 
     // Row 6 - one strategy at the lowest stated cost.
     if (atLowest.length === 1) {

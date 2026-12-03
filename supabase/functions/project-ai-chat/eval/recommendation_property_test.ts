@@ -3,10 +3,11 @@
 //
 // Closes F5 (section 30.1): the recommendation was "one rule with thin
 // proof" - one test, two seeded arms. Here the rule of section 30.3 item 2
-// is run over 600 general studies and 40 studies forced into each of its ten
-// rows, and held to an INDEPENDENT oracle (harness/decision_oracle.ts,
-// written from the table by an author who did not read the implementation)
-// and to properties that follow from the table whatever the oracle says:
+// is run over 600 general studies, 40 studies forced into each of its ten
+// rows and 120 studies of two arms (the reference and ONE strategy), and held
+// to an INDEPENDENT oracle (harness/decision_oracle.ts, written from the
+// table by an author who did not read the implementation) and to properties
+// that follow from the table whatever the oracle says:
 //
 //   R-a  outcome, recommended, basis and uncosted equal the oracle's exactly
 //        (R-a': and have the shape the outcome allows)
@@ -19,6 +20,22 @@
 //        (R-g': and the rule still agrees with the oracle on the thinned studies)
 //   R-h  the unit the KPI is measured in changes nothing
 //        (R-h': nor does the unit the stated costs are in)
+//   R-i  rows a failed arm left behind are not read
+//   R-j  an arm with no replication has no mean, no interval and no answer
+//        to the target
+//   R-k  a value or a cost that is not a finite number is not there
+//   R-l  an arm identical to the reference is not resolved; an identical
+//        twin of the recommended arm makes a tie (exact zero differences)
+//
+// R-i, R-j and R-k were added when the rule and the oracle were reconciled.
+// The generator makes none of these inputs (its failed arms carry no rows,
+// every arm has replications, every number is finite), so until then the two
+// were never compared on them - and they disagreed on all three. R-l was
+// added because the generator keeps every study OFF the boundaries (R-0), so
+// "an interval that only touches zero" could be read as helping with every
+// property green; an exact zero difference is the one boundary two correct
+// implementations must agree on to the last bit, and on common random
+// numbers a response that changes nothing produces exactly that.
 //
 // The measure this serves is section 30.4's "Recommendation correctness:
 // 100% over >= 500 seeded cases". The first test below is what keeps that
@@ -27,8 +44,8 @@
 //
 // The oracle is pinned separately, by hand arithmetic, in
 // decision_oracle_test.ts. If a property fails, the message names the kind
-// of study, its seed and its shape: generateStudy(seed) or forceRow(row,
-// seed) rebuilds it.
+// of study, its seed and its shape: generateStudy(seed), forceRow(row, seed)
+// or, for a "two-arm" study, generateStudy(seed, { arms: [1, 1] }) rebuilds it.
 
 import { assert, assertEquals } from "./harness/asserts.ts";
 import { decideRecommendation } from "../skills/decisionRule.ts";
@@ -46,12 +63,25 @@ const FORCED_PER_ROW = 40;
 /** A count below this is not coverage: an outcome, a basis or a row that
  * occurs fewer times than this is treated as not tested. */
 const COVERAGE_FLOOR = 20;
+/** The same floor for the small two-arm stream, per row it can reach. */
+const TWO_ARM_FLOOR = 4;
 
 const GENERAL: GenStudy[] = Array.from({ length: GENERAL_CASES }, (_, i) => generateStudy(i + 1));
 const FORCED: GenStudy[] = FORCED_ROWS.flatMap((row) =>
   Array.from({ length: FORCED_PER_ROW }, (_, i) => forceRow(row, i + 1))
 );
-const CORPUS: GenStudy[] = [...GENERAL, ...FORCED];
+// Section 30.5 asks for studies of "2-6 arms". The generator counts STRATEGY
+// arms (two to six, so three to seven arms with the reference); counted the
+// way row 1 counts ("an arm of the study (the reference included)") the
+// smallest study is the reference and one strategy - a project with a single
+// playbook, the commonest study there is - and the general stream never
+// makes one. This stream does, so both readings of the sentence are covered.
+const TWO_ARM_CASES = 120;
+const TWO_ARM: GenStudy[] = Array.from(
+  { length: TWO_ARM_CASES },
+  (_, i) => ({ ...generateStudy(i + 1, { arms: [1, 1] }), kind: "two-arm" }),
+);
+const CORPUS: GenStudy[] = [...GENERAL, ...FORCED, ...TWO_ARM];
 
 type Decided = ReturnType<typeof decideRecommendation>;
 
@@ -189,6 +219,16 @@ Deno.test("R-0 coverage: the generator reached every outcome, every basis and ev
     assert((forcedRows.get(row) ?? 0) >= 30, `row ${row}: ${forcedRows.get(row) ?? 0} forced cases`);
     assert((generalRows.get(row) ?? 0) >= COVERAGE_FLOOR, `row ${row}: ${generalRows.get(row) ?? 0} cases in the general stream`);
   }
+
+  // One strategy can reach rows 1 to 6 and row 9 (rows 7, 8 and 10 need two
+  // eligible strategies). Each has to occur, or "two arms are covered" is a
+  // claim about the stream's name.
+  assert(TWO_ARM.every((s) => s.input.strategies.length === 1), "a two-arm study has exactly one strategy");
+  const twoArmRows = tally(TWO_ARM.map((s) => oracle(s.input).row));
+  for (const row of [1, 2, 3, 4, 5, 6, 9] as const) {
+    assert((twoArmRows.get(row) ?? 0) >= TWO_ARM_FLOOR, `row ${row}: ${twoArmRows.get(row) ?? 0} two-arm cases`);
+  }
+  assertEquals([...twoArmRows.keys()].filter((row) => row === 7 || row === 8 || row === 10), [], "one strategy cannot tie");
 
   // Two correct implementations differ in the sixteenth digit. A study
   // whose answer turns on it would make this suite red with nobody wrong.
@@ -604,4 +644,239 @@ Deno.test("R-h' restating every stated cost in another unit changes no outcome",
     }
   }
   f.conclude("R-h'", 2000);
+});
+
+// ── R-i, R-j, R-k: what is not there is not read ────────────────────────────
+//
+// Each of these is stated against the DEFINITION first - the same study with
+// the unusable thing removed must give the same result, to the last digit -
+// and only then against the oracle, so neither can pass by the two sides
+// being wrong together.
+
+/** null when the rule and the oracle agree on a study: outcome and verdicts. */
+function disagreement(input: OracleInput): string | null {
+  const want = oracle(input);
+  const got = decide(input);
+  if (!same(head(got), head(want))) return `row ${want.row}: got ${JSON.stringify(head(got))}, oracle ${JSON.stringify(head(want))}`;
+  return verdictsAgree(got, want);
+}
+
+const finished = (input: OracleInput) => !input.reference.failed && !input.strategies.some((s) => s.failed);
+
+/** The study with one arm failed. `keepRows` leaves its replication rows in
+ * place (a run that died part-way through); without it they are removed,
+ * which is the only failed arm the generator makes. */
+function failArm(input: OracleInput, which: "reference" | number, keepRows: boolean): OracleInput {
+  const copy = cloneInput(input);
+  const arm = which === "reference" ? copy.reference : copy.strategies[which];
+  arm.failed = true;
+  if (!keepRows) arm.reps = new Map();
+  return copy;
+}
+
+// Section 30.2: no number, ranking or recommendation "that a finished run
+// does not carry". A run that failed is not a finished run, so a strategy is
+// not said to help, or to worsen, against rows a failed reference left behind.
+Deno.test("R-i rows a failed arm left behind are not read: the result is the one with those rows removed", () => {
+  const f = new Findings();
+  let wouldHavePaired = 0;
+  for (const study of CORPUS) {
+    const { input } = study;
+    if (!finished(input)) continue;
+    for (const which of ["reference", study.seed % input.strategies.length] as const) {
+      const what = which === "reference" ? "the reference" : `"${input.strategies[which].label}"`;
+      const left = failArm(input, which, true);
+      const got = decide(left);
+      f.checked++;
+      if (which === "reference" && input.strategies.some((s) => sharedIndices(s.reps, input.reference.reps).length >= 2)) wouldHavePaired++;
+      if (!same(got, decide(failArm(input, which, false)))) {
+        f.add(study, `${what} failed and left its rows behind: ${JSON.stringify(got.verdicts.map((v) => [v.label, v.verdict, v.delta?.n ?? null]))}; with the rows removed the result differs`);
+        continue;
+      }
+      if (got.outcome !== "incomplete" || got.recommended.length > 0 || got.uncosted.length > 0) {
+        f.add(study, `${what} failed: ${JSON.stringify(head(got))}`);
+      }
+      if (which === "reference") {
+        for (const v of got.verdicts) {
+          if (v.verdict !== "no_pairs" || v.delta !== null) f.add(study, `"${v.label}" is ${v.verdict} against a reference that failed`);
+        }
+      } else {
+        const v = got.verdicts[which];
+        if (v.verdict !== "failed" || v.delta !== null || v.mean !== null || v.meetsTarget !== null) {
+          f.add(study, `${what} failed and is reported as ${JSON.stringify(v)}`);
+        }
+      }
+      const difference = disagreement(left);
+      if (difference !== null) f.add(study, `${what} failed with rows left behind: ${difference}`);
+    }
+  }
+  // The rows left behind must be rows that WOULD pair, or nothing was tested.
+  assert(wouldHavePaired >= 800, `only ${wouldHavePaired} failed references left rows a strategy shares`);
+  f.conclude("R-i", 1800);
+});
+
+// "Does this arm's mean meet the target" has no answer for an arm with no
+// mean. Answering "no" prints "misses the target" beside an arm nobody
+// measured, so the answer is null - the same null a failed arm gets.
+Deno.test("R-j an arm with no replication has no mean, no interval and no answer to the target, and is never named", () => {
+  const f = new Findings();
+  let underTarget = 0;
+  for (const study of CORPUS) {
+    const { input } = study;
+    if (!finished(input)) continue;
+    const at = study.seed % input.strategies.length;
+
+    // 1. One strategy carries nothing.
+    const emptied = cloneInput(input);
+    emptied.strategies[at].reps = new Map();
+    const got = decide(emptied);
+    const v = got.verdicts[at];
+    f.checked++;
+    if (input.target) underTarget++;
+    if (v.verdict !== "no_pairs" || v.delta !== null || v.mean !== null) {
+      f.add(study, `"${v.label}" carries no replication and is reported as ${JSON.stringify(v)}`);
+    }
+    if (v.meetsTarget !== null) {
+      f.add(study, `"${v.label}" carries no replication and is said to ${v.meetsTarget ? "meet" : "miss"} the target`);
+    }
+    if (got.recommended.includes(v.label) || got.uncosted.includes(v.label)) f.add(study, `"${v.label}" carries no replication and is named`);
+    const first = disagreement(emptied);
+    if (first !== null) f.add(study, `"${v.label}" emptied: ${first}`);
+
+    // 2. The reference carries nothing: no strategy pairs with it, a target
+    //    is not "already met" by a mean that does not exist, nothing is named.
+    const blind = cloneInput(input);
+    blind.reference.reps = new Map();
+    const b = decide(blind);
+    f.checked++;
+    if (b.outcome !== "none_resolved" || b.recommended.length > 0) f.add(study, `a reference with no replication: ${JSON.stringify(head(b))}`);
+    if (b.verdicts.some((x) => x.verdict !== "no_pairs" || x.delta !== null)) f.add(study, "a strategy is paired with a reference that carries no replication");
+    const second = disagreement(blind);
+    if (second !== null) f.add(study, `reference emptied: ${second}`);
+  }
+  assert(underTarget >= 300, `only ${underTarget} emptied arms under a stated target`);
+  f.conclude("R-j", 1800);
+});
+
+// The loader stores only finite KPI values and a playbook's cost cap is read
+// as a finite number or as none, so NaN and the infinities never reach the
+// rule from the product. If one ever does it is not a figure a run carries
+// (section 30.2) and not a cost a playbook states: that replication is not
+// shared, that arm states no cost.
+Deno.test("R-k a value or a cost that is not a finite number is not there: the result is the one without it", () => {
+  const f = new Findings();
+  const NOT_NUMBERS = [NaN, Infinity, -Infinity];
+  let values = 0, costs = 0;
+  for (const study of CORPUS) {
+    const bad = NOT_NUMBERS[study.seed % NOT_NUMBERS.length];
+    const t = thin(study);
+    if (t !== null) {
+      const k = t.shared[study.seed % t.shared.length];
+      for (const side of ["strategy", "reference"] as const) {
+        const armOf = (i: OracleInput) => (side === "strategy" ? i.strategies[t.arm] : i.reference);
+        const spoiled = cloneInput(study.input);
+        armOf(spoiled).reps.set(k, bad);
+        const removed = cloneInput(study.input);
+        armOf(removed).reps.delete(k);
+        const got = decide(spoiled);
+        f.checked++;
+        values++;
+        if (!same(got, decide(removed))) {
+          f.add(study, `replication ${k} of the ${side} set to ${bad}: ${JSON.stringify(head(got))}; with it removed the result differs`);
+          continue;
+        }
+        const difference = disagreement(spoiled);
+        if (difference !== null) f.add(study, `replication ${k} of the ${side} set to ${bad}: ${difference}`);
+      }
+    }
+    const costed = study.input.strategies.map((s, i) => (s.cost !== null ? i : -1)).filter((i) => i >= 0);
+    if (costed.length === 0) continue;
+    const i = costed[study.seed % costed.length];
+    const spoiled = cloneInput(study.input);
+    spoiled.strategies[i].cost = bad;
+    const removed = cloneInput(study.input);
+    removed.strategies[i].cost = null;
+    const got = decide(spoiled);
+    f.checked++;
+    costs++;
+    if (!same(got, decide(removed))) {
+      f.add(study, `the cost of "${spoiled.strategies[i].label}" set to ${bad}: ${JSON.stringify(head(got))}; stating no cost gives another result`);
+      continue;
+    }
+    const difference = disagreement(spoiled);
+    if (difference !== null) f.add(study, `the cost of "${spoiled.strategies[i].label}" set to ${bad}: ${difference}`);
+  }
+  assert(values >= 1500, `only ${values} values were spoiled`);
+  assert(costs >= 600, `only ${costs} costs were spoiled`);
+  f.conclude("R-k", 2100);
+});
+
+
+// ── R-l: exact zero differences ─────────────────────────────────────────────
+
+/** A copy of one arm under another name: every replication value identical. */
+function twinOf(arm: OracleArm, label: string, cost: number | null): OracleArm {
+  return { label, cost, reps: new Map(arm.reps) };
+}
+
+const MIRROR_LABEL = "Mirror of the reference";
+const TWIN_LABEL = "Twin of the recommended arm";
+
+// On common random numbers a response that changes nothing returns the
+// reference's values exactly: every paired difference is 0 and the interval
+// is the single point 0. Section 30.3 item 2: "helps (the interval excludes
+// zero on the helpful side)" - the point 0 excludes nothing, so the arm is
+// not resolved, whatever its cost. The same between two strategies: twins
+// are not "better than each other", so neither is picked.
+Deno.test("R-l exact zero differences: a mirror of the reference is not resolved, and a twin of the recommended arm makes a tie", () => {
+  const f = new Findings();
+  let mirrors = 0, twins = 0;
+  for (const study of CORPUS) {
+    const { input } = study;
+    if (!finished(input) || input.reference.reps.size < 2) continue;
+    const before = decide(input);
+
+    // 1. The reference again, as the CHEAPEST strategy of the study.
+    for (const first of [true, false]) {
+      const widened = cloneInput(input);
+      const mirror = twinOf(input.reference, MIRROR_LABEL, 0);
+      if (first) widened.strategies.unshift(mirror);
+      else widened.strategies.push(mirror);
+      const after = decide(widened);
+      const v = after.verdicts[first ? 0 : after.verdicts.length - 1];
+      f.checked++;
+      mirrors++;
+      if (!v || v.verdict !== "not_resolved" || v.delta === null || v.delta.mean !== 0 || v.delta.ci !== 0) {
+        f.add(study, `a mirror of the reference is ${v?.verdict} with the interval ${JSON.stringify(v?.delta)}`);
+        continue;
+      }
+      // As in R-f: the one thing an unresolved arm changes is row 5 to row 4.
+      const expected = before.outcome === "none_helps" ? { ...head(before), outcome: "none_resolved" } : head(before);
+      if (!same(head(after), expected)) f.add(study, `with a mirror of the reference at cost 0: ${JSON.stringify(head(after))}, expected ${JSON.stringify(expected)}`);
+      const difference = disagreement(widened);
+      if (difference !== null) f.add(study, `with a mirror of the reference: ${difference}`);
+    }
+
+    // 2. A twin of the recommended arm, at the same stated cost.
+    if (before.outcome !== "recommend") continue;
+    const winner = input.strategies.find((x) => x.label === before.recommended[0]) as OracleArm;
+    for (const first of [true, false]) {
+      const widened = cloneInput(input);
+      const twin = twinOf(winner, TWIN_LABEL, winner.cost);
+      if (first) widened.strategies.unshift(twin);
+      else widened.strategies.push(twin);
+      const after = decide(widened);
+      f.checked++;
+      twins++;
+      if (after.outcome !== "tie" || after.basis !== null || !after.recommended.includes(winner.label) || !after.recommended.includes(TWIN_LABEL)) {
+        f.add(study, `"${winner.label}" and its twin (twin ${first ? "first" : "last"}): ${JSON.stringify(head(after))} - not a tie naming both`);
+        continue;
+      }
+      const difference = disagreement(widened);
+      if (difference !== null) f.add(study, `with a twin of "${winner.label}": ${difference}`);
+    }
+  }
+  assert(mirrors >= 1800, `only ${mirrors} mirrors of a reference`);
+  assert(twins >= 600, `only ${twins} twins of a recommended arm`);
+  f.conclude("R-l", 2400);
 });

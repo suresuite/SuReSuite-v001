@@ -525,9 +525,11 @@ hand("HW-17 row 1: a failed reference makes the study incomplete; no strategy ca
 // HW-18. A failed arm that still carries some replication rows (a run that
 // died part-way). The oracle's reading: a failed run has no result, so those
 // rows are not used - no mean, no interval, verdict "failed" - and a target
-// is not checked against it. Section 30.3 item 2 does not say; this pins the
-// oracle's reading. The generator never produces such an arm (its failed
-// arms carry no rows), so the property suite does not depend on it.
+// is not checked against it. Section 30.3 item 2 does not say; section 30.2
+// does ("never states a number ... that a finished run does not carry"), and
+// the reconciliation with the rule kept this reading for both sides. The
+// generator never produces such an arm (its failed arms carry no rows);
+// property R-i builds one from every finished study.
 hand("HW-18 row 1: replication rows left behind by a failed arm are not used", {
   input: {
     lowerIsBetter: false, reference: R0(), target: { op: ">=", value: 85 },
@@ -751,6 +753,107 @@ hand("HW-27 a zero-width interval: at 2 it excludes zero, at 0 it does not", {
   },
 });
 
+// HW-27b. Two strategies with the same values, replication by replication,
+// at the same stated cost. Each helps: 5 +/- 1.241465 (HW-01). Against each
+// other every difference is 0: the interval is the single point 0, which
+// excludes nothing, so neither is better than the other. Row 8: both named,
+// in name order, none picked - whichever comes first in the study.
+hand("HW-27b row 8: identical twins at equal cost are a tie - a zero difference picks nobody", {
+  input: {
+    lowerIsBetter: false, reference: R0(),
+    strategies: [arm("Dual-source (plan B)", 40000, [84, 88, 86, 83, 89]), DUAL_5(40000)],
+  },
+  want: {
+    row: 8, outcome: "tie", recommended: ["Dual-source", "Dual-source (plan B)"], basis: null, uncosted: [],
+    verdicts: [
+      ["Dual-source (plan B)", "helps", [5, HW_SD1, 5], 86, null],
+      ["Dual-source", "helps", [5, HW_SD1, 5], 86, null],
+    ],
+  },
+});
+
+// ── what is not there is not read ───────────────────────────────────────────
+
+// HW-28. One replication of Dual-source carries no number (NaN). It is not a
+// figure the run carries, so replication 4 is not one Dual-source has: it is
+// in no pair and in no mean. Four pairs remain.
+//   Dual-source [84,88,86,83,--] - R[0..3] = [4,6,5,4]  mean 19/4 = 4.75
+//               deviations -0.75, 1.25, 0.25, -0.75; squares 0.5625+1.5625+0.0625+0.5625 = 2.75
+//               variance 2.75/3 = 0.916667; sd 0.957427; t(3) = 3.182; sqrt(4) = 2
+//               half-width 3.182 x 0.957427 / 2 = 1.523266
+//               interval [3.226734, 6.273266]  above zero: helps
+//               own mean over its four numbers: 341/4 = 85.25
+// Read as a number, the NaN would make the mean and the half-width NaN and
+// the arm "not resolved" over five pairs - and nothing would be recommended.
+hand("HW-28 a replication whose value is not a finite number is not shared: four pairs of five", {
+  input: {
+    lowerIsBetter: false, reference: R0(),
+    strategies: [arm("Dual-source", 40000, [84, 88, 86, 83, NaN])],
+  },
+  want: {
+    row: 6, outcome: "recommend", recommended: ["Dual-source"], basis: "cheapest", uncosted: [],
+    verdicts: [["Dual-source", "helps", [4.75, 1.523266, 4], 85.25, null]],
+  },
+});
+
+// HW-28b. The same for the reference, under a target at or above 85. R with
+// replication 4 infinite is R on replications 0..3: mean 322/4 = 80.5, below
+// the target - row 2 does not apply (an infinite "mean" would have met it).
+// Dual-source pairs over 0..3 exactly as in HW-28: 4.75 +/- 1.523266, helps;
+// its own mean is 430/5 = 86, at or above 85: eligible, alone at its cost.
+hand("HW-28b an infinite value in the reference meets no target and pairs with nothing", {
+  input: {
+    lowerIsBetter: false, reference: arm("No response", null, [80, 82, 81, 79, Infinity]),
+    target: { op: ">=", value: 85 },
+    strategies: [DUAL_5(40000)],
+  },
+  want: {
+    row: 6, outcome: "recommend", recommended: ["Dual-source"], basis: "cheapest_meets_target", uncosted: [],
+    verdicts: [["Dual-source", "helps", [4.75, 1.523266, 4], 86, true]],
+  },
+});
+
+// HW-29. A cost that is not a finite number is not a stated cost. All three
+// arms help (HW-01, HW-09). Expedite inbound is the only one that states a
+// cost, so it is alone at the lowest stated cost: row 6. Dual-source (NaN)
+// and Air freight (infinite) are listed as stating none, in name order, and
+// are never called dearer. Read as numbers, NaN would be "the lowest cost"
+// that no arm equals: a tie naming nobody.
+hand("HW-29 a cost that is not a finite number is no stated cost: the arm is listed, not ranked", {
+  input: {
+    lowerIsBetter: false, reference: R0(),
+    strategies: [DUAL_5(NaN), EXPEDITE_3(65000), AIR_10(Infinity)],
+  },
+  want: {
+    row: 6, outcome: "recommend", recommended: ["Expedite inbound"], basis: "cheapest", uncosted: ["Air freight", "Dual-source"],
+    verdicts: [
+      ["Dual-source", "helps", [5, HW_SD1, 5], 86, null],
+      ["Expedite inbound", "helps", [3, HW_SD1, 5], 84, null],
+      ["Air freight", "helps", [10, HW_SD1, 5], 91, null],
+    ],
+  },
+});
+
+// HW-30. An arm that finished and carries no replication at all, under a
+// target at or above 85. It has no pairs, no interval and no mean - and so
+// no answer to "does its mean meet the target": null, not false. (false
+// would print "misses the target" beside an arm nobody measured.) It states
+// the lowest cost and is not eligible. Dual-source helps (5 +/- 1.241465)
+// and its mean 86 meets the target: row 6, cheapest that meets the target.
+hand("HW-30 an arm with no replication has no answer to the target; it is not said to miss it", {
+  input: {
+    lowerIsBetter: false, reference: R0(), target: { op: ">=", value: 85 },
+    strategies: [arm("Expedite inbound", 22000, []), DUAL_5(40000)],
+  },
+  want: {
+    row: 6, outcome: "recommend", recommended: ["Dual-source"], basis: "cheapest_meets_target", uncosted: [],
+    verdicts: [
+      ["Expedite inbound", "no_pairs", null, null, null],
+      ["Dual-source", "helps", [5, HW_SD1, 5], 86, true],
+    ],
+  },
+});
+
 // ── the hand-worked set covers the table ────────────────────────────────────
 
 // A row nobody works by hand is a row the oracle is trusted on, not checked
@@ -778,6 +881,14 @@ Deno.test("the hand-worked cases cover every row, basis, outcome, direction and 
   has("a target <=", (c) => c.input.target?.op === "<=");
   has("a failed reference", (c) => c.input.reference.failed === true);
   has("a failed strategy", (c) => c.input.strategies.some((s) => s.failed));
+  has("a failed reference that left rows behind", (c) => c.input.reference.failed === true && c.input.reference.reps.size > 0);
+  has("a failed strategy that left rows behind", (c) => c.input.strategies.some((s) => s.failed && s.reps.size > 0));
+  const notFinite = (a: OracleArm) => [...a.reps.values()].some((v) => !Number.isFinite(v));
+  has("a strategy value that is not a finite number", (c) => c.input.strategies.some(notFinite));
+  has("a reference value that is not a finite number", (c) => notFinite(c.input.reference));
+  has("a cost that is not a finite number", (c) => c.input.strategies.some((s) => s.cost !== null && !Number.isFinite(s.cost)));
+  has("a finished arm with no replication, under a target", (c) =>
+    !!c.input.target && c.input.strategies.some((s) => !s.failed && s.reps.size === 0));
   has("an arm with no shared replications", (c) =>
     !c.input.reference.failed &&
     c.input.strategies.some((s) => [...s.reps.keys()].every((k) => !c.input.reference.reps.has(k)) && s.reps.size > 0));
