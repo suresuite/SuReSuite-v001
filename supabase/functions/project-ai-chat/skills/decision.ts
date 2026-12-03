@@ -79,7 +79,7 @@ import { replicationsToResolve } from "./evidence.ts";
 import { draftSingleArm, draftStudy, locateArms, progressLine, studyHorizonDays, studyTable, type ArmResult, type ArmState, type StudyArm } from "./study.ts";
 import { disruptionSubject } from "./disruptionSubject.ts";
 import { criticalWhatIfSkill } from "./stress.ts";
-import { DECISION_WORDS, kpiByKey, MITIGATION_WORDS, parseGoal, parseKpi, RESPONSE_COMPARE, targetText, unreadTarget, type KpiHit } from "./vocabulary.ts";
+import { DECISION_WORDS, kpiByKey, kpiHeading, MITIGATION_WORDS, parseGoal, parseKpi, RESPONSE_COMPARE, targetText, unreadTarget, type KpiHit } from "./vocabulary.ts";
 
 export const REFERENCE_LABEL = "No recovery";
 export const BASELINE_LABEL = "Baseline (no disruption)";
@@ -471,7 +471,8 @@ export async function runDecision(
       }`,
       status: "done",
     },
-    { id: "model", label: prep.mode === "model" ? "Validated Model found" : "No Validated Model followed", detail: followLabel, status: "done" },
+    // The exploratory label is the trust line's to state; this step says why (WP D.4: once).
+    { id: "model", label: prep.mode === "model" ? "Validated Model found" : "No Validated Model followed", detail: prep.mode === "model" ? followLabel : prep.modeWhy ?? null, status: "done" },
     failedLabels.length
       ? { id: "cache", label: "Finished runs read", detail: `${done} of ${arms.length} arms finished; did not finish: ${failedLabels.join(", ")}`, status: "failed" }
       : { id: "cache", label: "Finished runs reused", detail: `${done} of ${arms.length} arms — nothing was run for this answer`, status: "done" },
@@ -487,7 +488,8 @@ export async function runDecision(
 
   const assumptions = [
     ...prep.defaults.map((d) => `Assumed ${d}.`),
-    ...(prep.modeNote ? [prep.modeNote] : []),
+    // Exploratory: the reason, not the label again - the trust line states it (WP D.4).
+    ...(prep.mode !== "model" && prep.modeWhy ? [exploratoryWhy(prep.modeWhy)] : prep.modeNote ? [prep.modeNote] : []),
     ...deviations.map((d) => `Deviation from the protocol — ${d}.`),
     COSTS_SENTENCE,
     "The strategies compared are this project's recovery playbooks; no other response was tested.",
@@ -520,7 +522,7 @@ export async function runDecision(
       const rv = ownMean(ref.reps.get(k)) ?? ref.kpis.get(k) ?? null;
       const bv = ownMean(base.reps.get(k)) ?? base.kpis.get(k) ?? null;
       const d = paired && ref.reps.get(k) && base.reps.get(k) ? pairedDelta(ref.reps.get(k)!, base.reps.get(k)!) : null;
-      return [k, fmt(bv), fmt(rv), d ? intervalText(d) : rv !== null && bv !== null ? `${signed(rv - bv)} (descriptive)` : "—"];
+      return [kpiHeading(k), fmt(bv), fmt(rv), d ? intervalText(d) : rv !== null && bv !== null ? `${signed(rv - bv)} (descriptive)` : "—"];
     });
     details.push({ title: "The disruption against the baseline", columns: ["KPI", "Baseline", "With the disruption", "Difference"], rows });
   }
