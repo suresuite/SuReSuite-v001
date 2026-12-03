@@ -4,20 +4,5 @@
     "tool_contract_test.ts FAILS on a non-empty list unless TC_ALLOW_PENDING=1, and prints it either way.",
     "A tool leaves this list in the same change that adds eval/fixtures/tools/<tool>.json; the last share empties it."
   ],
-  "pending": {
-    "draft_item_master_update": "TC2",
-    "draft_policy_bundle": "TC2",
-    "draft_model_card_narrative": "TC2",
-    "draft_experiment_spec": "TC2",
-    "draft_decision_report": "TC3",
-    "get_parameter_estimates": "TC3",
-    "draft_parameter_estimate": "TC3",
-    "ingest_network_evidence": "TC3",
-    "get_network_evidence": "TC3",
-    "get_bom_rate_estimates": "TC3",
-    "draft_network_map_diff": "TC3",
-    "assess_event": "TC3",
-    "get_risk_alerts": "TC3",
-    "draft_risk_alert": "TC3"
-  }
+  "pending": {}
 }

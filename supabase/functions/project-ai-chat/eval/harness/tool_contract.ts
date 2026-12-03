@@ -163,12 +163,13 @@ export const FIXTURE_DIR = new URL("../fixtures/tools/", import.meta.url);
 const FUNCTION_DIR = new URL("../../", import.meta.url);
 
 /** What counts as a next step in a "nothing here" sentence (section 30.5
- * TC-3): a verb that sends the user somewhere. "ingest", "save" and "run
- * the" were added by share TC3: the evidence store's empty answer says
- * "ingest a document first", the experiment draft's "save/snapshot the
- * policy configuration first", the report's "ask me to run the experiment
- * first" - each a real next step the narrower list could not see. */
-export const NEXT_STEP = /\b(upload|import|add|combine|create|define|open|go to|run an?|run the|validate|ingest|save)\b/i;
+ * TC-3): a verb that sends the user somewhere. "ingest", "save", "run
+ * the" and "assess" were added by share TC3: the evidence store's empty
+ * answer says "ingest a document first", the experiment draft's
+ * "save/snapshot the policy configuration first", the report's "ask me to
+ * run the experiment first", the risk-alert list's "assess an event first" -
+ * each a real next step the narrower list could not see. */
+export const NEXT_STEP = /\b(upload|import|add|combine|create|define|open|go to|run an?|run the|validate|ingest|save|assess)\b/i;
 
 // ── fixture types ───────────────────────────────────────────────────────────
 

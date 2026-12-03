@@ -1,7 +1,7 @@
 {
  "tool": "draft_experiment_spec",
  "owner": "TC3",
- "family": "core",
+ "family": "scoped",
  "read_only": false,
  "context": {
   "draft": {

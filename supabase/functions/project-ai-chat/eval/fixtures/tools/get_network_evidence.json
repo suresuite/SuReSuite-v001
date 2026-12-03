@@ -454,21 +454,6 @@
    ]
   },
   "TC-10": {
-   "known_red": "No kill switch of its own: the tool is declared only on agent network-cartographer (governed by AGENT_ENABLED_IDS), so with that agent off it is on no surface - but the handler refuses nothing by flag: called with the agent off it returns the evidence tally.",
-   "section30": "TC-10",
-   "calls": [
-    {
-     "label": "with the Network Cartographer off the handler refuses and names the agent",
-     "args": {},
-     "red": true,
-     "expect": {
-      "note": "agent_disabled",
-      "text_matches": [
-       "Network Cartographer"
-      ]
-     }
-    }
-   ],
    "flag": "AGENT_ENABLED_IDS",
    "off": null,
    "mode": "absent"

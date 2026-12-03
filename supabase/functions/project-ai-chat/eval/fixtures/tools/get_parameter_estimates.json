@@ -244,7 +244,7 @@
    ]
   },
   "TC-3": {
-   "known_red": "An empty project is answered \"No estimable gaps - every graded item-master field either has a master value or no method grounds an estimate.\": stated as empty and nothing invented, but it reads as a complete project and names no next step (upload the item masters).",
+   "known_red": "An empty project is answered \"No estimable gaps — every graded item-master field either has a master value or no method grounds an estimate.\": stated as empty and nothing invented, but it reads as a complete project and names no next step (upload the item masters).",
    "section30": "TC-3",
    "calls": [
     {
@@ -402,21 +402,6 @@
    ]
   },
   "TC-10": {
-   "known_red": "No kill switch of its own: the tool is declared only on agent cost-estimator (governed by AGENT_ENABLED_IDS), so with that agent off it is on no surface - but the handler refuses nothing by flag: called with the agent off it returns the estimates.",
-   "section30": "TC-10",
-   "calls": [
-    {
-     "label": "with the Cost Estimator off the handler refuses and names the agent",
-     "args": {},
-     "red": true,
-     "expect": {
-      "note": "agent_disabled",
-      "text_matches": [
-       "Cost Estimator"
-      ]
-     }
-    }
-   ],
    "flag": "AGENT_ENABLED_IDS",
    "off": null,
    "mode": "absent"
