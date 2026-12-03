@@ -6,7 +6,7 @@
 // version — the CRN conditions — and otherwise says it is descriptive and
 // why (§9.3's rule, the comparability.ts posture: still compared, labelled).
 
-import { callTool, dbOf, fmt, runKindLabel, loadRecentRuns, loadRepKpis, loadRun, orderKpis, pairedDelta, runCi, scalarKpis, signed, type RunRow, type Skill, type SkillInput, type SkillResult, pairingOf } from "./common.ts";
+import { callTool, dbOf, fmt, intervalText, runKindLabel, loadRecentRuns, loadRepKpis, loadRun, orderKpis, pairedDelta, runCi, scalarKpis, signed, type RunRow, type Skill, type SkillInput, type SkillResult, pairingOf } from "./common.ts";
 
 const RESULTS_WORDS =
   /\b(what\s+did\s+(?:the|my|our)\s+(?:last|latest|recent|previous)?\s*(?:run|simulation)s?\s+(?:show|say|find)|(?:results?|kpis?|outcome)\s+of\s+(?:the\s+|my\s+)?(?:last\s+|latest\s+)?(?:run|simulation)|summari[sz]e\s+(?:the\s+|my\s+)?(?:last\s+|latest\s+)?(?:run|simulation)|compare\s+(?:the\s+)?(?:last\s+two\s+)?runs?|(?:last|latest)\s+run(?:'s)?\s+results?)\b/i;
@@ -91,7 +91,7 @@ export const resultsSkill: Skill = {
     const rb = paired ? await loadRepKpis(db, b.id) : new Map();
     const rows = keys.map((k) => {
       const d = paired && ra.get(k) && rb.get(k) ? pairedDelta(rb.get(k)!, ra.get(k)!) : null;
-      return [k, fmt(ka.get(k)), fmt(kb.get(k)), d ? `${signed(d.mean)} ± ${fmt(d.ci)}` : signed((kb.get(k) ?? 0) - (ka.get(k) ?? 0))];
+      return [k, fmt(ka.get(k)), fmt(kb.get(k)), d ? intervalText(d) : signed((kb.get(k) ?? 0) - (ka.get(k) ?? 0))];
     });
     const [na, nb] = [await scenarioName(db, a.scenario_id), await scenarioName(db, b.scenario_id)];
     const kinds = a.model_validation_id === b.model_validation_id

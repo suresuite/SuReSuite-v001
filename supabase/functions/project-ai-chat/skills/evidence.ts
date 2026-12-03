@@ -16,7 +16,7 @@
 
 import { runLiveness } from "../../_shared/runLiveness.ts";
 import {
-  callTool, dbOf, fmt, loadRecentRuns, loadRepKpis, loadRun, orderKpis, pairedDelta, pairingOf, runCi, runKindLabel,
+  callTool, dbOf, fmt, intervalText, loadRecentRuns, loadRepKpis, loadRun, orderKpis, pairedDelta, pairingOf, runCi, runKindLabel,
   scalarKpis, signed, type RunRow, type Skill, type SkillInput, type SkillResult,
 } from "./common.ts";
 
@@ -108,15 +108,15 @@ export const significanceSkill: Skill = {
       };
     }
     const real = (d: { mean: number; ci: number }) => Math.abs(d.mean) > d.ci;
-    const rows = tested.map(({ k, d }) => [k, fmt(ka.get(k)), fmt(kb.get(k)), `${signed(d.mean)} ± ${fmt(d.ci)}`, real(d) ? "yes" : "not resolved"]);
+    const rows = tested.map(({ k, d }) => [k, fmt(ka.get(k)), fmt(kb.get(k)), intervalText(d), real(d) ? "yes" : "not resolved"]);
     const head = tested[0];
     const n = head.d.n;
     const need = replicationsToResolve(head.d);
     const lead = real(head.d)
-      ? `Yes, for ${head.k}: ${signed(head.d.mean)} ± ${fmt(head.d.ci)} (${pair}, paired over ${n} replications). The 95% interval excludes 0, so the difference is real at this replication count.`
+      ? `Yes, for ${head.k}: ${intervalText(head.d)} (${pair}, paired over ${n} replications). The 95% interval excludes 0, so the difference is real at this replication count.`
       : head.d.mean === 0
       ? `No difference in ${head.k} was observed between the two runs (${pair}, paired over ${n} replications).`
-      : `Not resolved, for ${head.k}: ${signed(head.d.mean)} ± ${fmt(head.d.ci)} (${pair}, paired over ${n} replications). The 95% interval includes 0, so this could be noise — I won't call it an improvement or a loss.` +
+      : `Not resolved, for ${head.k}: ${intervalText(head.d)} (${pair}, paired over ${n} replications). The 95% interval includes 0, so this could be noise — I won't call it an improvement or a loss.` +
         (need ? ` A difference of this size would take about ${need > 200 ? "more than 200" : need} replications to resolve; say "re-run with ${Math.min(need, 200)} replications" on the what-if if it matters.` : "");
     const others = tested.slice(1);
     const tail = others.length
