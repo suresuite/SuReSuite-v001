@@ -55,7 +55,10 @@
       "run": "done",
       "answer": "done"
     },
-    "reply_numbers_in_stub": true
+    "reply_numbers_in_stub": true,
+    "stated_numbers": {
+      "14": "the recommended playbook's stated recovery target in days, read from its row by \"do it\" (WP D.4)"
+    }
   },
   "steps": [
     "why?",
@@ -97,14 +100,5 @@
         }
       }
     ]
-  },
-  "pending_package": {
-    "D.4": {
-      "why": "the report bound to the study's runs and the next-step card are WP D.4; report-builder is not enabled in this deployment",
-      "clauses": [
-        "\"make a report\" cites exactly the study's runs",
-        "\"do it\" files the next-step card or names the page"
-      ]
-    }
   }
 }

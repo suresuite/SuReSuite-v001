@@ -49,7 +49,7 @@ import type { DecisionBriefData } from "../../_shared/decisionBrief.ts";
 import type { Row } from "./harness/stub_db.ts";
 import { executeTool } from "../tools.ts"; // DF-22: the Sentinel's own tools
 import { EVERY_FLAG, everyFlagOn, productionFlags, withFlags } from "./harness/production_flags.ts"; // DF-04, DF-23 (WP D.4)
-import { AGENT_PRECEDENCE } from "../router.ts"; // DF-04, DF-23 (WP D.4)
+import { AGENT_PRECEDENCE, resolveRoutedUtterance } from "../router.ts"; // DF-04, DF-23 (WP D.4)
 
 const FIXTURES = await loadFixtures();
 const EXPEDITE = "Expedite Shipments";
@@ -285,6 +285,9 @@ async function checkDoIt(c: Clauses, f: Flow, answer: TurnRecord, p: string): Pr
   const b = answer.brief!;
   const runs = f.runs.length, specs = f.cards.length;
   const primary = b.next_steps.find((x) => x.primary) ?? b.next_steps[0];
+  // The chat function rewrites a bare "do it" into the previous question
+  // BEFORE the skills see it; after a study answer it must keep the words.
+  c.check(`${p}the chat function keeps "do it" for the brief`, resolveRoutedUtterance("do it", f.history) === "do it", resolveRoutedUtterance("do it", f.history));
   const d = await f.ask("do it");
   const filedNew = f.cards.length > specs;
   c.check(
@@ -418,7 +421,7 @@ const DRIVERS: Record<string, Driver> = {
     return { answer };
   },
 
-  async "DF-04"(flow, c) {
+  async "DF-04"(flow, c, fx) {
     const first = await flow.ask(flow.fixture.utterance);
     c.check("no Validated Model: no card, the validation offer", first.outcome === "no_model" && flow.cards.length === 0 && /Run & Validate/.test(first.reply) && /run it anyway as exploratory/.test(first.reply), first.reply);
     const card = await flow.ask("run it anyway as exploratory");
@@ -430,6 +433,31 @@ const DRIVERS: Record<string, Driver> = {
     c.check("no run follows a model it does not have", flow.runs.every((r) => !r.model_validation_id));
     c.check("the exploratory label is stated once in the answer", (answer.reply.match(EXPLORATORY_SAID) ?? []).length === 1, answer.reply);
     checkOracle(c, flow, answer.brief);
+    // WP D.4: the report of this study carries the label, once - under the
+    // deploy step's flags (no Report Builder: the reply that says so and
+    // names the export) and all-on (the card's title and its study block).
+    for (const state of D4_STATES) {
+      const p = `${state.name}: `;
+      await inD4State(state, fx, async (f) => {
+        await f.ask(fx.utterance);
+        await f.ask("run it anyway as exploratory");
+        await f.finish();
+        const a = answerOf(f)!;
+        const reportOn = state.grants.includes("report-builder");
+        const r = await checkStudyReport(c, f, a, p, reportOn);
+        const card = reportCards(f)[0];
+        const shown = reportOn ? String(card?.title ?? "") : r.reply;
+        const cardMode = ((payloadOf(card ?? {}).study ?? {}) as { trust?: { mode?: string } }).trust?.mode;
+        c.check(
+          `${p}EXPLORATORY in the report`,
+          a.brief?.trust.mode === "exploratory" && /EXPLORATORY/.test(shown) && (shown.match(EXPLORATORY_SAID) ?? []).length === 1 &&
+            (!reportOn || cardMode === "exploratory"),
+          `${shown} (${cardMode})`,
+        );
+        c.check(`${p}the exploratory label is stated once in the report reply`, (r.reply.match(EXPLORATORY_SAID) ?? []).length === 1, r.reply);
+        common(c, f, a, fx.expect, p);
+      });
+    }
     return { answer };
   },
 
@@ -767,6 +795,31 @@ const DRIVERS: Record<string, Driver> = {
       c.check("K8: the study reuses the no-response run the what-if read", f.cards.length === 1 && sameSet(cardArms(f.cards[0]), [EXPEDITE, BACKUP]), JSON.stringify(f.cards.map(cardArms)));
       common(c, f, d, { model_calls: 1, runs: 0 }, "what-if: ");
     });
+    // WP D.4: "make a report" and "do it", in the order the scenario asks
+    // them, under the deploy step's flags and all-on.
+    for (const state of D4_STATES) {
+      const p = `${state.name}: `;
+      await inD4State(state, fx, async (f) => {
+        await f.run();
+        const a = answerOf(f)!;
+        const specs = f.cards.length, started = f.runs.length;
+        const reportOn = state.grants.includes("report-builder");
+        await checkStudyReport(c, f, a, p, reportOn);
+        await checkDoIt(c, f, a, p);
+        if (reportOn) {
+          // The brief's own report step, pressed afterwards: the same card, not a second.
+          const step = a.brief?.next_steps.find((x) => x.id === "report");
+          const again = await f.ask(step?.message ?? "");
+          c.check(`${p}the brief's report step is the same report, not a second`, again.skill === "nextstep" && reportCards(f).length === 1, again.reply);
+        }
+        c.check(
+          `${p}a follow-up never applies anything`,
+          f.runs.length === started && f.cards.length === specs && reportCards(f).every((x) => x.status === "proposed"),
+          `runs ${f.runs.length}/${started}, specs ${f.cards.length}/${specs}`,
+        );
+        common(c, f, a, fx.expect, p);
+      });
+    }
     return { answer };
   },
 

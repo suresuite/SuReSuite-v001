@@ -81,13 +81,5 @@
   },
   "steps": [
     "run it anyway as exploratory"
-  ],
-  "pending_package": {
-    "D.4": {
-      "why": "the decision report bound to a study's runs is WP D.4; nothing makes a report of a study yet",
-      "clauses": [
-        "EXPLORATORY in the report"
-      ]
-    }
-  }
+  ]
 }

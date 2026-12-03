@@ -40,6 +40,9 @@ interface Fixture {
   // deno-lint-ignore no-explicit-any
   expect: Record<string, any>;
   retired_reason: string | null;
+  /** The closed-loop fixtures' pin, honoured the same way (WP D.2): ed-01
+   * pins current_policy_hash to its version's hash so its card is in force. */
+  stub?: { graph_hash?: string; current_policy_hash?: string };
 }
 
 async function loadFixture(id: string): Promise<Fixture> {
@@ -53,6 +56,7 @@ async function loadFixture(id: string): Promise<Fixture> {
       ...(base.project_snapshot as Record<string, Row[]>),
       ...(spec.patch ?? {}),
     };
+    if (base.stub) f.stub = { ...base.stub, ...(f.stub ?? {}) };
   }
   return f;
 }
@@ -66,7 +70,12 @@ interface Harness {
 
 function makeCtx(fixture: Fixture): Harness {
   const tables = structuredClone(fixture.project_snapshot) as Record<string, Row[]>;
-  const db = makeStubDb(tables, makeAgentRpcs(tables));
+  const rpcs = makeAgentRpcs(tables, { graphHash: fixture.stub?.graph_hash });
+  if (fixture.stub?.current_policy_hash) {
+    const hash = fixture.stub.current_policy_hash;
+    rpcs.current_policy_hash = () => hash;
+  }
+  const db = makeStubDb(tables, rpcs);
   const upstashCalls: (string | number)[][] = [];
   const upstash = (args: (string | number)[]) => {
     upstashCalls.push(args);
@@ -106,14 +115,14 @@ function storedProposal(db: StubDb, env: ToolEnvelope): Row {
 }
 
 /** §30.3-4 (WP D.2): a draft that names neither a Validated Model nor
- * `exploratory: true` is now DECIDED by the tool. The ed fixtures' model card
- * (...8801) is policy-drifted against the stub's state-derived
- * current_policy_hash, so the rule refuses such a call (needs_choice) — the
- * rule's own cases live in draft_model_guard_test.ts. The ed cases test the
- * draft and apply MECHANICS (clamps, idempotency, the forced ack, the gate,
- * the one dispatch path), which are the same for a run the user asked to be
- * exploratory, and §27.9 V.4 made 38(ad)'s 5-unless-stated cap the
- * exploratory cap — so every assertion below holds unchanged. */
+ * `exploratory: true` is now DECIDED by the tool. In the ed world the model
+ * card (...8801) is in force (ed-01's stub pin), so such a call FOLLOWS it and
+ * takes the model-following replication limit — the rule's own cases live in
+ * draft_model_guard_test.ts and in the Designer-turn test below. The ed cases
+ * test the draft and apply MECHANICS (clamps, idempotency, the forced ack, the
+ * gate, the one dispatch path) and pin 38(ad)'s 5-unless-stated cap, which
+ * §27.9 V.4 made the EXPLORATORY cap — so they label the run exploratory, as a
+ * user who asked for one would, and every assertion below holds unchanged. */
 function exploratory(args: Record<string, unknown>): Record<string, unknown> {
   return { ...args, exploratory: true };
 }
@@ -592,9 +601,13 @@ Deno.test("§30.3-4 (WP D.2): the Designer's model-driven turn cannot file an UN
     // model-driven turn does when it forgets the rule (F7).
     const neither = fixture.mocked_llm!.args!;
 
-    // (a) the fixture's model is drifted (policy): refused, nothing filed, and
-    // the refusal reaches the model as the tool's result to relay.
-    const drifted = await scriptedDesignerTurn(fixture, neither);
+    // (a) the policy moved since the model was validated (the card's hash is
+    // not the project's): refused, nothing filed, and the refusal reaches the
+    // model as the tool's result to relay.
+    const drifted = await scriptedDesignerTurn(fixture, neither, (db) => {
+      db.tables.model_validations[0].policy_hash = "ph-validated-before-the-policy-changed";
+      return Promise.resolve();
+    });
     assert(drifted.result.ok, `turn failed: ${drifted.result.error}`);
     assertEquals(drifted.result.proposalPart ?? null, null, "no proposal part");
     assertEquals(drifted.db.tables.proposals.length, 0, "no card");
@@ -610,10 +623,12 @@ Deno.test("§30.3-4 (WP D.2): the Designer's model-driven turn cannot file an UN
     assertEquals(none.db.tables.proposals.length, 0, "no card without a model");
     assertStringIncludes(JSON.stringify(none.calls[1].body), "no Validated Model");
 
-    // (c) the model in force still matches the project: the card FOLLOWS it.
+    // (c) the ed world as authored: the model in force still matches the
+    // project, so the card FOLLOWS it.
     const matching = await scriptedDesignerTurn(fixture, neither, async (db) => {
       const { data } = await db.rpc("current_policy_hash", { p_project_id: PROJECT });
-      db.tables.model_validations[0].policy_hash = String(data);
+      assertEquals(db.tables.model_validations[0].policy_hash, String(data),
+        "ed-01's card is in force (its stub pin) — a change to either side must keep them equal");
     });
     assert(matching.result.proposalPart, "the followed card reaches the turn");
     assertEquals(matching.db.tables.proposals.length, 1);
