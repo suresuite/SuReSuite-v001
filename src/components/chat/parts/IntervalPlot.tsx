@@ -33,6 +33,10 @@ export interface IntervalPlotProps {
   label: string;
   /** The interval exactly as the server printed it — for the accessible name only. */
   intervalText: string;
+  /** Where the whisker sits, in px from the top of the row: the middle of the
+   * row's first text line, so the mark and its printed interval share a line
+   * however far the row's label wraps. Left out, the whisker is centred. */
+  markY?: number;
   className?: string;
 }
 
@@ -41,13 +45,13 @@ function ZeroLine({ at }: { at: string }) {
 }
 
 /** A whisker's end cap: a short tick centred on the whisker. */
-function EndCap({ at }: { at: string }) {
+function EndCap({ at, y }: { at: string; y: string | number }) {
   return (
-    <rect x={at} y="50%" width={1.5} height={CAP * 2} transform={"translate(-0.75 -" + CAP + ")"} className="fill-foreground" />
+    <rect x={at} y={y} width={1.5} height={CAP * 2} transform={"translate(-0.75 -" + CAP + ")"} className="fill-foreground" />
   );
 }
 
-export function IntervalPlot({ scale, interval, label, intervalText, className }: IntervalPlotProps) {
+export function IntervalPlot({ scale, interval, label, intervalText, markY, className }: IntervalPlotProps) {
   const zero = pct(scalePosition(scale, 0));
   const drawn = interval && Number.isFinite(interval.mean) && Number.isFinite(interval.ci) ? interval : null;
 
@@ -63,17 +67,18 @@ export function IntervalPlot({ scale, interval, label, intervalText, className }
   const low = pct(scalePosition(scale, ends.low));
   const high = pct(scalePosition(scale, ends.high));
   const name = label + ": " + intervalText;
+  const y = typeof markY === "number" ? markY : "50%";
 
   return (
     <svg role="img" aria-label={name} focusable="false" className={cn("block h-full w-full", className)}>
       <title>{name}</title>
       <ZeroLine at={zero} />
-      <line x1={low} x2={high} y1="50%" y2="50%" className="stroke-foreground" strokeWidth={2} />
-      <EndCap at={low} />
-      <EndCap at={high} />
+      <line x1={low} x2={high} y1={y} y2={y} className="stroke-foreground" strokeWidth={2} />
+      <EndCap at={low} y={y} />
+      <EndCap at={high} y={y} />
       <circle
         cx={pct(scalePosition(scale, drawn.mean))}
-        cy="50%"
+        cy={y}
         r={4.5}
         className="fill-foreground stroke-background"
         strokeWidth={2}

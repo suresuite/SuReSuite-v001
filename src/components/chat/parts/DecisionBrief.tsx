@@ -65,17 +65,20 @@ const PRIMARY_BUTTON =
 // Wide: one line, five columns. The non-plot tracks are fixed so the plot
 // column — and therefore the zero line — is the same in every row.
 const ARM_GRID =
-  "grid grid-cols-[minmax(0,1fr)_8.25rem] gap-x-3 [@container_(min-width:720px)]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_8.25rem_5rem_7.25rem] [@container_(min-width:720px)]:gap-x-4";
+  "grid grid-cols-[minmax(0,1fr)_8.25rem] gap-x-3 [@container_(min-width:720px)]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_8.25rem_5.5rem_7.25rem] [@container_(min-width:720px)]:gap-x-4";
 const AT_LABEL =
-  "col-start-1 row-start-1 min-w-0 [@container_(min-width:720px)]:py-[5px]";
+  "col-start-1 row-start-1 min-w-0 [@container_(min-width:720px)]:py-1";
+/** Px from the top of a row to the middle of its first text line, in both
+ * layouts: the whisker is drawn there (IntervalPlot markY). */
+const FIRST_LINE_Y = 13;
 const AT_PLOT =
-  "relative col-start-1 row-start-2 min-h-6 min-w-0 self-stretch [@container_(min-width:720px)]:col-start-2 [@container_(min-width:720px)]:row-start-1 [@container_(min-width:720px)]:min-h-[30px]";
+  "relative col-start-1 row-start-2 min-h-[26px] min-w-0 self-stretch [@container_(min-width:720px)]:col-start-2 [@container_(min-width:720px)]:row-start-1 [@container_(min-width:720px)]:min-h-7";
 const AT_DELTA =
-  "col-start-2 row-start-2 min-w-0 [@container_(min-width:720px)]:col-start-3 [@container_(min-width:720px)]:row-start-1 [@container_(min-width:720px)]:py-[5px]";
+  "col-start-2 row-start-2 min-w-0 pt-1 [@container_(min-width:720px)]:col-start-3 [@container_(min-width:720px)]:row-start-1 [@container_(min-width:720px)]:py-1";
 const AT_COST =
-  "col-span-2 col-start-1 row-start-3 min-w-0 [@container_(min-width:720px)]:col-span-1 [@container_(min-width:720px)]:col-start-4 [@container_(min-width:720px)]:row-start-1 [@container_(min-width:720px)]:py-[5px]";
+  "col-span-2 col-start-1 row-start-3 min-w-0 [@container_(min-width:720px)]:col-span-1 [@container_(min-width:720px)]:col-start-4 [@container_(min-width:720px)]:row-start-1 [@container_(min-width:720px)]:py-1";
 const AT_VERDICT =
-  "col-start-2 row-start-1 min-w-0 [@container_(min-width:720px)]:col-start-5 [@container_(min-width:720px)]:py-[5px]";
+  "col-start-2 row-start-1 min-w-0 [@container_(min-width:720px)]:col-start-5 [@container_(min-width:720px)]:py-1";
 /** Shown only where the row is one line and the column needs its header. */
 const WIDE_ONLY = "sr-only [@container_(min-width:720px)]:not-sr-only";
 /** Shown only where the row is stacked and the cell needs its own label. */
@@ -148,7 +151,27 @@ function Verdict({ arm, hasTarget }: { arm: BriefArm; hasTarget: boolean }) {
   );
 }
 
-function ArmRow({ arm, scale, hasTarget }: { arm: BriefArm; scale: IntervalScale | null; hasTarget: boolean }) {
+/** The mark on an arm the payload names. One arm named (`recommend`) wears
+ * the ink chip; several named (`tie`) wear the outlined one, so a tie never
+ * reads as a pick. The word is the same and is always printed. */
+const NAMED_CHIP =
+  "inline-block whitespace-nowrap rounded-sm px-1.5 align-[1px] font-mono text-[9.5px] font-normal uppercase leading-[1.5] tracking-[0.12em]";
+
+function ArmRow({
+  arm,
+  scale,
+  hasTarget,
+  basisInRow,
+  soleNamed,
+}: {
+  arm: BriefArm;
+  scale: IntervalScale | null;
+  hasTarget: boolean;
+  /** false when every interval shares one basis and the caption prints it once. */
+  basisInRow: boolean;
+  /** true when this is the only arm the payload names. */
+  soleNamed: boolean;
+}) {
   const delta = arm.delta ?? null;
   const value = arm.value ?? null;
   const cost = arm.stated_cost ?? null;
@@ -160,11 +183,11 @@ function ArmRow({ arm, scale, hasTarget }: { arm: BriefArm; scale: IntervalScale
       data-recommended={named ? "true" : undefined}
       className={cn(ARM_GRID, "border-t border-[--zinc-border] py-2 [@container_(min-width:720px)]:py-0")}
     >
-      <div role="cell" className={cn(AT_LABEL, "flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[13px] leading-[1.4] text-foreground")}>
-        <span className={cn("min-w-0 [overflow-wrap:anywhere]", named && "font-semibold")}>{arm.label}</span>
+      <div role="cell" className={cn(AT_LABEL, "text-[13px] leading-[1.4] text-foreground [overflow-wrap:anywhere]")}>
+        <span className={cn(named && "mr-2 font-semibold")}>{arm.label}</span>
         {/* Marked by a printed word and by weight — never by colour alone. */}
         {named && (
-          <span className="rounded-sm bg-foreground px-1.5 font-mono text-[9.5px] uppercase leading-[1.5] tracking-[0.12em] text-background">
+          <span className={cn(NAMED_CHIP, soleNamed ? PART_TREATMENTS.brief.chip : "border border-foreground text-foreground")}>
             recommended
           </span>
         )}
@@ -176,6 +199,7 @@ function ArmRow({ arm, scale, hasTarget }: { arm: BriefArm; scale: IntervalScale
             interval={delta ? { mean: delta.mean, ci: delta.ci } : null}
             label={arm.label}
             intervalText={delta ? delta.text : ""}
+            markY={FIRST_LINE_Y}
             className="absolute inset-0"
           />
         )}
@@ -184,12 +208,14 @@ function ArmRow({ arm, scale, hasTarget }: { arm: BriefArm; scale: IntervalScale
         {delta ? (
           <>
             <span className="block font-mono tabular-nums text-foreground">{delta.text}</span>
-            <span className="block text-[10.5px] leading-[1.3] text-muted-foreground">{delta.basis}</span>
+            {basisInRow && delta.basis ? (
+              <span className="block text-[10.5px] leading-[1.3] text-muted-foreground">{delta.basis}</span>
+            ) : null}
           </>
         ) : value ? (
           <>
-            <span className="block font-mono tabular-nums text-foreground">{value.text}</span>
-            <span className="block text-[10.5px] leading-[1.3] text-muted-foreground">mean</span>
+            <span className="font-mono tabular-nums text-foreground">{value.text}</span>
+            <span className="text-[10.5px] text-muted-foreground"> mean</span>
           </>
         ) : (
           <span aria-hidden="true" className="text-muted-foreground">—</span>
@@ -333,11 +359,13 @@ function DetailTable({ table }: { table: BriefTable }) {
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={i} className="last:[&>*]:border-b-0">
+              <tr key={i} className="[&:last-child>*]:border-b-0">
                 {listOf<string>(r).map((cell, j) =>
                   j === 0 ? (
-                    <th key={j} scope="row" className={cn(DETAIL_TD, "sticky left-0 z-[1] bg-background text-left font-sans font-medium")}>
-                      {cell}
+                    <th key={j} scope="row" className={cn(DETAIL_TD, "sticky left-0 z-[1] whitespace-normal bg-background text-left font-sans font-medium")}>
+                      {/* The frozen label wraps where the card is narrow, so
+                          it never crowds the figures off the screen. */}
+                      <span className="block w-[8.5rem] [overflow-wrap:anywhere] [@container_(min-width:720px)]:w-auto">{cell}</span>
                     </th>
                   ) : (
                     <td key={j} className={DETAIL_TD}>{cell}</td>
@@ -415,6 +443,13 @@ export function DecisionBrief({ brief, onSend, toolActivity }: DecisionBriefProp
   // Placement only: one scale for every row, so lengths are comparable.
   const scale = sharedIntervalScale(arms.map((a) => a.delta ?? null));
   const hasStrategyDelta = arms.some((a) => a.role === "strategy" && a.delta);
+  const hasStrategy = arms.some((a) => a.role === "strategy");
+  // How each difference was formed, as the payload words it. When every row
+  // says the same thing it is printed once, in the caption; when rows differ
+  // (a descriptive difference beside paired ones) each row prints its own.
+  const bases = Array.from(new Set(arms.map((a) => textOf(a.delta?.basis)).filter(Boolean)));
+  const sharedBasis = bases.length === 1 ? bases[0] : null;
+  const soleNamed = arms.filter((a) => a.recommended === true).length === 1;
   const hasReferenceDelta = arms.some((a) => a.role === "reference" && a.delta);
 
   // The first primary step is the one button; every other step is quiet.
@@ -533,11 +568,18 @@ export function DecisionBrief({ brief, onSend, toolActivity }: DecisionBriefProp
               {/* What each difference is against — the contract's definition
                   of an arm's delta, by role (decisionBrief.ts BriefArm.delta). */}
               {(hasStrategyDelta || hasReferenceDelta) && (
-                <span className="basis-full [@container_(min-width:720px)]:basis-auto">
+                <span className="basis-full [text-wrap:pretty] [@container_(min-width:720px)]:basis-auto">
                   <span aria-hidden="true" className="hidden [@container_(min-width:720px)]:inline">· </span>
                   {hasStrategyDelta ? "each strategy against no response" : null}
                   {hasStrategyDelta && hasReferenceDelta ? ", " : null}
                   {hasReferenceDelta ? "no response against the baseline" : null}
+                  {/* One basis for every row: printed here, once, as given. */}
+                  {sharedBasis ? (
+                    <>
+                      <span aria-hidden="true"> · </span>
+                      <span data-brief-basis="">{sharedBasis}</span>
+                    </>
+                  ) : null}
                 </span>
               )}
             </div>
@@ -556,11 +598,21 @@ export function DecisionBrief({ brief, onSend, toolActivity }: DecisionBriefProp
                   )}
                 </span>
                 <span role="columnheader" className={cn(KICKER, AT_DELTA, "[@container_(min-width:720px)]:py-0")}>Difference</span>
-                <span role="columnheader" className={cn(KICKER, AT_COST, WIDE_ONLY, "[@container_(min-width:720px)]:py-0")}>Stated cost</span>
+                {/* No strategy, no cost to state: the track stays, the header does not. */}
+                {hasStrategy ? (
+                  <span role="columnheader" className={cn(KICKER, AT_COST, WIDE_ONLY, "[@container_(min-width:720px)]:py-0")}>Stated cost</span>
+                ) : null}
                 <span role="columnheader" className={cn(KICKER, AT_VERDICT, WIDE_ONLY, "[@container_(min-width:720px)]:py-0")}>Verdict</span>
               </div>
               {arms.map((arm, i) => (
-                <ArmRow key={i} arm={arm} scale={scale} hasTarget={target !== null} />
+                <ArmRow
+                  key={i}
+                  arm={arm}
+                  scale={scale}
+                  hasTarget={target !== null}
+                  basisInRow={sharedBasis === null}
+                  soleNamed={soleNamed}
+                />
               ))}
             </div>
           </div>
