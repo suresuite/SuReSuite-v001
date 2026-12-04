@@ -44,7 +44,6 @@ const PROGRAMMES = [
 
 type Person = {
   slug: string;
-  num: string;
   role: string;
   name: string;
   title: string;
@@ -57,7 +56,6 @@ type Person = {
 const PEOPLE: Person[] = [
   {
     slug: 'phu-nguyen',
-    num: '01',
     role: 'Technical lead & Product Owner',
     name: 'Phu Nguyen',
     title: 'Research associate, Digital-AI Supply Chain Lab',
@@ -352,10 +350,6 @@ export default function About() {
             {/* <div className="mt-[26px] grid grid-cols-[repeat(auto-fit,minmax(370px,1fr))] items-stretch gap-px overflow-hidden rounded-sm border border-border bg-border"> */}
               {PEOPLE.map((p) => (
                 <article key={p.slug} className="relative flex flex-col bg-card p-8">
-                  <span className="absolute right-8 top-8 font-mono text-[9px] tracking-[0.16em] text-muted-foreground/50">
-                    {p.num}
-                  </span>
-
                   {/* overflow-hidden contains the float; the bio clears it */}
                   <div className="overflow-hidden">
                     <Portrait p={p} />
