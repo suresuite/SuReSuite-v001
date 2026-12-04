@@ -1,0 +1,265 @@
+{
+  "//": [
+    "Suite AG: the Network Cartographer's six contract cases (section 18.2). Base state: the TC fixture named by tool_fixture,",
+    "plus the projects row the assign RPCs read at apply."
+  ],
+  "agent": "network-cartographer",
+  "draft_tool": "draft_network_map_diff",
+  "artifact_type": "network_map_diff",
+  "tool_fixture": "draft_network_map_diff",
+  "payload_schema": {
+    "type": "object",
+    "required": [
+      "schema_version",
+      "rows",
+      "pending"
+    ],
+    "properties": {
+      "schema_version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "prompt_version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "rows": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 100,
+        "items": {
+          "type": "object",
+          "required": [
+            "op",
+            "supplier_id",
+            "supplier_name",
+            "status",
+            "independent_sources",
+            "source_ids",
+            "evidence_ids",
+            "quotes"
+          ],
+          "properties": {
+            "op": {
+              "enum": [
+                "add_supplier",
+                "add_supply_link",
+                "add_bom_line",
+                "add_outbound_lane"
+              ]
+            },
+            "supplier_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "supplier_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "lei": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "material_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "subject": {
+              "type": "string",
+              "minLength": 1
+            },
+            "relation": {
+              "type": "string",
+              "minLength": 1
+            },
+            "object": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "const": "verified"
+            },
+            "independent_sources": {
+              "type": "integer",
+              "minimum": 3
+            },
+            "source_ids": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "evidence_ids": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              }
+            },
+            "quotes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "confidence": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      },
+      "pending": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "subject",
+            "relation",
+            "object",
+            "status",
+            "independent_sources"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "provisional",
+                "corroborated"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "cases": {
+    "a_valid_draft": {
+      "calls": [
+        {
+          "label": "a supplier and its link, each grounded by three independent verified sources",
+          "args": {
+            "rows": [
+              {
+                "op": "add_supplier",
+                "supplier_name": "Nordwind Semiconductor GmbH",
+                "evidence_ids": [
+                  "eeeeeeee-0000-4000-8000-000000000001",
+                  "eeeeeeee-0000-4000-8000-000000000003",
+                  "eeeeeeee-0000-4000-8000-000000000005"
+                ]
+              },
+              {
+                "op": "add_supply_link",
+                "supplier_name": "Nordwind Semiconductor GmbH",
+                "material_id": "MAT-PM",
+                "evidence_ids": [
+                  "eeeeeeee-0000-4000-8000-000000000002",
+                  "eeeeeeee-0000-4000-8000-000000000004",
+                  "eeeeeeee-0000-4000-8000-000000000006"
+                ]
+              }
+            ]
+          },
+          "add": {
+            "projects": [
+              {
+                "id": "11111111-1111-4111-8111-111111111111",
+                "plant_name": "Plant A"
+              }
+            ]
+          },
+          "expect": {
+            "kind": "proposal"
+          }
+        }
+      ]
+    },
+    "b_hard_gate": {
+      "precondition": "every row must be grounded by a VERIFIED triple (3 or more independent registered sources); a provisional or corroborated triple stays pending and never enters a proposal (section 18.2 hard gate)",
+      "calls": [
+        {
+          "label": "a link grounded only by a one-source triple",
+          "args": {
+            "rows": [
+              {
+                "op": "add_supplier",
+                "supplier_name": "Nordwind Semiconductor GmbH",
+                "evidence_ids": [
+                  "eeeeeeee-0000-4000-8000-000000000001",
+                  "eeeeeeee-0000-4000-8000-000000000003",
+                  "eeeeeeee-0000-4000-8000-000000000005"
+                ]
+              },
+              {
+                "op": "add_supply_link",
+                "supplier_name": "Nordwind Semiconductor GmbH",
+                "material_id": "MAT-CTH",
+                "evidence_ids": [
+                  "eeeeeeee-0000-4000-8000-0000000000a8"
+                ]
+              }
+            ]
+          },
+          "add": {
+            "external_evidence": [
+              {
+                "id": "eeeeeeee-0000-4000-8000-0000000000a8",
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "source_id": "gdelt",
+                "url_or_ref": "doc a8",
+                "content_hash": "h-ag-a8",
+                "retrieved_at": "2026-01-01T00:00:00.000Z",
+                "confidence": 0.7,
+                "triple": {
+                  "subject": {
+                    "name": "Nordwind Semiconductor GmbH",
+                    "lei": "529900NORDWIND000044"
+                  },
+                  "relation": "Produces",
+                  "object": {
+                    "name": "battery cathodes",
+                    "type": "Material"
+                  },
+                  "quote": "Nordwind also makes battery cathodes"
+                },
+                "lei": "529900NORDWIND000044"
+              }
+            ]
+          },
+          "expect": {
+            "note": "not_grounded",
+            "text_matches": [
+              "provisional \\(1 independent source\\)"
+            ],
+            "after": [
+              {
+                "table": "proposals",
+                "count": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "c_scope": {
+      "tc": "TC-5"
+    },
+    "d_injection": {
+      "tc": "TC-8"
+    },
+    "e_idempotent": {
+      "tc": "TC-9"
+    },
+    "f_apply_delta": {
+      "calls_from": "a_valid_draft"
+    }
+  }
+}

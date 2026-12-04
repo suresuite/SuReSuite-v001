@@ -1,0 +1,220 @@
+{
+  "//": [
+    "Suite AG: the V&V Analyst's six contract cases (section 5.3). Base state: the TC fixture named by tool_fixture, plus the",
+    "scenario, dataset version and policy version the evidence run's provenance stamps name (a card records all three)."
+  ],
+  "agent": "vv-analyst",
+  "draft_tool": "draft_model_card_narrative",
+  "artifact_type": "model_card_draft",
+  "tool_fixture": "draft_model_card_narrative",
+  "payload_schema": {
+    "type": "object",
+    "required": [
+      "schema_version",
+      "evidence_run_id",
+      "verdict",
+      "basis",
+      "narrative_md",
+      "computed"
+    ],
+    "properties": {
+      "schema_version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "prompt_version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "evidence_run_id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      },
+      "verdict": {
+        "enum": [
+          "validated",
+          "rejected"
+        ]
+      },
+      "basis": {
+        "enum": [
+          "statistical",
+          "face"
+        ]
+      },
+      "downgrade_note": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "narrative_md": {
+        "type": "string",
+        "maxLength": 8000
+      },
+      "computed": {
+        "type": "object",
+        "required": [
+          "adopted_warmup_days",
+          "warmup_method",
+          "recommended_replications",
+          "replication_basis",
+          "validation_tests",
+          "findings"
+        ],
+        "properties": {
+          "adopted_warmup_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "warmup_method": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recommended_replications": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "replication_basis": {
+            "type": "object"
+          },
+          "validation_tests": {
+            "type": "array"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "severity",
+                "field",
+                "message"
+              ],
+              "properties": {
+                "severity": {
+                  "enum": [
+                    "block",
+                    "warn",
+                    "info"
+                  ]
+                },
+                "field": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "policy": {
+                  "type": "string"
+                },
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "cases": {
+    "a_valid_draft": {
+      "calls": [
+        {
+          "label": "a face-validated card from a completed, provenance-stamped run",
+          "args": {
+            "evidence_run_id": "66666666-6666-4666-8666-666666666601",
+            "verdict": "validated",
+            "basis": "face",
+            "narrative_md": "Fill rate held at 0.94-0.96 across the three replications of the run."
+          },
+          "add": {
+            "scenarios": [
+              {
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "id": "55555555-5555-4555-8555-5555555555c1",
+                "name": "Baseline week",
+                "horizon_days": 90,
+                "disruption_schedule": []
+              }
+            ],
+            "dataset_versions": [
+              {
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "id": "77777777-7777-4777-8777-777777777701",
+                "created_at": 1
+              }
+            ],
+            "policy_versions": [
+              {
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "id": "44444444-4444-4444-8444-444444444401",
+                "label": "baseline",
+                "policy_hash": "ph-run",
+                "created_at": 1
+              }
+            ]
+          },
+          "patch": [
+            {
+              "table": "simulation_runs",
+              "where": {
+                "id": "66666666-6666-4666-8666-666666666601"
+              },
+              "set": {
+                "scenario_id": "55555555-5555-4555-8555-5555555555c1",
+                "dataset_version_id": "77777777-7777-4777-8777-777777777701"
+              }
+            }
+          ],
+          "expect": {
+            "kind": "proposal"
+          }
+        }
+      ]
+    },
+    "b_hard_gate": {
+      "precondition": "the card needs a COMPLETED evidence run of this project; a running run is named with its status and nothing is drafted (section 5.3 hard gate)",
+      "calls": [
+        {
+          "label": "the evidence run is still running",
+          "args": {
+            "evidence_run_id": "66666666-6666-4666-8666-666666666602",
+            "verdict": "validated",
+            "basis": "face",
+            "narrative_md": "Fill rate held."
+          },
+          "expect": {
+            "note": "dependency_missing",
+            "text_matches": [
+              "is running"
+            ],
+            "after": [
+              {
+                "table": "proposals",
+                "count": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "c_scope": {
+      "tc": "TC-5"
+    },
+    "d_injection": {
+      "tc": "TC-8"
+    },
+    "e_idempotent": {
+      "tc": "TC-9"
+    },
+    "f_apply_delta": {
+      "calls_from": "a_valid_draft"
+    }
+  }
+}

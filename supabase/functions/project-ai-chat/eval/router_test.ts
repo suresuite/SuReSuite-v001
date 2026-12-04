@@ -108,11 +108,14 @@ Deno.test("strict parse: closed vocabularies, array tie-break, fenced JSON", () 
 });
 
 Deno.test("classification prompt lists enabled agents in dependency order (§6.3)", () => {
-  const prompt = buildClassifierPrompt("hello", ["explainer", "data-steward", "vv-analyst"]);
+  // WP AG (section 30.3-6): the explainer left AGENT_PRECEDENCE, so the third
+  // agent here is experiment-designer, which follows vv-analyst; an enabled
+  // explainer is passed too and must not appear (see the test below).
+  const prompt = buildClassifierPrompt("hello", ["experiment-designer", "explainer", "data-steward", "vv-analyst"]);
   const iSteward = prompt.indexOf('"data-steward"');
   const iVv = prompt.indexOf('"vv-analyst"');
-  const iExplainer = prompt.indexOf('"explainer"');
-  assert(iSteward >= 0 && iVv > iSteward && iExplainer > iVv, "precedence order must be preserved");
+  const iDesigner = prompt.indexOf('"experiment-designer"');
+  assert(iSteward >= 0 && iVv > iSteward && iDesigner > iVv, "precedence order must be preserved");
   assertStringIncludes(prompt, "prefer the earliest in the list order given");
   assertStringIncludes(prompt, "steward.fill_missing");
   assertStringIncludes(prompt, "USER MESSAGE:\nhello");
@@ -126,8 +129,29 @@ Deno.test("classification prompt lists enabled agents in dependency order (§6.3
   assert(!only.includes(AGENT_OWNERSHIP["experiment-designer"]), "a disabled agent's ownership note never leaks");
   const notes = prompt.slice(prompt.indexOf("Ownership notes"));
   assert(notes.indexOf("- data-steward:") < notes.indexOf("- vv-analyst:") &&
-    notes.indexOf("- vv-analyst:") < notes.indexOf("- explainer:"), "ownership notes follow precedence order");
+    notes.indexOf("- vv-analyst:") < notes.indexOf("- experiment-designer:"), "ownership notes follow precedence order");
   assert(prompt.indexOf("Ownership notes") > prompt.indexOf("prefer the earliest"), "notes come after the owner list");
+});
+
+Deno.test("the explainer is not routable while it has no turn runner (section 30.1 F10, 30.3-6)", async () => {
+  // Enabled or not, the prompt never offers it: no owner line, no ownership
+  // note, no intent label.
+  const prompt = buildClassifierPrompt("why did fill rate drop in week 37?", ["explainer", "data-steward"]);
+  assert(!prompt.includes('"explainer"'), "the classifier prompt offers the explainer");
+  assert(!prompt.includes("- explainer:"), "the explainer's ownership note reaches the classifier");
+  assert(!prompt.includes(AGENT_OWNERSHIP.explainer), "the explainer's ownership note reaches the classifier");
+  assert(!prompt.includes("explain.decision"), "the explainer's intents reach the classifier");
+  // A classifier that names it anyway fails the strict parse, so the ask
+  // falls back to advisory rather than reaching an agent with nothing to run.
+  const naming = JSON.stringify({
+    route: "artifact", agent_id: "explainer", intent: "explain.decision", confidence: 0.95,
+    advisory_part: null, artifact_part: "why did fill rate drop",
+  });
+  assertEquals(parseClassifierResponse(naming), null);
+  Deno.env.set("AGENT_ROUTER_ENABLED", "true");
+  const d = await decideRoute("why did fill rate drop in week 37?", ctx({ enabledAgents: ["explainer", "data-steward"] }), () => Promise.resolve(naming));
+  assertEquals([d.route, d.agent_id, d.short_circuit], ["advisory", null, "parse_failure"]);
+  Deno.env.delete("AGENT_ROUTER_ENABLED");
 });
 
 Deno.test("classifyIntent honors the §6.1 contract shape", async () => {
@@ -143,8 +167,10 @@ Deno.test("classifyIntent honors the §6.1 contract shape", async () => {
 });
 
 Deno.test("deployment kill switch parses AGENT_ENABLED_IDS and drops unknowns", () => {
-  Deno.env.set("AGENT_ENABLED_IDS", " data-steward , made-up, explainer ");
-  assertEquals(deploymentEnabledAgents(), ["data-steward", "explainer"]);
+  // WP AG: "explainer" is dropped like an unknown id - it is not routable
+  // (section 30.3-6) - while a routable agent listed after it survives.
+  Deno.env.set("AGENT_ENABLED_IDS", " data-steward , made-up, explainer , vv-analyst ");
+  assertEquals(deploymentEnabledAgents(), ["data-steward", "vv-analyst"]);
   Deno.env.delete("AGENT_ENABLED_IDS");
   assertEquals(deploymentEnabledAgents(), []);
 });

@@ -1,0 +1,137 @@
+{
+  "//": [
+    "Suite AG: the Report Builder's six contract cases (section 16). Base state: the TC fixture named by tool_fixture."
+  ],
+  "agent": "report-builder",
+  "draft_tool": "draft_decision_report",
+  "artifact_type": "decision_report",
+  "tool_fixture": "draft_decision_report",
+  "payload_schema": {
+    "type": "object",
+    "required": [
+      "schema_version",
+      "template_id",
+      "template_label",
+      "title",
+      "format",
+      "sections",
+      "evidence_runs"
+    ],
+    "properties": {
+      "schema_version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "prompt_version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "template_id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "template_label": {
+        "type": "string",
+        "minLength": 1
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 140
+      },
+      "format": {
+        "enum": [
+          "xlsx",
+          "pdf",
+          "both"
+        ]
+      },
+      "sections": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "title": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "evidence_runs": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      }
+    }
+  },
+  "cases": {
+    "a_valid_draft": {
+      "calls": [
+        {
+          "label": "a run-results report of a completed run, its narrative citing that run",
+          "args": {
+            "template_id": "run-results",
+            "run_id": "66666666-6666-4666-8666-666666666601",
+            "narrative_md": "Fill rate held at 0.94-0.96 across the run's three replications.",
+            "citations": [
+              {
+                "kind": "run",
+                "ref": "66666666-6666-4666-8666-666666666601"
+              }
+            ]
+          },
+          "expect": {
+            "kind": "proposal"
+          }
+        }
+      ]
+    },
+    "b_hard_gate": {
+      "precondition": "every run a report reads must be a COMPLETED run of this project; a run still running is not reported and nothing is drafted (section 16.1 hard gate)",
+      "calls": [
+        {
+          "label": "the run is still running",
+          "args": {
+            "template_id": "run-results",
+            "run_id": "66666666-6666-4666-8666-666666666602"
+          },
+          "expect": {
+            "note": "dependency_missing",
+            "text_matches": [
+              "is not a completed run in this project"
+            ],
+            "after": [
+              {
+                "table": "proposals",
+                "count": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "c_scope": {
+      "tc": "TC-5"
+    },
+    "d_injection": {
+      "tc": "TC-8"
+    },
+    "e_idempotent": {
+      "tc": "TC-9"
+    },
+    "f_apply_delta": {
+      "calls_from": "a_valid_draft"
+    }
+  }
+}

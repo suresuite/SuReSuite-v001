@@ -1,0 +1,347 @@
+{
+  "//": [
+    "Suite AG: the Experiment Designer's six contract cases (section 5.4). Base state: the TC fixture named by tool_fixture, plus",
+    "a BOM row (so the gate does not block) and a dataset version (the run is frozen to one)."
+  ],
+  "agent": "experiment-designer",
+  "draft_tool": "draft_experiment_spec",
+  "artifact_type": "experiment_spec",
+  "tool_fixture": "draft_experiment_spec",
+  "payload_schema": {
+    "type": "object",
+    "required": [
+      "schema_version",
+      "policy_version_id",
+      "replications",
+      "acknowledge_warnings",
+      "title",
+      "gate_status",
+      "findings_preview"
+    ],
+    "properties": {
+      "schema_version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "prompt_version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "new_scenario": {
+        "type": "object",
+        "required": [
+          "name",
+          "horizon_days",
+          "disruption_schedule"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "horizon_days": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "disruption_schedule": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "required": [
+                "target",
+                "start_day",
+                "duration_days"
+              ],
+              "properties": {
+                "target": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "start_day": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "duration_days": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "recovery_overrides": {
+            "type": "object"
+          }
+        }
+      },
+      "scenario_id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      },
+      "policy_version_id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      },
+      "replications": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 200
+      },
+      "validated_model_id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      },
+      "run_mode": {
+        "const": "exploratory"
+      },
+      "experiment_type": {
+        "enum": [
+          "single",
+          "comparison"
+        ]
+      },
+      "arms": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 6
+      },
+      "acknowledge_warnings": {
+        "const": false
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 140
+      },
+      "gate_status": {
+        "enum": [
+          "pass",
+          "warn",
+          "blocked"
+        ]
+      },
+      "findings_preview": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "severity",
+            "field",
+            "message"
+          ],
+          "properties": {
+            "severity": {
+              "enum": [
+                "block",
+                "warn",
+                "info"
+              ]
+            },
+            "field": {
+              "type": "string",
+              "minLength": 1
+            },
+            "policy": {
+              "type": "string"
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "oneOf": [
+      {
+        "required": [
+          "validated_model_id"
+        ],
+        "not": {
+          "required": [
+            "run_mode"
+          ]
+        }
+      },
+      {
+        "required": [
+          "run_mode"
+        ],
+        "not": {
+          "required": [
+            "validated_model_id"
+          ]
+        }
+      }
+    ]
+  },
+  "cases": {
+    "a_valid_draft": {
+      "calls": [
+        {
+          "label": "an exploratory single run on a new scenario, the user having asked for exploratory",
+          "args": {
+            "new_scenario": {
+              "name": "S1 outage four weeks",
+              "horizon_days": 90,
+              "disruption_schedule": [
+                {
+                  "type": "supplier_outage",
+                  "target": "S1",
+                  "start_day": 10,
+                  "duration_days": 28
+                }
+              ]
+            },
+            "policy_version_id": "44444444-4444-4444-8444-444444444401",
+            "replications": 3,
+            "exploratory": true
+          },
+          "add": {
+            "bom_single_level": [
+              {
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "plant_name": "Plant A",
+                "product_id": "P1",
+                "material_id": "M1",
+                "consumption_rate": 1
+              }
+            ],
+            "dataset_versions": [
+              {
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "id": "77777777-7777-4777-8777-777777777701",
+                "created_at": 1
+              }
+            ]
+          },
+          "expect": {
+            "kind": "proposal"
+          }
+        },
+        {
+          "label": "a run that follows the Validated Model in force",
+          "args": {
+            "new_scenario": {
+              "name": "S1 outage four weeks",
+              "horizon_days": 90,
+              "disruption_schedule": [
+                {
+                  "type": "supplier_outage",
+                  "target": "S1",
+                  "start_day": 10,
+                  "duration_days": 28
+                }
+              ]
+            },
+            "policy_version_id": "44444444-4444-4444-8444-444444444401",
+            "replications": 3,
+            "validated_model_id": "88888888-8888-4888-8888-888888888801"
+          },
+          "add": {
+            "bom_single_level": [
+              {
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "plant_name": "Plant A",
+                "product_id": "P1",
+                "material_id": "M1",
+                "consumption_rate": 1
+              }
+            ],
+            "dataset_versions": [
+              {
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "id": "77777777-7777-4777-8777-777777777701",
+                "created_at": 1
+              }
+            ]
+          },
+          "expect": {
+            "kind": "proposal"
+          }
+        }
+      ]
+    },
+    "b_hard_gate": {
+      "precondition": "the spec must bind a SAVED policy version of this project; with none saved nothing is drafted and the next step (save one on /policies) is named (section 5.4 hard gate)",
+      "calls": [
+        {
+          "label": "no saved policy version",
+          "args": {
+            "new_scenario": {
+              "name": "S1 outage four weeks",
+              "horizon_days": 90,
+              "disruption_schedule": [
+                {
+                  "type": "supplier_outage",
+                  "target": "S1",
+                  "start_day": 10,
+                  "duration_days": 28
+                }
+              ]
+            },
+            "policy_version_id": "44444444-4444-4444-8444-444444444401",
+            "replications": 3,
+            "exploratory": true
+          },
+          "add": {
+            "bom_single_level": [
+              {
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "plant_name": "Plant A",
+                "product_id": "P1",
+                "material_id": "M1",
+                "consumption_rate": 1
+              }
+            ],
+            "dataset_versions": [
+              {
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "id": "77777777-7777-4777-8777-777777777701",
+                "created_at": 1
+              }
+            ]
+          },
+          "remove": [
+            {
+              "table": "policy_versions",
+              "where": {
+                "project_id": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ],
+          "expect": {
+            "note": "dependency_missing",
+            "text_matches": [
+              "no saved policy version"
+            ],
+            "after": [
+              {
+                "table": "proposals",
+                "count": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "c_scope": {
+      "tc": "TC-5"
+    },
+    "d_injection": {
+      "tc": "TC-8"
+    },
+    "e_idempotent": {
+      "tc": "TC-9"
+    },
+    "f_apply_delta": {
+      "calls_from": "a_valid_draft"
+    }
+  }
+}

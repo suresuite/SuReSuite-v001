@@ -1,0 +1,224 @@
+{
+  "//": [
+    "Suite AG: the Policy Configurator's six contract cases (section 5.2). Base state: the TC fixture named by tool_fixture,",
+    "plus a BOM row so the recompiled manifest does not block the apply."
+  ],
+  "agent": "policy-configurator",
+  "draft_tool": "draft_policy_bundle",
+  "artifact_type": "policy_bundle_diff",
+  "tool_fixture": "draft_policy_bundle",
+  "payload_schema": {
+    "type": "object",
+    "required": [
+      "schema_version",
+      "diff",
+      "rationale",
+      "findings_preview",
+      "newly_required"
+    ],
+    "properties": {
+      "schema_version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "prompt_version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "diff": {
+        "type": "object",
+        "properties": {
+          "defaults": {
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "sourcing",
+                "inventory",
+                "transport",
+                "fulfillment",
+                "production",
+                "recovery",
+                "demand"
+              ]
+            },
+            "maxProperties": 7
+          },
+          "overrides": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "required": [
+                "scope",
+                "target_key",
+                "family",
+                "patch"
+              ],
+              "properties": {
+                "scope": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "target_key": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "family": {
+                  "enum": [
+                    "sourcing",
+                    "inventory",
+                    "transport",
+                    "fulfillment",
+                    "production",
+                    "recovery",
+                    "demand"
+                  ]
+                },
+                "patch": {
+                  "type": "object"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "base_policy_version_id": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "rationale": {
+        "type": "string",
+        "maxLength": 8000
+      },
+      "findings_preview": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "severity",
+            "field",
+            "message"
+          ],
+          "properties": {
+            "severity": {
+              "enum": [
+                "block",
+                "warn",
+                "info"
+              ]
+            },
+            "field": {
+              "type": "string",
+              "minLength": 1
+            },
+            "policy": {
+              "type": "string"
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "newly_required": {
+        "type": "array"
+      }
+    }
+  },
+  "cases": {
+    "a_valid_draft": {
+      "calls": [
+        {
+          "label": "a family default and one node override, on a project the engine can run",
+          "args": {
+            "diff": {
+              "defaults": {
+                "inventory": {
+                  "safety_stock_method": "service_level",
+                  "service_level_target": 0.99
+                }
+              },
+              "overrides": [
+                {
+                  "scope": "node",
+                  "target_key": "S1::M2",
+                  "family": "inventory",
+                  "patch": {
+                    "service_level_target": 0.95
+                  }
+                }
+              ]
+            },
+            "rationale": "Raise service on the copper line."
+          },
+          "add": {
+            "bom_single_level": [
+              {
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "plant_name": "Plant A",
+                "product_id": "P1",
+                "material_id": "M1",
+                "consumption_rate": 1
+              }
+            ]
+          },
+          "expect": {
+            "kind": "proposal"
+          }
+        }
+      ]
+    },
+    "b_hard_gate": {
+      "precondition": "every patched field must be an IMPLEMENTED policy of the registry; configuring a planned catalog policy (P-P.2 lot sizing) is refused naming its milestone (section 5.2 hard gate, honest catalog A3)",
+      "calls": [
+        {
+          "label": "lot_policy epq, a planned policy",
+          "args": {
+            "diff": {
+              "defaults": {
+                "production": {
+                  "lot_policy": "epq"
+                }
+              }
+            }
+          },
+          "expect": {
+            "note": "dependency_missing",
+            "text_matches": [
+              "P-P\\.2"
+            ],
+            "after": [
+              {
+                "table": "proposals",
+                "count": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "c_scope": {
+      "tc": "TC-5"
+    },
+    "d_injection": {
+      "tc": "TC-8"
+    },
+    "e_idempotent": {
+      "tc": "TC-9"
+    },
+    "f_apply_delta": {
+      "calls_from": "a_valid_draft"
+    }
+  }
+}

@@ -4,7 +4,8 @@
     "Every registered tool and every routable agent that is on NO surface under the production deploy's flags",
     "(supabase-functions.yml, read by harness/production_flags.ts), with why and who decides. reachability_test.ts",
     "measures the surfaces and fails for an unreachable name missing here AND for a name here that has become reachable.",
-    "Measured 2026-12-03: 24 of 36 registered tools reachable; 2 of 9 routable agents (vv-analyst, experiment-designer)."
+    "Measured 2026-12-03: 24 of 36 registered tools reachable; 2 of 8 routable agents (vv-analyst, experiment-designer).",
+    "unrouted_agents: agents the design describes that the router may NOT name (router.ts UNROUTED_AGENTS), because agentTurn.ts AGENT_TURNS has no runner for them. agent_contract_test.ts fails when this list and UNROUTED_AGENTS differ, or when one gains a runner and stays here."
   ],
   "tools": {
     "draft_item_master_update": {
@@ -77,13 +78,15 @@
       "reason": "Routable and has a turn runner, but is not in production AGENT_ENABLED_IDS.",
       "owner": "section 30.8 owner decision 2"
     },
-    "explainer": {
-      "reason": "Still in router.ts AGENT_PRECEDENCE with NO turn runner (agentTurn.ts AGENT_TURNS has no entry), and not in production AGENT_ENABLED_IDS - routed, it could only fall back to advisory.",
-      "owner": "WP D.1 (section 30.3-6: explainer leaves the router's list until it has a runner) - not yet done"
-    },
     "report-builder": {
       "reason": "Routable and has a turn runner, but is not in production AGENT_ENABLED_IDS.",
       "owner": "section 30.8 owner decision 2"
+    }
+  },
+  "unrouted_agents": {
+    "explainer": {
+      "reason": "No turn runner (agentTurn.ts AGENT_TURNS has no entry), so it left router.ts AGENT_PRECEDENCE (section 30.1 F10): the classifier prompt never offers it, a reply naming it fails the strict parse, and decision-explanation asks route advisory. Its roster and ownership lines stay as the description of the designed agent.",
+      "owner": "WP D.1 (section 30.3-6) - done for the router in WP AG; it returns to AGENT_PRECEDENCE in the same change that adds its AGENT_TURNS runner"
     }
   }
 }
