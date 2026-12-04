@@ -74,13 +74,16 @@ const PEOPLE: Person[] = [
   },
 ];
 
-const CONTRIBUTORS = [
+const CONTRIBUTORS: { group: string; name: string; href?: string; body: string; org: string }[] = [
   { group: 'Scientific lead', name: 'Prof. Dr. Dr. habil. Dmitry Ivanov', body: "Leads the Digital-AI Supply Chain Lab; his ripple-effect and supply chain viability research sets the scientific direction behind SuReSuite's engine.", org: 'HWR Berlin' },
   { group: 'Engineering', name: 'Ngan Ho', body: 'App layout developer and the MRP module extending SuReSuite.', org: 'Digital-AI SC Lab' },
   { group: 'Research', name: 'Name to add', body: 'Network data, case studies, and validation of the firm-level model.', org: 'HWR Berlin' },
   { group: 'Engineering', name: 'Name to add', body: 'Data pipelines, the public API, and the simulation worker.', org: 'Digital-AI SC Lab' },
   { group: 'Project', name: 'Name to add', body: 'WP4 coordination, reporting, and consortium liaison.', org: 'ACCURATE' },
-  { group: 'Advisory', name: 'Name to add', body: 'Industry pilots and feedback on resilience strategies in practice.', org: 'Consortium partners' },
+  { group: 'Advisory', name: 'Valeria Borodin', href: 'https://www.researchgate.net/profile/Valeria-Borodin', body: 'Scientific advice on operations research and supply chain modelling.', org: 'IMT Atlantique' },
+  { group: 'Advisory', name: 'Project partner', body: 'Industry pilots and feedback on resilience strategies in practice.', org: 'Consortium partner' },
+  { group: 'Advisory', name: 'Project partner', body: 'Industry pilots and feedback on resilience strategies in practice.', org: 'Consortium partner' },
+  { group: 'Advisory', name: 'Project partner', body: 'Industry pilots and feedback on resilience strategies in practice.', org: 'Consortium partner' },
 ];
 
 const FADE = 'transition-[opacity,transform] duration-[560ms] ease-out';
@@ -398,7 +401,18 @@ export default function About() {
                   <span className={`${KICKER} whitespace-nowrap`}>{c.group}</span>
                   <div>
                     <span className="block text-[14.5px] font-semibold text-muted-foreground">
-                      {c.name}
+                      {c.href ? (
+                        <a
+                          href={c.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline decoration-[--hair-rule] underline-offset-4 hover:text-foreground"
+                        >
+                          {c.name}
+                        </a>
+                      ) : (
+                        c.name
+                      )}
                     </span>
                     <span className="mt-0.5 block text-[13.5px] leading-[1.55] text-muted-foreground">
                       {c.body}
