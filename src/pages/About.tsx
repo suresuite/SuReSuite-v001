@@ -56,7 +56,7 @@ type Person = {
 const PEOPLE: Person[] = [
   {
     slug: 'phu-nguyen',
-    role: 'Technical lead & Product Owner',
+    role: 'Technical lead & Software Author',
     name: 'Phu Nguyen',
     title: 'Research associate, Digital-AI Supply Chain Lab',
     bio: (
