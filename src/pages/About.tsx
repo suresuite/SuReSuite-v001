@@ -327,24 +327,9 @@ export default function About() {
         </section>
 
         {/* Key people */}
-        <section id="people" className="border-b border-[--hair-rule]">
+        <section id="people" aria-label="Key people" className="border-b border-[--hair-rule]">
           <div className="mx-auto max-w-[min(100%,1152px)] min-[1920px]:max-w-[1320px] min-[2560px]:max-w-[1500px] px-5 py-[clamp(48px,12vw,96px)] md:px-6">
-            <div className="max-w-[600px]">
-              <span
-                className="inline-flex items-center gap-[7px] whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.2em]"
-                style={{ color: ACCENT }}
-              >
-                <span className="h-1.5 w-1.5 rounded-full" style={{ background: ACCENT }} />
-                Key people
-              </span>
-              <h2 className="mt-3 text-[length:clamp(22px,5.5vw,30px)] font-semibold leading-[1.14] tracking-[-0.022em]">
-                The science and the build,{' '}
-                <span className="font-serif font-medium italic">core team.</span>
-              </h2>
-            </div>
-            
-
-            <div className="mt-[26px] grid grid-cols-1 items-stretch gap-px overflow-hidden rounded-sm border border-border bg-border md:grid-cols-[repeat(auto-fit,minmax(370px,1fr))]">
+            <div className="grid grid-cols-1 items-stretch gap-px overflow-hidden rounded-sm border border-border bg-border md:grid-cols-[repeat(auto-fit,minmax(370px,1fr))]">
             {/* <div className="mt-[26px] grid grid-cols-[repeat(auto-fit,minmax(370px,1fr))] items-stretch gap-px overflow-hidden rounded-sm border border-border bg-border"> */}
               {PEOPLE.map((p) => (
                 <article key={p.slug} className="relative flex flex-col bg-card p-8">
