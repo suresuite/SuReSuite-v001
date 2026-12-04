@@ -323,8 +323,6 @@
       ]
     },
     "TC-3": {
-      "known_red": "An empty project (no item master, lane or BOM row at all) answers \"No data-completeness findings - the required-data manifest grades green.\": nothing to grade is reported as a complete grade, and no next step is named.",
-      "section30": "TC-3",
       "calls": [
         {
           "label": "no finding row is invented for an empty project",
@@ -339,7 +337,6 @@
           "label": "the empty project is stated as empty (not green), with the next step",
           "args": {},
           "state": "empty",
-          "red": true,
           "expect": {
             "stated_empty": true,
             "next_step": true,

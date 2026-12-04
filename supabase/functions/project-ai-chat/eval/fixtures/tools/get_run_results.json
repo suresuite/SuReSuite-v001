@@ -227,8 +227,6 @@
       ]
     },
     "TC-3": {
-      "known_red": "An empty project answers \"No simulation runs on this project yet.\" - stated, no invented row, but no next step (section 30.5 TC-3: 'with the next step').",
-      "section30": "TC-3",
       "calls": [
         {
           "label": "an empty project is stated as empty, with no invented row",
@@ -240,10 +238,9 @@
           }
         },
         {
-          "label": "the empty answer names the next step",
+          "label": "the empty answer names the next step (run a baseline first)",
           "args": {},
           "state": "empty",
-          "red": true,
           "expect": {
             "stated_empty": true,
             "next_step": true
@@ -300,11 +297,9 @@
       "n/a": "The tool needs no capability, page right or agent beyond read access to the project, and index.ts checks that (checkpoint 1, the ai_chat feature) before any ToolContext exists; the handler reads ctx.projectId as already authorised, so there is no denied path inside the tool to call."
     },
     "TC-7": {
-      "known_red": "Both lists are cut with no note: 7 runs come back as the 5 newest (limit default 5), and a run with 60 done replications shows 50 replication rows - nothing says 5 of 7 or 50 of 60.",
-      "section30": "TC-7",
       "calls": [
         {
-          "label": "7 runs, default limit 5: the note says 5 of 7",
+          "label": "7 runs, default limit 5: the note says 5 of 7, how to see more, and that a missing run may still exist",
           "args": {},
           "generate": [
             {
@@ -323,14 +318,17 @@
               }
             }
           ],
-          "red": true,
           "expect": {
             "row_count": 5,
-            "note_matches": "5 of 7"
+            "note_matches": "5 of 7",
+            "text_matches": [
+              "pass a larger limit",
+              "may still exist"
+            ]
           }
         },
         {
-          "label": "60 done replications, 50 shown: the note says 50 of 60",
+          "label": "60 done replications, 50 shown: the note says 50 of 60 and that the run row counts them all",
           "args": {
             "run_id": "dddddddd-0000-4000-8000-000000000009"
           },
@@ -363,10 +361,12 @@
               }
             }
           ],
-          "red": true,
           "expect": {
             "row_count": 51,
-            "note_matches": "50 of 60"
+            "note_matches": "50 of 60",
+            "text_matches": [
+              "the run row's reps_done counts them all"
+            ]
           }
         }
       ]

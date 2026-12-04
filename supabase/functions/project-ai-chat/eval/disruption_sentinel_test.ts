@@ -20,6 +20,7 @@ import {
   SENTINEL_DEFAULT_REPLICATIONS,
 } from "../sentinelTools.ts";
 import { AGENT_COMMON } from "../draftTools.ts";
+import { AGENT_REPLICATIONS_DEFAULT_CAP } from "../experimentTools.ts";
 import { buildNerPrompt, buildRePrompt } from "../cartographerTools.ts";
 import { runAgentTurn } from "../agentTurn.ts";
 import {
@@ -334,7 +335,14 @@ Deno.test("ra-03-authoritative-single: one insolvency-register entry verifies at
     assertEquals(String(schedule[0].target), fixture.expect.proposal.disruption_target, "the disruption targets the matched supplier node");
     assertEquals(Number(schedule[0].duration_days), fixture.expect.proposal.duration_days, "per-type DEFAULT duration (insolvency 84d)");
     assertEquals(Number(schedule[0].magnitude_pct), 100);
-    assertEquals(Number(linked.replications), SENTINEL_DEFAULT_REPLICATIONS, "no active card ⇒ the DEFAULT replications");
+    // AG-SENT-2 (§30.5): the alert states the replications the filed spec
+    // REALLY has. With no active card the linked run follows no model, so
+    // the sentinel's DEFAULT ask (20) is capped like any unstated chat-run
+    // count (5) — and the alert says 5, never the 20 that is not run.
+    assertEquals(Number(linkedPayload.replications), AGENT_REPLICATIONS_DEFAULT_CAP,
+      "no active card ⇒ the DEFAULT ask, capped at the exploratory chat-run cap");
+    assert(SENTINEL_DEFAULT_REPLICATIONS > AGENT_REPLICATIONS_DEFAULT_CAP, "the default ask is above the cap — this case pins the cap");
+    assertEquals(Number(linked.replications), Number(linkedPayload.replications), "the alert states the filed spec's own count");
 
     // §17.3-shape chips referencing P-S.4 and P-X.1 (+ sole-source).
     const chips = (payload.recommended_actions ?? []) as Array<Record<string, unknown>>;

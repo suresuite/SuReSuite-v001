@@ -311,6 +311,89 @@ Deno.test(
   }),
 );
 
+// ─── a named model the project has moved from: the MODEL row ────────────────
+//
+// §30.3-4 and the decision table's MODEL row ("drift -> stop and ask") hold
+// for a model the CALLER names too: a model-driven turn that names a drifted
+// model would otherwise file a card that says it follows the model while the
+// run either cannot be one of it (data moved, no data version to replay) or
+// replays it without the user having chosen to.
+
+/** A named-model refusal: typed, no card, the model named, the reason, and
+ * the choice left to the user. */
+function assertNamedRefused(h: Harness, env: ToolEnvelope): string {
+  assertEquals(env.kind, "text", `expected a refusal, got ${env.kind}: ${String(env.data)}`);
+  assertEquals(env.meta.note, "needs_choice", "the rule's own code (stop and ask)");
+  assertEquals(env.meta.row_count, 0);
+  assertEquals(h.db.tables.proposals.length, 0, "no card was filed");
+  const text = String(env.data);
+  assertStringIncludes(text, "No card was filed: the run names Validated Model");
+  assertStringIncludes(text, "do not choose for them", "the caller may not pick the run mode for the user");
+  assertStringIncludes(text, "exploratory: true only if the user asks");
+  return text;
+}
+
+Deno.test(
+  "a NAMED model with DATA drift and no data version: refused (needs_choice) naming what moved — the card could not be a run of the model",
+  withDesigner(async () => {
+    const h = await harness("data_drift");
+    h.db.tables.model_validations[0].dataset_version_id = null;
+    const text = assertNamedRefused(h, await executeTool("draft_experiment_spec", { ...NEITHER, validated_model_id: MODEL }, h.ctx));
+    assertStringIncludes(text, "the simulation's inputs changed", "what moved is named");
+    assert(!text.includes("a newer policy exists"), "not the policy reason");
+    assert(!text.includes(`validated_model_id "${MODEL}"`), "no replay is offered for a model that cannot be replayed");
+
+    // Even the user's own "run as validated" cannot make it one: the rule's
+    // own reason (no data version) is the answer, and still no card.
+    const asked = await harness("data_drift", "run the model as validated");
+    asked.db.tables.model_validations[0].dataset_version_id = null;
+    const t2 = assertNamedRefused(asked, await executeTool("draft_experiment_spec", { ...NEITHER, validated_model_id: MODEL }, asked.ctx));
+    assertStringIncludes(t2, "can't be run as validated");
+    assertStringIncludes(t2, "doesn't record the data version");
+  }),
+);
+
+Deno.test(
+  "a NAMED model with POLICY drift: refused until the user's OWN words choose \"run as validated\" — then the card follows it",
+  withDesigner(async () => {
+    const h = await harness("policy_drift");
+    const text = assertNamedRefused(h, await executeTool("draft_experiment_spec", { ...NEITHER, validated_model_id: MODEL }, h.ctx));
+    assertStringIncludes(text, "a newer policy exists", "what moved is named");
+    assertStringIncludes(text, `validated_model_id "${MODEL}" files the card only once the user's own message says`,
+      "the replay is offered, not taken");
+
+    const chose = await harness("policy_drift", "run the model as validated");
+    const payload = storedPayload(chose, await executeTool("draft_experiment_spec", { ...NEITHER, validated_model_id: MODEL }, chose.ctx));
+    assertEquals(payload.validated_model_id, MODEL, "the user chose the replay: the card follows the model");
+    assertEquals(payload.policy_version_id, VER, "and binds the model's own policy version");
+    assertEquals(payload.run_mode, undefined, "a followed run is not labelled exploratory");
+  }),
+);
+
+Deno.test(
+  "a NAMED model the project still matches files exactly as before; exploratory with a drifted project is unaffected",
+  withDesigner(async () => {
+    const h = await harness("matching");
+    const payload = storedPayload(h, await executeTool("draft_experiment_spec", { ...NEITHER, validated_model_id: MODEL }, h.ctx));
+    assertEquals(payload.validated_model_id, MODEL);
+    const x = await harness("data_drift", "run it anyway as exploratory");
+    const xp = storedPayload(x, await executeTool("draft_experiment_spec", { ...NEITHER, exploratory: true }, x.ctx));
+    assertEquals(xp.run_mode, "exploratory");
+  }),
+);
+
+Deno.test(
+  "DRAFT_MODEL_GUARD=false: a NAMED drifted model files as before (the switch covers the named check too)",
+  withDesigner(async () => {
+    for (const state of ["policy_drift", "data_drift"] as const) {
+      const h = await harness(state);
+      if (state === "data_drift") h.db.tables.model_validations[0].dataset_version_id = null;
+      const payload = storedPayload(h, await executeTool("draft_experiment_spec", { ...NEITHER, validated_model_id: MODEL }, h.ctx));
+      assertEquals(payload.validated_model_id, MODEL, `${state}: the named model is followed, unchecked for drift`);
+    }
+  }, "false"),
+);
+
 // ─── the kill switch ────────────────────────────────────────────────────────
 
 Deno.test(

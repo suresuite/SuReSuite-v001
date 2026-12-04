@@ -370,11 +370,9 @@
    ]
   },
   "TC-3": {
-   "known_red": "On an empty project an override is refused as out of scope (\"These override targets are not in this project: S1::M2\") and nothing is filed, but the refusal names no next step.",
-   "section30": "TC-3",
    "calls": [
     {
-     "label": "an empty project: an override is refused, nothing filed",
+     "label": "an empty project: an override is refused naming the missing entities and the upload step, nothing filed",
      "args": {
       "diff": {
        "overrides": [
@@ -393,7 +391,7 @@
      "expect": {
       "stated_empty": true,
       "note": "project_scope_violation",
-      "data": "These override targets are not in this project: S1::M2",
+      "data": "These override targets are not in this project: S1::M2. This project has no supplier, material, product or customer yet. Upload the data on the Project Manager page (/project-manager) and combine the project, then ask again.",
       "after": [
        {
         "table": "proposals",
@@ -403,7 +401,7 @@
      }
     },
     {
-     "label": "the refusal names the next step",
+     "label": "the refusal names the next step (upload on the Project Manager page)",
      "args": {
       "diff": {
        "overrides": [
@@ -419,7 +417,6 @@
       }
      },
      "state": "empty",
-     "red": true,
      "expect": {
       "stated_empty": true,
       "next_step": true
@@ -598,8 +595,6 @@
    ]
   },
   "TC-7": {
-   "known_red": "Over the 200-override cap the draft is refused as too_large and nothing is filed; the refusal names the cap (200) but not how many were sent (201).",
-   "section30": "TC-7",
    "calls": [
     {
      "label": "201 overrides: refused naming the cap, nothing filed",
@@ -2220,7 +2215,7 @@
      "expect": {
       "note": "too_large",
       "text_matches": [
-       "200-row limit"
+       "200-row limit \\(201 sent\\)"
       ],
       "after": [
        {
@@ -3846,7 +3841,6 @@
        ]
       }
      },
-     "red": true,
      "expect": {
       "note": "too_large",
       "text_matches": [

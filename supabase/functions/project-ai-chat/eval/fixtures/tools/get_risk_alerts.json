@@ -308,8 +308,6 @@
    ]
   },
   "TC-2": {
-   "known_red": "Every cell is the proposal row's own value and the impact range is recomputed from the run's done replications (a failed replication is skipped); but computeAlertImpact rounds min, max and mean to six decimals, so a replication KPI of 0.6234567891 is shown as 0.623457 - a stored value relabelled. ra-08 pins the six-decimal mean, so the fix is a design decision, not a one-line change.",
-   "section30": "TC-2",
    "calls": [
     {
      "label": "newest first, only this project's risk alerts, impact computed from the done replications only",
@@ -359,7 +357,7 @@
      }
     },
     {
-     "label": "a replication KPI with more than six decimals is shown as stored",
+     "label": "a replication KPI with more than six decimals is shown as stored, and the mean is the exact mean",
      "args": {},
      "patch": [
       {
@@ -376,10 +374,9 @@
        }
       }
      ],
-     "red": true,
      "expect": {
       "text_matches": [
-       "0\\.6234567891-1 \\("
+       "0\\.6234567891-1 \\(mean 0\\.7911522630333333,"
       ]
      }
     }
@@ -422,11 +419,9 @@
    "n/a": "The tool needs no capability, page right or agent beyond read access to the project, and index.ts checks that (checkpoint 1, the ai_chat feature) before any ToolContext exists; it reads only this project's proposals and runs, so there is no denied path inside the tool to call (the agent's own switch is TC-10)."
   },
   "TC-7": {
-   "known_red": "The alerts are cut at the 20 newest with nothing said: 25 alerts come back as 20 rows and no note says 20 of 25.",
-   "section30": "TC-7",
    "calls": [
     {
-     "label": "25 alerts over the 20-row cap: the result says how many of how many",
+     "label": "25 alerts over the 20-row cap: the note says 20 of 25 and that a missing alert may still exist",
      "args": {},
      "generate": [
       {
@@ -459,9 +454,12 @@
        }
       }
      ],
-     "red": true,
      "expect": {
-      "note_matches": "20 of 2[5-9]"
+      "row_count": 20,
+      "note_matches": "showing 20 of 25 risk alerts",
+      "text_matches": [
+       "may still exist"
+      ]
      }
     }
    ]

@@ -58,7 +58,7 @@ import {
 import { getPolicyConfigDeclaration } from "./configuratorTools.ts";
 // §30.3-4 (WP D.2): the skills' own model rule, reused by the draft handler —
 // never re-implemented here.
-import { decideRun, resolveModelContext } from "./modelContext.ts";
+import { decideRun, parseRunChoice, resolveModelContext } from "./modelContext.ts";
 import {
   getProjectMemoryDeclaration,
   loadActiveMemories,
@@ -194,6 +194,19 @@ export function statedReplications(utterance: string | null | undefined): number
   const m = String(utterance ?? "").match(/\b(\d{1,3})\s*(?:replications?|reps?)\b/i);
   const n = m ? Number(m[1]) : NaN;
   return Number.isFinite(n) && n >= 1 ? n : null;
+}
+
+/** The replications a chat-drafted run FILES for a requested count: the
+ * request, floored, within [1, agentReplicationsLimit(the count the user's
+ * own message states, whether the run follows a model)]. THE rule — the draft
+ * handler files with it, and the Sentinel states its linked run's count with
+ * it, so an alert card cannot state a count its run does not have (§30.5
+ * AG-SENT-2). */
+export function chatRunReplications(requested: number, utterance: string | null | undefined, followsModel: boolean): number {
+  return Math.max(
+    REPLICATIONS_MIN,
+    Math.min(agentReplicationsLimit(statedReplications(utterance), followsModel), Math.floor(requested)),
+  );
 }
 
 const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -747,6 +760,10 @@ function scenarioDisambiguation(
 
 const shortHex = (h: string): string => h.slice(0, 12);
 
+/** The most matching runs the shared G17 lookup returns (findReuseCandidates
+ * and the SQL find_reusable_runs both clamp to it). */
+const REUSE_CANDIDATES_MAX = 5;
+
 async function findCompletedRun(
   args: Record<string, unknown>,
   ctx: ToolContext,
@@ -775,7 +792,9 @@ async function findCompletedRun(
     if (scenarios.length === 0) {
       return {
         kind: "text",
-        data: "This project has no scenarios yet — there is no completed run to find.",
+        // §30.5 TC-3: stated, with the step that produces a run to find.
+        data: "This project has no scenarios yet — there is no completed run to find. Create a scenario and run it in the " +
+          "Simulation Lab (or ask me what a disruption would do), then ask again.",
         meta: { tool, row_count: 0, note: "empty" },
       };
     }
@@ -866,7 +885,7 @@ async function findCompletedRun(
       simulationHash: identity.simulationHash,
       scenarioHash: identity.scenarioHash,
       replications,
-    }, { limit: 5 });
+    }, { limit: REUSE_CANDIDATES_MAX });
 
     const triple =
       `policy_hash=${shortHex(identity.policyHash)} graph_hash=${shortHex(identity.graphHash)} ` +
@@ -900,13 +919,22 @@ async function findCompletedRun(
         c.code_version || "-",
         badges.get(c.run_id) ?? "unvalidated",
       ]);
+      // §19.6 / §30.5 TC-7: the lookup (THE predicate, in SQL) returns at
+      // most REUSE_CANDIDATES_MAX matching runs and no count, so a full answer
+      // says that more may match rather than a total it cannot know. The note
+      // still STARTS with "cache_hit" — the skills key on that prefix.
+      const cut = rows.length >= REUSE_CANDIDATES_MAX
+        ? `; truncated: showing the newest ${rows.length} matching runs, the most the run-cache lookup returns — ` +
+          `at least ${rows.length} match and more may. One missing from this list may still exist — absence here is ` +
+          `not evidence that it does not exist.`
+        : "";
       return {
         kind: "table",
         data: {
           columns: ["Run", "Finished", "Replications", "Policy version", "Engine", "Validated"],
           rows,
         },
-        meta: { tool, row_count: rows.length, note: `cache_hit: ${triple}` },
+        meta: { tool, row_count: rows.length, note: `cache_hit: ${triple}${cut}` },
       };
     }
 
@@ -1057,6 +1085,16 @@ function validateNewScenario(raw: unknown): { ok: true; value: NormalizedNewScen
   };
 }
 
+/** The model a refusal may offer to REPLAY: one in force whose drift the
+ * Lab's rule can replay (it names the data version it was validated on, or
+ * only its policies moved). Null otherwise. */
+function replayableModelId(model: Awaited<ReturnType<typeof resolveModelContext>>): string | null {
+  const offer = model.offer;
+  const replayable = model.card !== null && model.drift.length > 0 && !(offer?.kind === "moved" && !offer.replayable) &&
+    offer?.kind !== "blocked";
+  return replayable ? String(model.card!.id) : null;
+}
+
 async function draftExperimentSpec(
   args: Record<string, unknown>,
   ctx: ToolContext,
@@ -1163,6 +1201,9 @@ async function draftExperimentSpec(
   // only when the user asked. The refusal is returned after the earlier gates
   // (policy version, scope, cache), so an ask they answer is answered as before.
   let modelGuardRefusal: ToolEnvelope | null = null;
+  // A model the CALLER named (a skill, or a Designer turn) — checked for drift
+  // below, once its row is read; a model the rule chose here never drifted.
+  const namedByCaller = modelIdArg !== null;
   if (modelIdArg === null && args.exploratory !== true && draftModelGuardEnabled()) {
     const model = await resolveModelContext(ctx, ctx.draft.utterance);
     const decision = decideRun(model, { mode: null, extendHorizon: false });
@@ -1171,15 +1212,13 @@ async function draftExperimentSpec(
     } else {
       const code = decision.kind === "stop" ? decision.code : "no_model";
       const message = decision.kind === "stop" ? decision.message : "This project has no Validated Model in force.";
-      const offer = model.offer;
-      const replayable = model.card !== null && model.drift.length > 0 && !(offer?.kind === "moved" && !offer.replayable) &&
-        offer?.kind !== "blocked";
+      const replay = replayableModelId(model);
       modelGuardRefusal = {
         kind: "text",
         data: `No card was filed: the run would follow no Validated Model and is not marked exploratory. ${message}\n` +
           `Relay this to the user and do not choose for them: call again with exploratory: true only if the user asks for an ` +
           `exploratory run` +
-          (replayable ? `, or with validated_model_id "${String(model.card!.id)}" only if they choose to run the model as validated` : "") +
+          (replay ? `, or with validated_model_id "${replay}" only if they choose to run the model as validated` : "") +
           ".",
         meta: { tool, row_count: 0, note: code },
       };
@@ -1195,10 +1234,7 @@ async function draftExperimentSpec(
   // Computed after the decision above: a model the tool follows is a model
   // the run follows.
   const stated = statedReplications(ctx.draft.utterance);
-  const replications = Math.max(
-    REPLICATIONS_MIN,
-    Math.min(agentReplicationsLimit(stated, modelIdArg !== null), Math.floor(rawReps)),
-  );
+  const replications = chatRunReplications(rawReps, ctx.draft.utterance, modelIdArg !== null);
 
   // §27 WP V.3: the followed model must be this project's, in force and
   // validated; the run then binds the MODEL's policy version, whatever was sent.
@@ -1212,6 +1248,40 @@ async function draftExperimentSpec(
     modelCard = card as Record<string, unknown>;
     if (modelCard.status !== "active" || modelCard.verdict !== "validated") {
       return failureEnvelope(tool, "invalid_params", "that model is not a Validated Model in force — choose the one that is, or run exploratory");
+    }
+    // §30.3-4 and the decision table's MODEL row ("drift -> stop and ask"),
+    // for a model the caller NAMED: when the project moved since it was
+    // validated, the card would say it follows the model while the run could
+    // not be one of it (data moved and no data version to replay — the apply
+    // then refuses it), or would replay it without the user having chosen to.
+    // So the same rule as the unnamed path decides, reading the user's OWN
+    // words for the choice: "run as validated" on a replayable model files;
+    // anything else is refused with the reason (what moved) and the choices.
+    // Skills name a model only after this same decision, so a card a skill
+    // files is unchanged. Kill switch: DRAFT_MODEL_GUARD.
+    if (namedByCaller && draftModelGuardEnabled()) {
+      const model = await resolveModelContext(ctx, ctx.draft.utterance, modelIdArg);
+      if (model.card && String(model.card.id) === modelIdArg && model.drift.length > 0) {
+        const decision = decideRun(model, parseRunChoice(ctx.draft.utterance));
+        if (decision.kind !== "follow") {
+          const stop = decision.kind === "stop" ? decision : decideRun(model, { mode: null, extendHorizon: false });
+          const message = stop.kind === "stop" ? stop.message : "";
+          const replay = replayableModelId(model);
+          modelGuardRefusal = {
+            kind: "text",
+            data: `No card was filed: the run names Validated Model "${model.name}", and the project moved since it was ` +
+              `validated. ${message}\n` +
+              `Relay this to the user and do not choose for them: call again with exploratory: true only if the user asks for an ` +
+              `exploratory run` +
+              (replay
+                ? `; naming validated_model_id "${replay}" files the card only once the user's own message says to run the ` +
+                  `model as validated`
+                : "") +
+              ".",
+            meta: { tool, row_count: 0, note: stop.kind === "stop" ? stop.code : "needs_choice" },
+          };
+        }
+      }
     }
     if (typeof modelCard.policy_version_id === "string" && uuidRe.test(modelCard.policy_version_id)) {
       policyVersionId = modelCard.policy_version_id;
@@ -1500,6 +1570,11 @@ async function draftExperimentSpec(
     (cappedProtocolReps !== null
       ? ` · the model's protocol asks for ${cappedProtocolReps} replications; chat runs are capped at ${AGENT_REPLICATIONS_HARD_CAP} — ` +
         `say "with ${cappedProtocolReps} replications" to run the full protocol`
+      // §30.5 TC-7: a requested count the chat cap cut is said, never cut
+      // silently (the protocol case above already says its own).
+      : Math.floor(rawReps) > replications
+      ? ` · ${replications} of the ${Math.floor(rawReps)} replications asked — a chat run is capped at ` +
+        `${agentReplicationsLimit(stated, modelIdArg !== null)} unless the user's message states a count`
       : "");
 
   const idemKey = await experimentIdempotencyKey(specCore);

@@ -271,7 +271,8 @@
                 "id": "88888888-8888-4888-8888-888888888801"
               },
               "set": {
-                "graph_hash": "graph-hash-1"
+                "graph_hash": "graph-hash-1",
+                "policy_hash": "stub-e7f2faed"
               }
             }
           ],

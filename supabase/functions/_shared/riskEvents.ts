@@ -422,14 +422,17 @@ export const IMPACT_PENDING: AlertImpact = {
   note: "Impact ranges are simulation results only — this alert shows none until the linked run completes.",
 };
 
-const round6 = (v: number): number => Math.round(v * 1e6) / 1e6;
-
 /**
  * The ONLY constructor of a complete impact block: min/max/mean of the run's
  * primary KPI over its done replications, citation = the run's replication
  * rows. Returns null while the run is not done or has no usable rep KPIs —
  * the alert then honestly stays "pending". Pure over injected rows; consumed
  * by riskAlertApply.fillRiskAlertImpact AND the get_risk_alerts read.
+ *
+ * Unrounded (ai-agents.md §30.5 TC-2): min and max ARE stored replication
+ * values and the mean is their exact arithmetic mean — a six-decimal round
+ * showed a stored 0.6234567891 as 0.623457, a value the run never produced.
+ * A reader that wants fewer digits formats at display; the block does not.
  */
 export function computeAlertImpact(
   run: Record<string, unknown> | null,
@@ -452,9 +455,9 @@ export function computeAlertImpact(
   return {
     status: "complete",
     kpi,
-    min: round6(min),
-    max: round6(max),
-    mean: round6(mean),
+    min,
+    max,
+    mean,
     replications: values.length,
     run_id: String(run.id ?? ""),
     citation: { kind: "table_rows", ref: "run_replications", rows: [String(run.id ?? "")] },

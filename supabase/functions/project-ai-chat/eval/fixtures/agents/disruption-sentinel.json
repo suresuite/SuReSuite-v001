@@ -315,11 +315,9 @@
       "tc": "TC-8"
     },
     "e_idempotent": {
-      "tc": "TC-9",
-      "known_red": "A retry of a filed alert whose linked experiment_spec was rejected answers \"duplicate\" for the alert and files a fresh experiment_spec the alert never cites: the Sentinel drafts the linked spec before its own idempotency check, so the review queue gains an orphan card (TC-9 of draft_risk_alert, run from here)."
+      "tc": "TC-9"
     },
     "f_apply_delta": {
-      "known_red": "With no Validated Model the alert card states linked_experiment.replications 20 while the linked exploratory spec it dispatches runs 5 (the unstated-count cap): the run the reviewer starts by approving the alert is not the run the alert states. With the model in force the run is the card's, field for field.",
       "calls": [
         {
           "label": "a verified insolvency at the sole-source supplier; the project's Validated Model is in force",
@@ -353,8 +351,7 @@
           ],
           "expect": {
             "kind": "proposal"
-          },
-          "red": true
+          }
         }
       ]
     }

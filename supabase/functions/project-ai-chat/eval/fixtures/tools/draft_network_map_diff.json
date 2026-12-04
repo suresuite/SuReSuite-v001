@@ -648,11 +648,9 @@
    ]
   },
   "TC-3": {
-   "known_red": "On an empty project (no evidence, no materials) the draft is refused as not_grounded naming the first missing evidence row, and nothing is filed, but the refusal names no next step (ingest the documents first).",
-   "section30": "TC-3",
    "calls": [
     {
-     "label": "an empty project: refused, nothing invented or filed",
+     "label": "an empty project: refused naming the first missing evidence row and the ingest step, nothing invented or filed",
      "args": {
       "rows": [
        {
@@ -680,7 +678,7 @@
      "expect": {
       "stated_empty": true,
       "note": "not_grounded",
-      "data": "evidence row eeeeeeee-0000-4000-8000-000000000001 does not exist in this project's evidence store",
+      "data": "evidence row eeeeeeee-0000-4000-8000-000000000001 does not exist in this project's evidence store. This project's evidence store is empty — ingest the source documents first (ingest_network_evidence), then cite the evidence ids it returns.",
       "after": [
        {
         "table": "proposals",
@@ -690,7 +688,7 @@
      }
     },
     {
-     "label": "the refusal names the next step",
+     "label": "the refusal names the next step (ingest the documents first)",
      "args": {
       "rows": [
        {
@@ -715,7 +713,6 @@
       ]
      },
      "state": "empty",
-     "red": true,
      "expect": {
       "stated_empty": true,
       "next_step": true
@@ -1041,8 +1038,6 @@
    ]
   },
   "TC-7": {
-   "known_red": "Over the 100-row cap the draft is refused as too_large and nothing is filed; the refusal names the cap (100) but not how many rows were sent (101).",
-   "section30": "TC-7",
    "calls": [
     {
      "label": "101 rows: refused naming the cap, nothing filed",
@@ -1961,7 +1956,7 @@
      },
      "expect": {
       "note": "too_large",
-      "data": "rows exceed the 100-row limit — narrow the ask",
+      "data": "rows exceed the 100-row limit (101 sent) — narrow the ask",
       "after": [
        {
         "table": "proposals",
@@ -2885,7 +2880,6 @@
        }
       ]
      },
-     "red": true,
      "expect": {
       "note": "too_large",
       "text_matches": [

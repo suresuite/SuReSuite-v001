@@ -85,7 +85,7 @@ function empty(tool: string, note = "No data available for this project."): Tool
 /** Where a project's data is uploaded — the next step every "nothing here"
  * answer below names (ai-agents.md §30.5 TC-3: a stated empty result WITH
  * the next step). One sentence, so the tools cannot drift apart on it. */
-const UPLOAD_STEP =
+export const UPLOAD_STEP =
   "Upload the data on the Project Manager page (/project-manager) and combine the project, then ask again.";
 
 /** A read that found nothing because the PROJECT has none of it yet (§30.5

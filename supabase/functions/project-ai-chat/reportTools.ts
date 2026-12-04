@@ -40,6 +40,7 @@ import {
   getDataCompletenessDeclaration,
   MAX_CITATIONS,
   MAX_PAYLOAD_BYTES,
+  overCap,
   proposalEnvelope,
 } from "./draftTools.ts";
 import { getRunResultsDeclaration } from "./vvTools.ts";
@@ -421,7 +422,12 @@ async function draftDecisionReport(
     );
   }
   if (narrative.length > REPORT_NARRATIVE_MAX_CHARS) {
-    return failureEnvelope(tool, "too_large", `narrative_md exceeds ${REPORT_NARRATIVE_MAX_CHARS} chars — tighten the commentary`);
+    // §30.5 TC-7: the cap AND the length sent.
+    return failureEnvelope(
+      tool,
+      "too_large",
+      `narrative_md exceeds ${overCap(`${REPORT_NARRATIVE_MAX_CHARS} chars`, narrative.length)} — tighten the commentary`,
+    );
   }
   const narrativeCitations: ReportCitation[] = [];
   if (narrative) {

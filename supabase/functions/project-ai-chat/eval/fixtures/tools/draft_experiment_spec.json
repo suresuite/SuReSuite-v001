@@ -399,8 +399,6 @@
    ]
   },
   "TC-2": {
-   "known_red": "A call naming neither a Validated Model nor exploratory: true files a card that is neither: no run mode, no model, no EXPLORATORY label (section 30.9: every experiment follows the Validated Model or is labelled exploratory; WP D.2 makes the tool decide).",
-   "section30": "TC-2",
    "calls": [
     {
      "label": "an exploratory spec files exactly the scenario, version and count given, labelled exploratory, warnings never pre-acknowledged",
@@ -484,7 +482,7 @@
      }
     },
     {
-     "label": "a spec that follows the Validated Model binds the model and its policy version",
+     "label": "a spec naming the Validated Model the project still matches binds the model and its policy version, and says so",
      "args": {
       "new_scenario": {
        "name": "S1 outage four weeks",
@@ -513,11 +511,26 @@
          "payload.policy_version_id": "44444444-4444-4444-8444-444444444401"
         }
        }
+      ],
+      "contains": [
+       "follows Validated Model"
       ]
-     }
+     },
+     "patch": [
+      {
+       "table": "model_validations",
+       "where": {
+        "id": "88888888-8888-4888-8888-888888888801"
+       },
+       "set": {
+        "policy_hash": "stub-e7f2faed",
+        "graph_hash": "graph-hash-1"
+       }
+      }
+     ]
     },
     {
-     "label": "a call naming neither a Validated Model nor exploratory: the card says which it is",
+     "label": "a call naming neither a Validated Model nor exploratory, the model drifted: refused (needs_choice) naming what moved, no card filed",
      "args": {
       "new_scenario": {
        "name": "S1 outage four weeks",
@@ -534,11 +547,106 @@
       "policy_version_id": "44444444-4444-4444-8444-444444444401",
       "replications": 3
      },
-     "red": true,
+     "expect": {
+      "kind": "text",
+      "note": "needs_choice",
+      "row_count": 0,
+      "text_matches": [
+       "No card was filed: the run would follow no Validated Model and is not marked exploratory",
+       "the simulation's inputs changed and a newer policy exists since",
+       "exploratory: true only if the user asks"
+      ],
+      "after": [
+       {
+        "table": "proposals",
+        "count": 0
+       }
+      ]
+     }
+    },
+    {
+     "label": "a call naming neither, the project matching the model in force: the card follows it and says so",
+     "args": {
+      "new_scenario": {
+       "name": "S1 outage four weeks",
+       "horizon_days": 90,
+       "disruption_schedule": [
+        {
+         "type": "supplier_outage",
+         "target": "S1",
+         "start_day": 10,
+         "duration_days": 28
+        }
+       ]
+      },
+      "policy_version_id": "44444444-4444-4444-8444-444444444401",
+      "replications": 3
+     },
      "expect": {
       "kind": "proposal",
+      "contains": [
+       "follows Validated Model"
+      ],
+      "after": [
+       {
+        "table": "proposals",
+        "count": 1,
+        "fields": {
+         "payload.validated_model_id": "88888888-8888-4888-8888-888888888801",
+         "payload.policy_version_id": "44444444-4444-4444-8444-444444444401"
+        }
+       }
+      ]
+     },
+     "patch": [
+      {
+       "table": "model_validations",
+       "where": {
+        "id": "88888888-8888-4888-8888-888888888801"
+       },
+       "set": {
+        "policy_hash": "stub-e7f2faed",
+        "graph_hash": "graph-hash-1"
+       }
+      }
+     ]
+    },
+    {
+     "label": "a spec NAMING the Validated Model after the project moved (data and policy, no data version to replay): refused (needs_choice) naming what moved, no card filed",
+     "args": {
+      "new_scenario": {
+       "name": "S1 outage four weeks",
+       "horizon_days": 90,
+       "disruption_schedule": [
+        {
+         "type": "supplier_outage",
+         "target": "S1",
+         "start_day": 10,
+         "duration_days": 28
+        }
+       ]
+      },
+      "policy_version_id": "44444444-4444-4444-8444-444444444401",
+      "replications": 3,
+      "validated_model_id": "88888888-8888-4888-8888-888888888801"
+     },
+     "expect": {
+      "kind": "text",
+      "note": "needs_choice",
+      "row_count": 0,
       "text_matches": [
-       "EXPLORATORY|follows Validated Model"
+       "No card was filed: the run names Validated Model",
+       "the simulation's inputs changed and a newer policy exists since",
+       "exploratory: true only if the user asks"
+      ],
+      "text_not_matches": [
+       "naming validated_model_id"
+      ],
+      "after": [
+       {
+        "table": "proposals",
+        "count": 0
+       }
       ]
      }
     }
@@ -832,8 +940,6 @@
    ]
   },
   "TC-7": {
-   "known_red": "Over the five-event cap a schedule is refused naming both numbers (at most 5, got 6); but an unstated replications count over the chat's cap is cut silently - replications 50 files a card for 5 replications and nothing says 5 of the 50 asked.",
-   "section30": "TC-7",
    "calls": [
     {
      "label": "six disruption events: refused, naming the cap and the count",
@@ -928,7 +1034,7 @@
      }
     },
     {
-     "label": "the cut says how many of how many",
+     "label": "the cut says how many of how many: 5 of the 50 asked, and the cap that cut it",
      "args": {
       "new_scenario": {
        "name": "S1 outage four weeks",
@@ -946,11 +1052,10 @@
       "replications": 50,
       "exploratory": true
      },
-     "red": true,
      "expect": {
       "kind": "proposal",
       "text_matches": [
-       "50"
+       "5 of the 50 replications asked — a chat run is capped at 5 unless the user's message states a count"
       ]
      }
     }

@@ -84,8 +84,11 @@ export interface ModelContext {
 }
 
 
-/** Resolve the project's model. `utterance` may name one ("use model X"). */
-export async function resolveModelContext(ctx: ToolContext, utterance = ""): Promise<ModelContext> {
+/** Resolve the project's model. `utterance` may name one ("use model X").
+ * `modelId` (optional) resolves THAT model when it is one of the project's
+ * models in force — the draft tool checks a model a caller named by id
+ * (§30.3-4) with the same drift rule; omitted, nothing changes. */
+export async function resolveModelContext(ctx: ToolContext, utterance = "", modelId?: string): Promise<ModelContext> {
   const db = ctx.supabase as unknown as Db;
   const none: ModelContext = {
     card: null, name: "", protocol: {}, drift: [], offer: null, evidenceScenario: null, evidenceRunId: null, horizonDays: null,
@@ -104,7 +107,7 @@ export async function resolveModelContext(ctx: ToolContext, utterance = ""): Pro
   const named = choices.find((c) =>
     [c.name, c.model_code].some((v) => typeof v === "string" && v.length >= 3 && lower.includes(v.toLowerCase()))
   );
-  const card = named ?? choices[0];
+  const card = (modelId ? choices.find((c) => String(c.id) === modelId) : undefined) ?? named ?? choices[0];
 
   // Drift against the live project — the rule behind the §9.5 badge
   // (vvTools.deriveValidationBadge / useModelValidation.deriveCredibility).

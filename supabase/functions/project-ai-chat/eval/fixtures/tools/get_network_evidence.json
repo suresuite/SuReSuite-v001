@@ -384,11 +384,9 @@
    "n/a": "The tool needs no capability, page right or agent beyond read access to the project, and index.ts checks that (checkpoint 1, the ai_chat feature) before any ToolContext exists; it reads only this project's evidence store, so there is no denied path inside the tool to call (the agent's own switch is TC-10)."
   },
   "TC-7": {
-   "known_red": "No cap and no count: every tallied triple is returned however many there are, with nothing saying how many (40 tallies come back as 40 rows with no note). The persona and agent context budgets cut it downstream without saying so.",
-   "section30": "TC-7",
    "calls": [
     {
-     "label": "40 more tallies: the result says how many of how many",
+     "label": "40 more tallies over the 40-row cap: the note says 40 of 43, verified first, and that a missing one may still exist",
      "args": {},
      "generate": [
       {
@@ -417,9 +415,13 @@
        }
       }
      ],
-     "red": true,
      "expect": {
-      "note_matches": "of 4[0-9]"
+      "row_count": 40,
+      "note_matches": "showing 40 of 43 tallied triples",
+      "text_matches": [
+       "verified triples come first",
+       "may still exist"
+      ]
      }
     }
    ]

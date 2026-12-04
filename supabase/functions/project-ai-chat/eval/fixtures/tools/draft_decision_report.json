@@ -610,8 +610,6 @@
    ]
   },
   "TC-7": {
-   "known_red": "A narrative over the 8000-character cap is refused as too_large and nothing is filed; the refusal names the cap but not the length sent (8001).",
-   "section30": "TC-7",
    "calls": [
     {
      "label": "8001 characters: refused naming the cap, nothing filed",
@@ -628,7 +626,7 @@
      },
      "expect": {
       "note": "too_large",
-      "data": "narrative_md exceeds 8000 chars — tighten the commentary",
+      "data": "narrative_md exceeds 8000 chars (8001 sent) — tighten the commentary",
       "after": [
        {
         "table": "proposals",
@@ -650,7 +648,6 @@
        }
       ]
      },
-     "red": true,
      "expect": {
       "text_matches": [
        "8001"

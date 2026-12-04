@@ -394,11 +394,9 @@
    ]
   },
   "TC-3": {
-   "known_red": "On an empty project the draft is refused as out of scope (\"These entities are not in this project: materials:M2\") and nothing is filed, but the refusal names no next step (upload or add the item masters).",
-   "section30": "TC-3",
    "calls": [
     {
-     "label": "an empty project: refused, nothing invented or filed",
+     "label": "an empty project: refused naming the missing table and the upload step, nothing invented or filed",
      "args": {
       "rows": [
        {
@@ -414,7 +412,7 @@
      "expect": {
       "stated_empty": true,
       "note": "project_scope_violation",
-      "data": "These entities are not in this project: materials:M2",
+      "data": "These entities are not in this project: materials:M2. This project has no materials yet. Upload the data on the Project Manager page (/project-manager) and combine the project, then ask again.",
       "after": [
        {
         "table": "proposals",
@@ -424,7 +422,7 @@
      }
     },
     {
-     "label": "the refusal names the next step",
+     "label": "the refusal names the next step (upload on the Project Manager page)",
      "args": {
       "rows": [
        {
@@ -437,7 +435,6 @@
       ]
      },
      "state": "empty",
-     "red": true,
      "expect": {
       "stated_empty": true,
       "next_step": true
@@ -645,8 +642,6 @@
    ]
   },
   "TC-7": {
-   "known_red": "Over the 500-row cap the draft is refused as too_large and nothing is filed, and the refusal names the cap (500) but not how many rows were sent (501).",
-   "section30": "TC-7",
    "calls": [
     {
      "label": "501 rows: refused naming the cap, nothing filed",
@@ -4164,7 +4159,7 @@
      "expect": {
       "note": "too_large",
       "text_matches": [
-       "500-row limit"
+       "500-row limit \\(501 sent\\)"
       ],
       "after": [
        {
@@ -7687,7 +7682,6 @@
        }
       ]
      },
-     "red": true,
      "expect": {
       "note": "too_large",
       "text_matches": [

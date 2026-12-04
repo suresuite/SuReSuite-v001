@@ -196,6 +196,39 @@ Deno.test("AG Designer (30.3-4, D.2): a model-driven draft naming neither a Vali
   });
 });
 
+Deno.test("AG Designer (30.3-4, MODEL row): a model-driven draft NAMING a Validated Model the project has moved from is REFUSED on the Designer's own turn with what moved - the card would claim the model while the run could not be it - and the same call files once the project matches the model", async () => {
+  const fx = FIXTURES.get("experiment-designer")!;
+  const followsModel = callsOf(fx, "a_valid_draft").find((c) => typeof c.args.validated_model_id === "string")!;
+  // The base state's model records no policy hash: with only the data
+  // matched, the project's policies have moved since it was validated.
+  const drifted: CallSpec = {
+    ...structuredClone(followsModel),
+    label: "naming a model whose policies moved",
+    patch: [{ table: "model_validations", where: { id: String(followsModel.args.validated_model_id) }, set: { graph_hash: "graph-hash-1" } }],
+    expect: {},
+  };
+  await runThroughAgent(fx, drifted, (run) => {
+    assertEquals(run.toolCalls, ["draft_experiment_spec"], "the turn made the model-driven call");
+    const env = run.envelope!;
+    assertEquals(env.kind, "text", `refused, not filed: ${String(env.data).slice(0, 200)}`);
+    assertEquals(env.meta.note, "needs_choice", "the rule's own code (stop and ask)");
+    const text = String(env.data);
+    assertStringIncludes(text, "No card was filed: the run names Validated Model");
+    assertStringIncludes(text, "a newer policy exists", "what moved is named");
+    assertStringIncludes(text, "do not choose for them");
+    assertEquals(run.filed.length, 0, "nothing filed");
+    assertEquals(run.proposalPart, null, "no card on the turn");
+    return Promise.resolve();
+  });
+  // The fixture's own call (the project matches the model) files its card.
+  await runThroughAgent(fx, followsModel, (run) => {
+    const card = run.filed.find((p) => p.artifact_type === "experiment_spec");
+    assert(card, "a model the project still matches is followed");
+    assertEquals((card!.payload as Record<string, unknown>).validated_model_id, followsModel.args.validated_model_id);
+    return Promise.resolve();
+  });
+});
+
 Deno.test("AG Designer (30.5): a comparison is describable from its prompt - the turn's system text and the declaration it is offered both state the comparison type", async () => {
   const fx = FIXTURES.get("experiment-designer")!;
   const call = callsOf(fx, "a_valid_draft")[0];

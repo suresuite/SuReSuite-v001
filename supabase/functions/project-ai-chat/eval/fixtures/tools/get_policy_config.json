@@ -274,11 +274,9 @@
       ]
     },
     "TC-3": {
-      "known_red": "An empty project (no policy_defaults row, no override, no saved version) returns an 11-row table: fulfillment_strategy \"make_to_stock\" with nothing saying it is a default, \"{}\" for every family and a policy hash - not a stated nothing-here with the next step.",
-      "section30": "TC-3",
       "calls": [
         {
-          "label": "no override and no saved version are invented",
+          "label": "no override and no saved version are invented: no row at all",
           "args": {},
           "state": "empty",
           "expect": {
@@ -286,20 +284,14 @@
               "\"override\"",
               "Q4 baseline"
             ],
-            "cells": [
-              {
-                "row": 3,
-                "col": 2,
-                "value": "-"
-              }
-            ]
+            "note": "empty",
+            "row_count": 0
           }
         },
         {
-          "label": "the empty project is stated as empty, with the next step",
+          "label": "the empty project is stated as empty — the platform defaults named as defaults — with the next step (save a policy version)",
           "args": {},
           "state": "empty",
-          "red": true,
           "expect": {
             "stated_empty": true,
             "next_step": true
@@ -320,11 +312,11 @@
           }
         },
         {
-          "label": "with this project empty, the other project's rows still do not appear",
+          "label": "with this project empty, the other project's rows still do not appear: a stated nothing-here",
           "args": {},
           "state": "empty",
           "expect": {
-            "row_count": 11
+            "stated_empty": true
           }
         }
       ]
@@ -333,11 +325,9 @@
       "n/a": "The tool needs no capability, page right or agent beyond read access to the project, and index.ts checks that (checkpoint 1, the ai_chat feature) before any ToolContext exists; the handler reads ctx.projectId as already authorised, so there is no denied path inside the tool to call."
     },
     "TC-7": {
-      "known_red": "Overrides are read with .limit(200) and nothing says so: 207 override rows come back as 200 with no note.",
-      "section30": "TC-7",
       "calls": [
         {
-          "label": "207 overrides over the 200 cap: the note says 200 of 207",
+          "label": "207 overrides over the 200 cap: the note says 200 of 207, how to narrow it, and that a missing one may still exist",
           "args": {},
           "generate": [
             {
@@ -354,10 +344,13 @@
               }
             }
           ],
-          "red": true,
           "expect": {
             "row_count": 211,
-            "note_matches": "200 of 207"
+            "note_matches": "200 of 207",
+            "text_matches": [
+              "pass a family to narrow",
+              "may still exist"
+            ]
           }
         }
       ]

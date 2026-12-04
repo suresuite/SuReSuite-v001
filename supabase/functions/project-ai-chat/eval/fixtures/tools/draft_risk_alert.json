@@ -478,8 +478,6 @@
    ]
   },
   "TC-2": {
-   "known_red": "The alert's own fields are the cited evidence rows' and the project's, recomputed (event, quotes, sources, corroboration, the matched sole-source supplier, severity, impact pending, the linked spec's scenario, horizon, schedule and policy version), but linked_experiment.replications is the count the Sentinel ASKED the Experiment Designer for, not the count the Designer filed: with no Validated Model the card says 20 while the linked exploratory spec it cites runs 5 (the unstated-count cap). A reviewer approves a card whose replication count is not its run's.",
-   "section30": "TC-2",
    "calls": [
     {
      "label": "the filed alert is the evidence and the exposure recomputed; the linked spec follows the Validated Model in force",
@@ -674,7 +672,7 @@
      }
     },
     {
-     "label": "the alert's replication count is its linked run's",
+     "label": "the alert's replication count is its linked run's: 5, the exploratory spec's (no replications_requested: the 20 was the Sentinel's default, not an ask)",
      "args": {
       "event_type": "insolvency",
       "subject_name": "Acme Alloys GmbH",
@@ -690,7 +688,6 @@
        }
       }
      ],
-     "red": true,
      "expect": {
       "after": [
        {
@@ -702,18 +699,29 @@
         "fields": {
          "payload.linked_experiment.replications": 5
         }
+       },
+       {
+        "table": "proposals",
+        "where": {
+         "artifact_type": "experiment_spec"
+        },
+        "count": 1,
+        "fields": {
+         "payload.replications": 5
+        }
        }
+      ],
+      "text_not_matches": [
+       "not the \\d+ asked"
       ]
      }
     }
    ]
   },
   "TC-3": {
-   "known_red": "On an empty project the alert is refused as not_grounded naming the first missing evidence row and nothing is filed (no linked spec either), but the refusal names no next step (assess the event first).",
-   "section30": "TC-3",
    "calls": [
     {
-     "label": "an empty project: refused, nothing invented or filed",
+     "label": "an empty project: refused naming the first missing evidence row and the assess step, nothing invented or filed",
      "args": {
       "event_type": "insolvency",
       "subject_name": "Acme Alloys GmbH",
@@ -725,7 +733,7 @@
      "expect": {
       "stated_empty": true,
       "note": "not_grounded",
-      "data": "evidence row eeeeeeee-5555-4000-8000-000000000001 does not exist in this project's evidence store",
+      "data": "evidence row eeeeeeee-5555-4000-8000-000000000001 does not exist in this project's evidence store. This project's evidence store is empty — assess the event first (assess_event), then cite the evidence ids it returns.",
       "after": [
        {
         "table": "proposals",
@@ -735,7 +743,7 @@
      }
     },
     {
-     "label": "the refusal names the next step",
+     "label": "the refusal names the next step (assess the event first)",
      "args": {
       "event_type": "insolvency",
       "subject_name": "Acme Alloys GmbH",
@@ -744,7 +752,6 @@
       ]
      },
      "state": "empty",
-     "red": true,
      "expect": {
       "stated_empty": true,
       "next_step": true
@@ -1028,8 +1035,6 @@
    ]
   },
   "TC-7": {
-   "known_red": "33 evidence ids are refused naming the cap (1-32) but not the count sent (33). A replication count over what the run may use is cut twice without a word: replications 500 is clamped to the declared 200 by the Sentinel, filed on the card as 200, and run at 30 by the Designer's chat cap - nothing in the result says 500 was asked or 30 will run.",
-   "section30": "TC-7",
    "calls": [
     {
      "label": "33 evidence ids: refused naming the cap, nothing filed",
@@ -1074,7 +1079,7 @@
      },
      "expect": {
       "note": "invalid_params",
-      "data": "evidence_ids must cite 1-32 rows from assess_event",
+      "data": "evidence_ids must cite 1-32 rows from assess_event (33 sent)",
       "after": [
        {
         "table": "proposals",
@@ -1124,7 +1129,6 @@
        "eeeeeeee-5555-4000-8000-000000000131"
       ]
      },
-     "red": true,
      "expect": {
       "text_matches": [
        "33"
@@ -1132,7 +1136,7 @@
      }
     },
     {
-     "label": "replications 500: the result says what was asked and what will run",
+     "label": "replications 500: the card states the 30 that will run and the 500 asked, and the summary says why",
      "args": {
       "event_type": "insolvency",
       "subject_name": "Acme Alloys GmbH",
@@ -1141,12 +1145,33 @@
       ],
       "replications": 500
      },
-     "red": true,
      "expect": {
       "kind": "proposal",
       "text_matches": [
-       "500",
-       "30 replications|capped at 30"
+       "it runs 30 replications, not the 500 asked — a chat run is capped at 30 unless the user's message states a count"
+      ],
+      "after": [
+       {
+        "table": "proposals",
+        "where": {
+         "artifact_type": "risk_alert"
+        },
+        "count": 1,
+        "fields": {
+         "payload.linked_experiment.replications": 30,
+         "payload.linked_experiment.replications_requested": 500
+        }
+       },
+       {
+        "table": "proposals",
+        "where": {
+         "artifact_type": "experiment_spec"
+        },
+        "count": 1,
+        "fields": {
+         "payload.replications": 30
+        }
+       }
       ]
      }
     }
@@ -1228,8 +1253,6 @@
    ]
   },
   "TC-9": {
-   "known_red": "Two fresh filings are identical, and a retry of a filed alert whose linked spec is still live converges on both cards. But the Sentinel drafts the linked spec BEFORE its own idempotency check: when the alert is still live and its linked spec is not (rejected), a retry answers \"duplicate\" for the alert and files a fresh experiment_spec the alert never cites - an orphan card in the review queue.",
-   "section30": "TC-9",
    "calls": [
     {
      "label": "two filings on two copies of one state are identical (the stub-minted proposal ids masked)",
@@ -1310,7 +1333,7 @@
      }
     },
     {
-     "label": "the same alert retried after its linked spec was rejected: files nothing new",
+     "label": "the same alert retried after its linked spec was rejected: converges on the live alert and files nothing new - no orphan spec",
      "args": {
       "event_type": "insolvency",
       "subject_name": "Acme Alloys GmbH",
@@ -1359,7 +1382,6 @@
       ]
      },
      "repeat": true,
-     "red": true,
      "expect": {
       "kind": "proposal",
       "note": "duplicate",
@@ -1368,6 +1390,10 @@
         "table": "proposals",
         "count": 2
        }
+      ],
+      "contains": [
+       "\"proposal_id\":\"55555555-5555-4555-8555-555555555508\"",
+       "\"duplicate\":true"
       ]
      }
     }

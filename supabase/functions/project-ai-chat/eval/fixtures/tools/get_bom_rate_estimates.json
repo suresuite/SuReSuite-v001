@@ -265,8 +265,6 @@
    ]
   },
   "TC-3": {
-   "known_red": "An empty project is answered \"No estimable BOM pairs — every product × mapped-material pair either has a BOM line already or no registered method grounds a rate.\": nothing invented, but it reads as a complete project and names no next step.",
-   "section30": "TC-3",
    "calls": [
     {
      "label": "an empty project: a stated nothing-here, no invented row",
@@ -277,10 +275,9 @@
      }
     },
     {
-     "label": "the empty answer names the next step",
+     "label": "the empty answer says there is no product and names the next step (upload)",
      "args": {},
      "state": "empty",
-     "red": true,
      "expect": {
       "stated_empty": true,
       "next_step": true
@@ -289,19 +286,17 @@
    ]
   },
   "TC-4": {
-   "known_red": "An unknown product_id matches no pair and is answered with the generic \"No estimable BOM pairs — every product × mapped-material pair either has a BOM line already...\": the miss is not stated and the real products are not listed.",
-   "section30": "TC-4",
    "calls": [
     {
-     "label": "an unknown product: the miss is stated by id",
+     "label": "an unknown product: the miss is stated by id and the real products are listed, nothing guessed",
      "args": {
       "product_id": "PRD-NOPE"
      },
-     "red": true,
      "expect": {
       "stated_empty": true,
       "text_matches": [
-       "PRD-NOPE"
+       "No product \\\\\"PRD-NOPE\\\\\" in this project",
+       "products: PRD-INV"
       ]
      }
     }
@@ -350,11 +345,9 @@
    ]
   },
   "TC-7": {
-   "known_red": "The candidate pairs are cut at 200 with nothing said: 213 product × material pairs come back as rates for the first 200 and no note says 200 of 213.",
-   "section30": "TC-7",
    "calls": [
     {
-     "label": "213 pairs over the 200-pair cap: the note says how many of how many",
+     "label": "213 pairs over the 200-pair cap: the note says 200 of 213, how to rate the rest, and that a missing one may still exist",
      "args": {},
      "generate": [
       {
@@ -392,9 +385,12 @@
        }
       }
      ],
-     "red": true,
      "expect": {
-      "note_matches": "200 of 213"
+      "note_matches": "showing 200 of 213 product × material pairs",
+      "text_matches": [
+       "pass product_id or material_id",
+       "may still exist"
+      ]
      }
     }
    ]

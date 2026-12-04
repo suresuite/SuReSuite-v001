@@ -46,11 +46,15 @@ import {
 } from "../_shared/estimators.ts";
 import {
   AGENT_COMMON,
+  emptyProjectEnvelope,
   failureEnvelope,
   MAX_CITATIONS,
   MAX_DIFF_ROWS,
   MAX_PAYLOAD_BYTES,
+  overCap,
+  projectDatasetIsEmpty,
   proposalEnvelope,
+  UPLOAD_STEP_SENTENCE,
   type DraftErrorCode,
 } from "./draftTools.ts";
 import { canonicalJson, sha256Hex } from "./telemetry.ts";
@@ -291,6 +295,12 @@ async function getParameterEstimates(
     // stringified verbatim into the model's context (providers.ts). Cap it the
     // way the §19.3 reads do; the firm-level rows are few and always kept.
     const rows = [...firm, ...candidates].slice(0, topN);
+    if (all.length === 0 && projectDatasetIsEmpty(dataset)) {
+      return emptyProjectEnvelope(
+        tool,
+        "This project has no item master, lane or BOM row yet, so there is no gap to estimate and nothing to estimate it from.",
+      );
+    }
     if (all.length === 0) {
       return {
         kind: "text",
@@ -348,7 +358,7 @@ export function normalizeEstimateRows(
   if (rawRows.length > MAX_DIFF_ROWS) {
     return {
       code: "too_large",
-      reason: `rows exceed the ${MAX_DIFF_ROWS}-row limit — narrow the ask (e.g. one table or field at a time)`,
+      reason: `rows exceed ${overCap(`the ${MAX_DIFF_ROWS}-row limit`, rawRows.length)} — narrow the ask (e.g. one table or field at a time)`,
     };
   }
   const allowedKeys = new Set(["table", "entity_id", "field", "method", "value", "low", "high", "why"]);
@@ -490,10 +500,13 @@ async function draftParameterEstimate(
   const unknown = rows.filter((r) => !idSets[r.table].has(r.entity_id));
   if (unknown.length > 0) {
     const names = [...new Set(unknown.map((r) => `${r.table}:${r.entity_id}`))].slice(0, 10);
+    // §30.5 TC-3: a table with no row at all is a missing upload, not a wrong id.
+    const bare = [...new Set(unknown.map((r) => r.table))].filter((t) => idSets[t].size === 0);
     return failure(
       tool,
       "project_scope_violation",
-      `These entities are not in this project: ${names.join(", ")}`,
+      `These entities are not in this project: ${names.join(", ")}` +
+        (bare.length > 0 ? `. This project has no ${bare.join(" or ")} yet. ${UPLOAD_STEP_SENTENCE}` : ""),
     );
   }
 
