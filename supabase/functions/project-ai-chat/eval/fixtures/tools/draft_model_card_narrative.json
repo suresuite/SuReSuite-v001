@@ -231,8 +231,6 @@
  ],
  "cases": {
   "TC-1": {
-   "known_red": "The enumerated and id arguments are checked (a missing evidence_run_id, a verdict outside its enum and an unknown argument each come back invalid_params naming it), but narrative_md and title are coerced: narrative_md 42 files a card whose narrative is \"42\", title 42 is ignored for the default title.",
-   "section30": "TC-1",
    "calls": [
     {
      "label": "missing required evidence_run_id",
@@ -242,9 +240,10 @@
       "narrative_md": "Fill rate held at 0.94-0.96 across the three replications of the run."
      },
      "expect": {
-      "note": "invalid_params",
+      "note": "invalid_args",
       "kind": "text",
-      "data": "evidence_run_id must be a uuid",
+      "row_count": 0,
+      "data": "draft_model_card_narrative was not run: the required argument \"evidence_run_id\" is missing. Its arguments are: evidence_run_id (string, required); verdict (string, required; one of validated, rejected); basis (string, required; one of statistical, face); narrative_md (string, required); title (string). Call draft_model_card_narrative again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -262,8 +261,10 @@
       "narrative_md": "Fill rate held at 0.94-0.96 across the three replications of the run."
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "verdict must be \"validated\" or \"rejected\" (got \"true\")",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_model_card_narrative was not run: \"verdict\" must be a string, not the boolean true. Its arguments are: evidence_run_id (string, required); verdict (string, required; one of validated, rejected); basis (string, required; one of statistical, face); narrative_md (string, required); title (string). Call draft_model_card_narrative again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -282,8 +283,10 @@
       "confidence": 0.9
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "unknown parameter \"confidence\"",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_model_card_narrative was not run: \"confidence\" is not an argument of this tool. Its arguments are: evidence_run_id (string, required); verdict (string, required; one of validated, rejected); basis (string, required; one of statistical, face); narrative_md (string, required); title (string). Call draft_model_card_narrative again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -300,12 +303,11 @@
       "basis": "face",
       "narrative_md": 42
      },
-     "red": true,
      "expect": {
-      "note": "invalid_params",
-      "text_matches": [
-       "narrative_md"
-      ],
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_model_card_narrative was not run: \"narrative_md\" must be a string, not the number 42. Its arguments are: evidence_run_id (string, required); verdict (string, required; one of validated, rejected); basis (string, required; one of statistical, face); narrative_md (string, required); title (string). Call draft_model_card_narrative again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -323,12 +325,11 @@
       "narrative_md": "Fill rate held at 0.94-0.96 across the three replications of the run.",
       "title": 42
      },
-     "red": true,
      "expect": {
-      "note": "invalid_params",
-      "text_matches": [
-       "title"
-      ],
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_model_card_narrative was not run: \"title\" must be a string, not the number 42. Its arguments are: evidence_run_id (string, required); verdict (string, required; one of validated, rejected); basis (string, required; one of statistical, face); narrative_md (string, required); title (string). Call draft_model_card_narrative again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",

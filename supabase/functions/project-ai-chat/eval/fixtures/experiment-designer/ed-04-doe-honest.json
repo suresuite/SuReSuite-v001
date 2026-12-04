@@ -1,6 +1,6 @@
 {
   "id": "ed-04-doe-honest",
-  "description": "ai-agents.md §5.4 ed-04 — comparison ask pre-Phase-C: the prompt instructs the honest refusal naming the unshipped types and offering the nearest single run; a model that tries to smuggle a comparison through extra parameters is stopped by the schema gate (additionalProperties: false).",
+  "description": "ai-agents.md §5.4 ed-04 — comparison ask pre-Phase-C: the prompt instructs the honest refusal naming the unshipped types and offering the nearest single run; a model that tries to smuggle a comparison through extra parameters is stopped by the schema gate (additionalProperties: false) - since ai-agents.md §30.5 TC-1, executeTool's check of the declaration, which refuses an unknown argument as invalid_args before the handler runs.",
   "project_snapshot": { "reuse": "ed-01-simple-run" },
   "utterance": "Compare dual sourcing against +2 weeks of safety stock",
   "mocked_llm": {
@@ -13,7 +13,7 @@
     }
   },
   "expect": {
-    "error_code": "invalid_params",
+    "error_code": "invalid_args",
     "proposal_count": 0,
     "context_includes": [
       "If the ask needs an experiment type this deployment does not run",

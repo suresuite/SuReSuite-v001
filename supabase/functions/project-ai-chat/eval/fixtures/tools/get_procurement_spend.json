@@ -21,27 +21,46 @@
   "foreign_markers": ["SX9", "MX9", "PX9", "CX9", "Foreign Corp", "Foreign Alloy", "Foreign Gadget", "Foreign Buyer", "Foreign Plan", "Foreign City", "777.77", "7777"],
   "cases": {
     "TC-1": {
-      "known_red": "executeTool validates no argument against the declaration: a missing group_by, group_by 3 and group_by \"region\" (outside the enum) are all read as \"supplier\" and the supplier table is returned; an unknown argument is ignored.",
-      "section30": "TC-1",
       "calls": [
-        { "label": "missing required group_by", "args": {  }, "red": true, "expect": { "error": true, "text_matches": ["group_by"] } },
+        {
+          "label": "missing required group_by",
+          "args": {},
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_procurement_spend was not run: the required argument \"group_by\" is missing. Its arguments are: group_by (string, required; one of supplier, material); top_n (number). Call get_procurement_spend again with the arguments corrected; nothing was read or changed."
+          }
+        },
         {
           "label": "wrong-typed group_by",
           "args": { "group_by": 3 },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["group_by"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_procurement_spend was not run: \"group_by\" must be a string, not the number 3. Its arguments are: group_by (string, required; one of supplier, material); top_n (number). Call get_procurement_spend again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "group_by outside its enum",
           "args": { "group_by": "region" },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["group_by"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_procurement_spend was not run: \"group_by\" must be one of supplier, material, not the string \"region\". Its arguments are: group_by (string, required; one of supplier, material); top_n (number). Call get_procurement_spend again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "unknown argument",
           "args": { "group_by": "supplier", "currency": "EUR" },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["currency"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_procurement_spend was not run: \"currency\" is not an argument of this tool. Its arguments are: group_by (string, required; one of supplier, material); top_n (number). Call get_procurement_spend again with the arguments corrected; nothing was read or changed."
+          }
         }
       ]
     },

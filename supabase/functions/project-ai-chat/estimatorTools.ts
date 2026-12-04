@@ -55,8 +55,13 @@ import {
 } from "./draftTools.ts";
 import { canonicalJson, sha256Hex } from "./telemetry.ts";
 import { deploymentEnabledAgents } from "./router.ts";
+import { agentGate, offEverySurface, type SurfaceGate } from "./surfaceGate.ts";
 
 export const ESTIMATOR_AGENT_ID = "cost-estimator";
+
+/** §30.5 TC-10: only the Cost Estimator declares get_parameter_estimates; with
+ * it off, the handler refuses (surfaceGate.ts) as its draft sibling does. */
+const PARAMETER_ESTIMATES_GATES: ReadonlyArray<SurfaceGate> = [agentGate(ESTIMATOR_AGENT_ID)];
 export const ESTIMATOR_ARTIFACT_TYPE = "parameter_estimate";
 /** §10 Q10: prompt versioning — bumped on any §18.1 template change. */
 export const ESTIMATOR_PROMPT_VERSION = 1;
@@ -264,6 +269,8 @@ async function getParameterEstimates(
   ctx: ToolContext,
 ): Promise<ToolEnvelope> {
   const tool = "get_parameter_estimates";
+  const off = offEverySurface(tool, PARAMETER_ESTIMATES_GATES);
+  if (off) return off;
   const tableArg = ["materials", "products", "suppliers", "all"].includes(String(args.table))
     ? String(args.table)
     : "all";
@@ -632,5 +639,5 @@ async function draftParameterEstimate(
 // Register into the shared executeTool registry (bridge 2). Personas never
 // see these tools — only the Estimator's least-privilege subset
 // (estimatorToolDeclarations) declares them.
-registerToolHandler("get_parameter_estimates", getParameterEstimates);
-registerToolHandler("draft_parameter_estimate", draftParameterEstimate);
+registerToolHandler("get_parameter_estimates", getParameterEstimates, getParameterEstimatesDeclaration);
+registerToolHandler("draft_parameter_estimate", draftParameterEstimate, draftParameterEstimateDeclaration);

@@ -85,8 +85,6 @@
   ],
   "cases": {
     "TC-1": {
-      "known_red": "The handler validates the step list strictly (a missing or non-array steps and an unknown parameter are each refused with invalid_params naming it), but title is coerced with String(): title 42 files a plan titled \"42\".",
-      "section30": "TC-1",
       "calls": [
         {
           "label": "missing required steps",
@@ -94,9 +92,10 @@
             "title": "Plan A"
           },
           "expect": {
-            "note": "invalid_params",
+            "note": "invalid_args",
             "kind": "text",
-            "data": "steps must be a non-empty array"
+            "row_count": 0,
+            "data": "update_task_plan was not run: the required argument \"steps\" is missing. Its arguments are: plan_id (string); title (string); steps (array, required). Call update_task_plan again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -105,8 +104,10 @@
             "steps": "check the cache, then draft"
           },
           "expect": {
-            "note": "invalid_params",
-            "data": "steps must be a non-empty array"
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "update_task_plan was not run: \"steps\" must be an array, not the string \"check the cache, then draft\". Its arguments are: plan_id (string); title (string); steps (array, required). Call update_task_plan again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -128,8 +129,10 @@
             "priority": "high"
           },
           "expect": {
-            "note": "invalid_params",
-            "data": "unknown parameter \"priority\""
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "update_task_plan was not run: \"priority\" is not an argument of this tool. Its arguments are: plan_id (string); title (string); steps (array, required). Call update_task_plan again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -150,12 +153,11 @@
               }
             ]
           },
-          "red": true,
           "expect": {
-            "note": "invalid_params",
-            "text_matches": [
-              "title"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "update_task_plan was not run: \"title\" must be a string, not the number 42. Its arguments are: plan_id (string); title (string); steps (array, required). Call update_task_plan again with the arguments corrected; nothing was read or changed."
           }
         }
       ]

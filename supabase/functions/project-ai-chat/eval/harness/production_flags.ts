@@ -49,7 +49,9 @@ export const ANCHOR_FLAGS: readonly string[] = [
  * these, so a surface test's three states mean what their names say. A flag
  * the function reads that is missing here fails persona_surface_test.ts (it
  * scans the function's source), so the list cannot fall behind the code.
- * DRAFT_MODEL_GUARD is section 30.3-4's kill switch (default on). */
+ * DRAFT_MODEL_GUARD is section 30.3-4's kill switch (default on);
+ * TOOL_ARGS_STRICT is section 30.5 TC-1's (default on: every tool call is
+ * checked against the declaration the model is given). */
 export const EVERY_FLAG: readonly string[] = [
   ...KNOWN_FLAGS,
   "ROUTER_V2_SIGNALS",
@@ -61,6 +63,7 @@ export const EVERY_FLAG: readonly string[] = [
   "MODELER_SKILLS",
   "WHATIF_LOOP_ENABLED",
   "DRAFT_MODEL_GUARD",
+  "TOOL_ARGS_STRICT",
 ];
 
 /** Flags that are not on/off switches: a list, or a kill switch whose "on"

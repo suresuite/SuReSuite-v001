@@ -28,20 +28,26 @@
   "foreign_markers": ["SX9", "MX9", "PX9", "CX9", "Foreign Corp", "Foreign Alloy", "Foreign Gadget", "Foreign Buyer", "Foreign Plan", "Foreign City", "777.77", "7777"],
   "cases": {
     "TC-1": {
-      "known_red": "executeTool validates no argument against the declaration: only_single_source \"no\" is coerced by Boolean() to TRUE and the table silently narrows to single-sourced materials; an unknown argument is ignored. (The declaration requires nothing.)",
-      "section30": "TC-1",
       "calls": [
         {
           "label": "wrong-typed only_single_source",
           "args": { "only_single_source": "no" },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["only_single_source"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_material_risk was not run: \"only_single_source\" must be a boolean, not the string \"no\". Its arguments are: material (string); only_single_source (boolean); top_n (number). Call get_material_risk again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "unknown argument",
           "args": { "region": "EU" },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["region"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_material_risk was not run: \"region\" is not an argument of this tool. Its arguments are: material (string); only_single_source (boolean); top_n (number). Call get_material_risk again with the arguments corrected; nothing was read or changed."
+          }
         }
       ]
     },

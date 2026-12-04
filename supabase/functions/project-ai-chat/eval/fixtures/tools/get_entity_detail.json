@@ -35,35 +35,56 @@
   "foreign_markers": ["SX9", "MX9", "PX9", "CX9", "Foreign Corp", "Foreign Alloy", "Foreign Gadget", "Foreign Buyer", "Foreign Plan", "Foreign City", "777.77", "7777"],
   "cases": {
     "TC-1": {
-      "known_red": "executeTool validates no argument against the declaration beyond presence and the entity_type enum: id 42 is coerced to the fragment \"42\" and answered as a miss; an unknown argument is ignored. A missing entity_type, a missing id and a wrong-typed entity_type ARE refused with the error envelope.",
-      "section30": "TC-1",
       "calls": [
         {
           "label": "missing required entity_type",
           "args": { "id": "S1" },
-          "expect": { "error": true, "text_matches": ["entity_type"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_entity_detail was not run: the required argument \"entity_type\" is missing. Its arguments are: entity_type (string, required; one of supplier, material, product, customer, plant); id (string, required). Call get_entity_detail again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "missing required id",
           "args": { "entity_type": "supplier" },
-          "expect": { "error": true, "text_matches": ["id"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_entity_detail was not run: the required argument \"id\" is missing. Its arguments are: entity_type (string, required; one of supplier, material, product, customer, plant); id (string, required). Call get_entity_detail again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "wrong-typed entity_type",
           "args": { "entity_type": 5, "id": "S1" },
-          "expect": { "error": true, "text_matches": ["entity_type"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_entity_detail was not run: \"entity_type\" must be a string, not the number 5. Its arguments are: entity_type (string, required; one of supplier, material, product, customer, plant); id (string, required). Call get_entity_detail again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "wrong-typed id",
           "args": { "entity_type": "supplier", "id": 42 },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["\\bid\\b"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_entity_detail was not run: \"id\" must be a string, not the number 42. Its arguments are: entity_type (string, required; one of supplier, material, product, customer, plant); id (string, required). Call get_entity_detail again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "unknown argument",
           "args": { "entity_type": "supplier", "id": "S1", "fields": ["name"] },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["fields"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_entity_detail was not run: \"fields\" is not an argument of this tool. Its arguments are: entity_type (string, required; one of supplier, material, product, customer, plant); id (string, required). Call get_entity_detail again with the arguments corrected; nothing was read or changed."
+          }
         }
       ]
     },

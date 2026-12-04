@@ -317,15 +317,19 @@ Deno.test("rb-05: closed template/format vocabulary — unknown template, unknow
     assertEquals(unknownTemplate.meta.note, fixture.expect.error_code);
     assertStringIncludes(String(unknownTemplate.data), fixture.expect.error_includes);
 
+    // A format outside the enum and an unknown parameter are refused before
+    // the handler since §30.5 TC-1 (executeTool checks the declaration).
     const badFormat = await executeTool("draft_decision_report", {
       template_id: "run-results", run_id: RUN_BASELINE, format: "docx",
     }, ctx);
-    assertEquals(badFormat.meta.note, "invalid_params");
+    assertEquals(badFormat.meta.note, "invalid_args");
+    assertStringIncludes(String(badFormat.data), '"format" must be one of xlsx, pdf, both');
 
     const unknownParam = await executeTool("draft_decision_report", {
       template_id: "run-results", run_id: RUN_BASELINE, sneaky: true,
     }, ctx);
-    assertEquals(unknownParam.meta.note, "invalid_params");
+    assertEquals(unknownParam.meta.note, "invalid_args");
+    assertStringIncludes(String(unknownParam.data), '"sneaky" is not an argument of this tool');
 
     const missingNarrative = await executeTool("draft_decision_report", {
       template_id: "disruption-brief", scenario_run_id: RUN_SCENARIO, format: "pdf",

@@ -48,6 +48,7 @@ import {
 } from "../_shared/policyFields.ts";
 import { canonicalJson, sha256Hex } from "./telemetry.ts";
 import { deploymentEnabledAgents } from "./router.ts";
+import { agentGate, offEverySurface, PERSONA_GATE, type SurfaceGate } from "./surfaceGate.ts";
 import { checkRunReadinessDiff, loadRunReadinessRows, runReadinessContextBlock } from "./runReadiness.ts";
 import {
   AGENT_COMMON,
@@ -67,6 +68,13 @@ import {
 } from "./memory.ts";
 
 export const CONFIGURATOR_AGENT_ID = "policy-configurator";
+
+/** §30.5 TC-10: the persona surface and the agents that declare each read.
+ * With all of them off, the handler refuses (surfaceGate.ts). */
+const POLICY_CATALOG_GATES: ReadonlyArray<SurfaceGate> = [PERSONA_GATE, agentGate(CONFIGURATOR_AGENT_ID)];
+const POLICY_CONFIG_GATES: ReadonlyArray<SurfaceGate> = [
+  PERSONA_GATE, agentGate(CONFIGURATOR_AGENT_ID), agentGate("experiment-designer"),
+];
 export const CONFIGURATOR_ARTIFACT_TYPE = "policy_bundle_diff";
 /** §10 Q10: prompt versioning — bumped on any §5.2 template change. */
 export const CONFIGURATOR_PROMPT_VERSION = 1;
@@ -327,6 +335,8 @@ async function getPolicyCatalog(
   _ctx: ToolContext,
 ): Promise<ToolEnvelope> {
   const tool = "get_policy_catalog";
+  const off = offEverySurface(tool, POLICY_CATALOG_GATES);
+  if (off) return off;
   const stage = ["supplier", "plant", "transport", "customer", "cross"].includes(String(args.stage))
     ? String(args.stage)
     : "all";
@@ -357,6 +367,8 @@ async function getPolicyConfig(
   ctx: ToolContext,
 ): Promise<ToolEnvelope> {
   const tool = "get_policy_config";
+  const off = offEverySurface(tool, POLICY_CONFIG_GATES);
+  if (off) return off;
   const familyArg = [
     "sourcing", "inventory", "transport", "fulfillment", "production", "recovery", "demand",
   ].includes(String(args.family))
@@ -698,8 +710,8 @@ async function draftPolicyBundle(
 
 // Register into the shared executeTool registry (bridge 2). Personas never see
 // these tools — only the Configurator's least-privilege subset declares them.
-registerToolHandler("get_policy_catalog", getPolicyCatalog);
-registerToolHandler("get_policy_config", getPolicyConfig);
-registerToolHandler("draft_policy_bundle", draftPolicyBundle);
+registerToolHandler("get_policy_catalog", getPolicyCatalog, getPolicyCatalogDeclaration);
+registerToolHandler("get_policy_config", getPolicyConfig, getPolicyConfigDeclaration);
+registerToolHandler("draft_policy_bundle", draftPolicyBundle, draftPolicyBundleDeclaration);
 
 export type { ProposalPartData };

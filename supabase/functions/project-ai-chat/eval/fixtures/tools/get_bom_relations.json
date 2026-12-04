@@ -30,35 +30,56 @@
   "foreign_markers": ["SX9", "MX9", "PX9", "CX9", "Foreign Corp", "Foreign Alloy", "Foreign Gadget", "Foreign Buyer", "Foreign Plan", "Foreign City", "777.77", "7777"],
   "cases": {
     "TC-1": {
-      "known_red": "executeTool validates no argument against the declaration beyond presence and the direction enum: target 42 is coerced to the fragment \"42\" and answered as a miss; an unknown argument is ignored. A missing direction, a missing target and a wrong-typed direction ARE refused with the error envelope.",
-      "section30": "TC-1",
       "calls": [
         {
           "label": "missing required direction",
           "args": { "target": "M1" },
-          "expect": { "error": true, "text_matches": ["direction"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_bom_relations was not run: the required argument \"direction\" is missing. Its arguments are: direction (string, required; one of material_to_products, product_to_materials, product_customers, customer_products); target (string, required). Call get_bom_relations again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "missing required target",
           "args": { "direction": "material_to_products" },
-          "expect": { "error": true, "text_matches": ["target"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_bom_relations was not run: the required argument \"target\" is missing. Its arguments are: direction (string, required; one of material_to_products, product_to_materials, product_customers, customer_products); target (string, required). Call get_bom_relations again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "wrong-typed direction",
           "args": { "direction": 5, "target": "M1" },
-          "expect": { "error": true, "text_matches": ["direction"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_bom_relations was not run: \"direction\" must be a string, not the number 5. Its arguments are: direction (string, required; one of material_to_products, product_to_materials, product_customers, customer_products); target (string, required). Call get_bom_relations again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "wrong-typed target",
           "args": { "direction": "material_to_products", "target": 42 },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["target"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_bom_relations was not run: \"target\" must be a string, not the number 42. Its arguments are: direction (string, required; one of material_to_products, product_to_materials, product_customers, customer_products); target (string, required). Call get_bom_relations again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "unknown argument",
           "args": { "direction": "material_to_products", "target": "M1", "depth": 3 },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["depth"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_bom_relations was not run: \"depth\" is not an argument of this tool. Its arguments are: direction (string, required; one of material_to_products, product_to_materials, product_customers, customer_products); target (string, required). Call get_bom_relations again with the arguments corrected; nothing was read or changed."
+          }
         }
       ]
     },

@@ -136,16 +136,15 @@
  ],
  "cases": {
   "TC-1": {
-   "known_red": "The row list is validated strictly (a missing or non-array rows, a missing interval, a non-numeric value and an unknown row property each come back invalid_params naming it), but an unknown TOP-LEVEL argument and a wrong-typed title are ignored: the estimate is filed.",
-   "section30": "TC-1",
    "calls": [
     {
      "label": "missing required rows",
      "args": {},
      "expect": {
-      "note": "invalid_params",
+      "note": "invalid_args",
       "kind": "text",
-      "data": "rows must be a non-empty array of estimates",
+      "row_count": 0,
+      "data": "draft_parameter_estimate was not run: the required argument \"rows\" is missing. Its arguments are: rows (array, required); title (string). Call draft_parameter_estimate again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -160,8 +159,10 @@
       "rows": "M1 cost 3.5"
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "rows must be a non-empty array of estimates",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_parameter_estimate was not run: \"rows\" must be an array, not the string \"M1 cost 3.5\". Its arguments are: rows (array, required); title (string). Call draft_parameter_estimate again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -264,12 +265,11 @@
       ],
       "priority": "high"
      },
-     "red": true,
      "expect": {
-      "note": "invalid_params",
-      "text_matches": [
-       "priority"
-      ],
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_parameter_estimate was not run: \"priority\" is not an argument of this tool. Its arguments are: rows (array, required); title (string). Call draft_parameter_estimate again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -294,12 +294,11 @@
       ],
       "title": 42
      },
-     "red": true,
      "expect": {
-      "note": "invalid_params",
-      "text_matches": [
-       "title"
-      ],
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_parameter_estimate was not run: \"title\" must be a string, not the number 42. Its arguments are: rows (array, required); title (string). Call draft_parameter_estimate again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",

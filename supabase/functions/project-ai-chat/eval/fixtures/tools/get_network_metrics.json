@@ -427,8 +427,6 @@
   ],
   "cases": {
     "TC-1": {
-      "known_red": "executeTool validates no argument against the declaration: level 7 is read as 'product', top_n \"ten\" is coerced to the default 10, and the product-level degree ranking comes back; an unknown argument is ignored. (A measure outside the six IS refused, with note unsupported_metric.) The declaration requires nothing, so there is no missing-argument call.",
-      "section30": "TC-1",
       "calls": [
         {
           "label": "a measure the platform does not compute is refused, naming the six that exist",
@@ -446,12 +444,11 @@
           "args": {
             "level": 7
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "level"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_network_metrics was not run: \"level\" must be a string, not the number 7. Its arguments are: level (string); measure (string); node (string); echelon (string); top_n (number). Call get_network_metrics again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -459,12 +456,11 @@
           "args": {
             "top_n": "ten"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "top_n"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_network_metrics was not run: \"top_n\" must be a number, not the string \"ten\". Its arguments are: level (string); measure (string); node (string); echelon (string); top_n (number). Call get_network_metrics again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -472,12 +468,11 @@
           "args": {
             "threshold": 0.5
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "threshold"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_network_metrics was not run: \"threshold\" is not an argument of this tool. Its arguments are: level (string); measure (string); node (string); echelon (string); top_n (number). Call get_network_metrics again with the arguments corrected; nothing was read or changed."
           }
         }
       ]
@@ -818,18 +813,32 @@
       ]
     },
     "TC-10": {
-      "known_red": "No kill switch of its own: COVERAGE_TOOLS_ENABLED off removes it from the persona surfaces only; the network skills still execute it directly (governed by MODELER_SKILLS), and the handler refuses nothing by flag - it returns the metrics.",
-      "section30": "TC-10",
       "flag": "COVERAGE_TOOLS_ENABLED",
       "off": null,
-      "mode": "absent",
+      "mode": "refuses",
       "calls": [
         {
-          "label": "with COVERAGE_TOOLS_ENABLED off the handler refuses and names the flag",
+          "label": "COVERAGE_TOOLS_ENABLED off and the skill layer off too (no surface left): the handler refuses, typed, naming every flag that would put it back",
           "args": {},
-          "red": true,
+          "context": {
+            "flags": {
+              "MODELER_SKILLS": "none"
+            }
+          },
           "expect": {
-            "note_matches": "COVERAGE_TOOLS_ENABLED"
+            "note": "tool_disabled",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_network_metrics is switched off in this deployment: no surface that may call it is on. It is available only with COVERAGE_TOOLS_ENABLED=true (every persona turn); or MODELER_SKILLS not set to off (the skills that run it in code). Tell the user this read is not available here; do not call it again."
+          }
+        },
+        {
+          "label": "COVERAGE_TOOLS_ENABLED off alone: the skills still run it in code, so it still answers - the flag joins it to the persona surface, never its only door",
+          "args": {},
+          "expect": {
+            "text_not_matches": [
+              "tool_disabled"
+            ]
           }
         }
       ]

@@ -3,6 +3,11 @@
  "owner": "TC3",
  "family": "core",
  "read_only": true,
+ "context": {
+  "flags": {
+   "AGENT_ENABLED_IDS": "cost-estimator"
+  }
+ },
  "tables": {
   "materials": [
    {
@@ -127,20 +132,17 @@
  ],
  "cases": {
   "TC-1": {
-   "known_red": "executeTool validates no argument against the declaration: table \"warehouses\" falls back to all tables, top_n \"ten\" to the default 100, and an unknown argument is ignored - each returns the estimates. (The declaration requires nothing, so there is no missing-argument call.)",
-   "section30": "TC-1",
    "calls": [
     {
      "label": "table outside its enum",
      "args": {
       "table": "warehouses"
      },
-     "red": true,
      "expect": {
-      "error": true,
-      "text_matches": [
-       "warehouses"
-      ]
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "get_parameter_estimates was not run: \"table\" must be one of materials, products, suppliers, all, not the string \"warehouses\". Its arguments are: table (string; one of materials, products, suppliers, all); include_resilience (boolean); top_n (number). Call get_parameter_estimates again with the arguments corrected; nothing was read or changed."
      }
     },
     {
@@ -148,12 +150,11 @@
      "args": {
       "top_n": "ten"
      },
-     "red": true,
      "expect": {
-      "error": true,
-      "text_matches": [
-       "top_n"
-      ]
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "get_parameter_estimates was not run: \"top_n\" must be a number, not the string \"ten\". Its arguments are: table (string; one of materials, products, suppliers, all); include_resilience (boolean); top_n (number). Call get_parameter_estimates again with the arguments corrected; nothing was read or changed."
      }
     },
     {
@@ -161,12 +162,11 @@
      "args": {
       "region": "EU"
      },
-     "red": true,
      "expect": {
-      "error": true,
-      "text_matches": [
-       "region"
-      ]
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "get_parameter_estimates was not run: \"region\" is not an argument of this tool. Its arguments are: table (string; one of materials, products, suppliers, all); include_resilience (boolean); top_n (number). Call get_parameter_estimates again with the arguments corrected; nothing was read or changed."
      }
     }
    ]
@@ -404,7 +404,24 @@
   "TC-10": {
    "flag": "AGENT_ENABLED_IDS",
    "off": null,
-   "mode": "absent"
+   "mode": "absent",
+   "calls": [
+    {
+     "label": "AGENT_ENABLED_IDS not naming cost-estimator: the handler refuses, typed, naming the flag - a model that sends the name undeclared still gets no data",
+     "args": {},
+     "context": {
+      "flags": {
+       "AGENT_ENABLED_IDS": null
+      }
+     },
+     "expect": {
+      "note": "tool_disabled",
+      "kind": "text",
+      "row_count": 0,
+      "data": "get_parameter_estimates is switched off in this deployment: no surface that may call it is on. It is available only with AGENT_ENABLED_IDS naming cost-estimator (that agent's turn). Tell the user this read is not available here; do not call it again."
+     }
+    }
+   ]
   }
  }
 }

@@ -27,20 +27,26 @@
   "foreign_markers": ["SX9", "MX9", "PX9", "CX9", "Foreign Corp", "Foreign Alloy", "Foreign Gadget", "Foreign Buyer", "Foreign Plan", "Foreign City", "777.77", "7777"],
   "cases": {
     "TC-1": {
-      "known_red": "executeTool validates no argument against the declaration: top_n \"ten\" is coerced to the default 10 and the table is returned; an unknown argument is ignored. (The declaration requires nothing, so there is no missing-argument call.)",
-      "section30": "TC-1",
       "calls": [
         {
           "label": "wrong-typed top_n",
           "args": { "top_n": "ten" },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["top_n"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_supplier_risk was not run: \"top_n\" must be a number, not the string \"ten\". Its arguments are: supplier (string); top_n (number). Call get_supplier_risk again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "unknown argument",
           "args": { "region": "EU" },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["region"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_supplier_risk was not run: \"region\" is not an argument of this tool. Its arguments are: supplier (string); top_n (number). Call get_supplier_risk again with the arguments corrected; nothing was read or changed."
+          }
         }
       ]
     },

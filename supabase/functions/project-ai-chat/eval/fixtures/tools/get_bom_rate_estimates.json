@@ -171,20 +171,17 @@
  ],
  "cases": {
   "TC-1": {
-   "known_red": "executeTool validates no argument against the declaration: product_id 42 is ignored (every product's pairs come back) and an unknown argument is ignored. (The declaration requires nothing, so there is no missing-argument call.)",
-   "section30": "TC-1",
    "calls": [
     {
      "label": "wrong-typed product_id",
      "args": {
       "product_id": 42
      },
-     "red": true,
      "expect": {
-      "error": true,
-      "text_matches": [
-       "product_id"
-      ]
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "get_bom_rate_estimates was not run: \"product_id\" must be a string, not the number 42. Its arguments are: product_id (string); material_id (string). Call get_bom_rate_estimates again with the arguments corrected; nothing was read or changed."
      }
     },
     {
@@ -192,12 +189,11 @@
      "args": {
       "region": "EU"
      },
-     "red": true,
      "expect": {
-      "error": true,
-      "text_matches": [
-       "region"
-      ]
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "get_bom_rate_estimates was not run: \"region\" is not an argument of this tool. Its arguments are: product_id (string); material_id (string). Call get_bom_rate_estimates again with the arguments corrected; nothing was read or changed."
      }
     }
    ]

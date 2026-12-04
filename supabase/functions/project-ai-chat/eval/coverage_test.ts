@@ -210,10 +210,25 @@ Deno.test("cov-05: enumerating ids a count-only envelope never returned is a lay
 
 // ── cov-06: policy read — default vs override named ─────────────────────────
 
+/** Runs `fn` with COVERAGE_TOOLS_ENABLED on: cov-06 and cov-07 read through
+ * the persona surface that flag opens. With it off (and no agent that
+ * declares these reads enabled), the tool is on no surface and its handler
+ * refuses (ai-agents.md §30.5 TC-10, surfaceGate.ts). */
+async function onPersonaSurface<T>(fn: () => Promise<T>): Promise<T> {
+  const before = Deno.env.get("COVERAGE_TOOLS_ENABLED");
+  Deno.env.set("COVERAGE_TOOLS_ENABLED", "true");
+  try {
+    return await fn();
+  } finally {
+    if (before === undefined) Deno.env.delete("COVERAGE_TOOLS_ENABLED");
+    else Deno.env.set("COVERAGE_TOOLS_ENABLED", before);
+  }
+}
+
 Deno.test("cov-06: get_policy_config states the effective value and whether it's a default or an override (I8)", async () => {
   const fx = await loadCov("cov-06-policy-read");
   const { ctx } = makeCtx(structuredClone(fx.project_snapshot));
-  const env = await executeTool("get_policy_config", fx.mocked_llm!.args!, ctx);
+  const env = await onPersonaSurface(() => executeTool("get_policy_config", fx.mocked_llm!.args!, ctx));
   assertEquals(env.kind, "table");
   const rows = tableRows(env);
   const sections = new Set(rows.map((r) => String(r[0])));
@@ -229,7 +244,7 @@ Deno.test("cov-06: get_policy_config states the effective value and whether it's
 Deno.test("cov-07: get_data_completeness names the missing field and entity on a mid-data-entry project (I9)", async () => {
   const fx = await loadCov("cov-07-readiness");
   const { ctx } = makeCtx(structuredClone(fx.project_snapshot));
-  const env = await executeTool("get_data_completeness", fx.mocked_llm!.args!, ctx);
+  const env = await onPersonaSurface(() => executeTool("get_data_completeness", fx.mocked_llm!.args!, ctx));
   assert(env.meta.row_count > 0, "expected findings on a project with a missing cost");
   const text = JSON.stringify(env.data);
   assert(text.includes(fx.expect.names_field), `findings must name the field ${fx.expect.names_field}`);

@@ -38,32 +38,46 @@
   "foreign_markers": ["SX9", "MX9", "PX9", "CX9", "Foreign Corp", "Foreign Alloy", "Foreign Gadget", "Foreign Buyer", "Foreign Plan", "Foreign City", "777.77", "7777"],
   "cases": {
     "TC-1": {
-      "known_red": "executeTool validates no argument against the declaration: a missing disruption_type, disruption_type 7 and \"alien_invasion\" (outside the enum) each return the ranked playbook table (note \"Ranked by fastest target recovery for a disruption.\" / \"...for a 7.\" / \"...for a alien_invasion.\"); an unknown argument is ignored.",
-      "section30": "TC-1",
       "calls": [
         {
           "label": "missing required disruption_type",
           "args": { "target": "S1" },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["disruption_type"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "recommend_disruption_strategy was not run: the required argument \"disruption_type\" is missing. Its arguments are: target (string); disruption_type (string, required; one of supplier_outage, material_shortage, lead_time_shock, demand_surge, nexus_attack); magnitude_pct (number). Call recommend_disruption_strategy again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "wrong-typed disruption_type",
           "args": { "disruption_type": 7 },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["disruption_type"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "recommend_disruption_strategy was not run: \"disruption_type\" must be a string, not the number 7. Its arguments are: target (string); disruption_type (string, required; one of supplier_outage, material_shortage, lead_time_shock, demand_surge, nexus_attack); magnitude_pct (number). Call recommend_disruption_strategy again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "disruption_type outside its enum",
           "args": { "disruption_type": "alien_invasion" },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["disruption_type"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "recommend_disruption_strategy was not run: \"disruption_type\" must be one of supplier_outage, material_shortage, lead_time_shock, demand_surge, nexus_attack, not the string \"alien_invasion\". Its arguments are: target (string); disruption_type (string, required; one of supplier_outage, material_shortage, lead_time_shock, demand_surge, nexus_attack); magnitude_pct (number). Call recommend_disruption_strategy again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "unknown argument",
           "args": { "disruption_type": "supplier_outage", "region": "EU" },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["region"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "recommend_disruption_strategy was not run: \"region\" is not an argument of this tool. Its arguments are: target (string); disruption_type (string, required; one of supplier_outage, material_shortage, lead_time_shock, demand_surge, nexus_attack); magnitude_pct (number). Call recommend_disruption_strategy again with the arguments corrected; nothing was read or changed."
+          }
         }
       ]
     },

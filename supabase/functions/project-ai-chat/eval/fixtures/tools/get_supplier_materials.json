@@ -21,21 +21,36 @@
   "foreign_markers": ["SX9", "MX9", "PX9", "CX9", "Foreign Corp", "Foreign Alloy", "Foreign Gadget", "Foreign Buyer", "Foreign Plan", "Foreign City", "777.77", "7777"],
   "cases": {
     "TC-1": {
-      "known_red": "executeTool validates no argument against the declaration beyond presence: supplier 42 is coerced to the fragment \"42\" and answered as a miss; an unknown argument is ignored. A missing supplier IS refused with the error envelope.",
-      "section30": "TC-1",
       "calls": [
-        { "label": "missing required supplier", "args": {  }, "expect": { "error": true, "text_matches": ["supplier"] } },
+        {
+          "label": "missing required supplier",
+          "args": {},
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_supplier_materials was not run: the required argument \"supplier\" is missing. Its arguments are: supplier (string, required); top_n (number). Call get_supplier_materials again with the arguments corrected; nothing was read or changed."
+          }
+        },
         {
           "label": "wrong-typed supplier",
           "args": { "supplier": 42 },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["supplier"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_supplier_materials was not run: \"supplier\" must be a string, not the number 42. Its arguments are: supplier (string, required); top_n (number). Call get_supplier_materials again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "unknown argument",
           "args": { "supplier": "S1", "region": "EU" },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["region"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_supplier_materials was not run: \"region\" is not an argument of this tool. Its arguments are: supplier (string, required); top_n (number). Call get_supplier_materials again with the arguments corrected; nothing was read or changed."
+          }
         }
       ]
     },

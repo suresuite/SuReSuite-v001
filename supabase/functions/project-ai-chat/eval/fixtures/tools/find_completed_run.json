@@ -125,8 +125,6 @@
   ],
   "cases": {
     "TC-1": {
-      "known_red": "executeTool validates no argument against the declaration: replications \"many\" is coerced to the default 1 and the two cached runs come back; scenario 42 is stringified and answered as an unknown scenario \"42\"; an unknown argument is ignored. (A policy_version_id that is not a uuid IS refused, with note error.) The declaration requires nothing, so there is no missing-argument call.",
-      "section30": "TC-1",
       "calls": [
         {
           "label": "a policy_version_id that is not a uuid is refused",
@@ -145,12 +143,11 @@
             "scenario": "S1",
             "replications": "many"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "replications"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "find_completed_run was not run: \"replications\" must be a number, not the string \"many\". Its arguments are: scenario (string); policy_version_id (string); replications (number). Call find_completed_run again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -158,12 +155,11 @@
           "args": {
             "scenario": 42
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "scenario"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "find_completed_run was not run: \"scenario\" must be a string, not the number 42. Its arguments are: scenario (string); policy_version_id (string); replications (number). Call find_completed_run again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -172,12 +168,11 @@
             "scenario": "S1",
             "kpi": "fill_rate"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "kpi"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "find_completed_run was not run: \"kpi\" is not an argument of this tool. Its arguments are: scenario (string); policy_version_id (string); replications (number). Call find_completed_run again with the arguments corrected; nothing was read or changed."
           }
         }
       ]
@@ -447,20 +442,37 @@
       ]
     },
     "TC-10": {
-      "known_red": "No kill switch of its own: CLOSED_LOOP_ENABLED off removes it from agent experiment-designer only; it stays on the cache-checkable persona (ROUTER_V2_SIGNALS) and the skills that execute it directly, and the handler refuses nothing by flag - it answers the cache lookup.",
-      "section30": "TC-10",
       "flag": "CLOSED_LOOP_ENABLED",
       "off": null,
-      "mode": "absent",
+      "mode": "refuses",
       "calls": [
         {
-          "label": "with CLOSED_LOOP_ENABLED off the handler refuses and names the flag",
+          "label": "CLOSED_LOOP_ENABLED off with the cache-checkable persona and the skills off too: no surface is left, so the handler refuses, typed, naming every flag that would put it back",
           "args": {
             "scenario": "S1 outage"
           },
-          "red": true,
+          "context": {
+            "flags": {
+              "ROUTER_V2_SIGNALS": null,
+              "MODELER_SKILLS": "none"
+            }
+          },
           "expect": {
-            "note_matches": "CLOSED_LOOP_ENABLED"
+            "note": "tool_disabled",
+            "kind": "text",
+            "row_count": 0,
+            "data": "find_completed_run is switched off in this deployment: no surface that may call it is on. It is available only with AGENT_ROUTER_ENABLED=true with ROUTER_V2_SIGNALS=true (a cache-checkable persona turn); or CLOSED_LOOP_ENABLED=true with AGENT_ENABLED_IDS naming experiment-designer (the Experiment Designer's closed loop); or MODELER_SKILLS not set to off (the skills that run it in code). Tell the user this read is not available here; do not call it again."
+          }
+        },
+        {
+          "label": "CLOSED_LOOP_ENABLED off alone: the skills still run it in code, so it still answers - the flag closes the Experiment Designer's loop, never its only door",
+          "args": {
+            "scenario": "S1 outage"
+          },
+          "expect": {
+            "text_not_matches": [
+              "tool_disabled"
+            ]
           }
         }
       ]

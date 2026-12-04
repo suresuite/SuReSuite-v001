@@ -108,20 +108,17 @@
   ],
   "cases": {
     "TC-1": {
-      "known_red": "executeTool validates no argument against the declaration: family 7 (wrong type) and family \"warehouse\" (outside the enum) are each read as 'all' and the full 13-row configuration comes back; an unknown argument is ignored. (The declaration requires nothing, so there is no missing-argument call.)",
-      "section30": "TC-1",
       "calls": [
         {
           "label": "wrong-typed family",
           "args": {
             "family": 7
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "family"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_policy_config was not run: \"family\" must be a string, not the number 7. Its arguments are: family (string; one of sourcing, inventory, transport, fulfillment, production, recovery, demand, all). Call get_policy_config again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -129,12 +126,11 @@
           "args": {
             "family": "warehouse"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "warehouse"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_policy_config was not run: \"family\" must be one of sourcing, inventory, transport, fulfillment, production, recovery, demand, all, not the string \"warehouse\". Its arguments are: family (string; one of sourcing, inventory, transport, fulfillment, production, recovery, demand, all). Call get_policy_config again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -142,12 +138,11 @@
           "args": {
             "target_key": "S1"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "target_key"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_policy_config was not run: \"target_key\" is not an argument of this tool. Its arguments are: family (string; one of sourcing, inventory, transport, fulfillment, production, recovery, demand, all). Call get_policy_config again with the arguments corrected; nothing was read or changed."
           }
         }
       ]
@@ -405,18 +400,32 @@
       ]
     },
     "TC-10": {
-      "known_red": "No kill switch of its own: COVERAGE_TOOLS_ENABLED off removes it from the persona surfaces only; it stays declared on agents policy-configurator and experiment-designer (governed by AGENT_ENABLED_IDS), and the handler refuses nothing by flag - it returns the configuration.",
-      "section30": "TC-10",
       "flag": "COVERAGE_TOOLS_ENABLED",
       "off": null,
-      "mode": "absent",
+      "mode": "refuses",
       "calls": [
         {
-          "label": "with COVERAGE_TOOLS_ENABLED off the handler refuses and names the flag",
+          "label": "COVERAGE_TOOLS_ENABLED off with experiment-designer not enabled either (policy-configurator is not in production): no surface is left, so the handler refuses, typed, naming every flag that would put it back",
           "args": {},
-          "red": true,
+          "context": {
+            "flags": {
+              "AGENT_ENABLED_IDS": "vv-analyst"
+            }
+          },
           "expect": {
-            "note_matches": "COVERAGE_TOOLS_ENABLED"
+            "note": "tool_disabled",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_policy_config is switched off in this deployment: no surface that may call it is on. It is available only with COVERAGE_TOOLS_ENABLED=true (every persona turn); or AGENT_ENABLED_IDS naming policy-configurator (that agent's turn); or AGENT_ENABLED_IDS naming experiment-designer (that agent's turn). Tell the user this read is not available here; do not call it again."
+          }
+        },
+        {
+          "label": "COVERAGE_TOOLS_ENABLED off alone: the Experiment Designer (enabled in production) still declares it, so it still answers",
+          "args": {},
+          "expect": {
+            "text_not_matches": [
+              "tool_disabled"
+            ]
           }
         }
       ]

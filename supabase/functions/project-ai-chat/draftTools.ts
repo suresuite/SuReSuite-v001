@@ -41,6 +41,14 @@ import {
 } from "../_shared/itemMasterCandidates.ts";
 import { canonicalJson, sha256Hex } from "./telemetry.ts";
 import { deploymentEnabledAgents } from "./router.ts";
+import { agentGate, offEverySurface, PERSONA_GATE, type SurfaceGate } from "./surfaceGate.ts";
+
+/** §30.5 TC-10: the persona surface and the three agents that declare
+ * get_data_completeness. With all of them off, the handler refuses
+ * (surfaceGate.ts). */
+const DATA_COMPLETENESS_GATES: ReadonlyArray<SurfaceGate> = [
+  PERSONA_GATE, agentGate("data-steward"), agentGate("policy-configurator"), agentGate("report-builder"),
+];
 
 export const STEWARD_AGENT_ID = "data-steward";
 export const STEWARD_ARTIFACT_TYPE = "item_master_diff";
@@ -279,6 +287,8 @@ async function getDataCompleteness(
   ctx: ToolContext,
 ): Promise<ToolEnvelope> {
   const tool = "get_data_completeness";
+  const off = offEverySurface(tool, DATA_COMPLETENESS_GATES);
+  if (off) return off;
   const tableArg = ["materials", "products", "suppliers", "all"].includes(String(args.table))
     ? String(args.table)
     : "all";
@@ -626,5 +636,5 @@ async function draftItemMasterUpdate(
 // Register into the shared executeTool registry (bridge 2). Personas never
 // see these tools — they are not in toolDeclarations; only the Steward's
 // least-privilege subset (stewardToolDeclarations) declares them.
-registerToolHandler("get_data_completeness", getDataCompleteness);
-registerToolHandler("draft_item_master_update", draftItemMasterUpdate);
+registerToolHandler("get_data_completeness", getDataCompleteness, getDataCompletenessDeclaration);
+registerToolHandler("draft_item_master_update", draftItemMasterUpdate, draftItemMasterUpdateDeclaration);

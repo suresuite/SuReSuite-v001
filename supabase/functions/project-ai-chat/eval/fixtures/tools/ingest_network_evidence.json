@@ -163,8 +163,6 @@
  ],
  "cases": {
   "TC-1": {
-   "known_red": "source_id, text and url are checked (a missing or unregistered source_id comes back invalid_params listing the registered sources; a non-string text with no url is refused), but an unknown argument and a wrong-typed title are ignored: the document is ingested and its evidence stored.",
-   "section30": "TC-1",
    "calls": [
     {
      "label": "missing required source_id",
@@ -172,12 +170,10 @@
       "text": "Nordwind Semiconductor GmbH has signed a three-year agreement to supply power modules to Helix Drives GmbH. Nordwind Semiconductor GmbH produces power modules at its Dresden fab."
      },
      "expect": {
-      "note": "invalid_params",
+      "note": "invalid_args",
       "kind": "text",
-      "text_matches": [
-       "is not registered for role",
-       "registered extraction sources: gdelt, sec-edgar"
-      ],
+      "row_count": 0,
+      "data": "ingest_network_evidence was not run: the required argument \"source_id\" is missing. Its arguments are: source_id (string, required); text (string); url (string); title (string). Call ingest_network_evidence again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "external_evidence",
@@ -193,8 +189,10 @@
       "text": 42
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "Provide the document text (paste/upload) or a url.",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "ingest_network_evidence was not run: \"text\" must be a string, not the number 42. Its arguments are: source_id (string, required); text (string); url (string); title (string). Call ingest_network_evidence again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "external_evidence",
@@ -211,12 +209,11 @@
       "title": "Wire: Nordwind-Helix supply agreement",
       "priority": "high"
      },
-     "red": true,
      "expect": {
-      "note": "invalid_params",
-      "text_matches": [
-       "priority"
-      ],
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "ingest_network_evidence was not run: \"priority\" is not an argument of this tool. Its arguments are: source_id (string, required); text (string); url (string); title (string). Call ingest_network_evidence again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "external_evidence",
@@ -232,12 +229,11 @@
       "text": "Nordwind Semiconductor GmbH has signed a three-year agreement to supply power modules to Helix Drives GmbH. Nordwind Semiconductor GmbH produces power modules at its Dresden fab.",
       "title": 42
      },
-     "red": true,
      "expect": {
-      "note": "invalid_params",
-      "text_matches": [
-       "title"
-      ],
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "ingest_network_evidence was not run: \"title\" must be a string, not the number 42. Its arguments are: source_id (string, required); text (string); url (string); title (string). Call ingest_network_evidence again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "external_evidence",

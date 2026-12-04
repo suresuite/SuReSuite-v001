@@ -34,6 +34,7 @@ import { loadGateDataset, runValidationGate, type GateFinding } from "../_shared
 import { findReuseCandidates, type ReuseCandidate } from "../_shared/dispatch.ts";
 import { canonicalJson, sha256Hex } from "./telemetry.ts";
 import { deploymentEnabledAgents } from "./router.ts";
+import { CACHE_CHECK_GATE, offEverySurface, SKILL_GATE, type SurfaceGate } from "./surfaceGate.ts";
 import {
   cardProtocol,
   modelDisplayName,
@@ -73,6 +74,19 @@ import {
 import { buildPlanBlock, planToolEnabled, updateTaskPlanDeclaration } from "./planTools.ts";
 
 export const EXPERIMENT_AGENT_ID = "experiment-designer";
+
+/** §30.5 TC-10: find_completed_run is on a cache-checkable persona turn, on
+ * the Experiment Designer's turn only with the closed loop on, and run in code
+ * by the study and what-if skills. With all of them off, the handler refuses
+ * (surfaceGate.ts). */
+const FIND_COMPLETED_RUN_GATES: ReadonlyArray<SurfaceGate> = [
+  CACHE_CHECK_GATE,
+  {
+    flags: `CLOSED_LOOP_ENABLED=true with AGENT_ENABLED_IDS naming ${EXPERIMENT_AGENT_ID} (the Experiment Designer's closed loop)`,
+    open: () => closedLoopEnabled() && deploymentEnabledAgents().includes(EXPERIMENT_AGENT_ID),
+  },
+  SKILL_GATE,
+];
 export const EXPERIMENT_ARTIFACT_TYPE = "experiment_spec";
 /** §10 Q10: prompt versioning — bumped on any §5.4 template change.
  * 2 (§30.3-4, WP D.2, F8): both templates describe the comparison type and
@@ -738,6 +752,8 @@ async function findCompletedRun(
   ctx: ToolContext,
 ): Promise<ToolEnvelope> {
   const tool = "find_completed_run";
+  const off = offEverySurface(tool, FIND_COMPLETED_RUN_GATES);
+  if (off) return off;
   const db = ctx.supabase as unknown as Db;
   // §20.2: replications 1-200 (clamp), default 1 — "any completed run of at
   // least n reps".
@@ -1550,5 +1566,5 @@ async function draftExperimentSpec(
 // find_completed_run is registered always (like every §2.3 read); it is only
 // DECLARED to models per §20.2's exposure rules (closed-loop B4 set; persona
 // set when the router says cache_checkable — §6.6 rule 1 in index.ts).
-registerToolHandler("draft_experiment_spec", draftExperimentSpec);
-registerToolHandler("find_completed_run", findCompletedRun);
+registerToolHandler("draft_experiment_spec", draftExperimentSpec, draftExperimentSpecDeclaration);
+registerToolHandler("find_completed_run", findCompletedRun, findCompletedRunDeclaration);

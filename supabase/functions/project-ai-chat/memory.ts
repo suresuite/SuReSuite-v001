@@ -243,4 +243,4 @@ async function getProjectMemory(
   }
 }
 
-registerToolHandler("get_project_memory", getProjectMemory);
+registerToolHandler("get_project_memory", getProjectMemory, getProjectMemoryDeclaration);

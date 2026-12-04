@@ -38,6 +38,7 @@ import {
 } from "../_shared/vvEvidence.ts";
 import { canonicalJson, sha256Hex } from "./telemetry.ts";
 import { deploymentEnabledAgents } from "./router.ts";
+import { agentGate, CACHE_CHECK_GATE, offEverySurface, PERSONA_GATE, SKILL_GATE, type SurfaceGate } from "./surfaceGate.ts";
 import {
   AGENT_COMMON,
   failureEnvelope,
@@ -54,6 +55,18 @@ import {
 } from "./memory.ts";
 
 export const VV_AGENT_ID = "vv-analyst";
+
+/** §30.5 TC-10: every surface that declares the two V&V reads - the persona
+ * surface, a cache-checkable persona turn, the agents that carry them, and the
+ * skills that run them in code. With all of them off, each handler refuses
+ * (surfaceGate.ts); one flag alone never switches the V&V Analyst's own reads
+ * off. */
+const VALIDATION_STATUS_GATES: ReadonlyArray<SurfaceGate> = [
+  PERSONA_GATE, CACHE_CHECK_GATE, agentGate(VV_AGENT_ID), agentGate("experiment-designer"), SKILL_GATE,
+];
+const RUN_RESULTS_GATES: ReadonlyArray<SurfaceGate> = [
+  PERSONA_GATE, CACHE_CHECK_GATE, agentGate(VV_AGENT_ID), agentGate("experiment-designer"), agentGate("report-builder"), SKILL_GATE,
+];
 export const VV_ARTIFACT_TYPE = "model_card_draft";
 /** §10 Q10: prompt versioning — bumped on any §5.3 template change. */
 export const VV_PROMPT_VERSION = 1;
@@ -390,6 +403,8 @@ async function getValidationStatus(
   ctx: ToolContext,
 ): Promise<ToolEnvelope> {
   const tool = "get_validation_status";
+  const off = offEverySurface(tool, VALIDATION_STATUS_GATES);
+  if (off) return off;
   const statusArg = ["active", "superseded", "revoked"].includes(String(args.status))
     ? String(args.status)
     : "active";
@@ -455,6 +470,8 @@ async function getRunResults(
   ctx: ToolContext,
 ): Promise<ToolEnvelope> {
   const tool = "get_run_results";
+  const off = offEverySurface(tool, RUN_RESULTS_GATES);
+  if (off) return off;
   const db = ctx.supabase as unknown as Db;
   try {
     if (typeof args.run_id === "string" && args.run_id) {
@@ -745,6 +762,6 @@ async function draftModelCardNarrative(
 }
 
 // Register into the shared executeTool registry (bridge 2).
-registerToolHandler("get_validation_status", getValidationStatus);
-registerToolHandler("get_run_results", getRunResults);
-registerToolHandler("draft_model_card_narrative", draftModelCardNarrative);
+registerToolHandler("get_validation_status", getValidationStatus, getValidationStatusDeclaration);
+registerToolHandler("get_run_results", getRunResults, getRunResultsDeclaration);
+registerToolHandler("draft_model_card_narrative", draftModelCardNarrative, draftModelCardNarrativeDeclaration);

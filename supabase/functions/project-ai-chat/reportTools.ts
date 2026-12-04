@@ -904,4 +904,4 @@ export async function draftStudyReport(ctx: ToolContext, brief: DecisionBriefDat
 
 // Register into the shared executeTool registry (bridge 2). The read tools of
 // the §16.1 surface are registered by tools.ts / draftTools.ts / vvTools.ts.
-registerToolHandler("draft_decision_report", draftDecisionReport);
+registerToolHandler("draft_decision_report", draftDecisionReport, draftDecisionReportDeclaration);

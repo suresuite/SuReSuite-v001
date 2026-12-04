@@ -1,6 +1,6 @@
 {
   "id": "rb-05-template-vocabulary",
-  "description": "ai-agents.md §16.1 rb-05 — the template registry is a closed vocabulary: an unknown template_id, an unknown format, an unknown parameter, and a disruption-brief without its mandatory narrative all refuse invalid_params. Nothing is filed.",
+  "description": "ai-agents.md §16.1 rb-05 — the template registry is a closed vocabulary: an unknown template_id, an unknown format and an unknown parameter are refused invalid_args by executeTool's check of the declaration (ai-agents.md §30.5 TC-1), and a disruption-brief without its mandatory narrative by the handler, invalid_params. Nothing is filed.",
   "project_snapshot": {
     "reuse": "rb-02-disruption-brief"
   },
@@ -13,8 +13,8 @@
     }
   },
   "expect": {
-    "error_code": "invalid_params",
-    "error_includes": "unknown template_id",
+    "error_code": "invalid_args",
+    "error_includes": "\"template_id\" must be one of risk-posture, run-results, run-comparison, disruption-brief, data-readiness, data-trust, not the string \"quarterly-magic\"",
     "proposal_count": 0
   },
   "retired_reason": null

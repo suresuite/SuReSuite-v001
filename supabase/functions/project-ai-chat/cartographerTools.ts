@@ -67,6 +67,7 @@ import {
 } from "./draftTools.ts";
 import { canonicalJson, sha256Hex } from "./telemetry.ts";
 import { deploymentEnabledAgents } from "./router.ts";
+import { agentGate, offEverySurface, type SurfaceGate } from "./surfaceGate.ts";
 import { resolveModel } from "./providers.ts";
 import { localEndpoint } from "./localEndpoint.ts";
 import { cleanEnv } from "../_shared/env.ts";
@@ -89,6 +90,10 @@ import {
 } from "../_shared/estimators.ts";
 
 export const CARTOGRAPHER_AGENT_ID = "network-cartographer";
+
+/** §30.5 TC-10: only the Network Cartographer declares get_network_evidence;
+ * with it off, the handler refuses (surfaceGate.ts) as its siblings do. */
+const NETWORK_EVIDENCE_GATES: ReadonlyArray<SurfaceGate> = [agentGate(CARTOGRAPHER_AGENT_ID)];
 export const CARTOGRAPHER_ARTIFACT_TYPE = "network_map_diff";
 /** §10 Q10: prompt versioning — bumped on any §18.2 template change. */
 export const CARTOGRAPHER_PROMPT_VERSION = 1;
@@ -903,6 +908,8 @@ async function getNetworkEvidence(
   ctx: ToolContext,
 ): Promise<ToolEnvelope> {
   const tool = "get_network_evidence";
+  const off = offEverySurface(tool, NETWORK_EVIDENCE_GATES);
+  if (off) return off;
   try {
     const tallies = tallyEvidence(await loadEvidenceRows(ctx));
     if (tallies.length === 0) {
@@ -1607,7 +1614,7 @@ async function draftNetworkMapDiff(
 // Register into the shared executeTool registry (bridge 2). Personas never
 // see these tools — only the Cartographer's least-privilege subset
 // (cartographerToolDeclarations) declares them.
-registerToolHandler("ingest_network_evidence", ingestNetworkEvidence);
-registerToolHandler("get_network_evidence", getNetworkEvidence);
-registerToolHandler("get_bom_rate_estimates", getBomRateEstimates);
-registerToolHandler("draft_network_map_diff", draftNetworkMapDiff);
+registerToolHandler("ingest_network_evidence", ingestNetworkEvidence, ingestNetworkEvidenceDeclaration);
+registerToolHandler("get_network_evidence", getNetworkEvidence, getNetworkEvidenceDeclaration);
+registerToolHandler("get_bom_rate_estimates", getBomRateEstimates, getBomRateEstimatesDeclaration);
+registerToolHandler("draft_network_map_diff", draftNetworkMapDiff, draftNetworkMapDiffDeclaration);

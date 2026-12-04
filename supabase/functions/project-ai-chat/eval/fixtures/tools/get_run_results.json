@@ -105,8 +105,6 @@
   ],
   "cases": {
     "TC-1": {
-      "known_red": "executeTool validates no argument against the declaration: run_id 42 (wrong type) is ignored and the recent-runs list comes back, limit \"five\" is coerced to the default 5, and an unknown argument is ignored. (A run_id that is a string but not a uuid IS refused, with note error.) The declaration requires nothing, so there is no missing-argument call.",
-      "section30": "TC-1",
       "calls": [
         {
           "label": "a run_id that is not a uuid is refused",
@@ -123,12 +121,11 @@
           "args": {
             "run_id": 42
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "run_id"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_run_results was not run: \"run_id\" must be a string, not the number 42. Its arguments are: run_id (string); limit (number). Call get_run_results again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -136,12 +133,11 @@
           "args": {
             "limit": "five"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "limit"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_run_results was not run: \"limit\" must be a number, not the string \"five\". Its arguments are: run_id (string); limit (number). Call get_run_results again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -149,12 +145,11 @@
           "args": {
             "scenario": "S1 outage"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "scenario"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_run_results was not run: \"scenario\" is not an argument of this tool. Its arguments are: run_id (string); limit (number). Call get_run_results again with the arguments corrected; nothing was read or changed."
           }
         }
       ]
@@ -423,18 +418,34 @@
       ]
     },
     "TC-10": {
-      "known_red": "No kill switch of its own: COVERAGE_TOOLS_ENABLED off removes it from the persona surface only; it stays on the cache-checkable persona (router v2), agents vv-analyst, experiment-designer and report-builder, and the skills that execute it directly, and the handler refuses nothing by flag - it returns the runs.",
-      "section30": "TC-10",
       "flag": "COVERAGE_TOOLS_ENABLED",
       "off": null,
-      "mode": "absent",
+      "mode": "refuses",
       "calls": [
         {
-          "label": "with COVERAGE_TOOLS_ENABLED off the handler refuses and names the flag",
+          "label": "COVERAGE_TOOLS_ENABLED off with every other surface off too (no agent enabled, no cache-checkable persona, no skills): the handler refuses, typed, naming every flag that would put it back",
           "args": {},
-          "red": true,
+          "context": {
+            "flags": {
+              "AGENT_ENABLED_IDS": null,
+              "ROUTER_V2_SIGNALS": null,
+              "MODELER_SKILLS": "none"
+            }
+          },
           "expect": {
-            "note_matches": "COVERAGE_TOOLS_ENABLED"
+            "note": "tool_disabled",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_run_results is switched off in this deployment: no surface that may call it is on. It is available only with COVERAGE_TOOLS_ENABLED=true (every persona turn); or AGENT_ROUTER_ENABLED=true with ROUTER_V2_SIGNALS=true (a cache-checkable persona turn); or AGENT_ENABLED_IDS naming vv-analyst (that agent's turn); or AGENT_ENABLED_IDS naming experiment-designer (that agent's turn); or AGENT_ENABLED_IDS naming report-builder (that agent's turn); or MODELER_SKILLS not set to off (the skills that run it in code). Tell the user this read is not available here; do not call it again."
+          }
+        },
+        {
+          "label": "COVERAGE_TOOLS_ENABLED off alone: the V&V Analyst (enabled in production) still declares it, so it still answers - a persona flag never switches off an agent's own read",
+          "args": {},
+          "expect": {
+            "text_not_matches": [
+              "tool_disabled"
+            ]
           }
         }
       ]

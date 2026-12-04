@@ -4,6 +4,7 @@
 
 import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { tryConsumeToolCall, type RequestBudget } from "./budgets.ts";
+import { checkToolArgs, invalidArgsText, toolArgsStrict } from "./toolArgs.ts";
 
 // "proposal" is the Layer B draft-tool envelope kind (ai-agents.md §4.5):
 // rendered by ProposalCard; no Stage 0 tool emits it yet. "plan" is the §21.1
@@ -1239,13 +1240,40 @@ const handlers: Record<string, Handler> = {
 
 export type ToolHandler = Handler;
 
+/** Each registered tool's declaration — the object the model is given — by
+ * name (ai-agents.md §30.5 TC-1). executeTool checks a call's arguments
+ * against it before the handler runs (toolArgs.ts). ONE declaration per tool:
+ * the five base reads and the four coverage reads are declared in this file;
+ * every Layer B tool hands its declaration over with its handler, so a
+ * handler cannot be registered against a different shape than the one the
+ * model sees. */
+const declarations = new Map<string, ToolDeclaration>(
+  [...(toolDeclarations as ReadonlyArray<ToolDeclaration>), ...coverageToolDeclarations].map((d) => [d.name, d]),
+);
+
 /** Registration seam for the staged Layer B tools (ai-agents.md §3.2 bridge 2,
  * §9.2): draftTools.ts registers `get_data_completeness` and the draft_* family
  * here so the shared runChat loop dispatches them through the same
  * executeTool path. Layer A behavior is untouched — the new tools are never in
- * `toolDeclarations`, so no persona turn can call them. */
-export function registerToolHandler(name: string, handler: Handler): void {
+ * `toolDeclarations`, so no persona turn can call them. `declaration` is the
+ * object every surface declares the tool with (§30.5 TC-1); a tool registered
+ * without one is executed unchecked, which eval/tool_args_test.ts refuses for
+ * every tool the function registers. */
+export function registerToolHandler(name: string, handler: Handler, declaration?: ToolDeclaration): void {
+  if (declaration) {
+    if (declaration.name !== name) {
+      // (Worded without the call's own name: suite TC's registry scan counts
+      // every occurrence of it in this file as a registration.)
+      throw new Error(`tool "${name}" registered with the declaration of "${declaration.name}"`);
+    }
+    declarations.set(name, declaration);
+  }
   handlers[name] = handler;
+}
+
+/** The declaration executeTool checks `name`'s arguments against (tests). */
+export function registeredToolDeclaration(name: string): ToolDeclaration | undefined {
+  return declarations.get(name);
 }
 
 export async function executeTool(
@@ -1270,8 +1298,25 @@ export async function executeTool(
       "budget",
     );
   }
+  // §30.5 TC-1: the arguments are checked against the tool's declaration
+  // BEFORE the handler runs — a missing required argument, a wrong JSON type,
+  // a value outside an enum or an argument the tool does not have comes back
+  // as one typed refusal (note "invalid_args") and no handler runs. The call
+  // has already spent its budget unit above, on purpose: a refusal is a call,
+  // so a model that keeps sending bad arguments meets the §21.5 cap rather
+  // than looping for free. TOOL_ARGS_STRICT=false restores the unchecked
+  // hand-over byte for byte.
+  let args: Record<string, unknown> = rawArgs ?? {};
+  const declaration = declarations.get(name);
+  if (declaration && toolArgsStrict()) {
+    const checked = checkToolArgs(declaration, rawArgs);
+    if (!checked.ok) {
+      return envelope(name, "text", invalidArgsText(name, declaration, checked.problems), 0, "invalid_args");
+    }
+    args = checked.args;
+  }
   try {
-    return await handler(rawArgs ?? {}, ctx);
+    return await handler(args, ctx);
   } catch (e) {
     console.error(`Tool ${name} threw:`, e);
     return envelope(name, "text", "Tool execution failed.", 0, "error");

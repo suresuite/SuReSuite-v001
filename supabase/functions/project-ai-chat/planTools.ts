@@ -842,4 +842,4 @@ export async function runResumePreStep(
 // tool the handler is registered unconditionally and gates itself; it is only
 // DECLARED to models via experimentToolDeclarations() when PLAN_TOOL_ENABLED
 // (and CLOSED_LOOP_ENABLED) — flag off ⇒ no model can see or call it.
-registerToolHandler("update_task_plan", updateTaskPlan);
+registerToolHandler("update_task_plan", updateTaskPlan, updateTaskPlanDeclaration);

@@ -11,12 +11,37 @@
   "foreign_markers": ["Foreign Corp", "Foreign Plan"],
   "cases": {
     "TC-1": {
-      "known_red": "executeTool validates no argument against the declaration: stage 7 (wrong type) and stage \"warehouse\" (outside the enum) are each read as 'all' and the whole 23-row catalog comes back; an unknown argument is ignored. (The declaration requires nothing, so there is no missing-argument call.)",
-      "section30": "TC-1",
       "calls": [
-        { "label": "wrong-typed stage", "args": { "stage": 7 }, "red": true, "expect": { "error": true, "text_matches": ["stage"] } },
-        { "label": "stage outside its enum", "args": { "stage": "warehouse" }, "red": true, "expect": { "error": true, "text_matches": ["warehouse"] } },
-        { "label": "unknown argument", "args": { "policy_id": "mode_shift" }, "red": true, "expect": { "error": true, "text_matches": ["policy_id"] } }
+        {
+          "label": "wrong-typed stage",
+          "args": { "stage": 7 },
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_policy_catalog was not run: \"stage\" must be a string, not the number 7. Its arguments are: stage (string; one of supplier, plant, transport, customer, cross, all); status (string; one of implemented, planned, all). Call get_policy_catalog again with the arguments corrected; nothing was read or changed."
+          }
+        },
+        {
+          "label": "stage outside its enum",
+          "args": { "stage": "warehouse" },
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_policy_catalog was not run: \"stage\" must be one of supplier, plant, transport, customer, cross, all, not the string \"warehouse\". Its arguments are: stage (string; one of supplier, plant, transport, customer, cross, all); status (string; one of implemented, planned, all). Call get_policy_catalog again with the arguments corrected; nothing was read or changed."
+          }
+        },
+        {
+          "label": "unknown argument",
+          "args": { "policy_id": "mode_shift" },
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_policy_catalog was not run: \"policy_id\" is not an argument of this tool. Its arguments are: stage (string; one of supplier, plant, transport, customer, cross, all); status (string; one of implemented, planned, all). Call get_policy_catalog again with the arguments corrected; nothing was read or changed."
+          }
+        }
       ]
     },
     "TC-2": {
@@ -89,13 +114,26 @@
     },
     "TC-9": { "calls": [{ "label": "two calls on one state", "args": {}, "expect": { "row_count": 23 } }] },
     "TC-10": {
-      "known_red": "No kill switch of its own: COVERAGE_TOOLS_ENABLED off removes it from the persona surfaces only; it stays declared on agent policy-configurator (governed by AGENT_ENABLED_IDS), and the handler refuses nothing by flag - it returns the catalog.",
-      "section30": "TC-10",
       "flag": "COVERAGE_TOOLS_ENABLED",
       "off": null,
-      "mode": "absent",
+      "mode": "refuses",
       "calls": [
-        { "label": "with COVERAGE_TOOLS_ENABLED off the handler refuses and names the flag", "args": {}, "red": true, "expect": { "note_matches": "COVERAGE_TOOLS_ENABLED" } }
+        {
+          "label": "COVERAGE_TOOLS_ENABLED off under production flags (policy-configurator not enabled): no surface is left, so the handler refuses, typed, naming every flag that would put it back",
+          "args": {},
+          "expect": {
+            "note": "tool_disabled",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_policy_catalog is switched off in this deployment: no surface that may call it is on. It is available only with COVERAGE_TOOLS_ENABLED=true (every persona turn); or AGENT_ENABLED_IDS naming policy-configurator (that agent's turn). Tell the user this read is not available here; do not call it again."
+          }
+        },
+        {
+          "label": "COVERAGE_TOOLS_ENABLED off with policy-configurator enabled: that agent declares it, so it still answers",
+          "args": {},
+          "context": { "flags": { "AGENT_ENABLED_IDS": "policy-configurator" } },
+          "expect": { "text_not_matches": ["tool_disabled"] }
+        }
       ]
     }
   }

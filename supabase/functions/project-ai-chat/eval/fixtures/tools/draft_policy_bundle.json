@@ -155,8 +155,6 @@
  ],
  "cases": {
   "TC-1": {
-   "known_red": "Every argument is checked (a missing or non-object diff, an unknown argument, a non-string rationale and an unknown policy field each come back invalid_params naming it) except title: title 42 is ignored and the card files under the default title.",
-   "section30": "TC-1",
    "calls": [
     {
      "label": "missing required diff",
@@ -164,9 +162,10 @@
       "rationale": "x"
      },
      "expect": {
-      "note": "invalid_params",
+      "note": "invalid_args",
       "kind": "text",
-      "data": "diff must be an object with defaults and/or overrides",
+      "row_count": 0,
+      "data": "draft_policy_bundle was not run: the required argument \"diff\" is missing. Its arguments are: diff (object, required); base_policy_version_id (string); title (string); rationale (string). Call draft_policy_bundle again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -181,8 +180,10 @@
       "diff": "raise safety stock"
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "diff must be an object with defaults and/or overrides",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_policy_bundle was not run: \"diff\" must be an object, not the string \"raise safety stock\". Its arguments are: diff (object, required); base_policy_version_id (string); title (string); rationale (string). Call draft_policy_bundle again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -205,8 +206,10 @@
       "rationale": 42
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "rationale must be a string (max 2000 chars)",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_policy_bundle was not run: \"rationale\" must be a string, not the number 42. Its arguments are: diff (object, required); base_policy_version_id (string); title (string); rationale (string). Call draft_policy_bundle again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -229,8 +232,10 @@
       "priority": "high"
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "unknown parameter \"priority\"",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_policy_bundle was not run: \"priority\" is not an argument of this tool. Its arguments are: diff (object, required); base_policy_version_id (string); title (string); rationale (string). Call draft_policy_bundle again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -276,12 +281,11 @@
       },
       "title": 42
      },
-     "red": true,
      "expect": {
-      "note": "invalid_params",
-      "text_matches": [
-       "title"
-      ],
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_policy_bundle was not run: \"title\" must be a string, not the number 42. Its arguments are: diff (object, required); base_policy_version_id (string); title (string); rationale (string). Call draft_policy_bundle again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",

@@ -318,8 +318,6 @@
  ],
  "cases": {
   "TC-1": {
-   "known_red": "Every argument but one is checked (an unknown argument - impact included - a missing or out-of-vocabulary event_type, a missing subject_name, missing evidence_ids, a non-numeric horizon_days and a non-numeric replications each come back invalid_params naming it), but title is coerced: title 42 files the alert under the default title.",
-   "section30": "TC-1",
    "calls": [
     {
      "label": "missing required event_type",
@@ -330,9 +328,10 @@
       ]
      },
      "expect": {
-      "note": "invalid_params",
+      "note": "invalid_args",
       "kind": "text",
-      "data": "unknown event_type \"\" — the closed vocabulary is: fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage",
+      "row_count": 0,
+      "data": "draft_risk_alert was not run: the required argument \"event_type\" is missing. Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -350,8 +349,10 @@
       ]
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "subject_name must be a non-empty string (max 120 chars)",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_risk_alert was not run: the required argument \"subject_name\" is missing. Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -367,8 +368,10 @@
       "subject_name": "Acme Alloys GmbH"
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "evidence_ids must cite 1-32 rows from assess_event",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_risk_alert was not run: the required argument \"evidence_ids\" is missing. Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -388,8 +391,10 @@
       "horizon_days": "ninety"
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "horizon_days must be between 7 and 3650",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_risk_alert was not run: \"horizon_days\" must be a number, not the string \"ninety\". Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -409,8 +414,10 @@
       "replications": "many"
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "replications must be a number (1-200)",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_risk_alert was not run: \"replications\" must be a number, not the string \"many\". Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -433,8 +440,10 @@
       }
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "unknown parameter \"impact\"",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_risk_alert was not run: \"impact\" is not an argument of this tool. Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -453,12 +462,11 @@
       ],
       "title": 42
      },
-     "red": true,
      "expect": {
-      "note": "invalid_params",
-      "text_matches": [
-       "title"
-      ],
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_risk_alert was not run: \"title\" must be a string, not the number 42. Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -776,8 +784,10 @@
       ]
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "unknown event_type \"meteor\" — the closed vocabulary is: fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_risk_alert was not run: \"event_type\" must be one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage, not the string \"meteor\". Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",

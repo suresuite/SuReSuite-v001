@@ -30,6 +30,13 @@ import {
   type ToolDeclaration,
   type ToolEnvelope,
 } from "./tools.ts";
+import { offEverySurface, PERSONA_GATE, SKILL_GATE, type SurfaceGate } from "./surfaceGate.ts";
+
+/** §30.5 TC-10: the five network reads are declared on the persona surface
+ * (COVERAGE_TOOLS_ENABLED) and run in code by the network, stress and decide
+ * skills (MODELER_SKILLS) - no agent declares them. With both off, each
+ * handler refuses (surfaceGate.ts). */
+const NETWORK_READ_GATES: ReadonlyArray<SurfaceGate> = [PERSONA_GATE, SKILL_GATE];
 
 // deno-lint-ignore no-explicit-any
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -209,6 +216,8 @@ interface CriticalRow {
 
 async function getCriticalNodes(args: Record<string, unknown>, ctx: ToolContext): Promise<ToolEnvelope> {
   const tool = "get_critical_nodes";
+  const off = offEverySurface(tool, NETWORK_READ_GATES);
+  if (off) return off;
   const db = dbOf(ctx);
   const topN = clampN(args.top_n, 10, 1, 50);
   const node = args.node ? String(args.node).trim() : "";
@@ -311,6 +320,8 @@ export const getNetworkMetricsDeclaration: ToolDeclaration = {
 
 async function getNetworkMetrics(args: Record<string, unknown>, ctx: ToolContext): Promise<ToolEnvelope> {
   const tool = "get_network_metrics";
+  const off = offEverySurface(tool, NETWORK_READ_GATES);
+  if (off) return off;
   const db = dbOf(ctx);
   const level: NetworkLevel = String(args.level ?? "product").toLowerCase() === "firm" ? "firm" : "product";
   const measureRaw = String(args.measure ?? "degree").toLowerCase().replace(/[\s-]+/g, "_").replace(/_centrality$/, "");
@@ -430,6 +441,8 @@ export const getAnalysisStatusDeclaration: ToolDeclaration = {
 
 async function getAnalysisStatus(_args: Record<string, unknown>, ctx: ToolContext): Promise<ToolEnvelope> {
   const tool = "get_analysis_status";
+  const off = offEverySurface(tool, NETWORK_READ_GATES);
+  if (off) return off;
   try {
     const provs: Provenance[] = [];
     for (const kind of STATUS_KINDS) provs.push(await runOfKind(ctx, kind));
@@ -458,6 +471,8 @@ export const getNetworkStructureDeclaration: ToolDeclaration = {
 
 async function getNetworkStructure(_args: Record<string, unknown>, ctx: ToolContext): Promise<ToolEnvelope> {
   const tool = "get_network_structure";
+  const off = offEverySurface(tool, NETWORK_READ_GATES);
+  if (off) return off;
   const db = dbOf(ctx);
   try {
     const { data: nl, error } = await db.from("node_list").select("node_id,echelon,bom_depth").eq("project_id", ctx.projectId).limit(20000);
@@ -529,7 +544,10 @@ export const getStressResultsDeclaration: ToolDeclaration = {
   parameters: {
     type: "object",
     properties: {
-      kind: { type: "string", description: "'supplier' (default) or 'material'." },
+      // §30.5 TC-1: the enum states in the schema the closed set the
+      // description always named - the handler reads any other word as
+      // "supplier", so "warehouse" used to come back as the supplier ranking.
+      kind: { type: "string", enum: ["supplier", "material"], description: "'supplier' (default) or 'material'." },
       node: { type: "string", description: "Optional supplier or material id fragment." },
       duration_weeks: { type: "number", description: "Optional: also show the lost sales for this delay length." },
       top_n: { type: "number", description: "Rows to return (1-50). Default 10." },
@@ -539,6 +557,8 @@ export const getStressResultsDeclaration: ToolDeclaration = {
 
 async function getStressResults(args: Record<string, unknown>, ctx: ToolContext): Promise<ToolEnvelope> {
   const tool = "get_stress_results";
+  const off = offEverySurface(tool, NETWORK_READ_GATES);
+  if (off) return off;
   const db = dbOf(ctx);
   const kind = String(args.kind ?? "supplier").toLowerCase().startsWith("mat") ? "material" : "supplier";
   const topN = clampN(args.top_n, 10, 1, 50);
@@ -596,11 +616,11 @@ async function getStressResults(args: Record<string, unknown>, ctx: ToolContext)
   }
 }
 
-registerToolHandler("get_critical_nodes", getCriticalNodes);
-registerToolHandler("get_network_metrics", getNetworkMetrics);
-registerToolHandler("get_analysis_status", getAnalysisStatus);
-registerToolHandler("get_network_structure", getNetworkStructure);
-registerToolHandler("get_stress_results", getStressResults);
+registerToolHandler("get_critical_nodes", getCriticalNodes, getCriticalNodesDeclaration);
+registerToolHandler("get_network_metrics", getNetworkMetrics, getNetworkMetricsDeclaration);
+registerToolHandler("get_analysis_status", getAnalysisStatus, getAnalysisStatusDeclaration);
+registerToolHandler("get_network_structure", getNetworkStructure, getNetworkStructureDeclaration);
+registerToolHandler("get_stress_results", getStressResults, getStressResultsDeclaration);
 
 /** The persona read surface gains these (personaTools.ts, §19.3's exposure law). */
 export const networkToolDeclarations: ReadonlyArray<ToolDeclaration> = [

@@ -147,20 +147,17 @@
   ],
   "cases": {
     "TC-1": {
-      "known_red": "executeTool validates no argument against the declaration: table 7 (wrong type) and table \"customers\" (outside the enum) are read as 'all', top_n \"ten\" is coerced to the default 100, and the four findings come back each time; an unknown argument is ignored. (The declaration requires nothing, so there is no missing-argument call.)",
-      "section30": "TC-1",
       "calls": [
         {
           "label": "wrong-typed table",
           "args": {
             "table": 7
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "table"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_data_completeness was not run: \"table\" must be a string, not the number 7. Its arguments are: table (string; one of materials, products, suppliers, all); top_n (number). Call get_data_completeness again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -168,12 +165,11 @@
           "args": {
             "table": "customers"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "customers"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_data_completeness was not run: \"table\" must be one of materials, products, suppliers, all, not the string \"customers\". Its arguments are: table (string; one of materials, products, suppliers, all); top_n (number). Call get_data_completeness again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -181,12 +177,11 @@
           "args": {
             "top_n": "ten"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "top_n"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_data_completeness was not run: \"top_n\" must be a number, not the string \"ten\". Its arguments are: table (string; one of materials, products, suppliers, all); top_n (number). Call get_data_completeness again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -194,12 +189,11 @@
           "args": {
             "severity": "block"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "severity"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_data_completeness was not run: \"severity\" is not an argument of this tool. Its arguments are: table (string; one of materials, products, suppliers, all); top_n (number). Call get_data_completeness again with the arguments corrected; nothing was read or changed."
           }
         }
       ]
@@ -433,18 +427,32 @@
       ]
     },
     "TC-10": {
-      "known_red": "No kill switch of its own: COVERAGE_TOOLS_ENABLED off removes it from the persona surfaces only; it stays declared on agents data-steward, policy-configurator and report-builder (governed by AGENT_ENABLED_IDS), and the handler refuses nothing by flag - it grades the project.",
-      "section30": "TC-10",
       "flag": "COVERAGE_TOOLS_ENABLED",
       "off": null,
-      "mode": "absent",
+      "mode": "refuses",
       "calls": [
         {
-          "label": "with COVERAGE_TOOLS_ENABLED off the handler refuses and names the flag",
+          "label": "COVERAGE_TOOLS_ENABLED off under production flags (data-steward, policy-configurator and report-builder not enabled): no surface is left, so the handler refuses, typed, naming every flag that would put it back",
           "args": {},
-          "red": true,
           "expect": {
-            "note_matches": "COVERAGE_TOOLS_ENABLED"
+            "note": "tool_disabled",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_data_completeness is switched off in this deployment: no surface that may call it is on. It is available only with COVERAGE_TOOLS_ENABLED=true (every persona turn); or AGENT_ENABLED_IDS naming data-steward (that agent's turn); or AGENT_ENABLED_IDS naming policy-configurator (that agent's turn); or AGENT_ENABLED_IDS naming report-builder (that agent's turn). Tell the user this read is not available here; do not call it again."
+          }
+        },
+        {
+          "label": "COVERAGE_TOOLS_ENABLED off with data-steward enabled: that agent declares it, so it still answers",
+          "args": {},
+          "context": {
+            "flags": {
+              "AGENT_ENABLED_IDS": "data-steward"
+            }
+          },
+          "expect": {
+            "text_not_matches": [
+              "tool_disabled"
+            ]
           }
         }
       ]

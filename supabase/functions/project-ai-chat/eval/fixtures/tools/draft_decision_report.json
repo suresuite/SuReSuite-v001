@@ -234,8 +234,6 @@
  ],
  "cases": {
   "TC-1": {
-   "known_red": "Every argument but one is checked (a missing or non-string template_id, a format outside its enum, a malformed run id and an unknown argument each come back invalid_params naming it); title is coerced: title 42 is ignored for the default title.",
-   "section30": "TC-1",
    "calls": [
     {
      "label": "missing required template_id",
@@ -243,9 +241,10 @@
       "run_id": "66666666-6666-4666-8666-666666666601"
      },
      "expect": {
-      "note": "invalid_params",
+      "note": "invalid_args",
       "kind": "text",
-      "data": "unknown template_id \"\" — one of: risk-posture, run-results, run-comparison, disruption-brief, data-readiness, data-trust",
+      "row_count": 0,
+      "data": "draft_decision_report was not run: the required argument \"template_id\" is missing. Its arguments are: template_id (string, required; one of risk-posture, run-results, run-comparison, disruption-brief, data-readiness, data-trust); title (string); format (string; one of xlsx, pdf, both); run_id (string); baseline_run_id (string); scenario_run_id (string); top_n (number); narrative_md (string); citations (array). Call draft_decision_report again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -261,8 +260,10 @@
       "run_id": "66666666-6666-4666-8666-666666666601"
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "unknown template_id \"7\" — one of: risk-posture, run-results, run-comparison, disruption-brief, data-readiness, data-trust",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_decision_report was not run: \"template_id\" must be a string, not the number 7. Its arguments are: template_id (string, required; one of risk-posture, run-results, run-comparison, disruption-brief, data-readiness, data-trust); title (string); format (string; one of xlsx, pdf, both); run_id (string); baseline_run_id (string); scenario_run_id (string); top_n (number); narrative_md (string); citations (array). Call draft_decision_report again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -279,8 +280,10 @@
       "format": "docx"
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "format must be one of: xlsx, pdf, both",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_decision_report was not run: \"format\" must be one of xlsx, pdf, both, not the string \"docx\". Its arguments are: template_id (string, required; one of risk-posture, run-results, run-comparison, disruption-brief, data-readiness, data-trust); title (string); format (string; one of xlsx, pdf, both); run_id (string); baseline_run_id (string); scenario_run_id (string); top_n (number); narrative_md (string); citations (array). Call draft_decision_report again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -296,8 +299,10 @@
       "run_id": 42
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "run_id must be a simulation run uuid from CONTEXT",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_decision_report was not run: \"run_id\" must be a string, not the number 42. Its arguments are: template_id (string, required; one of risk-posture, run-results, run-comparison, disruption-brief, data-readiness, data-trust); title (string); format (string; one of xlsx, pdf, both); run_id (string); baseline_run_id (string); scenario_run_id (string); top_n (number); narrative_md (string); citations (array). Call draft_decision_report again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -314,8 +319,10 @@
       "audience": "board"
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "unknown parameter \"audience\"",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_decision_report was not run: \"audience\" is not an argument of this tool. Its arguments are: template_id (string, required; one of risk-posture, run-results, run-comparison, disruption-brief, data-readiness, data-trust); title (string); format (string; one of xlsx, pdf, both); run_id (string); baseline_run_id (string); scenario_run_id (string); top_n (number); narrative_md (string); citations (array). Call draft_decision_report again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -331,12 +338,11 @@
       "run_id": "66666666-6666-4666-8666-666666666601",
       "title": 42
      },
-     "red": true,
      "expect": {
-      "note": "invalid_params",
-      "text_matches": [
-       "title"
-      ],
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_decision_report was not run: \"title\" must be a string, not the number 42. Its arguments are: template_id (string, required; one of risk-posture, run-results, run-comparison, disruption-brief, data-readiness, data-trust); title (string); format (string; one of xlsx, pdf, both); run_id (string); baseline_run_id (string); scenario_run_id (string); top_n (number); narrative_md (string); citations (array). Call draft_decision_report again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",

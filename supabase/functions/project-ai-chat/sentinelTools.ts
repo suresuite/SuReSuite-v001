@@ -90,6 +90,7 @@ import {
 import { canonicalJson, sha256Hex } from "./telemetry.ts";
 import { fetchWithTimeout } from "../_shared/fetchTimeout.ts";
 import { deploymentEnabledAgents } from "./router.ts";
+import { agentGate, offEverySurface, type SurfaceGate } from "./surfaceGate.ts";
 import {
   buildDisambiguationPrompt,
   buildNerPrompt,
@@ -104,6 +105,10 @@ import { AGENT_REPLICATIONS_HARD_CAP, draftModelGuardEnabled } from "./experimen
 import { decideRun, resolveModelContext } from "./modelContext.ts";
 
 export const SENTINEL_AGENT_ID = "disruption-sentinel";
+
+/** §30.5 TC-10: only the Disruption Sentinel declares get_risk_alerts; with it
+ * off, the handler refuses (surfaceGate.ts) as its siblings do. */
+const RISK_ALERTS_GATES: ReadonlyArray<SurfaceGate> = [agentGate(SENTINEL_AGENT_ID)];
 export const SENTINEL_ARTIFACT_TYPE = "risk_alert";
 /** §10 Q10: prompt versioning — bumped on any §18.3 template change. */
 export const SENTINEL_PROMPT_VERSION = 1;
@@ -639,6 +644,8 @@ async function getRiskAlerts(
   ctx: ToolContext,
 ): Promise<ToolEnvelope> {
   const tool = "get_risk_alerts";
+  const off = offEverySurface(tool, RISK_ALERTS_GATES);
+  if (off) return off;
   try {
     const { data, error } = await ctx.supabase
       .from("proposals")
@@ -1158,6 +1165,6 @@ async function draftRiskAlert(
 // Register into the shared executeTool registry (bridge 2). Personas never
 // see these tools — only the Sentinel's least-privilege subset
 // (sentinelToolDeclarations) declares them.
-registerToolHandler("assess_event", assessEvent);
-registerToolHandler("get_risk_alerts", getRiskAlerts);
-registerToolHandler("draft_risk_alert", draftRiskAlert);
+registerToolHandler("assess_event", assessEvent, assessEventDeclaration);
+registerToolHandler("get_risk_alerts", getRiskAlerts, getRiskAlertsDeclaration);
+registerToolHandler("draft_risk_alert", draftRiskAlert, draftRiskAlertDeclaration);

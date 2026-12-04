@@ -303,7 +303,9 @@ Deno.test("ra-03-authoritative-single: one insolvency-register entry verifies at
       evidence_ids: [cells[0].evidence_id],
       impact: { min: 0.1, max: 0.2 },
     }, ctx);
-    assertFailure(smuggle, "invalid_params", 'unknown parameter "impact"');
+    // Refused before the handler since §30.5 TC-1: the argument is checked
+    // against the declaration the model is given, which has no impact.
+    assertFailure(smuggle, "invalid_args", '"impact" is not an argument of this tool');
 
     const draft = await executeTool("draft_risk_alert", {
       event_type: "insolvency",

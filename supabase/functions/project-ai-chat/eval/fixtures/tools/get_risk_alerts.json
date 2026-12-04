@@ -3,6 +3,11 @@
  "owner": "TC3",
  "family": "core",
  "read_only": true,
+ "context": {
+  "flags": {
+   "AGENT_ENABLED_IDS": "disruption-sentinel"
+  }
+ },
  "tables": {
   "proposals": [
    {
@@ -287,20 +292,17 @@
  ],
  "cases": {
   "TC-1": {
-   "known_red": "executeTool validates no argument against the declaration: an unknown argument is ignored and the alerts returned. (The declaration has no properties, so there is no missing or wrong-typed argument to send.)",
-   "section30": "TC-1",
    "calls": [
     {
      "label": "unknown argument",
      "args": {
       "severity": "critical"
      },
-     "red": true,
      "expect": {
-      "error": true,
-      "text_matches": [
-       "severity"
-      ]
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "get_risk_alerts was not run: \"severity\" is not an argument of this tool. It takes no arguments - call it with none. Call get_risk_alerts again with the arguments corrected; nothing was read or changed."
      }
     }
    ]
@@ -541,7 +543,24 @@
   "TC-10": {
    "flag": "AGENT_ENABLED_IDS",
    "off": null,
-   "mode": "absent"
+   "mode": "absent",
+   "calls": [
+    {
+     "label": "AGENT_ENABLED_IDS not naming disruption-sentinel: the handler refuses, typed, naming the flag - a model that sends the name undeclared still gets no data",
+     "args": {},
+     "context": {
+      "flags": {
+       "AGENT_ENABLED_IDS": null
+      }
+     },
+     "expect": {
+      "note": "tool_disabled",
+      "kind": "text",
+      "row_count": 0,
+      "data": "get_risk_alerts is switched off in this deployment: no surface that may call it is on. It is available only with AGENT_ENABLED_IDS naming disruption-sentinel (that agent's turn). Tell the user this read is not available here; do not call it again."
+     }
+    }
+   ]
   }
  }
 }

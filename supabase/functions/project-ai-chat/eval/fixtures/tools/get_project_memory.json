@@ -67,20 +67,17 @@
   ],
   "cases": {
     "TC-1": {
-      "known_red": "executeTool validates no argument against the declaration: kind 7 (wrong type) and kind \"rumour\" (outside the enum) are each read as 'all kinds', limit \"lots\" is coerced to the default 20, and the three active entries come back; an unknown argument is ignored. (The declaration requires nothing, so there is no missing-argument call.)",
-      "section30": "TC-1",
       "calls": [
         {
           "label": "wrong-typed kind",
           "args": {
             "kind": 7
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "kind"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_project_memory was not run: \"kind\" must be a string, not the number 7. Its arguments are: kind (string; one of fact, preference, decision); limit (number). Call get_project_memory again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -88,12 +85,11 @@
           "args": {
             "kind": "rumour"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "rumour"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_project_memory was not run: \"kind\" must be one of fact, preference, decision, not the string \"rumour\". Its arguments are: kind (string; one of fact, preference, decision); limit (number). Call get_project_memory again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -101,12 +97,11 @@
           "args": {
             "limit": "lots"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "limit"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_project_memory was not run: \"limit\" must be a number, not the string \"lots\". Its arguments are: kind (string; one of fact, preference, decision); limit (number). Call get_project_memory again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -114,12 +109,11 @@
           "args": {
             "query": "Lyon"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "query"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_project_memory was not run: \"query\" is not an argument of this tool. Its arguments are: kind (string; one of fact, preference, decision); limit (number). Call get_project_memory again with the arguments corrected; nothing was read or changed."
           }
         }
       ]

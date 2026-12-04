@@ -49,7 +49,8 @@ const fixture = (over: Partial<DfFixture>): DfFixture => ({ ...structuredClone(D
 
 /** Openers no skill claims, and the tool on every persona's surface that answers each. */
 const TOOL_FOR: Record<string, { tool: string; args: Record<string, unknown> }> = {
-  "Where does our procurement spend go?": { tool: "get_procurement_spend", args: {} },
+  // group_by is required by the declaration the model is given (§30.5 TC-1).
+  "Where does our procurement spend go?": { tool: "get_procurement_spend", args: { group_by: "supplier" } },
   "Who are our suppliers?": { tool: "list_project_entities", args: { entity_type: "supplier" } },
 };
 

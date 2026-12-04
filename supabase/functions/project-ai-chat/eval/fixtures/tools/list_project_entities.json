@@ -50,32 +50,46 @@
   "foreign_markers": ["SX9", "MX9", "PX9", "CX9", "Foreign Corp", "Foreign Alloy", "Foreign Gadget", "Foreign Buyer", "Foreign Plan", "Foreign City", "777.77", "7777"],
   "cases": {
     "TC-1": {
-      "known_red": "executeTool validates no argument against the declaration: a missing entity_type is read as \"all\" and returns every entity; entity_type 7 or \"warehouse\" (outside the enum) answers \"No data available for this project.\" with note \"empty\"; an unknown argument is ignored.",
-      "section30": "TC-1",
       "calls": [
         {
           "label": "missing required entity_type",
-          "args": {  },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["entity_type"] }
+          "args": {},
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "list_project_entities was not run: the required argument \"entity_type\" is missing. Its arguments are: entity_type (string, required; one of supplier, customer, material, plant, all); limit (number). Call list_project_entities again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "wrong-typed entity_type",
           "args": { "entity_type": 7 },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["entity_type"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "list_project_entities was not run: \"entity_type\" must be a string, not the number 7. Its arguments are: entity_type (string, required; one of supplier, customer, material, plant, all); limit (number). Call list_project_entities again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "entity_type outside its enum",
           "args": { "entity_type": "warehouse" },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["entity_type"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "list_project_entities was not run: \"entity_type\" must be one of supplier, customer, material, plant, all, not the string \"warehouse\". Its arguments are: entity_type (string, required; one of supplier, customer, material, plant, all); limit (number). Call list_project_entities again with the arguments corrected; nothing was read or changed."
+          }
         },
         {
           "label": "unknown argument",
           "args": { "entity_type": "all", "region": "EU" },
-          "red": true,
-          "expect": { "error": true, "text_matches": ["region"] }
+          "expect": {
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "list_project_entities was not run: \"region\" is not an argument of this tool. Its arguments are: entity_type (string, required; one of supplier, customer, material, plant, all); limit (number). Call list_project_entities again with the arguments corrected; nothing was read or changed."
+          }
         }
       ]
     },

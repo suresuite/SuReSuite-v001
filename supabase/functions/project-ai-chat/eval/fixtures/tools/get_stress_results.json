@@ -254,20 +254,17 @@
   ],
   "cases": {
     "TC-1": {
-      "known_red": "executeTool validates no argument against the declaration: kind \"warehouse\" is read as 'supplier', top_n \"ten\" is coerced to the default 10, duration_weeks \"four\" is dropped (no delay column, no word), and the supplier ranking comes back; an unknown argument is ignored. (The declaration requires nothing, so there is no missing-argument call.)",
-      "section30": "TC-1",
       "calls": [
         {
           "label": "kind outside supplier/material",
           "args": {
             "kind": "warehouse"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "warehouse"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_stress_results was not run: \"kind\" must be one of supplier, material, not the string \"warehouse\". Its arguments are: kind (string; one of supplier, material); node (string); duration_weeks (number); top_n (number). Call get_stress_results again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -275,12 +272,11 @@
           "args": {
             "top_n": "ten"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "top_n"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_stress_results was not run: \"top_n\" must be a number, not the string \"ten\". Its arguments are: kind (string; one of supplier, material); node (string); duration_weeks (number); top_n (number). Call get_stress_results again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -288,12 +284,11 @@
           "args": {
             "duration_weeks": "four"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "duration_weeks"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_stress_results was not run: \"duration_weeks\" must be a number, not the string \"four\". Its arguments are: kind (string; one of supplier, material); node (string); duration_weeks (number); top_n (number). Call get_stress_results again with the arguments corrected; nothing was read or changed."
           }
         },
         {
@@ -301,12 +296,11 @@
           "args": {
             "scenario": "S1 outage"
           },
-          "red": true,
           "expect": {
-            "error": true,
-            "text_matches": [
-              "scenario"
-            ]
+            "note": "invalid_args",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_stress_results was not run: \"scenario\" is not an argument of this tool. Its arguments are: kind (string; one of supplier, material); node (string); duration_weeks (number); top_n (number). Call get_stress_results again with the arguments corrected; nothing was read or changed."
           }
         }
       ]
@@ -573,18 +567,32 @@
       ]
     },
     "TC-10": {
-      "known_red": "No kill switch of its own: COVERAGE_TOOLS_ENABLED off removes it from the persona surfaces only; the stress skills still execute it directly (governed by MODELER_SKILLS), and the handler refuses nothing by flag - it returns the ranking.",
-      "section30": "TC-10",
       "flag": "COVERAGE_TOOLS_ENABLED",
       "off": null,
-      "mode": "absent",
+      "mode": "refuses",
       "calls": [
         {
-          "label": "with COVERAGE_TOOLS_ENABLED off the handler refuses and names the flag",
+          "label": "COVERAGE_TOOLS_ENABLED off and the skill layer off too (no surface left): the handler refuses, typed, naming every flag that would put it back",
           "args": {},
-          "red": true,
+          "context": {
+            "flags": {
+              "MODELER_SKILLS": "none"
+            }
+          },
           "expect": {
-            "note_matches": "COVERAGE_TOOLS_ENABLED"
+            "note": "tool_disabled",
+            "kind": "text",
+            "row_count": 0,
+            "data": "get_stress_results is switched off in this deployment: no surface that may call it is on. It is available only with COVERAGE_TOOLS_ENABLED=true (every persona turn); or MODELER_SKILLS not set to off (the skills that run it in code). Tell the user this read is not available here; do not call it again."
+          }
+        },
+        {
+          "label": "COVERAGE_TOOLS_ENABLED off alone: the skills still run it in code, so it still answers - the flag joins it to the persona surface, never its only door",
+          "args": {},
+          "expect": {
+            "text_not_matches": [
+              "tool_disabled"
+            ]
           }
         }
       ]

@@ -140,8 +140,6 @@
  ],
  "cases": {
   "TC-1": {
-   "known_red": "source_id and the text/url pair are checked (a missing or unregistered source_id comes back invalid_params listing the registered sensing sources; a non-string text with no url is refused), but an unknown argument and a wrong-typed title are ignored: the event is assessed and its evidence stored.",
-   "section30": "TC-1",
    "calls": [
     {
      "label": "missing required source_id",
@@ -149,12 +147,10 @@
       "text": "Amtsgericht Graz - Insolvenzbekanntmachung. Insolvency proceedings (Insolvenzverfahren) have been opened over the assets of Acme Alloys GmbH, a registered supplier of industrial alloy compounds. A provisional insolvency administrator has been appointed for Acme Alloys GmbH."
      },
      "expect": {
-      "note": "invalid_params",
+      "note": "invalid_args",
       "kind": "text",
-      "text_matches": [
-       "is not registered for role",
-       "registered sensing sources: gdelt"
-      ],
+      "row_count": 0,
+      "data": "assess_event was not run: the required argument \"source_id\" is missing. Its arguments are: source_id (string, required); text (string); url (string); title (string). Call assess_event again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "external_evidence",
@@ -170,8 +166,10 @@
       "text": 42
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "Provide the article/feed text (paste) or a url.",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "assess_event was not run: \"text\" must be a string, not the number 42. Its arguments are: source_id (string, required); text (string); url (string); title (string). Call assess_event again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "external_evidence",
@@ -188,12 +186,11 @@
       "title": "Insolvenzbekanntmachung: Acme Alloys GmbH",
       "priority": "high"
      },
-     "red": true,
      "expect": {
-      "note": "invalid_params",
-      "text_matches": [
-       "priority"
-      ],
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "assess_event was not run: \"priority\" is not an argument of this tool. Its arguments are: source_id (string, required); text (string); url (string); title (string). Call assess_event again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "external_evidence",
@@ -209,12 +206,11 @@
       "text": "Amtsgericht Graz - Insolvenzbekanntmachung. Insolvency proceedings (Insolvenzverfahren) have been opened over the assets of Acme Alloys GmbH, a registered supplier of industrial alloy compounds. A provisional insolvency administrator has been appointed for Acme Alloys GmbH.",
       "title": 42
      },
-     "red": true,
      "expect": {
-      "note": "invalid_params",
-      "text_matches": [
-       "title"
-      ],
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "assess_event was not run: \"title\" must be a string, not the number 42. Its arguments are: source_id (string, required); text (string); url (string); title (string). Call assess_event again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "external_evidence",

@@ -216,8 +216,6 @@
  ],
  "cases": {
   "TC-1": {
-   "known_red": "The required and enumerated arguments are checked (a missing policy_version_id, neither scenario argument, a non-numeric replications and an unknown argument each come back invalid_params naming it), but exploratory and title are coerced: exploratory \"yes\" files a card that is NOT labelled exploratory, title 42 is ignored for the default title.",
-   "section30": "TC-1",
    "calls": [
     {
      "label": "missing required policy_version_id",
@@ -238,9 +236,10 @@
       "exploratory": true
      },
      "expect": {
-      "note": "invalid_params",
+      "note": "invalid_args",
       "kind": "text",
-      "data": "policy_version_id must be a uuid of a SAVED policy version",
+      "row_count": 0,
+      "data": "draft_experiment_spec was not run: the required argument \"policy_version_id\" is missing. Its arguments are: scenario_id (string); new_scenario (object); policy_version_id (string, required); replications (number, required); acknowledge_warnings (boolean); title (string); question (string); experiment_type (string); validated_model_id (string); exploratory (boolean); base_scenario_id (string); arms (array). Call draft_experiment_spec again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -287,8 +286,10 @@
       "exploratory": true
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "replications must be a number (1-200)",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_experiment_spec was not run: \"replications\" must be a number, not the string \"many\". Its arguments are: scenario_id (string); new_scenario (object); policy_version_id (string, required); replications (number, required); acknowledge_warnings (boolean); title (string); question (string); experiment_type (string); validated_model_id (string); exploratory (boolean); base_scenario_id (string); arms (array). Call draft_experiment_spec again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -318,8 +319,10 @@
       "seed": 7
      },
      "expect": {
-      "note": "invalid_params",
-      "data": "unknown parameter \"seed\"",
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_experiment_spec was not run: \"seed\" is not an argument of this tool. Its arguments are: scenario_id (string); new_scenario (object); policy_version_id (string, required); replications (number, required); acknowledge_warnings (boolean); title (string); question (string); experiment_type (string); validated_model_id (string); exploratory (boolean); base_scenario_id (string); arms (array). Call draft_experiment_spec again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -347,12 +350,11 @@
       "replications": 3,
       "exploratory": "yes"
      },
-     "red": true,
      "expect": {
-      "note": "invalid_params",
-      "text_matches": [
-       "exploratory"
-      ],
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_experiment_spec was not run: \"exploratory\" must be a boolean, not the string \"yes\". Its arguments are: scenario_id (string); new_scenario (object); policy_version_id (string, required); replications (number, required); acknowledge_warnings (boolean); title (string); question (string); experiment_type (string); validated_model_id (string); exploratory (boolean); base_scenario_id (string); arms (array). Call draft_experiment_spec again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -381,12 +383,11 @@
       "exploratory": true,
       "title": 42
      },
-     "red": true,
      "expect": {
-      "note": "invalid_params",
-      "text_matches": [
-       "title"
-      ],
+      "note": "invalid_args",
+      "kind": "text",
+      "row_count": 0,
+      "data": "draft_experiment_spec was not run: \"title\" must be a string, not the number 42. Its arguments are: scenario_id (string); new_scenario (object); policy_version_id (string, required); replications (number, required); acknowledge_warnings (boolean); title (string); question (string); experiment_type (string); validated_model_id (string); exploratory (boolean); base_scenario_id (string); arms (array). Call draft_experiment_spec again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
