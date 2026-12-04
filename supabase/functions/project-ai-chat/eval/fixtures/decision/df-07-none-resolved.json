@@ -1,0 +1,105 @@
+{
+  "id": "DF-07",
+  "title": "No strategy resolves",
+  "description": "none_resolved; no arm is named best; the replications needed are stated. Beyond the chat's cap the re-run is not offered (K6).",
+  "project": {
+    "variant": "validated"
+  },
+  "persona": "risk-analyst",
+  "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?",
+  "disruption": {
+    "supplier": "S1",
+    "start_week": 22,
+    "duration_weeks": 4
+  },
+  "arms": [
+    {
+      "label": "No recovery",
+      "worker_result": {
+        "reps": [
+          0.86,
+          0.87,
+          0.88
+        ]
+      }
+    },
+    {
+      "label": "Expedite Shipments",
+      "worker_result": {
+        "reps": [
+          0.88,
+          0.86,
+          0.9
+        ]
+      }
+    },
+    {
+      "label": "Activate Backup Supplier",
+      "worker_result": {
+        "reps": [
+          0.85,
+          0.89,
+          0.87
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "none_resolved",
+    "cards": 2,
+    "runs": 3,
+    "model_calls": 1,
+    "recommended_arm": null,
+    "labels": [
+      "No strategy shows a measurable effect at 3 replications",
+      "57 replications"
+    ],
+    "forbidden": [
+      "Recommend:",
+      " best"
+    ],
+    "plan_statuses": {
+      "check": "done",
+      "run": "awaiting_approval",
+      "answer": "pending"
+    },
+    "reply_numbers_in_stub": true,
+    "stated_numbers": {
+      "200": "the chat's replication cap, a product limit the brief names"
+    }
+  },
+  "extra": {
+    "beyond_cap_arms": [
+      {
+        "label": "No recovery",
+        "worker_result": {
+          "reps": [
+            0.86,
+            0.87,
+            0.88
+          ]
+        }
+      },
+      {
+        "label": "Expedite Shipments",
+        "worker_result": {
+          "reps": [
+            0.87,
+            0.86,
+            0.8805
+          ]
+        }
+      },
+      {
+        "label": "Activate Backup Supplier",
+        "worker_result": {
+          "reps": [
+            0.85,
+            0.88,
+            0.879
+          ]
+        }
+      }
+    ]
+  }
+}

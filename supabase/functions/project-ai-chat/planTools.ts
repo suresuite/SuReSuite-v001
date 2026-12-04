@@ -25,6 +25,7 @@ import {
   type ToolEnvelope,
 } from "./tools.ts";
 import { failureEnvelope } from "./draftTools.ts";
+import { canonicalJson } from "./telemetry.ts";
 
 /** §21.5 plan budgets. */
 export const PLAN_MAX_STEPS = 12;
@@ -361,7 +362,12 @@ async function writePlan(
 export function recomputePlanStatus(steps: PlanStep[]): "active" | "done" | "failed" {
   const terminal = new Set(["done", "failed", "refused"]);
   const allTerminal = steps.every((s) => terminal.has(s.status));
-  const anyFailed = steps.some((s) => s.status === "failed");
+  // A failed step that a Retry REPLACED - its "<id>-retry" sibling is done -
+  // is history, not a failure: the plan reached its answer through the
+  // retry. Counting it closed a plan "failed" under its own recommendation
+  // (lifecycle-F4). The failed step keeps its note; only the verdict changes.
+  const replaced = (s: PlanStep) => steps.some((r) => r.id === `${s.id}-retry` && r.status === "done");
+  const anyFailed = steps.some((s) => s.status === "failed" && !replaced(s));
   if (allTerminal) return anyFailed ? "failed" : "done";
   const anyWaiting = steps.some((s) => s.status === "awaiting_approval" || s.status === "awaiting_run");
   if (anyWaiting) return "active";
@@ -518,10 +524,14 @@ async function updateTaskPlan(args: Record<string, unknown>, ctx: ToolContext): 
   try {
     let row: PlanRow;
     let created = false;
+    let retried = false;
     if (planId) {
       // Rule 1 (update): the row must belong to this thread and be active.
       const stored = await loadPlan(db, planId);
-      if (!stored || stored.user_id !== ctx.userId) {
+      // §30.5 TC-5: a plan of ANOTHER project reads exactly like an unknown
+      // id — "is not in this thread" confirmed that it exists. Another thread
+      // of THIS project is the user's own plan, and saying where it is helps.
+      if (!stored || stored.user_id !== ctx.userId || (stored.thread_id !== threadId && stored.project_id !== ctx.projectId)) {
         return failureEnvelope(tool, "invalid_params", `plan ${planId} not found (§21.1 rule 1)`);
       }
       if (stored.thread_id !== threadId) {
@@ -540,21 +550,38 @@ async function updateTaskPlan(args: Record<string, unknown>, ctx: ToolContext): 
         model_code: ctx.draft?.modelCode ?? null,
       });
     } else {
-      // Rule 1 (create): one live plan per thread — the RPC supersedes any
-      // other active plan ('abandoned', §4.2-style, never deleted).
-      created = true;
-      row = await writePlan(db, ctx.userId, {
-        thread_id: threadId,
-        project_id: ctx.projectId,
-        agent_id: ctx.draft?.agentId ?? null,
-        title,
-        steps,
-        model_code: ctx.draft?.modelCode ?? null,
-      });
+      // §30.5 TC-9: a create RETRIED — the thread's live plan is already this
+      // one (same project, agent, title and steps) — returns that plan and
+      // writes nothing. Filing it again used to abandon the plan the first
+      // call filed and open a copy under a new id, so a retried call left two
+      // rows and a "superseded" plan that nobody superseded. A create that
+      // differs in anything still supersedes (rule 1, below).
+      const live = await loadActivePlan(db, threadId, ctx.userId);
+      retried = live !== null &&
+        live.project_id === ctx.projectId &&
+        live.agent_id === (ctx.draft?.agentId ?? null) &&
+        live.title === (title ?? "Task plan") &&
+        canonicalJson(live.steps) === canonicalJson(steps);
+      if (retried && live) {
+        row = live;
+      } else {
+        // Rule 1 (create): one live plan per thread — the RPC supersedes any
+        // other active plan ('abandoned', §4.2-style, never deleted).
+        created = true;
+        row = await writePlan(db, ctx.userId, {
+          thread_id: threadId,
+          project_id: ctx.projectId,
+          agent_id: ctx.draft?.agentId ?? null,
+          title,
+          steps,
+          model_code: ctx.draft?.modelCode ?? null,
+        });
+      }
     }
     // §21.3 telemetry (ids and counts only, §7.5) — recorded on the request
     // context; the orchestrator emits after the turn.
-    (ctx.planEvents ??= []).push({
+    // A retried create changed nothing, so it records no event.
+    if (!retried) (ctx.planEvents ??= []).push({
       kind: created ? "plan.created" : "plan.step_changed",
       payload: {
         plan_id: row.id,
@@ -606,7 +633,10 @@ export type ResumeOutcome =
   | { kind: "error"; error: string; reply: string; plan: PlanRow | null }
   /** Zero-LLM branches: templated reply + plan part; nothing reaches a model. */
   | { kind: "progress"; reply: string; plan: PlanRow }
-  | { kind: "closed"; reply: string; plan: PlanRow }
+  /** `already`: the plan was closed BEFORE this request - a duplicate
+   * completion event, or a second tab. Nothing changed, so nothing is posted
+   * (section 30.5 DF-14: a second completion event posts nothing). */
+  | { kind: "closed"; reply: string; plan: PlanRow; already?: boolean; rejected?: boolean }
   /** The run finished: the request executes the read-and-cite step (§20.4
    * step 5) as its agent turn, with the deterministic instruction below. */
   | { kind: "run_done"; plan: PlanRow; stepId: string; runId: string; utterance: string };
@@ -620,7 +650,16 @@ export type ResumeOutcome =
  */
 export async function runResumePreStep(
   db: Db,
-  args: { planId: string; userId: string; modelCode?: string | null },
+  args: {
+    planId: string;
+    userId: string;
+    modelCode?: string | null;
+    /** true when the plan's answer is a study that reads a failed arm
+     * (skills/index.ts skillAnswersFailedRun): a failed bound run then goes
+     * to the answer like a finished one, instead of closing the plan on the
+     * run's error with the finished arms unshown (section 30.5 DF-11). */
+    answersFailedRun?: (plan: PlanRow) => boolean;
+  },
 ): Promise<ResumeOutcome> {
   let plan: PlanRow | null = null;
   try {
@@ -642,7 +681,7 @@ export async function runResumePreStep(
     return { kind: "closed", reply: "This plan expired (14-day TTL) — ask again to start fresh.", plan };
   }
   if (plan.status !== "active") {
-    return { kind: "closed", reply: `This plan is already ${plan.status} — nothing to resume.`, plan };
+    return { kind: "closed", reply: `This plan is already ${plan.status} — nothing to resume.`, plan, already: true };
   }
 
   // §21.4 retry rebind (v1.7, ai-agents.md §10 entry 38(ah)). The client
@@ -694,6 +733,11 @@ export async function runResumePreStep(
         plan = await writePlan(db, args.userId, { id: plan.id, thread_id: plan.thread_id, steps: plan.steps, status });
       } catch { /* report the stored state */ }
       const failedSteps = plan.steps.filter((s) => s.status === "failed");
+      // §21.4: a rejection fails the bound step with the note "rejected" and
+      // the persona acknowledges it - the caller words that answer (DF-13).
+      if (failedSteps.some((s) => s.note === "rejected")) {
+        return { kind: "closed", reply: `The card was rejected, so nothing ran and this plan is ${status}.`, plan, rejected: true };
+      }
       const failedNote = failedSteps.length > 0
         ? ` Step "${failedSteps[0].id}" failed${failedSteps[0].note ? `: ${failedSteps[0].note}` : ""}.`
         : "";
@@ -728,11 +772,13 @@ export async function runResumePreStep(
       // fall through to the awaiting_run branch below
     } else if (status === "rejected" || status === "expired") {
       const fresh = await markPlanStepFailed(db, plan, step.id, status === "rejected" ? "rejected" : "proposal expired", args.userId);
-      return {
-        kind: "closed",
-        reply: `The proposal bound to plan step "${step.id}" was ${status} — that step failed and the plan is ${fresh.status}.`,
-        plan: fresh,
-      };
+      return status === "rejected"
+        ? { kind: "closed", reply: `The card was rejected, so nothing ran and this plan is ${fresh.status}.`, plan: fresh, rejected: true }
+        : {
+          kind: "closed",
+          reply: `The proposal bound to plan step "${step.id}" was ${status} — that step failed and the plan is ${fresh.status}.`,
+          plan: fresh,
+        };
     } else {
       return {
         kind: "progress",
@@ -773,7 +819,8 @@ export async function runResumePreStep(
       plan,
     };
   }
-  if (runStatus !== "done") {
+  const answeredAnyway = runStatus === "failed" && args.answersFailedRun?.(plan) === true;
+  if (runStatus !== "done" && !answeredAnyway) {
     // Run failed ⇒ honest step failure with the run's error; no retry
     // without a fresh user ask (§21.4).
     const errMsg = String(run.error_message ?? `run ended with status "${runStatus}"`);
@@ -787,7 +834,8 @@ export async function runResumePreStep(
     };
   }
 
-  // Run done ⇒ this resume reaches the LLM: §21.5 cap 10, then advance the
+  // Run done (or a failed arm the study's skill reports as such) ⇒ this
+  // resume reaches the answer: §21.5 cap 10, then advance the
   // step (awaiting_run → active is a legal §21.1 transition) and record the
   // model that advances it (D3: informational; pi-06).
   if (plan.resume_count >= PLAN_MAX_RESUMES) {
@@ -821,4 +869,4 @@ export async function runResumePreStep(
 // tool the handler is registered unconditionally and gates itself; it is only
 // DECLARED to models via experimentToolDeclarations() when PLAN_TOOL_ENABLED
 // (and CLOSED_LOOP_ENABLED) — flag off ⇒ no model can see or call it.
-registerToolHandler("update_task_plan", updateTaskPlan);
+registerToolHandler("update_task_plan", updateTaskPlan, updateTaskPlanDeclaration);

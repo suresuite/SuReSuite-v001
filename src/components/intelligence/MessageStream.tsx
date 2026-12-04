@@ -10,7 +10,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { ChatMessage } from "@/hooks/useProjectChat";
 import { ActivityGroup, AgentDivider, MessagePart, MetaRow } from "./MessageParts";
-import { ProposalCard } from "@/components/chat/ProposalCard";
+import type { PlanPartData } from "@/components/chat/PlanCard";
+import { CONNECTED_PARTS, type LiveParts } from "@/components/chat/parts/liveParts";
+import { InFlightLine } from "@/components/chat/parts/ProcessLine";
+import { isFinishedPlanPart } from "@/components/chat/parts/processSummary";
+import { DecisionBrief } from "@/components/chat/parts/DecisionBrief";
+import { briefOfMessage, isPlanFoldedElsewhere, plansFoldedIntoBriefs } from "@/components/chat/parts/briefOfMessage";
 import { MobileProse } from "@/components/mobile";
 import { useProseLines } from "@/hooks/useViewport";
 import { cn } from "@/lib/utils";
@@ -44,6 +49,13 @@ interface MessageStreamProps {
    * nine part kinds either way.
    */
   mergedMeta?: boolean;
+  /** §30.6: posts a Decision Brief's next step as the user's next message,
+   *  exactly as if typed. */
+  onSend?: (message: string) => void;
+  /** Where a plan and a proposal get their rows (parts/liveParts.tsx). The
+   *  app passes nothing and they read the database; the review gallery and
+   *  the tests pass fixtures. Everything else here is a view of `messages`. */
+  liveParts?: LiveParts;
 }
 
 export function MessageStream({
@@ -57,6 +69,8 @@ export function MessageStream({
   userBubbleClassName,
   skin = false,
   mergedMeta = false,
+  onSend,
+  liveParts = CONNECTED_PARTS,
 }: MessageStreamProps) {
   const streamRef = useRef<HTMLDivElement | null>(null);
   const proseLines = useProseLines();
@@ -67,6 +81,9 @@ export function MessageStream({
     const el = streamRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages.length, loading]);
+
+  // §30.6: a finished plan is drawn once — inside the brief that answers it.
+  const foldedPlanIds = React.useMemo(() => plansFoldedIntoBriefs(messages), [messages]);
 
   return (
     <div ref={streamRef} className={cn("min-h-0 flex-1 overflow-y-auto overflow-x-hidden", className)}>
@@ -89,11 +106,46 @@ export function MessageStream({
           // The merged row owns the evidence part, so it must not also render
           // as a standalone chip further up the stack.
           const parts = m.parts ?? [];
-          const evidence = mergedMeta ? parts.find((p) => p.kind === "evidence") : undefined;
-          const bodyParts = evidence ? parts.filter((p) => p !== evidence) : parts;
+          // §30.6: a valid Decision Brief IS the answer — it renders in place
+          // of the reply text, and this message's tool-activity row moves
+          // inside its "How this was worked out" layer. The grounding chip
+          // then stays a part of its own rather than half of a merged row.
+          // A brief this build cannot read yields null here and the reply
+          // text renders exactly as it always has.
+          const brief = briefOfMessage(m);
+          const evidence = mergedMeta && !brief ? parts.find((p) => p.kind === "evidence") : undefined;
+          // §30.6: when the brief arrives, its finished plan folds into the
+          // brief's method layer. A plan still waiting keeps its own line.
+          const foldedPlans = brief ? parts.filter(isFinishedPlanPart) : [];
+          // The turn that FILED that plan no longer shows it a second time.
+          const bodyParts = parts.filter(
+            (p) => p !== evidence && !foldedPlans.includes(p) && !isPlanFoldedElsewhere(p, foldedPlanIds),
+          );
+          // §30.6: the process line replaces the activity row. A turn whose
+          // plan line is drawn here carries its tool activity inside that
+          // line's opened list, not as a second process row beside it.
+          const linePlan = brief ? undefined : bodyParts.find((p) => p.kind === "plan");
+          const activityInLine = Boolean(linePlan && m.toolCalls && m.toolCalls.length > 0);
           return (
             <div key={m.id}>
-              {m.content &&
+              {brief && (
+                <DecisionBrief
+                  brief={brief}
+                  onSend={onSend}
+                  toolActivity={
+                    foldedPlans.length > 0 || (m.toolCalls && m.toolCalls.length > 0) ? (
+                      <>
+                        {foldedPlans.map((p, i) => (
+                          <React.Fragment key={"plan" + i}>{liveParts.plan(p.data as PlanPartData)}</React.Fragment>
+                        ))}
+                        {m.toolCalls && m.toolCalls.length > 0 && <ActivityGroup toolCalls={m.toolCalls} />}
+                      </>
+                    ) : undefined
+                  }
+                />
+              )}
+              {!brief &&
+                m.content &&
                 (skin ? (
                   // Agent prose clamps by lines on a phone (v2 §5.4): a long
                   // reply shows what the device can hold and expands in place.
@@ -115,11 +167,22 @@ export function MessageStream({
                       {d?.agent && <AgentDivider agentName={d.agent} />}
                       {/* The container resolves the proposal (approve/
                           apply state) and renders ProposalCardView. */}
-                      <ProposalCard proposalId={d.proposal_id} skin={skin} />
+                      {liveParts.proposal(d?.proposal_id, { skin })}
                     </React.Fragment>
                   );
                 }
                 const key = m.id + ":" + i;
+                // §21.2: the plan is a live row too — one line, current.
+                if (part.kind === "plan") {
+                  return (
+                    <React.Fragment key={key}>
+                      {liveParts.plan(
+                        part.data as PlanPartData,
+                        part === linePlan && activityInLine ? <ActivityGroup toolCalls={m.toolCalls ?? []} /> : undefined,
+                      )}
+                    </React.Fragment>
+                  );
+                }
                 return (
                   <MessagePart
                     key={key}
@@ -130,20 +193,18 @@ export function MessageStream({
                   />
                 );
               })}
-              {mergedMeta ? (
-                <MetaRow toolCalls={m.toolCalls ?? []} evidence={evidence?.data} />
+              {brief ? null : mergedMeta ? (
+                <MetaRow toolCalls={activityInLine ? [] : m.toolCalls ?? []} evidence={evidence?.data} />
               ) : (
-                m.toolCalls && m.toolCalls.length > 0 && <ActivityGroup toolCalls={m.toolCalls} />
+                !activityInLine && m.toolCalls && m.toolCalls.length > 0 && <ActivityGroup toolCalls={m.toolCalls} />
               )}
             </div>
           );
         })}
 
-        {loading && (
-          <div className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-foreground" /> Thinking…
-          </div>
-        )}
+        {/* §30.6: a turn in flight reports nothing until it returns, so the
+            line says only that, and how long it has really been. */}
+        {loading && <InFlightLine />}
         {error && (
           <div className="rounded-sm border border-[#f0c7cb] bg-[#fdf2f3] px-3 py-2 text-[12.5px] text-[#8a2a30]">
             {error}

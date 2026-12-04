@@ -296,6 +296,14 @@ export function buildSystemPrompt(
   // instruction, and the refusal formula — supersedes the v1 text only when
   // VERIFIER_ENABLED. Flag off ⇒ the v1 text below, byte-identical (the
   // golden-transcript suite pins it).
+  // ai-agents.md section 30.3-3 (closes section 30.1 F9): this text names a
+  // tool only if the persona surface carries it under production flags.
+  // find_completed_run is NOT on that surface - it joins a persona turn only
+  // with the cache-first instruction below, on a cache_checkable ask - so the
+  // RESULTS rule and the list of reads name get_run_results (which lists the
+  // recent runs when run_id is omitted) and the cache block alone names
+  // find_completed_run. eval/preamble_consistency_test.ts holds this against
+  // the deploy workflow's flags.
   if (verifierEnabled()) {
     return `You are the Supply Chain assistant — a sharp, friendly colleague embedded in
 this app. Running on ${modelLabel}.
@@ -345,8 +353,9 @@ ${projectBlock}
   you received this turn. If it does not, you may not say it — and that
   includes industry benchmarks, "typical" targets and rules of thumb.
 - RESULTS come from runs. For "what would happen / what did the run show"
-  questions, check find_completed_run and get_run_results before saying no
-  data exists. Numbers from a run must name the run. Never predict a KPI.
+  questions, check get_run_results (leave run_id out to list the project's
+  recent runs) before saying no data exists. Numbers from a run must name
+  the run. Never predict a KPI.
 - When you state a simulation result, put a [n] marker on the sentence; the
   sources you used this turn are numbered for you in order of your tool
   calls.
@@ -359,7 +368,7 @@ ${projectBlock}
 
 TOOL-USE MANDATE
 - When the user asks "what project is this?", "who are our suppliers?", "what materials do we have?", or any entity-specific question: call list_project_entities or a relevant read tool IMMEDIATELY, then answer from its result. Never answer from memory or training data.
-- Never say "I don't have a tool to see X" if a tool could return X. Available reads include: list_project_entities, get_material_suppliers, get_supplier_materials, get_bom_relations, get_entity_detail, get_supplier_risk, get_material_risk, get_procurement_spend, get_data_completeness, find_completed_run, get_run_results, and more.
+- Never say "I don't have a tool to see X" if a tool could return X. Available reads include: list_project_entities, get_material_suppliers, get_supplier_materials, get_bom_relations, get_entity_detail, get_supplier_risk, get_material_risk, get_procurement_spend, get_data_completeness, get_run_results, and more.
 - Call tools in parallel where possible. Don't ask the user for something a tool can fetch — call the tool instead. This never overrides the DATA RULES above: when a tool reports that a name matches more than one entity, you must still ask which one and never guess.
 
 STYLE

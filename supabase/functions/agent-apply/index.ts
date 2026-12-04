@@ -104,16 +104,33 @@ export const REPORT_DAILY_CAP = 20;
 const isUuid = (v: unknown): v is string =>
   typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
+/** How many runs approving this card would start (§30, the quota overrun):
+ * one per arm of a comparison, else one (a single spec, and a risk_alert,
+ * whose linked spec is a single run). A card whose payload is not given
+ * counts as one — the count before WP D.2. */
+export function runsCardWouldStart(artifactType: string, payload?: Record<string, unknown> | null): number {
+  if (artifactType !== "experiment_spec") return 1;
+  const arms = payload?.experiment_type === "comparison" ? payload.arms : null;
+  return Array.isArray(arms) && arms.length > 0 ? arms.length : 1;
+}
+
 /** §13.4: compute quotas per artifact. Only experiment_spec dispatches
  * compute: max 3 concurrent queued/running agent-applied runs and 10 per day,
  * per user per project. Returns the human-readable violation naming the
  * remaining allowance, or null when within quota. Quota failures never count
- * as an apply attempt (§10 Q21c — attempts count real gate/RPC executions). */
+ * as an apply attempt (§10 Q21c — attempts count real gate/RPC executions).
+ *
+ * The DAILY cap counts the runs this approval WOULD START as well as the runs
+ * already started today (§30, WP D.2): counting only the started ones let a
+ * 3-arm study at 8 of 10 pass and end at 11 of 10. A card that does not fit
+ * is refused WHOLE — a study is never dispatched in part, since a partial
+ * study cannot be compared. `payload` is the card's stored payload. */
 // deno-lint-ignore no-explicit-any
 export async function checkApplyQuota(db: any, args: {
   artifactType: string;
   projectId: string;
   userId: string;
+  payload?: Record<string, unknown> | null;
 }): Promise<string | null> {
   // §10 Q25: 20 renders/day PER USER (across projects), counted on applied
   // decision_report proposals — one render per apply; the idempotent re-POST
@@ -176,11 +193,15 @@ export async function checkApplyQuota(db: any, args: {
       const ids = Array.isArray(arms) ? (arms as Array<Record<string, unknown>>).map((a) => a.run_id) : [p.applied_result?.run_id];
       for (const id of ids) if (isUuid(id)) cardOfRun.set(String(id), i);
     });
-    if (runIds.length === 0) return null;
-    const { data: runs, error: runsErr } = await db
-      .from("simulation_runs")
-      .select("id,status,created_at")
-      .in("id", runIds);
+    const starting = runsCardWouldStart(args.artifactType, args.payload);
+    // With no run started yet, only a card larger than the whole cap can fail.
+    if (runIds.length === 0 && starting <= EXPERIMENT_DAILY_CAP) return null;
+    const { data: runs, error: runsErr } = runIds.length === 0
+      ? { data: [], error: null }
+      : await db
+        .from("simulation_runs")
+        .select("id,status,created_at")
+        .in("id", runIds);
     if (runsErr) throw runsErr;
     const rows = (runs ?? []) as Array<{ id?: string; status: string; created_at: unknown }>;
 
@@ -197,9 +218,14 @@ export async function checkApplyQuota(db: any, args: {
     dayStart.setUTCHours(0, 0, 0, 0);
     const ts = (v: unknown): number => (typeof v === "number" ? v : Date.parse(String(v ?? "")) || 0);
     const today = rows.filter((r) => ts(r.created_at) >= dayStart.getTime()).length;
-    if (today >= EXPERIMENT_DAILY_CAP) {
-      return `Daily agent-run quota reached: ${today} of ${EXPERIMENT_DAILY_CAP} agent-applied runs today for you on this ` +
-        `project (${Math.max(0, EXPERIMENT_DAILY_CAP - today)} remaining). Try again tomorrow, or run it manually from the Lab.`;
+    if (today + starting > EXPERIMENT_DAILY_CAP) {
+      const remaining = Math.max(0, EXPERIMENT_DAILY_CAP - today);
+      // "reached" only when it is; a card that merely does not fit says so.
+      const head = today >= EXPERIMENT_DAILY_CAP ? "Daily agent-run quota reached" : "Daily agent-run quota: this card does not fit";
+      return `${head}: ${today} of ${EXPERIMENT_DAILY_CAP} agent-applied runs today for you on this ` +
+        `project (${remaining} remaining), and approving this card would start ${starting} run${starting === 1 ? "" : "s"}. ` +
+        (starting > 1 ? "Nothing was started — a study is never run in part. " : "Nothing was started. ") +
+        `The quota resets at midnight UTC: try again tomorrow, or run it manually from the Lab.`;
     }
     return null;
   } catch (e) {
@@ -357,6 +383,8 @@ serve(async (req) => {
       artifactType: String(proposal.artifact_type),
       projectId,
       userId,
+      // §30 (WP D.2): the daily cap counts the runs THIS card would start.
+      payload: (proposal.payload ?? null) as Record<string, unknown> | null,
     });
     if (quotaViolation) {
       return jsonResponse({ error: quotaViolation, code: "quota_exceeded", type: "APPLY_FAILED" });

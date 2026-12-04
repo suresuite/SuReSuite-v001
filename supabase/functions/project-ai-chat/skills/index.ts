@@ -1,8 +1,10 @@
 // The Phase M skill registry (ai-agents.md §26, WP M.1).
 //
 // ORDER IS PRECEDENCE: the first skill whose conservative recognizer claims a
-// message runs it. More specific asks come first — "how do I mitigate the
-// S001 outage?" is a mitigation ask even though it names a disruption, and
+// message runs it. More specific asks come first — "what happens if S001 is
+// down, and what should we do?" is a decision even though it is a what-if,
+// "how do I mitigate the S001 outage?" is a mitigation ask even though it
+// names a disruption, and
 // "why did fill rate drop?" is an explanation even though it names a KPI.
 // A message no skill claims goes to the router and the free tool loop as
 // before (with the §21.5 wrap-up reserve).
@@ -14,6 +16,9 @@
 import { parseWhatIf, runWhatIfLoop, whatIfInterpretationMessage, whatIfLoopEnabled, whatIfReply } from "../whatIf.ts";
 import type { Skill, SkillId, SkillInput, SkillResult } from "./common.ts";
 import { parseRunChoice } from "../modelContext.ts";
+import { approvedQuestion, parseSkillNote, resumeSkillInput } from "./runner.ts";
+import type { ToolContext } from "../tools.ts";
+import { decideSkill, whatIfHitAnswer } from "./decision.ts";
 import { mitigationSkill } from "./mitigation.ts";
 import { sensitivitySkill } from "./sensitivity.ts";
 import { resultsSkill } from "./results.ts";
@@ -26,10 +31,14 @@ import { criticalWhatIfSkill, stressSkill } from "./stress.ts";
 import { significanceSkill, statusSkill } from "./evidence.ts";
 import { optimizeSkill, outOfScopeSkill, predictSkill } from "./guards.ts";
 import { centralitySkill, criticalSkill, networkSkill } from "./network.ts";
+import { type NextStepMatch, nextStepEnabled, nextStepSkill } from "./nextStep.ts";
 
 export type { Skill, SkillId, SkillInput, SkillOptions, SkillResult } from "./common.ts";
 
-/** M1 — the §20.8 loop, unchanged, behind the skill contract. */
+/** M1 — the §20.8 loop, unchanged, behind the skill contract. Since Phase D
+ * a HIT also carries the Decision Brief (section 30.6, outcome
+ * `impact_only`), built here from the loop's own outcome: the loop, what it
+ * returns and its tests are untouched. */
 export const whatIfSkill: Skill = {
   id: "whatif",
   drafts: true,
@@ -43,9 +52,12 @@ export const whatIfSkill: Skill = {
       canDraft: opts.canDraft,
       draftBlockedReason: opts.draftBlockedReason,
     });
+    const answer = whatIfHitAnswer(wi, {
+      skill: "whatif", utterance: input.utterance, personaId: opts.personaId, enabledAgents: opts.enabledAgents,
+    });
     return {
-      reply: whatIfReply(wi.outcome),
-      parts: wi.parts,
+      reply: whatIfReply(wi.outcome) + answer.extra,
+      parts: answer.parts,
       calls: wi.calls,
       proposal: wi.outcome.kind === "proposed" ? wi.outcome.proposal : null,
       interpretation: whatIfInterpretationMessage(input.utterance, wi.outcome),
@@ -84,6 +96,9 @@ export const capabilitiesSkill: Skill = {
 /** Precedence order (see header). */
 export const SKILLS: readonly Skill[] = [
   capabilitiesSkill,
+  // section 30.3-1 — a question that asks for the impact AND a response is
+  // the whole decision, before the narrower asks it is composed from.
+  decideSkill,
   mitigationSkill,
   sensitivitySkill,
   explainSkill,
@@ -133,6 +148,15 @@ export interface SkillHit {
 
 export function matchSkill(input: SkillInput): SkillHit | null {
   const skills = enabledSkills();
+  // section 30.5 DF-23 (WP D.4): right after a study answer, "do it" is the
+  // brief's next step and "make a report" is a report OF THAT STUDY - unless
+  // a drafting skill reads the message as a question of its own.
+  if (nextStepEnabled()) {
+    const next = nextStepSkill.recognize(input) as NextStepMatch | null;
+    if (next && (next.kind === "doit" || !skills.some((s) => s.drafts && s.recognize(input) != null))) {
+      return { skill: nextStepSkill, match: next, input };
+    }
+  }
   for (const skill of skills) {
     const match = skill.recognize(input);
     if (match !== null && match !== undefined) return { skill, match, input };
@@ -160,3 +184,45 @@ export function matchSkill(input: SkillInput): SkillHit | null {
 export function skillById(id: string): Skill | null {
   return SKILLS.find((s) => s.id === id) ?? null;
 }
+
+/** Is this plan's answer a study skill that reports a failed arm itself
+ * (Skill.answersFailedRuns)? The resume pre-step asks before it closes a plan
+ * on a failed run, so a study shows its finished arms, names the failed one
+ * and offers its retry (section 30.5 DF-11) - while a single what-if run that
+ * fails is still closed with the run's own error (section 21.4). */
+export function skillAnswersFailedRun(plan: { steps: Array<{ id: string; note?: string }> }): boolean {
+  const ref = parseSkillNote(plan.steps.find((s) => s.id === "answer")?.note);
+  return !!ref && skillById(ref.skillId)?.answersFailedRuns === true;
+}
+
+/** The Lab steps that answer a skill plan whose card was REJECTED (§21.4: the
+ * persona acknowledges the rejection; section 30.5 DF-13). The skill re-runs
+ * on its stored question with drafting off - no card, no run, no model call -
+ * and hands back the exact Simulation Lab steps it would have filed. null
+ * when the plan is no skill's or the skill states none. */
+export async function rejectedPlanLabSteps(
+  ctx: ToolContext,
+  plan: { steps: Array<{ id: string; note?: string }> },
+  history: SkillInput["history"],
+  opts: { enabledAgents: string[]; personaId: string | null },
+): Promise<string | null> {
+  const noted = parseSkillNote(plan.steps.find((s) => s.id === "answer")?.note);
+  const skill = noted ? skillById(noted.skillId) : null;
+  if (!noted || !skill) return null;
+  // The whole question the card was drafted from, as the resume reads it.
+  const ref = { ...noted, utterance: await approvedQuestion(ctx, plan as { steps: Array<{ ref?: { proposal_id?: string } }> }, noted.utterance) };
+  const input: SkillInput = resumeSkillInput(ref, history);
+  const match = skill.recognize(input);
+  if (match === null || match === undefined) return null;
+  try {
+    const r = await skill.run(ctx, match, input, {
+      canDraft: false, draftBlockedReason: "the card was rejected", enabledAgents: opts.enabledAgents, personaId: opts.personaId,
+    });
+    return r.labSteps ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Said when a rejected skill plan states no Lab steps of its own. */
+export const REJECTED_FALLBACK = "To run it yourself, set it up in the Simulation Lab.";

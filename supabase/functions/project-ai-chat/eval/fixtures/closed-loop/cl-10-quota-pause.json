@@ -1,6 +1,6 @@
 {
   "id": "cl-10-quota-pause",
-  "description": "ai-agents.md §20.6 cl-10 (Phase H3) — the cl-04 flow but checkpoint 5's quota answers quota_exceeded at apply (§13.6 rule 3): the plan step goes failed with the remaining-allowance note, apply_attempts is NEVER incremented (Q21c — quota is a typed denial, not a failed execution), nothing dispatches, and the resume answers honestly with no silent retry.",
+  "description": "ai-agents.md §20.6 cl-10 (Phase H3) — the cl-04 flow but checkpoint 5's quota answers quota_exceeded at apply (§13.6 rule 3): the plan step goes failed with the remaining-allowance note, apply_attempts is NEVER incremented (Q21c — quota is a typed denial, not a failed execution), nothing dispatches, and the resume answers honestly with no silent retry. §30.3-4 (WP D.2): this project has no Validated Model, so the user asks for the run as exploratory and the scripted model labels it (exploratory: true) — a call naming neither would be refused (draft_model_guard_test.ts).",
   "stub": {
     "graph_hash": "graph-hash-1",
     "current_policy_hash": "ph-run"
@@ -80,7 +80,7 @@
       ]
     }
   },
-  "utterance": "test a 6-week outage of S1 with 30 reps and tell me the fill-rate impact",
+  "utterance": "test a 6-week outage of S1 with 30 reps as an exploratory run and tell me the fill-rate impact",
   "mocked_llm": {
     "tool_calls": [
       {
@@ -124,6 +124,7 @@
           "scenario_id": "55555555-5555-4555-8555-555555555502",
           "policy_version_id": "44444444-4444-4444-8444-444444444401",
           "replications": 30,
+          "exploratory": true,
           "title": "6-week outage of S1 × baseline (30 reps)",
           "question": "What is the fill-rate impact of a 6-week outage of S1?"
         }

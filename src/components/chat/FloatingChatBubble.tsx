@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Loader2, Maximize2, Send, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,9 +7,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/hooks/useAuth";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { useGlobalProject } from "@/hooks/useGlobalProject";
-import { useProjectChat } from "@/hooks/useProjectChat";
+import { useProjectChat, type ChatMessage } from "@/hooks/useProjectChat";
 import { useProjects } from "@/hooks/useProjects";
+import { cn } from "@/lib/utils";
 import { MessageBubble } from "./MessageBubble";
+import type { LiveParts } from "./parts/liveParts";
+import { plansFoldedIntoBriefs } from "./parts/briefOfMessage";
+import { InFlightLine } from "./parts/ProcessLine";
 import { AssistantMascot } from "./AssistantMascot";
 import { CHAT_MODELS, ModelPicker, getModelLabel, getStoredModel, setStoredModel } from "./ModelPicker";
 
@@ -255,11 +259,19 @@ export function FloatingChatBubble() {
   // "Rendered more hooks than during the previous render", unmounting the app.
   if (hidden) return null;
 
-  const onSubmit = async (e?: React.FormEvent) => {
-    e?.preventDefault();
+  const onSubmit = async () => {
     const text = input;
     setInput("");
     await send(text, { model, projectId });
+  };
+
+  // §30.6: a Decision Brief's next step is posted exactly as a typed message
+  // would be — the same send, the same project and model. Without this the
+  // brief's steps rendered disabled in the bubble while they worked on the
+  // page. The draft in the composer is the user's and is left alone.
+  const sendFollowUp = (text: string) => {
+    if (loading || !projectId) return;
+    void send(text, { model, projectId });
   };
 
   const onModelChange = (id: string) => {
@@ -323,188 +335,283 @@ export function FloatingChatBubble() {
 
       {/* Panel */}
       {open && (
-        <div
+        <ChatBubblePanel
           style={{ left: panelPos.x, top: panelPos.y, width: panelDims.w, height: panelDims.h }}
-          className="fixed z-[95] isolate flex flex-col overflow-hidden rounded-sm border border-foreground bg-background shadow-2xl"
-          role="dialog"
-          aria-label="Supply Chain assistant"
-        >
-          {/* Row 1 — Title header (drag region) */}
-          <div
-            onPointerDown={startPanelDrag}
-            className="flex h-14 shrink-0 cursor-move items-center gap-3 border-b border-background/10 bg-foreground px-4 select-none"
-          >
-            <AssistantMascot className="h-9 w-9 shrink-0" />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold text-background">SC Assistant</div>
-            </div>
-            {messages.length > 0 && (
+          className="fixed z-[95]"
+          messages={messages}
+          loading={loading}
+          error={error}
+          input={input}
+          onInputChange={setInput}
+          onSubmit={onSubmit}
+          onSend={sendFollowUp}
+          hasProject={Boolean(projectId)}
+          onHeaderPointerDown={startPanelDrag}
+          onResizePointerDown={startResize}
+          scrollRef={scrollRef}
+          inputRef={inputRef}
+          headerActions={
+            <>
+              {messages.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 min-h-11 min-w-11 shrink-0 text-background/90 hover:bg-background/10 hover:text-background md:min-h-0 md:min-w-0"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={clear}
+                  aria-label="Clear chat"
+                  title="Clear chat"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              )}
+              {/* Only for an account that may open the page — otherwise it bounces to /forbidden. */}
+              {canAccessPage("/project-intelligence") && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 min-h-11 min-w-11 shrink-0 text-background/90 hover:bg-background/10 hover:text-background md:min-h-0 md:min-w-0"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => {
+                    setOpen(false);
+                    navigate(`/project-intelligence?thread=${QUICK_THREAD_ID}`);
+                  }}
+                  aria-label="Open in Project Intelligence"
+                  title="Open in Project Intelligence"
+                >
+                  <Maximize2 className="h-4 w-4" />
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 min-h-11 min-w-11 shrink-0 text-background/90 hover:bg-background/10 hover:text-background md:min-h-0 md:min-w-0"
                 onPointerDown={(e) => e.stopPropagation()}
-                onClick={clear}
-                aria-label="Clear chat"
-                title="Clear chat"
+                onClick={() => setOpen(false)}
+                aria-label="Close"
               >
-                <Trash2 className="h-4 w-4" />
+                <X className="h-4 w-4" />
               </Button>
-            )}
-            {/* Only for an account that may open the page — otherwise it bounces to /forbidden. */}
-            {canAccessPage("/project-intelligence") && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 min-h-11 min-w-11 shrink-0 text-background/90 hover:bg-background/10 hover:text-background md:min-h-0 md:min-w-0"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => {
-                  setOpen(false);
-                  navigate(`/project-intelligence?thread=${QUICK_THREAD_ID}`);
-                }}
-                aria-label="Open in Project Intelligence"
-                title="Open in Project Intelligence"
-              >
-                <Maximize2 className="h-4 w-4" />
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 min-h-11 min-w-11 shrink-0 text-background/90 hover:bg-background/10 hover:text-background md:min-h-0 md:min-w-0"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => setOpen(false)}
-              aria-label="Close"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-
-          {/* Row 2 — Filter bar */}
-          <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border bg-muted/40 px-3">
-            <Select value={projectId || ""} onValueChange={chooseProject}>
-              <SelectTrigger className="h-8 flex-1 min-w-0 text-xs bg-background">
-                <SelectValue placeholder="Select project" />
-              </SelectTrigger>
-              <SelectContent className="z-[110]">
-                {projects.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <ModelPicker value={model} onChange={onModelChange} />
-          </div>
-
-          {/* Body */}
-          <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-background px-4 py-4">
-            {!projectId && (
-              <div className="space-y-3">
-                <div className="rounded-lg border border-border bg-card/60 p-3 text-sm text-muted-foreground">
-                  I'm your Supply Chain assistant. Which project should we dig into?
+            </>
+          }
+          filterBar={
+            <>
+              <Select value={projectId || ""} onValueChange={chooseProject}>
+                <SelectTrigger className="h-8 flex-1 min-w-0 text-xs bg-background">
+                  <SelectValue placeholder="Select project" />
+                </SelectTrigger>
+                <SelectContent className="z-[110]">
+                  {projects.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <ModelPicker value={model} onChange={onModelChange} />
+            </>
+          }
+          intro={
+            <>
+              {!projectId && (
+                <div className="space-y-3">
+                  <div className="rounded-lg border border-border bg-card/60 p-3 text-sm text-muted-foreground">
+                    I'm your Supply Chain assistant. Which project should we dig into?
+                  </div>
+                  {projectsLoading ? (
+                    <div className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Loading your projects…
+                    </div>
+                  ) : projects.length === 0 ? (
+                    <div className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                      You don't have any projects yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {projects.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => chooseProject(p.id)}
+                          className="block w-full rounded-lg border border-border bg-card px-3 py-2 text-left transition hover:bg-accent hover:text-accent-foreground"
+                        >
+                          <div className="text-sm font-medium text-foreground">{p.name}</div>
+                          {p.plant_name && (
+                            <div className="truncate text-xs text-muted-foreground">{p.plant_name}</div>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                {projectsLoading ? (
-                  <div className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Loading your projects…
+              )}
+              {projectId && messages.length === 0 && (
+                <div className="space-y-3">
+                  <div className="rounded-lg border border-border bg-card/60 p-3 text-sm">
+                    <div className="font-medium text-foreground">
+                      Working on {projectLabel}
+                    </div>
+                    <div className="mt-0.5 text-xs text-muted-foreground">
+                      Using {getModelLabel(model)} · ask about your network, risks, or what to do next.
+                    </div>
                   </div>
-                ) : projects.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                    You don't have any projects yet.
-                  </div>
-                ) : (
                   <div className="space-y-1.5">
-                    {projects.map((p) => (
+                    {SUGGESTIONS.map((s) => (
                       <button
-                        key={p.id}
+                        key={s}
                         type="button"
-                        onClick={() => chooseProject(p.id)}
-                        className="block w-full rounded-lg border border-border bg-card px-3 py-2 text-left transition hover:bg-accent hover:text-accent-foreground"
+                        onClick={() => send(s, { model, projectId })}
+                        className="block w-full rounded-lg border border-border bg-card px-3 py-2 text-left text-sm text-foreground transition hover:bg-accent hover:text-accent-foreground"
                       >
-                        <div className="text-sm font-medium text-foreground">{p.name}</div>
-                        {p.plant_name && (
-                          <div className="truncate text-xs text-muted-foreground">{p.plant_name}</div>
-                        )}
+                        {s}
                       </button>
                     ))}
                   </div>
-                )}
-              </div>
-            )}
-            {projectId && messages.length === 0 && (
-              <div className="space-y-3">
-                <div className="rounded-lg border border-border bg-card/60 p-3 text-sm">
-                  <div className="font-medium text-foreground">
-                    Working on {projectLabel}
-                  </div>
-                  <div className="mt-0.5 text-xs text-muted-foreground">
-                    Using {getModelLabel(model)} · ask about your network, risks, or what to do next.
-                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  {SUGGESTIONS.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => send(s, { model, projectId })}
-                      className="block w-full rounded-lg border border-border bg-card px-3 py-2 text-left text-sm text-foreground transition hover:bg-accent hover:text-accent-foreground"
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {messages.map((m) => <MessageBubble key={m.id} message={m} />)}
-            {loading && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Thinking…
-              </div>
-            )}
-            {error && (
-              <div className="rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">
-                {error}
-              </div>
-            )}
-          </div>
-
-          {/* Composer */}
-          <form onSubmit={onSubmit} className="flex items-end gap-2 border-t border-border bg-card p-3">
-            <textarea
-              ref={inputRef}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  onSubmit();
-                }
-              }}
-              placeholder={projectId ? "Ask about this project…" : "Select a project to start chatting"}
-              disabled={!projectId || loading}
-              rows={1}
-              className="flex-1 resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm leading-relaxed outline-none ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-              style={{ minHeight: 40, maxHeight: 120 }}
-            />
-            <Button type="submit" size="icon" className="h-9 w-9 min-h-11 min-w-11 rounded-lg md:min-h-0 md:min-w-0" disabled={!projectId || !input.trim() || loading} aria-label="Send">
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            </Button>
-          </form>
-
-
-          {/* Resize grip (bottom-right) */}
-          <div
-            onPointerDown={startResize}
-            className="absolute bottom-0 right-0 z-10 h-4 w-4 cursor-se-resize touch-none"
-            title="Drag to resize"
-            aria-label="Resize chat"
-          >
-            <div className="absolute bottom-1 right-1 h-2 w-2 border-b-2 border-r-2 border-muted-foreground/50" />
-          </div>
-        </div>
+              )}
+            </>
+          }
+        />
       )}
     </>
+  );
+}
+
+/* ── the panel, as a pure view ────────────────────────────────────────── */
+
+export interface ChatBubblePanelProps {
+  /** Where the panel sits and how large it is. The app fixes it to the viewport. */
+  style?: React.CSSProperties;
+  className?: string;
+  messages: ChatMessage[];
+  loading: boolean;
+  error: string | null;
+  input: string;
+  onInputChange: (value: string) => void;
+  onSubmit: () => void;
+  /** §30.6: posts a Decision Brief's next step as the user's next message. */
+  onSend?: (message: string) => void;
+  /** With no project chosen the composer is off, and its placeholder says why. */
+  hasProject: boolean;
+  /** The title row's buttons (clear, open in the page, close). */
+  headerActions?: React.ReactNode;
+  /** The project and model pickers. */
+  filterBar?: React.ReactNode;
+  /** What the body shows before and above the first message. */
+  intro?: React.ReactNode;
+  onHeaderPointerDown?: (e: React.PointerEvent) => void;
+  onResizePointerDown?: (e: React.PointerEvent) => void;
+  scrollRef?: React.RefObject<HTMLDivElement>;
+  inputRef?: React.RefObject<HTMLTextAreaElement>;
+  /** Where a plan and a proposal get their rows (parts/liveParts.tsx). */
+  liveParts?: LiveParts;
+}
+
+/**
+ * The bubble's panel with nothing connected: title row, filter bar, the
+ * message list, the composer. `FloatingChatBubble` above owns the chat hook,
+ * the project and the dragging, and hands this the messages and its pickers
+ * as slots — so the review gallery and the tests mount the bubble's real
+ * layout over a scripted thread.
+ */
+export function ChatBubblePanel({
+  style,
+  className,
+  messages,
+  loading,
+  error,
+  input,
+  onInputChange,
+  onSubmit,
+  onSend,
+  hasProject,
+  headerActions,
+  filterBar,
+  intro,
+  onHeaderPointerDown,
+  onResizePointerDown,
+  scrollRef,
+  inputRef,
+  liveParts,
+}: ChatBubblePanelProps) {
+  // §30.6: a finished plan is drawn once — inside the brief that answers it.
+  const foldedPlanIds = useMemo(() => plansFoldedIntoBriefs(messages), [messages]);
+  return (
+    <div
+      style={style}
+      className={cn("isolate flex flex-col overflow-hidden rounded-sm border border-foreground bg-background shadow-2xl", className)}
+      role="dialog"
+      aria-label="Supply Chain assistant"
+    >
+      {/* Row 1 — Title header (drag region) */}
+      <div
+        onPointerDown={onHeaderPointerDown}
+        className="flex h-14 shrink-0 cursor-move items-center gap-3 border-b border-background/10 bg-foreground px-4 select-none"
+      >
+        <AssistantMascot className="h-9 w-9 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-semibold text-background">SC Assistant</div>
+        </div>
+        {headerActions}
+      </div>
+
+      {/* Row 2 — Filter bar */}
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border bg-muted/40 px-3">{filterBar}</div>
+
+      {/* Body */}
+      <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-background px-4 py-4">
+        {intro}
+        {messages.map((m) => (
+          <MessageBubble key={m.id} message={m} onSend={onSend} liveParts={liveParts} foldedPlanIds={foldedPlanIds} />
+        ))}
+        {/* §30.6: one honest line while a turn is in flight. */}
+        {loading && <InFlightLine />}
+        {error && (
+          <div className="rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">
+            {error}
+          </div>
+        )}
+      </div>
+
+      {/* Composer */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit();
+        }}
+        className="flex items-end gap-2 border-t border-border bg-card p-3"
+      >
+        <textarea
+          ref={inputRef}
+          value={input}
+          onChange={(e) => onInputChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              onSubmit();
+            }
+          }}
+          placeholder={hasProject ? "Ask about this project…" : "Select a project to start chatting"}
+          disabled={!hasProject || loading}
+          rows={1}
+          className="flex-1 resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm leading-relaxed outline-none ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          style={{ minHeight: 40, maxHeight: 120 }}
+        />
+        <Button type="submit" size="icon" className="h-9 w-9 min-h-11 min-w-11 rounded-lg md:min-h-0 md:min-w-0" disabled={!hasProject || !input.trim() || loading} aria-label="Send">
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+        </Button>
+      </form>
+
+      {/* Resize grip (bottom-right) */}
+      <div
+        onPointerDown={onResizePointerDown}
+        className="absolute bottom-0 right-0 z-10 h-4 w-4 cursor-se-resize touch-none"
+        title="Drag to resize"
+        aria-label="Resize chat"
+      >
+        <div className="absolute bottom-1 right-1 h-2 w-2 border-b-2 border-r-2 border-muted-foreground/50" />
+      </div>
+    </div>
   );
 }

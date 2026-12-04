@@ -19,6 +19,7 @@ import { makeRequestBudget } from "../budgets.ts";
 import { applyExperimentSpec } from "../../agent-apply/experimentSpecApply.ts";
 import { validateArms } from "../experimentTools.ts";
 import { BASE_RUN, MODEL, validatedProject } from "./harness/model_fixture.ts";
+import type { DecisionBriefData } from "../../_shared/decisionBrief.ts";
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
 const USER = "22222222-2222-4222-8222-222222222222";
@@ -203,7 +204,12 @@ Deno.test("M2: every arm finished ⇒ ranked by PAIRED deltas; the cheapest arm 
     assertEquals(h.tables.proposals.length, 0, "a finished study files nothing");
     assertStringIncludes(turn.reply, "**Activate Backup Supplier**", "both help; the cheaper stated cost wins");
     assertStringIncludes(turn.reply, "+0.04");
-    const table = turn.parts.find((x) => x.kind === "table")!.data as { columns: string[]; rows: unknown[][] };
+    // Phase D (section 30.6): the answer's ONE part is the Decision Brief; the
+    // per-arm table it used to ship as a part is the brief's evidence layer.
+    assertEquals(turn.parts.map((x) => x.kind), ["brief"]);
+    const brief = turn.parts[0].data as DecisionBriefData;
+    assertEquals(brief.outcome, "recommend");
+    const table = brief.details[0];
     assertEquals(table.rows.map((r) => r[0]), ["No recovery", "Expedite Shipments", "Activate Backup Supplier"]);
     assertEquals(table.rows[0][2], "reference");
   }));

@@ -435,6 +435,12 @@ export function MessagePart({
       return <MemoryPart data={data} saved />;
     case "text":
       return <div className="mt-2 whitespace-pre-wrap text-[14px] leading-[1.65] text-foreground">{data?.text}</div>;
+    // §30.6: a Decision Brief is not a card in the stack. It IS the answer, so
+    // each surface renders it in place of the reply text (briefOfMessage +
+    // DecisionBrief); a brief this build cannot read falls back to that text.
+    // Either way there is nothing to draw here.
+    case "brief":
+      return null;
     default:
       return null;
   }

@@ -268,6 +268,21 @@ export async function applyExperimentSpec(
       throw new ApplyFailure("stale_values", "the Validated Model this card follows no longer exists in this project — ask for a fresh draft");
     }
     modelCard = card as Record<string, unknown>;
+    if (modelCard.status === "revoked") {
+      // §30.5 DF-25 (N5): a model revoked while the card waited. Nothing runs,
+      // and the refusal says WHY (the revocation's own stated reason, when
+      // one was recorded) and the one step that fixes it: a new Validated
+      // Model, which only the Lab can make — the chat cannot start it.
+      const reason = typeof modelCard.revoke_reason === "string" && modelCard.revoke_reason.trim()
+        ? `: ${modelCard.revoke_reason.trim().replace(/[.\s]+$/, "")}`
+        : "";
+      const named = typeof payload.model_name === "string" && payload.model_name ? ` "${payload.model_name}"` : "";
+      throw new ApplyFailure(
+        "stale_values",
+        `the Validated Model${named} this card follows was revoked while the card waited${reason}. Nothing was run. ` +
+          `Re-validate your baseline (Policies → Run & Validate), then ask again so the card follows the new model.`,
+      );
+    }
     if (modelCard.status !== "active") {
       throw new ApplyFailure("stale_values", `the Validated Model this card follows is now ${String(modelCard.status)} — ask again so the card follows the model in force`);
     }

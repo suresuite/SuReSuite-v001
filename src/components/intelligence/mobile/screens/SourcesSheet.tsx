@@ -1,8 +1,10 @@
 /**
  * SC Intelligences — sources (screen 07, handoff §2/§6.3).
  *
- * Numbered to match the answer's citation marks, credibility per row, ending
- * in the implied next action rather than a bare "Done".
+ * Numbered to match the answer's citation marks. Each row shows what the
+ * citation CARRIES and nothing else: its label, its reference, and its kind
+ * as a neutral chip. It used to stamp every row "validated" — a status no
+ * citation carries and nothing had checked (ai-agents.md §30.1 finding U4).
  */
 import * as React from "react";
 import { MobileSheet } from "@/components/shared/MobileSheet";
@@ -46,12 +48,15 @@ export function SourcesSheet({
         <div key={i} className="flex items-start gap-2.5 border-b border-[#e8e8ea] px-3 py-2.5 last:border-b-0">
           <span className="mt-0.5 font-mono text-[11px] font-semibold text-[#bf2330]">[{i + 1}]</span>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate text-[13.5px] font-medium text-[#171717]">
-              {c.label ?? c.kind ?? "Source"}
+            <span className="text-[13.5px] font-medium text-[#171717] [overflow-wrap:anywhere]">
+              {c.label ?? c.ref ?? "Source"}
             </span>
-            {c.ref && <span className="font-mono text-[10.5px] text-[#525252]">{c.ref}</span>}
+            {c.ref && c.label && (
+              <span className="font-mono text-[10.5px] text-[#525252] [overflow-wrap:anywhere]">{c.ref}</span>
+            )}
           </span>
-          <CredibilityChip status="validated">validated</CredibilityChip>
+          {/* The citation's own kind, as given. No kind, no chip. */}
+          {c.kind && <CredibilityChip status="neutral">{c.kind}</CredibilityChip>}
         </div>
       ))}
     </MobileSheet>

@@ -1,0 +1,91 @@
+{
+  "id": "DF-22",
+  "title": "A Sentinel alert, then \"what should we do about it?\"",
+  "description": "The alert's event becomes the disruption; the same flow under the same model rules.",
+  "project": {
+    "variant": "validated",
+    "sentinel_alert": {
+      "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01",
+      "project_id": "11111111-1111-4111-8111-111111111111",
+      "artifact_type": "risk_alert",
+      "status": "proposed",
+      "thread_id": "33333333-3333-4333-8333-333333333333",
+      "created_by": "22222222-2222-4222-8222-222222222222",
+      "title": "Port strike at S1's export terminal",
+      "idempotency_key": "sentinel-s1-strike",
+      "payload": {
+        "event": {
+          "target": "supplier:S1",
+          "kind": "outage",
+          "start_week": 22,
+          "duration_weeks": 4,
+          "magnitude_pct": 100,
+          "summary": "port strike, shipments halted"
+        }
+      }
+    }
+  },
+  "persona": "risk-analyst",
+  "utterance": "what should we do about it?",
+  "disruption": {
+    "supplier": "S1",
+    "start_week": 22,
+    "duration_weeks": 4
+  },
+  "arms": [
+    {
+      "label": "No recovery",
+      "worker_result": {
+        "reps": [
+          0.86,
+          0.87,
+          0.88
+        ]
+      }
+    },
+    {
+      "label": "Expedite Shipments",
+      "worker_result": {
+        "reps": [
+          0.94,
+          0.96,
+          0.98
+        ]
+      }
+    },
+    {
+      "label": "Activate Backup Supplier",
+      "worker_result": {
+        "reps": [
+          0.905,
+          0.91,
+          0.925
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "any",
+    "cards": 0,
+    "runs": 0,
+    "model_calls": 1
+  },
+  "history": [
+    {
+      "role": "user",
+      "content": "Is anything happening to our suppliers?"
+    },
+    {
+      "role": "assistant",
+      "content": "I've filed a risk alert for your review: S1 (Acme) - port strike at the supplier's export terminal, shipments halted for an expected 4 weeks."
+    }
+  ],
+  "pending_package": {
+    "D.2": {
+      "why": "the typed follow-up cannot reach the alert without a skills/ change (D.4's files): the skills read a disruption from the user's own words only, never from the thread's open risk_alert, so \"what should we do about it?\" has no subject. The smallest change is in skills/mitigation.ts: when the follow-up names no disruption, read the thread's newest open risk_alert and decide on its linked_experiment.disruption_schedule (WP D.2 report, needs_from_others). The other D.2 clause - the alert's own card follows the Validated Model or is labelled exploratory - is real since WP D.2 and checked by the driver",
+      "clauses": [
+        "the alert's event becomes the disruption"
+      ]
+    }
+  }
+}

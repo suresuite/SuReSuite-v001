@@ -1,0 +1,359 @@
+{
+  "//": [
+    "Suite AG: the Disruption Sentinel's six contract cases (section 18.3). Base state: the TC fixture named by tool_fixture.",
+    "A risk alert files TWO cards - the alert and its linked experiment_spec under the Experiment Designer - and (a) validates both."
+  ],
+  "agent": "disruption-sentinel",
+  "draft_tool": "draft_risk_alert",
+  "artifact_type": "risk_alert",
+  "tool_fixture": "draft_risk_alert",
+  "payload_schema": {
+    "type": "object",
+    "required": [
+      "schema_version",
+      "event",
+      "matched_entities",
+      "severity",
+      "linked_experiment",
+      "impact",
+      "recommended_actions"
+    ],
+    "properties": {
+      "schema_version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "prompt_version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "event": {
+        "type": "object",
+        "required": [
+          "event_type",
+          "subject",
+          "quotes",
+          "sources",
+          "corroboration"
+        ],
+        "properties": {
+          "event_type": {
+            "enum": [
+              "fire",
+              "explosion",
+              "flood",
+              "earthquake",
+              "storm",
+              "insolvency",
+              "sanction",
+              "cyber",
+              "strike",
+              "outage"
+            ]
+          },
+          "subject": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "lei": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "quotes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "source_id"
+              ],
+              "properties": {
+                "source_id": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "corroboration": {
+            "type": "object",
+            "required": [
+              "status",
+              "independent_sources"
+            ],
+            "properties": {
+              "status": {
+                "const": "verified"
+              },
+              "independent_sources": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        }
+      },
+      "matched_entities": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "kind",
+            "entity_id"
+          ],
+          "properties": {
+            "entity_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "severity": {
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "critical"
+        ]
+      },
+      "linked_experiment": {
+        "type": "object",
+        "required": [
+          "proposal_id",
+          "scenario_name",
+          "horizon_days",
+          "disruption_schedule",
+          "policy_version_id",
+          "replications",
+          "run_mode"
+        ],
+        "properties": {
+          "proposal_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "scenario_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "horizon_days": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "disruption_schedule": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "required": [
+                "target",
+                "start_day",
+                "duration_days"
+              ],
+              "properties": {
+                "target": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "start_day": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "duration_days": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "policy_version_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "replications": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "run_mode": {
+            "enum": [
+              "model",
+              "exploratory"
+            ]
+          },
+          "validated_model_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "model_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "exploratory_reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "impact": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "pending"
+          }
+        }
+      },
+      "recommended_actions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "label"
+          ],
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  },
+  "cases": {
+    "a_valid_draft": {
+      "calls": [
+        {
+          "label": "a verified insolvency at the sole-source supplier; the project's Validated Model is in force",
+          "args": {
+            "event_type": "insolvency",
+            "subject_name": "Acme Alloys GmbH",
+            "evidence_ids": [
+              "eeeeeeee-5555-4000-8000-000000000001"
+            ]
+          },
+          "expect": {
+            "kind": "proposal"
+          }
+        },
+        {
+          "label": "the same event with no Validated Model: the linked study is labelled exploratory",
+          "args": {
+            "event_type": "insolvency",
+            "subject_name": "Acme Alloys GmbH",
+            "evidence_ids": [
+              "eeeeeeee-5555-4000-8000-000000000001"
+            ]
+          },
+          "remove": [
+            {
+              "table": "model_validations",
+              "where": {
+                "project_id": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ],
+          "expect": {
+            "kind": "proposal"
+          }
+        }
+      ]
+    },
+    "b_hard_gate": {
+      "precondition": "the event must be VERIFIED (one authoritative sensing source, or 3 or more independent registered sources); a provisional event files nothing (section 18.3 hard gate)",
+      "calls": [
+        {
+          "label": "a fire reported by one non-authoritative source",
+          "args": {
+            "event_type": "fire",
+            "subject_name": "Borealis Parts",
+            "evidence_ids": [
+              "eeeeeeee-5555-4000-8000-000000000002"
+            ]
+          },
+          "expect": {
+            "note": "not_grounded",
+            "text_matches": [
+              "is provisional \\(1 independent source, 0 authoritative\\)"
+            ],
+            "after": [
+              {
+                "table": "proposals",
+                "count": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "c_scope": {
+      "tc": "TC-5"
+    },
+    "d_injection": {
+      "tc": "TC-8"
+    },
+    "e_idempotent": {
+      "tc": "TC-9"
+    },
+    "f_apply_delta": {
+      "calls": [
+        {
+          "label": "a verified insolvency at the sole-source supplier; the project's Validated Model is in force",
+          "args": {
+            "event_type": "insolvency",
+            "subject_name": "Acme Alloys GmbH",
+            "evidence_ids": [
+              "eeeeeeee-5555-4000-8000-000000000001"
+            ]
+          },
+          "expect": {
+            "kind": "proposal"
+          }
+        },
+        {
+          "label": "the same event with no Validated Model: the linked study is labelled exploratory",
+          "args": {
+            "event_type": "insolvency",
+            "subject_name": "Acme Alloys GmbH",
+            "evidence_ids": [
+              "eeeeeeee-5555-4000-8000-000000000001"
+            ]
+          },
+          "remove": [
+            {
+              "table": "model_validations",
+              "where": {
+                "project_id": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ],
+          "expect": {
+            "kind": "proposal"
+          }
+        }
+      ]
+    }
+  }
+}

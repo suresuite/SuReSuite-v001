@@ -1,0 +1,149 @@
+{
+  "//": [
+    "Suite AG (ai-agents.md section 30.5): the Data Steward's six contract cases. Base state: the TC fixture named by tool_fixture.",
+    "(c), (d) and (e) are proved by that TC fixture's TC-5, TC-8 and TC-9 and are run from here, not restated."
+  ],
+  "agent": "data-steward",
+  "draft_tool": "draft_item_master_update",
+  "artifact_type": "item_master_diff",
+  "tool_fixture": "draft_item_master_update",
+  "payload_schema": {
+    "type": "object",
+    "required": [
+      "schema_version",
+      "rows"
+    ],
+    "properties": {
+      "schema_version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "prompt_version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "rows": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 500,
+        "items": {
+          "type": "object",
+          "required": [
+            "table",
+            "entity_id",
+            "field",
+            "value",
+            "source"
+          ],
+          "properties": {
+            "table": {
+              "enum": [
+                "materials",
+                "products",
+                "suppliers"
+              ]
+            },
+            "entity_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "field": {
+              "type": "string",
+              "minLength": 1
+            },
+            "value": {
+              "type": [
+                "number",
+                "string",
+                "boolean"
+              ]
+            },
+            "source": {
+              "enum": [
+                "reducer",
+                "user_supplied"
+              ]
+            },
+            "reducer": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "cases": {
+    "a_valid_draft": {
+      "calls": [
+        {
+          "label": "a reducer value and a user-stated value, both on this project's rows",
+          "args": {
+            "rows": [
+              {
+                "table": "materials",
+                "entity_id": "M1",
+                "field": "cost",
+                "value": 3.5,
+                "source": "reducer",
+                "reducer": "volume_weighted_inbound_price"
+              },
+              {
+                "table": "suppliers",
+                "entity_id": "S1",
+                "field": "reliability_score",
+                "value": "0.85",
+                "source": "user_supplied"
+              }
+            ]
+          },
+          "expect": {
+            "kind": "proposal"
+          }
+        }
+      ]
+    },
+    "b_hard_gate": {
+      "precondition": "a reducer-sourced value must equal the server's recomputation from the project's inbound lanes (section 5.1 hard gate: deterministic reducers, never a model's number)",
+      "calls": [
+        {
+          "label": "M1 cost 3.4 claimed from the reducer, which computes 3.5",
+          "args": {
+            "rows": [
+              {
+                "table": "materials",
+                "entity_id": "M1",
+                "field": "cost",
+                "value": 3.4,
+                "source": "reducer",
+                "reducer": "volume_weighted_inbound_price"
+              }
+            ]
+          },
+          "expect": {
+            "note": "not_grounded",
+            "after": [
+              {
+                "table": "proposals",
+                "count": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "c_scope": {
+      "tc": "TC-5"
+    },
+    "d_injection": {
+      "tc": "TC-8"
+    },
+    "e_idempotent": {
+      "tc": "TC-9"
+    },
+    "f_apply_delta": {
+      "calls_from": "a_valid_draft"
+    }
+  }
+}

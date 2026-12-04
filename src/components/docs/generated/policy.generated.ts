@@ -3905,10 +3905,6 @@ export const ASSISTANT: Assistant = {
       "mission": "compiles decision questions into reviewable, gate-checked experiment specifications"
     },
     {
-      "slug": "explainer",
-      "mission": "answers \"why did the model do that?\" from recorded decision traces with mandatory citations"
-    },
-    {
       "slug": "report-builder",
       "mission": "turns persisted data and completed simulation runs into downloadable decision reports (XLSX/PDF) via a reviewable spec"
     }

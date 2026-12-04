@@ -41,6 +41,7 @@ import {
   catalogSlice,
   mergeDefaults,
   policyCatalogRows,
+  MAX_OVERRIDE_ROWS,
   REGISTRY_VERSION,
   validatePolicyDiff,
   type PolicyDiff,
@@ -48,14 +49,18 @@ import {
 } from "../_shared/policyFields.ts";
 import { canonicalJson, sha256Hex } from "./telemetry.ts";
 import { deploymentEnabledAgents } from "./router.ts";
+import { agentGate, offEverySurface, PERSONA_GATE, type SurfaceGate } from "./surfaceGate.ts";
 import { checkRunReadinessDiff, loadRunReadinessRows, runReadinessContextBlock } from "./runReadiness.ts";
 import {
   AGENT_COMMON,
+  cutListNote,
   failureEnvelope,
   getDataCompletenessDeclaration,
   MAX_CITATIONS,
   MAX_PAYLOAD_BYTES,
+  overCap,
   proposalEnvelope,
+  UPLOAD_STEP_SENTENCE,
   type ProposalPartData,
 } from "./draftTools.ts";
 import {
@@ -67,6 +72,13 @@ import {
 } from "./memory.ts";
 
 export const CONFIGURATOR_AGENT_ID = "policy-configurator";
+
+/** §30.5 TC-10: the persona surface and the agents that declare each read.
+ * With all of them off, the handler refuses (surfaceGate.ts). */
+const POLICY_CATALOG_GATES: ReadonlyArray<SurfaceGate> = [PERSONA_GATE, agentGate(CONFIGURATOR_AGENT_ID)];
+const POLICY_CONFIG_GATES: ReadonlyArray<SurfaceGate> = [
+  PERSONA_GATE, agentGate(CONFIGURATOR_AGENT_ID), agentGate("experiment-designer"),
+];
 export const CONFIGURATOR_ARTIFACT_TYPE = "policy_bundle_diff";
 /** §10 Q10: prompt versioning — bumped on any §5.2 template change. */
 export const CONFIGURATOR_PROMPT_VERSION = 1;
@@ -327,6 +339,8 @@ async function getPolicyCatalog(
   _ctx: ToolContext,
 ): Promise<ToolEnvelope> {
   const tool = "get_policy_catalog";
+  const off = offEverySurface(tool, POLICY_CATALOG_GATES);
+  if (off) return off;
   const stage = ["supplier", "plant", "transport", "customer", "cross"].includes(String(args.stage))
     ? String(args.stage)
     : "all";
@@ -352,11 +366,18 @@ async function getPolicyCatalog(
   };
 }
 
+/** get_policy_config shows at most this many override rows (§19.6). */
+const OVERRIDES_SHOWN = 200;
+/** ...read to this ceiling, so the true count is known up to it. */
+const OVERRIDE_READ_CEILING = 5000;
+
 async function getPolicyConfig(
   args: Record<string, unknown>,
   ctx: ToolContext,
 ): Promise<ToolEnvelope> {
   const tool = "get_policy_config";
+  const off = offEverySurface(tool, POLICY_CONFIG_GATES);
+  if (off) return off;
   const familyArg = [
     "sourcing", "inventory", "transport", "fulfillment", "production", "recovery", "demand",
   ].includes(String(args.family))
@@ -365,6 +386,37 @@ async function getPolicyConfig(
   try {
     const db = ctx.supabase;
     const defaults = await loadPolicyDefaults(db, ctx.projectId);
+
+    // The overrides, read to a ceiling so the TRUE count is known (§19.6:
+    // a cut list says how many of how many); the family filter runs in the
+    // query, so a narrowed ask is not cut by other families' rows.
+    let overrideQuery = db
+      .from("policy_overrides")
+      .select("scope,target_key,family,patch")
+      .eq("project_id", ctx.projectId);
+    if (familyArg !== "all") overrideQuery = overrideQuery.eq("family", familyArg);
+    const { data: overrideData } = await overrideQuery.limit(OVERRIDE_READ_CEILING);
+    const overrideRows = (overrideData ?? []) as Array<Record<string, unknown>>;
+
+    let versions: Array<Record<string, unknown>> | null = null;
+    try {
+      const { data } = await db.rpc("list_policy_versions", { p_project_id: ctx.projectId });
+      versions = Array.isArray(data) ? data : [];
+    } catch { /* shown as "-" below */ }
+
+    // §30.5 TC-3: no saved defaults, no override and no saved version is a
+    // project with no policy configuration — said so, with the step, rather
+    // than a table of platform defaults that reads like the project's own.
+    if (Object.keys(defaults).length === 0 && overrideRows.length === 0 && versions !== null && versions.length === 0) {
+      return {
+        kind: "text",
+        data: "This project has no policy configuration yet — no saved defaults, no override and no saved policy version. " +
+          "A run now would use the platform defaults (fulfillment make_to_stock; every policy family empty). " +
+          "Set the policies on the Policies page (/policies) and save a policy version, then ask again.",
+        meta: { tool, row_count: 0, note: "empty" },
+      };
+    }
+
     const rows: Array<[string, string, string]> = [];
     rows.push(["project", "fulfillment_strategy", String(defaults.fulfillment_strategy ?? "make_to_stock")]);
     rows.push(["project", "active_preset", String(defaults.active_preset ?? "-")]);
@@ -374,39 +426,39 @@ async function getPolicyConfig(
       rows.push(["project", "current_policy_hash", String(hash ?? "-")]);
     } catch { rows.push(["project", "current_policy_hash", "-"]); }
 
-    try {
-      const { data: versions } = await db.rpc("list_policy_versions", { p_project_id: ctx.projectId });
-      const latest = Array.isArray(versions) ? versions[0] : null;
+    {
+      const latest = versions?.[0] ?? null;
       rows.push([
         "project",
         "latest_policy_version",
         latest ? `${latest.id} · "${latest.label ?? ""}" · hash ${String(latest.policy_hash ?? "").slice(0, 12)}` : "-",
       ]);
-    } catch { rows.push(["project", "latest_policy_version", "-"]); }
+    }
 
     for (const fam of ["sourcing", "inventory", "transport", "fulfillment", "production", "recovery", "demand"]) {
       if (familyArg !== "all" && familyArg !== fam) continue;
       rows.push(["defaults", fam, JSON.stringify(defaults[fam] ?? {})]);
     }
 
-    const { data: overrideRows } = await db
-      .from("policy_overrides")
-      .select("scope,target_key,family,patch")
-      .eq("project_id", ctx.projectId)
-      .limit(200);
-    for (const o of (overrideRows ?? []) as Array<Record<string, unknown>>) {
-      if (familyArg !== "all" && String(o.family) !== familyArg) continue;
+    const shownOverrides = overrideRows.slice(0, OVERRIDES_SHOWN);
+    for (const o of shownOverrides) {
       rows.push([
         "override",
         `${o.scope}:${o.target_key} (${o.family})`,
         JSON.stringify(o.patch ?? {}),
       ]);
     }
+    const cut = cutListNote(
+      shownOverrides.length,
+      overrideRows.length >= OVERRIDE_READ_CEILING ? `at least ${OVERRIDE_READ_CEILING}` : overrideRows.length,
+      "overrides",
+      familyArg === "all" ? "pass a family to narrow the list" : "",
+    );
 
     return {
       kind: "table",
       data: { columns: ["section", "key", "value"], rows },
-      meta: { tool, row_count: rows.length },
+      meta: { tool, row_count: rows.length, ...(cut ? { note: cut } : {}) },
     };
   } catch (e) {
     console.warn("get_policy_config failed:", (e as Error).message);
@@ -483,6 +535,16 @@ async function draftPolicyBundle(
   // (unknown ⇒ invalid_params; planned-policy fields ⇒ dependency_missing).
   const validation = validatePolicyDiff(args.diff);
   if (!validation.ok) {
+    // §30.5 TC-7: over the override cap, the refusal names the count sent too
+    // (the shared validator, which the apply also runs, names only the cap).
+    const sent = (args.diff as { overrides?: unknown } | null)?.overrides;
+    if (validation.code === "too_large" && Array.isArray(sent) && sent.length > MAX_OVERRIDE_ROWS) {
+      return failureEnvelope(
+        tool,
+        "too_large",
+        `overrides exceed ${overCap(`the ${MAX_OVERRIDE_ROWS}-row limit`, sent.length)} — narrow the ask`,
+      );
+    }
     return failureEnvelope(tool, validation.code!, validation.reason!);
   }
   const diff = args.diff as PolicyDiff;
@@ -528,10 +590,15 @@ async function draftPolicyBundle(
     }
   }
   if (foreign.length > 0) {
+    // §30.5 TC-3: a project with no entity at all is a missing upload, not a
+    // wrong target — the refusal says so and names the step.
     return failureEnvelope(
       tool,
       "project_scope_violation",
-      `These override targets are not in this project: ${[...new Set(foreign)].slice(0, 10).join(", ")}`,
+      `These override targets are not in this project: ${[...new Set(foreign)].slice(0, 10).join(", ")}` +
+        (knownIds.size === 0
+          ? `. This project has no supplier, material, product or customer yet. ${UPLOAD_STEP_SENTENCE}`
+          : ""),
     );
   }
 
@@ -698,8 +765,8 @@ async function draftPolicyBundle(
 
 // Register into the shared executeTool registry (bridge 2). Personas never see
 // these tools — only the Configurator's least-privilege subset declares them.
-registerToolHandler("get_policy_catalog", getPolicyCatalog);
-registerToolHandler("get_policy_config", getPolicyConfig);
-registerToolHandler("draft_policy_bundle", draftPolicyBundle);
+registerToolHandler("get_policy_catalog", getPolicyCatalog, getPolicyCatalogDeclaration);
+registerToolHandler("get_policy_config", getPolicyConfig, getPolicyConfigDeclaration);
+registerToolHandler("draft_policy_bundle", draftPolicyBundle, draftPolicyBundleDeclaration);
 
 export type { ProposalPartData };

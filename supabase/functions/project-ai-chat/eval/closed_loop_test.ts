@@ -254,6 +254,8 @@ Deno.test("cl-02-cache-miss-proposes: miss note, then exactly one experiment_spe
     assert(turn.proposalPart, "the miss branch files the spec card");
     assertEquals(turn.proposalPart!.data.artifact_type, fixture.expect.proposal_artifact_type);
     assertEquals((h.db.tables.proposals ?? []).length, fixture.expect.proposal_count, "exactly one proposal");
+    assertEquals((h.db.tables.proposals[0].payload as Record<string, unknown>).run_mode, "exploratory",
+      "§30.3-4: a project with no Validated Model files only a LABELLED run");
     assertEquals((h.db.tables.simulation_runs ?? []).length, fixture.expect.run_count,
       "a miss NEVER dispatches — zero run rows (stub-DB assertion)");
   }));
@@ -351,10 +353,13 @@ Deno.test("cl-07 companion: after a find_completed_run for the SAME scenario+ver
     assert((h.ctx.cacheChecks ?? []).some((c) => c.scenario_id === SCEN && c.policy_version_id === VER),
       "the consultation is recorded for the guard");
     // …then draft: the guard must not re-run the lookup, and the miss drafts.
+    // §30.3-4 (WP D.2): cl-02's project has no Validated Model, so the run is
+    // labelled exploratory, as its utterance asks.
     const env = await executeTool("draft_experiment_spec", {
       scenario_id: SCEN,
       policy_version_id: VER,
       replications: 30,
+      exploratory: true,
     }, h.ctx);
     assertEquals(env.kind, "proposal", "consulted miss ⇒ the ordinary §5.4 draft path");
   }));
@@ -706,10 +711,12 @@ Deno.test("cl-10-quota-pause: quota_exceeded at apply ⇒ step failed with the r
 
     // Checkpoint 5's quota (the REAL agent-apply function, fail-closed): the
     // 3 seeded queued/running agent-applied runs exhaust the concurrent cap.
+    // agent-apply passes the card's payload (WP D.2: the runs it would start).
     const violation = await checkApplyQuota(h.db, {
       artifactType: "experiment_spec",
       projectId: PROJECT,
       userId: USER,
+      payload: h.db.tables.proposals.find((p) => String(p.id) === proposalId)!.payload as Record<string, unknown>,
     });
     assert(violation, "the quota denies");
     for (const s of fixture.expect.quota_violation_includes as string[]) {

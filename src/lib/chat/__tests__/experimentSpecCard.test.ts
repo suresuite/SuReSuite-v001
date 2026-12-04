@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { experimentSpecRows, specGate } from "../experimentSpecCard";
+import { experimentSpecRows, specGate, specSummary } from "../experimentSpecCard";
 
 // The payload the §20.8 what-if loop files for "what if disruption with S001
 // at week 22 and duration of 4 weeks" (draft_experiment_spec's stored shape).
@@ -118,5 +118,52 @@ describe("experiment_spec card (§5.4 / §20.8)", () => {
     const rows = experimentSpecRows({ run_mode: "exploratory", new_scenario: payload.new_scenario, replications: 5 });
     expect(rows[0]).toMatchObject({ field: "EXPLORATORY" });
     expect(rows[0].value).toContain("not a validated result");
+  });
+});
+
+// §30.6: the short form — what a person approving needs, read from the payload.
+describe("experiment_spec summary (§30.6)", () => {
+  const comparison = {
+    ...payload,
+    experiment_type: "comparison",
+    question: "  Which response protects the fill rate best?  ",
+    replications: 30,
+    arms: [{ label: "no response" }, { label: "dual-source" }, { label: "expedite" }],
+  };
+
+  it("states the question, the model and the total compute exactly as the replications row does", () => {
+    const s = specSummary({ ...comparison, validated_model_id: "0b7d7f4e-52a1", model_name: "2026Q4 baseline", deviations: [] });
+    expect(s.question).toBe("Which response protects the fill rate best?");
+    expect(s.basis).toEqual({ kind: "validated", text: 'Follows Validated Model "2026Q4 baseline"' });
+    expect(s.arms).toBe(3);
+    expect(s.compute).toBe("30 per arm × 3 arms = 90 (same random numbers in every arm)");
+    // One author for the figure: the row behind the disclosure says the same.
+    const row = experimentSpecRows(comparison).find((r) => r.field === "replications");
+    expect(row?.value).toBe(s.compute);
+  });
+
+  it("a single run states its replications and lists no arms", () => {
+    const s = specSummary(payload);
+    expect(s.arms).toBe(0);
+    expect(s.compute).toBe("161 replications");
+    expect(s.question).toBeNull();
+  });
+
+  it("exploratory is said; a card that states neither says that it names no model", () => {
+    expect(specSummary({ ...payload, run_mode: "exploratory" }).basis).toEqual({
+      kind: "exploratory",
+      text: "Exploratory — follows no Validated Model, not a validated result",
+    });
+    expect(specSummary(payload).basis.kind).toBe("unstated");
+    expect(specSummary(undefined).basis.kind).toBe("unstated");
+    expect(specSummary(undefined).compute).toBeNull();
+  });
+
+  it("counts the deviations the card lists, and only for a Validated Model", () => {
+    const devs = [{ key: "replications", model: 30, run: 10 }, { key: "horizon_weeks", model: 52, run: 34 }];
+    expect(specSummary({ ...payload, validated_model_id: "m", deviations: devs }).deviations).toBe(2);
+    expect(specSummary({ ...payload, deviations: devs }).deviations).toBe(0);
+    // A model with no stored name is named by its id, as the row names it.
+    expect(specSummary({ ...payload, validated_model_id: "0b7d7f4e-52a1-4a43" }).basis.text).toBe("Follows Validated Model 0b7d7f4e");
   });
 });

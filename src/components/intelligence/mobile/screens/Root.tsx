@@ -9,8 +9,8 @@
 import * as React from "react";
 import { Plus } from "lucide-react";
 import { MobilePageHeader, MobilePanel, MobileRow, ProjectChip } from "@/components/mobile";
-import { IntelBadge } from "../primitives";
-import { getIntel, personaToIntelId } from "../intel";
+import { DrafterBadge, IntelBadge } from "../primitives";
+import { drafterOf, personaToIntelId } from "../intel";
 import { formatElapsed } from "../format";
 import { isProposalViewed } from "../viewedFlags";
 import type { Thread } from "@/hooks/useChatThreads";
@@ -141,7 +141,7 @@ export function Root({
               <MobileRow
                 key={p.id}
                 onClick={() => onOpenProposal(p.id)}
-                leading={<IntelBadge id={p.agent_id} />}
+                leading={<DrafterBadge agentId={p.agent_id} />}
                 label={p.title}
                 sub="awaiting your decision"
               />
@@ -156,17 +156,21 @@ export function Root({
         {raised.length > 0 && (
           <MobilePanel label="Raised by this project" counter={raised.length} accent="#e0930b">
             {raised.map((p) => {
-              const intel = getIntel(p.agent_id);
-              const domain = intel.reads.split(" · ")[0];
+              // The drafter the flag carries. Only an intelligence has a
+              // domain to name; any other drafter is named and nothing more.
+              const drafter = drafterOf(p.agent_id);
+              const origin = drafter.intel
+                ? `${drafter.badge} · from ${drafter.intel.reads.split(" · ")[0]}`
+                : `${drafter.badge} · ${drafter.name.toLowerCase()}`;
               const unread = !isProposalViewed(p.id);
               return (
                 <MobileRow
                   key={p.id}
                   onClick={() => onOpenFlag(p.id)}
                   dot={unread ? "#e0930b" : undefined}
-                  leading={<IntelBadge id={p.agent_id} />}
+                  leading={<DrafterBadge agentId={p.agent_id} />}
                   label={unread ? <span className="font-semibold">{p.title}</span> : p.title}
-                  sub={`${intel.badge} · from ${domain}`}
+                  sub={origin}
                 />
               );
             })}

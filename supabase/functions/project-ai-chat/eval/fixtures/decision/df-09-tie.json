@@ -1,0 +1,92 @@
+{
+  "id": "DF-09",
+  "title": "Two strategies help equally at equal cost",
+  "description": "tie; both named; no arbitrary pick; the order of the arms on the card does not change the answer.",
+  "project": {
+    "variant": "validated",
+    "playbooks": [
+      {
+        "name": "Expedite Shipments",
+        "cost_cap": 30000,
+        "recovery_target_days": 10
+      },
+      {
+        "name": "Activate Backup Supplier",
+        "cost_cap": 30000,
+        "recovery_target_days": 14
+      }
+    ]
+  },
+  "persona": "risk-analyst",
+  "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?",
+  "disruption": {
+    "supplier": "S1",
+    "start_week": 22,
+    "duration_weeks": 4
+  },
+  "arms": [
+    {
+      "label": "No recovery",
+      "worker_result": {
+        "reps": [
+          0.86,
+          0.87,
+          0.88
+        ]
+      }
+    },
+    {
+      "label": "Expedite Shipments",
+      "worker_result": {
+        "reps": [
+          0.93,
+          0.95,
+          0.94
+        ]
+      }
+    },
+    {
+      "label": "Activate Backup Supplier",
+      "worker_result": {
+        "reps": [
+          0.94,
+          0.94,
+          0.95
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "tie",
+    "cards": 1,
+    "runs": 3,
+    "model_calls": 1,
+    "recommended_arm": [
+      "Activate Backup Supplier",
+      "Expedite Shipments"
+    ],
+    "forbidden": [
+      "Recommend:"
+    ],
+    "plan_statuses": {
+      "check": "done",
+      "run": "done",
+      "answer": "done"
+    },
+    "reply_numbers_in_stub": true
+  },
+  "extra": {
+    "reversed_playbooks": [
+      {
+        "name": "Activate Backup Supplier",
+        "cost_cap": 30000,
+        "recovery_target_days": 10
+      },
+      {
+        "name": "Expedite Shipments",
+        "cost_cap": 30000,
+        "recovery_target_days": 14
+      }
+    ]
+  }
+}

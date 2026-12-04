@@ -38,11 +38,14 @@ import {
 } from "../_shared/vvEvidence.ts";
 import { canonicalJson, sha256Hex } from "./telemetry.ts";
 import { deploymentEnabledAgents } from "./router.ts";
+import { agentGate, CACHE_CHECK_GATE, offEverySurface, PERSONA_GATE, SKILL_GATE, type SurfaceGate } from "./surfaceGate.ts";
 import {
   AGENT_COMMON,
+  cutListNote,
   failureEnvelope,
   MAX_CITATIONS,
   MAX_PAYLOAD_BYTES,
+  overCap,
   proposalEnvelope,
 } from "./draftTools.ts";
 import {
@@ -54,6 +57,18 @@ import {
 } from "./memory.ts";
 
 export const VV_AGENT_ID = "vv-analyst";
+
+/** §30.5 TC-10: every surface that declares the two V&V reads - the persona
+ * surface, a cache-checkable persona turn, the agents that carry them, and the
+ * skills that run them in code. With all of them off, each handler refuses
+ * (surfaceGate.ts); one flag alone never switches the V&V Analyst's own reads
+ * off. */
+const VALIDATION_STATUS_GATES: ReadonlyArray<SurfaceGate> = [
+  PERSONA_GATE, CACHE_CHECK_GATE, agentGate(VV_AGENT_ID), agentGate("experiment-designer"), SKILL_GATE,
+];
+const RUN_RESULTS_GATES: ReadonlyArray<SurfaceGate> = [
+  PERSONA_GATE, CACHE_CHECK_GATE, agentGate(VV_AGENT_ID), agentGate("experiment-designer"), agentGate("report-builder"), SKILL_GATE,
+];
 export const VV_ARTIFACT_TYPE = "model_card_draft";
 /** §10 Q10: prompt versioning — bumped on any §5.3 template change. */
 export const VV_PROMPT_VERSION = 1;
@@ -186,6 +201,33 @@ ${AGENT_COMMON}`;
 
 // deno-lint-ignore no-explicit-any
 type Db = { from(table: string): any; rpc(fn: string, args?: Record<string, unknown>): any };
+
+/** §30.5 TC-3/TC-4: what to say after "no such run" — the project's newest
+ * completed runs by id (the real candidates), or, when it has none, the step
+ * that produces one. */
+async function completedRunCandidates(db: Db, projectId: string): Promise<string> {
+  let ids: string[] = [];
+  let total = 0;
+  try {
+    const { data } = await db
+      .from("simulation_runs")
+      .select("id")
+      .eq("project_id", projectId)
+      .eq("status", "done")
+      .order("created_at", { ascending: false })
+      .limit(RUN_CANDIDATES_SHOWN + 1);
+    const rows = (data ?? []) as Array<{ id: string }>;
+    total = rows.length;
+    ids = rows.slice(0, RUN_CANDIDATES_SHOWN).map((r) => String(r.id));
+  } catch { /* fall through to the step */ }
+  if (ids.length === 0) {
+    return "This project has no completed run yet. Run the model first — Policies → Run & Validate, or ask me to run it — " +
+      "then draft the card from the completed run.";
+  }
+  return `Its completed runs${total > ids.length ? ` (the newest ${ids.length}; more exist)` : ""}: ${ids.join(", ")}. ` +
+    `Name one of these to draft the card from it.`;
+}
+const RUN_CANDIDATES_SHOWN = 5;
 
 export async function loadEvidenceRun(
   db: Db,
@@ -390,6 +432,8 @@ async function getValidationStatus(
   ctx: ToolContext,
 ): Promise<ToolEnvelope> {
   const tool = "get_validation_status";
+  const off = offEverySurface(tool, VALIDATION_STATUS_GATES);
+  if (off) return off;
   const statusArg = ["active", "superseded", "revoked"].includes(String(args.status))
     ? String(args.status)
     : "active";
@@ -450,11 +494,18 @@ export function kpiText(aggregate: unknown): string {
   return parts.length > 0 ? parts.join(" · ") : "-";
 }
 
+/** get_run_results: at most this many replication rows for one run... */
+const REPS_SHOWN = 50;
+/** ...and the run list is read to this ceiling, so its true total is known. */
+const RUNS_READ_CEILING = 200;
+
 async function getRunResults(
   args: Record<string, unknown>,
   ctx: ToolContext,
 ): Promise<ToolEnvelope> {
   const tool = "get_run_results";
+  const off = offEverySurface(tool, RUN_RESULTS_GATES);
+  if (off) return off;
   const db = ctx.supabase as unknown as Db;
   try {
     if (typeof args.run_id === "string" && args.run_id) {
@@ -467,32 +518,50 @@ async function getRunResults(
       }
       const done = reps.filter((r) => r.status === "done");
       const kpiKeys = [...new Set(done.flatMap((r) => Object.keys(r.kpis ?? {})))].slice(0, 12);
+      const shownReps = done.slice(0, REPS_SHOWN);
       const rows: unknown[][] = [
         ["run", JSON.stringify(runSummary(run, done.length))],
-        ...done.slice(0, 50).map((r) => [
+        ...shownReps.map((r) => [
           `rep ${r.rep_index}`,
           JSON.stringify(Object.fromEntries(kpiKeys.map((k) => [k, r.kpis?.[k]]))),
         ]),
       ];
+      // §19.6 / §30.5 TC-7: the per-replication rows are capped; the run row
+      // above still counts every done replication.
+      const cut = cutListNote(shownReps.length, done.length, "done replications", "the run row's reps_done counts them all");
       return {
         kind: "table",
         data: { columns: ["item", "value"], rows },
-        meta: { tool, row_count: rows.length },
+        meta: { tool, row_count: rows.length, ...(cut ? { note: cut } : {}) },
       };
     }
 
     const rawLimit = typeof args.limit === "number" ? args.limit : Number(args.limit);
     const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(20, Math.floor(rawLimit))) : 5;
+    // Read past the limit (to a ceiling) so a cut list knows its TRUE total.
     const { data } = await db
       .from("simulation_runs")
       .select("*")
       .eq("project_id", ctx.projectId)
       .order("created_at", { ascending: false })
-      .limit(limit);
-    const runs = (data ?? []) as EvidenceRunRow[];
+      .limit(RUNS_READ_CEILING);
+    const allRuns = (data ?? []) as EvidenceRunRow[];
+    const runs = allRuns.slice(0, limit);
     if (runs.length === 0) {
-      return { kind: "text", data: "No simulation runs on this project yet.", meta: { tool, row_count: 0, note: "empty" } };
+      // §30.5 TC-3: stated, with the step that produces a run.
+      return {
+        kind: "text",
+        data: "No simulation runs on this project yet. Run a baseline first — Policies → Run & Validate, or the Simulation " +
+          "Lab — then ask again.",
+        meta: { tool, row_count: 0, note: "empty" },
+      };
     }
+    const cut = cutListNote(
+      runs.length,
+      allRuns.length >= RUNS_READ_CEILING ? `at least ${RUNS_READ_CEILING}` : allRuns.length,
+      "runs (newest first)",
+      limit < 20 ? "pass a larger limit (up to 20), or a run_id for one run" : "pass a run_id for one run",
+    );
     // Which scenario each run simulated — without it a reader (person or
     // model) cannot tell a disruption run from a baseline, which is what sent
     // the persona digging through unrelated reads (ai-agents.md §20.8).
@@ -519,7 +588,7 @@ async function getRunResults(
           kpiText(r.aggregate_kpis),
         ]),
       },
-      meta: { tool, row_count: runs.length },
+      meta: { tool, row_count: runs.length, ...(cut ? { note: cut } : {}) },
     };
   } catch (e) {
     console.warn("get_run_results failed:", (e as Error).message);
@@ -584,7 +653,14 @@ async function draftModelCardNarrative(
   }
   const narrative = String(args.narrative_md ?? "");
   if (!narrative.trim() || narrative.length > VV_NARRATIVE_MAX) {
-    return failureEnvelope(tool, "invalid_params", `narrative_md must be a non-empty string (max ${VV_NARRATIVE_MAX} chars)`);
+    // §30.5 TC-7: over the cap, the refusal names the cap AND the length sent.
+    return failureEnvelope(
+      tool,
+      "invalid_params",
+      narrative.length > VV_NARRATIVE_MAX
+        ? `narrative_md exceeds ${overCap(`max ${VV_NARRATIVE_MAX} chars`, narrative.length)} — tighten the narrative`
+        : `narrative_md must be a non-empty string (max ${VV_NARRATIVE_MAX} chars)`,
+    );
   }
 
   const db = ctx.supabase as unknown as Db;
@@ -592,7 +668,14 @@ async function draftModelCardNarrative(
   // §5.3 hard gate 1: a COMPLETED run of this project with per-rep rows.
   const { run, reps } = await loadEvidenceRun(db, ctx.projectId, evidenceRunId);
   if (!run) {
-    return failureEnvelope(tool, "dependency_missing", `No run ${evidenceRunId} exists in this project.`);
+    // §30.5 TC-4: a wrong id is answered with the project's real completed
+    // runs, nothing guessed; TC-3: a project with none names the step that
+    // produces one.
+    return failureEnvelope(
+      tool,
+      "dependency_missing",
+      `No run ${evidenceRunId} exists in this project. ${await completedRunCandidates(db, ctx.projectId)}`,
+    );
   }
   if (run.status !== "done") {
     return failureEnvelope(
@@ -745,6 +828,6 @@ async function draftModelCardNarrative(
 }
 
 // Register into the shared executeTool registry (bridge 2).
-registerToolHandler("get_validation_status", getValidationStatus);
-registerToolHandler("get_run_results", getRunResults);
-registerToolHandler("draft_model_card_narrative", draftModelCardNarrative);
+registerToolHandler("get_validation_status", getValidationStatus, getValidationStatusDeclaration);
+registerToolHandler("get_run_results", getRunResults, getRunResultsDeclaration);
+registerToolHandler("draft_model_card_narrative", draftModelCardNarrative, draftModelCardNarrativeDeclaration);

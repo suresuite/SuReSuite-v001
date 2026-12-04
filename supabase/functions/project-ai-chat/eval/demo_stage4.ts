@@ -50,8 +50,18 @@ async function loadSnapshot(): Promise<Record<string, Row[]>> {
   return structuredClone(f.project_snapshot) as Record<string, Row[]>;
 }
 
+// WP D.2 (§27): ed-01 pins current_policy_hash to its version's hash, so the
+// project is still on the policy its active card was validated under — the
+// card is in force and a draft that names no model follows it. Honoured here
+// exactly as the eval harnesses honour it.
+const POLICY_HASH_PIN: string | undefined = JSON.parse(await Deno.readTextFile(
+  new URL("./fixtures/experiment-designer/ed-01-simple-run.json", import.meta.url),
+)).stub?.current_policy_hash;
+
 function makeHarness(tables: Record<string, Row[]>) {
-  const db = makeStubDb(tables, makeAgentRpcs(tables));
+  const rpcs = makeAgentRpcs(tables);
+  if (POLICY_HASH_PIN) rpcs.current_policy_hash = () => POLICY_HASH_PIN;
+  const db = makeStubDb(tables, rpcs);
   const upstashCalls: (string | number)[][] = [];
   const upstash = (args: (string | number)[]) => { upstashCalls.push(args); return Promise.resolve("ok"); };
   return { db, upstash, upstashCalls };
@@ -116,6 +126,7 @@ const ns = payload.new_scenario as Record<string, unknown>;
 say(`card>  "${proposal.title}"`);
 say(`card>  scenario: ${ns.name} (new, ${ns.horizon_days}d, ${(ns.disruption_schedule as unknown[]).length} event)`);
 say(`card>  policy version: ${payload.policy_version_label} · grounding.policy_hash=${(proposal.grounding as Record<string, unknown>).policy_hash}`);
+say(`card>  follows Validated Model: ${payload.validated_model_id ?? "none"} (the user named no model; the one in force was followed)`);
 say(`card>  replications: ${payload.replications} · acknowledge_warnings: ${payload.acknowledge_warnings} (model can never set it)`);
 say(`card>  gate pre-check: ${payload.gate_status} · findings_preview: ${(payload.findings_preview as unknown[]).length} finding(s)`);
 

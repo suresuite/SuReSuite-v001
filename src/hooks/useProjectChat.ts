@@ -49,9 +49,12 @@ export interface ChatPart {
   // consent-chip parts (§14.4); "mode_notice" is the §15 Ask-mode refusal
   // chip ("Switch to Review"); "evidence" is the H1 §22.2 citation list
   // ("grounded — N sources"); "plan" carries {plan_id} + a render snapshot
-  // and renders as the H3 §21.2 PlanCard checklist; older clients ignore
-  // unknown kinds.
-  kind: "table" | "kpi" | "bullets" | "text" | "proposal" | "memory_offer" | "memory_saved" | "mode_notice" | "evidence" | "plan";
+  // and renders as the H3 §21.2 PlanCard checklist; "brief" carries a
+  // DecisionBriefData (supabase/functions/_shared/decisionBrief.ts, §30.6)
+  // and IS the answer: a surface renders it in place of the reply text, and
+  // falls back to that text when isDecisionBrief() rejects it; older clients
+  // ignore unknown kinds.
+  kind: "table" | "kpi" | "bullets" | "text" | "proposal" | "memory_offer" | "memory_saved" | "mode_notice" | "evidence" | "plan" | "brief";
   data: unknown;
 }
 
@@ -90,6 +93,10 @@ interface ChatApiResponse {
   /** True when the server already appended the assistant message to the
    * chat store (CHAT_STORE_ENABLED, ai-agents.md §14.7 M0). */
   persisted?: boolean;
+  /** True when a resume reached a plan that is already closed (§30.5 DF-14:
+   * a second completion event). The server posts nothing and the client
+   * renders nothing. */
+  noop?: boolean;
 }
 
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -124,6 +131,10 @@ export function useProjectChat(threadId: string | null) {
   useEffect(() => { loadingRef.current = loading; }, [loading]);
   const lastModelRef = useRef<string>(DEFAULT_MODEL_ID);
   const resumesInFlight = useRef<Set<string>>(new Set());
+  // Plans whose resume was handed over while one of theirs was in flight
+  // (lifecycle-F3). The caller has already marked its run resumed, so the
+  // poster may not drop it: it is sent once the in-flight one returns.
+  const resumesAgain = useRef<Set<string>>(new Set());
 
   // Hydrate when thread changes.
   useEffect(() => {
@@ -264,25 +275,11 @@ export function useProjectChat(threadId: string | null) {
     [loading, messages, user, thread, persist, caps, threadId, threads],
   );
 
-  // --- H3 (§21.4): the resume turn — a normal mode:"tools" request with
-  // resume_plan_id in the body, posted by the approve flow / the run
-  // subscription (never a background job: it renders into this thread like
-  // any reply). No user bubble: the turn is client-caused, not user-typed;
-  // the server's zero-LLM progress branch answers while the run is
-  // queued/running, so posting is always cheap.
-  const sendResume = useCallback(
-    async (planId: string) => {
+  // One resume turn: ask the server, render its answer (or nothing for a
+  // noop), and surface a failure. Never throws.
+  const resumeTurn = useCallback(
+    async (planId: string, serverThreadId: string) => {
       if (!user || !threadId) return;
-      if (resumesInFlight.current.has(planId)) return;
-      if (loadingRef.current) {
-        // A turn is in flight — try once more when it clears.
-        setTimeout(() => { void sendResume(planId); }, 2000);
-        return;
-      }
-      const serverThreadId = threads.getServerThreadId(threadId);
-      if (!serverThreadId) return;
-      resumesInFlight.current.add(planId);
-      setLoading(true);
       try {
         const payload = {
           mode: "tools",
@@ -303,6 +300,8 @@ export function useProjectChat(threadId: string | null) {
         );
         if (invokeError || !data) throw invokeError ?? new Error("Empty response from AI service.");
         if (data.error) throw new Error(data.error);
+        // §30.5 DF-14 (N3): the plan was already answered — no bubble, no append.
+        if (data.noop) return;
         const assistant: ChatMessage = {
           id: newId(),
           role: "assistant",
@@ -313,6 +312,9 @@ export function useProjectChat(threadId: string | null) {
           agentId: thread?.agentId ?? null,
         };
         const next = [...messagesRef.current, assistant];
+        // Kept current here too: a queued re-ask can start before the render
+        // that would update the ref, and must not drop this reply.
+        messagesRef.current = next;
         setMessages(next);
         persist(next);
         if (!data.persisted) void threads.appendMessageToStore(threadId, assistant);
@@ -326,12 +328,51 @@ export function useProjectChat(threadId: string | null) {
             ? `Couldn't continue the plan: ${e.message}`
             : "Couldn't continue the plan.",
         );
+      }
+    },
+    [user, threadId, thread?.projectId, thread?.agentId, threads, persist],
+  );
+
+  // --- H3 (§21.4): the resume turn — a normal mode:"tools" request with
+  // resume_plan_id in the body, posted by the approve flow / the run
+  // subscription (never a background job: it renders into this thread like
+  // any reply). No user bubble: the turn is client-caused, not user-typed;
+  // the server's zero-LLM progress branch answers while the run is
+  // queued/running, so posting is always cheap.
+  const sendResume = useCallback(
+    async (planId: string) => {
+      if (!user || !threadId) return;
+      if (resumesInFlight.current.has(planId)) {
+        // A second trigger for this plan (another arm finished while the
+        // first resume was being answered). Dropping it here spent that
+        // run's one resume on nothing, and the brief waited for a reload.
+        // Several of these while one is in flight are ONE more question.
+        resumesAgain.current.add(planId);
+        return;
+      }
+      if (loadingRef.current) {
+        // A turn is in flight — try once more when it clears.
+        setTimeout(() => { void sendResume(planId); }, 2000);
+        return;
+      }
+      const serverThreadId = threads.getServerThreadId(threadId);
+      if (!serverThreadId) return;
+      resumesInFlight.current.add(planId);
+      setLoading(true);
+      try {
+        // The queued re-ask runs inside the same loading span, so no user
+        // turn can start between the two and no third resume runs beside it.
+        do {
+          resumesAgain.current.delete(planId);
+          await resumeTurn(planId, serverThreadId);
+        } while (resumesAgain.current.has(planId));
       } finally {
+        resumesAgain.current.delete(planId);
         resumesInFlight.current.delete(planId);
         setLoading(false);
       }
     },
-    [user, threadId, thread?.projectId, thread?.agentId, threads, persist],
+    [user, threadId, threads, resumeTurn],
   );
 
   // Register this surface as the thread's resume poster (§21.4 triggers:

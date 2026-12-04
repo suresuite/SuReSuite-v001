@@ -35,12 +35,22 @@ export type RunMode = "model" | "exploratory";
 export interface RunChoice {
   mode: RunMode | null;
   extendHorizon: boolean;
+  /** "exploratory" was asked for in so many words ("exploratory", "run it
+   * anyway"), not inferred from a drift answer ("with the current data").
+   * Absent = explicit: a choice built in code states what it means. */
+  explicit?: boolean;
 }
 
 const EXPLORATORY_WORDS =
   /\b(explorator\w*|run\s+it\s+anyway|anyway|(?:with|on|use|using)\s+(?:the\s+)?(?:current|new|newest|latest|today'?s)\s+(?:data|polic\w+)|current\s+(?:data|polic\w+)|new\s+polic\w+)\b/i;
 const MODEL_WORDS =
   /\b(as\s+validated|validated\s+(?:model|data|polic\w+|versions?)|replay(?:\s+the)?(?:\s+validated)?|follow\s+the\s+model|use\s+the\s+(?:validated\s+)?model)\b/i;
+/** The words that ASK for an exploratory run whatever the model's state.
+ * The rest of EXPLORATORY_WORDS ("current data", "new policy", a bare
+ * "anyway") answer the drift question and mean nothing without drift
+ * (guardrails-F2): "with our current policies, what should we do?" asked of
+ * a model the project still matches is not a request to leave it. */
+const EXPLICIT_EXPLORATORY_WORDS = /\b(explorator\w*|(?:run|do)\s+it\s+anyway)\b/i;
 const EXTEND_WORDS = /\b(extend(?:ed|ing)?\s+(?:the\s+)?(?:horizon|run|simulation)|longer\s+(?:horizon|run|simulation))\b/i;
 
 export function parseRunChoice(text: string): RunChoice {
@@ -48,6 +58,7 @@ export function parseRunChoice(text: string): RunChoice {
   return {
     mode: MODEL_WORDS.test(t) ? "model" : EXPLORATORY_WORDS.test(t) ? "exploratory" : null,
     extendHorizon: EXTEND_WORDS.test(t),
+    explicit: EXPLICIT_EXPLORATORY_WORDS.test(t),
   };
 }
 
@@ -84,8 +95,11 @@ export interface ModelContext {
 }
 
 
-/** Resolve the project's model. `utterance` may name one ("use model X"). */
-export async function resolveModelContext(ctx: ToolContext, utterance = ""): Promise<ModelContext> {
+/** Resolve the project's model. `utterance` may name one ("use model X").
+ * `modelId` (optional) resolves THAT model when it is one of the project's
+ * models in force — the draft tool checks a model a caller named by id
+ * (§30.3-4) with the same drift rule; omitted, nothing changes. */
+export async function resolveModelContext(ctx: ToolContext, utterance = "", modelId?: string): Promise<ModelContext> {
   const db = ctx.supabase as unknown as Db;
   const none: ModelContext = {
     card: null, name: "", protocol: {}, drift: [], offer: null, evidenceScenario: null, evidenceRunId: null, horizonDays: null,
@@ -104,7 +118,7 @@ export async function resolveModelContext(ctx: ToolContext, utterance = ""): Pro
   const named = choices.find((c) =>
     [c.name, c.model_code].some((v) => typeof v === "string" && v.length >= 3 && lower.includes(v.toLowerCase()))
   );
-  const card = named ?? choices[0];
+  const card = (modelId ? choices.find((c) => String(c.id) === modelId) : undefined) ?? named ?? choices[0];
 
   // Drift against the live project — the rule behind the §9.5 badge
   // (vvTools.deriveValidationBadge / useModelValidation.deriveCredibility).
@@ -155,8 +169,12 @@ const VALIDATE_HOW =
 
 /** The ONE decision per ask (see header). */
 export function decideRun(model: ModelContext, choice: RunChoice): RunDecision {
+  // Without drift there is no choice to answer, so only an explicit request
+  // leaves the model (section 27.8-3) - and only an explicit one is reported
+  // as "you asked for an exploratory run".
+  const asked = choice.mode === "exploratory" && choice.explicit !== false;
   if (!model.card) {
-    if (choice.mode === "exploratory") {
+    if (asked) {
       return { kind: "explore", why: "this project has no Validated Model" };
     }
     return {
@@ -168,7 +186,7 @@ export function decideRun(model: ModelContext, choice: RunChoice): RunDecision {
   }
   const offer = model.offer!;
   if (offer.kind === "blocked") {
-    if (choice.mode === "exploratory") return { kind: "explore", why: offer.reason.replace(/\.$/, "") };
+    if (asked) return { kind: "explore", why: offer.reason.replace(/\.$/, "") };
     return {
       kind: "stop",
       code: "model_blocked",
@@ -176,7 +194,7 @@ export function decideRun(model: ModelContext, choice: RunChoice): RunDecision {
     };
   }
   if (model.drift.length === 0) {
-    return choice.mode === "exploratory"
+    return asked
       ? { kind: "explore", why: "you asked for an exploratory run" }
       : { kind: "follow", note: null };
   }

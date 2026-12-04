@@ -1,0 +1,8 @@
+{
+  "//": [
+    "Suite TC (ai-agents.md section 30.5): registered tools whose fixture is not written yet, with the share that owns it.",
+    "tool_contract_test.ts FAILS on a non-empty list unless TC_ALLOW_PENDING=1, and prints it either way.",
+    "A tool leaves this list in the same change that adds eval/fixtures/tools/<tool>.json; the last share empties it."
+  ],
+  "pending": {}
+}

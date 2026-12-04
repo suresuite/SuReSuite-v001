@@ -144,13 +144,22 @@ const refusal = await executeTool("draft_decision_report", {
 say(`refusal [${refusal.meta.note}]: ${refusal.data}`);
 
 say("\n→ the user takes the offered experiment path (B4, Phase 1 machinery):");
-const specEnv = await executeTool("draft_experiment_spec", {
-  new_scenario: {
-    name: "S1 outage — 6 weeks", horizon_days: 182,
-    disruption_schedule: [{ target: "S1", target_type: "node", start_day: 7, duration_days: 42, magnitude_pct: 100 }],
-  },
-  policy_version_id: VER, replications: 30,
+// WP D.2 (§27): this project has no Validated Model, so a card that neither
+// names a model nor is labelled exploratory is refused with the reason and
+// the next step — and the user then asks for the run as exploratory, which
+// is labelled on the card and held to the exploratory replication limit.
+const outage = {
+  name: "S1 outage — 6 weeks", horizon_days: 182,
+  disruption_schedule: [{ target: "S1", target_type: "node", start_day: 7, duration_days: 42, magnitude_pct: 100 }],
+};
+const unlabelled = await executeTool("draft_experiment_spec", {
+  new_scenario: outage, policy_version_id: VER, replications: 30,
   title: "S1 outage — 6 weeks × baseline (30 reps)",
+}, H.ctx("review"));
+say(`unlabelled draft [${unlabelled.meta.note}]: ${String(unlabelled.data).slice(0, 160)}…`);
+const specEnv = await executeTool("draft_experiment_spec", {
+  new_scenario: outage, policy_version_id: VER, replications: 5, exploratory: true,
+  title: "S1 outage — 6 weeks × baseline (5 reps, exploratory)",
 }, H.ctx("review"));
 const specProposal = tables.proposals.find((p) =>
   String(p.id) === String((specEnv.data as Record<string, unknown>).proposal_id))!;
@@ -169,7 +178,7 @@ say(`run dispatched: ${dispatched.run_id} (queued, policy ${dispatched.policy_ha
 // The worker completes the run (single-writer law — asset A11).
 const run = tables.simulation_runs.find((r) => String(r.id) === dispatched.run_id)!;
 run.status = "done";
-run.rep_count_done = 30;
+run.rep_count_done = 5;
 run.aggregate_kpis = { fill_rate: 0.71, on_time_delivery: 0.62, total_cost: 168400.25 };
 say(`run completed: ${run.id} → ${JSON.stringify(run.aggregate_kpis)}`);
 

@@ -1,4 +1,5 @@
 import { ShieldAlert, FlaskConical, Package, Truck, MessageSquare, type LucideIcon } from "lucide-react";
+import { PERSONA_LENS, type PersonaId } from "../../../supabase/functions/_shared/personaLens";
 
 /**
  * Chat PERSONAS — the five entries in the picker.
@@ -14,6 +15,12 @@ import { ShieldAlert, FlaskConical, Package, Truck, MessageSquare, type LucideIc
  * disruption-sentinel — each have their own prompt, least-privilege tool
  * subset and proposal artifact, and are selected by the §6 router from what
  * the user asks, never from this picker. Nothing here maps onto them.
+ *
+ * The opening questions are NOT written here. A persona is a lens over one
+ * procedure (ai-agents.md §30.3-3): its three openers live in the one table
+ * the server also reads (supabase/functions/_shared/personaLens.ts), where a
+ * test holds each to "a skill claims it or a tool on the surface answers
+ * it". `starter` is the first of them.
  */
 export interface AgentSpec {
   id: string;
@@ -22,10 +29,16 @@ export interface AgentSpec {
   icon: LucideIcon;
   color: string; // tailwind text color
   starter?: string;
+  /** The persona's opening questions, from its lens. */
+  openers?: readonly string[];
   requiresProject?: boolean;
 }
 
-export const AGENTS: AgentSpec[] = [
+/** What this file authors for a persona. The id is typed against the lens
+ * table, so a persona with no lens does not compile. */
+type PersonaEntry = Omit<AgentSpec, "starter" | "openers"> & { id: PersonaId };
+
+const PERSONAS: PersonaEntry[] = [
   {
     id: "risk-analyst",
     name: "Risk Analyst",
@@ -67,6 +80,12 @@ export const AGENTS: AgentSpec[] = [
     requiresProject: false,
   },
 ];
+
+export const AGENTS: AgentSpec[] = PERSONAS.map((persona) => ({
+  ...persona,
+  starter: PERSONA_LENS[persona.id].openers[0],
+  openers: PERSONA_LENS[persona.id].openers,
+}));
 
 export const DEFAULT_AGENT_ID = "general";
 

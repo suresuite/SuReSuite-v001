@@ -81,15 +81,19 @@ import {
 } from "../_shared/riskEvents.ts";
 import {
   AGENT_COMMON,
+  cutListNote,
   failureEnvelope,
   MAX_CITATIONS,
   MAX_PAYLOAD_BYTES,
+  overCap,
   proposalEnvelope,
+  UPLOAD_STEP_SENTENCE,
   type DraftErrorCode,
 } from "./draftTools.ts";
 import { canonicalJson, sha256Hex } from "./telemetry.ts";
 import { fetchWithTimeout } from "../_shared/fetchTimeout.ts";
 import { deploymentEnabledAgents } from "./router.ts";
+import { agentGate, offEverySurface, type SurfaceGate } from "./surfaceGate.ts";
 import {
   buildDisambiguationPrompt,
   buildNerPrompt,
@@ -99,9 +103,21 @@ import {
 } from "./cartographerTools.ts";
 // Importing experimentTools registers draft_experiment_spec into the shared
 // executeTool registry — the ONLY route the linked spec is drafted through.
-import { AGENT_REPLICATIONS_HARD_CAP } from "./experimentTools.ts";
+import {
+  AGENT_REPLICATIONS_HARD_CAP,
+  agentReplicationsLimit,
+  chatRunReplications,
+  draftModelGuardEnabled,
+  statedReplications,
+} from "./experimentTools.ts";
+// §30.3-4 (WP D.2): the linked spec's run mode is decided by the skills' rule.
+import { decideRun, resolveModelContext } from "./modelContext.ts";
 
 export const SENTINEL_AGENT_ID = "disruption-sentinel";
+
+/** §30.5 TC-10: only the Disruption Sentinel declares get_risk_alerts; with it
+ * off, the handler refuses (surfaceGate.ts) as its siblings do. */
+const RISK_ALERTS_GATES: ReadonlyArray<SurfaceGate> = [agentGate(SENTINEL_AGENT_ID)];
 export const SENTINEL_ARTIFACT_TYPE = "risk_alert";
 /** §10 Q10: prompt versioning — bumped on any §18.3 template change. */
 export const SENTINEL_PROMPT_VERSION = 1;
@@ -421,6 +437,17 @@ async function assessEvent(
       return failure(tool, "dependency_missing", `Fetching the url failed: ${(e as Error).message}`);
     }
   }
+  // §30.5 TC-7: over the source's size limit the refusal names the limit AND
+  // the document's size, and is typed too_large — as ingest_network_evidence
+  // refuses the same document (the shared screening rule says neither).
+  const bytes = new TextEncoder().encode(text).length;
+  if (bytes > entry.screening_rule.max_bytes) {
+    return failure(
+      tool,
+      "too_large",
+      `The document exceeds ${overCap(`the source's ${entry.screening_rule.max_bytes}-byte screening limit`, bytes)} — split it.`,
+    );
+  }
   const screen = applyScreeningRule(entry, { text });
   if (!screen.ok) return failure(tool, "invalid_params", screen.reason ?? "screening failed");
 
@@ -593,6 +620,14 @@ async function assessEvent(
   const dropNote = droppedMentions + droppedTriples > 0
     ? `dropped_mentions:${droppedMentions};dropped_triples:${droppedTriples}`
     : undefined;
+  // §30.5 TC-3: "matches none" on a project with no network is not "your
+  // network is not exposed" — there was nothing to match against, and the
+  // answer says so with the step that fixes it.
+  const noNetwork = exposure.suppliers.length === 0 && exposure.materials.length === 0
+    ? `This project has no supplier or material yet, so the event could not be matched to your network — ` +
+      `"none" here means nothing was checked, not that nothing is exposed. ${UPLOAD_STEP_SENTENCE}`
+    : undefined;
+  const note = [dropNote, noNetwork].filter(Boolean).join(" ") || undefined;
 
   return {
     kind: "table",
@@ -626,17 +661,24 @@ async function assessEvent(
         ];
       }),
     },
-    meta: { tool, row_count: storedEvents.length, note: dropNote },
+    meta: { tool, row_count: storedEvents.length, note },
   };
 }
 
 // ---------- get_risk_alerts handler ----------
+
+/** get_risk_alerts shows the newest ALERTS_SHOWN, read to a ceiling so the
+ * true total is known. */
+const ALERTS_SHOWN = 20;
+const ALERTS_READ_CEILING = 500;
 
 async function getRiskAlerts(
   _args: Record<string, unknown>,
   ctx: ToolContext,
 ): Promise<ToolEnvelope> {
   const tool = "get_risk_alerts";
+  const off = offEverySurface(tool, RISK_ALERTS_GATES);
+  if (off) return off;
   try {
     const { data, error } = await ctx.supabase
       .from("proposals")
@@ -644,9 +686,16 @@ async function getRiskAlerts(
       .eq("project_id", ctx.projectId)
       .eq("artifact_type", SENTINEL_ARTIFACT_TYPE)
       .order("created_at", { ascending: false })
-      .limit(20);
+      .limit(ALERTS_READ_CEILING);
     if (error) throw new Error(error.message);
-    const alerts = (data ?? []) as Array<Record<string, unknown>>;
+    const all = (data ?? []) as Array<Record<string, unknown>>;
+    // §19.6 / §30.5 TC-7: the newest ALERTS_SHOWN, saying how many of how many.
+    const alerts = all.slice(0, ALERTS_SHOWN);
+    const cut = cutListNote(
+      alerts.length,
+      all.length >= ALERTS_READ_CEILING ? `at least ${ALERTS_READ_CEILING}` : all.length,
+      "risk alerts (newest first)",
+    );
     if (alerts.length === 0) {
       return {
         kind: "text",
@@ -690,7 +739,7 @@ async function getRiskAlerts(
     return {
       kind: "table",
       data: { columns: ["proposal_id", "status", "severity", "event", "subject", "run", "impact"], rows },
-      meta: { tool, row_count: rows.length },
+      meta: { tool, row_count: rows.length, ...(cut ? { note: cut } : {}) },
     };
   } catch (e) {
     console.warn("get_risk_alerts failed:", (e as Error).message);
@@ -755,7 +804,14 @@ async function draftRiskAlert(
     ? [...new Set(args.evidence_ids.map((v) => String(v).trim()))]
     : [];
   if (evidenceIds.length === 0 || evidenceIds.length > MAX_ALERT_EVIDENCE_IDS || evidenceIds.some((v) => !v)) {
-    return failure(tool, "invalid_params", `evidence_ids must cite 1-${MAX_ALERT_EVIDENCE_IDS} rows from assess_event`);
+    // §30.5 TC-7: over the cap, the count sent as well as the cap.
+    return failure(
+      tool,
+      "invalid_params",
+      evidenceIds.length > MAX_ALERT_EVIDENCE_IDS
+        ? `evidence_ids must cite ${overCap(`1-${MAX_ALERT_EVIDENCE_IDS} rows from assess_event`, evidenceIds.length)}`
+        : `evidence_ids must cite 1-${MAX_ALERT_EVIDENCE_IDS} rows from assess_event`,
+    );
   }
   const rawHorizon = args.horizon_days == null ? SENTINEL_DEFAULT_HORIZON_DAYS : Number(args.horizon_days);
   if (!Number.isFinite(rawHorizon) || rawHorizon < 7 || rawHorizon > 3650) {
@@ -787,7 +843,16 @@ async function draftRiskAlert(
   for (const id of evidenceIds) {
     const row = byId.get(id);
     if (!row) {
-      return failure(tool, "not_grounded", `evidence row ${id} does not exist in this project's evidence store`);
+      // §30.5 TC-3: an EMPTY store is not a wrong citation — nothing was
+      // assessed yet, and the refusal names that step.
+      return failure(
+        tool,
+        "not_grounded",
+        `evidence row ${id} does not exist in this project's evidence store` +
+          (evidence.length === 0
+            ? `. This project's evidence store is empty — assess the event first (assess_event), then cite the evidence ids it returns.`
+            : ""),
+      );
     }
     if (String(row.triple?.relation ?? "") !== EVENT_RELATION) {
       return failure(tool, "not_grounded", `evidence row ${id} is a map triple, not an event row — cite the assess_event rows`);
@@ -893,9 +958,13 @@ async function draftRiskAlert(
     );
   }
   let replications = SENTINEL_DEFAULT_REPLICATIONS;
+  // The count the CALLER asked for, as asked (§30.5 TC-7: a cut says what
+  // was asked); null when the Sentinel's own default stands.
+  let askedReplications: number | null = null;
   if (args.replications != null) {
     const raw = Number(args.replications);
     if (!Number.isFinite(raw)) return failure(tool, "invalid_params", "replications must be a number (1-200)");
+    askedReplications = Math.floor(raw);
     replications = Math.max(1, Math.min(200, Math.floor(raw)));
   } else {
     try {
@@ -910,6 +979,100 @@ async function draftRiskAlert(
 
   const scenarioName = `Sentinel: ${eventType} at ${subjectName}`.slice(0, 120);
   const disruptionSchedule = shapeDisruptionSchedule(eventType as EventType, target.entity_id);
+
+  // §30.3-4 (WP D.2; closes §27.9 deviation 3): the linked sizing spec is a
+  // chat experiment like any other, so it goes through the §27 rule — the
+  // skills' own (resolveModelContext + decideRun). It FOLLOWS the Validated
+  // Model in force when the project still matches it; otherwise it is
+  // labelled EXPLORATORY with the rule's own reason. It is never filed
+  // unlabelled. An alert cannot stop and ask as a Designer turn does: the
+  // reviewer of the alert card reads the label and the reason before
+  // anything runs, and approving it is the choice. Guard off: as before.
+  let linkedRunMode: Record<string, unknown> = {};
+  let linkedModeFields: Record<string, unknown> = {};
+  if (draftModelGuardEnabled()) {
+    const model = await resolveModelContext(ctx, ctx.draft.utterance);
+    const follow = decideRun(model, { mode: null, extendHorizon: false });
+    if (follow.kind === "follow" && model.card) {
+      linkedRunMode = { validated_model_id: String(model.card.id) };
+      linkedModeFields = { run_mode: "model", validated_model_id: String(model.card.id), model_name: model.name };
+      // The spec binds the MODEL's policy version (draft_experiment_spec does,
+      // whatever is sent); the alert names the version that will run.
+      const mv = model.card.policy_version_id;
+      if (typeof mv === "string" && mv) policyVersionId = mv;
+    } else {
+      const explore = decideRun(model, { mode: "exploratory", extendHorizon: false });
+      linkedRunMode = { exploratory: true };
+      linkedModeFields = {
+        run_mode: "exploratory",
+        exploratory_reason: explore.kind === "explore" ? explore.why : "this project has no Validated Model in force",
+      };
+    }
+  }
+  // §30.5 AG-SENT-2: the count the linked spec FILES, by the Designer's own
+  // rule (chatRunReplications) — an unstated count is capped at 5 for an
+  // exploratory run and 30 for a model run. The card states this count, not
+  // the one requested, so approving the alert dispatches the run it states.
+  const followsModel = linkedModeFields.run_mode === "model";
+  const utterance = ctx.draft.utterance;
+  let filedReplications = chatRunReplications(replications, utterance, followsModel);
+
+  // Handler-computed alert content (the LLM never writes these).
+  const severity = deriveSeverity(exposure.matches);
+  const idemKey = await sentinelIdempotencyKey({
+    event_type: eventType,
+    subject_key: eventKey,
+    evidence_ids: evidenceIds,
+    horizon_days: horizonDays,
+    replications,
+    policy_version_id: policyVersionId,
+  });
+  const title = (typeof args.title === "string" && args.title.trim()
+    ? args.title.trim()
+    : `Risk alert: ${eventType} at ${subjectName}`).slice(0, 140);
+  const nAuth = tally.authoritativeSourceIds.length;
+  const summaryFor = (runs: number): string =>
+    `${severity} · ${eventType} at "${subjectName}" — verified (${tally.sourceIds.length} source(s)` +
+    `${nAuth > 0 ? `, ${nAuth} authoritative` : ""}) · ${exposure.matches.length} matched entit${exposure.matches.length === 1 ? "y" : "ies"} · ` +
+    `linked sizing run pending approval` +
+    (linkedModeFields.run_mode === "model"
+      ? ` (follows Validated Model "${String(linkedModeFields.model_name)}")`
+      : linkedModeFields.run_mode === "exploratory"
+      ? ` (EXPLORATORY — ${String(linkedModeFields.exploratory_reason)})`
+      : "") +
+    // §30.5 TC-7: a count the caller asked for and the run will not use is
+    // said, with the cap that cut it.
+    (askedReplications !== null && askedReplications !== runs
+      ? ` · it runs ${runs} replications, not the ${askedReplications} asked — a chat run is capped at ` +
+        `${agentReplicationsLimit(statedReplications(utterance), followsModel)} unless the user's message states a count`
+      : "") +
+    ` · impact pending until it completes`;
+
+  // §4.2: an identical live ask converges on the existing card — checked
+  // BEFORE the linked spec is drafted (§30.5 AG-SENT-1): a retry of a live
+  // alert files nothing, not even a fresh linked spec the alert never cites.
+  try {
+    const { data: existing } = await ctx.supabase
+      .from("proposals")
+      .select("id,status,title")
+      .eq("project_id", ctx.projectId)
+      .eq("idempotency_key", idemKey)
+      .in("status", ["draft", "proposed", "approved"])
+      .limit(1)
+      .maybeSingle();
+    if (existing?.id) {
+      return proposalEnvelope(tool, {
+        proposal_id: String(existing.id),
+        status: String(existing.status ?? "proposed"),
+        title: String(existing.title ?? title),
+        artifact_type: SENTINEL_ARTIFACT_TYPE,
+        summary: summaryFor(filedReplications),
+        provenance: "llm_drafted",
+        duplicate: true,
+      });
+    }
+  } catch { /* the RPC's own idempotency check still converges below */ }
+
   const specEnv = await executeTool("draft_experiment_spec", {
     new_scenario: {
       name: scenarioName,
@@ -918,6 +1081,7 @@ async function draftRiskAlert(
     },
     policy_version_id: policyVersionId,
     replications,
+    ...linkedRunMode,
     title: scenarioName.slice(0, 140),
     question: `What does a ${eventType} at ${subjectName} do to this network?`.slice(0, 500),
   }, ctx);
@@ -935,9 +1099,18 @@ async function draftRiskAlert(
     );
   }
   const linkedProposal = specEnv.data as Record<string, unknown>;
+  // What the linked spec actually FILED (or the live card it converged on) is
+  // the truth the alert states; the rule above is the fallback.
+  try {
+    const { data: filedSpec } = await ctx.supabase
+      .from("proposals")
+      .select("payload")
+      .eq("id", String(linkedProposal.proposal_id))
+      .maybeSingle();
+    const n = Number(((filedSpec?.payload ?? {}) as Record<string, unknown>).replications);
+    if (Number.isFinite(n) && n >= 1) filedReplications = n;
+  } catch { /* the rule's count stands */ }
 
-  // Handler-computed alert content (the LLM never writes these).
-  const severity = deriveSeverity(exposure.matches);
   const sources = tally.sourceIds.map((sid) => ({
     source_id: sid,
     trust_grade: (registeredSources("sensing").find((e) => e.source_id === sid)?.trust_grade ?? "?"),
@@ -992,7 +1165,16 @@ async function draftRiskAlert(
       horizon_days: horizonDays,
       disruption_schedule: disruptionSchedule,
       policy_version_id: policyVersionId,
-      replications,
+      // §30.5 AG-SENT-2: the replications the linked spec filed — the run an
+      // approval dispatches — and, when the caller asked for another count,
+      // that count (additive).
+      replications: filedReplications,
+      ...(askedReplications !== null && askedReplications !== filedReplications
+        ? { replications_requested: askedReplications }
+        : {}),
+      // §30.3-4: which model the sizing run follows, or that it is
+      // exploratory and why (absent with DRAFT_MODEL_GUARD=false).
+      ...linkedModeFields,
     },
     // §18.3 hard gate 5: pending BY CONSTRUCTION — no code path here writes
     // a number into the impact block, and the schema has no impact field.
@@ -1037,45 +1219,7 @@ async function draftRiskAlert(
     if (typeof gh === "string" && gh) grounding = { graph_hash: gh };
   } catch { /* grounding hash is best-effort; TTL still bounds the card */ }
 
-  const idemKey = await sentinelIdempotencyKey({
-    event_type: eventType,
-    subject_key: eventKey,
-    evidence_ids: evidenceIds,
-    horizon_days: horizonDays,
-    replications,
-    policy_version_id: policyVersionId,
-  });
-  const title = (typeof args.title === "string" && args.title.trim()
-    ? args.title.trim()
-    : `Risk alert: ${eventType} at ${subjectName}`).slice(0, 140);
-  const nAuth = tally.authoritativeSourceIds.length;
-  const summary =
-    `${severity} · ${eventType} at "${subjectName}" — verified (${tally.sourceIds.length} source(s)` +
-    `${nAuth > 0 ? `, ${nAuth} authoritative` : ""}) · ${exposure.matches.length} matched entit${exposure.matches.length === 1 ? "y" : "ies"} · ` +
-    `linked sizing run pending approval · impact pending until it completes`;
-
-  // §4.2: an identical live ask converges on the existing card.
-  try {
-    const { data: existing } = await ctx.supabase
-      .from("proposals")
-      .select("id,status,title")
-      .eq("project_id", ctx.projectId)
-      .eq("idempotency_key", idemKey)
-      .in("status", ["draft", "proposed", "approved"])
-      .limit(1)
-      .maybeSingle();
-    if (existing?.id) {
-      return proposalEnvelope(tool, {
-        proposal_id: String(existing.id),
-        status: String(existing.status ?? "proposed"),
-        title: String(existing.title ?? title),
-        artifact_type: SENTINEL_ARTIFACT_TYPE,
-        summary,
-        provenance: "llm_drafted",
-        duplicate: true,
-      });
-    }
-  } catch { /* the RPC's own idempotency check still converges below */ }
+  const summary = summaryFor(filedReplications);
 
   const { data: proposalId, error } = await ctx.supabase.rpc("create_agent_proposal", {
     p_project_id: ctx.projectId,
@@ -1116,6 +1260,6 @@ async function draftRiskAlert(
 // Register into the shared executeTool registry (bridge 2). Personas never
 // see these tools — only the Sentinel's least-privilege subset
 // (sentinelToolDeclarations) declares them.
-registerToolHandler("assess_event", assessEvent);
-registerToolHandler("get_risk_alerts", getRiskAlerts);
-registerToolHandler("draft_risk_alert", draftRiskAlert);
+registerToolHandler("assess_event", assessEvent, assessEventDeclaration);
+registerToolHandler("get_risk_alerts", getRiskAlerts, getRiskAlertsDeclaration);
+registerToolHandler("draft_risk_alert", draftRiskAlert, draftRiskAlertDeclaration);

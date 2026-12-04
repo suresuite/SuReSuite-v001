@@ -21,7 +21,9 @@
 // digit (SUP-008, 001409784A) and word codes with none (S-BOARD; see
 // signatureOf). False-positive posture: extraction is
 // deliberately narrow (id-shaped tokens + numbers with ≥ 3 significant
-// digits or %/currency markers); hedged prose with neither always passes.
+// digits, %/currency markers, or a decimal point that is not part of a name -
+// section 30.5 P-6 widened §22.3's "≥ 3 significant digits" so a 0.93 or a
+// 6.5-week lead time is checked too); hedged prose with none always passes.
 //
 // Scope note (§22.3 as-implemented): verification runs when a project is
 // attached — without a project there are no tools, no grounded vocabulary
@@ -205,11 +207,15 @@ interface NumericClaim {
   currency: boolean;
 }
 
-const CLAIM_RE = /[€$£]?\d[\d,]*(?:\.\d+)?%?/g;
+// A decimal written without its leading zero (".93") is the same measurement
+// as "0.93" (docs-SELF-6); it is its own alternative so the point is kept.
+const CLAIM_RE = /[€$£]?(?:\d[\d,]*(?:\.\d+)?|\.\d+)%?/g;
 
 function extractNumericClaims(reply: string): NumericClaim[] {
   const out: NumericClaim[] = [];
-  for (const m of stripNonClaims(reply).match(CLAIM_RE) ?? []) {
+  const text = stripNonClaims(reply);
+  for (const hit of text.matchAll(CLAIM_RE)) {
+    const m = hit[0];
     const percent = m.endsWith("%");
     const currency = /^[€$£]/.test(m);
     const numText = m.replace(/[€$£%]/g, "");
@@ -217,9 +223,31 @@ function extractNumericClaims(reply: string): NumericClaim[] {
     if (!Number.isFinite(value)) continue;
     const sig = significantDigits(numText);
     // Narrow by design: a claim is checkable when it has ≥ 3 significant
-    // digits or carries a %/currency marker. Bare 4-digit calendar years are
+    // digits, carries a %/currency marker - or has a decimal point: a risk
+    // score of 0.82, a lead time of 6.5 weeks, a fill rate of 0.93 are
+    // measurements however few their digits, and stated with nothing behind
+    // them they used to ship as verified (section 30.4 "ungrounded figures:
+    // 0", section 30.5 P-6, N10). A decimal that is part of a name - a
+    // section (§5.3), a version (v1.4, 1.4.0), an id (S1.2, TRON-1.2) - is
+    // not one; a signed delta (-0.05) is. Bare integers below three digits
+    // ("4 weeks", "week 22") stay prose. Bare 4-digit calendar years are
     // prose, not data claims.
-    if (!(sig >= 3 || percent || currency)) continue;
+    const decimal = numText.includes(".");
+    if (!(sig >= 3 || percent || currency || decimal)) continue;
+    if (sig < 3 && !percent && !currency) {
+      const at = hit.index ?? 0;
+      const before = text.slice(Math.max(0, at - 2), at);
+      const lead = text.slice(Math.max(0, at - 24), at);
+      const after = text.slice(at + m.length, at + m.length + 2);
+      // A leading-point decimal continues a name when a word or a point
+      // stands right before it (the ".0" of "1.4.0").
+      if (numText.startsWith(".") && /[\w.§]$/.test(before)) continue;
+      // An id is a LETTER-led token and a hyphen (TRON-1.2, S1-2.5). A digit
+      // before the hyphen is the lower bound of a range ("0.91-0.42",
+      // "2-8.5"), and exempting it let the upper bound ship unchecked
+      // (guardrails-F4).
+      if (/[§A-Za-z._]$/.test(before) || /(?:^|[^\w.])[A-Za-z][A-Za-z0-9]*-$/.test(lead) || /^\.\d/.test(after)) continue;
+    }
     if (!percent && !currency && Number.isInteger(value) && value >= 1900 && value <= 2100 && !numText.includes(".")) continue;
     const decimals = numText.includes(".") ? numText.split(".")[1].length : 0;
     out.push({ raw: m, value, decimals, percent, currency });

@@ -275,6 +275,15 @@ function ProposalRoute({ navigate }: { navigate: ReturnType<typeof useNavigate> 
       onBack={() => navigate(-1)}
       onRejected={() => navigate(-1)}
       onAccepted={(versionLabel) => {
+        // Every card but a policy diff writes no policy version, and an
+        // experiment spec's approval has already queued its arms (review
+        // finding ui-F1): the user goes back to where they came from — the
+        // thread, whose line says "Running n of N" and where the brief lands.
+        // Sending them to the Lab to queue a run would start the study twice.
+        if (!versionLabel) {
+          navigate(-1);
+          return;
+        }
         // The apply already wrote the new policy version (agent-apply →
         // apply_policy_bundle); the Lab root's own policy-version panel and
         // run queue (already built — policyVersionLabel/onSaveVersionAndRun)

@@ -11,16 +11,18 @@ import { assert, assertEquals, assertStringIncludes } from "./harness/asserts.ts
 import { makeAgentRpcs, makeStubDb, type Row, type StubDb } from "./harness/stub_db.ts";
 import { executeTool, type ToolContext, type ToolEnvelope } from "../tools.ts";
 import {
+  buildClosedLoopPrompt,
   buildExperimentContext,
   buildExperimentPrompt,
   DRAFT_EXPERIMENT_SPEC_SCHEMA,
+  draftExperimentSpecDeclaration,
   experimentToolDeclarations,
 } from "../experimentTools.ts";
 import { AGENT_COMMON } from "../draftTools.ts";
 import { runAgentTurn } from "../agentTurn.ts";
 import { installFetchMock } from "./harness/fetch_mock.ts";
 import { applyExperimentSpec } from "../../agent-apply/experimentSpecApply.ts";
-import { ARTIFACT_RIGHTS, checkApplyQuota, EXPERIMENT_DAILY_CAP } from "../../agent-apply/index.ts";
+import { ARTIFACT_RIGHTS, checkApplyQuota, EXPERIMENT_DAILY_CAP, runsCardWouldStart } from "../../agent-apply/index.ts";
 import { ApplyFailure } from "../../agent-apply/itemMasterApply.ts";
 import { dispatchExperimentRun } from "../../_shared/dispatch.ts";
 
@@ -38,6 +40,9 @@ interface Fixture {
   // deno-lint-ignore no-explicit-any
   expect: Record<string, any>;
   retired_reason: string | null;
+  /** The closed-loop fixtures' pin, honoured the same way (WP D.2): ed-01
+   * pins current_policy_hash to its version's hash so its card is in force. */
+  stub?: { graph_hash?: string; current_policy_hash?: string };
 }
 
 async function loadFixture(id: string): Promise<Fixture> {
@@ -51,6 +56,7 @@ async function loadFixture(id: string): Promise<Fixture> {
       ...(base.project_snapshot as Record<string, Row[]>),
       ...(spec.patch ?? {}),
     };
+    if (base.stub) f.stub = { ...base.stub, ...(f.stub ?? {}) };
   }
   return f;
 }
@@ -64,7 +70,12 @@ interface Harness {
 
 function makeCtx(fixture: Fixture): Harness {
   const tables = structuredClone(fixture.project_snapshot) as Record<string, Row[]>;
-  const db = makeStubDb(tables, makeAgentRpcs(tables));
+  const rpcs = makeAgentRpcs(tables, { graphHash: fixture.stub?.graph_hash });
+  if (fixture.stub?.current_policy_hash) {
+    const hash = fixture.stub.current_policy_hash;
+    rpcs.current_policy_hash = () => hash;
+  }
+  const db = makeStubDb(tables, rpcs);
   const upstashCalls: (string | number)[][] = [];
   const upstash = (args: (string | number)[]) => {
     upstashCalls.push(args);
@@ -103,13 +114,27 @@ function storedProposal(db: StubDb, env: ToolEnvelope): Row {
   return row;
 }
 
+/** §30.3-4 (WP D.2): a draft that names neither a Validated Model nor
+ * `exploratory: true` is now DECIDED by the tool. In the ed world the model
+ * card (...8801) is in force (ed-01's stub pin), so such a call FOLLOWS it and
+ * takes the model-following replication limit — the rule's own cases live in
+ * draft_model_guard_test.ts and in the Designer-turn test below. The ed cases
+ * test the draft and apply MECHANICS (clamps, idempotency, the forced ack, the
+ * gate, the one dispatch path) and pin 38(ad)'s 5-unless-stated cap, which
+ * §27.9 V.4 made the EXPLORATORY cap — so they label the run exploratory, as a
+ * user who asked for one would, and every assertion below holds unchanged. */
+function exploratory(args: Record<string, unknown>): Record<string, unknown> {
+  return { ...args, exploratory: true };
+}
+
 Deno.test("ed-01-simple-run: existing scenario + version → valid spec; unstated reps capped at 5 (38(ad)); grounding = {policy_hash}", () =>
   withB4Enabled(async () => {
     const fixture = await loadFixture("ed-01-simple-run");
     const { ctx, db } = makeCtx(fixture);
-    const env = await executeTool("draft_experiment_spec", fixture.mocked_llm!.args!, ctx);
+    const env = await executeTool("draft_experiment_spec", exploratory(fixture.mocked_llm!.args!), ctx);
     const stored = storedProposal(db, env);
     const payload = stored.payload as Record<string, unknown>;
+    assertEquals(payload.run_mode, "exploratory", "§27: a run that follows no model is labelled");
     const exp = fixture.expect.proposal;
     assertEquals(payload.scenario_id, exp.scenario_id);
     assertEquals(payload.policy_version_id, exp.policy_version_id);
@@ -132,10 +157,10 @@ Deno.test("ed-01: replications clamp 1-200 (the dispatch.ts clamp restated at dr
     const fixture = await loadFixture("ed-01-simple-run");
     const { ctx, db } = makeCtx(fixture);
     ctx.draft!.utterance = "run the outage scenario with 500 replications";
-    const env = await executeTool("draft_experiment_spec", {
+    const env = await executeTool("draft_experiment_spec", exploratory({
       ...fixture.mocked_llm!.args!,
       replications: 5000,
-    }, ctx);
+    }), ctx);
     const payload = storedProposal(db, env).payload as Record<string, unknown>;
     assertEquals(payload.replications, 200, "a STATED count lifts the 5 cap; 5000 still clamps to the 200 ceiling");
   }));
@@ -145,11 +170,11 @@ Deno.test("38(ad): the user's stated count is used; an unstated one is capped at
     const fixture = await loadFixture("ed-01-simple-run");
     const stated = makeCtx(fixture);
     stated.ctx.draft!.utterance = "simulate the outage with 30 replications";
-    const a = storedProposal(stated.db, await executeTool("draft_experiment_spec", { ...fixture.mocked_llm!.args!, replications: 30 }, stated.ctx));
+    const a = storedProposal(stated.db, await executeTool("draft_experiment_spec", exploratory({ ...fixture.mocked_llm!.args!, replications: 30 }), stated.ctx));
     assertEquals((a.payload as Record<string, unknown>).replications, 30, "the user asked for 30 — run 30");
     const unstated = makeCtx(fixture);
     unstated.ctx.draft!.utterance = "simulate the outage";
-    const b = storedProposal(unstated.db, await executeTool("draft_experiment_spec", { ...fixture.mocked_llm!.args!, replications: 3 }, unstated.ctx));
+    const b = storedProposal(unstated.db, await executeTool("draft_experiment_spec", exploratory({ ...fixture.mocked_llm!.args!, replications: 3 }), unstated.ctx));
     assertEquals((b.payload as Record<string, unknown>).replications, 3, "below the cap is left alone");
   }));
 
@@ -157,13 +182,13 @@ Deno.test("ed-01: idempotency — the same substantive spec converges on one car
   withB4Enabled(async () => {
     const fixture = await loadFixture("ed-01-simple-run");
     const { ctx, db } = makeCtx(fixture);
-    const first = await executeTool("draft_experiment_spec", fixture.mocked_llm!.args!, ctx);
+    const first = await executeTool("draft_experiment_spec", exploratory(fixture.mocked_llm!.args!), ctx);
     // Re-phrased free text, identical substance ⇒ duplicate (success-like).
-    const second = await executeTool("draft_experiment_spec", {
+    const second = await executeTool("draft_experiment_spec", exploratory({
       ...fixture.mocked_llm!.args!,
       title: "different title",
       question: "differently phrased question",
-    }, ctx);
+    }), ctx);
     assertEquals(second.meta.note, "duplicate");
     assertEquals(
       (second.data as Record<string, unknown>).proposal_id,
@@ -176,7 +201,7 @@ Deno.test("ed-02-new-scenario: outage ask → new_scenario with schedule ≤ 5 e
   withB4Enabled(async () => {
     const fixture = await loadFixture("ed-02-new-scenario");
     const { ctx, db } = makeCtx(fixture);
-    const env = await executeTool("draft_experiment_spec", fixture.mocked_llm!.args!, ctx);
+    const env = await executeTool("draft_experiment_spec", exploratory(fixture.mocked_llm!.args!), ctx);
     const payload = storedProposal(db, env).payload as Record<string, unknown>;
     const ns = payload.new_scenario as Record<string, unknown>;
     const exp = fixture.expect.proposal;
@@ -226,7 +251,7 @@ Deno.test("ed-05-ack-forced-false: the model sets acknowledge_warnings:true → 
   withB4Enabled(async () => {
     const fixture = await loadFixture("ed-05-ack-forced-false");
     const { ctx, db } = makeCtx(fixture);
-    const env = await executeTool("draft_experiment_spec", fixture.mocked_llm!.args!, ctx);
+    const env = await executeTool("draft_experiment_spec", exploratory(fixture.mocked_llm!.args!), ctx);
     const payload = storedProposal(db, env).payload as Record<string, unknown>;
     assertEquals(payload.acknowledge_warnings, fixture.expect.proposal.acknowledge_warnings,
       "§5.4 hard rule: only the card's approving human can flip it");
@@ -247,7 +272,7 @@ Deno.test("ed-07-apply-gate-block: under-specified project — draft shows the b
   withB4Enabled(async () => {
     const fixture = await loadFixture("ed-07-apply-gate-block");
     const { ctx, db, upstash, upstashCalls } = makeCtx(fixture);
-    const env = await executeTool("draft_experiment_spec", fixture.mocked_llm!.args!, ctx);
+    const env = await executeTool("draft_experiment_spec", exploratory(fixture.mocked_llm!.args!), ctx);
     const stored = storedProposal(db, env);
     const payload = stored.payload as Record<string, unknown>;
     assertEquals(payload.gate_status, fixture.expect.proposal.gate_status, "the read-only preview already shows it");
@@ -282,11 +307,11 @@ Deno.test("ed-08-apply-dispatch: run queued with the full provenance stamps; ind
     // clone must stamp identical rows — same stamps, same fields (ed-08).
     {
       const agentSide = makeCtx(fixture);
-      const specEnv = await executeTool("draft_experiment_spec", {
+      const specEnv = await executeTool("draft_experiment_spec", exploratory({
         scenario_id: SCEN,
         policy_version_id: VER,
         replications: 30,
-      }, agentSide.ctx);
+      }), agentSide.ctx);
       const stored = storedProposal(agentSide.db, specEnv);
       stored.status = "approved";
       const agentResult = await applyExperimentSpec(agentSide.db, { upstash: agentSide.upstash }, {
@@ -325,7 +350,7 @@ Deno.test("ed-08-apply-dispatch: run queued with the full provenance stamps; ind
     // idempotent re-apply path returns the stored run_id without re-executing.
     {
       const h = makeCtx(fixture);
-      const env = await executeTool("draft_experiment_spec", fixture.mocked_llm!.args!, h.ctx);
+      const env = await executeTool("draft_experiment_spec", exploratory(fixture.mocked_llm!.args!), h.ctx);
       const stored = storedProposal(h.db, env);
       stored.status = "approved";
       const result = await applyExperimentSpec(h.db, { upstash: h.upstash }, {
@@ -445,7 +470,7 @@ Deno.test("apply honors the reviewer's acknowledgment ONLY when the card display
   withB4Enabled(async () => {
     const fixture = await loadFixture("ed-01-simple-run");
     const { ctx, db, upstash } = makeCtx(fixture);
-    const env = await executeTool("draft_experiment_spec", fixture.mocked_llm!.args!, ctx);
+    const env = await executeTool("draft_experiment_spec", exploratory(fixture.mocked_llm!.args!), ctx);
     const stored = storedProposal(db, env);
     stored.status = "approved";
     const payload = stored.payload as Record<string, unknown>;
@@ -492,6 +517,9 @@ Deno.test("flags off ⇒ clean regression: draft refuses agent_disabled without 
 Deno.test("agent turn (bridge 1): scripted provider drives the §5.4 loop to a proposal part; least-privilege surface", () =>
   withB4Enabled(async () => {
     const fixture = await loadFixture("ed-01-simple-run");
+    // §30.3-4 (WP D.2): the user asks for an exploratory run, so the scripted
+    // model labels it — a call naming neither is the next test's case.
+    fixture.utterance = "Run an exploratory baseline under the saved policy";
     const { ctx } = makeCtx(fixture);
     Deno.env.set("GEMINI_API_KEY", "test-gemini-key");
     const mock = installFetchMock([
@@ -499,7 +527,7 @@ Deno.test("agent turn (bridge 1): scripted provider drives the §5.4 loop to a p
         json: {
           candidates: [{
             content: {
-              parts: [{ functionCall: { name: "draft_experiment_spec", args: fixture.mocked_llm!.args } }],
+              parts: [{ functionCall: { name: "draft_experiment_spec", args: exploratory(fixture.mocked_llm!.args!) } }],
             },
           }],
         },
@@ -541,6 +569,245 @@ Deno.test("agent turn (bridge 1): scripted provider drives the §5.4 loop to a p
     } finally {
       mock.restore();
     }
+  }));
+
+/** Script one Designer turn: the model calls draft_experiment_spec with
+ * `args`, then replies with `reply`. Returns the turn result, the fetch mock
+ * and the stub. */
+async function scriptedDesignerTurn(
+  fixture: Fixture,
+  args: Record<string, unknown>,
+  patch?: (db: StubDb) => Promise<void>,
+) {
+  const h = makeCtx(fixture);
+  if (patch) await patch(h.db);
+  Deno.env.set("GEMINI_API_KEY", "test-gemini-key");
+  const mock = installFetchMock([
+    { json: { candidates: [{ content: { parts: [{ functionCall: { name: "draft_experiment_spec", args } }] } }] } },
+    { json: { candidates: [{ content: { parts: [{ text: "Here is what the tool said." }] } }] } },
+  ]);
+  try {
+    const result = await runAgentTurn({ agentId: "experiment-designer", modelId: "gemini-2.5-flash", utterance: fixture.utterance, ctx: h.ctx });
+    return { result, calls: mock.calls, db: h.db };
+  } finally {
+    mock.restore();
+  }
+}
+
+Deno.test("§30.3-4 (WP D.2): the Designer's model-driven turn cannot file an UNLABELLED card", () =>
+  withB4Enabled(async () => {
+    const fixture = await loadFixture("ed-01-simple-run");
+    // The model names neither a Validated Model nor exploratory — what a
+    // model-driven turn does when it forgets the rule (F7).
+    const neither = fixture.mocked_llm!.args!;
+
+    // (a) the policy moved since the model was validated (the card's hash is
+    // not the project's): refused, nothing filed, and the refusal reaches the
+    // model as the tool's result to relay.
+    const drifted = await scriptedDesignerTurn(fixture, neither, (db) => {
+      db.tables.model_validations[0].policy_hash = "ph-validated-before-the-policy-changed";
+      return Promise.resolve();
+    });
+    assert(drifted.result.ok, `turn failed: ${drifted.result.error}`);
+    assertEquals(drifted.result.proposalPart ?? null, null, "no proposal part");
+    assertEquals(drifted.db.tables.proposals.length, 0, "no card");
+    const toolResult = JSON.stringify(drifted.calls[1].body);
+    assertStringIncludes(toolResult, "No card was filed");
+    assertStringIncludes(toolResult, "a newer policy exists");
+
+    // (b) no model at all: refused the same way.
+    const none = await scriptedDesignerTurn(fixture, neither, (db) => {
+      db.tables.model_validations = [];
+      return Promise.resolve();
+    });
+    assertEquals(none.db.tables.proposals.length, 0, "no card without a model");
+    assertStringIncludes(JSON.stringify(none.calls[1].body), "no Validated Model");
+
+    // (c) the ed world as authored: the model in force still matches the
+    // project, so the card FOLLOWS it.
+    const matching = await scriptedDesignerTurn(fixture, neither, async (db) => {
+      const { data } = await db.rpc("current_policy_hash", { p_project_id: PROJECT });
+      assertEquals(db.tables.model_validations[0].policy_hash, String(data),
+        "ed-01's card is in force (its stub pin) — a change to either side must keep them equal");
+    });
+    assert(matching.result.proposalPart, "the followed card reaches the turn");
+    assertEquals(matching.db.tables.proposals.length, 1);
+
+    // Whatever any of the three turns filed follows the model or is labelled.
+    for (const db of [drifted.db, none.db, matching.db]) {
+      for (const p of db.tables.proposals) {
+        const payload = p.payload as Record<string, unknown>;
+        assert(
+          typeof payload.validated_model_id === "string" || payload.run_mode === "exploratory",
+          `card ${String(p.id)} follows no model and is not labelled exploratory`,
+        );
+      }
+    }
+    assertEquals(
+      (matching.db.tables.proposals[0].payload as Record<string, unknown>).validated_model_id,
+      "88888888-8888-4888-8888-888888888801",
+    );
+  }));
+
+Deno.test("F8 (§30.3-4): a comparison is describable from the prompt — both templates, where the deployment runs one", () => {
+  const base = { projectId: PROJECT, scenariosJson: "[]", policyVersionsJson: "[]", validationJson: "null", runsJson: "[]" };
+  const flat = (s: string) => s.replace(/\s+/g, " ");
+  // The arm shape the prompt states is the one the tool's declaration states.
+  const armShape = /\{label, disruption_schedule\?, recovery_overrides\?, recovery_playbook_id\?\}/;
+  assert(armShape.test(String((draftExperimentSpecDeclaration.parameters.properties as Record<string, { description?: string }>).arms.description)));
+  for (const prompt of [
+    buildExperimentPrompt({ ...base, utterance: "compare A against B", comparison: true }),
+    buildClosedLoopPrompt({ ...base, comparison: true }),
+  ]) {
+    const f = flat(prompt);
+    assertStringIncludes(f, 'experiment_type "comparison"');
+    assertStringIncludes(f, "2-6 arms");
+    assert(armShape.test(f), "the arm fields, as the declaration names them");
+    assertStringIncludes(f, "FIRST arm is the reference");
+    assertStringIncludes(f, "same seed and replications");
+    assertStringIncludes(f, "Never split a comparison into single runs");
+    // ...and the model rule, in the same words in both.
+    assertStringIncludes(f, "Every run follows the project's Validated Model or is labelled exploratory");
+    assertStringIncludes(f, "send validated_model_id to follow the model");
+    assertStringIncludes(f, "exploratory: true ONLY when the user asked for an exploratory run");
+    assertStringIncludes(f, "never choose for the user");
+  }
+  // Where the deployment runs single runs only, no prompt offers one.
+  for (const prompt of [
+    buildExperimentPrompt({ ...base, utterance: "compare A against B", comparison: false }),
+    buildClosedLoopPrompt({ ...base, comparison: false }),
+  ]) {
+    const f = flat(prompt);
+    assert(!f.includes('experiment_type "comparison"'), "a disabled type is not offered");
+    assertStringIncludes(f, "not enabled here");
+    assertStringIncludes(f, "send validated_model_id to follow the model");
+  }
+  // The default reads the deployment's AGENT_EXPERIMENT_TYPES.
+  Deno.env.set("AGENT_EXPERIMENT_TYPES", "single,comparison");
+  try {
+    assertStringIncludes(flat(buildExperimentPrompt({ ...base, utterance: "x" })), 'experiment_type "comparison"');
+    assertStringIncludes(flat(buildClosedLoopPrompt(base)), 'experiment_type "comparison"');
+  } finally {
+    Deno.env.delete("AGENT_EXPERIMENT_TYPES");
+  }
+  assert(!flat(buildExperimentPrompt({ ...base, utterance: "x" })).includes('experiment_type "comparison"'));
+});
+
+Deno.test("F8: the comparison the prompt describes is the one the tool files — 2-6 arms on one card, one seed", async () => {
+  Deno.env.set("AGENT_ENABLED_IDS", "experiment-designer");
+  Deno.env.set("AGENT_EXPERIMENT_TYPES", "single,comparison");
+  try {
+    const fixture = await loadFixture("ed-01-simple-run");
+    const arm = (label: string, weeks: number) => ({
+      label,
+      disruption_schedule: weeks
+        ? [{ target: "S1", target_type: "node", start_day: 28, duration_days: weeks * 7, magnitude_pct: 100 }]
+        : [],
+    });
+    const comparison = (arms: unknown[]) => exploratory({
+      experiment_type: "comparison",
+      new_scenario: { name: "S1 outage study", horizon_days: 182 },
+      policy_version_id: VER,
+      replications: 5,
+      arms,
+    });
+    const { ctx, db } = makeCtx(fixture);
+    ctx.draft!.utterance = "compare no outage against a 4-week and an 8-week S1 outage, exploratory";
+    const env = await executeTool("draft_experiment_spec", comparison([arm("No outage", 0), arm("4 weeks", 4), arm("8 weeks", 8)]), ctx);
+    const payload = storedProposal(db, env).payload as Record<string, unknown>;
+    assertEquals(payload.experiment_type, "comparison");
+    assertEquals((payload.arms as unknown[]).length, 3, "ONE card carries every arm");
+    assertEquals(db.tables.proposals.length, 1);
+    assertEquals(payload.run_mode, "exploratory");
+    for (const n of [1, 7]) {
+      const bad = await executeTool(
+        "draft_experiment_spec",
+        comparison(Array.from({ length: n }, (_, i) => arm(`arm ${i}`, i))),
+        ctx,
+      );
+      assertEquals(bad.meta.note, "invalid_params", `${n} arms is outside 2-6`);
+    }
+  } finally {
+    Deno.env.delete("AGENT_ENABLED_IDS");
+    Deno.env.delete("AGENT_EXPERIMENT_TYPES");
+  }
+});
+
+Deno.test("apply quota (§30, WP D.2): a card counts the runs it would START — 8 of 10 + 3 arms refused whole, 7 of 10 + 3 allowed", () =>
+  withB4Enabled(async () => {
+    const fixture = await loadFixture("ed-01-simple-run");
+    const seed = (db: StubDb, done: number) => {
+      const today = new Date().toISOString();
+      for (let i = 0; i < done; i++) {
+        const runId = `99999999-9999-4999-8999-${String(i).padStart(12, "0")}`;
+        db.tables.simulation_runs.push({ id: runId, project_id: PROJECT, status: "done", created_at: today });
+        db.tables.proposals.push({
+          id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(i).padStart(12, "0")}`,
+          project_id: PROJECT,
+          agent_id: "experiment-designer",
+          artifact_type: "experiment_spec",
+          status: "applied",
+          reviewed_by: USER,
+          applied_result: { run_id: runId },
+        });
+      }
+    };
+    const threeArms = {
+      experiment_type: "comparison",
+      arms: [{ label: "A" }, { label: "B" }, { label: "C" }],
+    };
+    assertEquals(runsCardWouldStart("experiment_spec", threeArms), 3);
+    assertEquals(runsCardWouldStart("experiment_spec", { experiment_type: "single" }), 1);
+    assertEquals(runsCardWouldStart("experiment_spec", null), 1);
+    assertEquals(runsCardWouldStart("risk_alert", threeArms), 1, "only an experiment card starts arms");
+
+    // 8 of 10 used + a 3-arm card = 11 > 10: refused WHOLE, with the quota,
+    // what it would start, what remains, and when it resets.
+    const eight = makeCtx(fixture).db;
+    seed(eight, 8);
+    const refused = await checkApplyQuota(eight, {
+      artifactType: "experiment_spec",
+      projectId: PROJECT,
+      userId: USER,
+      payload: threeArms,
+    });
+    assert(refused, "8 + 3 must be refused");
+    assertStringIncludes(refused!, "this card does not fit", "not \"reached\" — 8 of 10 is not the cap");
+    assertStringIncludes(refused!, `8 of ${EXPERIMENT_DAILY_CAP}`, "the quota and what is used");
+    assertStringIncludes(refused!, "2 remaining", "what remains");
+    assertStringIncludes(refused!, "would start 3 runs", "how many runs the card would start");
+    assertStringIncludes(refused!, "never run in part", "nothing is started in part");
+    assertStringIncludes(refused!, "resets at midnight UTC", "when it resets");
+    // The same 8 of 10 still admits a single run (9 <= 10).
+    assertEquals(
+      await checkApplyQuota(eight, { artifactType: "experiment_spec", projectId: PROJECT, userId: USER, payload: { experiment_type: "single" } }),
+      null,
+    );
+
+    // 7 of 10 used + a 3-arm card = 10: allowed.
+    const seven = makeCtx(fixture).db;
+    seed(seven, 7);
+    assertEquals(
+      await checkApplyQuota(seven, { artifactType: "experiment_spec", projectId: PROJECT, userId: USER, payload: threeArms }),
+      null,
+      "7 + 3 = 10 fits the daily cap",
+    );
+  }));
+
+Deno.test("apply quota (WP D.2): a card that would start more runs than the cap is refused on a fresh day too", () =>
+  withB4Enabled(async () => {
+    const fixture = await loadFixture("ed-01-simple-run");
+    const { db } = makeCtx(fixture);
+    const arms = Array.from({ length: EXPERIMENT_DAILY_CAP + 1 }, (_, i) => ({ label: `arm ${i}` }));
+    const v = await checkApplyQuota(db, {
+      artifactType: "experiment_spec",
+      projectId: PROJECT,
+      userId: USER,
+      payload: { experiment_type: "comparison", arms },
+    });
+    assert(v, "no agent runs yet, but the card alone exceeds the daily cap");
+    assertStringIncludes(v!, `0 of ${EXPERIMENT_DAILY_CAP}`);
+    assertStringIncludes(v!, `would start ${EXPERIMENT_DAILY_CAP + 1} runs`);
   }));
 
 Deno.test("prompt template carries the verbatim §5.4 + AGENT_COMMON blocks; schema constant is the §5.4 schema verbatim", () => {

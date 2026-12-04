@@ -9,6 +9,7 @@
 import { cleanEnv } from "../_shared/env.ts";
 import { fetchWithTimeout } from "../_shared/fetchTimeout.ts";
 import { localEndpoint } from "./localEndpoint.ts";
+import { followsStudyAnswer, nextStepEnabled } from "./skills/studyAnswer.ts";
 
 export type Route = "advisory" | "artifact" | "mixed";
 
@@ -22,9 +23,8 @@ export interface RouteDecision {
     | "policy-configurator"
     | "vv-analyst"
     | "experiment-designer"
-    | "explainer"
     | "report-builder"
-    | null; // null for advisory
+    | null; // null for advisory (never "explainer": see UNROUTED_AGENTS)
   intent: string | null; // the §5 intent label, e.g. "steward.fill_missing"
   confidence: number; // [0,1]
   advisory_part: string | null; // for mixed: the question portion, verbatim
@@ -62,6 +62,15 @@ export const ROUTER_CONFIDENCE_MIN = 0.70; // DEFAULT (§6.2 step 3)
 // data beats estimates — the Estimator exists for what the Steward must
 // refuse. report-builder sits last: reports CONSUME what every other agent
 // produces (runs, validations, data), so any tie resolves to the producer.
+//
+// This list is the set of agents the router may NAME, and an agent belongs on
+// it only while agentTurn.ts AGENT_TURNS has a runner for it. The explainer
+// was on it with no runner (ai-agents.md section 30.1 F10): a classification
+// naming it could only fall back, after the fact, to advisory. It is off the
+// list until it has a runner (section 30.3-6), so the classifier prompt never
+// offers it, a reply naming it fails the strict parse, and a decision
+// explanation ask is "advisory" by the prompt's own rule.
+// eval/agent_contract_test.ts fails when this list and AGENT_TURNS differ.
 export const AGENT_PRECEDENCE = [
   "data-steward",
   "cost-estimator",
@@ -76,14 +85,27 @@ export const AGENT_PRECEDENCE = [
   "policy-configurator",
   "vv-analyst",
   "experiment-designer",
-  "explainer",
   "report-builder",
 ] as const;
 
-export type AgentSlug = (typeof AGENT_PRECEDENCE)[number];
+/** An agent the router may name (and the classifier prompt may offer). */
+export type RoutableAgentSlug = (typeof AGENT_PRECEDENCE)[number];
+
+/** Agents the design (ai-agents.md section 5) describes that the router may
+ * NOT name, because nothing can run them. Each keeps its roster and ownership
+ * entries, which describe the designed agent and are read by the docs and by
+ * router_test's section 6.3 table check; buildClassifierPrompt reads only
+ * AGENT_PRECEDENCE, so neither entry reaches the classifier. eval/
+ * reachability.json lists each under "unrouted_agents" with its owner. */
+export const UNROUTED_AGENTS = ["explainer"] as const;
+
+/** Every designed agent: the routable ones plus UNROUTED_AGENTS. */
+export type AgentSlug = RoutableAgentSlug | (typeof UNROUTED_AGENTS)[number];
 
 // One line per agent: slug + the §5 mission sentence; the classification
-// prompt's agent list and the tie-break instruction are the same fact (§6.3).
+// prompt's agent list and the tie-break instruction are the same fact (§6.3)
+// for the ROUTABLE agents. The explainer's line describes the designed agent
+// and is never emitted (it is not in AGENT_PRECEDENCE).
 export const AGENT_ROSTER: Record<AgentSlug, { mission: string; intents: string[] }> = {
   "data-steward": {
     mission:
@@ -139,7 +161,10 @@ export const AGENT_ROSTER: Record<AgentSlug, { mission: string; intents: string[
  * report-builder taking in-chat run briefs, steward/configurator confusion
  * over item-master values vs policy decisions, and the steward's "what data
  * is missing" questions falling to advisory. One line per agent, emitted for
- * ENABLED agents only, in precedence order, like the mission lines. */
+ * ENABLED ROUTABLE agents only, in precedence order, like the mission lines;
+ * an UNROUTED_AGENTS line is never emitted, so the prompt rule that makes a
+ * decision explanation "advisory unless an ownership note covers it" sends
+ * every such ask to advisory while the explainer has no runner. */
 export const AGENT_OWNERSHIP: Record<AgentSlug, string> = {
   "data-steward":
     "item-master VALUES (costs, prices, holding cost, MOQ, capacities, reliability, lead-time and demand distributions, make-to-stock / make-to-order) and questions about which data is missing, defaulted, or blocking a run or a validation.",
@@ -399,12 +424,19 @@ export const CONFIRMATION_RE =
   /^\s*(do it|yes[,!]?\s*do it|yes[,!]?\s*please(\s+do(\s+it)?)?|please do(\s+it)?|go ahead)\s*[.!]*\s*$/i;
 
 /** Resolve the utterance the router should classify: a bare confirmation
- * follow-up re-routes the previous user message (§6.2 step 3). */
+ * follow-up re-routes the previous user message (§6.2 step 3). After a study
+ * answer (a Decision Brief) it does NOT: there "do it" means the brief's next
+ * step, which the skill registry answers (skills/nextStep.ts, section 30.5
+ * DF-23) - re-routing it would re-ask the question the brief just answered.
+ * No agent is added or removed by this: it only keeps the user's words. */
 export function resolveRoutedUtterance(
   message: string,
   history: Array<{ role: string; content: string }>,
 ): string {
   if (!CONFIRMATION_RE.test(message)) return message;
+  // Only while the next-step skill is on to answer it: with it killed,
+  // "do it" re-routes as it did before (guardrails-F6, the kill switch).
+  if (nextStepEnabled() && followsStudyAnswer(history)) return message;
   for (let i = history.length - 1; i >= 0; i--) {
     const h = history[i];
     if (h?.role === "user" && typeof h.content === "string" && h.content.trim()) {

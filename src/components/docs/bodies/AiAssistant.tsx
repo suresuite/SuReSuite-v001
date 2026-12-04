@@ -13,6 +13,13 @@
 // disabled Auto mode's unlock conditions verbatim, because a commitment about
 // when software may change things on its own is not a thing to paraphrase.
 
+//
+// Phase D (ai-agents.md §30) added "Asking for a decision" and rewrote the
+// closing law. That callout said NOTHING the assistant says is a result. It
+// stopped being true when what-if answers began to be read from finished runs
+// of the Validated Model, and a manual that tells a reader to distrust a
+// figure with a run behind it teaches them to distrust the wrong thing.
+
 import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
 import { Badge } from "@/components/ui/badge";
 import { ReadsFrom } from "@/components/docs/lineage";
@@ -94,6 +101,12 @@ export default function AiAssistant() {
           Risk Analyst can answer is a question the Logistics Planner can answer, slightly less
           eagerly. <strong>Pick one to steer, not to unlock.</strong>
         </P>
+        <P>
+          A persona also carries one default: the measure a decision question is answered on when
+          you name none (the Risk Analyst reads fill rate first). The answer says which measure it
+          used and why. A persona never changes a number: the same question under any of them reads
+          the same runs and reaches the same recommendation.
+        </P>
         <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
           {personas.map((p) => (
             <div key={p.id} className="p-4">
@@ -140,16 +153,92 @@ export default function AiAssistant() {
         </P>
       </Section>
 
-      <Callout tone="law" title="Nothing it says is a result">
+      <Section id="decisions" title="Asking for a decision">
+        <P>
+          Ask what a disruption does and what to do about it in one sentence, under any persona:{" "}
+          <em>
+            what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?
+          </em>{" "}
+          The assistant works through one fixed procedure, and each step is carried out by code, not
+          by a language model.
+        </P>
+        <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
+          {[
+            [
+              "It reads the question",
+              "The disruption, the measure you asked about, and a target if you stated one. What it could not read it asks for; it does not guess a supplier.",
+            ],
+            [
+              "It finds the Validated Model",
+              "Every run follows the project's Validated Model. With none, or with data or policies changed since validation, it stops and says so. You can ask for the study anyway as exploratory, and then every surface says exploratory.",
+            ],
+            [
+              "It reuses what has already been run",
+              "A finished run of the same content is read, not repeated. When everything has been run, the answer comes at once and nothing is asked of you.",
+            ],
+            [
+              "It asks for one approval",
+              "One card lists the runs still missing: the disruption with no response, one per recovery playbook, and a baseline when no finished one exists. All use the same random numbers. Nothing runs until you approve.",
+            ],
+            [
+              "It compares, and applies a stated rule",
+              "Each strategy is compared with no response, replication by replication, with a 95% interval. The rule and the figures it used are printed with the answer.",
+            ],
+          ].map(([title, body]) => (
+            <div key={title} className="p-4">
+              <div className="text-[13px] font-semibold text-foreground">{title}</div>
+              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{body}</p>
+            </div>
+          ))}
+        </div>
+        <Key>
+          The rule: of the strategies whose interval shows a measurable improvement, the one with
+          the lowest stated cost. With a target, the cheapest one that also meets it.
+        </Key>
+        <P>
+          The rule has outcomes other than a recommendation, and the assistant says which one it
+          reached. Strategies that cannot be told apart are named as a tie and none is picked. When
+          no difference is measurable it says so, names no winner, and says how many replications a
+          difference of that size would take. When one run failed the study is incomplete: the
+          finished runs are shown and nothing is recommended.
+        </P>
+        <P>
+          The answer is a <Term>Decision Brief</Term>. Open, it shows what the result stands on, the
+          recommendation and its reason, the measure at baseline, with the disruption and with the
+          recommended strategy, and one row per strategy with its interval, stated cost and verdict.
+          Two lines below it open on request: how the answer was worked out, and the assumptions
+          and limits. The full table for every measure and the links to each run are one step
+          further.
+        </P>
+        <Callout tone="limit" title="What a brief does not tell you">
+          <p>
+            The strategies compared are this project's recovery playbooks, or the ones you name. No
+            other response is tested. A stated cost is the playbook's cost cap, not a simulated
+            cost. The brief recommends; it applies nothing, and adopting a strategy is still your
+            change to make.
+          </p>
+        </Callout>
+        <P>
+          Drafting the card needs Review mode and the experiment designer switched on for the
+          deployment. In Ask mode a decision question is still answered from finished runs, and
+          where a run is missing the assistant gives the steps to run the study in the Simulation
+          Lab.
+        </P>
+      </Section>
+
+      <Callout tone="law" title="A reading is not a result — and how to tell which you got">
         <p>
-          An answer from the assistant is a reading of your data, not a number with a run behind it.
-          It carries no dataset fingerprint, no policy version and no engine version, so it cannot
-          be reproduced and it should not be quoted as a finding.
+          A prose answer with no run behind it is a reading of your data. It carries no dataset
+          fingerprint, no policy version and no engine version, so it cannot be reproduced and it
+          should not be quoted as a finding.
         </p>
         <p>
-          When you need a figure that survives being asked about, run the simulation and take it
-          from there. <DocLink to="reproducibility-record">Reproducibility record</DocLink> is what
-          that difference is called.
+          A what-if answer and a Decision Brief are different in kind. Every figure in them is read
+          from a finished simulation run, the answer names the Validated Model those runs follow or
+          says exploratory, and each run is linked. The record that makes a figure reproducible
+          belongs to the run, so quote the run, not the conversation.{" "}
+          <DocLink to="reproducibility-record">Reproducibility record</DocLink> is what that
+          difference is called.
         </p>
       </Callout>
 
@@ -185,7 +274,7 @@ export default function AiAssistant() {
         </P>
       </Section>
 
-      <Provenance from="src/lib/chat/agents.ts for the personas, ModeSwitch.tsx for the modes and the Auto unlock conditions verbatim, and project-ai-chat/router.ts's AGENT_ROSTER for the specialists — the chat tables themselves are deferred in the contract. Plus WP 5.1's confirmed table-grain lineage for the reads block" />
+      <Provenance from="docs/design/ai-agents.md §30 for the decision procedure and its rule, src/lib/chat/agents.ts for the personas, ModeSwitch.tsx for the modes and the Auto unlock conditions verbatim, and project-ai-chat/router.ts's AGENT_ROSTER for the specialists — the chat tables themselves are deferred in the contract. Plus WP 5.1's confirmed table-grain lineage for the reads block" />
     </>
   );
 }

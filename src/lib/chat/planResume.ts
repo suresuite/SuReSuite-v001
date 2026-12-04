@@ -6,9 +6,9 @@
  *  1. the proposal card's approve flow (useProposals.tsx), after the apply
  *     response carries applied_result.run_id and the bound plan step has
  *     been advanced to awaiting_run;
- *  2. the run row's realtime status transition to done/failed (PlanCard's
- *     subscription) — debounced to ONE auto-resume per run id per
- *     transition; further transitions are no-ops.
+ *  2. the run row reading done/failed (PlanCard's subscription and its
+ *     minute re-read) — ONE auto-resume per run id; once posted, further
+ *     completion events are no-ops.
  *
  * The active chat surface registers a poster per SERVER thread id
  * (useProjectChat); a trigger with no registered poster is a no-op — a
@@ -41,12 +41,22 @@ export function postPlanResume(serverThreadId: string, planId: string): boolean 
   return true;
 }
 
-/** §21.4 run resume: ONE debounced auto-resume per run-id transition to
- * done/failed. Safe to call from every realtime event — repeats no-op. */
-export function resumeOnRunTransition(runId: string, serverThreadId: string, planId: string): void {
-  if (resumedRuns.has(runId)) return;
+/** §21.4 run resume: ONE auto-resume per run id. Safe to call from every
+ * realtime event and every re-read of the row — once a resume for a run has
+ * been POSTED, repeats are no-ops (§30.5 DF-14: a second completion event
+ * posts nothing).
+ *
+ * A run is spent only when its resume was actually handed to a chat surface.
+ * A call that finds no poster (the tab was reopened and the plan line read
+ * the finished run before the thread registered its poster) spends nothing:
+ * the next read of the row posts it. Marking the run first, as this did
+ * before Phase D, turned that race into an answer that never arrived.
+ * Returns true when this call posted the resume. */
+export function resumeOnRunTransition(runId: string, serverThreadId: string, planId: string): boolean {
+  if (resumedRuns.has(runId)) return false;
+  if (!postPlanResume(serverThreadId, planId)) return false;
   resumedRuns.add(runId);
-  postPlanResume(serverThreadId, planId);
+  return true;
 }
 
 /** Test seam. */

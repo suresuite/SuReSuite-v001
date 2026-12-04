@@ -68,7 +68,14 @@ async function stubProject(variant?: Task["project"]): Promise<{ ctx: ToolContex
 }
 
 Deno.test("M.0 benchmark: modeler and analyst tasks — right skill AND right outcome (gate: 100%)", async () => {
-  assert(tasks.length >= 180, `the benchmark holds ${tasks.length} tasks; §28 A.5 brought it to 180`);
+  assert(tasks.length >= 199, `the benchmark holds ${tasks.length} tasks; §30 D.3 brought it to 199`);
+  // §30.3-1: the decide skill is benchmarked in every state a project can be
+  // in - validated, never validated, and drifted since validation.
+  const decide = tasks.filter((t) => t.expect_skill === "decide");
+  assert(decide.length >= 14, `the benchmark holds ${decide.length} decide tasks; §30 D.3 needs at least 14`);
+  for (const state of [undefined, "no_model", "drifted"] as const) {
+    assert(decide.some((t) => t.project === state && t.expect_outcome), `no decide task runs on a ${state ?? "validated"} project`);
+  }
   for (const k of ["AGENT_ENABLED_IDS", "AGENT_EXPERIMENT_TYPES", "CLOSED_LOOP_ENABLED"]) Deno.env.delete(k);
   Deno.env.set("AGENT_ENABLED_IDS", "experiment-designer");
   Deno.env.set("AGENT_EXPERIMENT_TYPES", "single,comparison");

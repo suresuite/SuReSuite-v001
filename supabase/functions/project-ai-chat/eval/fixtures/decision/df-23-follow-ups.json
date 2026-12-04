@@ -1,0 +1,104 @@
+{
+  "id": "DF-23",
+  "title": "Follow-ups: \"why?\", \"make a report\", \"do it\"",
+  "description": "Explain reads the same runs; the report cites exactly them; \"do it\" files the next-step card or names the page.",
+  "project": {
+    "variant": "validated"
+  },
+  "persona": "risk-analyst",
+  "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?",
+  "disruption": {
+    "supplier": "S1",
+    "start_week": 22,
+    "duration_weeks": 4
+  },
+  "arms": [
+    {
+      "label": "No recovery",
+      "worker_result": {
+        "reps": [
+          0.86,
+          0.87,
+          0.88
+        ]
+      }
+    },
+    {
+      "label": "Expedite Shipments",
+      "worker_result": {
+        "reps": [
+          0.94,
+          0.96,
+          0.98
+        ]
+      }
+    },
+    {
+      "label": "Activate Backup Supplier",
+      "worker_result": {
+        "reps": [
+          0.905,
+          0.91,
+          0.925
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "recommend",
+    "cards": 1,
+    "runs": 3,
+    "model_calls": 1,
+    "recommended_arm": "Activate Backup Supplier",
+    "plan_statuses": {
+      "check": "done",
+      "run": "done",
+      "answer": "done"
+    },
+    "reply_numbers_in_stub": true,
+    "stated_numbers": {
+      "14": "the recommended playbook's stated recovery target in days, read from its row by \"do it\" (WP D.4)"
+    }
+  },
+  "steps": [
+    "why?",
+    "make a report",
+    "do it"
+  ],
+  "extra": {
+    "whatif": "what if S1 is down 4 weeks from week 22?",
+    "whatif_arms": [
+      {
+        "label": "No recovery",
+        "worker_result": {
+          "already_done": true,
+          "reps": [
+            0.86,
+            0.87,
+            0.88
+          ]
+        }
+      },
+      {
+        "label": "Expedite Shipments",
+        "worker_result": {
+          "reps": [
+            0.94,
+            0.96,
+            0.98
+          ]
+        }
+      },
+      {
+        "label": "Activate Backup Supplier",
+        "worker_result": {
+          "reps": [
+            0.905,
+            0.91,
+            0.925
+          ]
+        }
+      }
+    ]
+  }
+}

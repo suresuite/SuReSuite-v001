@@ -6,7 +6,8 @@ import {
   type ProposalRow,
 } from "@/components/chat/ProposalCardView";
 import { useProposal, type Proposal } from "@/hooks/useProposals";
-import { EXPERIMENT_SPEC, experimentSpecRows, specGate } from "@/lib/chat/experimentSpecCard";
+import { EXPERIMENT_SPEC, experimentSpecRows, specGate, specSummary } from "@/lib/chat/experimentSpecCard";
+import { drafterName } from "@/lib/chat/drafters";
 
 /**
  * Proposal card (ai-agents.md §4.6) — the reviewable unit of Layer B output,
@@ -19,19 +20,6 @@ import { EXPERIMENT_SPEC, experimentSpecRows, specGate } from "@/lib/chat/experi
  * payload/applied_result (no client-side recomputation). Every existing call
  * site (`MessageBubble`, `ChatWorkspace`) keeps passing `{ proposalId }`.
  */
-
-/** agent_id → display name (§4.5). */
-const AGENT_NAME: Record<string, string> = {
-  "data-steward": "Data Steward",
-  "cost-estimator": "Cost Estimator",
-  "network-cartographer": "Network Cartographer",
-  "disruption-sentinel": "Disruption Sentinel",
-  "policy-configurator": "Policy Configurator",
-  "vv-analyst": "V&V Analyst",
-  "experiment-designer": "Experiment Designer",
-  explainer: "Explainer",
-  "report-builder": "Report Builder",
-};
 
 /** provenance → the label the card shows; provenance is never implied (§4.6). */
 const PROVENANCE_LABEL: Record<Proposal["provenance"], string> = {
@@ -49,10 +37,10 @@ function expiresIn(expiresAt: string): string {
   return `expires in ${hours}h`;
 }
 
-/** The view knows four states; map draft→proposed (still actionable) and the
- * lazily-expired card to the dimmed rejected treatment. */
+/** The view knows five states; draft maps to proposed (still actionable).
+ * An expired card is shown as EXPIRED — it used to be drawn as rejected,
+ * which says somebody decided against it when nobody decided anything. */
 function toViewStatus(status: Proposal["status"]): ProposalView["status"] {
-  if (status === "expired") return "rejected";
   if (status === "draft") return "proposed";
   return status;
 }
@@ -149,7 +137,7 @@ export function ProposalCard({ proposalId, onSuggestUtterance, skin = false }: P
   const view: ProposalView = {
     id: proposal.id,
     title: proposal.title,
-    agent: AGENT_NAME[proposal.agent_id] ?? proposal.agent_id,
+    agent: drafterName(proposal.agent_id),
     agentId: proposal.agent_id,
     artifactType: proposal.artifact_type,
     provenance: PROVENANCE_LABEL[proposal.provenance] ?? proposal.provenance,
@@ -160,6 +148,9 @@ export function ProposalCard({ proposalId, onSuggestUtterance, skin = false }: P
     rows: isSpec ? experimentSpecRows(proposal.payload) : toRows(proposal.payload),
     citations: toCitations(proposal.citations),
     ...(gate ? { findings: gate.findings, ackRequired: gate.ackRequired } : {}),
+    // §30.6: an experiment spec shows its short form; the rows above go
+    // behind the card's one disclosure.
+    ...(isSpec ? { spec: specSummary(proposal.payload) } : {}),
   };
 
   return (

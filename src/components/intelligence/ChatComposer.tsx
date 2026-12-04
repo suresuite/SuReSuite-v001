@@ -43,7 +43,18 @@ const EXPANDED_MIN = 220;
 // still grows to 160, and 420 with the expander.
 const BASE = 34;
 
-export function ChatComposer({
+/** The composer, connected: it reads which models this account may pick. */
+export function ChatComposer(props: ChatComposerProps) {
+  // Same allowlist rule as ModelPicker: only permitted models, but never hide
+  // the current value or the trigger renders blank.
+  const { isModelAllowed } = useCapabilities();
+  const visibleModels = CHAT_MODELS.filter((m) => isModelAllowed(m.id).ok || m.id === props.model);
+  return <ChatComposerView {...props} modelOptions={visibleModels.length > 0 ? visibleModels : CHAT_MODELS} />;
+}
+
+/** The composer as a pure view: the models it offers are handed in, so the
+ *  review gallery mounts the page's real composer with no account. */
+export function ChatComposerView({
   value,
   onChange,
   onSubmit,
@@ -56,7 +67,8 @@ export function ChatComposer({
   onModelChange,
   mode,
   onModeChange,
-}: ChatComposerProps) {
+  modelOptions,
+}: ChatComposerProps & { modelOptions: ReadonlyArray<{ id: string; label: string }> }) {
   const taRef = useRef<HTMLTextAreaElement | null>(null);
   const [expanded, setExpanded] = useState(false);
 
@@ -88,12 +100,6 @@ export function ChatComposer({
 
   const canSend = Boolean(value.trim()) && !disabled;
   const modesOn = chatModesUiEnabled();
-
-  // Same allowlist rule as ModelPicker: only permitted models, but never hide
-  // the current value or the trigger renders blank.
-  const { isModelAllowed } = useCapabilities();
-  const visibleModels = CHAT_MODELS.filter((m) => isModelAllowed(m.id).ok || m.id === model);
-  const modelOptions = visibleModels.length > 0 ? visibleModels : CHAT_MODELS;
 
   return (
     <div className="rounded-sm border border-[--hair-border] bg-background">

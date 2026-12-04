@@ -14,6 +14,7 @@ import type { ProposalPartData } from "../draftTools.ts";
 
 export type SkillId =
   | "whatif"
+  | "decide"
   | "mitigation"
   | "results"
   | "readiness"
@@ -32,7 +33,10 @@ export type SkillId =
   | "stress"
   | "criticalwhatif"
   | "status"
-  | "capabilities";
+  | "capabilities"
+  // section 30.5 DF-23 (WP D.4): a Decision Brief's follow-ups ("make a
+  // report", "do it"); asked first by matchSkill, never a member of SKILLS.
+  | "nextstep";
 
 export interface SkillInput {
   /** The message being answered (a bare "do it" already re-routed). */
@@ -48,6 +52,9 @@ export interface SkillOptions {
   draftBlockedReason?: string;
   /** Agents routable for this caller — next-step offers name only these. */
   enabledAgents: string[];
+  /** The persona the question was asked under (section 30.3-3): a LENS —
+   * it picks the default headline KPI and nothing else. Never a number. */
+  personaId?: string | null;
 }
 
 export interface SkillResult {
@@ -74,6 +81,24 @@ export interface SkillResult {
   /** Runs of a multi-arm study still running: a resume that finds the study
    * unfinished waits on one of them instead of failing the answer. */
   pendingRunIds?: string[];
+  /** The plan's three step labels, when the skill can say more than the
+   * generic ones ("Run 4 arms on Validated Model X"). The step ids — check,
+   * run, answer — and their order never change (section 21.1). */
+  planLabels?: { check?: string; run?: string; answer?: string };
+  /** A study that answered over a FAILED arm (section 30.3-2 row 1): the
+   * comparison ran and reported, so the plan's answer step is done and its
+   * RUN step carries this note - which arm failed, and that asking again
+   * re-runs only it (section 21.3: the step that failed says why). */
+  runFailure?: string;
+  /** When the skill could not draft: the exact Simulation Lab steps for what
+   * it would have filed. A rejected card's plan is answered with them (§21.4:
+   * the persona acknowledges a rejection; section 30.5 DF-13). */
+  labSteps?: string;
+  /** The skill and input a plan filed for `proposal` resumes with, when they
+   * are not this turn's own: a brief's follow-up that took a send step on the
+   * user's behalf ("do it", skills/nextStep.ts) files the card OF that step's
+   * skill, so the resume must re-run THAT skill on THAT message (WP D.4). */
+  planAs?: { skill: Skill; input: SkillInput };
 }
 
 export interface Skill {
@@ -83,6 +108,11 @@ export interface Skill {
   /** One-line description for the capabilities answer (M.6). */
   describe: string;
   example: string;
+  /** A study skill whose answer READS a failed arm (the `incomplete` brief):
+   * when the run its plan waits on fails, the resume runs the skill instead of
+   * closing the plan on the run's error - the finished arms are still shown,
+   * the failed one named, and a retry of it offered (section 30.5 DF-11). */
+  answersFailedRuns?: boolean;
   /** Conservative: return a match only when sure; null falls through. */
   recognize(input: SkillInput): unknown | null;
   run(ctx: ToolContext, match: unknown, input: SkillInput, opts: SkillOptions): Promise<SkillResult>;
@@ -167,6 +197,29 @@ export function signed(n: number): string {
   return `${n >= 0 ? "+" : ""}${fmt(n)}`;
 }
 
+/** The decimals `fmt` keeps for a magnitude: 4 below 10, 1 below 1000, 0 from there. */
+function placesFor(a: number): number {
+  return a >= 1000 ? 0 : a >= 10 ? 1 : 4;
+}
+
+/** `n` rounded exactly as `fmt` rounds it, printed at a FIXED number of places. */
+function fixed(n: number, places: number): string {
+  if (places === 0) return Math.round(n).toLocaleString("en-US");
+  const f = 10 ** places;
+  return (Math.round(n * f) / f).toFixed(places);
+}
+
+/** THE one rule for a difference and its 95% half-width ("+0.0433 ± 0.0072"):
+ * both halves print at the places `fmt` gives the larger of the two, padded,
+ * so a zero half-width prints at the precision of its neighbours
+ * ("-0.1000 ± 0.0000", never "-0.1 ± 0"). Every surface that prints a paired
+ * difference prints it through here (section 30.5, WP D.4). */
+export function intervalText(d: { mean: number; ci: number }): string {
+  if (!Number.isFinite(d.mean) || !Number.isFinite(d.ci)) return `${signed(d.mean)} ± ${fmt(d.ci)}`;
+  const places = placesFor(Math.max(Math.abs(d.mean), Math.abs(d.ci)));
+  return `${d.mean >= 0 ? "+" : ""}${fixed(d.mean, places)} ± ${fixed(d.ci, places)}`;
+}
+
 /** Headline KPIs first — the order a decision reader expects. */
 export const KPI_ORDER = [
   "fill_rate", "service_level", "otif", "backlog", "max_backlog", "lost_sales",
@@ -203,13 +256,18 @@ export interface RunRow {
   disruption_schedule: Array<Record<string, unknown>> | null;
   created_at: unknown;
   ended_at: unknown;
-  /** §27: the Validated Model the run followed (null = it followed none). */
+  /** §27: the Validated Model stamped on the run. NOT by itself "the model the
+   * run followed": dispatch stamps the content-matched model in force even on a
+   * run the user dispatched as exploratory (rehearsal 980, finding R980-F1), so
+   * read `followedModelId`, which consults `exploratory` first. */
   model_validation_id: string | null;
+  /** The run row's own flag: dispatched as exploratory (or with no model). */
+  exploratory?: boolean;
 }
 
 const RUN_COLS =
   "id,project_id,scenario_id,status,rep_count_done,rep_count_target,policy_version_id,seed,code_version," +
-  "aggregate_kpis,ci_half_widths,warmup_detected_at,disruption_schedule,created_at,ended_at,model_validation_id";
+  "aggregate_kpis,ci_half_widths,warmup_detected_at,disruption_schedule,created_at,ended_at,model_validation_id,exploratory";
 
 function asRun(r: Record<string, unknown>): RunRow {
   return {
@@ -233,7 +291,14 @@ function asRun(r: Record<string, unknown>): RunRow {
     created_at: r.created_at,
     ended_at: r.ended_at,
     model_validation_id: r.model_validation_id ? String(r.model_validation_id) : null,
+    exploratory: r.exploratory === true,
   };
+}
+
+/** The Validated Model a run FOLLOWED: none for a run its row marks
+ * exploratory, whatever model the dispatch stamped beside the flag. */
+export function followedModelId(run: RunRow): string | null {
+  return run.exploratory === true ? null : run.model_validation_id;
 }
 
 export async function loadRun(db: Db, projectId: string, runId: string): Promise<RunRow | null> {
@@ -349,9 +414,10 @@ export function previousUserMessages(history: SkillInput["history"], max = 6): s
 
 /** §27 rows 12–13: what kind of result a run is, said wherever one is shown. */
 export async function runKindLabel(db: Db, run: RunRow): Promise<string> {
-  if (!run.model_validation_id) return "exploratory — followed no Validated Model";
+  const modelId = followedModelId(run);
+  if (!modelId) return "exploratory — followed no Validated Model";
   try {
-    const { data } = await db.from("model_validations").select("id,name,model_code,status").eq("id", run.model_validation_id).maybeSingle();
+    const { data } = await db.from("model_validations").select("id,name,model_code,status").eq("id", modelId).maybeSingle();
     const c = data as Record<string, unknown> | null;
     if (c) {
       const name = [c.model_code, c.name].filter((v) => typeof v === "string" && v).join(" · ") || String(c.id).slice(0, 8);

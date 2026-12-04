@@ -12,7 +12,7 @@
 
 import { runChat, type ChatRunResult } from "../providers.ts";
 import { executeTool, type ToolContext, type ToolEnvelope } from "../tools.ts";
-import { planToolEnabled } from "../planTools.ts";
+import { planPart, planToolEnabled, sweepPlanIntegrity } from "../planTools.ts";
 import { verifyWithRetry, type RecordedToolCall, type VerifyWithRetryResult } from "../verifier.ts";
 import type { RequestBudget } from "../budgets.ts";
 import type { Skill, SkillInput, SkillOptions, SkillResult } from "./common.ts";
@@ -70,13 +70,67 @@ export function resumeInput(ref: { utterance: string; subject: string | null }):
   return { utterance: ref.utterance, history: ref.subject ? [{ role: "user", content: ref.subject }] : [] };
 }
 
-async function filePlan(ctx: ToolContext, skill: Skill, input: SkillInput, proposalId: string, title: string, subject?: string): Promise<{ planId: string | null; part: { kind: string; data: unknown } | null }> {
+/** The resume's input for a stored note: the note's subject as the only
+ * history when it has one, else the thread's own history (a plan filed
+ * before the note carried its subject). ONE place, so index.ts, the
+ * rejected-card answer and the eval harness cannot read it differently. */
+export function resumeSkillInput(ref: { utterance: string; subject: string | null }, history: SkillInput["history"]): SkillInput {
+  return ref.subject ? resumeInput(ref) : { utterance: ref.utterance, history };
+}
+
+/**
+ * The question the user APPROVED, whole (guardrails-F1, decision-DEC-2).
+ * The note keeps 200 characters (section 21.1), so a longer question lost its
+ * tail on resume - the stated target, or even the decision words - and the
+ * resume answered a different question than the card promised: a brief that
+ * recommended the arm the target rules out, or no answer to the runs at all.
+ * The card the plan is bound to carries the question it was drafted from
+ * (payload.question, 500 characters), so the resume reads it there. It is
+ * taken only when the note is its prefix: a card that does not hold the
+ * noted question is not trusted to replace it, and the note still answers.
+ */
+export async function approvedQuestion(
+  ctx: ToolContext,
+  plan: { steps: ReadonlyArray<{ ref?: { proposal_id?: string } | null }> },
+  noted: string,
+): Promise<string> {
+  const ids = [...new Set(plan.steps.map((s) => s.ref?.proposal_id).filter((id): id is string => typeof id === "string" && id.length > 0))];
+  const head = flat(noted);
+  if (ids.length === 0 || !head) return noted;
+  try {
+    const { data } = await (ctx.supabase as unknown as {
+      from: (t: string) => { select: (c: string) => { in: (k: string, v: string[]) => { eq: (k: string, v: string) => PromiseLike<{ data: unknown }> } } };
+    }).from("proposals").select("id,payload").in("id", ids).eq("project_id", ctx.projectId);
+    for (const row of (data ?? []) as Array<{ payload?: { question?: unknown } | null }>) {
+      const q = typeof row.payload?.question === "string" ? flat(row.payload.question) : "";
+      if (q.length > head.length && q.startsWith(head)) return q;
+    }
+  } catch {
+    // The note still answers what it holds; a failed read is no reason to
+    // leave approved runs unanswered.
+  }
+  return noted;
+}
+
+async function filePlan(
+  ctx: ToolContext,
+  skill: Skill,
+  input: SkillInput,
+  proposalId: string,
+  title: string,
+  subject?: string,
+  /** A drafting skill may word the three steps itself (section 30.6: the
+   * process reads "Run 4 arms on Validated Model X"). The ids and their
+   * order are the plan's contract and never change. */
+  labels?: SkillResult["planLabels"],
+): Promise<{ planId: string | null; part: { kind: string; data: unknown } | null }> {
   if (!planToolEnabled() || !ctx.draft?.threadId) return { planId: null, part: null };
   const note = skillNote(skill.id, input.utterance, subject);
+  const worded = (text: string | undefined, fallback: string) => (text && text.trim() ? text.trim().slice(0, 120) : fallback);
   const steps = (check: string, run: string, ref?: Record<string, string>) => [
-    { id: "check", label: "Look for a finished run that already answers it", status: check },
-    { id: "run", label: "Run it — waits for your approval", status: run, ...(ref ? { ref } : {}) },
-    { id: "answer", label: "Answer from the results", status: "pending", note },
+    { id: "check", label: worded(labels?.check, "Look for a finished run that already answers it"), status: check },
+    { id: "run", label: worded(labels?.run, "Run it — waits for your approval"), status: run, ...(ref ? { ref } : {}) },
+    { id: "answer", label: worded(labels?.answer, "Answer from the results"), status: "pending", note },
   ];
   const created = await executeTool("update_task_plan", { title: title.slice(0, 140), steps: steps("active", "pending") }, ctx);
   const planId = created.kind === "plan" ? String((created.data as Record<string, unknown>).plan_id ?? "") : "";
@@ -104,9 +158,15 @@ export async function runSkillTurn(args: {
   /** Resume turns re-run the skill; they never file a second plan. */
   resuming?: boolean;
 }): Promise<SkillTurn> {
-  const result = await args.skill.run(args.ctx, args.match, args.input, args.opts);
+  // The persona is a lens the skill reads (section 30.3-3); a caller that
+  // did not put it in the options still passes it here.
+  const result = await args.skill.run(args.ctx, args.match, args.input, {
+    ...args.opts,
+    personaId: args.opts.personaId ?? args.personaId,
+  });
   let reply = result.reply;
   let verdict: SkillVerdict | null = null;
+  let verifiedProse = "";
 
   if (result.interpretation) {
     try {
@@ -126,7 +186,10 @@ export async function runSkillTurn(args: {
           nearestAction: null,
         });
         if (v.fallback) prose = "";
-        else verdict = { ...v, reply: prose };
+        else {
+          verdict = { ...v, reply: prose };
+          verifiedProse = prose;
+        }
       }
       if (prose) {
         reply = result.leadWithInterpretation ? `${prose}${result.footer ? `\n\n${result.footer}` : ""}` : `${reply}\n\n${prose}`;
@@ -136,11 +199,26 @@ export async function runSkillTurn(args: {
     }
   }
 
-  const parts = [...result.parts];
+  // A brief IS the answer on a surface that renders it, so the verified
+  // interpretation rides on it too (decisionBrief.ts `interpretation`: set
+  // only after the verifier passed it, never an unverified sentence).
+  const parts = result.parts.map((p) =>
+    p.kind === "brief" && verifiedProse && p.data && typeof p.data === "object"
+      ? { ...p, data: { ...(p.data as Record<string, unknown>), interpretation: verifiedProse } }
+      : p
+  );
   let planId: string | null = null;
   if (result.proposal && !result.proposal.duplicate && !args.resuming) {
     try {
-      const filed = await filePlan(args.ctx, args.skill, args.input, result.proposal.proposal_id, result.proposal.title, result.subjectText);
+      const filed = await filePlan(
+        args.ctx,
+        result.planAs?.skill ?? args.skill,
+        result.planAs?.input ?? args.input,
+        result.proposal.proposal_id,
+        result.proposal.title,
+        result.subjectText,
+        result.planLabels,
+      );
       planId = filed.planId;
       if (filed.part) parts.push(filed.part);
     } catch (e) {
@@ -161,15 +239,25 @@ export async function closeSkillPlan(
   /** The step that waited on the run — "run", or an appended "run-retry"
    * when a Retry rebound the plan (planTools.ts, §10 entry 38(ah)). */
   runStepId = "run",
+  /** The skill answered over a failed arm (SkillResult.runFailure): the RUN
+   * step fails with this note and the answer step is done - the comparison
+   * ran and reported a partial study; it did not fail (K1). */
+  runFailure?: string | null,
 ): Promise<{ kind: string; data: unknown } | null> {
   const base = plan.steps.map((s) => ({ ...s }));
-  const set = (id: string, status: string) => base.map((s) => (s.id === id ? { ...s, status } : s));
-  let steps = set(runStepId, "done");
+  const set = (id: string, patch: Record<string, unknown>) => base.map((s) => (s.id === id ? { ...s, ...patch } : s));
+  let steps = set(runStepId, runFailure ? { status: "failed", note: runFailure.slice(0, 200) } : { status: "done" });
   await executeTool("update_task_plan", { plan_id: plan.id, steps }, ctx);
   steps = steps.map((s) => (s.id === "answer" ? { ...s, status: "active" } : s));
   await executeTool("update_task_plan", { plan_id: plan.id, steps }, ctx);
-  steps = steps.map((s) => (s.id === "answer" ? { ...s, status: answered ? "done" : "failed" } : s));
+  steps = steps.map((s) => (s.id === "answer" ? { ...s, status: answered || runFailure ? "done" : "failed" } : s));
   const last = await executeTool("update_task_plan", { plan_id: plan.id, steps }, ctx);
+  // Every step is terminal now: the PLAN's status follows them (section 21.3).
+  // update_task_plan writes steps only, and this branch runs no integrity
+  // sweep after it, so without this the part emitted with the brief said
+  // "active" and no surface could fold a finished plan into its brief (K3).
+  const swept = await sweepPlanIntegrity(ctx.supabase as unknown as Parameters<typeof sweepPlanIntegrity>[0], { planId: plan.id, userId: ctx.userId });
+  if (swept.plan && swept.plan.status !== "active") return planPart(swept.plan);
   return last.kind === "plan" ? { kind: "plan", data: last.data } : null;
 }
 

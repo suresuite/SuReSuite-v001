@@ -20,6 +20,7 @@ import {
   SENTINEL_DEFAULT_REPLICATIONS,
 } from "../sentinelTools.ts";
 import { AGENT_COMMON } from "../draftTools.ts";
+import { AGENT_REPLICATIONS_DEFAULT_CAP } from "../experimentTools.ts";
 import { buildNerPrompt, buildRePrompt } from "../cartographerTools.ts";
 import { runAgentTurn } from "../agentTurn.ts";
 import {
@@ -303,7 +304,9 @@ Deno.test("ra-03-authoritative-single: one insolvency-register entry verifies at
       evidence_ids: [cells[0].evidence_id],
       impact: { min: 0.1, max: 0.2 },
     }, ctx);
-    assertFailure(smuggle, "invalid_params", 'unknown parameter "impact"');
+    // Refused before the handler since §30.5 TC-1: the argument is checked
+    // against the declaration the model is given, which has no impact.
+    assertFailure(smuggle, "invalid_args", '"impact" is not an argument of this tool');
 
     const draft = await executeTool("draft_risk_alert", {
       event_type: "insolvency",
@@ -332,7 +335,14 @@ Deno.test("ra-03-authoritative-single: one insolvency-register entry verifies at
     assertEquals(String(schedule[0].target), fixture.expect.proposal.disruption_target, "the disruption targets the matched supplier node");
     assertEquals(Number(schedule[0].duration_days), fixture.expect.proposal.duration_days, "per-type DEFAULT duration (insolvency 84d)");
     assertEquals(Number(schedule[0].magnitude_pct), 100);
-    assertEquals(Number(linked.replications), SENTINEL_DEFAULT_REPLICATIONS, "no active card ⇒ the DEFAULT replications");
+    // AG-SENT-2 (§30.5): the alert states the replications the filed spec
+    // REALLY has. With no active card the linked run follows no model, so
+    // the sentinel's DEFAULT ask (20) is capped like any unstated chat-run
+    // count (5) — and the alert says 5, never the 20 that is not run.
+    assertEquals(Number(linkedPayload.replications), AGENT_REPLICATIONS_DEFAULT_CAP,
+      "no active card ⇒ the DEFAULT ask, capped at the exploratory chat-run cap");
+    assert(SENTINEL_DEFAULT_REPLICATIONS > AGENT_REPLICATIONS_DEFAULT_CAP, "the default ask is above the cap — this case pins the cap");
+    assertEquals(Number(linked.replications), Number(linkedPayload.replications), "the alert states the filed spec's own count");
 
     // §17.3-shape chips referencing P-S.4 and P-X.1 (+ sole-source).
     const chips = (payload.recommended_actions ?? []) as Array<Record<string, unknown>>;
@@ -726,6 +736,139 @@ Deno.test("agent turn (bridge 1): scripted provider drives the real loop to a ri
       Deno.env.delete("GEMINI_API_KEY");
     }
   });
+});
+
+// ── §30.3-4 (WP D.2): the linked spec follows the model or is labelled ──
+
+const SENTINEL_MODEL = "88888888-8888-4888-8888-888888888809";
+
+/** File the ra-03 alert on the ra-03 project in a model state: "none" (the
+ * fixture as recorded), "matching" (a Validated Model in force whose hashes
+ * equal the project's), "drifted" (the same model, with a policy hash the
+ * project no longer has). Returns the harness, the alert, its payload and the
+ * linked spec's stored payload. */
+async function alertInState(state: "none" | "matching" | "drifted") {
+  const fixture = await loadFixture("ra-03-authoritative-single");
+  const h = makeCtx(fixture);
+  if (state !== "none") {
+    const { data: policyHash } = await h.db.rpc("current_policy_hash", { p_project_id: PROJECT });
+    h.db.tables.model_validations.push({
+      id: SENTINEL_MODEL,
+      project_id: PROJECT,
+      name: "Q4 baseline",
+      policy_version_id: VER,
+      policy_hash: state === "matching" ? String(policyHash) : "ph-before-the-last-policy-edit",
+      dataset_version_id: "77777777-7777-4777-8777-777777777701",
+      graph_hash: "graph-hash-1",
+      recommended_replications: 12,
+      verdict: "validated",
+      status: "active",
+      validated_at: 50,
+      created_at: 50,
+    });
+  }
+  const cells = assessCells(await assessDoc(h.ctx, fixture.docs[0]));
+  const env = await executeTool("draft_risk_alert", {
+    event_type: "insolvency",
+    subject_name: "Acme Alloys GmbH",
+    evidence_ids: [cells[0].evidence_id],
+  }, h.ctx);
+  const alert = storedProposal(h.db, env);
+  const payload = alert.payload as Record<string, unknown>;
+  const linked = (payload.linked_experiment ?? {}) as Record<string, unknown>;
+  const spec = h.db.tables.proposals.find((p) => String(p.id) === String(linked.proposal_id));
+  assert(spec, "the linked spec exists");
+  return { h, env, alert, payload, linked, spec: spec!.payload as Record<string, unknown> };
+}
+
+Deno.test("§30.3-4 (WP D.2): the Sentinel's linked spec FOLLOWS the model in force, or is labelled EXPLORATORY with the reason — never unlabelled", async () => {
+  await withSentinelEnabled(async () => {
+    // No model: exploratory, with the rule's reason, on the alert and the spec.
+    const none = await alertInState("none");
+    assertEquals(none.spec.run_mode, "exploratory", "the linked spec is labelled");
+    assertEquals(none.spec.validated_model_id, undefined);
+    assertEquals(none.linked.run_mode, "exploratory");
+    assertEquals(none.linked.exploratory_reason, "this project has no Validated Model");
+    assertStringIncludes(String((none.env.data as Record<string, unknown>).summary),
+      "(EXPLORATORY — this project has no Validated Model)", "the alert card says so before anyone approves");
+
+    // A matching model in force: the spec follows it and binds its version.
+    const matching = await alertInState("matching");
+    assertEquals(matching.spec.validated_model_id, SENTINEL_MODEL, "the linked spec follows the model");
+    assertEquals(matching.spec.run_mode, undefined, "a followed run is not labelled exploratory");
+    assertEquals(matching.spec.policy_version_id, VER, "the model's policy version");
+    assertEquals(matching.spec.model_name, "Q4 baseline");
+    assertEquals(matching.linked.run_mode, "model");
+    assertEquals(matching.linked.validated_model_id, SENTINEL_MODEL);
+    assertEquals(matching.linked.model_name, "Q4 baseline");
+    assertEquals(matching.linked.replications, 12, "the model's recommended count (38(al))");
+    assertStringIncludes(String((matching.env.data as Record<string, unknown>).summary),
+      '(follows Validated Model "Q4 baseline")');
+
+    // A drifted model: not followed silently — exploratory, naming the drift.
+    const drifted = await alertInState("drifted");
+    assertEquals(drifted.spec.run_mode, "exploratory");
+    assertEquals(drifted.spec.validated_model_id, undefined);
+    assertStringIncludes(String(drifted.linked.exploratory_reason), "a newer policy exists");
+    assertStringIncludes(String(drifted.linked.exploratory_reason), '"Q4 baseline"');
+
+    // Every spec any of the three filed follows a model or is labelled.
+    for (const { h } of [none, matching, drifted]) {
+      for (const p of h.db.tables.proposals.filter((r) => String(r.artifact_type) === "experiment_spec")) {
+        const pl = p.payload as Record<string, unknown>;
+        assert(typeof pl.validated_model_id === "string" || pl.run_mode === "exploratory",
+          `linked spec ${String(p.id)} is neither a model run nor labelled exploratory`);
+      }
+    }
+  });
+});
+
+Deno.test("§30.3-4 (WP D.2): approving the alert runs what its card said — exploratory, or the model's run", async () => {
+  await withSentinelEnabled(async () => {
+    for (const state of ["none", "matching"] as const) {
+      const { h, alert } = await alertInState(state);
+      alert.status = "approved";
+      const result = await applyRiskAlert(h.db, { upstash: h.upstash }, {
+        projectId: PROJECT,
+        payload: alert.payload as Record<string, unknown>,
+        grounding: alert.grounding as Record<string, unknown>,
+        userId: USER,
+      });
+      const run = h.db.tables.simulation_runs.find((r) => String(r.id) === result.run_id)!;
+      // What the worker is told to run (the one dispatch path's envelope).
+      const xadd = h.upstashCalls.find((c) => c[0] === "XADD")!;
+      const envelope = JSON.parse(String(xadd[xadd.length - 1])) as { payload: Record<string, unknown> };
+      if (state === "none") {
+        assertEquals(envelope.payload.exploratory, true, "no model: the run is dispatched exploratory");
+        assertEquals(envelope.payload.validated_model_id, undefined);
+        assertEquals(run.model_validation_id ?? null, null, "and follows no model");
+      } else {
+        assertEquals(envelope.payload.validated_model_id, SENTINEL_MODEL, "the run follows the model the card named");
+        assertEquals(envelope.payload.exploratory, undefined);
+        assertEquals(run.model_validation_id, SENTINEL_MODEL);
+        assertEquals(run.rep_count_target, 12, "the model's recommended count");
+      }
+    }
+  });
+});
+
+Deno.test("§30.3-4: DRAFT_MODEL_GUARD=false — the linked spec is drafted as before (no model, no label)", async () => {
+  Deno.env.set("DRAFT_MODEL_GUARD", "false");
+  try {
+    await withSentinelEnabled(async () => {
+      for (const state of ["none", "matching"] as const) {
+        const { spec, linked, env } = await alertInState(state);
+        assertEquals(spec.validated_model_id, undefined, `${state}: no model chosen`);
+        assertEquals(spec.run_mode, undefined, `${state}: no label`);
+        assertEquals(linked.run_mode, undefined);
+        assertEquals(linked.exploratory_reason, undefined);
+        assertStringIncludes(String((env.data as Record<string, unknown>).summary),
+          "linked sizing run pending approval · impact pending until it completes", "the pre-D.2 summary");
+      }
+    });
+  } finally {
+    Deno.env.delete("DRAFT_MODEL_GUARD");
+  }
 });
 
 // ── the §18.3 prompt template is verbatim; the DEFAULT constants are pinned ──

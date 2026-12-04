@@ -1,4 +1,6 @@
 // Server-side mirror of src/lib/chat/agents.ts (no lucide imports).
+import { type PersonaLens, personaLensOf } from "../_shared/personaLens.ts";
+
 export interface ServerAgent {
   id: string;
   name: string;
@@ -13,6 +15,13 @@ export interface ServerAgent {
 // AGENT_TURNS) each carry their own prompt, least-privilege tool subset and
 // proposal artifact, and are chosen by the §6 router from the utterance —
 // never from the picker that selects one of these.
+//
+// A preamble may MANDATE a tool only when that tool is on the persona surface
+// under production flags (ai-agents.md section 30.3-3, closes section 30.1
+// F9): a sentence telling the model to call a tool the turn does not declare
+// is an instruction it cannot follow. eval/preamble_consistency_test.ts reads
+// the deploy workflow's flags and fails when a preamble names one that is not
+// there.
 export const SERVER_AGENTS: Record<string, ServerAgent> = {
   "risk-analyst": {
     id: "risk-analyst",
@@ -31,7 +40,7 @@ export const SERVER_AGENTS: Record<string, ServerAgent> = {
     systemPreamble:
       "You are the Simulation Modeler persona — the modeler's front door (ai-agents.md §26 M.6). " +
       "Most modeler tasks are answered by fixed skills BEFORE you are called: disruption what-ifs, mitigation studies, sensitivity sweeps, run briefs and comparisons, readiness checks, setup advice, how-to answers from the manual, and timeline explanations. " +
-      "You handle what those do not. For any question about existing runs or 'what would happen if', call find_completed_run FIRST — if a matching run exists, use get_run_results to pull the KPIs rather than asking the user to run again. " +
+      "You handle what those do not. For any question about existing runs or 'what would happen if', look at the project's completed runs BEFORE answering: call get_run_results (leave run_id out to list the recent runs) — if a completed run already answers the question, give its KPIs and name the run rather than asking the user to run again. " +
       "For questions about what entities are in the project, call list_project_entities. " +
       "Never predict a KPI value; route the user to a run instead. When unsure what the user can ask, suggest \"what can you do?\".",
   },
@@ -69,4 +78,12 @@ export const SERVER_AGENTS: Record<string, ServerAgent> = {
 export function resolveAgent(id: string | undefined | null): ServerAgent {
   if (id && SERVER_AGENTS[id]) return SERVER_AGENTS[id];
   return SERVER_AGENTS.general;
+}
+
+/** The persona's lens (ai-agents.md section 30.3-3): the KPI a decision
+ * answer leads with, the default goal and the three opening questions. Data
+ * only - it changes which KPI is the headline, never a figure. An unknown id
+ * reads the General Assistant's, as resolveAgent does. */
+export function personaLens(id: string | undefined | null): PersonaLens {
+  return personaLensOf(resolveAgent(id).id);
 }

@@ -204,6 +204,10 @@ export const getProjectMemoryDeclaration: ToolDeclaration = {
   },
 };
 
+/** The most active entries get_project_memory reads to count them (the
+ * answer shows at most 50; a project with more says "at least"). */
+const MEMORY_READ_CAP = 1000;
+
 async function getProjectMemory(
   args: Record<string, unknown>,
   ctx: ToolContext,
@@ -213,11 +217,26 @@ async function getProjectMemory(
   const rawLimit = typeof args.limit === "number" ? args.limit : Number(args.limit);
   const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(50, Math.floor(rawLimit))) : 20;
   try {
-    const [rows, stale] = await Promise.all([
-      loadActiveMemories(ctx.supabase as unknown as Db, ctx.projectId, limit),
-      loadStaleContext(ctx.supabase as unknown as Db, ctx.projectId),
+    // §30.5 TC-7: the kind filter runs IN the query and the cap AFTER it, over
+    // every active entry (bounded by MEMORY_READ_CAP), so the answer can say
+    // how many of how many. The cap used to run first: kind "decision" with
+    // limit 1 read only the newest entry, a fact, and answered "no memory"
+    // although a decision was saved. loadActiveMemories keeps its own shape
+    // for the agents that read it.
+    const db = ctx.supabase as unknown as Db;
+    let q = db
+      .from("project_memory")
+      .select("id,kind,content,grounding,status,created_at")
+      .eq("project_id", ctx.projectId)
+      .eq("status", "active");
+    if (kind !== null) q = q.eq("kind", kind);
+    const [read, stale] = await Promise.all([
+      q.order("created_at", { ascending: false }).limit(MEMORY_READ_CAP),
+      loadStaleContext(db, ctx.projectId),
     ]);
-    const filtered = rows.filter((r) => kind === null || r.kind === kind).slice(0, limit);
+    if (read.error) throw new Error(read.error.message ?? "project_memory read failed");
+    const all = ((read.data ?? []) as MemoryRow[]).filter((r) => kind === null || r.kind === kind);
+    const filtered = all.slice(0, limit);
     if (filtered.length === 0) {
       return {
         kind: "text",
@@ -235,7 +254,16 @@ async function getProjectMemory(
           r.created_at,
         ]),
       },
-      meta: { tool, row_count: filtered.length },
+      meta: {
+        tool,
+        row_count: filtered.length,
+        ...(filtered.length < all.length
+          ? {
+            note: `truncated: showing the newest ${filtered.length} of ${all.length === MEMORY_READ_CAP ? `at least ${all.length}` : all.length} ` +
+              `${kind ?? "memory"} entries — pass a larger limit (up to 50) to see more; an entry missing from this list may still be saved.`,
+          }
+          : {}),
+      },
     };
   } catch (e) {
     console.warn("get_project_memory failed:", (e as Error).message);
@@ -243,4 +271,4 @@ async function getProjectMemory(
   }
 }
 
-registerToolHandler("get_project_memory", getProjectMemory);
+registerToolHandler("get_project_memory", getProjectMemory, getProjectMemoryDeclaration);

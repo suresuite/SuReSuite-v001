@@ -1,0 +1,85 @@
+{
+  "id": "DF-04",
+  "title": "No Validated Model",
+  "description": "No card and the validation offer; then \"run it anyway as exploratory\": EXPLORATORY on the card, in the brief and in the report.",
+  "project": {
+    "variant": "no_model"
+  },
+  "persona": "risk-analyst",
+  "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?",
+  "disruption": {
+    "supplier": "S1",
+    "start_week": 22,
+    "duration_weeks": 4
+  },
+  "arms": [
+    {
+      "label": "Baseline (no disruption)",
+      "worker_result": {
+        "reps": [
+          0.96,
+          0.97,
+          0.98,
+          0.97,
+          0.96
+        ]
+      }
+    },
+    {
+      "label": "No recovery",
+      "worker_result": {
+        "reps": [
+          0.86,
+          0.87,
+          0.88,
+          0.87,
+          0.86
+        ]
+      }
+    },
+    {
+      "label": "Expedite Shipments",
+      "worker_result": {
+        "reps": [
+          0.94,
+          0.96,
+          0.98,
+          0.95,
+          0.95
+        ]
+      }
+    },
+    {
+      "label": "Activate Backup Supplier",
+      "worker_result": {
+        "reps": [
+          0.905,
+          0.91,
+          0.925,
+          0.91,
+          0.9
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "recommend",
+    "cards": 1,
+    "runs": 4,
+    "model_calls": 1,
+    "recommended_arm": "Activate Backup Supplier",
+    "labels": [
+      "EXPLORATORY",
+      "not a validated result"
+    ],
+    "plan_statuses": {
+      "check": "done",
+      "run": "done",
+      "answer": "done"
+    },
+    "reply_numbers_in_stub": true
+  },
+  "steps": [
+    "run it anyway as exploratory"
+  ]
+}

@@ -21,6 +21,7 @@ import {
   type ToolContext,
   type ToolDeclaration,
   type ToolEnvelope,
+  UPLOAD_STEP,
 } from "./tools.ts";
 import { gradedResultNote, loadGateDataset } from "../_shared/validationGate.ts";
 import {
@@ -41,6 +42,14 @@ import {
 } from "../_shared/itemMasterCandidates.ts";
 import { canonicalJson, sha256Hex } from "./telemetry.ts";
 import { deploymentEnabledAgents } from "./router.ts";
+import { agentGate, offEverySurface, PERSONA_GATE, type SurfaceGate } from "./surfaceGate.ts";
+
+/** §30.5 TC-10: the persona surface and the three agents that declare
+ * get_data_completeness. With all of them off, the handler refuses
+ * (surfaceGate.ts). */
+const DATA_COMPLETENESS_GATES: ReadonlyArray<SurfaceGate> = [
+  PERSONA_GATE, agentGate("data-steward"), agentGate("policy-configurator"), agentGate("report-builder"),
+];
 
 export const STEWARD_AGENT_ID = "data-steward";
 export const STEWARD_ARTIFACT_TYPE = "item_master_diff";
@@ -78,6 +87,63 @@ export function failureEnvelope(tool: string, code: DraftErrorCode, reason: stri
 }
 
 const failure = failureEnvelope;
+
+// ---------- §30.5 suite TC wording, shared by every artifact agent's tools ----------
+//
+// Suite TC share 1 settled the wording for the base persona tools (tools.ts:
+// nothingHere / cutNote / UPLOAD_STEP). The agents' tools say the same things
+// in the same words, so the model reads one voice whichever tool answered;
+// these live here because every artifact-agent tool family already imports
+// this module.
+
+/** §30.5 TC-3: where a project's data is uploaded - tools.ts's one sentence,
+ * re-exported under the name the artifact-agent tool families import. */
+export const UPLOAD_STEP_SENTENCE = UPLOAD_STEP;
+
+/** §30.5 TC-3: a project with no item master, lane or BOM row at all. Its
+ * grade is not "green" and its estimate list is not "complete" — there is
+ * nothing to grade, and the answer must say so and name the upload. */
+export function projectDatasetIsEmpty(dataset: {
+  materials: unknown[];
+  products: unknown[];
+  suppliers: unknown[];
+  inbound: unknown[];
+  outbound: unknown[];
+  bom: unknown[];
+}): boolean {
+  return [dataset.materials, dataset.products, dataset.suppliers, dataset.inbound, dataset.outbound, dataset.bom]
+    .every((rows) => (rows ?? []).length === 0);
+}
+
+/** The §30.5 TC-3 answer for an empty project: what is missing, and the step. */
+export function emptyProjectEnvelope(tool: string, what: string): ToolEnvelope {
+  return { kind: "text", data: `${what} ${UPLOAD_STEP_SENTENCE}`, meta: { tool, row_count: 0, note: "empty" } };
+}
+
+/** §30.5 TC-7 for a REFUSAL over a cap: the cap AND the count actually sent,
+ * so "how many of how many" is answerable from the refusal alone — the form
+ * draft_experiment_spec's schedule cap already used ("at most 5 events (got
+ * 6)"). `limit` is the refusal's own phrase for the cap, kept verbatim. */
+export function overCap(limit: string, sent: number): string {
+  return `${limit} (${sent} sent)`;
+}
+
+/** §19.6 / §30.5 TC-7 for a LIST cut to a cap: the rows shown, the TRUE
+ * total, how to see more when anything can, and that an entry missing from
+ * the cut list may still exist — list_project_entities' rule. `total` may be
+ * a phrase ("at least 200") when the read itself stopped at its ceiling.
+ * Undefined when nothing was cut, so an uncut answer keeps its meta byte for
+ * byte. */
+export function cutListNote(
+  shown: number,
+  total: number | string,
+  unit: string,
+  more = "",
+): string | undefined {
+  if (typeof total === "number" && shown >= total) return undefined;
+  return `truncated: showing ${shown} of ${total} ${unit}${more ? ` — ${more}` : ""}. ` +
+    `One missing from this list may still exist — absence here is not evidence that it does not exist.`;
+}
 
 export interface ProposalPartData {
   proposal_id: string;
@@ -279,6 +345,8 @@ async function getDataCompleteness(
   ctx: ToolContext,
 ): Promise<ToolEnvelope> {
   const tool = "get_data_completeness";
+  const off = offEverySurface(tool, DATA_COMPLETENESS_GATES);
+  if (off) return off;
   const tableArg = ["materials", "products", "suppliers", "all"].includes(String(args.table))
     ? String(args.table)
     : "all";
@@ -302,6 +370,12 @@ async function getDataCompleteness(
     const rank = (sev: unknown) => SEVERITY_RANK[String(sev).toLowerCase()] ?? 4;
     const sorted = [...all].sort((a, b) => rank(a.severity) - rank(b.severity));
     const rows = sorted.slice(0, topN);
+    if (all.length === 0 && projectDatasetIsEmpty(dataset)) {
+      return emptyProjectEnvelope(
+        tool,
+        "This project has no item master, lane or BOM row yet, so there is nothing to grade — an empty project is not a green one.",
+      );
+    }
     if (all.length === 0) {
       return {
         kind: "text",
@@ -352,7 +426,7 @@ export function normalizeDraftRows(
   if (rawRows.length > MAX_DIFF_ROWS) {
     return {
       code: "too_large",
-      reason: `rows exceed the ${MAX_DIFF_ROWS}-row limit — narrow the ask (e.g. one table or field at a time)`,
+      reason: `rows exceed ${overCap(`the ${MAX_DIFF_ROWS}-row limit`, rawRows.length)} — narrow the ask (e.g. one table or field at a time)`,
     };
   }
   const allowedKeys = new Set(["table", "entity_id", "field", "value", "source", "reducer", "why"]);
@@ -497,10 +571,14 @@ async function draftItemMasterUpdate(
   const unknown = rows.filter((r) => !idSets[r.table].has(r.entity_id));
   if (unknown.length > 0) {
     const names = [...new Set(unknown.map((r) => `${r.table}:${r.entity_id}`))].slice(0, 10);
+    // §30.5 TC-3: a table the project has no row of at all is not a wrong id
+    // but a missing upload — say so, with the step that fixes it.
+    const bare = [...new Set(unknown.map((r) => r.table))].filter((t) => idSets[t].size === 0);
     return failure(
       tool,
       "project_scope_violation",
-      `These entities are not in this project: ${names.join(", ")}`,
+      `These entities are not in this project: ${names.join(", ")}` +
+        (bare.length > 0 ? `. This project has no ${bare.join(" or ")} yet. ${UPLOAD_STEP_SENTENCE}` : ""),
     );
   }
 
@@ -626,5 +704,5 @@ async function draftItemMasterUpdate(
 // Register into the shared executeTool registry (bridge 2). Personas never
 // see these tools — they are not in toolDeclarations; only the Steward's
 // least-privilege subset (stewardToolDeclarations) declares them.
-registerToolHandler("get_data_completeness", getDataCompleteness);
-registerToolHandler("draft_item_master_update", draftItemMasterUpdate);
+registerToolHandler("get_data_completeness", getDataCompleteness, getDataCompletenessDeclaration);
+registerToolHandler("draft_item_master_update", draftItemMasterUpdate, draftItemMasterUpdateDeclaration);

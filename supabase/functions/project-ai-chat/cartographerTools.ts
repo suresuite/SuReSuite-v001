@@ -59,14 +59,18 @@ import {
 } from "../_shared/networkEvidence.ts";
 import {
   AGENT_COMMON,
+  cutListNote,
+  emptyProjectEnvelope,
   failureEnvelope,
   MAX_CITATIONS,
   MAX_PAYLOAD_BYTES,
+  overCap,
   proposalEnvelope,
   type DraftErrorCode,
 } from "./draftTools.ts";
 import { canonicalJson, sha256Hex } from "./telemetry.ts";
 import { deploymentEnabledAgents } from "./router.ts";
+import { agentGate, offEverySurface, type SurfaceGate } from "./surfaceGate.ts";
 import { resolveModel } from "./providers.ts";
 import { localEndpoint } from "./localEndpoint.ts";
 import { cleanEnv } from "../_shared/env.ts";
@@ -89,6 +93,10 @@ import {
 } from "../_shared/estimators.ts";
 
 export const CARTOGRAPHER_AGENT_ID = "network-cartographer";
+
+/** §30.5 TC-10: only the Network Cartographer declares get_network_evidence;
+ * with it off, the handler refuses (surfaceGate.ts) as its siblings do. */
+const NETWORK_EVIDENCE_GATES: ReadonlyArray<SurfaceGate> = [agentGate(CARTOGRAPHER_AGENT_ID)];
 export const CARTOGRAPHER_ARTIFACT_TYPE = "network_map_diff";
 /** §10 Q10: prompt versioning — bumped on any §18.2 template change. */
 export const CARTOGRAPHER_PROMPT_VERSION = 1;
@@ -728,7 +736,7 @@ async function ingestNetworkEvidence(
     return failure(
       tool,
       "too_large",
-      `The document exceeds the source's ${entry.screening_rule.max_bytes}-byte screening limit — split it.`,
+      `The document exceeds ${overCap(`the source's ${entry.screening_rule.max_bytes}-byte screening limit`, new TextEncoder().encode(text).length)} — split it.`,
     );
   }
   const screen = applyScreeningRule(entry, { text });
@@ -898,11 +906,16 @@ async function ingestNetworkEvidence(
 
 // ---------- get_network_evidence handler ----------
 
+/** get_network_evidence returns at most this many tallied triples. */
+const EVIDENCE_TALLIES_SHOWN = 40;
+
 async function getNetworkEvidence(
   _args: Record<string, unknown>,
   ctx: ToolContext,
 ): Promise<ToolEnvelope> {
   const tool = "get_network_evidence";
+  const off = offEverySurface(tool, NETWORK_EVIDENCE_GATES);
+  if (off) return off;
   try {
     const tallies = tallyEvidence(await loadEvidenceRows(ctx));
     if (tallies.length === 0) {
@@ -912,11 +925,15 @@ async function getNetworkEvidence(
         meta: { tool, row_count: 0, note: "empty" },
       };
     }
+    // §19.6 / §30.5 TC-7: a capped list, verified triples first (the order
+    // tallyEvidence already returns), saying how many of how many.
+    const shown = tallies.slice(0, EVIDENCE_TALLIES_SHOWN);
+    const cut = cutListNote(shown.length, tallies.length, "tallied triples", "verified triples come first");
     return {
       kind: "table",
       data: {
         columns: ["subject", "relation", "object", "lei", "status", "independent_sources", "source_ids", "evidence_ids"],
-        rows: tallies.map((t) => [
+        rows: shown.map((t) => [
           t.subject,
           t.relation,
           t.object,
@@ -927,7 +944,7 @@ async function getNetworkEvidence(
           t.evidenceIds.join(" | "),
         ]),
       },
-      meta: { tool, row_count: tallies.length },
+      meta: { tool, row_count: shown.length, ...(cut ? { note: cut } : {}) },
     };
   } catch (e) {
     console.warn("get_network_evidence failed:", (e as Error).message);
@@ -936,6 +953,18 @@ async function getNetworkEvidence(
 }
 
 // ---------- get_bom_rate_estimates handler (§18.2 v2) ----------
+
+/** §30.5 TC-4: a filter id the project does not have — the miss by id and
+ * the real candidates (at most 20, with the true count), nothing guessed. */
+function unknownFilterEnvelope(tool: string, kind: string, id: string, real: string[]): ToolEnvelope {
+  const shown = real.slice(0, 20);
+  return {
+    kind: "text",
+    data: `No ${kind} "${id}" in this project, so no BOM rate is estimated for it. ` +
+      `This project's ${kind}s${real.length > shown.length ? ` (${shown.length} of ${real.length})` : ""}: ${shown.join(", ")}.`,
+    meta: { tool, row_count: 0, note: "empty" },
+  };
+}
 
 async function getBomRateEstimates(
   args: Record<string, unknown>,
@@ -979,24 +1008,51 @@ async function getBomRateEstimates(
     const materialFilter = typeof args.material_id === "string" && args.material_id.trim()
       ? args.material_id.trim()
       : null;
+    // §30.5 TC-3: no product or no supply-mapped material is a project with
+    // no pair to estimate — said so, with the step, not as a complete BOM.
+    const productIds = dataset.products.map((p) => String(p.product_id ?? "")).filter(Boolean);
+    if (productIds.length === 0 || mapped.size === 0) {
+      return emptyProjectEnvelope(
+        tool,
+        `This project has no ${productIds.length === 0 ? "product" : "supply-mapped material (no inbound lane and no verified Produces triple)"} ` +
+          `yet, so there is no product × material pair to estimate a BOM rate for.`,
+      );
+    }
+    // §30.5 TC-4: a filter that names no real entity is said by its id, with
+    // the real candidates — never answered as "nothing estimable".
+    if (productFilter && !productIds.includes(productFilter)) {
+      return unknownFilterEnvelope(tool, "product", productFilter, productIds);
+    }
+    if (materialFilter && !mapped.has(materialFilter)) {
+      return unknownFilterEnvelope(tool, "supply-mapped material", materialFilter, [...mapped].sort());
+    }
+
+    // Every candidate pair is counted, so a cut says how many of how many
+    // (§19.6); only the first MAX_RATE_PAIRS are rated.
     const pairs: RatePair[] = [];
-    for (const p of dataset.products) {
-      const productId = String(p.product_id ?? "");
-      if (!productId || (productFilter && productId !== productFilter)) continue;
+    let pairTotal = 0;
+    for (const productId of productIds) {
+      if (productFilter && productId !== productFilter) continue;
       for (const materialId of [...mapped].sort()) {
         if (materialFilter && materialId !== materialFilter) continue;
-        pairs.push({ product_id: productId, material_id: materialId });
-        if (pairs.length >= MAX_RATE_PAIRS) break;
+        pairTotal += 1;
+        if (pairs.length < MAX_RATE_PAIRS) pairs.push({ product_id: productId, material_id: materialId });
       }
-      if (pairs.length >= MAX_RATE_PAIRS) break;
     }
+    const cut = cutListNote(
+      pairs.length,
+      pairTotal,
+      "product × material pairs",
+      "only these are rated; pass product_id or material_id to rate the rest",
+    );
 
     const candidates = rateCandidates(inputs, pairs);
     if (candidates.length === 0) {
       return {
         kind: "text",
         data:
-          "No estimable BOM pairs — every product × mapped-material pair either has a BOM line already or no registered method grounds a rate.",
+          "No estimable BOM pairs — every product × mapped-material pair either has a BOM line already or no registered method grounds a rate." +
+          (cut ? ` (${cut})` : ""),
         meta: { tool, row_count: 0, note: "empty" },
       };
     }
@@ -1021,7 +1077,7 @@ async function getBomRateEstimates(
           ];
         }),
       },
-      meta: { tool, row_count: candidates.length },
+      meta: { tool, row_count: candidates.length, ...(cut ? { note: cut } : {}) },
     };
   } catch (e) {
     console.warn("get_bom_rate_estimates failed:", (e as Error).message);
@@ -1056,7 +1112,7 @@ export function normalizeMapRows(
     return { code: "invalid_params", reason: "rows must be a non-empty array of map additions" };
   }
   if (rawRows.length > MAX_MAP_ROWS) {
-    return { code: "too_large", reason: `rows exceed the ${MAX_MAP_ROWS}-row limit — narrow the ask` };
+    return { code: "too_large", reason: `rows exceed ${overCap(`the ${MAX_MAP_ROWS}-row limit`, rawRows.length)} — narrow the ask` };
   }
   const seen = new Set<string>();
   const rows: MapRowInput[] = [];
@@ -1301,7 +1357,14 @@ async function draftNetworkMapDiff(
   for (const row of rows) {
     const check = verifyMapRow(row, evidence);
     if (!check.ok || !check.supplierId || !check.tally) {
-      return failure(tool, check.code ?? "not_grounded", check.reason ?? "evidence verification failed");
+      // §30.5 TC-3: an EMPTY evidence store is not a wrong citation — the
+      // documents were never ingested, and the refusal names that step.
+      const none = evidence.length === 0
+        ? ` This project's evidence store is empty — ingest the source documents first (ingest_network_evidence), ` +
+          `then cite the evidence ids it returns.`
+        : "";
+      const reason = check.reason ?? "evidence verification failed";
+      return failure(tool, check.code ?? "not_grounded", none ? `${reason}.${none}` : reason);
     }
     const supplierId = check.supplierId;
     const base: Record<string, unknown> = {
@@ -1607,7 +1670,7 @@ async function draftNetworkMapDiff(
 // Register into the shared executeTool registry (bridge 2). Personas never
 // see these tools — only the Cartographer's least-privilege subset
 // (cartographerToolDeclarations) declares them.
-registerToolHandler("ingest_network_evidence", ingestNetworkEvidence);
-registerToolHandler("get_network_evidence", getNetworkEvidence);
-registerToolHandler("get_bom_rate_estimates", getBomRateEstimates);
-registerToolHandler("draft_network_map_diff", draftNetworkMapDiff);
+registerToolHandler("ingest_network_evidence", ingestNetworkEvidence, ingestNetworkEvidenceDeclaration);
+registerToolHandler("get_network_evidence", getNetworkEvidence, getNetworkEvidenceDeclaration);
+registerToolHandler("get_bom_rate_estimates", getBomRateEstimates, getBomRateEstimatesDeclaration);
+registerToolHandler("draft_network_map_diff", draftNetworkMapDiff, draftNetworkMapDiffDeclaration);

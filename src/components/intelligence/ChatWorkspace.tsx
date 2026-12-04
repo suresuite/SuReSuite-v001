@@ -28,7 +28,8 @@
 import React from "react";
 import { Brain, Maximize2, Minimize2 } from "lucide-react";
 import { AGENTS, getAgent } from "@/lib/chat/agents";
-import { useProjectChat } from "@/hooks/useProjectChat";
+import { useProjectChat, type ChatMessage } from "@/hooks/useProjectChat";
+import type { LiveParts } from "@/components/chat/parts/liveParts";
 import { AGENT_COLOR, AGENT_MONO, KX_TIGHT, LAYER, READING_COL, Segmented, tint } from "./piUi";
 import { ChatComposer } from "./ChatComposer";
 import { MessageStream } from "./MessageStream";
@@ -89,8 +90,6 @@ export function ChatWorkspace({
 }: ChatWorkspaceProps) {
   const { messages, loading, error, send } = useProjectChat(threadId);
   const agent = agentId ? getAgent(agentId) : null;
-  const [memoryOpen, setMemoryOpen] = React.useState(false);
-  const hasMemory = Boolean(threadSummary || projectId);
   const submit = () => {
     const text = input.trim();
     if (!text || loading) return;
@@ -111,6 +110,13 @@ export function ChatWorkspace({
     void send(utterance, { model, projectId, agentId });
   };
 
+  // §30.6: a Decision Brief's next step is posted exactly as a typed message
+  // would be. The draft in the composer is the user's and is left alone.
+  const sendFromBrief = (message: string) => {
+    if (loading) return;
+    void send(message, { model, projectId, agentId });
+  };
+
   const composer = (
     <ChatComposer
       value={input}
@@ -127,6 +133,91 @@ export function ChatWorkspace({
       onModeChange={onModeChange}
     />
   );
+
+  const suggestions = (
+    <SuggestedActions
+      projectId={projectId}
+      threadId={serverThreadId}
+      threadMode={threadMode}
+      onPick={pickSuggestion}
+      disabled={loading}
+    />
+  );
+
+  return (
+    <ChatWorkspaceView
+      agentId={agentId}
+      onAgentChange={onAgentChange}
+      userName={userName}
+      messages={messages}
+      loading={loading}
+      error={error}
+      threadMode={threadMode}
+      onModeChange={onModeChange}
+      onSend={sendFromBrief}
+      composer={composer}
+      suggestions={suggestions}
+      memoryPanel={
+        threadSummary || projectId ? <MemoryPanel summary={threadSummary} onDeleteSummary={onDeleteSummary} /> : undefined
+      }
+      fullScreen={fullScreen}
+      onFullScreenChange={onFullScreenChange}
+    />
+  );
+}
+
+/* ── the workspace, as a pure view ────────────────────────────────────── */
+
+export interface ChatWorkspaceViewProps {
+  agentId: string | null;
+  onAgentChange: (id: string) => void;
+  userName: string;
+  messages: ChatMessage[];
+  loading: boolean;
+  error: string | null;
+  threadMode: "ask" | "review";
+  onModeChange: (m: "ask" | "review") => void;
+  /** §30.6: posts a Decision Brief's next step as the user's next message. */
+  onSend?: (message: string) => void;
+  /** The composer, docked on the bottom edge (see the bottom-pin contract). */
+  composer: React.ReactNode;
+  /** The server's suggestion chips, above the composer. */
+  suggestions?: React.ReactNode;
+  /** What the assistant remembers; its presence is what shows the chip. */
+  memoryPanel?: React.ReactNode;
+  fullScreen?: boolean;
+  onFullScreenChange?: (v: boolean) => void;
+  /** Where a plan and a proposal get their rows (chat/parts/liveParts.tsx). */
+  liveParts?: LiveParts;
+}
+
+/**
+ * Chrome band, message stream, composer dock — with nothing connected. It
+ * reads no hook that reaches the server: `ChatWorkspace` above owns the chat
+ * hook and hands this the messages, the composer and the two connected
+ * panels as slots. The review gallery mounts this same component over a
+ * scripted thread, so what is reviewed is the page's own layout.
+ */
+export function ChatWorkspaceView({
+  agentId,
+  onAgentChange,
+  userName,
+  messages,
+  loading,
+  error,
+  threadMode,
+  onModeChange,
+  onSend,
+  composer,
+  suggestions,
+  memoryPanel,
+  fullScreen = false,
+  onFullScreenChange = () => {},
+  liveParts,
+}: ChatWorkspaceViewProps) {
+  const agent = agentId ? getAgent(agentId) : null;
+  const [memoryOpen, setMemoryOpen] = React.useState(false);
+  const hasMemory = Boolean(memoryPanel);
 
   return (
     <div className="flex min-h-0 min-w-0 flex-col bg-background">
@@ -196,7 +287,7 @@ export function ChatWorkspace({
             onClick={() => onAgentChange("")}
             title="Clear the agent"
             aria-label="Clear the agent"
-            className="shrink-0 text-[12px] text-[#b8b8b8] hover:text-foreground"
+            className="shrink-0 text-[12px] text-[--zinc-quiet] hover:text-foreground"
           >
             ✕
           </button>
@@ -204,7 +295,7 @@ export function ChatWorkspace({
       </div>
 
       {/* the band the memory chip replaced, on demand (M1 §14.3) */}
-      {hasMemory && memoryOpen && <MemoryPanel summary={threadSummary} onDeleteSummary={onDeleteSummary} />}
+      {hasMemory && memoryOpen && memoryPanel}
 
       {messages.length === 0 ? (
         /* ── empty state ─────────────────────────────────────────────── */
@@ -243,17 +334,7 @@ export function ChatWorkspace({
               </div>
             )}
 
-            {agent && (
-              <div className="mb-2.5">
-                <SuggestedActions
-                  projectId={projectId}
-                  threadId={serverThreadId}
-                  threadMode={threadMode}
-                  onPick={pickSuggestion}
-                  disabled={loading}
-                />
-              </div>
-            )}
+            {agent && <div className="mb-2.5">{suggestions}</div>}
 
             {composer}
             {error && (
@@ -273,18 +354,14 @@ export function ChatWorkspace({
             threadMode={threadMode}
             onModeChange={onModeChange}
             mergedMeta
+            onSend={onSend}
+            liveParts={liveParts}
             containerClassName={cn(READING_COL, "gap-3 px-4 pb-4 pt-3.5")}
           />
 
           <div className="shrink-0 border-t border-[--hair-border] bg-[#fcfcfc] px-4 py-2">
             <div className={READING_COL}>
-              <SuggestedActions
-                projectId={projectId}
-                threadId={serverThreadId}
-                threadMode={threadMode}
-                onPick={pickSuggestion}
-                disabled={loading}
-              />
+              {suggestions}
               {composer}
             </div>
           </div>

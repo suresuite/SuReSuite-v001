@@ -10,10 +10,12 @@
 // beats sweeping something else and calling it the asked factor.
 
 import { describeEvents, prepareWhatIf, WHATIF_RULE, whatIfReply } from "../whatIf.ts";
-import { COMPARISON_ARMS_MAX, experimentTypesEnabled } from "../experimentTools.ts";
-import { fmt, orderKpis, signed, type Skill, type SkillInput, type SkillResult } from "./common.ts";
+import { COMPARISON_ARMS_MAX, EXPERIMENT_AGENT_ID, experimentTypesEnabled } from "../experimentTools.ts";
+import { AGENT_TURNS } from "../agentTurn.ts";
+import { intervalText, orderKpis, type Skill, type SkillInput, type SkillResult } from "./common.ts";
 import { disruptionSubject } from "./disruptionSubject.ts";
 import { parseRunChoice } from "../modelContext.ts";
+import { DATA_FACTORS, SENSITIVITY_WORDS, SWEEP_FACTOR_WORDS } from "./vocabulary.ts";
 import {
   compareOnKpi,
   draftStudy,
@@ -23,17 +25,18 @@ import {
   studyHorizonDays,
   studyTable,
   type StudyArm,
+  waitingCardReply,
 } from "./study.ts";
 
-const SENSITIVITY_WORDS = /\b(sensitiv\w*|how\s+much\s+does\s+it\s+matter|vary(?:ing)?\s+the|sweep|what\s+if\s+it\s+lasts?\s+(?:longer|shorter))\b/i;
-const DATA_FACTORS = /\b(lead[-\s]?times?|demand|cv|variabilit\w*|safety\s+stock|reorder|price|cost|moq|holding)\b/i;
+// The recognition words are rows of the one vocabulary table
+// (skills/vocabulary.ts, ai-agents.md section 30.3-5).
 
 type Factor = "duration" | "magnitude" | "start";
 
 function factorOf(text: string): Factor | null {
-  if (/\b(duration|long|lasts?|length)\b/i.test(text)) return "duration";
-  if (/\b(severity|severe|magnitude|capacity|how\s+bad|share|percent|%)\b/i.test(text)) return "magnitude";
-  if (/\b(start|when|timing|week\s+it\s+(?:hits|starts))\b/i.test(text)) return "start";
+  if (SWEEP_FACTOR_WORDS.duration.test(text)) return "duration";
+  if (SWEEP_FACTOR_WORDS.magnitude.test(text)) return "magnitude";
+  if (SWEEP_FACTOR_WORDS.start.test(text)) return "start";
   return null;
 }
 
@@ -118,7 +121,7 @@ export const sensitivitySkill: Skill = {
       const headline = orderKpis(results.flatMap((r) => [...r.kpis.keys()]), 1)[0];
       const cmp = headline ? compareOnKpi(results, headline) : [];
       const steps = cmp.slice(1).map((c) =>
-        `${c.label}: ${c.delta ? `${signed(c.delta.mean)} ± ${fmt(c.delta.ci)}${c.verdict === "unresolved" ? " (unresolved)" : ""}` : "—"}`
+        `${c.label}: ${c.delta ? `${intervalText(c.delta)}${c.verdict === "unresolved" ? " (unresolved)" : ""}` : "—"}`
       );
       const table = studyTable(results);
       return {
@@ -145,8 +148,18 @@ export const sensitivitySkill: Skill = {
       title: `Sensitivity to ${factorWords}: ${what.replace(/ \(\d+ wk\)/g, "")}`,
     });
     if (!proposal) return { reply: `I couldn't draft the sweep: ${refusal}`, parts: [], calls, outcome: "refused" };
+    if (proposal.duplicate) {
+      return {
+        reply: waitingCardReply("sweep", what), parts: [], calls, proposal, outcome: "proposed",
+        ...(subject.from === "history" ? { subjectText: subject.text } : {}),
+      };
+    }
+    // Section 30.5 P-7: the card is the Experiment Designer's
+    // (proposals.agent_id), so the reply names who drafted it and why, once,
+    // the way the decide skill's card does.
+    const drafter = AGENT_TURNS[EXPERIMENT_AGENT_ID]?.name ?? "Experiment Designer";
     return {
-      reply: `I've drafted ONE sweep card: the ${factorWords} at ${arms.map((a) => a.label).join(", ")}, ` +
+      reply: `The ${drafter} drafted ONE sweep card, because a run is filed only as a card you approve: the ${factorWords} at ${arms.map((a) => a.label).join(", ")}, ` +
         `${arms.length} runs × ${prep.replications} replications on the same random numbers. Approve it to run; ` +
         `once it finishes I'll show how the KPIs move with paired intervals.` +
         (prep.mode === "model"

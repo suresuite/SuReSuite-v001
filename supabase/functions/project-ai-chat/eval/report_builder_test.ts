@@ -46,6 +46,21 @@ import {
 } from "../../agent-apply/index.ts";
 import { applyModeToRoute, ASK_MODE_AGENT_ALLOWLIST, modeAllowsAgent } from "../modes.ts";
 import { AGENT_PRECEDENCE, AGENT_ROSTER } from "../router.ts";
+// WP D.4: the decision report of a study, bound to its brief.
+import { draftStudyReport, figuresIn, STUDY_REPORT_TEMPLATE_ID, studyReportRuns } from "../reportTools.ts";
+import {
+  ask as askSkill,
+  BACKUP as BACKUP_PLAYBOOK,
+  DECIDE_ASK,
+  decisionHarness,
+  DESIGNER,
+  EXPEDITE as EXPEDITE_PLAYBOOK,
+  fills,
+  seedArm,
+  type Tables,
+} from "./harness/decision_fixture.ts";
+import { type DecisionBriefData, isDecisionBrief } from "../../_shared/decisionBrief.ts";
+import { EXPORT_PATH } from "../skills/nextStep.ts";
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
 const USER = "22222222-2222-4222-8222-222222222222";
@@ -302,15 +317,19 @@ Deno.test("rb-05: closed template/format vocabulary — unknown template, unknow
     assertEquals(unknownTemplate.meta.note, fixture.expect.error_code);
     assertStringIncludes(String(unknownTemplate.data), fixture.expect.error_includes);
 
+    // A format outside the enum and an unknown parameter are refused before
+    // the handler since §30.5 TC-1 (executeTool checks the declaration).
     const badFormat = await executeTool("draft_decision_report", {
       template_id: "run-results", run_id: RUN_BASELINE, format: "docx",
     }, ctx);
-    assertEquals(badFormat.meta.note, "invalid_params");
+    assertEquals(badFormat.meta.note, "invalid_args");
+    assertStringIncludes(String(badFormat.data), '"format" must be one of xlsx, pdf, both');
 
     const unknownParam = await executeTool("draft_decision_report", {
       template_id: "run-results", run_id: RUN_BASELINE, sneaky: true,
     }, ctx);
-    assertEquals(unknownParam.meta.note, "invalid_params");
+    assertEquals(unknownParam.meta.note, "invalid_args");
+    assertStringIncludes(String(unknownParam.data), '"sneaky" is not an argument of this tool');
 
     const missingNarrative = await executeTool("draft_decision_report", {
       template_id: "disruption-brief", scenario_run_id: RUN_SCENARIO, format: "pdf",
@@ -700,4 +719,178 @@ Deno.test("renderDecisionReport (module): upload failure cleans up already-uploa
       assertStringIncludes(String((e as Error).message), "workspace upload failed");
     }
     assertEquals(h.removed, h.uploads.map((u) => u.path), "the orphaned first object was removed");
+  }));
+
+// ── WP D.4: "make a report" after a Decision Brief ─────────────────────────
+// The report of a study is drafted from the brief, not by a model: it cites
+// exactly the study's finished runs, carries the brief's outcome,
+// recommendation and trust line, and refuses a figure no study run (and no
+// figure of the brief) supports. Each case was red before WP D.4.
+
+const D4_ENV: Record<string, string> = {
+  ...DESIGNER,
+  AGENT_ENABLED_IDS: "experiment-designer,report-builder",
+  FILE_WORKSPACE_ENABLED: "true",
+  CHAT_STORE_ENABLED: "true",
+  PLAN_TOOL_ENABLED: "true",
+};
+const D4_AGENTS = ["experiment-designer", "report-builder"];
+/** The fixture's run ids share one head; a study's runs must be told apart. */
+function distinctStudyRuns(t: Tables): void {
+  const swapped = JSON.parse(
+    JSON.stringify(t).replace(/99999999-9999-4999-8999-9999999999(\d\d)/g, (_, nn: string) => `be${nn}ef${nn}-9999-4999-8999-9999999999${nn}`),
+  ) as Tables;
+  for (const k of Object.keys(t)) t[k] = swapped[k];
+}
+const studyProject = (t: Tables) => {
+  seedArm(t, "11", EXPEDITE_PLAYBOOK, fills(0.08, 0.09, 0.10));
+  seedArm(t, "12", BACKUP_PLAYBOOK, fills(0.045, 0.04, 0.045));
+  distinctStudyRuns(t);
+};
+function withD4<T>(fn: () => Promise<T>): Promise<T> {
+  const before = new Map(Object.keys(D4_ENV).map((k) => [k, Deno.env.get(k)]));
+  for (const [k, v] of Object.entries(D4_ENV)) Deno.env.set(k, v);
+  return fn().finally(() => {
+    for (const [k, v] of before) v === undefined ? Deno.env.delete(k) : Deno.env.set(k, v);
+  });
+}
+/** The study answer and its brief, as the decide skill gives them. */
+async function studyAnswer(agents = D4_AGENTS, utterance = DECIDE_ASK) {
+  const h = await decisionHarness({ patch: studyProject });
+  const { turn } = await askSkill(h, utterance, { enabledAgents: agents });
+  const brief = turn.parts.find((p) => p.kind === "brief")?.data;
+  assert(isDecisionBrief(brief), "the study answer carries a brief");
+  const history = [{ role: "user", content: utterance }, { role: "assistant", content: turn.reply }];
+  return { h, brief: brief as DecisionBriefData, reply: turn.reply, history };
+}
+const reportRows = (t: Tables) => t.proposals.filter((p) => p.artifact_type === "decision_report");
+/** A refused draft: the typed failure envelope and its code. */
+const refusalCode = (env: ToolEnvelope) => (env.kind === "proposal" ? null : String((env.meta as { note?: string } | undefined)?.note ?? ""));
+
+Deno.test("D.4 study report: cites EXACTLY the study's runs; outcome, recommendation and trust line as the brief states them; renders from those runs", () =>
+  withD4(async () => {
+    const { h, brief } = await studyAnswer();
+    const study = studyReportRuns(brief).map((r) => r.id);
+    assertEquals(study.length, 4, "baseline, no response and both strategies");
+    assertEquals(new Set(study.map((id) => id.slice(0, 8))).size, 4, "the study's runs are told apart");
+    const env = await draftStudyReport(h.ctx, brief);
+    const row = storedProposal(h.db, env);
+    const p = row.payload as { template_id: string; evidence_runs: string[]; sections: ReportSectionSpec[]; study: Record<string, unknown>; title: string };
+    assertEquals(row.agent_id, "report-builder");
+    assertEquals(row.status, "proposed", "a card, nothing rendered until approved");
+    assertEquals(row.provenance, "deterministic", "no model wrote a word of it");
+    assertEquals(p.template_id, STUDY_REPORT_TEMPLATE_ID);
+    assertEquals([...p.evidence_runs].sort(), [...study].sort(), "evidence_runs are the study's runs");
+    const named = p.sections.flatMap((s) =>
+      s.kind === "kpi_grid" ? [s.source.args.run_id] : s.kind === "run_comparison" ? [s.source.baseline_run_id, s.source.scenario_run_id] : []
+    );
+    assertEquals([...new Set(named)].sort(), [...study].sort(), "every section reads a study run, and every study run is read");
+    assert(p.sections.every((s) => s.kind !== "narrative"), "no free text");
+    const cited = (row.citations as Array<{ kind: string; ref: string }>).filter((c) => c.kind === "run").map((c) => c.ref);
+    assertEquals(cited.sort(), [...study].sort(), "the citations are the study's runs");
+    // The brief's words, as it states them.
+    assertEquals(p.study.outcome, brief.outcome);
+    assertEquals(p.study.recommended, brief.arms.filter((a) => a.recommended).map((a) => a.label));
+    assertEquals(p.study.rule, brief.rule);
+    assertEquals((p.study.trust as { text: string }).text, brief.trust.text);
+    assertStringIncludes(p.title, brief.headline);
+    assertStringIncludes(p.title, brief.trust.text);
+    // Renders from those runs: every kpi_grid resolves its run's own KPIs.
+    const resolved = await resolveReportSections(h.db, { projectId: h.ctx.projectId, userId: h.ctx.userId }, p.sections);
+    assertEquals(resolved.length, p.sections.length);
+    const pdf = buildPdfModel({ title: p.title, templateId: p.template_id, sections: resolved });
+    assertEquals(pdf[0], { type: "title", text: p.title });
+    assert(!pdf.some((b) => b.type === "heading" && b.text === AI_COMMENTARY_HEADING), "nothing is labelled AI-drafted: nothing is");
+    // The same study twice is the same card.
+    const again = await draftStudyReport(h.ctx, brief);
+    assertEquals((again.data as { duplicate?: boolean }).duplicate, true);
+    assertEquals(reportRows(h.tables).length, 1);
+  }));
+
+Deno.test("D.4 study report: a figure from outside the study's runs is refused, naming it; nothing is filed", () =>
+  withD4(async () => {
+    const { h, brief } = await studyAnswer();
+    const forged = structuredClone(brief);
+    forged.headline = `${brief.headline} at 0.4242`;
+    const env = await draftStudyReport(h.ctx, forged);
+    assertEquals(refusalCode(env), "not_grounded");
+    assertStringIncludes(String(env.data), "0.4242");
+    assertEquals(reportRows(h.tables).length, 0, "nothing filed");
+    // A figure the study's runs DO carry, or the brief printed, passes.
+    const fair = structuredClone(brief);
+    fair.headline = `${brief.headline} (${brief.arms.find((a) => a.role === "reference")!.value!.text})`;
+    assertEquals((await draftStudyReport(h.ctx, fair)).kind, "proposal");
+    assertEquals(figuresIn("run be11ef11-9999-4999-8999-999999999911 at -0.0400 ± 0.0248, S1, Q4"), ["0.04", "0.0248"]);
+  }));
+
+Deno.test("D.4 study report: a brief whose runs are not this project's finished runs is not reported", () =>
+  withD4(async () => {
+    const { h, brief } = await studyAnswer();
+    const foreign = structuredClone(brief);
+    const arm = foreign.arms.find((a) => a.role === "strategy")!;
+    const other = "cafecafe-9999-4999-8999-999999999977";
+    foreign.runs = foreign.runs.map((r) => (r.id === arm.value!.run_id ? { ...r, id: other } : r));
+    arm.value!.run_id = other;
+    const env = await draftStudyReport(h.ctx, foreign);
+    assertEquals(refusalCode(env), "dependency_missing");
+    assertStringIncludes(String(env.data), other);
+    assertEquals(reportRows(h.tables).length, 0);
+    // An incomplete study is never reported.
+    const partial = structuredClone(brief);
+    partial.outcome = "incomplete";
+    assertEquals(refusalCode(await draftStudyReport(h.ctx, partial)), "dependency_missing");
+  }));
+
+Deno.test("D.4 \"make a report\" after the brief: the Report Builder's ONE card where it is enabled; where it is not, the honest reply and the export page", async () => {
+  await withD4(async () => {
+    const { h, brief, history } = await studyAnswer();
+    const { skill, turn } = await askSkill(h, "make a report", { history, enabledAgents: D4_AGENTS });
+    assertEquals(skill, "nextstep");
+    assertEquals(reportRows(h.tables).length, 1);
+    assertEquals(turn.parts.map((p) => p.kind), ["proposal"]);
+    assertStringIncludes(turn.reply, "The Report Builder drafted ONE report card");
+    for (const r of studyReportRuns(brief)) assertStringIncludes(turn.reply, r.id);
+    assertEquals(h.tables.chat_plans.length, 0, "a report card binds no plan");
+    // The brief's own report step names its runs; other runs are refused.
+    const step = brief.next_steps.find((s) => s.id === "report")!;
+    const wrong = step.message!.replace(studyReportRuns(brief)[0].id, "cafecafe-9999-4999-8999-999999999977");
+    const refused = await askSkill(h, wrong, { history, enabledAgents: D4_AGENTS });
+    assertEquals(refused.turn.result.outcome, "not_bound");
+    assertEquals(reportRows(h.tables).length, 1, "no second card");
+  });
+  // The deployment without the Report Builder: the brief offers no report,
+  // and a typed ask says so and names where the same evidence is exported.
+  await withD4(async () => {
+    Deno.env.set("AGENT_ENABLED_IDS", "experiment-designer");
+    const { h, brief, history } = await studyAnswer(["experiment-designer"]);
+    assert(!brief.next_steps.some((s) => s.id === "report"), "no report offered");
+    const { skill, turn } = await askSkill(h, "make a report", { history, enabledAgents: ["experiment-designer"] });
+    assertEquals(skill, "nextstep");
+    assertEquals(turn.result.outcome, "report_unavailable");
+    assertStringIncludes(turn.reply, "not enabled in this deployment");
+    assertStringIncludes(turn.reply, EXPORT_PATH);
+    for (const r of studyReportRuns(brief)) assertStringIncludes(turn.reply, r.id);
+    assertStringIncludes(turn.reply, brief.trust.text);
+    assertEquals(reportRows(h.tables).length, 0);
+  });
+});
+
+Deno.test("D.4 \"make a report\" is the study's only right after it, and never another template's", () =>
+  withD4(async () => {
+    const { h, history } = await studyAnswer();
+    // A risk-posture report is the Report Builder's own template, not the study's.
+    const { matchSkill } = await import("../skills/index.ts");
+    assertEquals(matchSkill({ utterance: "make a risk posture report", history })?.skill.id ?? null, null);
+    // With no study answer just above, "make a report" is not a follow-up.
+    const stale = [...history, ...Array.from({ length: 3 }, (_, i) => [{ role: "user", content: `q${i}` }, { role: "assistant", content: `a${i}` }]).flat()];
+    assertEquals(matchSkill({ utterance: "make a report", history: stale })?.skill.id ?? null, null);
+    assertEquals(matchSkill({ utterance: "make a report", history: [] })?.skill.id ?? null, null);
+    // A changed study is not reported from the old answer: a NEWER no-response
+    // run makes the answer's runs no longer the study's.
+    const ref = h.tables.simulation_runs.find((r) => String(r.id).includes("999999999901"))!;
+    h.tables.simulation_runs.push({ ...structuredClone(ref), id: "dddd0001-9999-4999-8999-999999999901", created_at: 999 });
+    for (const r of h.tables.run_replications.filter((x) => x.run_id === ref.id)) h.tables.run_replications.push({ ...structuredClone(r), run_id: "dddd0001-9999-4999-8999-999999999901" });
+    const { turn } = await askSkill(h, "make a report", { history, enabledAgents: D4_AGENTS });
+    assertEquals(turn.result.outcome, "not_bound", turn.reply);
+    assertEquals(reportRows(h.tables).length, 0);
   }));

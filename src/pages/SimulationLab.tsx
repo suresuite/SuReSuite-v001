@@ -14,6 +14,7 @@ import { useProjects } from "@/hooks/useProjects";
 import { useScenarios } from "@/hooks/useScenarios";
 import { useSimulationRun } from "@/hooks/useSimulationRun";
 import { useScenarioRuns } from "@/hooks/useScenarioRuns";
+import { labLinkNote, useLabLink } from "@/hooks/useLabLink";
 import { usePolicies } from "@/hooks/usePolicies";
 import { useItemMasters } from "@/hooks/useItemMasters";
 import { ProjectCalendarProvider, useProjectCalendar, type ProjectCalendar } from "@/hooks/useProjectCalendar";
@@ -111,16 +112,22 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
   // stress-test card does; the left rail never grows.
   const [surrogateOpen, setSurrogateOpen] = useState(false);
 
-  // If navigated from a network page with ?scenario_id=XYZ, auto-select that scenario
-  // and jump to the recovery pane so the user sees the pre-filled disruption.
+  // What the URL asks the Lab to open: `?scenario_id=` (+ `pane`) from a
+  // network page, or `?run=` from the chat's brief and replies, which opens
+  // that run's scenario on its results (useLabLink; docs-SELF-1). While a run
+  // is being read the automatic picks below wait for it.
+  const link = useLabLink();
+  const linkHolds = Boolean(link.scenarioId) || link.pending;
   useEffect(() => {
-    const paramId = searchParams.get("scenario_id");
-    const paramPane = searchParams.get("pane") as Pane | null;
-    if (paramId) {
-      setSelectedId(paramId);
-      if (paramPane) setPane(paramPane);
+    if (link.scenarioId) {
+      setSelectedId(link.scenarioId);
+      if (link.pane) setPane(link.pane);
     }
-  }, [searchParams]);
+  }, [link.scenarioId, link.pane, searchParams]);
+  // A run of another project opens in its own project, as `?project=` does.
+  useEffect(() => {
+    if (link.projectId) setGlobalSelectedProjectId(link.projectId);
+  }, [link.projectId, setGlobalSelectedProjectId]);
 
   // `?project=` (the Validated Model deep link carries it): open that project.
   const projectParam = searchParams.get("project");
@@ -133,8 +140,7 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
   const upgradedFor = useRef<string | null>(null);
   // Auto-select first scenario when list loads (if nothing pre-selected from URL)
   useEffect(() => {
-    const paramId = searchParams.get("scenario_id");
-    if (paramId) return;
+    if (linkHolds) return;
     // Open on a scenario the reader can edit: the validated baseline is usually
     // the oldest row and is read-only here (§4 D227), so it is chosen only when
     // it is the only scenario. A `?model=` link still selects it explicitly.
@@ -147,7 +153,7 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
       autoSelected.current = first?.id ?? null;
       setSelectedId(first?.id ?? null);
     }
-  }, [scenarios, selectedId, searchParams]);
+  }, [scenarios, selectedId, linkHolds]);
 
   // Open on the scenario of the newest completed run, not the oldest scenario. The
   // run data arrives after the scenario list, so this upgrades the automatic pick
@@ -156,7 +162,7 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
   // baseline stays out of it for the reason above (§4 D227).
   useEffect(() => {
     if (!projectId || upgradedFor.current === projectId) return;
-    if (searchParams.get("scenario_id")) return;
+    if (linkHolds) return;
     let latest: { id: string; at: number } | null = null;
     for (const s of scenarios) {
       const run = runsByScenario[s.id];
@@ -170,13 +176,16 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
       autoSelected.current = latest.id;
       setSelectedId(latest.id);
     }
-  }, [projectId, scenarios, runsByScenario, selectedId, searchParams]);
+  }, [projectId, scenarios, runsByScenario, selectedId, linkHolds]);
 
   const selected = useMemo(
     () => scenarios.find((s) => s.id === selectedId) ?? null,
     [scenarios, selectedId],
   );
   const { latestRun, reps, cancelRun, addReps } = useSimulationRun(selectedId);
+  // A `?run=` link the Lab cannot show as that run says so where it lands.
+  const linkNote = labLinkNote(link, selectedId, latestRun);
+  const linkNoteBox = "mb-3 rounded-sm border border-[--hair-border] px-3 py-2 text-[12.5px] text-foreground [overflow-wrap:anywhere]";
   const capacity = useMyCapacity(projectId, user?.id, latestRun ? `${latestRun.id}:${latestRun.status}` : null);
   const trainingSet = useSurrogateTrainingSet(projectId, latestRun ? `${latestRun.id}:${latestRun.status}` : null);
   // The validated baseline is Run & Validate's: the Lab shows it and reuses its
@@ -282,12 +291,12 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
     : null;
   const openedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (!modelParam || openedFor.current === modelParam || searchParams.get("scenario_id")) return;
+    if (!modelParam || openedFor.current === modelParam || linkHolds) return;
     if (!baselineScenario) return;
     openedFor.current = modelParam;
     setChosenModelId(modelParam);
     setSelectedId(baselineScenario.id);
-  }, [modelParam, baselineScenario, searchParams]);
+  }, [modelParam, baselineScenario, linkHolds]);
   const deviations =
     usingModel && selected && !baselineSelected ? protocolDeviations(chosenModel!.protocol, selected) : [];
   // §23 WP 13.3 — a run of the model replays its OWN two versions, so moved
@@ -811,6 +820,11 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
     return (
       <ProjectCalendarProvider value={projectCalendar}>
       <PageLayout isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed}>
+        {linkNote && (
+          <div role="status" className={cn("mx-[var(--m-gutter)] mt-2", linkNoteBox)}>
+            {linkNote}
+          </div>
+        )}
         <MobileSimulationLab
           projects={projects as Array<{ id: string; name: string }>}
           projectId={projectId}
@@ -935,6 +949,12 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
             </div>
           }
         />
+
+        {linkNote && (
+          <div role="status" className={linkNoteBox}>
+            {linkNote}
+          </div>
+        )}
 
         {!projectId ? (
           <div className="rounded-sm border border-[--hair-rule] bg-white px-3 py-[10px] text-[12.5px] text-[--zinc-quiet]">
