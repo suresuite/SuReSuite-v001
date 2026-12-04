@@ -148,6 +148,12 @@ export const VOCABULARY = {
       "\\b(\\d{1,3})\\s*%\\s*(?:of\\s+)?(?:capacity\\s*)?(?:cut|reduction|drop|loss|less|lower)",
       "\\b(?:cut|reduc\\w*|drop\\w*|lose|loses|losing|lost)\\s+(?:its\\s+|their\\s+)?(?:capacity\\s+)?(?:by\\s+)?(\\d{1,3})\\s*%",
       "\\bdown\\s+(?:by\\s+)?(\\d{1,3})\\s*%",
+      // A share on the disruption word itself: "a 50% disruption", "disrupted
+      // by 40%", "a disruption of 30%", "a 30 percent disruption". Unread,
+      // the share became the full-outage default and the reply said no share
+      // was given.
+      "\\b(\\d{1,3})\\s*(?:%|per\\s?cent|pct)\\s*(?:capacity\\s+)?disrupt\\w*",
+      "\\bdisrupt\\w*\\s+(?:(?:by|of)\\s+)?(\\d{1,3})\\s*(?:%|per\\s?cent\\b|pct\\b)",
     ],
     /** Running AT the captured share: a reduction by 100 minus it. */
     cutTo: [
@@ -179,11 +185,39 @@ export const VOCABULARY = {
     "(?:impact|effect)\\s+on",
     "what\\s+does",
     "how\\s+(?:does|do|will|did|can)\\s+[^?.!]{0,80}?\\b(?:affect|impact|hit|hurt|change|influence)",
-    "suppos(?:e|ing)",
-    "imagine",
-    "let['\\u2019]?s\\s+say",
     "consequences?\\s+of",
     "can\\s+we\\s+(?:survive|cope\\s+with|handle|absorb|withstand|ride\\s+out)",
+    // The owner's demo sentence, 2026-12-04: "if there are a disruption with
+    // supplier S-FAST at week 30, disruption last 2 weeks, what are impacts" -
+    // the impact asked with neither "what if" nor "?". Present and future
+    // only: "what WERE the impacts" asks about history, not for a run.
+    "what(?:['\\u2019]?s|\\s+(?:is|are|will\\s+be|would\\s+be|could\\s+be|might\\s+be))\\s+(?:(?:the|its|their|our|any)\\s+)?(?:(?:likely|possible|expected|potential|overall|main|total)\\s+)?(?:impacts?|effects?|consequences?|implications?)",
+    // "what happen", without the s, as a non-native speaker types it.
+    "what\\s+happen",
+  ],
+
+  /** Words that SET UP a case rather than ask about it: "suppose S1 is down
+   * for 4 weeks", "in case S1 has a disruption from week 30". On their own
+   * they are the ask; with another question in the sentence ("in case S1
+   * goes down, who is our backup contact?") that question is the ask, and
+   * an impact question there claims it through its own row above. */
+  questionSetup: [
+    // "suppose S1 ...", not "I suppose the outage is over".
+    "(?<!\\b(?:i|we|you|they|he|she)(?:['\\u2019](?:d|ll|re|m|ve)|\\s+(?:would|will|do|did|can|could|should|might|must|am|are|was|were|had|have))?\\s)suppos(?:e|ing)",
+    "imagine",
+    "let['\\u2019]?s\\s+say",
+    // "assume S1 has a disruption", not "I assume / I'd assume / they're
+    // assuming the outage is over".
+    "(?<!\\b(?:i|we|you|they|he|she)(?:['\\u2019](?:d|ll|re|m|ve)|\\s+(?:would|will|do|did|can|could|should|might|must|am|are|was|were|had|have))?\\s)assum(?:e|ing)",
+    // "in case S1 has a disruption", not "in case of an outage, who do we call".
+    "in\\s+case(?!\\s+of\\b)",
+  ],
+  /** Another question in the same sentence: a person, a place or a reason,
+   * or a yes/no question opening its own clause ("..., do we have a second
+   * source?", "can we close the ticket", "is that right"). */
+  otherQuestion: [
+    "who|whom|whose|where|why",
+    "(?<=(?:^|[,;:.!?])\\s*)(?:do|does|did|can|could|should|shall|is|are|was|were|have|has|may|must)\\s+(?:we|i|you|they|it|that|this|there|our|my|anyone|someone|somebody)",
   ],
 
   // ── what is disrupted ─────────────────────────────────────────────────────
@@ -236,6 +270,11 @@ export const VOCABULARY = {
       "totally", "fully", "unexpectedly", "temporarily", "experiences", "suffers", "faces", "sees", "reports",
       "declares", "weeks", "week", "wks", "wk", "days", "day", "months", "month", "long",
     ],
+    /** Words between a disruption word and the name it is ABOUT ("a
+     * disruption with Bosch", "an outage at Acme Metals", "a disruption with
+     * S-FAST"): the name follows, under the same notASubject / notAName
+     * filter as a subject. */
+    afterWord: ["with", "at", "of", "to", "on"],
   },
 
   // ── when, and for how long ────────────────────────────────────────────────
@@ -463,6 +502,8 @@ export function anyOf(entries: readonly string[], flags = "i"): RegExp {
 
 export const DISRUPTION_WORDS = anyOf(VOCABULARY.disruption.words);
 export const QUESTION_WORDS = anyOf(VOCABULARY.question);
+export const SETUP_WORDS = anyOf(VOCABULARY.questionSetup);
+export const OTHER_QUESTION = anyOf(VOCABULARY.otherQuestion);
 export const FULL_OUTAGE_WORDS = anyOf(VOCABULARY.disruption.fullOutage);
 export const MITIGATION_WORDS = anyOf(VOCABULARY.mitigation);
 export const RESPONSE_COMPARE = new RegExp(

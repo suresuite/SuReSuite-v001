@@ -38,6 +38,7 @@ import {
 } from "../_shared/vvEvidence.ts";
 import { canonicalJson, sha256Hex } from "./telemetry.ts";
 import { deploymentEnabledAgents } from "./router.ts";
+import { cardDrift, modelInForce, type ModelCardLike } from "../_shared/modelRules.ts";
 import { agentGate, CACHE_CHECK_GATE, offEverySurface, PERSONA_GATE, SKILL_GATE, type SurfaceGate } from "./surfaceGate.ts";
 import {
   AGENT_COMMON,
@@ -361,9 +362,11 @@ export async function buildVvContext(
   let scenarioHash = "unknown";
   try {
     const { data: cards } = await db.rpc("list_model_validations", { p_project_id: ctx.projectId });
-    const active = (Array.isArray(cards) ? cards : []).find(
-      (c: Record<string, unknown>) => c.status === "active",
-    );
+    const rows = (Array.isArray(cards) ? cards : []) as Array<Record<string, unknown> & ModelCardLike>;
+    // The model IN FORCE (`modelInForce`, the rule the page's badge and the other
+    // skills read), not the newest: with two models, the newest can be one the
+    // project no longer matches. No validated model: the newest active card, as before.
+    const active = modelInForce(rows, hashes) ?? rows.find((c) => c.status === "active");
     if (active) activeCardJson = JSON.stringify(active);
   } catch { /* card is context, not a gate */ }
   if (run?.scenario_id) {
@@ -402,29 +405,20 @@ export async function buildVvContext(
 
 // ---------- read handlers ----------
 
-/** Badge derivation exactly as useModelValidation.tsx::deriveCredibility:
- * active+validated card, drift computed against the CURRENT hashes. The ONE
- * implementation behind get_validation_status and the §20.2
- * find_completed_run "Validated" column (Phase H2). */
+/** A card's badge by the page's own drift rule (`cardDrift`, `_shared/modelRules.ts`,
+ * which useModelValidation.tsx::deriveCredibility reads): an active+validated card,
+ * drift computed against the CURRENT hashes. The ONE implementation behind
+ * get_validation_status and the §20.2 find_completed_run "Validated" column (Phase
+ * H2). WP 11.2 · §4 D259 — a card that binds the simulation scope drifts when THAT
+ * moves, never when only the deep tier did; a card with no simulation hash keeps the
+ * composite rule. Unknown is never drift. */
 export function deriveValidationBadge(
   c: Record<string, unknown>,
   hashes: { policy: string; graph: string; simulation?: string },
 ): string {
-  let badge = "unvalidated";
-  if (c.status === "active" && c.verdict === "validated") {
-    const drift: string[] = [];
-    if (hashes.policy !== "unknown" && String(c.policy_hash) !== hashes.policy) drift.push("policy");
-    // WP 11.2 · §4 D259 — the browser's rule (`cardInputsMatch`): a card that binds the
-    // simulation scope drifts when THAT moves, never when only the deep tier did; a card
-    // with no simulation hash keeps the composite rule. Unknown is never drift.
-    const sim = typeof c.hash_simulation === "string" && c.hash_simulation ? c.hash_simulation : null;
-    if (sim !== null) {
-      const live = hashes.simulation ?? "unknown";
-      if (live !== "unknown" && sim !== live) drift.push("data");
-    } else if (hashes.graph !== "unknown" && String(c.graph_hash) !== hashes.graph) drift.push("data");
-    badge = drift.length === 0 ? "validated" : `stale (${drift.join("+")} drift)`;
-  }
-  return badge;
+  if (c.status !== "active" || c.verdict !== "validated") return "unvalidated";
+  const drift = cardDrift(c as Record<string, unknown> & ModelCardLike, hashes);
+  return drift.length === 0 ? "validated" : `stale (${drift.join("+")} drift)`;
 }
 
 async function getValidationStatus(

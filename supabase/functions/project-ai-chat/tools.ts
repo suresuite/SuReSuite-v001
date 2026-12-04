@@ -15,7 +15,11 @@ export type ToolKind = "table" | "kpi" | "bullets" | "text" | "proposal" | "plan
 export interface ToolEnvelope {
   kind: ToolKind;
   data: unknown;
-  meta: { tool: string; row_count: number; note?: string };
+  /** `reply`: a stop the USER must answer, in the words they read (the
+   * Validated Model rule's, ai-agents.md §27.8 decision 3). The tool loop
+   * (providers.ts) ends the turn with it and no model restates it; `data`
+   * stays what the calling model reads. Absent on every other envelope. */
+  meta: { tool: string; row_count: number; note?: string; reply?: string };
 }
 
 /** Attribution + authorization the draft_* tool family needs beyond the read

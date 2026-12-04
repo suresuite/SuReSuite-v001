@@ -809,7 +809,7 @@ Deno.test("§30.3-4 (WP D.2): the Sentinel's linked spec FOLLOWS the model in fo
     const drifted = await alertInState("drifted");
     assertEquals(drifted.spec.run_mode, "exploratory");
     assertEquals(drifted.spec.validated_model_id, undefined);
-    assertStringIncludes(String(drifted.linked.exploratory_reason), "a newer policy exists");
+    assertStringIncludes(String(drifted.linked.exploratory_reason), "the project's policies no longer match the ones");
     assertStringIncludes(String(drifted.linked.exploratory_reason), '"Q4 baseline"');
 
     // Every spec any of the three filed follows a model or is labelled.

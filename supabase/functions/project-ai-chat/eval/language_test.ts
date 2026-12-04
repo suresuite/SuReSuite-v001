@@ -88,6 +88,20 @@ Deno.test("L fixture: the what-if skill's published example is a row (read from 
   );
 });
 
+/** The owner's demo sentence (2026-12-04): typed in production on a project
+ * with a Validated Model. It says neither "what if" nor "?", so no skill read
+ * it and the LLM tool loop answered instead of the deterministic what-if path. */
+const DEMO_SENTENCE = "if there are a disruption with supplier S-FAST at week 30, disruption last 2 weeks, what are impacts";
+
+Deno.test("L fixture: the owner's demo sentence (2026-12-04) is a disruption row, claimed by the what-if skill", () => {
+  assert(
+    rows.some((r) => r.vocab === "disruption" && r.utterance === DEMO_SENTENCE),
+    "the owner's demo sentence is missing from the disruption rows",
+  );
+  // An impact ask with no response words: the what-if skill's, not decide's.
+  assertEquals(claimedBy(DEMO_SENTENCE), { id: "whatif", drafts: true });
+});
+
 // The decide skill answers the owner's question end to end (section 30.3-1).
 // Its published example IS the owner's sentence, and the Risk Analyst's
 // opening question is the same ask about a supplier the stored analysis

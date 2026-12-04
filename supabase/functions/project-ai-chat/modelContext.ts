@@ -18,11 +18,15 @@
 import type { ToolContext } from "./tools.ts";
 import { currentHashes } from "./vvTools.ts";
 import {
+  cardDrift,
   cardProtocol,
   driftReasons,
+  driftSince,
   modelChoices,
   modelDisplayName,
+  modelInForce,
   modelRunOffer,
+  type ModelCardLike,
   type ModelRunOffer,
   type ProtocolLike,
 } from "../_shared/modelRules.ts";
@@ -95,6 +99,27 @@ export interface ModelContext {
 }
 
 
+/** The model the user NAMED in `utterance`, by its name or code — or none. A
+ * label more than one model carries names none of them: Save Validated Model
+ * calls every model saved without a name "Validated model", and "validated
+ * model" is in what people type, so it must not pick the newest of them over
+ * the model in force. Of the labels the utterance contains, the longest wins
+ * ("Q3 baseline long run" is not "Q3 baseline"). */
+function modelNamedIn<T extends Record<string, unknown>>(utterance: string, choices: T[]): T | undefined {
+  const lower = utterance.toLowerCase();
+  const labels = (c: T) =>
+    [c.name, c.model_code].filter((v): v is string => typeof v === "string" && v.length >= 3).map((v) => v.toLowerCase());
+  const carriers = new Map<string, number>();
+  for (const c of choices) for (const l of new Set(labels(c))) carriers.set(l, (carriers.get(l) ?? 0) + 1);
+  let best: { card: T; len: number } | undefined;
+  for (const c of choices) {
+    for (const l of labels(c)) {
+      if (carriers.get(l) === 1 && lower.includes(l) && l.length > (best?.len ?? 0)) best = { card: c, len: l.length };
+    }
+  }
+  return best?.card;
+}
+
 /** Resolve the project's model. `utterance` may name one ("use model X").
  * `modelId` (optional) resolves THAT model when it is one of the project's
  * models in force — the draft tool checks a model a caller named by id
@@ -111,24 +136,23 @@ export async function resolveModelContext(ctx: ToolContext, utterance = "", mode
   } catch {
     return none;
   }
-  const choices = modelChoices(cards as Array<{ id: string; status: string; verdict?: string; validated_at?: string | number }>) as Array<Record<string, unknown>>;
+  const all = cards as Array<Record<string, unknown> & ModelCardLike>;
+  const choices = modelChoices(all);
   if (choices.length === 0) return none;
-  // "use model X": a model the user names by its name or code wins.
-  const lower = utterance.toLowerCase();
-  const named = choices.find((c) =>
-    [c.name, c.model_code].some((v) => typeof v === "string" && v.length >= 3 && lower.includes(v.toLowerCase()))
-  );
-  const card = (modelId ? choices.find((c) => String(c.id) === modelId) : undefined) ?? named ?? choices[0];
+  // "use model X": a model the caller names by id, or the user by its name or
+  // code, wins. Otherwise the model IN FORCE is the page's: `modelInForce`, the
+  // one rule the badge (useModelValidation.deriveCredibility) reads too — a
+  // model validated on the project's current policies before a newer one that
+  // was not, then the one whose simulation inputs match, then the newest.
+  const named = (modelId ? choices.find((c) => String(c.id) === modelId) : undefined) ??
+    modelNamedIn(utterance, choices);
+  const hashes = await currentHashes(db, ctx.projectId);
+  const card = modelInForce(all, hashes, named ? String(named.id) : null)!;
 
   // Drift against the live project — the rule behind the §9.5 badge
-  // (vvTools.deriveValidationBadge / useModelValidation.deriveCredibility).
-  const hashes = await currentHashes(db, ctx.projectId);
-  const drift: string[] = [];
-  if (hashes.policy !== "unknown" && String(card.policy_hash) !== hashes.policy) drift.push("policy");
-  const sim = typeof card.hash_simulation === "string" && card.hash_simulation ? card.hash_simulation : null;
-  if (sim !== null) {
-    if (hashes.simulation !== "unknown" && sim !== hashes.simulation) drift.push("data");
-  } else if (hashes.graph !== "unknown" && String(card.graph_hash) !== hashes.graph) drift.push("data");
+  // (`cardDrift`, which useModelValidation.deriveCredibility and
+  // vvTools.deriveValidationBadge read). "unknown" is never drift.
+  const drift: string[] = cardDrift(card, hashes);
   const offer = modelRunOffer(
     { status: String(card.status), dataset_version_id: (card.dataset_version_id as string | null) ?? null },
     { state: drift.length ? "stale" : "validated", drift },
@@ -201,7 +225,8 @@ export function decideRun(model: ModelContext, choice: RunChoice): RunDecision {
   // Drifted: the user chooses, every time (owner decision 3).
   const what = driftReasons(model.drift).join(" and ");
   const replayable = !(offer.kind === "moved" && !offer.replayable);
-  if (choice.mode === "exploratory") return { kind: "explore", why: `${what} since "${model.name}" was validated` };
+  const since = driftSince(model.drift, `"${model.name}"`);
+  if (choice.mode === "exploratory") return { kind: "explore", why: since };
   if (choice.mode === "model") {
     if (!replayable) {
       return {
@@ -219,7 +244,7 @@ export function decideRun(model: ModelContext, choice: RunChoice): RunDecision {
   return {
     kind: "stop",
     code: "needs_choice",
-    message: `Before I set this up: ${what} since "${model.name}" was validated. How do you want to run it?\n` +
+    message: `Before I set this up: ${since}. How do you want to run it?\n` +
       (replayable ? `- "run as validated" — the model's own data and policies (a validated result about the validated setup)\n` : "") +
       `- "run as exploratory" — the project's current data and policies (labelled exploratory, not a validated result)\n` +
       `- or re-validate first. ${VALIDATE_HOW}`,

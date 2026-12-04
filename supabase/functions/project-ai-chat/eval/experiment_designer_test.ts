@@ -602,8 +602,9 @@ Deno.test("§30.3-4 (WP D.2): the Designer's model-driven turn cannot file an UN
     const neither = fixture.mocked_llm!.args!;
 
     // (a) the policy moved since the model was validated (the card's hash is
-    // not the project's): refused, nothing filed, and the refusal reaches the
-    // model as the tool's result to relay.
+    // not the project's): refused, nothing filed, and the stop reaches the
+    // USER as the turn's reply, in the rule's own words — the model is not
+    // asked to restate it (designer_drift_stop_test.ts).
     const drifted = await scriptedDesignerTurn(fixture, neither, (db) => {
       db.tables.model_validations[0].policy_hash = "ph-validated-before-the-policy-changed";
       return Promise.resolve();
@@ -611,9 +612,11 @@ Deno.test("§30.3-4 (WP D.2): the Designer's model-driven turn cannot file an UN
     assert(drifted.result.ok, `turn failed: ${drifted.result.error}`);
     assertEquals(drifted.result.proposalPart ?? null, null, "no proposal part");
     assertEquals(drifted.db.tables.proposals.length, 0, "no card");
-    const toolResult = JSON.stringify(drifted.calls[1].body);
-    assertStringIncludes(toolResult, "No card was filed");
-    assertStringIncludes(toolResult, "a newer policy exists");
+    assertEquals(drifted.calls.length, 1, "the stop ends the turn: no second model call");
+    const toolResult = drifted.result.reply;
+    assertStringIncludes(toolResult, "How do you want to run it?");
+    assertStringIncludes(toolResult, "the project's policies no longer match the ones");
+    assert(!toolResult.includes("newer policy"), "no claim that a newer policy was saved");
 
     // (b) no model at all: refused the same way.
     const none = await scriptedDesignerTurn(fixture, neither, (db) => {
@@ -621,7 +624,7 @@ Deno.test("§30.3-4 (WP D.2): the Designer's model-driven turn cannot file an UN
       return Promise.resolve();
     });
     assertEquals(none.db.tables.proposals.length, 0, "no card without a model");
-    assertStringIncludes(JSON.stringify(none.calls[1].body), "no Validated Model");
+    assertStringIncludes(none.result.reply, "no Validated Model");
 
     // (c) the ed world as authored: the model in force still matches the
     // project, so the card FOLLOWS it.

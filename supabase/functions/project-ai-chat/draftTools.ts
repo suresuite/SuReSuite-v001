@@ -88,6 +88,17 @@ export function failureEnvelope(tool: string, code: DraftErrorCode, reason: stri
 
 const failure = failureEnvelope;
 
+/** A refusal the USER must answer: the Validated Model rule stopped the draft
+ * and the choice is theirs (ai-agents.md §27.8 decision 3 — the chat never
+ * picks the run mode for them). `toCaller` is what the calling model reads;
+ * `toUser` is the rule's own message, which the tool loop (providers.ts) ships
+ * as the turn's reply, word for word, so no model paraphrases the choice or
+ * adds a detail the rule did not state (the 2026-12-04 demo: "with 5
+ * replications ... confirm the replication count"). */
+export function userStopEnvelope(tool: string, code: string, toCaller: string, toUser: string): ToolEnvelope {
+  return { kind: "text", data: toCaller, meta: { tool, row_count: 0, note: code, reply: toUser } };
+}
+
 // ---------- §30.5 suite TC wording, shared by every artifact agent's tools ----------
 //
 // Suite TC share 1 settled the wording for the base persona tools (tools.ts:

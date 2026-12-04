@@ -68,6 +68,10 @@ export interface AgentTurnResult {
   toolCalls: ChatRunResult["toolCalls"];
   /** One-line failure description for the §6.2 step-5 mixed-failure note. */
   error: string | null;
+  /** The reply is a tool's stop for the user, word for word
+   * (providers.ts userStop): the orchestrator ships it as is — no persona
+   * wrap-up restates it. */
+  verbatim?: boolean;
 }
 
 interface AgentSpec {
@@ -190,6 +194,7 @@ export async function runAgentTurn(args: {
       proposalPart: proposalPart ?? null,
       toolCalls: result.toolCalls ?? [],
       error: result.blocked ? "the draft request was blocked by the model provider" : null,
+      ...(result.verbatim ? { verbatim: true } : {}),
     };
   } catch (e) {
     const msg = e instanceof Error ? e.message : "agent turn failed";

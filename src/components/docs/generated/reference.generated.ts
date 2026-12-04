@@ -3185,7 +3185,7 @@ export const REFERENCE_TABLES: RefTable[] = [
       {
         "page": "DataManager.tsx",
         "via": "rpc record_model_validation",
-        "evidence": "src/hooks/useModelValidation.tsx:547"
+        "evidence": "src/hooks/useModelValidation.tsx:531"
       },
       {
         "page": "DeveloperApi.tsx",
@@ -3200,12 +3200,12 @@ export const REFERENCE_TABLES: RefTable[] = [
       {
         "page": "ProjectPolicies.tsx",
         "via": "rpc record_validated_model (Save Validated Model, WP 10.3)",
-        "evidence": "src/hooks/useModelValidation.tsx:594"
+        "evidence": "src/hooks/useModelValidation.tsx:577"
       },
       {
         "page": "SimulationLab.tsx",
         "via": "rpc record_model_validation",
-        "evidence": "src/hooks/useModelValidation.tsx:547"
+        "evidence": "src/hooks/useModelValidation.tsx:531"
       }
     ],
     "governance": {
@@ -11090,12 +11090,12 @@ export const REFERENCE_TABLES: RefTable[] = [
       {
         "page": "SimulationLab.tsx",
         "via": "table read",
-        "evidence": "src/hooks/useModelValidation.tsx:366"
+        "evidence": "src/hooks/useModelValidation.tsx:350"
       },
       {
         "page": "ProjectPolicies.tsx",
         "via": "table read",
-        "evidence": "src/hooks/useModelValidation.tsx:366"
+        "evidence": "src/hooks/useModelValidation.tsx:350"
       }
     ],
     "governance": {

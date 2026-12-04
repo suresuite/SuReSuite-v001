@@ -58,7 +58,9 @@ import {
 import {
   DISRUPTION_WORDS,
   FULL_OUTAGE_WORDS,
+  OTHER_QUESTION,
   QUESTION_WORDS,
+  SETUP_WORDS,
   kpiHeading,
   VOCABULARY,
   withoutNonDisruptions,
@@ -114,6 +116,8 @@ const DISRUPTION_WORDS_ALL = new RegExp(DISRUPTION_WORDS.source, "gi");
 const BEFORE_WORD = new RegExp(`(?:\\s+(?:${TG.betweenSubjectAndWord.join("|")}|\\d+|-))*\\s*$`, "i");
 /** One to three capitalised words at the end of a string: a name. */
 const TRAILING_NAME = /((?:[A-Z][\w&.-]*\s+){0,2}[A-Z][\w&.-]*)\s*$/;
+/** "with Bosch", "at Acme Metals": a name right AFTER a disruption word. */
+const AFTER_WORD_NAME = new RegExp(`^\\s+(?:${TG.afterWord.join("|")})\\s+((?:[A-Z][\\w&.-]*\\s+){0,2}[A-Z][\\w&.-]*)`);
 
 const RANGE = new RegExp(
   `\\b(?:${T.weekWord})\\s*#?\\s*(\\d{1,3})\\s*(?:${T.rangeJoin})\\s*(?:(?:${T.weekWord})\\s*)?#?\\s*(\\d{1,3})\\b`,
@@ -159,6 +163,13 @@ function weeksOf(n: number, unit: string): number {
   return n;
 }
 
+/** The sentence asks what a disruption would do: a question word, or a case
+ * set up ("suppose", "in case", "assume") with no OTHER question beside it -
+ * "in case S1 goes down, who is our backup contact?" asks for a contact. */
+function asksWhatIf(text: string): boolean {
+  return QUESTION_WORDS.test(text) || (SETUP_WORDS.test(text) && !OTHER_QUESTION.test(text));
+}
+
 /** Read one disruption what-if out of a message, or null when it is not one.
  * Deliberately conservative: it needs a disruption word AND a question/run
  * word AND a target; anything else goes to the router as before. */
@@ -170,7 +181,7 @@ export function parseWhatIf(message: string, opts?: { requireQuestion?: boolean 
   const worded = withoutNonDisruptions(text);
   // §26 M2/M5 read a disruption out of an EARLIER message ("how do I
   // mitigate it?"), which need not be phrased as a question.
-  if (!DISRUPTION_WORDS.test(worded) || (opts?.requireQuestion !== false && !QUESTION_WORDS.test(text))) return null;
+  if (!DISRUPTION_WORDS.test(worded) || (opts?.requireQuestion !== false && !asksWhatIf(text))) return null;
 
   // --- targets: "the plant", "supplier X", id-shaped tokens (S001, S-104),
   // or a capitalised name that is the subject of the disruption ("Bosch is
@@ -187,13 +198,18 @@ export function parseWhatIf(message: string, opts?: { requireQuestion?: boolean 
     if (!NOT_A_NAME.has(word.toLowerCase())) push(word);
   }
   for (const m of text.matchAll(/\b([A-Za-z]{1,4}[-_]?\d{1,6})\b/g)) push(m[1]);
-  for (const m of worded.matchAll(DISRUPTION_WORDS_ALL)) {
-    const name = text.slice(0, m.index).replace(BEFORE_WORD, "").match(TRAILING_NAME)?.[1];
-    if (!name) continue;
+  // A capitalised name as the SUBJECT of a disruption word ("Bosch is down")
+  // or right after it ("a disruption with Bosch"), under one filter.
+  const pushName = (name: string | undefined) => {
+    if (!name) return;
     const words = name.split(/\s+/);
     while (words.length > 0 && NOT_A_SUBJECT.has(words[0].toLowerCase())) words.shift();
-    if (words.length === 0 || words.some((w) => NOT_A_SUBJECT.has(w.toLowerCase()) || NOT_A_NAME.has(w.toLowerCase()))) continue;
+    if (words.length === 0 || words.some((w) => NOT_A_SUBJECT.has(w.toLowerCase()) || NOT_A_NAME.has(w.toLowerCase()))) return;
     if (words.join("").length >= 3) push(words.join(" "));
+  };
+  for (const m of worded.matchAll(DISRUPTION_WORDS_ALL)) {
+    pushName(text.slice(0, m.index).replace(BEFORE_WORD, "").match(TRAILING_NAME)?.[1]);
+    pushName(text.slice(m.index! + m[0].length).match(AFTER_WORD_NAME)?.[1]);
   }
   // "supplier Acme Metals goes dark" reads both "Acme" and "Acme Metals":
   // keep the fuller name, which is the one that resolves unambiguously.

@@ -1,5 +1,6 @@
 // Suite H (ai-agents.md section 30.5): the chat function's HTTP handler,
-// executed whole, for DF-01, DF-04, DF-11 and DF-16.
+// executed whole, for DF-01, DF-04, DF-11 and DF-16, and for the owner's
+// demo sentence of 2026-12-04 (DEMO-1 model in force, DEMO-2 drifted).
 //
 // Section 30.1 T2: no test executed the handler, so skill -> router -> mode
 // gate -> agent -> verifier -> plan was never run as one path. Here each
@@ -49,26 +50,39 @@ import {
   type DfFixture,
   loadFixtures,
   MODEL,
+  NEW_VER,
   PROJECT,
   REFERENCE,
   THREAD,
   ungrounded,
   USER,
+  VER,
 } from "./harness/decision_flow.ts";
 import type { DecisionBriefData } from "../../_shared/decisionBrief.ts";
 import type { PlanStep } from "../planTools.ts";
 import { MODE_NOTICE_TEXT } from "../modes.ts";
+import { decideRun, parseRunChoice, resolveModelContext } from "../modelContext.ts";
+import { AGENT_REPLICATIONS_DEFAULT_CAP } from "../experimentTools.ts";
+import { WHATIF_RULE } from "../whatIf.ts";
 import type { Row } from "./harness/stub_db.ts";
 
 const EXPEDITE = "Expedite Shipments";
 const BACKUP = "Activate Backup Supplier";
 const SCENARIOS = ["DF-01", "DF-04", "DF-11", "DF-16"] as const;
 type ScenarioId = (typeof SCENARIOS)[number];
+/** The owner's demo sentence, with the model in force and with the project
+ * drifted from it (see "the owner's demo sentence" below). */
+const DEMO_SCENARIOS = ["DEMO-1 model in force", "DEMO-2 project drifted"] as const;
+type DemoId = (typeof DEMO_SCENARIOS)[number];
 
 const SEAM_CASE = "seam: the handler is index.ts's, and its access check refuses a stranger before anything runs";
 const caseName = (id: string, state: FlagState) => `${id} · ${state.name}`;
 /** Every inner case, in the order the inner run registers them. */
-const CASES: string[] = [SEAM_CASE, ...STATES.flatMap((s) => SCENARIOS.map((id) => caseName(id, s)))];
+const CASES: string[] = [
+  SEAM_CASE,
+  ...STATES.flatMap((s) => SCENARIOS.map((id) => caseName(id, s))),
+  ...STATES.flatMap((s) => DEMO_SCENARIOS.map((id) => caseName(id, s))),
+];
 
 // ── known defects (reported, never adjusted to) ─────────────────────────────
 
@@ -311,6 +325,121 @@ const DRIVERS: Record<ScenarioId, Driver> = {
   },
 };
 
+// ── the owner's demo sentence (2026-12-04) ──────────────────────────────────
+//
+// Typed in production on the project "demo - control unit supply network",
+// which has a Validated Model. It says neither "what if" nor "?", so no
+// skill read it: the LLM tool loop drafted the run itself (5 replications,
+// the chat's exploratory cap, not the model's protocol) and wrote its own
+// prose about the drift. These two cases send the EXACT sentence through the
+// handler: the deterministic what-if skill must claim it and follow the
+// model, and with drift the reply must be decideRun's stop, word for word,
+// after which "run as validated" files the card that follows the model.
+
+const DEMO_SENTENCE = "if there are a disruption with supplier S-FAST at week 30, disruption last 2 weeks, what are impacts";
+const DEMO_SUPPLIER: Row = { project_id: PROJECT, supplier_id: "S-FAST", name: "Fast Components", capacity_per_week: 900, reliability_score: 0.9 };
+/** The model's protocol count: neither the fixture's default (3) nor the
+ * LLM path's cap (AGENT_REPLICATIONS_DEFAULT_CAP), so a card carrying it
+ * followed the protocol and nothing else. */
+const DEMO_PROTOCOL_REPS = 8;
+/** What the sentence states, as the card must carry it. No size is stated,
+ * so the effect is the engine's own reading of an event with none: the full
+ * outage (`project_map._map_events` reads a missing magnitude_pct as 100;
+ * `disruptionRules.ts` and the Lab's new event restate WHATIF_RULE.full_outage_pct). */
+const DEMO_EVENT = {
+  target: "supplier:S-FAST", target_type: "node", start_day: 30 * 7, duration_days: 2 * 7, magnitude_pct: WHATIF_RULE.full_outage_pct,
+};
+/** The default the reply must name, because the sentence states no size (T2). */
+const DEMO_DEFAULT_SAID = "I assumed a full outage";
+
+function demoFixture(base: DfFixture, id: DemoId): DfFixture {
+  const drifted = id === "DEMO-2 project drifted";
+  return {
+    ...structuredClone(base),
+    id,
+    title: `The owner's demo sentence, ${drifted ? "project drifted from the model" : "model in force"}`,
+    description: "The exact sentence typed in production on a project with a Validated Model.",
+    project: { variant: drifted ? "policy_drift" : "validated", protocol_replications: DEMO_PROTOCOL_REPS },
+    utterance: DEMO_SENTENCE,
+    disruption: { supplier: "S-FAST", start_week: 30, duration_weeks: 2 },
+    arms: [],
+    steps: drifted ? ["run as validated"] : undefined,
+    expect: { outcome: drifted ? "needs_choice" : "proposed", cards: 1, runs: 0, model_calls: 0, plan_statuses: null },
+    known_red: undefined,
+    pending_package: undefined,
+    extra: undefined,
+  };
+}
+
+/** The deterministic skill answered the turn: no classifier, no tool loop. */
+function claimedByWhatIf(c: Clauses, t: HandlerTurn, what: string): void {
+  const r = routerOf(t);
+  const loop = t.tools.filter((x) => x.name !== "draft_experiment_spec");
+  c.check(
+    `${what}: the what-if skill claims it before the router - no classifier call, no LLM tool loop`,
+    t.ranSkill === "whatif" && r.short_circuit === "skill:whatif" && r.agent_id === "experiment-designer" && t.providerCalls === 0 && loop.length === 0,
+    `ran ${t.ranSkill}; router ${JSON.stringify(r)}; ${t.providerCalls} provider call(s); tools ${JSON.stringify(t.tools.map((x) => x.name))}; reply ${t.reply.slice(0, 200)}`,
+  );
+}
+
+/** The one card follows the model: its id, its policy version, its protocol's replications. */
+function cardFollowsModel(c: Clauses, h: HandlerFlow, what: string): void {
+  const card = h.flow.cards[0];
+  const p = card ? payloadOf(card) : {};
+  const sc = (p.new_scenario ?? {}) as Row;
+  c.check(
+    `${what}: one card, following the Validated Model with its protocol's ${DEMO_PROTOCOL_REPS} replications (not the chat's cap of ${AGENT_REPLICATIONS_DEFAULT_CAP})`,
+    h.flow.cards.length === 1 && p.validated_model_id === MODEL && p.run_mode === undefined && p.policy_version_id === VER &&
+      p.replications === DEMO_PROTOCOL_REPS && ((p.deviations ?? []) as unknown[]).length === 0,
+    `${h.flow.cards.length} card(s); ${JSON.stringify({ model: p.validated_model_id, run_mode: p.run_mode, version: p.policy_version_id, reps: p.replications, deviations: p.deviations })}`,
+  );
+  c.check(
+    `${what}: the card disrupts S-FAST from week 30 for 2 weeks, as a full outage`,
+    canonical(sc.disruption_schedule) === canonical([DEMO_EVENT]),
+    JSON.stringify(sc.disruption_schedule ?? null),
+  );
+  c.check(`${what}: no run before the approval`, h.flow.runs.length === 0, `${h.flow.runs.length} run(s)`);
+}
+
+type DemoDriver = (c: Clauses, h: HandlerFlow) => Promise<void>;
+
+const DEMO_DRIVERS: Record<DemoId, DemoDriver> = {
+  async "DEMO-1 model in force"(c, h) {
+    const ask = await h.ask(DEMO_SENTENCE);
+    claimedByWhatIf(c, ask, "the owner's sentence");
+    cardFollowsModel(c, h, "the owner's sentence");
+    c.check(
+      "the reply names the full-outage default it took, because the sentence states no size",
+      ask.reply.includes(DEMO_DEFAULT_SAID) && ask.parts.some((p) => p.kind === "proposal"),
+      ask.reply,
+    );
+  },
+
+  async "DEMO-2 project drifted"(c, h) {
+    const ask = await h.ask(DEMO_SENTENCE);
+    claimedByWhatIf(c, ask, "the owner's sentence");
+    // The stop is decideRun's, computed here from the same stub project.
+    const model = await resolveModelContext(h.flow.ctx, DEMO_SENTENCE);
+    const stop = decideRun(model, parseRunChoice(DEMO_SENTENCE));
+    c.check(
+      "the project drifted from the model: the reply is decideRun's stop, word for word, and nothing is filed",
+      stop.kind === "stop" && stop.code === "needs_choice" && ask.reply === stop.message && h.flow.cards.length === 0 &&
+        !ask.parts.some((p) => p.kind === "proposal"),
+      `decideRun ${JSON.stringify(stop)}; reply ${JSON.stringify(ask.reply)}; ${h.flow.cards.length} card(s)`,
+    );
+    const choice = await h.ask("run as validated");
+    claimedByWhatIf(c, choice, "run as validated");
+    cardFollowsModel(c, h, "run as validated");
+    const follow = decideRun(model, parseRunChoice(`${DEMO_SENTENCE} — run as validated`));
+    c.check(
+      "run as validated: the card binds the model's policy version, not the newer one, and the reply says so",
+      follow.kind === "follow" && !!follow.note && choice.reply.includes(follow.note) &&
+        payloadOf(h.flow.cards[0] ?? {}).policy_version_id !== NEW_VER,
+      `decideRun ${JSON.stringify(follow)}; reply ${choice.reply.slice(0, 400)}`,
+    );
+  },
+};
+
 // ── the inner run: the cases ────────────────────────────────────────────────
 
 if (Deno.env.get(INNER_ENV) === "1") {
@@ -354,6 +483,23 @@ if (Deno.env.get(INNER_ENV) === "1") {
           const fx = fixture(id);
           await inState(state, fx, [], async (h) => {
             await DRIVERS[id](c, h, fx);
+            await common(c, h, fx);
+          });
+        });
+      });
+    }
+  }
+
+  for (const state of STATES) {
+    for (const id of DEMO_SCENARIOS) {
+      const name = caseName(id, state);
+      Deno.test(name, async () => {
+        await recordCase(name, {}, async (c) => {
+          const fx = demoFixture(fixture("DF-01"), id);
+          await inState(state, fx, [], async (h) => {
+            // The demo project's supplier, beside the fixture's S1.
+            h.flow.tables.suppliers.push(structuredClone(DEMO_SUPPLIER));
+            await DEMO_DRIVERS[id](c, h);
             await common(c, h, fx);
           });
         });

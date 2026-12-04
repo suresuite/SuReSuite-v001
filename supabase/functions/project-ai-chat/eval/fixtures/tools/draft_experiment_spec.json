@@ -553,7 +553,7 @@
       "row_count": 0,
       "text_matches": [
        "No card was filed: the run would follow no Validated Model and is not marked exploratory",
-       "the simulation's inputs changed and a newer policy exists since",
+       "the simulation's inputs changed since .{1,80} was validated, and the project's policies no longer match the ones it was validated with",
        "exploratory: true only if the user asks"
       ],
       "after": [
@@ -636,7 +636,7 @@
       "row_count": 0,
       "text_matches": [
        "No card was filed: the run names Validated Model",
-       "the simulation's inputs changed and a newer policy exists since",
+       "the simulation's inputs changed since .{1,80} was validated, and the project's policies no longer match the ones it was validated with",
        "exploratory: true only if the user asks"
       ],
       "text_not_matches": [

@@ -27,12 +27,12 @@ surfaces:
   - page: "SimulationLab.tsx"
     via: "table read"
     grain: table
-    evidence: "src/hooks/useModelValidation.tsx:366"
+    evidence: "src/hooks/useModelValidation.tsx:350"
     confirmed: true
   - page: "ProjectPolicies.tsx"
     via: "table read"
     grain: table
-    evidence: "src/hooks/useModelValidation.tsx:366"
+    evidence: "src/hooks/useModelValidation.tsx:350"
     confirmed: true
 
 governance:

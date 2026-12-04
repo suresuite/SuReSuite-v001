@@ -223,6 +223,21 @@ export interface ChatRunResult {
   toolCalls: Array<{ name: string; args: Record<string, unknown>; ok: boolean; row_count: number }>;
   blocked?: boolean;
   model?: string;
+  /** The reply is a tool's stop for the USER (`meta.reply`), word for word:
+   * no wrap-up or verifier may restate it (see `userStop`). */
+  verbatim?: boolean;
+}
+
+/** A tool result the USER must answer — the Validated Model rule's stop
+ * (draftTools.ts userStopEnvelope, ai-agents.md §27.8 decision 3). The loop
+ * ends the turn with its words: they are not handed back to the model, which
+ * could restate the choice in its own words, add a detail the rule never
+ * stated, or pick a mode for the user. The 2026-12-04 demo is the failure
+ * this exists for ("with 5 replications ... confirm the replication count").
+ * Null for every other envelope. */
+export function userStop(envelope: ToolEnvelope): string | null {
+  const r = envelope.meta.reply;
+  return typeof r === "string" && r.trim() !== "" ? r : null;
 }
 
 const MAX_HOPS = 6;
@@ -538,6 +553,9 @@ async function runGemini(
       onToolResult?.(name, args, result);
       toolCalls.push({ name, args, ok: result.meta.note !== "error", row_count: result.meta.row_count });
       if (result.meta.row_count > 0 || result.kind === "bullets") pushPart(collectedParts, { kind: result.kind, data: result.data });
+      // A stop the user answers ends the turn here, in its own words.
+      const stop = userStop(result);
+      if (stop !== null) return { reply: stop, parts: collectedParts, toolCalls, model: model.label, verbatim: true };
       contents.push({ role: geminiToolResultRole(model.apiModel), parts: [{ functionResponse: { name, response: result as unknown as Record<string, unknown> } }] });
     }
   }
@@ -669,6 +687,9 @@ async function runOpenAICompatible(
       onToolResult?.(name, args, result);
       toolCalls.push({ name, args, ok: result.meta.note !== "error", row_count: result.meta.row_count });
       if (result.meta.row_count > 0 || result.kind === "bullets") pushPart(collectedParts, { kind: result.kind, data: result.data });
+      // A stop the user answers ends the turn here, in its own words.
+      const stop = userStop(result);
+      if (stop !== null) return { reply: stop, parts: collectedParts, toolCalls, model: model.label, verbatim: true };
       messages.push({
         role: "tool",
         tool_call_id: c.id,

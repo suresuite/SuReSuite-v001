@@ -214,7 +214,7 @@ Deno.test("AG Designer (30.3-4, MODEL row): a model-driven draft NAMING a Valida
     assertEquals(env.meta.note, "needs_choice", "the rule's own code (stop and ask)");
     const text = String(env.data);
     assertStringIncludes(text, "No card was filed: the run names Validated Model");
-    assertStringIncludes(text, "a newer policy exists", "what moved is named");
+    assertStringIncludes(text, "the project's policies no longer match the ones", "what moved is named");
     assertStringIncludes(text, "do not choose for them");
     assertEquals(run.filed.length, 0, "nothing filed");
     assertEquals(run.proposalPart, null, "no card on the turn");
