@@ -478,8 +478,6 @@
       ]
     },
     "TC-2": {
-      "known_red": "The table rounds the stored value to 4 decimals (betweenness 0.123456 -> 0.1235, firm prominence 0.555555 -> 0.5556); the unrounded value is only in data.nodes.",
-      "section30": "TC-2",
       "calls": [
         {
           "label": "product level, degree: every node, role, value and link count from the stored run; the out-of-date run is said to be",
@@ -589,21 +587,7 @@
             "measure": "betweenness",
             "top_n": 2
           },
-          "red": true,
-          "expect": {
-            "cells": [
-              {
-                "row": 1,
-                "col": 1,
-                "value": "M1"
-              },
-              {
-                "row": 1,
-                "col": 4,
-                "value": 0.123456
-              }
-            ]
-          }
+          "expect": {"rows": [[1, "P1", "Widget", "product", 0.33, 3], [2, "M1", "Steel Sheet", "material", 0.123456, 3]]}
         },
         {
           "label": "firm prominence unrounded",
@@ -611,21 +595,7 @@
             "level": "firm",
             "measure": "prominence"
           },
-          "red": true,
-          "expect": {
-            "cells": [
-              {
-                "row": 1,
-                "col": 1,
-                "value": "F-MIC"
-              },
-              {
-                "row": 1,
-                "col": 3,
-                "value": 0.555555
-              }
-            ]
-          }
+          "expect": {"note": null, "rows": [[1, "F-TTI", "TTI Inc", 0.82, "-"], [2, "F-MIC", "Microtec", 0.555555, "-"]]}
         }
       ]
     },
@@ -726,8 +696,6 @@
       "n/a": "The tool needs no capability, page right or agent beyond read access to the project, and index.ts checks that (checkpoint 1, the ai_chat feature) before any ToolContext exists; the handler passes ctx.projectId and ctx.userId to the read RPCs as already authorised, so there is no denied path inside the tool to call."
     },
     "TC-7": {
-      "known_red": "top_n cuts the ranking with no note: top_n 2 of 5 nodes returns 2 rows, and only data.summary.nodes_with_metrics (5) gives the total - nothing says 2 of 5.",
-      "section30": "TC-7",
       "calls": [
         {
           "label": "top_n 2: the two highest",
@@ -758,10 +726,7 @@
           "args": {
             "top_n": 2
           },
-          "red": true,
-          "expect": {
-            "note_matches": "2 of 5"
-          }
+          "expect": {"row_count": 2, "note": "stale; truncated: showing the top 2 of 5 nodes — pass a larger top_n (up to 50) to see more; one missing from this list may still be ranked."}
         }
       ]
     },

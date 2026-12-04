@@ -51,8 +51,6 @@
       ]
     },
     "TC-2": {
-      "known_red": "Rounds what it reports: the demand-at-risk score to 3 decimals (0.12345 -> 0.123), the average lead time to 1 (37/3 -> 12.3) and spend to a whole unit (207.5 -> 208).",
-      "section30": "TC-2",
       "calls": [
         {
           "label": "exact inputs: every figure equals its rows",
@@ -75,24 +73,11 @@
             ]
           },
           "patch": [{ "table": "node_list", "where": { "node_id": "S3" }, "set": { "critical_node_score": 0.12345 } }],
-          "red": true,
-          "expect": {
-            "row_count": 3,
-            "cells": [
-              { "row": 0, "col": 0, "value": "S2" },
-              { "row": 0, "col": 4, "value": 2 },
-              { "row": 0, "col": 5, "value": 12.333333333333334 },
-              { "row": 0, "col": 6, "value": 207.5 },
-              { "row": 2, "col": 0, "value": "S3" },
-              { "row": 2, "col": 2, "value": 0.12345 }
-            ]
-          }
+          "expect": {"note": null, "row_count": 3, "rows": [["S2", "-", "-", 3, 2, 12.333333333333334, 207.5], ["S1", "Yes", 0.5, 2, 1, 15, 400], ["S3", "-", 0.12345, 1, 1, 6, 400]]}
         }
       ]
     },
     "TC-3": {
-      "known_red": "The empty-project answer states that nothing is here but names no next step (section 30.5 TC-3: 'with the next step').",
-      "section30": "TC-3",
       "calls": [
         {
           "label": "an empty project is stated as empty, with no invented row",
@@ -101,17 +86,14 @@
           "expect": { "stated_empty": true, "kind": "text" }
         },
         {
-          "label": "the empty answer names the next step",
+          "label": "the empty answer names the next step: upload on the Project Manager page",
           "args": {  },
           "state": "empty",
-          "red": true,
-          "expect": { "stated_empty": true, "next_step": true }
+          "expect": {"stated_empty": true, "next_step": true, "note": "empty", "data": "This project has no inbound logistics yet, so there is no supplier to rank. Upload the data on the Project Manager page (/project-manager) and combine the project, then ask again."}
         }
       ]
     },
     "TC-4": {
-      "known_red": "A supplier filter that matches nothing answers \"No data available for this project.\" - the miss is reported as an empty project, and the fragment is not named.",
-      "section30": "TC-4",
       "calls": [
         {
           "label": "a fragment that matches narrows to the real supplier",
@@ -121,8 +103,7 @@
         {
           "label": "an unknown supplier: the miss is stated, not an empty project",
           "args": { "supplier": "S999" },
-          "red": true,
-          "expect": { "stated_empty": true, "text_matches": ["S999"], "text_not_matches": ["No data available for this project"] }
+          "expect": {"stated_empty": true, "note": "empty", "data": "No supplier matching \"S999\" in this project's inbound logistics (3 suppliers on file). Call without a supplier filter to rank them all."}
         }
       ]
     },
@@ -136,8 +117,6 @@
       "n/a": "The tool needs no capability, page right or agent beyond read access to the project, and index.ts checks that (checkpoint 1, the ai_chat feature) before any ToolContext exists; the handler reads ctx.projectId as already authorised, so there is no denied path inside the tool to call."
     },
     "TC-7": {
-      "known_red": "Cut to top_n (default 10) with no note: 15 suppliers come back as 10 rows and nothing says 10 of 15.",
-      "section30": "TC-7",
       "calls": [
         {
           "label": "15 suppliers, default cap 10: the note says how many of how many",
@@ -149,8 +128,7 @@
               "row": { "project_id": "11111111-1111-4111-8111-111111111111", "supplier_id": "SG{i}", "material_id": "MG{i}", "volume": 1, "unit_price": 1, "lead_time": 1 }
             }
           ],
-          "red": true,
-          "expect": { "row_count": 10, "note_matches": "10 of 15" }
+          "expect": {"row_count": 10, "note": "truncated: showing the top 10 of 15 suppliers — pass a larger top_n (up to 50) to see more; one missing from this list may still exist."}
         }
       ]
     },

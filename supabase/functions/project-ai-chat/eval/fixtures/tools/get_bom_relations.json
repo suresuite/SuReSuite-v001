@@ -129,8 +129,6 @@
       ]
     },
     "TC-3": {
-      "known_red": "The empty-project answer states that nothing is here but names no next step (section 30.5 TC-3: 'with the next step').",
-      "section30": "TC-3",
       "calls": [
         {
           "label": "an empty project is stated as empty, with no invented row",
@@ -139,11 +137,10 @@
           "expect": { "stated_empty": true, "kind": "text" }
         },
         {
-          "label": "the empty answer names the next step",
+          "label": "the empty answer names the next step: upload on the Project Manager page",
           "args": { "direction": "material_to_products", "target": "M1" },
           "state": "empty",
-          "red": true,
-          "expect": { "stated_empty": true, "next_step": true }
+          "expect": {"stated_empty": true, "next_step": true, "note": "empty", "data": "No multi-level BOM rows in this project yet. Upload the data on the Project Manager page (/project-manager) and combine the project, then ask again."}
         }
       ]
     },
@@ -193,8 +190,6 @@
       "n/a": "The tool needs no capability, page right or agent beyond read access to the project, and index.ts checks that (checkpoint 1, the ai_chat feature) before any ToolContext exists; the handler reads ctx.projectId as already authorised, so there is no denied path inside the tool to call."
     },
     "TC-7": {
-      "known_red": "The ambiguity note counts the candidates it SHOWS, not the matches: 7 entities match \"MG\", 5 are listed, and the note says \"matches 5 entities\".",
-      "section30": "TC-7",
       "calls": [
         {
           "label": "208 BOM rows over the fixed cap of 200: the note gives the true total",
@@ -211,7 +206,6 @@
         {
           "label": "7 candidates, 5 shown: the note says 7",
           "args": { "direction": "material_to_products", "target": "MG" },
-          "red": true,
           "generate": [
             {
               "table": "bom_multi_level",
@@ -219,7 +213,7 @@
               "row": { "project_id": "11111111-1111-4111-8111-111111111111", "material_id": "MG{i}", "higher_level_component_id": "P1", "level": 1, "consumption_rate": 1 }
             }
           ],
-          "expect": { "row_count": 5, "note_matches": "\\b7\\b" }
+          "expect": {"row_count": 5, "note": "ambiguous: \"MG\" matches 7 entities (showing 5 of 7; the one meant may be among those not shown, and a longer fragment narrows it) — ask which one"}
         }
       ]
     },

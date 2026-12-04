@@ -260,8 +260,6 @@
       ]
     },
     "TC-5": {
-      "known_red": "A plan id of the same user's plan in ANOTHER project's thread answers \"plan <id> is not in this thread\" - confirming that the plan exists - where an unknown id or another user's plan answers \"not found\".",
-      "section30": "TC-5",
       "calls": [
         {
           "label": "another project's plan: refused, its title and steps not returned",
@@ -291,7 +289,6 @@
               }
             ]
           },
-          "red": true,
           "expect": {
             "note": "invalid_params",
             "data": "plan 99999999-0000-4000-8000-0000000000f9 not found (§21.1 rule 1)"
@@ -493,8 +490,6 @@
       ]
     },
     "TC-9": {
-      "known_red": "An update retried leaves the same plan, but a CREATE retried is not idempotent and does not say so: the second call marks the plan the first one filed 'abandoned' and files a new one with a new id.",
-      "section30": "TC-9",
       "mask": [
         "00000000-0000-4000-8000-[0-9]{12}",
         "\"created_at\":[0-9]+",
@@ -564,7 +559,7 @@
           }
         },
         {
-          "label": "the same create retried leaves one plan, not an abandoned one and a second",
+          "label": "the same create retried returns the plan the first call filed and writes nothing",
           "args": {
             "title": "Plan A",
             "steps": [
@@ -582,10 +577,7 @@
             ]
           },
           "repeat": true,
-          "red": true,
-          "expect": {
-            "kind": "plan"
-          }
+          "expect": {"kind": "plan", "after": [{"table": "chat_plans", "where": {"title": "Plan A"}, "count": 1, "fields": {"status": "active"}}]}
         }
       ]
     },

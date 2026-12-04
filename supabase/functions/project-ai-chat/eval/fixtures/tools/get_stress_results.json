@@ -306,8 +306,6 @@
       ]
     },
     "TC-2": {
-      "known_red": "The table rounds the stored lost sales to a whole euro (average 412000.6 -> 412001, the 4-week mean 380000.4 -> 380000); the unrounded values are only in data.nodes.",
-      "section30": "TC-2",
       "calls": [
         {
           "label": "rank, id, name and the stored averages; the run, model, versions, replications and engine build it ran on",
@@ -399,21 +397,7 @@
           "args": {
             "duration_weeks": 4
           },
-          "red": true,
-          "expect": {
-            "cells": [
-              {
-                "row": 0,
-                "col": 3,
-                "value": 412000.6
-              },
-              {
-                "row": 0,
-                "col": 4,
-                "value": 380000.4
-              }
-            ]
-          }
+          "expect": {"rows": [[1, "S1", "Acme North", 412000.6, 380000.4], [2, "S2", "Borealis Parts", 150500, 120000], [3, "S3", "Cobalt Works", 0, 0]]}
         }
       ]
     },
@@ -488,8 +472,6 @@
       "n/a": "The tool needs no capability, page right or agent beyond read access to the project, and index.ts checks that (checkpoint 1, the ai_chat feature) before any ToolContext exists; the handler passes ctx.projectId and ctx.userId to the read RPC as already authorised and starts no battery, so there is no denied path inside the tool to call."
     },
     "TC-7": {
-      "known_red": "top_n cuts the ranking with no note: top_n 2 of 3 tested suppliers returns 2 rows, and only data.stress.tested (3) gives the total - nothing says 2 of 3.",
-      "section30": "TC-7",
       "calls": [
         {
           "label": "top_n 2: the two highest",
@@ -520,10 +502,7 @@
           "args": {
             "top_n": 2
           },
-          "red": true,
-          "expect": {
-            "note_matches": "2 of 3"
-          }
+          "expect": {"row_count": 2, "note": "truncated: showing the top 2 of 3 tested suppliers — pass a larger top_n (up to 50) to see more; one missing from this list may still be ranked."}
         }
       ]
     },

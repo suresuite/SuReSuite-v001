@@ -184,8 +184,6 @@
       ]
     },
     "TC-2": {
-      "known_red": "The suppliers-per-material average is rounded to 2 decimals: 4 suppliers over 3 materials is reported as 1.33 in the table AND in data.summary, so the exact value is nowhere in the envelope.",
-      "section30": "TC-2",
       "calls": [
         {
           "label": "every count equals the stored rows: nodes by role, lanes by kind (multi_tier left out), single-sourced materials, deepest BOM level",
@@ -260,16 +258,7 @@
         {
           "label": "the average is reported unrounded",
           "args": {},
-          "red": true,
-          "expect": {
-            "cells": [
-              {
-                "row": 9,
-                "col": 1,
-                "value": 1.3333333333333333
-              }
-            ]
-          }
+          "expect": {"cells": [{"row": 9, "col": 0, "value": "Suppliers per material (average)"}, {"row": 9, "col": 1, "value": 1.3333333333333333}], "contains": ["\"suppliers_per_material_exact\":1.3333333333333333", "\"suppliers_per_material\":1.33"]}
         }
       ]
     },
@@ -329,11 +318,9 @@
       "n/a": "The tool needs no capability, page right or agent beyond read access to the project, and index.ts checks that (checkpoint 1, the ai_chat feature) before any ToolContext exists; the handler reads ctx.projectId as already authorised, so there is no denied path inside the tool to call."
     },
     "TC-7": {
-      "known_red": "node_list is read with .limit(20000) and nothing says so: a project of 20001 nodes is reported as \"Nodes 20000\" with no note (the lanes are paged to the end; the nodes are not).",
-      "section30": "TC-7",
       "calls": [
         {
-          "label": "20001 nodes: the count is 20001, or the note says the read was cut",
+          "label": "20001 nodes: the nodes are paged to the end, so the count is 20001",
           "args": {},
           "generate": [
             {
@@ -348,12 +335,7 @@
               }
             }
           ],
-          "red": true,
-          "expect": {
-            "text_matches": [
-              "\\[\"Nodes\",20001\\]|20000 of 20001"
-            ]
-          }
+          "expect": {"note": null, "cells": [{"row": 0, "col": 0, "value": "Nodes"}, {"row": 0, "col": 1, "value": 20001}]}
         }
       ]
     },

@@ -145,8 +145,6 @@
       ]
     },
     "TC-3": {
-      "known_red": "The empty-project answer states that nothing is here but names no next step (section 30.5 TC-3: 'with the next step').",
-      "section30": "TC-3",
       "calls": [
         {
           "label": "an empty project is stated as empty, with no invented row",
@@ -155,11 +153,10 @@
           "expect": { "stated_empty": true, "kind": "text" }
         },
         {
-          "label": "the empty answer names the next step",
+          "label": "the empty answer names the next step: upload on the Project Manager page",
           "args": { "entity_type": "all" },
           "state": "empty",
-          "red": true,
-          "expect": { "stated_empty": true, "next_step": true }
+          "expect": {"stated_empty": true, "next_step": true, "note": "empty", "data": "No suppliers, materials, products, customers or plants are on file for this project yet. Upload the data on the Project Manager page (/project-manager) and combine the project, then ask again."}
         }
       ]
     },

@@ -25,6 +25,7 @@ import {
   type ToolEnvelope,
 } from "./tools.ts";
 import { failureEnvelope } from "./draftTools.ts";
+import { canonicalJson } from "./telemetry.ts";
 
 /** §21.5 plan budgets. */
 export const PLAN_MAX_STEPS = 12;
@@ -518,10 +519,14 @@ async function updateTaskPlan(args: Record<string, unknown>, ctx: ToolContext): 
   try {
     let row: PlanRow;
     let created = false;
+    let retried = false;
     if (planId) {
       // Rule 1 (update): the row must belong to this thread and be active.
       const stored = await loadPlan(db, planId);
-      if (!stored || stored.user_id !== ctx.userId) {
+      // §30.5 TC-5: a plan of ANOTHER project reads exactly like an unknown
+      // id — "is not in this thread" confirmed that it exists. Another thread
+      // of THIS project is the user's own plan, and saying where it is helps.
+      if (!stored || stored.user_id !== ctx.userId || (stored.thread_id !== threadId && stored.project_id !== ctx.projectId)) {
         return failureEnvelope(tool, "invalid_params", `plan ${planId} not found (§21.1 rule 1)`);
       }
       if (stored.thread_id !== threadId) {
@@ -540,21 +545,38 @@ async function updateTaskPlan(args: Record<string, unknown>, ctx: ToolContext): 
         model_code: ctx.draft?.modelCode ?? null,
       });
     } else {
-      // Rule 1 (create): one live plan per thread — the RPC supersedes any
-      // other active plan ('abandoned', §4.2-style, never deleted).
-      created = true;
-      row = await writePlan(db, ctx.userId, {
-        thread_id: threadId,
-        project_id: ctx.projectId,
-        agent_id: ctx.draft?.agentId ?? null,
-        title,
-        steps,
-        model_code: ctx.draft?.modelCode ?? null,
-      });
+      // §30.5 TC-9: a create RETRIED — the thread's live plan is already this
+      // one (same project, agent, title and steps) — returns that plan and
+      // writes nothing. Filing it again used to abandon the plan the first
+      // call filed and open a copy under a new id, so a retried call left two
+      // rows and a "superseded" plan that nobody superseded. A create that
+      // differs in anything still supersedes (rule 1, below).
+      const live = await loadActivePlan(db, threadId, ctx.userId);
+      retried = live !== null &&
+        live.project_id === ctx.projectId &&
+        live.agent_id === (ctx.draft?.agentId ?? null) &&
+        live.title === (title ?? "Task plan") &&
+        canonicalJson(live.steps) === canonicalJson(steps);
+      if (retried && live) {
+        row = live;
+      } else {
+        // Rule 1 (create): one live plan per thread — the RPC supersedes any
+        // other active plan ('abandoned', §4.2-style, never deleted).
+        created = true;
+        row = await writePlan(db, ctx.userId, {
+          thread_id: threadId,
+          project_id: ctx.projectId,
+          agent_id: ctx.draft?.agentId ?? null,
+          title,
+          steps,
+          model_code: ctx.draft?.modelCode ?? null,
+        });
+      }
     }
     // §21.3 telemetry (ids and counts only, §7.5) — recorded on the request
     // context; the orchestrator emits after the turn.
-    (ctx.planEvents ??= []).push({
+    // A retried create changed nothing, so it records no event.
+    if (!retried) (ctx.planEvents ??= []).push({
       kind: created ? "plan.created" : "plan.step_changed",
       payload: {
         plan_id: row.id,

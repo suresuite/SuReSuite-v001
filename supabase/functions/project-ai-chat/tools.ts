@@ -82,6 +82,30 @@ function empty(tool: string, note = "No data available for this project."): Tool
   return envelope(tool, "text", note, 0, "empty");
 }
 
+/** Where a project's data is uploaded — the next step every "nothing here"
+ * answer below names (ai-agents.md §30.5 TC-3: a stated empty result WITH
+ * the next step). One sentence, so the tools cannot drift apart on it. */
+const UPLOAD_STEP =
+  "Upload the data on the Project Manager page (/project-manager) and combine the project, then ask again.";
+
+/** A read that found nothing because the PROJECT has none of it yet (§30.5
+ * TC-3) — distinct from a filter that matched nothing (TC-4, which names the
+ * fragment) and from a failed read (errored). */
+function nothingHere(tool: string, what: string): ToolEnvelope {
+  return empty(tool, `${what} ${UPLOAD_STEP}`);
+}
+
+/** §19.6 / §30.5 TC-7: a list cut to a cap says the rows shown, the TRUE
+ * total, how to see more, and that an entry missing from the cut list may
+ * still exist — list_project_entities' rule, worded for a ranking. Empty when
+ * nothing was cut, so an uncut answer keeps its note byte for byte. */
+function cutNote(shown: number, total: number, unit: string, max: number): string {
+  return shown < total
+    ? `showing the top ${shown} of ${total} ${unit} — pass a larger top_n (up to ${max}) to see more; ` +
+      `one missing from this list may still exist.`
+    : "";
+}
+
 /** A read that FAILED, as distinct from a read that came back empty.
  *
  * These two used to collapse: every catch below returned empty(), so a
@@ -259,7 +283,12 @@ async function listProjectEntities(args: Record<string, unknown>, ctx: ToolConte
     return errored("list_project_entities", "this project's entity list");
   }
 
-  if (out.length === 0) return empty("list_project_entities");
+  if (out.length === 0) {
+    return nothingHere(
+      "list_project_entities",
+      `No ${entityType === "all" ? "suppliers, materials, products, customers or plants" : `${entityType}s`} are on file for this project yet.`,
+    );
+  }
 
   // §19.5 (ai-agents.md §10 entry 38(t)): label each master-backed entity with
   // its master NAME, as resolveEntity already matches on — an id-only label
@@ -337,12 +366,15 @@ async function criticalityMap(ctx: ToolContext, nodeType: string): Promise<Map<s
 }
 
 async function getSupplierRisk(args: Record<string, unknown>, ctx: ToolContext): Promise<ToolEnvelope> {
-  const supplier = args.supplier ? String(args.supplier).toLowerCase() : null;
+  const fragment = args.supplier ? String(args.supplier).trim() : "";
+  const supplier = fragment ? fragment.toLowerCase() : null;
   const topN = clamp(args.top_n, 10, 1, 50);
 
   try {
     const inbound = await loadInbound(ctx);
-    if (inbound.length === 0) return empty("get_supplier_risk");
+    if (inbound.length === 0) {
+      return nothingHere("get_supplier_risk", "This project has no inbound logistics yet, so there is no supplier to rank.");
+    }
 
     // Suppliers per material (to find sole-sourced materials).
     const suppliersByMaterial = new Map<string, Set<string>>();
@@ -377,27 +409,42 @@ async function getSupplierRisk(args: Record<string, unknown>, ctx: ToolContext):
       };
     });
 
-    if (supplier) rows = rows.filter((r) => r.supplier.toLowerCase().includes(supplier));
+    if (supplier) {
+      // The declaration says "id/name fragment": the master name matches too.
+      const names = await masterNames(ctx, "suppliers", "supplier_id");
+      rows = rows.filter((r) => r.supplier.toLowerCase().includes(supplier) || (names.get(r.supplier) ?? "").toLowerCase().includes(supplier));
+      // §30.5 TC-4: a filter that matches nothing is a MISS, said with the
+      // fragment — never "no data for this project", which reads as a finding
+      // about the project. Same sentence as get_supplier_materials'.
+      if (rows.length === 0) {
+        return empty("get_supplier_risk",
+          `No supplier matching "${fragment}" in this project's inbound logistics (${agg.size} supplier${agg.size === 1 ? "" : "s"} on file). ` +
+            "Call without a supplier filter to rank them all.");
+      }
+    }
     // Rank by EXPOSURE: most sole-sourced first, then demand at risk, then
     // spend. "Most critical" is get_critical_nodes' ranking (§28 decision 1);
     // the declaration's wording is pinned by the flags-off golden transcripts,
     // so the distinction is stated in the COLUMNS and in get_critical_nodes.
     rows.sort((x, y) => y.sole - x.sole || (y.score ?? 0) - (x.score ?? 0) || y.spend - x.spend);
+    const total = rows.length;
     rows = rows.slice(0, topN);
-    if (rows.length === 0) return empty("get_supplier_risk");
+    const cut = cutNote(rows.length, total, "suppliers", 50);
 
+    // §30.5 TC-2: every figure is the value it was computed from — the stored
+    // score, the mean lead time, the summed spend — never rounded for display.
     return envelope("get_supplier_risk", "table", {
       columns: ["Supplier", "Nexus", "Demand at risk", "# Materials", "# Sole-sourced", "Avg Lead Time", "Spend"],
       rows: rows.map((r) => [
         r.supplier,
         r.critical,
-        r.score == null ? "-" : Number(r.score.toFixed(3)),
+        r.score == null ? "-" : r.score,
         r.materials,
         r.sole,
-        r.avgLead == null ? "-" : Number(r.avgLead.toFixed(1)),
-        Math.round(r.spend),
+        r.avgLead == null ? "-" : r.avgLead,
+        r.spend,
       ]),
-    }, rows.length);
+    }, rows.length, cut ? `truncated: ${cut}` : undefined);
   } catch (e) {
     console.warn("get_supplier_risk failed:", (e as Error).message);
     return errored("get_supplier_risk", "inbound logistics and supplier criticality");
@@ -417,7 +464,9 @@ async function getProcurementSpend(args: Record<string, unknown>, ctx: ToolConte
 
   try {
     const inbound = await loadInbound(ctx);
-    if (inbound.length === 0) return empty("get_procurement_spend");
+    if (inbound.length === 0) {
+      return nothingHere("get_procurement_spend", "This project has no inbound logistics yet, so there is no procurement spend to add up.");
+    }
 
     const agg = new Map<string, { spend: number; volume: number; orders: number }>();
     for (const r of inbound) {
@@ -438,20 +487,23 @@ async function getProcurementSpend(args: Record<string, unknown>, ctx: ToolConte
       const totalVol = [...agg.values()].reduce((s, v) => s + v.volume, 0);
       return envelope("get_procurement_spend", "table", {
         columns: [label, "Volume", "Orders", "% of Volume"],
-        rows: sorted.map(([k, v]) => [k, Math.round(v.volume), v.orders, totalVol ? `${((v.volume / totalVol) * 100).toFixed(1)}%` : "-"]),
+        rows: sorted.map(([k, v]) => [k, v.volume, v.orders, totalVol ? `${((v.volume / totalVol) * 100).toFixed(1)}%` : "-"]),
       }, sorted.length, `No unit prices on file — ranked by purchased volume instead of spend${truncation(sorted.length, agg.size)}.`);
     }
 
+    // §30.5 TC-2: the spend and the total are the sums themselves, unrounded
+    // (a whole-unit total once read 1008 for 1007.5). The share column is a
+    // derived percentage and keeps its one decimal.
     const sorted = [...agg.entries()].sort((a, b) => b[1].spend - a[1].spend).slice(0, topN);
     return envelope("get_procurement_spend", "table", {
       columns: [label, "Spend", "Orders", "% of Total"],
       rows: sorted.map(([k, v]) => [
         k,
-        Math.round(v.spend),
+        v.spend,
         v.orders,
         `${((v.spend / totalSpend) * 100).toFixed(1)}%`,
       ]),
-    }, sorted.length, `Total procurement spend across project: ${Math.round(totalSpend)}${truncation(sorted.length, agg.size)}`);
+    }, sorted.length, `Total procurement spend across project: ${totalSpend}${truncation(sorted.length, agg.size)}`);
   } catch (e) {
     console.warn("get_procurement_spend failed:", (e as Error).message);
     return errored("get_procurement_spend", "procurement spend");
@@ -459,13 +511,16 @@ async function getProcurementSpend(args: Record<string, unknown>, ctx: ToolConte
 }
 
 async function getMaterialRisk(args: Record<string, unknown>, ctx: ToolContext): Promise<ToolEnvelope> {
-  const material = args.material ? String(args.material).toLowerCase() : null;
+  const fragment = args.material ? String(args.material).trim() : "";
+  const material = fragment ? fragment.toLowerCase() : null;
   const onlySingle = Boolean(args.only_single_source);
   const topN = clamp(args.top_n, 15, 1, 50);
 
   try {
     const inbound = await loadInbound(ctx);
-    if (inbound.length === 0) return empty("get_material_risk");
+    if (inbound.length === 0) {
+      return nothingHere("get_material_risk", "This project has no inbound logistics yet, so there is no purchased material to assess.");
+    }
 
     interface Agg { suppliers: Set<string>; leadSum: number; leadN: number; spend: number }
     const agg = new Map<string, Agg>();
@@ -488,7 +543,17 @@ async function getMaterialRisk(args: Record<string, unknown>, ctx: ToolContext):
       score: crit.get(mid)?.score ?? null,
     }));
 
-    if (material) rows = rows.filter((r) => r.material.toLowerCase().includes(material));
+    if (material) {
+      // The declaration says "id/name fragment": the master name matches too.
+      const names = await masterNames(ctx, "materials", "material_id");
+      rows = rows.filter((r) => r.material.toLowerCase().includes(material) || (names.get(r.material) ?? "").toLowerCase().includes(material));
+      // §30.5 TC-4: a miss names the fragment (get_material_suppliers' sentence).
+      if (rows.length === 0) {
+        return empty("get_material_risk",
+          `No material matching "${fragment}" in this project's inbound logistics (${agg.size} material${agg.size === 1 ? "" : "s"} on file). ` +
+            "Call without a material filter to rank them all.");
+      }
+    }
     if (onlySingle) rows = rows.filter((r) => r.single);
     // Rank: single-sourced first, then longer lead time, then higher spend.
     rows.sort((x, y) =>
@@ -496,30 +561,77 @@ async function getMaterialRisk(args: Record<string, unknown>, ctx: ToolContext):
       (y.avgLead ?? 0) - (x.avgLead ?? 0) ||
       y.spend - x.spend
     );
+    const total = rows.length;
     rows = rows.slice(0, topN);
-    if (rows.length === 0) return empty("get_material_risk");
+    if (rows.length === 0) {
+      // Only only_single_source can empty a non-empty project here: say which.
+      return empty("get_material_risk",
+        `No purchased material of this project is single-sourced (${agg.size} material${agg.size === 1 ? "" : "s"} on file). ` +
+          "Call without only_single_source to rank them all.");
+    }
+    const cut = cutNote(rows.length, total, "materials", 50);
 
+    // §30.5 TC-2: unrounded — see get_supplier_risk.
     return envelope("get_material_risk", "table", {
       columns: ["Material", "Suppliers", "Single-source", "Avg Lead Time", "Spend", "Criticality"],
       rows: rows.map((r) => [
         r.material,
         r.suppliers,
         r.single ? "Yes" : "-",
-        r.avgLead == null ? "-" : Number(r.avgLead.toFixed(1)),
-        Math.round(r.spend),
-        r.score == null ? "-" : Number(r.score.toFixed(3)),
+        r.avgLead == null ? "-" : r.avgLead,
+        r.spend,
+        r.score == null ? "-" : r.score,
       ]),
-    }, rows.length);
+    }, rows.length, cut ? `truncated: ${cut}` : undefined);
   } catch (e) {
     console.warn("get_material_risk failed:", (e as Error).message);
     return errored("get_material_risk", "material risk");
   }
 }
 
+/** The entity ids and master names of this project a disruption target may
+ * name — suppliers and materials (inbound), products and customers
+ * (outbound), every node (node_list: plants and hubs), and the master names.
+ * Read only to tell the model when its target is NOT one of them (§30.5
+ * TC-4); the ranking itself never depends on the target. */
+async function knownTargets(ctx: ToolContext): Promise<{ ids: string[]; names: Map<string, string> }> {
+  const ids = new Set<string>();
+  for (const [table, col] of [
+    ["inbound_logistics", "supplier_id"], ["inbound_logistics", "material_id"],
+    ["outbound_logistics", "product_id"], ["outbound_logistics", "customer_id"],
+    ["node_list", "node_id"],
+  ] as const) {
+    for (const id of await distinctCol(ctx, table, col)) ids.add(id);
+  }
+  const names = new Map<string, string>();
+  for (const [table, col] of [["suppliers", "supplier_id"], ["materials", "material_id"], ["products", "product_id"], ["customers", "customer_id"]]) {
+    for (const [id, name] of await masterNames(ctx, table, col)) {
+      ids.add(id);
+      if (!names.has(id)) names.set(id, name);
+    }
+  }
+  return { ids: [...ids], names };
+}
+
+/** Does `target` name an entity of this project? An id or a name the
+ * fragment is part of, or an id the target carries as a whole word ("supplier
+ * S1" names S1; "S10" does not). */
+function targetIsKnown(target: string, known: { ids: string[]; names: Map<string, string> }): boolean {
+  const t = target.trim().toLowerCase();
+  if (!t) return true;
+  const escaped = (id: string) => id.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const word = (id: string) => new RegExp(`(^|[^a-z0-9])${escaped(id)}([^a-z0-9]|$)`).test(t);
+  return known.ids.some((id) =>
+    id.toLowerCase().includes(t) || (known.names.get(id) ?? "").toLowerCase().includes(t) || word(id)
+  );
+}
+
+const PLAYBOOK_CAP = 8;
+
 async function recommendDisruptionStrategy(args: Record<string, unknown>, ctx: ToolContext): Promise<ToolEnvelope> {
+  const tool = "recommend_disruption_strategy";
   const disruptionType = String(args.disruption_type ?? "");
-  const target = args.target ? String(args.target) : null;
-  const magnitude = clamp(args.magnitude_pct, 50, 0, 100);
+  const target = args.target ? String(args.target).trim() : "";
 
   try {
     // Project-specific playbooks plus the shared system playbooks.
@@ -529,6 +641,13 @@ async function recommendDisruptionStrategy(args: Record<string, unknown>, ctx: T
       .or(`project_id.eq.${ctx.projectId},is_system.eq.true`)
       .limit(100);
     if (error) throw error;
+
+    // §30.5 TC-4: an unknown target is SAID, with its own words — it used to
+    // get the same ranking as a real supplier with no sign it does not exist,
+    // so the model advised on a node the project has never had.
+    const miss = target && !targetIsKnown(target, await knownTargets(ctx))
+      ? `${target} is not a supplier, material, product, customer or node of this project — check the id with list_project_entities.`
+      : "";
 
     const cfgNum = (cfg: any, key: string): number | null => {
       const v = cfg?.[key];
@@ -546,21 +665,30 @@ async function recommendDisruptionStrategy(args: Record<string, unknown>, ctx: T
         description: r.description ?? "",
       };
     });
-    // Fastest target recovery first (nulls — e.g. baseline — last).
-    rows.sort((a, b) => (a.recovery ?? Number.POSITIVE_INFINITY) - (b.recovery ?? Number.POSITIVE_INFINITY));
-    rows = rows.slice(0, 8);
+    const total = rows.length;
 
-    if (rows.length === 0) {
-      // Fall back to generic playbooks so the AI still has something to reason
-      // about — but note:"generic" so the model must present them as canonical
-      // patterns, never as this project's playbooks. The numbers in them are
-      // derived from the caller's magnitude argument, not from project data.
-      const generic = genericPlaybooks(disruptionType, magnitude, target);
-      return envelope("recommend_disruption_strategy", "bullets", generic, generic.length,
-        "generic");
+    if (total === 0) {
+      // §30.5 TC-3: nothing here is SAID, with the next step. This used to
+      // return canonical industry patterns (note "generic"), one of them
+      // carrying a figure scaled from magnitude_pct ("increase safety stock by
+      // 25%") and the target written into the advice — rows no project data
+      // stood behind. The decide skill's DF-21 wording names the same place.
+      return empty(tool,
+        "This project defines no recovery playbook (and no shared system playbook is available), so there is no strategy to rank. " +
+          "Add a recovery playbook in the Simulation Lab (Recovery playbooks), then ask again." +
+          (miss ? ` ${miss}` : ""));
     }
 
-    return envelope("recommend_disruption_strategy", "table", {
+    // Fastest target recovery first (nulls — e.g. baseline — last).
+    rows.sort((a, b) => (a.recovery ?? Number.POSITIVE_INFINITY) - (b.recovery ?? Number.POSITIVE_INFINITY));
+    rows = rows.slice(0, PLAYBOOK_CAP);
+    // §30.5 TC-7: a cut ranking says how many of how many (the read itself
+    // stops at 100 — said as "at least" when it is reached).
+    const cut = rows.length < total
+      ? ` Showing the fastest ${rows.length} of ${total === 100 ? "at least 100" : total} playbooks; a playbook missing from this list may still exist.`
+      : "";
+
+    return envelope(tool, "table", {
       columns: ["Playbook", "Responses", "Target Recovery (d)", "Cost Cap", "Detection Lag (d)"],
       rows: rows.map((r) => [
         r.name,
@@ -569,65 +697,12 @@ async function recommendDisruptionStrategy(args: Record<string, unknown>, ctx: T
         r.cost ?? "—",
         r.detection ?? "—",
       ]),
-    }, rows.length, `Ranked by fastest target recovery for a ${disruptionType || "disruption"}.`);
+    }, rows.length, `Ranked by fastest target recovery for a ${disruptionType || "disruption"}.${cut}${miss ? ` ${miss}` : ""}`);
   } catch (e) {
-    // Previously this returned genericPlaybooks() as a row_count > 0 envelope,
-    // so a database error produced invented numbers ("increase safety stock by
-    // N%") that the model relayed as grounded project advice. A failed read is
-    // a failed read.
+    // A database error used to produce generic advice with invented numbers;
+    // a failed read is a failed read.
     console.warn("recommend_disruption_strategy failed:", (e as Error).message);
-    return errored("recommend_disruption_strategy", "the recovery playbook catalog");
-  }
-}
-
-/** Canonical, NON-project-specific recovery patterns. Every number in these
- * is derived from the caller's magnitude argument, not from project data, so
- * they are only ever returned under note:"generic" and the leading line says
- * so — the model must not present them as this project's playbooks. */
-function genericPlaybooks(disruption: string, magnitude: number, target: string | null): string[] {
-  const t = target ? ` for ${target}` : "";
-  const sev = magnitude >= 70 ? "high-severity" : magnitude >= 30 ? "moderate" : "low-severity";
-  // Leads every list: the model reads tool results as evidence, so the
-  // provenance has to travel with the content, not just in meta.note.
-  const preface =
-    "These are CANONICAL industry recovery patterns, not this project's playbooks — " +
-    "no project data was read. Present them as general options and say so; any figure " +
-    "below is scaled from the requested magnitude, not measured.";
-  const generic = (items: string[]) => [preface, ...items];
-  switch (disruption) {
-    case "supplier_outage":
-      return generic([
-        `Activate qualified backup suppliers${t} — prioritize those already approved in the AVL.`,
-        `Increase safety stock by ${Math.round(magnitude / 2)}% for the affected SKUs during the recovery window.`,
-        `Engage logistics to expedite in-transit inventory; consider air freight for ${sev} disruption.`,
-        `Open dual-sourcing RFQ within 5 business days to prevent recurrence.`,
-      ]);
-    case "material_shortage":
-      return generic([
-        `Substitute with approved alternate materials${t}; verify BOM compatibility first.`,
-        `Reallocate constrained material to highest-margin or strategic-customer orders.`,
-        `Negotiate long-term contract with secondary source to de-risk the category.`,
-      ]);
-    case "lead_time_shock":
-      return generic([
-        `Shift to closer-shore suppliers${t} for the affected category.`,
-        `Pre-position inventory at distribution centers near top-demand regions.`,
-        `Communicate revised promise dates to customers within 24 hours.`,
-      ]);
-    case "demand_surge":
-      return generic([
-        `Activate overtime / second-shift capacity at the focal plant.`,
-        `Pull-in open POs and request expedites from top tier-1 suppliers.`,
-        `Temporarily lift order limits on strategic SKUs; throttle non-strategic SKUs.`,
-      ]);
-    case "nexus_attack":
-      return generic([
-        `Isolate impacted hub${t}; re-route flows through redundant nexus nodes.`,
-        `Stand up a temporary cross-dock at the next-best logistics node.`,
-        `Increase monitoring cadence to daily for upstream suppliers feeding the nexus.`,
-      ]);
-    default:
-      return [`No predefined playbook for disruption type "${disruption}". Run a scenario in the Simulation Lab to evaluate options.`];
+    return errored(tool, "the recovery playbook catalog");
   }
 }
 
@@ -671,6 +746,9 @@ interface ResolvedEntity {
   id: string | null;
   /** ≤ 5 candidates when the fragment is ambiguous (§19.5: never guess). */
   candidates: Array<{ id: string; label: string }>;
+  /** How many entities the fragment matched — the TRUE count the candidate
+   * list was cut from (§30.5 TC-7). */
+  matched: number;
 }
 
 /** §19.5 resolution: exact id match wins outright; otherwise the fragment is
@@ -679,14 +757,15 @@ function resolveEntity(fragment: string, ids: Iterable<string>, names: Map<strin
   const frag = fragment.trim().toLowerCase();
   const all = [...new Set(ids)];
   const exact = all.find((id) => id.toLowerCase() === frag);
-  if (exact) return { id: exact, candidates: [] };
+  if (exact) return { id: exact, candidates: [], matched: 1 };
   const hits = all.filter((id) =>
     id.toLowerCase().includes(frag) || (names.get(id) ?? "").toLowerCase().includes(frag)
   );
-  if (hits.length === 1) return { id: hits[0], candidates: [] };
+  if (hits.length === 1) return { id: hits[0], candidates: [], matched: 1 };
   return {
     id: null,
     candidates: hits.slice(0, 5).map((id) => ({ id, label: names.get(id) ?? id })),
+    matched: hits.length,
   };
 }
 
@@ -698,10 +777,16 @@ function ambiguousEnvelope(
   candidates: Array<{ id: string; label: string }>,
   total: number,
 ): ToolEnvelope {
+  // §30.5 TC-7: `total` is every match, not the candidates shown — the note
+  // once said "matches 5 entities" for seven, and the model then offered the
+  // user five choices as if they were all of them.
+  const cut = candidates.length < total
+    ? ` (showing ${candidates.length} of ${total}; the one meant may be among those not shown, and a longer fragment narrows it)`
+    : "";
   return envelope(tool, "table", {
     columns: ["id", "label"],
     rows: candidates.map((c) => [c.id, c.label]),
-  }, candidates.length, `ambiguous: "${fragment}" matches ${total} entities — ask which one`);
+  }, candidates.length, `ambiguous: "${fragment}" matches ${total} entities${cut} — ask which one`);
 }
 
 /** Last arc wins per (from,to) pair — the exact dedupe useStageRows applies
@@ -721,12 +806,14 @@ async function getSupplierMaterials(args: Record<string, unknown>, ctx: ToolCont
 
   try {
     const inbound = await loadInbound(ctx);
-    if (inbound.length === 0) return empty(tool);
+    if (inbound.length === 0) {
+      return nothingHere(tool, "This project has no inbound logistics yet, so no supplier has a material on file.");
+    }
     const names = await masterNames(ctx, "suppliers", "supplier_id");
     const resolved = resolveEntity(fragment, inbound.map((r) => r.supplier_id), names);
     if (!resolved.id) {
       if (resolved.candidates.length > 1) {
-        return ambiguousEnvelope(tool, fragment, resolved.candidates, resolved.candidates.length);
+        return ambiguousEnvelope(tool, fragment, resolved.candidates, resolved.matched);
       }
       return empty(tool, `No supplier matching "${fragment}" in this project's inbound logistics.`);
     }
@@ -789,13 +876,15 @@ async function getMaterialSuppliers(args: Record<string, unknown>, ctx: ToolCont
 
   try {
     const inbound = await loadInbound(ctx);
-    if (inbound.length === 0) return empty(tool);
+    if (inbound.length === 0) {
+      return nothingHere(tool, "This project has no inbound logistics yet, so no material has a supplier on file.");
+    }
     const matNames = await masterNames(ctx, "materials", "material_id");
     const supNames = await masterNames(ctx, "suppliers", "supplier_id");
     const resolved = resolveEntity(fragment, inbound.map((r) => r.material_id), matNames);
     if (!resolved.id) {
       if (resolved.candidates.length > 1) {
-        return ambiguousEnvelope(tool, fragment, resolved.candidates, resolved.candidates.length);
+        return ambiguousEnvelope(tool, fragment, resolved.candidates, resolved.matched);
       }
       return empty(tool, `No material matching "${fragment}" in this project's inbound logistics.`);
     }
@@ -899,14 +988,14 @@ async function getBomRelations(args: Record<string, unknown>, ctx: ToolContext):
   try {
     if (direction === "product_customers" || direction === "customer_products") {
       const outbound = await loadOutbound(ctx);
-      if (outbound.length === 0) return empty(tool, "No outbound logistics rows in this project yet.");
+      if (outbound.length === 0) return nothingHere(tool, "No outbound logistics rows in this project yet.");
       const byProduct = direction === "product_customers";
       const idSpace = outbound.map((r) => (byProduct ? r.product_id : r.customer_id));
       const names = byProduct ? await masterNames(ctx, "products", "product_id") : new Map<string, string>();
       const resolved = resolveEntity(fragment, idSpace, names);
       if (!resolved.id) {
         if (resolved.candidates.length > 1) {
-          return ambiguousEnvelope(tool, fragment, resolved.candidates, resolved.candidates.length);
+          return ambiguousEnvelope(tool, fragment, resolved.candidates, resolved.matched);
         }
         return empty(tool, `No ${byProduct ? "product" : "customer"} matching "${fragment}" in this project's outbound logistics.`);
       }
@@ -937,7 +1026,7 @@ async function getBomRelations(args: Record<string, unknown>, ctx: ToolContext):
     // parent iff it appears as higher_level_component_id; finished products
     // are the outbound sources (bomTargets ∩ outboundSources, else outbound).
     const bom = await loadBom(ctx);
-    if (bom.length === 0) return empty(tool, "No multi-level BOM rows in this project yet.");
+    if (bom.length === 0) return nothingHere(tool, "No multi-level BOM rows in this project yet.");
     const outbound = await loadOutbound(ctx);
     const outboundProducts = new Set(outbound.map((r) => r.product_id));
     const matNames = await masterNames(ctx, "materials", "material_id");
@@ -958,7 +1047,7 @@ async function getBomRelations(args: Record<string, unknown>, ctx: ToolContext):
       const resolved = resolveEntity(fragment, idSpace, matNames);
       if (!resolved.id) {
         if (resolved.candidates.length > 1) {
-          return ambiguousEnvelope(tool, fragment, resolved.candidates, resolved.candidates.length);
+          return ambiguousEnvelope(tool, fragment, resolved.candidates, resolved.matched);
         }
         return empty(tool, `No material matching "${fragment}" in this project's BOM.`);
       }
@@ -1000,7 +1089,7 @@ async function getBomRelations(args: Record<string, unknown>, ctx: ToolContext):
     const resolved = resolveEntity(fragment, idSpace, prodNames);
     if (!resolved.id) {
       if (resolved.candidates.length > 1) {
-        return ambiguousEnvelope(tool, fragment, resolved.candidates, resolved.candidates.length);
+        return ambiguousEnvelope(tool, fragment, resolved.candidates, resolved.matched);
       }
       return empty(tool, `No product matching "${fragment}" in this project's BOM or outbound logistics.`);
     }
@@ -1057,17 +1146,24 @@ async function getEntityDetail(args: Record<string, unknown>, ctx: ToolContext):
   if (!fragment) return envelope(tool, "text", "id is required.", 0, "error");
 
   try {
+    // §30.5 TC-2: customers have a master table too (`customers`: name,
+    // segment, priority weight, SLA floor). It used to be read from node_list
+    // only, so a customer with a master row and no node answered "No customer
+    // records in this project yet."
     const masterTable = entityType === "supplier" ? "suppliers"
       : entityType === "material" ? "materials"
       : entityType === "product" ? "products"
+      : entityType === "customer" ? "customers"
       : null;
     const idCol = entityType === "supplier" ? "supplier_id"
       : entityType === "material" ? "material_id"
       : entityType === "product" ? "product_id"
+      : entityType === "customer" ? "customer_id"
       : "node_id";
 
     // Master rows first; node_list is both the criticality enrichment and the
-    // only home of customer/plant records.
+    // only home of plant records (and of a customer that has a node but no
+    // master row, which is why customers search both).
     let masterRows: Record<string, unknown>[] = [];
     if (masterTable) {
       const { data } = await ctx.supabase
@@ -1083,7 +1179,7 @@ async function getEntityDetail(args: Record<string, unknown>, ctx: ToolContext):
       .eq("project_id", ctx.projectId)
       .limit(10000);
     const nodeRows = ((nodeData ?? []) as Record<string, unknown>[]).filter(
-      (n) => masterTable === null
+      (n) => masterTable === null || entityType === "customer"
         ? String(n.node_type ?? "").toLowerCase() === entityType
         : true,
     );
@@ -1092,16 +1188,18 @@ async function getEntityDetail(args: Record<string, unknown>, ctx: ToolContext):
     for (const r of masterRows) {
       if (r.name != null && String(r.name).trim() !== "") names.set(String(r[idCol]), String(r.name));
     }
-    const idSpace = masterTable
+    const idSpace = entityType === "customer"
+      ? [...masterRows.map((r) => String(r[idCol])), ...nodeRows.map((n) => String(n.node_id))]
+      : masterTable
       ? masterRows.map((r) => String(r[idCol]))
       : nodeRows.map((n) => String(n.node_id));
     if (idSpace.length === 0) {
-      return empty(tool, `No ${entityType} records in this project yet.`);
+      return nothingHere(tool, `No ${entityType} records in this project yet.`);
     }
     const resolved = resolveEntity(fragment, idSpace, names);
     if (!resolved.id) {
       if (resolved.candidates.length > 1) {
-        return ambiguousEnvelope(tool, fragment, resolved.candidates, resolved.candidates.length);
+        return ambiguousEnvelope(tool, fragment, resolved.candidates, resolved.matched);
       }
       return empty(tool, `No ${entityType} matching "${fragment}" in this project.`);
     }
@@ -1136,6 +1234,11 @@ async function getEntityDetail(args: Record<string, unknown>, ctx: ToolContext):
         push("Demand distribution", master.demand_distribution);
         push("Demand mean / week", master.demand_mean);
         push("Demand CV", master.demand_cv);
+      } else if (entityType === "customer") {
+        push("Name", master.name);
+        push("Segment", master.segment);
+        push("Priority weight", master.priority_weight);
+        push("SLA fill-rate floor %", master.sla_fill_floor_pct);
       }
     }
     const node = ((nodeData ?? []) as Record<string, unknown>[]).find((n) => String(n.node_id) === id);

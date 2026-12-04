@@ -4,6 +4,10 @@
   "family": "core",
   "read_only": true,
   "tables": {
+    "inbound_logistics": [
+      { "project_id": "11111111-1111-4111-8111-111111111111", "supplier_id": "S1", "material_id": "M1", "volume": 100, "unit_price": 2, "lead_time": 10 },
+      { "project_id": "99999999-9999-4999-8999-999999999999", "supplier_id": "SX9", "material_id": "MX9", "volume": 999, "unit_price": 777.77, "lead_time": 99 }
+    ],
     "recovery_playbooks": [
       {
         "project_id": "11111111-1111-4111-8111-111111111111",
@@ -119,41 +123,29 @@
       ]
     },
     "TC-3": {
-      "known_red": "With no playbook at all it returns note \"generic\", row_count 5: a preface and four canonical patterns, one carrying a figure derived from magnitude_pct (\"Increase safety stock by 25% ...\"), instead of a stated nothing-here with the next step.",
-      "section30": "TC-3",
       "calls": [
         {
-          "label": "no playbook in the catalog: nothing here, the next step, and no figure",
+          "label": "no playbook in the catalog: nothing here, the next step (add one in the Simulation Lab), and no figure",
           "args": { "disruption_type": "supplier_outage" },
           "state": "empty",
           "remove": [{ "table": "recovery_playbooks", "where": { "is_system": true } }],
-          "red": true,
-          "expect": { "stated_empty": true, "next_step": true, "text_not_matches": ["safety stock by [0-9]+%"] }
+          "expect": {"stated_empty": true, "next_step": true, "note": "empty", "data": "This project defines no recovery playbook (and no shared system playbook is available), so there is no strategy to rank. Add a recovery playbook in the Simulation Lab (Recovery playbooks), then ask again.", "text_not_matches": ["safety stock by [0-9]+%"]}
         }
       ]
     },
     "TC-4": {
-      "known_red": "The target is never resolved: an unknown \"S999\" gets the same ranked table as a real supplier with no word that it does not exist, and with an empty catalog it is written into the generic advice (\"Activate qualified backup suppliers for S999\").",
-      "section30": "TC-4",
       "calls": [
         {
           "label": "an unknown target: the miss is stated",
           "args": { "disruption_type": "supplier_outage", "target": "S999" },
-          "red": true,
-          "expect": {
-            "text_matches": ["(no|No|unknown|not found|does not exist)[^\"]*S999|S999[^\"]*(not found|unknown|does not exist|is not)"]
-          }
+          "expect": {"row_count": 3, "note": "Ranked by fastest target recovery for a supplier_outage. S999 is not a supplier, material, product, customer or node of this project — check the id with list_project_entities."}
         },
         {
           "label": "an unknown target with no playbooks: not written into advice",
           "args": { "disruption_type": "supplier_outage", "target": "S999" },
           "state": "empty",
           "remove": [{ "table": "recovery_playbooks", "where": { "is_system": true } }],
-          "red": true,
-          "expect": {
-            "text_matches": ["(no|No|unknown|not found|does not exist)[^\"]*S999|S999[^\"]*(not found|unknown|does not exist|is not)"],
-            "text_not_matches": ["suppliers for S999"]
-          }
+          "expect": {"stated_empty": true, "data": "This project defines no recovery playbook (and no shared system playbook is available), so there is no strategy to rank. Add a recovery playbook in the Simulation Lab (Recovery playbooks), then ask again. S999 is not a supplier, material, product, customer or node of this project — check the id with list_project_entities.", "text_not_matches": ["suppliers for S999"]}
         }
       ]
     },
@@ -175,13 +167,10 @@
       "n/a": "The tool needs no capability, page right or agent beyond read access to the project, and index.ts checks that (checkpoint 1, the ai_chat feature) before any ToolContext exists; the handler reads ctx.projectId as already authorised, so there is no denied path inside the tool to call."
     },
     "TC-7": {
-      "known_red": "Cut to 8 playbooks with no note: 12 come back as 8 rows and nothing says 8 of 12.",
-      "section30": "TC-7",
       "calls": [
         {
           "label": "12 playbooks, cap 8: the note says how many of how many",
           "args": { "disruption_type": "supplier_outage" },
-          "red": true,
           "generate": [
             {
               "table": "recovery_playbooks",
@@ -195,7 +184,7 @@
               }
             }
           ],
-          "expect": { "row_count": 8, "note_matches": "8 of 12" }
+          "expect": {"row_count": 8, "note": "Ranked by fastest target recovery for a supplier_outage. Showing the fastest 8 of 12 playbooks; a playbook missing from this list may still exist."}
         }
       ]
     },

@@ -211,8 +211,6 @@
       "n/a": "The tool needs no capability, page right or agent beyond read access to the project, and index.ts checks that (checkpoint 1, the ai_chat feature) before any ToolContext exists; the handler reads ctx.projectId as already authorised, so there is no denied path inside the tool to call."
     },
     "TC-7": {
-      "known_red": "The cap is applied in the query BEFORE the kind filter and nothing states it: 21 active entries come back as 20 with no note, and kind 'decision' with limit 1 reads only the newest entry (a fact), filters it out and answers \"No saved project memory yet\" although a decision is saved.",
-      "section30": "TC-7",
       "calls": [
         {
           "label": "21 entries, default cap 20: the note says 20 of 21",
@@ -232,11 +230,7 @@
               }
             }
           ],
-          "red": true,
-          "expect": {
-            "row_count": 20,
-            "note_matches": "20 of 21"
-          }
+          "expect": {"row_count": 20, "note": "truncated: showing the newest 20 of 21 memory entries — pass a larger limit (up to 50) to see more; an entry missing from this list may still be saved."}
         },
         {
           "label": "kind decision, limit 1: the saved decision is returned, not 'no memory'",
@@ -244,17 +238,7 @@
             "kind": "decision",
             "limit": 1
           },
-          "red": true,
-          "expect": {
-            "row_count": 1,
-            "rows": [
-              [
-                "decision",
-                "We decided to dual-source M2 from Q1 [stale — saved against older project data]",
-                "2026-11-19T10:00:00Z"
-              ]
-            ]
-          }
+          "expect": {"row_count": 1, "note": null, "rows": [["decision", "We decided to dual-source M2 from Q1 [stale — saved against older project data]", "2026-11-19T10:00:00Z"]]}
         }
       ]
     },

@@ -65,8 +65,6 @@
       ]
     },
     "TC-2": {
-      "known_red": "Rounds spend to a whole unit, in the rows and in the stated total (207.5 -> 208; 1007.5 -> 1008).",
-      "section30": "TC-2",
       "calls": [
         {
           "label": "by supplier: spend, orders and share equal the rows",
@@ -108,19 +106,16 @@
         {
           "label": "a fractional spend is reported unrounded",
           "args": { "group_by": "supplier" },
-          "red": true,
           "add": {
             "inbound_logistics": [
               { "project_id": "11111111-1111-4111-8111-111111111111", "supplier_id": "S2", "material_id": "M4", "volume": 3, "unit_price": 2.5, "lead_time": 11 }
             ]
           },
-          "expect": { "cells": [{ "row": 2, "col": 0, "value": "S2" }, { "row": 2, "col": 1, "value": 207.5 }], "note_matches": "1007\\.5" }
+          "expect": {"rows": [["S1", 400, 2, "39.7%"], ["S3", 400, 1, "39.7%"], ["S2", 207.5, 2, "20.6%"]], "note": "Total procurement spend across project: 1007.5"}
         }
       ]
     },
     "TC-3": {
-      "known_red": "The empty-project answer states that nothing is here but names no next step (section 30.5 TC-3: 'with the next step').",
-      "section30": "TC-3",
       "calls": [
         {
           "label": "an empty project is stated as empty, with no invented row",
@@ -129,11 +124,10 @@
           "expect": { "stated_empty": true, "kind": "text" }
         },
         {
-          "label": "the empty answer names the next step",
+          "label": "the empty answer names the next step: upload on the Project Manager page",
           "args": { "group_by": "supplier" },
           "state": "empty",
-          "red": true,
-          "expect": { "stated_empty": true, "next_step": true }
+          "expect": {"stated_empty": true, "next_step": true, "note": "empty", "data": "This project has no inbound logistics yet, so there is no procurement spend to add up. Upload the data on the Project Manager page (/project-manager) and combine the project, then ask again."}
         }
       ]
     },

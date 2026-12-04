@@ -129,6 +129,34 @@ const num = (v: unknown): number | null => {
 };
 const day = (iso: unknown): string | null => (typeof iso === "string" && iso.length >= 10 ? iso.slice(0, 10) : null);
 
+/** A stored 0-1 share as a percent, EXACT (§30.5 TC-2): the decimal point of
+ * the number's own shortest decimal string moves two places, so 0.12345 is
+ * "12.345%" and 0.8765 "87.65%" (no float noise from ×100, no rounding). At
+ * least one decimal is kept, so a score stored to a tenth of a percent reads
+ * exactly as it always has ("5.0%"). */
+function exactPercent(share: number): string {
+  const s = String(share);
+  if (!/^-?\d+(\.\d+)?$/.test(s)) return `${share * 100}%`; // exponent form: tiny or huge, said as computed
+  const neg = s.startsWith("-");
+  const [int, frac = ""] = s.replace("-", "").split(".");
+  const f = frac.padEnd(2, "0");
+  const whole = `${int}${f.slice(0, 2)}`.replace(/^0+(?=\d)/, "");
+  return `${neg ? "-" : ""}${whole}.${f.slice(2) || "0"}%`;
+}
+
+/** §19.6 / §30.5 TC-7: a ranking cut by top_n says the rows shown and the
+ * TRUE total, and that a node missing from it may still be there. The note
+ * keeps the `stale` code first when the run is out of date, so a reader of
+ * that code still finds it. Undefined when neither applies (the note stays
+ * absent, as it always was). */
+function rankingNote(stale: boolean, shown: number, total: number, unit: string): string | undefined {
+  const cut = shown < total
+    ? `truncated: showing the top ${shown} of ${total} ${unit} — pass a larger top_n (up to 50) to see more; one missing from this list may still be ranked.`
+    : "";
+  if (stale && cut) return `stale; ${cut}`;
+  return stale ? "stale" : cut || undefined;
+}
+
 /** One provenance line, the same words in every network answer. */
 export function provenanceLine(p: Provenance): string {
   if (p.source === "none" || !p.run_id) return `${p.label} has not been computed for this project.`;
@@ -285,15 +313,18 @@ async function getCriticalNodes(args: Record<string, unknown>, ctx: ToolContext)
     }
     return envelope(tool, "table", {
       columns: ["Rank", "Node", "Name", "Role", "Demand at risk", "Nexus", "Products affected", "Only source of"],
+      // §30.5 TC-2: the stored score as an exact percent, and the materials
+      // the node is the only source of BY ID — a count ("1 material") was a
+      // relabel the model could not name a material from.
       rows: shown.map((r) => [
         r.rank ?? "-", r.node_id, names.get(r.node_id) ?? "-", r.echelon ?? "-",
-        `${(r.score * 100).toFixed(1)}%`, r.is_critical ? "Yes" : "-", r.products_affected,
-        r.sole_source_of.length ? `${r.sole_source_of.length} material${r.sole_source_of.length === 1 ? "" : "s"}` : "-",
+        exactPercent(r.score), r.is_critical ? "Yes" : "-", r.products_affected,
+        r.sole_source_of.length ? r.sole_source_of.join(", ") : "-",
       ]),
       nodes: shown.map((r) => ({ ...r, name: names.get(r.node_id) ?? null })),
       summary,
       provenance: prov,
-    }, shown.length, prov.is_current === false ? "stale" : undefined);
+    }, shown.length, rankingNote(prov.is_current === false, shown.length, rows.length + unranked.length, "nodes"));
   } catch (e) {
     console.warn("get_critical_nodes failed:", (e as Error).message);
     return failed(tool, "the critical-node analysis");
@@ -414,8 +445,9 @@ async function getNetworkMetrics(args: Record<string, unknown>, ctx: ToolContext
     return envelope(tool, "table", {
       columns: ["#", "Node", "Name", ...(level === "product" ? ["Role"] : []), measure, "Links"],
       rows: shown.map((r, i) => [
+        // §30.5 TC-2: the stored value, unrounded (it was cut to 4 decimals).
         i + 1, String(r.uid ?? r.id), String(r.name ?? "-"), ...(level === "product" ? [String(r.echelon ?? "-")] : []),
-        Number((num(r[col]) as number).toFixed(4)), num(r.connection_count) ?? "-",
+        num(r[col]) as number, num(r.connection_count) ?? "-",
       ]),
       nodes: shown.map((r) => ({
         node_id: String(r.uid ?? r.id), name: r.name ? String(r.name) : null, echelon: r.echelon ? String(r.echelon) : null,
@@ -423,7 +455,7 @@ async function getNetworkMetrics(args: Record<string, unknown>, ctx: ToolContext
       })),
       summary: { level, measure, meaning: MEASURE_MEANING[measure], nodes_with_metrics: total, isolated_nodes: isolated },
       provenance: prov,
-    }, shown.length, prov.is_current === false ? "stale" : undefined);
+    }, shown.length, rankingNote(prov.is_current === false, shown.length, rows.length, "nodes"));
   } catch (e) {
     console.warn("get_network_metrics failed:", (e as Error).message);
     return failed(tool, `the ${level}-level network metrics`);
@@ -475,9 +507,17 @@ async function getNetworkStructure(_args: Record<string, unknown>, ctx: ToolCont
   if (off) return off;
   const db = dbOf(ctx);
   try {
-    const { data: nl, error } = await db.from("node_list").select("node_id,echelon,bom_depth").eq("project_id", ctx.projectId).limit(20000);
-    if (error) return failed(tool, "the node list");
-    const nodes = (nl ?? []) as Any[];
+    // §30.5 TC-7: the nodes are PAGED to the end like the lanes below — a
+    // single .limit(20000) read reported a project of 20 001 nodes as "Nodes
+    // 20000", a count that was a cap.
+    const nodes: Any[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data: page, error } = await db.from("node_list").select("node_id,echelon,bom_depth").eq("project_id", ctx.projectId)
+        .order("node_id", { ascending: true }).range(from, from + 999);
+      if (error) return failed(tool, "the node list");
+      nodes.push(...((page ?? []) as Any[]));
+      if (!page || page.length < 1000) break;
+    }
     if (nodes.length === 0) {
       return envelope(tool, "text", "This project has no node list yet — upload logistics and BOM data and combine the project first.", 0, "empty");
     }
@@ -516,7 +556,8 @@ async function getNetworkStructure(_args: Record<string, unknown>, ctx: ToolCont
     for (const [k, n] of [...laneKinds.entries()].sort()) rows.push([`Lanes: ${k}`, n]);
     if (mats) {
       rows.push(["Purchased materials with a supplier", mats]);
-      rows.push(["Suppliers per material (average)", Number((avg as number).toFixed(2))]);
+      // §30.5 TC-2: the mean itself (4 suppliers over 3 materials is 1.333…).
+      rows.push(["Suppliers per material (average)", avg as number]);
       rows.push(["Materials with exactly one supplier", single]);
     }
     rows.push(["Deepest BOM level", depth ?? "not recorded"]);
@@ -525,7 +566,10 @@ async function getNetworkStructure(_args: Record<string, unknown>, ctx: ToolCont
       rows,
       summary: {
         nodes: nodes.length, by_echelon: Object.fromEntries(byEchelon), lanes: Object.fromEntries(laneKinds),
+        // `suppliers_per_material` stays the two-decimal figure the network
+        // skill prints in prose; the exact mean is beside it and in the table.
         materials_with_supplier: mats, suppliers_per_material: avg === null ? null : Number(avg.toFixed(2)),
+        suppliers_per_material_exact: avg,
         single_sourced_materials: single, bom_depth: depth,
       },
     }, rows.length);
@@ -601,15 +645,17 @@ async function getStressResults(args: Record<string, unknown>, ctx: ToolContext)
     return envelope(tool, "table", {
       columns: ["Rank", kind === "material" ? "Material" : "Supplier", "Name", "Average lost sales (EUR)", ...(weeks !== null ? [`${weeks}-week delay (EUR)`] : [])],
       rows: shown.map((x) => [
-        num(x.rank) ?? "-", String(x.id), names.get(String(x.id)) ?? "-", Math.round(num(x.average_eur) ?? 0),
-        ...(weeks !== null ? [cell(x) === null ? "-" : Math.round(cell(x) as number)] : []),
+        // §30.5 TC-2: the stored lost sales, unrounded (they were cut to a
+        // whole euro). A missing average reads "-", never a 0 it is not.
+        num(x.rank) ?? "-", String(x.id), names.get(String(x.id)) ?? "-", num(x.average_eur) ?? "-",
+        ...(weeks !== null ? [cell(x) === null ? "-" : cell(x) as number] : []),
       ]),
       nodes: shown.map((x) => ({
         node_id: String(x.id), name: names.get(String(x.id)) ?? null, rank: num(x.rank), average_eur: num(x.average_eur),
         at_duration_eur: cell(x), zero_reason: x.zero_reason ?? null,
       })),
       stress,
-    }, shown.length, stress.data_is_current && stress.model_is_active ? undefined : "stale");
+    }, shown.length, rankingNote(!(stress.data_is_current && stress.model_is_active), shown.length, rows.length, `tested ${kind}s`));
   } catch (e) {
     console.warn("get_stress_results failed:", (e as Error).message);
     return failed(tool, "the stress test results");
