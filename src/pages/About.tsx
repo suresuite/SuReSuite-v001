@@ -75,7 +75,7 @@ const PEOPLE: Person[] = [
 ];
 
 const CONTRIBUTORS: { group: string; name: string; body: string; org: string }[] = [
-  { group: 'Supervisor', name: 'Prof. Dr. Dr. habil. Dmitry Ivanov', body: "Leads the Digital-AI Supply Chain Lab; his ripple-effect and supply chain viability research sets the scientific direction behind SuReSuite's engine.", org: 'HWR Berlin' },
+  { group: 'Scientific advisor', name: 'Prof. Dr. Dr. habil. Dmitry Ivanov', body: "Leads the Digital-AI Supply Chain Lab; his ripple-effect and supply chain viability research sets the scientific direction behind SuReSuite's engine.", org: 'HWR Berlin' },
   { group: 'Engineering', name: 'Ngan Ho', body: 'App layout developer and the MRP module extending SuReSuite.', org: 'Digital-AI SC Lab' },
   { group: 'Advisory', name: 'Valeria Borodin', body: 'Scientific advice on operations research and supply chain modelling.', org: 'IMT Atlantique' },
   { group: 'Advisory', name: 'Project partner', body: 'Industry pilots and feedback on resilience strategies in practice.', org: 'Consortium partner' },
