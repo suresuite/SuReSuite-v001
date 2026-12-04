@@ -88,7 +88,7 @@ const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const getValidationStatusDeclaration: ToolDeclaration = {
   name: "get_validation_status",
   description:
-    "List the project's model-validation cards with their DERIVED badge (validated / stale / unvalidated, computed against the current policy/graph hashes — staleness is never stored). Includes verdict, basis, adopted warm-up, recommended replications and the evidence run id per card.",
+    "List the project's model-validation cards with their DERIVED badge (validated / stale / unvalidated, computed against the current policy/graph hashes — staleness is never stored). Includes verdict, basis, adopted warm-up, recommended replications and the evidence run id per card, and in_force: true for the ONE card that is the Validated Model in force (the model the page shows and every run follows).",
   parameters: {
     type: "object",
     properties: {
@@ -447,6 +447,13 @@ async function getValidationStatus(
         meta: { tool, row_count: 0, note: "empty" },
       };
     }
+    // The model IN FORCE (`modelInForce`, the page's badge and the chat's rule),
+    // picked among ALL the project's cards whatever the status filter, so a
+    // filtered list never promotes a card the page would not show as in force.
+    const inForce = modelInForce(
+      (Array.isArray(cards) ? cards : []) as Array<Record<string, unknown> & ModelCardLike>,
+      hashes,
+    );
     const derived = rows.map((c: Record<string, unknown>) => {
       const badge = deriveValidationBadge(c, hashes);
       return [
@@ -459,12 +466,13 @@ async function getValidationStatus(
         Number(c.recommended_replications ?? 0),
         String(c.evidence_run_id ?? "-"),
         String(c.validated_at ?? "-"),
+        inForce !== null && String(c.id) === String(inForce.id),
       ];
     });
     return {
       kind: "table",
       data: {
-        columns: ["card_id", "badge", "status", "verdict", "basis", "adopted_warmup_days", "recommended_replications", "evidence_run_id", "validated_at"],
+        columns: ["card_id", "badge", "status", "verdict", "basis", "adopted_warmup_days", "recommended_replications", "evidence_run_id", "validated_at", "in_force"],
         rows: derived,
       },
       meta: { tool, row_count: derived.length },

@@ -265,15 +265,21 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
   // The Lab starts from a CHOICE of Validated Model (`labModel.ts`): the one a
   // `?model=` link names (WP 10.3's "Open in Simulation Lab" — it also selects
   // the validated baseline, the scenario the model was validated on), else the
-  // newest active one. A run follows the chosen model: its policy VERSION (not
-  // the live policies), its protocol (deviations recorded), and its engine
-  // choice. An editor may instead run an exploratory, unvalidated model, which is
-  // badged everywhere and never a comparison baseline.
+  // model IN FORCE — `modelInForce` over the live hashes, the one the page's badge
+  // and the chat follow (no scenario: the project's model, not one scenario's).
+  // A run follows the chosen model: its policy VERSION (not the live policies),
+  // its protocol (deviations recorded), and its engine choice. An editor may
+  // instead run an exploratory, unvalidated model, which is badged everywhere and
+  // never a comparison baseline.
   const modelParam = searchParams.get("model");
   const [chosenModelId, setChosenModelId] = useState<string | null>(null);
   const chosenModel =
     (chosenModelId ? cred.allCards.find((c) => c.id === chosenModelId) : null) ??
-    defaultModel(cred.allCards, modelParam);
+    defaultModel(cred.allCards, modelParam, {
+      policy: policyHash,
+      graph: cred.currentGraphHash,
+      simulation: cred.currentSimulationHash,
+    });
   const models = modelChoices(cred.allCards);
   const canExplore = canRunSimulations && projectRights.can("data_edit_policies");
   const [exploratoryRun, setExploratoryRun] = useState(false);

@@ -957,6 +957,14 @@ async function draftRiskAlert(
       "This project has no saved policy version yet — save/snapshot the policy configuration on /policies first; the sizing run never binds live tables.",
     );
   }
+  // The Validated Model IN FORCE — `modelInForce`, the one rule the page's
+  // badge, the Designer and the skills read (resolveModelContext) — whose
+  // protocol sizes the run and which the linked spec follows or names in its
+  // exploratory reason. Before 2026-12-04 the default count was read off the
+  // first ACTIVE card recommending one: a rejected card, or a newer model the
+  // project's policies no longer match, sized a run that follows another.
+  const model = await resolveModelContext(ctx, ctx.draft.utterance);
+  const protocolReplications = model.card ? model.protocol.replications ?? null : null;
   let replications = SENTINEL_DEFAULT_REPLICATIONS;
   // The count the CALLER asked for, as asked (§30.5 TC-7: a cut says what
   // was asked); null when the Sentinel's own default stands.
@@ -966,15 +974,9 @@ async function draftRiskAlert(
     if (!Number.isFinite(raw)) return failure(tool, "invalid_params", "replications must be a number (1-200)");
     askedReplications = Math.floor(raw);
     replications = Math.max(1, Math.min(200, Math.floor(raw)));
-  } else {
-    try {
-      const { data: cards } = await ctx.supabase.rpc("list_model_validations", { p_project_id: ctx.projectId });
-      const active = (Array.isArray(cards) ? cards : []).find(
-        (c: Record<string, unknown>) => c.status === "active" && Number(c.recommended_replications) > 0,
-      );
-      // §10 entry 38(al): a card's recommendation never exceeds the chat's hard cap.
-      if (active) replications = Math.max(1, Math.min(AGENT_REPLICATIONS_HARD_CAP, Number(active.recommended_replications)));
-    } catch { /* DEFAULT stands */ }
+  } else if (protocolReplications !== null && protocolReplications > 0) {
+    // §10 entry 38(al): a protocol's count never exceeds the chat's hard cap.
+    replications = Math.max(1, Math.min(AGENT_REPLICATIONS_HARD_CAP, Math.floor(protocolReplications)));
   }
 
   const scenarioName = `Sentinel: ${eventType} at ${subjectName}`.slice(0, 120);
@@ -991,7 +993,6 @@ async function draftRiskAlert(
   let linkedRunMode: Record<string, unknown> = {};
   let linkedModeFields: Record<string, unknown> = {};
   if (draftModelGuardEnabled()) {
-    const model = await resolveModelContext(ctx, ctx.draft.utterance);
     const follow = decideRun(model, { mode: null, extendHorizon: false });
     if (follow.kind === "follow" && model.card) {
       linkedRunMode = { validated_model_id: String(model.card.id) };
@@ -1011,11 +1012,12 @@ async function draftRiskAlert(
   }
   // §30.5 AG-SENT-2: the count the linked spec FILES, by the Designer's own
   // rule (chatRunReplications) — an unstated count is capped at 5 for an
-  // exploratory run and 30 for a model run. The card states this count, not
-  // the one requested, so approving the alert dispatches the run it states.
+  // exploratory run and 30 for a model run, and a model run never takes fewer
+  // than its protocol. The card states this count, not the one requested, so
+  // approving the alert dispatches the run it states.
   const followsModel = linkedModeFields.run_mode === "model";
   const utterance = ctx.draft.utterance;
-  let filedReplications = chatRunReplications(replications, utterance, followsModel);
+  let filedReplications = chatRunReplications(replications, utterance, followsModel, followsModel ? protocolReplications : null);
 
   // Handler-computed alert content (the LLM never writes these).
   const severity = deriveSeverity(exposure.matches);
@@ -1041,10 +1043,16 @@ async function draftRiskAlert(
       ? ` (EXPLORATORY — ${String(linkedModeFields.exploratory_reason)})`
       : "") +
     // §30.5 TC-7: a count the caller asked for and the run will not use is
-    // said, with the cap that cut it.
+    // said, with what changed it: the cap that CUT it, or the protocol of the
+    // model the run follows that RAISED it (a model run never takes fewer).
     (askedReplications !== null && askedReplications !== runs
-      ? ` · it runs ${runs} replications, not the ${askedReplications} asked — a chat run is capped at ` +
-        `${agentReplicationsLimit(statedReplications(utterance), followsModel)} unless the user's message states a count`
+      ? ` · it runs ${runs} replications, not the ${askedReplications} asked — ` +
+        (runs > askedReplications && followsModel && protocolReplications !== null
+          ? `a run that follows Validated Model "${String(linkedModeFields.model_name)}" takes its protocol's ` +
+            `${Math.floor(protocolReplications)}` +
+            (protocolReplications > runs ? `, capped at ${AGENT_REPLICATIONS_HARD_CAP} for a chat run` : "")
+          : `a chat run is capped at ${agentReplicationsLimit(statedReplications(utterance), followsModel)} ` +
+            `unless the user's message states a count`)
       : "") +
     ` · impact pending until it completes`;
 

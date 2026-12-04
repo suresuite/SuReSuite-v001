@@ -193,3 +193,34 @@ describe("the pick is authored once — every surface reads it", () => {
     expect(body).not.toMatch(/policy_hash\) !== hashes\.policy/);
   });
 });
+
+describe("the Simulation Lab's default model IS the model in force (owner decision 2026-12-04)", () => {
+  const root = join(__dirname, "../../../..");
+  const lab = readFileSync(join(root, "src/pages/SimulationLab.tsx"), "utf8");
+
+  it("the Lab passes the live hashes to defaultModel — the policy, the composite and the simulation scope", () => {
+    const calls = lab.match(/defaultModel\([^;]*?\);?\n/gs) ?? [];
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatch(
+      /^defaultModel\(\s*cred\.allCards,\s*modelParam,\s*\{\s*policy:\s*policyHash,\s*graph:\s*cred\.currentGraphHash,\s*simulation:\s*cred\.currentSimulationHash,?\s*\}\s*\)/,
+    );
+  });
+
+  it("given those hashes, the default is modelInForce's pick, and a ?model= link still wins", () => {
+    const older = card({ id: "older", validated_at: "2026-09-01T09:00:00Z" });
+    const newer = card({ id: "newer", policy_hash: P_OLD, validated_at: "2026-11-01T09:00:00Z" });
+    const moved = card({ id: "moved", hash_simulation: I2, validated_at: "2026-10-01T09:00:00Z" });
+    const gone = card({ id: "gone", status: "superseded", validated_at: "2026-12-01T09:00:00Z" });
+    const cards = [newer, moved, older, gone];
+    const labLive = { policy: P_NOW, graph: G, simulation: I };
+    expect(defaultModel(cards, null, labLive)?.id).toBe(modelInForce(cards, labLive)?.id);
+    expect(defaultModel(cards, null, labLive)?.id).toBe("older");
+    // Without the hashes the Lab took the newest — the model the project no longer matches.
+    expect(defaultModel(cards, null)?.id).toBe("newer");
+    // A link names a model, any status: it wins.
+    expect(defaultModel(cards, "gone", labLive)?.id).toBe("gone");
+    expect(defaultModel(cards, "newer", labLive)?.id).toBe("newer");
+    // A link to a model this project does not have falls back to the model in force.
+    expect(defaultModel(cards, "nope", labLive)?.id).toBe("older");
+  });
+});

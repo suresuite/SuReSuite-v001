@@ -5335,11 +5335,13 @@ async function phase15EngineLedger() {
 // Three numbers are gates: a run whose project has a start but no calendar; a
 // backfilled run whose calendar is not its project's start (nothing may have moved
 // it yet); and a RunKey spec that names the calendar (it must move no key).
-// ai-agents.md §30 · the chat's model pick against the page's. The chat chose the
-// NEWEST active Validated Model and reported drift against it; the page
-// (`deriveCredibility`) chooses a model whose policy hash is the project's current
-// one first. Read-only: `current_policy_hash` is STABLE; the simulation scope is
-// read from the STORED state (`current_level_hash` is VOLATILE and may write it).
+// ai-agents.md §30 · the chat's model pick against the page's. Before a865ebf the
+// chat chose the NEWEST active Validated Model and reported drift against it; the
+// page (`deriveCredibility`) chose a model whose policy hash is the project's
+// current one first. Since a865ebf both read one rule (`modelInForce`,
+// `_shared/modelRules.ts`), so rank 1 below is the chat's OLD pick. Read-only:
+// `current_policy_hash` is STABLE; the simulation scope is read from the STORED
+// state (`current_level_hash` is VOLATILE and may write it).
 async function chatModelPick() {
   section("AI agents §30 — which Validated Model the chat follows, and whether it reports drift the page does not");
 
@@ -5370,7 +5372,7 @@ async function chatModelPick() {
        where m.status = 'active' and m.verdict = 'validated'
        order by c.project_name, rank`),
     (rows) => {
-      out("**(1) active Validated Models.** `policy_matches` false on rank 1 while true on another row is the disagreement: the chat said \"a newer policy exists\" about a project the page shows as validated. `inputs_match` is blank when the stored state is dirty (not read, never guessed).");
+      out("**(1) active Validated Models.** `policy_matches` false on rank 1 while true on another row is the disagreement: before a865ebf the chat followed rank 1 and reported policy drift (in its wording then, \"a newer policy exists\"; since a865ebf, \"the project's policies no longer match the ones it was validated with\") about a project the page shows as validated. `inputs_match` is blank when the stored state is dirty (not read, never guessed).");
       out(...table(rows));
     });
 

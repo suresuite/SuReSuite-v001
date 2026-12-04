@@ -13,7 +13,7 @@
 // what was validated.
 
 import { driftSince } from "../../_shared/modelRules.ts";
-import { resolveModelContext } from "../modelContext.ts";
+import { day, resolveModelContext } from "../modelContext.ts";
 import { dbOf, loadRecentRuns, runKindLabel, type Skill, type SkillInput, type SkillResult } from "./common.ts";
 
 const MODEL_NOUN = /\b(model|baseline|validat\w*|credibility|badge|protocol)\b/i;
@@ -28,8 +28,6 @@ const REVALIDATE_CHOICE =
   /^\s*(?:ok(?:ay)?[,\s]+)?(?:i'?ll\s+|let'?s\s+|i\s+(?:want|would\s+like)\s+to\s+|we'?ll\s+)?re[-\s]?validate(?:\s+(?:it|first|the\s+model|my\s+model|our\s+model|now|then))*\s*[.!]*\s*$/i;
 
 interface ModelMatch { runs: boolean; revalidate?: boolean }
-
-const day = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
 
 export const modelSkill: Skill = {
   id: "model",

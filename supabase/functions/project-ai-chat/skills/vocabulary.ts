@@ -95,13 +95,24 @@ export const VOCABULARY = {
       "half\\s+(?:of\\s+)?(?:(?:its|their|the)\\s+)?capacity",
       "(?:at|to)\\s+\\d{1,3}\\s*%\\s*(?:of\\s+)?(?:(?:its|their|normal)\\s+)?capacity",
       "reduced\\s+capacity",
+      // "if S-FAST have problem 2 weeks from week 30", "S1 has a supply
+      // problem", "has problems in week 30" - the supplier HAS a problem. Not
+      // a problem WITH or IN something that is not supply ("has a problem
+      // with the invoice", "with its data", "in the report"); a problem with
+      // its deliveries, supply or production is one (the next row).
+      "(?:has|have|had|having|gets?|got)\\s+(?:(?:a|an|some|big|serious|major|severe)\\s+)*(?:(?:supply|delivery|production)\\s+)?problems?(?!\\s+(?:with|of|about|paying|finding|understanding|reading|loading)\\b|\\s+(?:in|on|for)\\s+(?!(?:weeks?|wks?|days?|months?)\\b|w?\\d))",
+      "problems?\\s+(?:with|in)\\s+(?:(?:its|their|the|his|her)\\s+)?(?:deliver\\w*|supply|supplying|production|producing|shipping|shipments?)",
     ],
     /** Senses of the words above that are NOT a disruption of a supplier or
      * the plant. Removed from the sentence before `words` is tested, so a
      * near-miss stays unclaimed (suite L, near_miss rows). */
     notDisruption: [
-      // A measure going down is not a node going down.
-      "(?:prices?|costs?|demand|sales|revenue|orders?|volumes?|ratings?|scores?|quality|performance|otif|fill\\s+rate|service\\s+level|lead[-\\s]?times?|inventory|stock|output|headcount|margins?|profit|spend|forecast)\\s+(?:is|are|was|were|goes|go|went|going|has\\s+gone|have\\s+gone)\\s+down",
+      // A measure going down is not a node going down - also when the node it
+      // belongs to stands between them: "the price OF S1 goes down", "demand
+      // AT S1 is down 20%", "the cost of S1 parts went down". One name and
+      // at most one more word, so "the price of steel rises and S1 goes down"
+      // keeps its outage.
+      "(?:prices?|costs?|demand|sales|revenue|orders?|volumes?|ratings?|scores?|quality|performance|otif|fill\\s+rate|service\\s+level|lead[-\\s]?times?|inventory|stock|output|headcount|margins?|profit|spend|forecast)(?:\\s+(?:of|at|for|from|to|with|on|in)\\s+(?:(?:the|our|their|its|supplier)\\s+)?[\\w&.'\\u2019-]+(?:\\s+[a-z]+)?)?\\s+(?:is|are|was|were|goes|go|went|going|has\\s+gone|have\\s+gone)\\s+down",
       // "down to" says what remains ("down to two suppliers", "down to one
       // shift") - except "down to 60% capacity", which is a capacity statement.
       "down\\s+to\\b(?!\\s+\\d{1,3}\\s*%)",
@@ -194,7 +205,79 @@ export const VOCABULARY = {
     "what(?:['\\u2019]?s|\\s+(?:is|are|will\\s+be|would\\s+be|could\\s+be|might\\s+be))\\s+(?:(?:the|its|their|our|any)\\s+)?(?:(?:likely|possible|expected|potential|overall|main|total)\\s+)?(?:impacts?|effects?|consequences?|implications?)",
     // "what happen", without the s, as a non-native speaker types it.
     "what\\s+happen",
+    // "what impact if S-FAST stop delivery 2 weeks" - the impact with no verb.
+    // Not "what impact DID the outage have" or "what effects HAVE we seen":
+    // those ask about history.
+    "what\\s+(?:(?:likely|possible|overall|total)\\s+)?(?:impacts?|effects?|consequences?)(?!\\s+(?:did|has|had|have|was|were)\\b)",
+    // "S-FAST disruption week 30 for 2 weeks impact?", "..., impacts?" - the
+    // impact asked as one noun before the question mark, after a statement.
+    // Not in a sentence a question word opens ("what was the S1 outage
+    // run's impact?", "did the scenario have an impact?", "is the outage
+    // over? impact?"): that question is the ask - also after a greeting or a
+    // filler word ("Hey, did ...", "so what was ...") or an earlier sentence
+    // ("Thanks. Did ...").
+    "(?<!(?:^|[.!?])\\s*(?:(?:so|ok|okay|hey|hi|hello|and|but|well|then|also|thanks|now|btw|please|oh|right)\\b[\\s,.!]*)*(?:did|does|do|is|are|was|were|has|have|had|what|which|who|how|why|when|where)\\b.*)(?:impacts?|effects?|consequences?)(?=\\s*\\?)",
   ],
+
+  /** Markers that put the disruption in the PAST: the sentence asks about
+   * history, not for a run, even in the present tense ("what is the impact
+   * of the S-FAST outage last month"). A question with one of these is not
+   * a what-if - it goes where the same question in the past tense goes
+   * ("what were the impacts", section 30.5 L-N-50) - unless the past RECURS
+   * or the sentence poses the case itself (`recurs`, `hypothetical`). */
+  history: {
+    markers: [
+      // "last month", "last year's strike", "last Friday" - not "last 2 weeks"
+      // (a duration), "the last week of the quarter" or "last week 30" (times
+      // in a run).
+      "last\\s+(?:week|weekend|month|year|quarter|night|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?!\\s+of\\b|\\s*#?\\s*\\d)",
+      "yesterday",
+      "ago",
+      // "the disruption we had", "we've had" - not "what if we had a
+      // disruption" or "suppose we had one", which pose a case.
+      "(?<!\\b(?:if|suppose|supposing|imagine|assume|assuming|say|case)\\b[^,;.?!]*)we(?:['\\u2019]ve|\\s+have)?\\s+had",
+      // "the disruption that happened" - not "what if a disruption happened"
+      // (a case) or "what would have happened" (a counterfactual).
+      "(?<!\\b(?:if|suppose|supposing|imagine|assume|assuming|say|case)\\b[^,;.?!]*|\\b(?:would|could|might|should|will|must)(?:\\s+have|['\\u2019]ve)\\s+)happened",
+    ],
+    /** The impact asked in the past tense: "what was the impact of the S1
+     * outage". History even beside a case posed ("what if we had an outage
+     * at S1 last month, what was the impact?"): the question is the ask. */
+    pastQuestion: [
+      "what\\s+(?:was|were)\\s+(?:(?:the|its|their|our|any)\\s+)?(?:(?:likely|overall|main|total|real|actual)\\s+)?(?:impacts?|effects?|consequences?|implications?)",
+    ],
+    /** A year before the current one, written as a date: "in 2025", "during
+     * 2024", "the 2023 strike". Each source captures the year; it is history
+     * only when that year is before the current one (asksAboutHistory). */
+    years: [
+      "\\b(?:in|during|since|back\\s+in)\\s+(?:(?:early|late|mid)[-\\s]*)?((?:19|20)\\d{2})\\b(?!\\s*(?:units?|pcs|pieces|parts|%))",
+      "\\b((?:19|20)\\d{2})['\\u2019]?s?\\s+(?:outages?|disruptions?|strikes?|shut\\s*downs?|closures?|failures?|fires?|floods?)\\b",
+    ],
+    /** The past event happening AGAIN is a case to simulate, not history:
+     * "what if last year's S1 outage happens again", "..., like last year",
+     * "goes down like it did in 2024".
+     * Not "run it again" or "tell me again", which repeat an answer. */
+    recurs: [
+      "(?<!\\b(?:run|rerun|tell|show|say|explain|ask|try|check)\\s+(?:(?:it|me|that|this|us)\\s+)?)again",
+      "recur\\w*",
+      "(?:like|as)\\s+(?:(?:it|they|we)\\s+did\\s+)?(?:last|in\\s+(?:19|20)\\d{2})",
+    ],
+    /** A sentence that POSES a case is not history, whatever past it names
+     * (unless its impact is asked in the past tense, `pastQuestion`): the
+     * past is the case's reference ("what if S1 is down 4 weeks,
+     * like the outage we had last year") or a counterfactual ("what would
+     * have happened if S1 had been down last year", "how would last year's
+     * strike have affected fill rate"). The setup words (`questionSetup`:
+     * suppose, imagine, assume, in case) count too. Not "how would you
+     * describe" or "I would like to know", which ask about the event, and
+     * not a bare opening "if" ("if S1 had an outage last month, impact?"). */
+    hypothetical: [
+      "what\\s+if",
+      // "what happens (to fill rate) if ...", "what happen if ..."
+      "what\\s+happens?\\b[^?.!]{0,60}?\\bif",
+      "(?:what|how)\\s+(?:would|could|might)(?!\\s+you\\b)",
+    ],
+  },
 
   /** Words that SET UP a case rather than ask about it: "suppose S1 is down
    * for 4 weeks", "in case S1 has a disruption from week 30". On their own
@@ -244,6 +327,21 @@ export const VOCABULARY = {
       "contract", "contracts", "relationship", "portfolio", "network", "selection", "count", "number", "we", "i",
       "you", "they", "it", "our", "my", "their", "its", "this", "these", "those", "there", "here", "named", "called",
       "parts", "part", "orders", "order", "spend", "file", "report", "reports", "scorecard", "audit",
+      "problem", "problems",
+      // Places a disruption happens AT, never a supplier, in any position of a
+      // capitalised reading: "an outage at Port Hamburg", "at the Suez Canal".
+      "port", "ports", "harbour", "harbor", "airport", "airports", "border", "borders", "customs", "canal", "strait",
+      "terminal", "terminals",
+    ],
+    /** Common nouns that are not a supplier's name ON THEIR OWN ("a
+     * disruption with Transport", "an outage at Logistics") but can be part
+     * of one ("Acme Logistics", "Nordic Transport AB"): a one-word capitalised
+     * reading is dropped, a longer one is kept and resolved as a name. */
+    notANameAlone: [
+      "transport", "transportation", "logistics", "freight", "trucking", "trucks", "carrier", "carriers", "rail",
+      "railway", "road", "roads", "highway", "warehouse", "warehouses", "depot", "hub", "weather", "storm", "fire",
+      "flood", "pandemic", "covid", "war", "energy", "electricity", "gas", "water", "labour", "labor", "staff",
+      "workers",
     ],
     /** A capitalised word in subject position that is not a supplier's name
      * ("Demand is down", "What if ..."). Compared in lower case. */
@@ -261,6 +359,10 @@ export const VOCABULARY = {
       "september", "october", "november", "december", "validated", "model", "lab", "simulation", "scenario",
       "baseline", "everything", "nothing", "something", "power", "internet", "system", "server", "site", "erp",
       "po", "bom", "moq", "sku", "everyone", "nobody", "production", "delivery", "deliveries", "shipping",
+      // Holidays, beside the months and weekdays above: "an outage at
+      // Christmas", "a strike at Easter", "Christmas Eve".
+      "christmas", "xmas", "easter", "thanksgiving", "ramadan", "diwali", "halloween", "holiday",
+      "holidays", "weekend", "weekends",
     ],
     /** Words between a named subject and its disruption word ("Bosch has an
      * outage", "Acme suffers a 3 week strike"). */
@@ -535,6 +637,26 @@ export function withoutNonDisruptions(text: string): string {
  * `notDisruption` lists)? */
 export function hasDisruptionWording(text: string): boolean {
   return DISRUPTION_WORDS.test(withoutNonDisruptions(text));
+}
+
+const HISTORY_MARKERS = anyOf(VOCABULARY.history.markers);
+const HISTORY_RECURS = anyOf(VOCABULARY.history.recurs);
+const HISTORY_PAST_QUESTION = anyOf(VOCABULARY.history.pastQuestion);
+const HISTORY_HYPOTHETICAL = anyOf(VOCABULARY.history.hypothetical);
+const HISTORY_YEARS = VOCABULARY.history.years.map((src) => new RegExp(src, "gi"));
+
+/** Does the sentence put its disruption in the PAST (VOCABULARY.history)?
+ * A year counts only when it is before `currentYear` - "in 2025" is history
+ * in 2026, "in 2027" is a plan. A recurrence ("happens again") is never
+ * history; a case posed ("what if", "suppose", "what would have happened")
+ * is not either, unless the impact is asked in the past tense ("what was
+ * the impact"). */
+export function asksAboutHistory(text: string, currentYear: number = new Date().getUTCFullYear()): boolean {
+  if (HISTORY_RECURS.test(text)) return false;
+  if (HISTORY_PAST_QUESTION.test(text)) return true;
+  if (HISTORY_HYPOTHETICAL.test(text) || SETUP_WORDS.test(text)) return false;
+  if (HISTORY_MARKERS.test(text)) return true;
+  return HISTORY_YEARS.some((re) => [...text.matchAll(re)].some((m) => Number(m[1]) < currentYear));
 }
 
 // ── parseKpi ────────────────────────────────────────────────────────────────
