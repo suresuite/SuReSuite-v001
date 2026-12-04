@@ -44,7 +44,6 @@ const PROGRAMMES = [
 
 type Person = {
   slug: string;
-  num: string;
   role: string;
   name: string;
   title: string;
@@ -57,7 +56,6 @@ type Person = {
 const PEOPLE: Person[] = [
   {
     slug: 'phu-nguyen',
-    num: '01',
     role: 'Technical lead & Product Owner',
     name: 'Phu Nguyen',
     title: 'Research associate, Digital-AI Supply Chain Lab',
@@ -74,31 +72,15 @@ const PEOPLE: Person[] = [
     initials: 'PN',
     monogramGlow: 'rgba(255,255,255,0.24)',
   },
-  {
-    slug: 'dmitry-ivanov',
-    num: '02',
-    role: 'Scientific lead',
-    name: 'Prof. Dr. Dr. habil. Dmitry Ivanov',
-    title: 'Professor of Supply Chain & Operations Management',
-    bio: (
-      <>
-        He leads the Digital-AI Supply Chain Lab and is academic director of the M.A. Global Supply
-        Chain and Operations Management. His work introduced the ripple effect and supply chain
-        viability to the field, and it sets the scientific direction behind SuReSuite's engine.
-      </>
-    ),
-    photo: "/team/dmitry-ivanov.jpg",
-    initials: 'DI',
-    monogramGlow: 'rgba(191,35,48,0.4)',
-  },
 ];
 
-const CONTRIBUTORS = [
+const CONTRIBUTORS: { group: string; name: string; body: string; org: string }[] = [
+  { group: 'Supervisor', name: 'Prof. Dr. Dr. habil. Dmitry Ivanov', body: "Leads the Digital-AI Supply Chain Lab; his ripple-effect and supply chain viability research sets the scientific direction behind SuReSuite's engine.", org: 'HWR Berlin' },
   { group: 'Engineering', name: 'Ngan Ho', body: 'App layout developer and the MRP module extending SuReSuite.', org: 'Digital-AI SC Lab' },
-  { group: 'Research', name: 'Name to add', body: 'Network data, case studies, and validation of the firm-level model.', org: 'HWR Berlin' },
-  { group: 'Engineering', name: 'Name to add', body: 'Data pipelines, the public API, and the simulation worker.', org: 'Digital-AI SC Lab' },
-  { group: 'Project', name: 'Name to add', body: 'WP4 coordination, reporting, and consortium liaison.', org: 'ACCURATE' },
-  { group: 'Advisory', name: 'Name to add', body: 'Industry pilots and feedback on resilience strategies in practice.', org: 'Consortium partners' },
+  { group: 'Advisory', name: 'Valeria Borodin', body: 'Scientific advice on operations research and supply chain modelling.', org: 'IMT Atlantique' },
+  { group: 'Advisory', name: 'Project partner', body: 'Industry pilots and feedback on resilience strategies in practice.', org: 'Consortium partner' },
+  { group: 'Advisory', name: 'Project partner', body: 'Industry pilots and feedback on resilience strategies in practice.', org: 'Consortium partner' },
+  { group: 'Advisory', name: 'Project partner', body: 'Industry pilots and feedback on resilience strategies in practice.', org: 'Consortium partner' },
 ];
 
 const FADE = 'transition-[opacity,transform] duration-[560ms] ease-out';
@@ -368,10 +350,6 @@ export default function About() {
             {/* <div className="mt-[26px] grid grid-cols-[repeat(auto-fit,minmax(370px,1fr))] items-stretch gap-px overflow-hidden rounded-sm border border-border bg-border"> */}
               {PEOPLE.map((p) => (
                 <article key={p.slug} className="relative flex flex-col bg-card p-8">
-                  <span className="absolute right-8 top-8 font-mono text-[9px] tracking-[0.16em] text-muted-foreground/50">
-                    {p.num}
-                  </span>
-
                   {/* overflow-hidden contains the float; the bio clears it */}
                   <div className="overflow-hidden">
                     <Portrait p={p} />
@@ -399,11 +377,11 @@ export default function About() {
           </div>
         </section>
 
-        {/* Contributors */}
+        {/* Acknowledgment */}
         <section className="bg-secondary">
           <div className="mx-auto max-w-[min(100%,1152px)] min-[1920px]:max-w-[1320px] min-[2560px]:max-w-[1500px] px-5 py-[clamp(48px,12vw,96px)] md:px-6">
             <div className="max-w-[600px]">
-              <span className={`${KICKER} whitespace-nowrap`}>Contributors</span>
+              <span className={`${KICKER} whitespace-nowrap`}>Acknowledgment</span>
               <h2 className="mt-3 text-[length:clamp(22px,5.5vw,30px)] font-semibold leading-[1.14] tracking-[-0.022em]">
                 And the people around them.
               </h2>
