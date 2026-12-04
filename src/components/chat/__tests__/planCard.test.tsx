@@ -159,6 +159,34 @@ describe("the connected plan line", () => {
   });
 });
 
+// ui-F2: a step that failed on its card points at the card only when the
+// card says why. The wrapper reads the FAILED step's card too — its status
+// and its apply_error — and follows it live, so the line changes the moment
+// the server stores a reason on the card.
+describe("a step that failed on its proposal card", () => {
+  const QUOTA = "Daily agent-run quota: this card does not fit: 8 of 10 runs used today, and it starts 4";
+  const failedSteps = () =>
+    snapshot.steps.map((s) =>
+      s.status === "awaiting_run" ? { ...s, status: "failed", ref: { proposal_id: PROPOSAL_ID }, note: QUOTA } : s,
+    );
+
+  it("prints the step's reason while the card has none, and points to the card once it has one", async () => {
+    state.plan = planRow(failedSteps(), "failed");
+    // What the daily-quota refusal leaves: approved, no apply_error.
+    state.proposals = { [PROPOSAL_ID]: { id: PROPOSAL_ID, status: "approved", apply_error: null, applied_result: null } };
+    const view = await mount();
+    expect(lineOf(view)).toBe("Failed · " + QUOTA);
+    emit("proposals", PROPOSAL_ID, {
+      id: PROPOSAL_ID,
+      status: "approved",
+      apply_error: "quota_exceeded: Organization capacity: 3 of 3 runs in flight",
+      applied_result: null,
+    });
+    expect(lineOf(view)).toBe("Failed · the proposal card says why");
+    act(() => view.unmount());
+  });
+});
+
 describe("resume when the bound run completes (§21.4, DF-14)", () => {
   const done = { id: "run-d", status: "done", rep_count_done: 30, rep_count_target: 30, created_at: null, started_at: null };
 

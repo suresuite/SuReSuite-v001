@@ -6,7 +6,8 @@
  *    turn, so the server closes the plan with the rejection reply and the
  *    exact Lab steps (useProposals.tsx advanceBoundStep, the failed branch).
  *    Any other failed apply (a quota refusal) fails the step and posts
- *    nothing: the card says why, and the plan waits for Retry or Reject.
+ *    nothing: the step's note keeps the reason (the daily quota writes none
+ *    to the card, ui-F2), and the plan waits for Retry or Reject.
  *  - DF-14: a resume the server answers `noop` (the plan was already
  *    answered) renders nothing and appends nothing (useProjectChat.ts
  *    sendResume).
@@ -104,7 +105,7 @@ describe("DF-13 (N2): a rejected card closes its plan", () => {
     expect(h.log.indexOf("rpc:advance_chat_plan_step:failed")).toBeLessThan(h.log.indexOf("resume"));
   });
 
-  it("a failed apply (the quota) fails the step and posts no resume: the card owns the reason", async () => {
+  it("a failed apply (the quota) fails the step with the reason as its note and posts no resume", async () => {
     const poster = vi.fn();
     registerPlanResumePoster(THREAD, poster);
     h.invoke.mockResolvedValue({ data: { error: "Daily run quota reached: 8 of 10 used." }, error: null });
@@ -154,5 +155,86 @@ describe("DF-14 (N3): a second completion event posts nothing", () => {
     expect(chat.messages).toHaveLength(1);
     expect(chat.messages[0].content).toBe("The study is done.");
     expect(h.threads.appendMessageToStore).toHaveBeenCalledTimes(1);
+  });
+});
+
+// lifecycle-F3: a run's resume handed over while another resume of the SAME
+// plan is in flight was dropped by the poster, yet the run was marked spent,
+// so every later read of that run (the minute re-read, the next plan card)
+// posted nothing and the brief waited for a reload. Held here with the real
+// useProjectChat poster and the real resumeOnRunTransition: the second
+// resume is sent once the first one returns, and only one is sent for it.
+describe("lifecycle-F3: a resume handed over while another of the same plan is in flight", () => {
+  function Probe() {
+    useProjectChat("t1");
+    return null;
+  }
+
+  it("is sent once the first returns, never dropped while the run is marked resumed", async () => {
+    const { resumeOnRunTransition } = await import("@/lib/chat/planResume");
+    let releaseFirst!: () => void;
+    h.invoke
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            // The first resume: the server answers in progress and rebinds
+            // the step to arm Y — slowly enough for Y to finish meanwhile.
+            releaseFirst = () => resolve({ data: { reply: "Running 2 of 2.", parts: [] }, error: null });
+          }),
+      )
+      .mockResolvedValueOnce({ data: { reply: "The study is done.", parts: [] }, error: null });
+    await act(async () => { view = create(createElement(Probe)); });
+
+    await act(async () => {
+      expect(resumeOnRunTransition("run-x", THREAD, PLAN)).toBe(true);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(h.invoke).toHaveBeenCalledTimes(1);
+
+    // Arm Y finishes while the first resume is still in flight.
+    await act(async () => {
+      resumeOnRunTransition("run-y", THREAD, PLAN);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    // Not twice at once: the second waits for the first.
+    expect(h.invoke).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      releaseFirst();
+      await new Promise((r) => setTimeout(r, 0));
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    // Y's resume reached the server; it was not swallowed.
+    expect(h.invoke).toHaveBeenCalledTimes(2);
+    expect(h.invoke.mock.calls[1][1].body).toMatchObject({ resume_plan_id: PLAN });
+    // And Y stays spent: its next read posts nothing more.
+    await act(async () => {
+      expect(resumeOnRunTransition("run-y", THREAD, PLAN)).toBe(false);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(h.invoke).toHaveBeenCalledTimes(2);
+  });
+
+  it("two resumes handed over during one in flight send ONE more, not two", async () => {
+    let releaseFirst!: () => void;
+    h.invoke
+      .mockImplementationOnce(
+        () => new Promise((resolve) => { releaseFirst = () => resolve({ data: { reply: "Running.", parts: [] }, error: null }); }),
+      )
+      .mockResolvedValue({ data: { reply: "", parts: [], noop: true }, error: null });
+    await act(async () => { view = create(createElement(Probe)); });
+    await act(async () => {
+      postPlanResume(THREAD, PLAN);
+      await new Promise((r) => setTimeout(r, 0));
+      postPlanResume(THREAD, PLAN);
+      postPlanResume(THREAD, PLAN);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await act(async () => {
+      releaseFirst();
+      await new Promise((r) => setTimeout(r, 0));
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(h.invoke).toHaveBeenCalledTimes(2);
   });
 });

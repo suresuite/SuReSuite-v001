@@ -24,6 +24,13 @@ on:
       - 'src/components/intelligence/**'
       - 'src/components/chat/**'
       - 'src/hooks/useProjectChat.ts'
+      # Files the suites READ as well as the ones they import (ai-agents.md
+      # §30 final review, finding tests-T-3): suite DF reads the two client
+      # hooks it mirrors, the production flags are parsed from the deploy
+      # workflow, and suites L/P/TC read section 30 of the spec.
+      - 'src/hooks/useProposals.tsx'
+      - '.github/workflows/supabase-functions.yml'
+      - 'docs/design/ai-agents.md'
       - '.github/workflows/ai-agent-eval.yml'
   pull_request:
     paths:
@@ -41,6 +48,13 @@ on:
       - 'src/components/intelligence/**'
       - 'src/components/chat/**'
       - 'src/hooks/useProjectChat.ts'
+      # Files the suites READ as well as the ones they import (ai-agents.md
+      # §30 final review, finding tests-T-3): suite DF reads the two client
+      # hooks it mirrors, the production flags are parsed from the deploy
+      # workflow, and suites L/P/TC read section 30 of the spec.
+      - 'src/hooks/useProposals.tsx'
+      - '.github/workflows/supabase-functions.yml'
+      - 'docs/design/ai-agents.md'
       - '.github/workflows/ai-agent-eval.yml'
   workflow_dispatch:
 

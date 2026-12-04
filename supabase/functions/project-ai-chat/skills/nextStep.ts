@@ -28,7 +28,7 @@ import { draftStudyReport, REPORT_AGENT_ID, studyReportRuns } from "../reportToo
 import type { ToolContext } from "../tools.ts";
 import { whatIfRouteDecision } from "../whatIf.ts";
 import { dbOf, fmt, type Skill, type SkillInput, type SkillOptions, type SkillResult } from "./common.ts";
-import { followsStudyAnswer, NEXT_STEP_MARK, runsNamedIn, studyAnswerIndex } from "./studyAnswer.ts";
+import { followsStudyAnswer, NEXT_STEP_MARK, nextStepEnabled, runsNamedIn, studyAnswerIndex } from "./studyAnswer.ts";
 import { matchSkill } from "./index.ts";
 import { AGENT_TURNS } from "../agentTurn.ts";
 
@@ -45,11 +45,9 @@ const OTHER_REPORT =
   /\b(?:risk\s+posture|readiness|data[-\s]?(?:trust|quality|readiness)|trust\s+report|supplier\s+risk|material\s+risk|stress\s+test)\b/i;
 
 /** Is the "nextstep" follow-up switched on (MODELER_SKILLS, as every skill)? */
-export function nextStepEnabled(): boolean {
-  const raw = (Deno.env.get("MODELER_SKILLS") ?? "").trim().toLowerCase();
-  if (raw === "off" || raw === "false" || raw === "none") return false;
-  return raw ? raw.split(",").map((s) => s.trim()).includes("nextstep") : true;
-}
+// Lives in studyAnswer.ts so the router can read it without importing the
+// skill (guardrails-F6); re-exported here, where its callers look for it.
+export { nextStepEnabled } from "./studyAnswer.ts";
 
 export type NextStepMatch = { kind: "report"; runIds: string[] } | { kind: "doit" };
 

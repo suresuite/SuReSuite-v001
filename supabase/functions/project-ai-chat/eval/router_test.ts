@@ -191,3 +191,27 @@ Deno.test("§6.3 ownership notes: the doc's verbatim table and AGENT_OWNERSHIP a
   for (const m of section.matchAll(/^\| `([a-z-]+)` \| (.+) \|$/gm)) fromDoc[m[1]] = m[2];
   assertEquals(fromDoc, { ...AGENT_OWNERSHIP });
 });
+
+// guardrails-F6: the kill switch restores the old routing. With the next-step
+// skill off (MODELER_SKILLS=off, or a list without "nextstep") nothing answers
+// a bare "do it" after a brief, so it must re-route the previous question as
+// it did before Phase D, not reach the classifier as two words with no context.
+Deno.test("router: with the next-step skill off, 'do it' after a study answer re-routes the previous question", async () => {
+  const { resolveRoutedUtterance } = await import("../router.ts");
+  const history = [
+    { role: "user", content: "What should we do if supplier S1 fails for four weeks?" },
+    { role: "assistant", content: "I compared 3 recovery playbooks against S1 down for 4 weeks, each simulated on the same 3 replications." },
+  ];
+  const prior = Deno.env.get("MODELER_SKILLS");
+  try {
+    Deno.env.delete("MODELER_SKILLS");
+    assertEquals(resolveRoutedUtterance("do it", history), "do it", "with the skill on, the brief's next step answers");
+    for (const off of ["off", "decide,whatif"]) {
+      Deno.env.set("MODELER_SKILLS", off);
+      assertEquals(resolveRoutedUtterance("do it", history), history[0].content, `MODELER_SKILLS=${off}`);
+    }
+  } finally {
+    if (prior === undefined) Deno.env.delete("MODELER_SKILLS");
+    else Deno.env.set("MODELER_SKILLS", prior);
+  }
+});

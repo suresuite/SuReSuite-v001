@@ -33,7 +33,7 @@ import { networkProject } from "./network_fixture.ts";
 import type { ToolContext } from "../../tools.ts";
 import "../../agentTurn.ts"; // registers the handlers, as the chat function does
 import { matchSkill, REJECTED_FALLBACK, rejectedPlanLabSteps, skillAnswersFailedRun, skillById } from "../../skills/index.ts";
-import { closeSkillPlan, parseSkillNote, resumeInput, runSkillTurn, waitSkillPlanOn } from "../../skills/runner.ts";
+import { approvedQuestion, closeSkillPlan, parseSkillNote, resumeSkillInput, runSkillTurn, waitSkillPlanOn } from "../../skills/runner.ts";
 import { planPart, runResumePreStep, type PlanStep } from "../../planTools.ts";
 import { makeRequestBudget } from "../../budgets.ts";
 import { deploymentEnabledAgents, routerEnabled } from "../../router.ts";
@@ -694,10 +694,11 @@ export class Flow {
     } else {
       // mirror: project-ai-chat/index.ts, the skill branch of the resume.
       const skillStep = outcome.plan.steps.find((st) => st.id === "answer" && parseSkillNote(st.note));
-      const skillRef = skillStep ? parseSkillNote(skillStep.note) : null;
-      const resumeSkill = skillRef ? skillById(skillRef.skillId) : null;
-      if (!resumeSkill || !skillRef) throw new Error(`${this.fixture.id}: the plan is not a skill's`);
-      const input = skillRef.subject ? resumeInput(skillRef) : { utterance: skillRef.utterance, history: this.history };
+      const noted = skillStep ? parseSkillNote(skillStep.note) : null;
+      const resumeSkill = noted ? skillById(noted.skillId) : null;
+      if (!resumeSkill || !noted) throw new Error(`${this.fixture.id}: the plan is not a skill's`);
+      const skillRef = { ...noted, utterance: await approvedQuestion(this.ctx, outcome.plan, noted.utterance) };
+      const input = resumeSkillInput(skillRef, this.history);
       this.ctx.draft!.utterance = skillRef.utterance;
       const match = resumeSkill.recognize(input);
       const turn = match === null || match === undefined ? null : await runSkillTurn({
@@ -971,6 +972,8 @@ export async function mirrorParity(): Promise<string[]> {
   const apply = await read("supabase/functions/agent-apply/index.ts");
   const want: Array<[string, string, string]> = [
     ["the drafting right of a skill turn", handler, "const canDraft = skillHit.skill.drafts && routeDecision.agent_id === 'experiment-designer';"],
+    ["a resume reads the approved question whole", handler, "const skillRef = { ...noted, utterance: await approvedQuestion(ctx as ToolContext, outcome.plan, noted.utterance) };"],
+    ["a resume's input is the shared one", handler, "const input = resumeSkillInput(skillRef, history);"],
     ["a resume never drafts", handler, "opts: { canDraft: false, draftBlockedReason: 'this is the answer to the run you approved', enabledAgents, personaId: agentId ?? null },"],
     ["a rejected plan is answered with its Lab steps", handler, "? (await rejectedPlanLabSteps(ctx as ToolContext, outcome.plan, history, { enabledAgents, personaId: agentId ?? null })) ?? REJECTED_FALLBACK"],
     ["a resume of a closed plan posts nothing", handler, "}, { noop: outcome.kind === 'closed' && outcome.already === true });"],

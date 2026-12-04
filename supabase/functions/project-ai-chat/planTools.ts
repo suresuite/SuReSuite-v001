@@ -362,7 +362,12 @@ async function writePlan(
 export function recomputePlanStatus(steps: PlanStep[]): "active" | "done" | "failed" {
   const terminal = new Set(["done", "failed", "refused"]);
   const allTerminal = steps.every((s) => terminal.has(s.status));
-  const anyFailed = steps.some((s) => s.status === "failed");
+  // A failed step that a Retry REPLACED - its "<id>-retry" sibling is done -
+  // is history, not a failure: the plan reached its answer through the
+  // retry. Counting it closed a plan "failed" under its own recommendation
+  // (lifecycle-F4). The failed step keeps its note; only the verdict changes.
+  const replaced = (s: PlanStep) => steps.some((r) => r.id === `${s.id}-retry` && r.status === "done");
+  const anyFailed = steps.some((s) => s.status === "failed" && !replaced(s));
   if (allTerminal) return anyFailed ? "failed" : "done";
   const anyWaiting = steps.some((s) => s.status === "awaiting_approval" || s.status === "awaiting_run");
   if (anyWaiting) return "active";

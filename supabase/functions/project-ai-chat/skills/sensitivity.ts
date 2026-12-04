@@ -25,6 +25,7 @@ import {
   studyHorizonDays,
   studyTable,
   type StudyArm,
+  waitingCardReply,
 } from "./study.ts";
 
 // The recognition words are rows of the one vocabulary table
@@ -147,6 +148,12 @@ export const sensitivitySkill: Skill = {
       title: `Sensitivity to ${factorWords}: ${what.replace(/ \(\d+ wk\)/g, "")}`,
     });
     if (!proposal) return { reply: `I couldn't draft the sweep: ${refusal}`, parts: [], calls, outcome: "refused" };
+    if (proposal.duplicate) {
+      return {
+        reply: waitingCardReply("sweep", what), parts: [], calls, proposal, outcome: "proposed",
+        ...(subject.from === "history" ? { subjectText: subject.text } : {}),
+      };
+    }
     // Section 30.5 P-7: the card is the Experiment Designer's
     // (proposals.agent_id), so the reply names who drafted it and why, once,
     // the way the decide skill's card does.

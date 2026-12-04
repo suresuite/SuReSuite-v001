@@ -1377,7 +1377,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "agents",
-        "title": "The 9 specialists, which you do not choose"
+        "title": "The 8 specialists, which you do not choose"
       },
       {
         "id": "decisions",

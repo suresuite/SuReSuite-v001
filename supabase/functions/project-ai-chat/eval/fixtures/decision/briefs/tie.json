@@ -23,7 +23,7 @@
   },
   "outcome": "tie",
   "headline": "Tie: Activate Backup Supplier and Expedite Shipments",
-  "reason": "Each measurably helps fill rate; they share the lowest stated cost (20,000), and no paired difference between them excludes zero, so none is picked.",
+  "reason": "Each measurably helps fill rate; they share the lowest stated cost (20,000), and none is measurably better than each of the others, so none is picked.",
   "rule": "Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked.",
   "interpretation": null,
   "figures": [

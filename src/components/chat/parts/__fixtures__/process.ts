@@ -55,6 +55,7 @@ export type ProcessFixtureName =
   | "runningTwoOfFour"
   | "staleQueued"
   | "failed"
+  | "failedOnCard"
   | "done";
 
 export const PROCESS_FIXTURES: Record<ProcessFixtureName, ProcessLineProps> = {
@@ -99,14 +100,33 @@ export const PROCESS_FIXTURES: Record<ProcessFixtureName, ProcessLineProps> = {
     },
     now: NOW,
   },
+  // The daily quota refused the apply. agent-apply answers with the reason
+  // and writes nothing to the card, so the card is approved with no
+  // apply_error (it says "applying…"); the step's note is the only place the
+  // reason is kept (review finding ui-F2).
   failed: {
     plan: plan(
       "failed",
       steps("done", "failed", "pending", {
         ref: { proposal_id: PROPOSAL_ID },
-        note: "quota_exceeded: this project has used its 40 chat runs for today",
+        note: "Daily agent-run quota: this card does not fit: 8 of 10 runs used today, and it starts 4",
       }),
     ),
+    proposals: { [PROPOSAL_ID]: "approved" },
+    now: NOW,
+  },
+  // The apply failed and the server stored why on the card
+  // (mark_agent_proposal_apply_failed): the card prints it beside Retry.
+  failedOnCard: {
+    plan: plan(
+      "failed",
+      steps("done", "failed", "pending", {
+        ref: { proposal_id: PROPOSAL_ID },
+        note: "quota_exceeded: Organization capacity: 3 of 3 runs in flight",
+      }),
+    ),
+    proposals: { [PROPOSAL_ID]: "approved" },
+    applyErrors: { [PROPOSAL_ID]: "quota_exceeded: Organization capacity: 3 of 3 runs in flight" },
     now: NOW,
   },
   done: {

@@ -77,7 +77,7 @@ import {
 } from "./brief.ts";
 import { decideRecommendation, type RuleResult } from "./decisionRule.ts";
 import { replicationsToResolve } from "./evidence.ts";
-import { draftSingleArm, draftStudy, locateArms, progressLine, studyHorizonDays, studyTable, type ArmResult, type ArmState, type StudyArm } from "./study.ts";
+import { draftSingleArm, draftStudy, locateArms, progressLine, studyHorizonDays, studyTable, type ArmResult, type ArmState, type StudyArm, waitingCardReply } from "./study.ts";
 import { disruptionSubject } from "./disruptionSubject.ts";
 import { criticalWhatIfSkill } from "./stress.ts";
 import { DECISION_WORDS, kpiByKey, kpiHeading, MITIGATION_WORDS, parseGoal, parseKpi, RESPONSE_COMPARE, targetText, unreadTarget, type KpiHit } from "./vocabulary.ts";
@@ -107,21 +107,52 @@ export interface DecisionRequest {
   preface?: string;
 }
 
+/** Two runs pair replication by replication when they share a seed and a
+ * policy version: replication i draws the same random numbers in both, so a
+ * run with MORE replications still pairs over the ones the other carries -
+ * the strategies' deltas already pair that way (decision-DEC-4). Demoting
+ * the impact to "descriptive" there hid a like-for-like comparison. */
+function sharedPairing(a: RunRow, b: RunRow): { paired: boolean; why: string } {
+  const p = pairingOf(a, b);
+  if (p.paired) return p;
+  return a.seed !== null && a.seed === b.seed && a.policy_version_id === b.policy_version_id ? { paired: true, why: "" } : p;
+}
+
 interface PlaybookRow {
   id: string;
   name: string;
   config: Record<string, unknown>;
+  /** The arm label: the name, unique across the study (guardrails-F3). */
+  label: string;
 }
 
 async function loadPlaybooks(ctx: ToolContext): Promise<PlaybookRow[]> {
   try {
     const { data } = await dbOf(ctx).from("recovery_playbooks").select("id,name,config,is_system,project_id")
       .or(`project_id.eq.${ctx.projectId},is_system.eq.true`).limit(100);
-    return ((data ?? []) as Array<Record<string, unknown>>)
-      .map((r) => ({ id: String(r.id), name: String(r.name ?? ""), config: (r.config ?? {}) as Record<string, unknown> }))
+    const rows = ((data ?? []) as Array<Record<string, unknown>>)
+      .map((r) => ({
+        id: String(r.id), name: String(r.name ?? ""), config: (r.config ?? {}) as Record<string, unknown>,
+        system: r.is_system === true,
+      }))
       // A playbook with no configured response is the no-recovery reference
       // the study already runs ("Baseline (no recovery)").
-      .filter((p) => p.name && Object.keys(p.config).length > 0 && !/no recovery|^baseline/i.test(p.name));
+      .filter((p) => p.name && Object.keys(p.config).length > 0 && !/no recovery|^baseline/i.test(p.name))
+      // One order, so the card and its resume label the same rows alike.
+      .sort((a, b) => Number(a.system) - Number(b.system) || a.id.localeCompare(b.id));
+    // guardrails-F3: nothing stops a project saving a playbook under a
+    // system playbook's name, or two under one default name, and a card
+    // refuses two arms with one label - so a decision failed on naming
+    // alone. The project's own row shadows the system row it is named
+    // after; two project rows of one name are both strategies, told apart.
+    const own = new Set(rows.filter((p) => !p.system).map((p) => p.name.trim().toLowerCase()));
+    const taken = new Set<string>();
+    return rows.filter((p) => !p.system || !own.has(p.name.trim().toLowerCase())).map(({ system: _s, ...p }) => {
+      let label = p.name.slice(0, 60);
+      for (let n = 2; taken.has(label.toLowerCase()); n++) label = `${p.name.slice(0, 54)} (${n})`;
+      taken.add(label.toLowerCase());
+      return { ...p, label };
+    });
   } catch {
     return [];
   }
@@ -254,22 +285,29 @@ export async function runDecision(
 
   // The strategies: the user's own choice of playbooks, else the
   // fastest-recovering ones - as many as one card can hold beside the
-  // reference (and the baseline, when it needs a run). No silent cap.
+  // reference (and the baseline's slot, see below). No silent cap.
   const lower = input.utterance.toLowerCase();
   const named = playbooks.filter((pb) => lower.includes(pb.name.toLowerCase()));
   const pool = named.length > 0 ? named : [...playbooks].sort((a, b) =>
     (num(a.config.recovery_target_days) ?? Infinity) - (num(b.config.recovery_target_days) ?? Infinity)
   );
-  const room = COMPARISON_ARMS_MAX - 1 - (withBaseline && baseState.state !== "done" ? 1 : 0);
+  // The baseline's slot is reserved whenever this skill would put the
+  // baseline on a card (decide), whether or not it still needs a run. Keyed on
+  // "still needs a run", the count changed between the card and its resume -
+  // the card's own baseline run is done by then - so the resume took one more
+  // playbook than the card ran, found it missing and refused to answer the
+  // approved runs (decision-DEC-3). The same question must pick the same
+  // strategies at both ends.
+  const room = COMPARISON_ARMS_MAX - 1 - (req.baselineArm ? 1 : 0);
   const chosen = pool.slice(0, room);
-  const leftOut = pool.slice(room).map((pb) => pb.name);
+  const leftOut = pool.slice(room).map((pb) => pb.label);
   const capNote = leftOut.length > 0
-    ? `A card holds at most ${COMPARISON_ARMS_MAX} arms, so I compared ${chosen.map((pb) => pb.name).join(", ")} and left out ${leftOut.join(", ")} — name the playbooks you want to compare them instead.`
+    ? `A card holds at most ${COMPARISON_ARMS_MAX} arms, so I compared ${chosen.map((pb) => pb.label).join(", ")} and left out ${leftOut.join(", ")} — name the playbooks you want to compare them instead.`
     : "";
 
   const reference: StudyArm = { label: REFERENCE_LABEL, disruption_schedule: prep.schedule, recovery_overrides: {} };
   const strategies: StudyArm[] = chosen.map((pb) => ({
-    label: pb.name.slice(0, 60),
+    label: pb.label,
     disruption_schedule: prep.schedule,
     recovery_overrides: pb.config,
     recovery_playbook_id: pb.id,
@@ -317,6 +355,10 @@ export async function runDecision(
       : await draftStudy(ctx, calls, prep, { name, horizonDays, arms: cardArms, title });
     if (!proposal) {
       return { reply: `${lead}I couldn't draft the ${study} study: ${refusal}`, parts: [], calls, outcome: "refused" };
+    }
+    // The card the user has not approved yet: say so, and do not post it again.
+    if (proposal.duplicate) {
+      return { reply: `${lead}${waitingCardReply(cardArms.length === 1 ? "run" : "study", what)}`, parts: [], calls, proposal, outcome: "proposed" };
     }
     const planned = asked.kpi?.label ?? kpiByKey(personaLens(opts.personaId).kpi)?.label ?? "the headline KPI";
     const n = cardArms.length;
@@ -415,7 +457,7 @@ export async function runDecision(
   const ref = loaded[at.reference];
   let impact: ImpactFact | null = null;
   if (base && ref) {
-    const pairing = pairingOf(ref.run, base.run);
+    const pairing = sharedPairing(ref.run, base.run);
     const a = ref.reps.get(kpi.key);
     const b = base.reps.get(kpi.key);
     const d = pairing.paired && a && b ? pairedDelta(a, b) : null;
@@ -429,7 +471,25 @@ export async function runDecision(
       };
     }
   }
-  const reps = ref?.run.rep_count_done ?? prep.replications;
+  // The replications the comparison USED (decision-DEC-4). Each strategy is
+  // paired with the reference over the replications both carry, so a reused
+  // reference run with more replications than the study ran describes ONE
+  // arm, not the comparison - reported as the study's count it claimed a
+  // protocol deviation that did not happen and intervals over an n they
+  // were not computed on.
+  const pairedNs = rule.verdicts.flatMap((v) => (v.delta ? [v.delta.n] : []));
+  const reps = pairedNs.length > 0
+    ? Math.min(...pairedNs)
+    : Math.min(ref?.run.rep_count_done ?? prep.replications, prep.replications);
+  // An arm's own figure is the mean of ITS replications; when that count is
+  // not the compared one the figures do not subtract to the printed deltas,
+  // so the brief says so rather than leave the reader to find it.
+  const ownCounts = loaded.flatMap((l, i) =>
+    l && l.run.rep_count_done !== reps ? [`${arms[i].label} over ${l.run.rep_count_done} replications`] : []
+  );
+  const countsNote = ownCounts.length
+    ? `Each arm's figure is the mean of its own replications (${ownCounts.join(", ")}); every difference is paired over the ${reps} replications the two arms share.`
+    : "";
 
   // none_resolved: how many replications a difference of that size would take.
   let resolve: StudyFacts["resolve"] = null;
@@ -500,6 +560,7 @@ export async function runDecision(
     ...(targetAsStated ? [targetAsStated] : []),
     ...(unread ? [unread] : []),
     ...(uncostedNote ? [uncostedNote] : []),
+    ...(countsNote ? [countsNote] : []),
     ...(impact && !impact.paired ? [`The impact is a descriptive difference, not a paired one: ${impact.why}.`] : []),
     ...(!base && at.baseline < 0 ? ["No baseline run of this model exists, so the impact against no disruption is not stated."] : []),
   ];
@@ -517,7 +578,7 @@ export async function runDecision(
     details.push({ title: "Every headline KPI per arm (difference against no response, paired 95%)", columns: t.columns, rows: t.rows });
   }
   if (base && ref) {
-    const paired = pairingOf(ref.run, base.run).paired;
+    const paired = sharedPairing(ref.run, base.run).paired;
     const keys = orderKpis([...ref.kpis.keys(), ...ref.reps.keys()], 4);
     const rows = keys.map((k) => {
       const rv = ownMean(ref.reps.get(k)) ?? ref.kpis.get(k) ?? null;

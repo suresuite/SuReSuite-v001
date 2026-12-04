@@ -200,12 +200,30 @@ export function ruleText(kpi: KpiChoice, target: StudyFacts["target"]): string {
     "the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked.";
 }
 
+/**
+ * Row 9's reason, over the strategies the rule RANKED (decision-DEC-5).
+ * Counting every strategy that helps claimed "measurably larger than each of
+ * the others" for an unresolved difference with one the target had already
+ * excluded, and "no strategy that helps states a cost" of one that does.
+ */
+function largestEffectReason(by: string, helping: number, eligible: number, target: string | null): string {
+  const scope = target ? `measurably helps and meets the target (${target})` : "measurably helps";
+  if (eligible > 1) {
+    return `${by}. No strategy that ${scope} states a cost, so the ranking is on effect alone, and its effect is measurably larger than each of the others.`;
+  }
+  if (target && helping > 1) return `${by}, and it is the only strategy that ${scope}.`;
+  return `${by}. No strategy that ${scope} states a cost, so the ranking is on effect alone.`;
+}
+
 /** The outcome in fixed words: the headline and its one-sentence reason. */
 export function outcomeWording(f: StudyFacts): { headline: string; reason: string } {
   const k = f.kpi.label;
   const v = (label: string): RuleVerdict | undefined => f.rule.verdicts.find((x) => x.label === label);
   const costOf = (label: string): number | null => f.strategies.find((s) => s.label === label)?.cost ?? null;
   const helping = f.rule.verdicts.filter((x) => x.verdict === "helps").map((x) => x.label);
+  // The set the rule ranked (decisionRule.ts `eligible`): with a target, a
+  // strategy that helps and misses it was never compared on effect.
+  const eligible = f.rule.verdicts.filter((x) => x.verdict === "helps" && (!f.target || x.meetsTarget === true));
   switch (f.rule.outcome) {
     case "recommend": {
       const label = f.rule.recommended[0];
@@ -218,8 +236,7 @@ export function outcomeWording(f: StudyFacts): { headline: string; reason: strin
         ? `${by} and meets the target (${f.target?.text}) at ${fmt(v(label)?.mean)}, at the lowest stated cost of the strategies that do both (${fmt(cost)}).`
         : f.rule.basis === "equal_cost_larger_effect"
         ? `${by}. Several strategies share the lowest stated cost (${fmt(cost)}), and its effect is measurably larger than each of the others at that cost.`
-        : `${by}. No strategy that measurably helps states a cost, so the ranking is on effect alone` +
-          `${helping.length > 1 ? ", and its effect is measurably larger than each of the others" : ""}.`;
+        : largestEffectReason(by, helping.length, eligible.length, f.target?.text ?? null);
       return { headline: `Recommend: ${label}`, reason };
     }
     case "tie": {
@@ -227,7 +244,9 @@ export function outcomeWording(f: StudyFacts): { headline: string; reason: strin
       const same = cost !== null ? `share the lowest stated cost (${fmt(cost)})` : "state no cost";
       return {
         headline: `Tie: ${list(f.rule.recommended)}`,
-        reason: `Each measurably helps ${k}${f.target ? " and meets the target" : ""}; they ${same}, and no paired difference between them excludes zero, so none is picked.`,
+        // A tie means no strategy is measurably better than EACH of the
+        // others - with three, one pair may still differ (decision-DEC-5).
+        reason: `Each measurably helps ${k}${f.target ? " and meets the target" : ""}; they ${same}, and none is measurably better than each of the others, so none is picked.`,
       };
     }
     case "none_resolved": {

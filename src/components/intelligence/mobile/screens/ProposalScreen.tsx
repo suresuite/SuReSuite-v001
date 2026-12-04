@@ -12,6 +12,18 @@
  * The findings and the acknowledgment are never inside it. An expired card
  * says it expired; a card that can no longer be decided keeps its buttons,
  * disabled, with the reason beside them.
+ *
+ * An approved card is decided the way the page's card decides it (review
+ * finding ui-F3). Its apply failed when the server stored `apply_error`: the
+ * reason is printed and the actions are Retry and Reject, because the
+ * database refuses a second approve on an approved card. With no
+ * `apply_error` the apply has not reported back, and there is nothing to
+ * decide yet.
+ *
+ * Only a policy diff writes a policy version, so only a policy diff hands a
+ * version label to `onAccepted` (ui-F1). Every other card hands null: an
+ * experiment spec's approval has already queued its arms, and its thread is
+ * where they are seen to run.
  */
 import * as React from "react";
 import { MobilePageHeader, MobileActionBar } from "@/components/mobile";
@@ -78,10 +90,12 @@ export function ProposalScreen({
 }: {
   proposalId: string;
   onBack: () => void;
-  onAccepted: (versionLabel: string) => void;
+  /** `versionLabel` is the policy version a policy diff wrote; null for every
+   * other artifact, which writes none. */
+  onAccepted: (versionLabel: string | null) => void;
   onRejected: () => void;
 }) {
-  const { proposal, loading, applying, approve, reject } = useProposal(proposalId);
+  const { proposal, loading, applying, approve, reject, retryApply } = useProposal(proposalId);
   const { defaults, overrides, versions } = usePolicies(proposal?.project_id ?? null);
   const [busy, setBusy] = React.useState(false);
   const [actionError, setActionError] = React.useState<string | null>(null);
@@ -116,6 +130,10 @@ export function ProposalScreen({
     proposal.status === "expired"
       ? "Expired — nobody approved or rejected this card in time, and nothing was run. Ask again for a fresh one."
       : `This proposal is ${proposal.status}. There is nothing left to decide.`;
+  // The two approved states, read from the row the server wrote (§4.6): the
+  // apply failed and said why, or it has not reported back.
+  const applyError = proposal.status === "approved" ? proposal.apply_error ?? null : null;
+  const applyPending = proposal.status === "approved" && !applyError;
   const payload = proposal.payload as { diff?: PolicyDiff; rationale?: string; base_policy_version_id?: string | null };
   const diffRows = isPolicyDiff && payload.diff ? computeDiffRows(payload.diff, defaults, overrides) : [];
 
@@ -304,6 +322,22 @@ export function ProposalScreen({
           </div>
         )}
 
+        {applyError && (
+          <div
+            role="alert"
+            className="mb-3 rounded-[4px] border border-[#f0c7cb] bg-[#fdf2f3] px-3 py-2 text-[12.5px] text-[#8a2a30] [overflow-wrap:anywhere]"
+          >
+            {applyError}
+          </div>
+        )}
+
+        {applyPending && (
+          <div role="status" className="mb-3 flex items-center gap-1.5 text-[12.5px] text-[#8a6d1f]">
+            <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#e0930b]" />
+            applying…
+          </div>
+        )}
+
         {actionError && (
           <div className="mb-3 rounded-[4px] border border-[#f0c7cb] bg-[#fdf2f3] px-3 py-2 text-[12.5px] text-[#8a2a30]">
             {actionError}
@@ -312,20 +346,33 @@ export function ProposalScreen({
       </div>
 
       <MobileActionBar
-        secondary={{ label: "Reject", onClick: () => run(() => reject(proposal.id), onRejected), disabled: busy || closed }}
+        secondary={{
+          label: "Reject",
+          onClick: () => run(() => reject(proposal.id), onRejected),
+          disabled: busy || closed || applyPending,
+        }}
         primary={{
-          label: isPolicyDiff ? `Save ${toLabel} & run` : "Accept",
+          label: applyError ? "Retry" : applyPending ? "Applying…" : isPolicyDiff ? `Save ${toLabel} & run` : "Accept",
           loading: busy || applying,
-          disabled: closed || Boolean(gate && (gate.blocked || (gate.ackRequired && !ack))),
+          disabled: closed || applyPending || Boolean(gate && (gate.blocked || (gate.ackRequired && !ack))),
           onClick: () =>
             run(
-              () => approve(proposal.id, gate?.ackRequired && ack ? { acknowledgeWarnings: true } : undefined),
-              () => onAccepted(toLabel),
+              () => {
+                const opts = gate?.ackRequired && ack ? { acknowledgeWarnings: true } : undefined;
+                // A retry re-posts the apply. Approving again is refused by
+                // the database once the card is approved.
+                return applyError ? retryApply(proposal.id, opts) : approve(proposal.id, opts);
+              },
+              () => onAccepted(isPolicyDiff ? toLabel : null),
             ),
         }}
         note={
           closed
             ? closedNote
+            : applyError
+            ? "The apply failed for the reason above. Retry it, or reject the card."
+            : applyPending
+            ? "Approved. Waiting for the apply to report back; there is nothing to decide."
             : isPolicyDiff
             ? `Accepting writes policy version ${toLabel}. Nothing changes until you do.`
             : "Accepting applies this proposal. Nothing changes until you do."

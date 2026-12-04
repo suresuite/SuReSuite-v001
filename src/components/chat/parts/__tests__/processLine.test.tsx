@@ -15,7 +15,7 @@ import { InFlightLine, ProcessLine } from "../ProcessLine";
 import { CARD_OWNS_REASON, isFinishedPlanPart, summarizeProcess, type ProcessLineProps } from "../processSummary";
 import { NOW, PROCESS_FIXTURES, PROPOSAL_ID } from "../__fixtures__/process";
 
-const { awaitingApproval, queued, running, runningTwoOfFour, staleQueued, failed, done } = PROCESS_FIXTURES;
+const { awaitingApproval, queued, running, runningTwoOfFour, staleQueued, failed, failedOnCard, done } = PROCESS_FIXTURES;
 
 function mount(props: ProcessLineProps): ReactTestRenderer {
   let view!: ReactTestRenderer;
@@ -98,7 +98,7 @@ describe("the line prints exactly what was reported", () => {
   });
 
   it("failed on its proposal card: the line says it failed and points to the card, which owns the reason", () => {
-    const view = mount(failed);
+    const view = mount(failedOnCard);
     // The card prints the quota reason beside Retry (§4.6). The line prints
     // fixed words that point there — never the reason a second time.
     expect(textIn(lineOf(view))).toBe("Failed · " + CARD_OWNS_REASON);
@@ -117,9 +117,38 @@ describe("the line prints exactly what was reported", () => {
   });
 
   it("failed on its proposal card with no note: the same fixed words — the line invents no reason", () => {
-    const steps = failed.plan.steps.map((s) => (s.status === "failed" ? { ...s, note: undefined } : s));
-    const view = mount({ ...failed, plan: { ...failed.plan, steps } });
+    const steps = failedOnCard.plan.steps.map((s) => (s.status === "failed" ? { ...s, note: undefined } : s));
+    const view = mount({ ...failedOnCard, plan: { ...failedOnCard.plan, steps } });
     expect(textIn(lineOf(view))).toBe("Failed · " + CARD_OWNS_REASON);
+  });
+
+  // ui-F2: the daily quota refuses an apply and writes nothing to the card,
+  // which stays approved with no apply_error and says "applying…". Pointing
+  // at it sent the reader to a card that does not say why; the step's note
+  // is the only place the reason is kept, so the line prints it.
+  it("failed by the daily quota, which leaves the card approved with no apply_error: the line prints the reason", () => {
+    const view = mount(failed);
+    const note = failed.plan.steps.find((s) => s.status === "failed")!.note!;
+    expect(textIn(lineOf(view))).toBe("Failed · " + note);
+    expect(textIn(lineOf(view))).not.toContain(CARD_OWNS_REASON);
+    expect(summarizeProcess(failed).details[0].alert).toBe(true);
+    act(() => {
+      toggleOf(view).props.onClick();
+    });
+    expect(allText(view)).toContain("Run it — waits for your approvalfailed — " + note);
+  });
+
+  it("failed on a card the line has not read: the reason as the server wrote it, never a pointer it cannot check", () => {
+    const view = mount({ ...failed, proposals: undefined });
+    expect(textIn(lineOf(view))).toBe("Failed · " + failed.plan.steps.find((s) => s.status === "failed")!.note);
+  });
+
+  it("failed on a card that was rejected or expired: the card says which, so the line points to it", () => {
+    for (const status of ["rejected", "expired"]) {
+      const steps = failed.plan.steps.map((s) => (s.status === "failed" ? { ...s, note: "rejected" } : s));
+      const view = mount({ ...failed, plan: { ...failed.plan, steps }, proposals: { [PROPOSAL_ID]: status } });
+      expect(textIn(lineOf(view))).toBe("Failed · " + CARD_OWNS_REASON);
+    }
   });
 
   it("failed off any card: the status word and the reason, as the server wrote it", () => {

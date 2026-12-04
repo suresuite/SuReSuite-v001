@@ -25,7 +25,7 @@ import { parseWhatIf } from "../whatIf.ts";
 import { matchSkill, SKILLS, whatIfSkill } from "../skills/index.ts";
 import { personaLens } from "../agents.ts";
 import { KPI_ORDER, LOWER_IS_BETTER } from "../skills/common.ts";
-import { DECISION_WORDS, kpiInRuns, parseGoal, parseKpi, VOCABULARY } from "../skills/vocabulary.ts";
+import { DECISION_WORDS, kpiInRuns, parseGoal, parseKpi, unreadTarget, VOCABULARY } from "../skills/vocabulary.ts";
 import registry from "../../_shared/registry.generated.json" with { type: "json" };
 
 // Every skill on, whatever an earlier test file left behind.
@@ -42,6 +42,9 @@ interface Row {
   question?: boolean;
   note?: string;
   expect: Record<string, unknown> | null;
+  /** goal rows only: true = a target WAS stated and could not be used, so the
+   * answer must say so (unreadTarget) rather than drop it or read it as a level. */
+  unread?: boolean;
 }
 
 const rows: Row[] = (await Deno.readTextFile(new URL("./fixtures/decision/paraphrases.jsonl", import.meta.url)))
@@ -129,6 +132,9 @@ for (const row of rows) {
     }
     if (row.vocab === "goal") {
       const goal = parseGoal(u);
+      if (typeof row.unread === "boolean") {
+        assertEquals(unreadTarget(u) !== null, row.unread, `unreadTarget: ${unreadTarget(u)}`);
+      }
       if (row.expect === null) {
         assertEquals(goal, null);
         return;

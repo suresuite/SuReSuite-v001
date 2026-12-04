@@ -46,7 +46,7 @@ const STEP_MARKS: Record<string, { Icon: typeof CheckCircle2; className: string 
   closed: { Icon: Ban, className: "text-muted-foreground" },
 };
 
-function StepList({ plan, runs, stepRuns, proposals, now }: ProcessLineProps) {
+function StepList({ plan, runs, stepRuns, proposals, applyErrors, now }: ProcessLineProps) {
   return (
     // aria-live: a step transition is announced politely (§21.2).
     <ol aria-live="polite" className="m-0 mt-1.5 list-none space-y-1.5 p-0">
@@ -62,7 +62,9 @@ function StepList({ plan, runs, stepRuns, proposals, now }: ProcessLineProps) {
               {/* The status word is always printed — never the mark alone. */}
               <span className={cn("ml-2", KICKER)}>{statusWord(s.status)}</span>
               {proposal ? <span className="ml-2 text-[11.5px] text-muted-foreground">proposal: {proposal}</span> : null}
-              {stepNote(s) ? <span className="text-muted-foreground"> — {stepNote(s)}</span> : null}
+              {stepNote(s, { proposals, applyErrors }) ? (
+                <span className="text-muted-foreground"> — {stepNote(s, { proposals, applyErrors })}</span>
+              ) : null}
               {refs.map((ref, i) => {
                 const row = runs?.[ref.run_id];
                 const live = row ? runLiveness(row, now) : null;

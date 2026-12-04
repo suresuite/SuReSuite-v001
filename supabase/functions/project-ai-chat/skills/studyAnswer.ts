@@ -64,3 +64,12 @@ export function runsNamedIn(text: string): { ids: string[]; heads: string[] } {
   const heads = [...new Set([...text.matchAll(/\brun ([0-9a-f]{8})\b(?!-)/gi)].map((m) => m[1].toLowerCase()))];
   return { ids, heads };
 }
+
+/** Is the next-step skill on (MODELER_SKILLS; unset = every skill)? Here,
+ * beside followsStudyAnswer, because the router's "do it after a brief"
+ * rule holds only while this skill is there to answer it (guardrails-F6). */
+export function nextStepEnabled(): boolean {
+  const raw = (Deno.env.get("MODELER_SKILLS") ?? "").trim().toLowerCase();
+  if (raw === "off" || raw === "false" || raw === "none") return false;
+  return raw ? raw.split(",").map((s) => s.trim()).includes("nextstep") : true;
+}

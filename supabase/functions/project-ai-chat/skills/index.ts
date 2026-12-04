@@ -16,7 +16,7 @@
 import { parseWhatIf, runWhatIfLoop, whatIfInterpretationMessage, whatIfLoopEnabled, whatIfReply } from "../whatIf.ts";
 import type { Skill, SkillId, SkillInput, SkillResult } from "./common.ts";
 import { parseRunChoice } from "../modelContext.ts";
-import { parseSkillNote, resumeInput } from "./runner.ts";
+import { approvedQuestion, parseSkillNote, resumeSkillInput } from "./runner.ts";
 import type { ToolContext } from "../tools.ts";
 import { decideSkill, whatIfHitAnswer } from "./decision.ts";
 import { mitigationSkill } from "./mitigation.ts";
@@ -206,10 +206,12 @@ export async function rejectedPlanLabSteps(
   history: SkillInput["history"],
   opts: { enabledAgents: string[]; personaId: string | null },
 ): Promise<string | null> {
-  const ref = parseSkillNote(plan.steps.find((s) => s.id === "answer")?.note);
-  const skill = ref ? skillById(ref.skillId) : null;
-  if (!ref || !skill) return null;
-  const input: SkillInput = ref.subject ? resumeInput(ref) : { utterance: ref.utterance, history };
+  const noted = parseSkillNote(plan.steps.find((s) => s.id === "answer")?.note);
+  const skill = noted ? skillById(noted.skillId) : null;
+  if (!noted || !skill) return null;
+  // The whole question the card was drafted from, as the resume reads it.
+  const ref = { ...noted, utterance: await approvedQuestion(ctx, plan as { steps: Array<{ ref?: { proposal_id?: string } }> }, noted.utterance) };
+  const input: SkillInput = resumeSkillInput(ref, history);
   const match = skill.recognize(input);
   if (match === null || match === undefined) return null;
   try {

@@ -70,6 +70,48 @@ export function resumeInput(ref: { utterance: string; subject: string | null }):
   return { utterance: ref.utterance, history: ref.subject ? [{ role: "user", content: ref.subject }] : [] };
 }
 
+/** The resume's input for a stored note: the note's subject as the only
+ * history when it has one, else the thread's own history (a plan filed
+ * before the note carried its subject). ONE place, so index.ts, the
+ * rejected-card answer and the eval harness cannot read it differently. */
+export function resumeSkillInput(ref: { utterance: string; subject: string | null }, history: SkillInput["history"]): SkillInput {
+  return ref.subject ? resumeInput(ref) : { utterance: ref.utterance, history };
+}
+
+/**
+ * The question the user APPROVED, whole (guardrails-F1, decision-DEC-2).
+ * The note keeps 200 characters (section 21.1), so a longer question lost its
+ * tail on resume - the stated target, or even the decision words - and the
+ * resume answered a different question than the card promised: a brief that
+ * recommended the arm the target rules out, or no answer to the runs at all.
+ * The card the plan is bound to carries the question it was drafted from
+ * (payload.question, 500 characters), so the resume reads it there. It is
+ * taken only when the note is its prefix: a card that does not hold the
+ * noted question is not trusted to replace it, and the note still answers.
+ */
+export async function approvedQuestion(
+  ctx: ToolContext,
+  plan: { steps: ReadonlyArray<{ ref?: { proposal_id?: string } | null }> },
+  noted: string,
+): Promise<string> {
+  const ids = [...new Set(plan.steps.map((s) => s.ref?.proposal_id).filter((id): id is string => typeof id === "string" && id.length > 0))];
+  const head = flat(noted);
+  if (ids.length === 0 || !head) return noted;
+  try {
+    const { data } = await (ctx.supabase as unknown as {
+      from: (t: string) => { select: (c: string) => { in: (k: string, v: string[]) => { eq: (k: string, v: string) => PromiseLike<{ data: unknown }> } } };
+    }).from("proposals").select("id,payload").in("id", ids).eq("project_id", ctx.projectId);
+    for (const row of (data ?? []) as Array<{ payload?: { question?: unknown } | null }>) {
+      const q = typeof row.payload?.question === "string" ? flat(row.payload.question) : "";
+      if (q.length > head.length && q.startsWith(head)) return q;
+    }
+  } catch {
+    // The note still answers what it holds; a failed read is no reason to
+    // leave approved runs unanswered.
+  }
+  return noted;
+}
+
 async function filePlan(
   ctx: ToolContext,
   skill: Skill,

@@ -49,6 +49,9 @@ export interface ProcessLineProps {
   stepRuns?: Record<string, ProcessRunRef[]>;
   /** The bound proposal's status word, by proposal id. */
   proposals?: Record<string, string | undefined>;
+  /** The bound proposal's stored `apply_error`, by proposal id: the reason
+   * the card prints beside Retry. Absent or null = the card prints none. */
+  applyErrors?: Record<string, string | null | undefined>;
   /** The clock `runLiveness` reads (ms). The caller owns it. */
   now: number;
 }
@@ -91,20 +94,33 @@ const stepCount = (n: number) => n + (n === 1 ? " step" : " steps");
  * bookkeeping, not a reason, and it is not printed. */
 export const readerNote = (note: string | undefined) => (note && !note.startsWith("skill:") ? note : undefined);
 
-/** What the line says about a failed step that is bound to a proposal card.
+/** What the line says about a failed step whose proposal card says why.
  * Fixed words: the card owns the reason (§4.6 — it prints the apply error
- * beside Retry, or its own Rejected), so the line never restates it and never
- * words one of its own. Printed the same on the page, the phone and the
- * bubble. */
+ * beside Retry, or its own Rejected / Expired), so the line never restates it
+ * and never words one of its own. Printed the same on the page, the phone and
+ * the bubble. */
 export const CARD_OWNS_REASON = "the proposal card says why";
 
-/** A step that failed ON its proposal card: an apply the server refused (the
- * quota), or a rejection. Its note is the card's reason, not the line's. */
-const failedOnCard = (step: ProcessStep) => step.status === "failed" && Boolean(step.ref?.proposal_id);
+type CardRows = Pick<ProcessLineProps, "proposals" | "applyErrors">;
+
+/** A step that failed ON a proposal card that prints the reason itself, as
+ * the card's row says: rejected, expired, or approved with a stored
+ * `apply_error`. Only then is the step's note the card's reason rather than
+ * the line's. An approved card with no `apply_error` says "applying…" — the
+ * daily-quota refusal leaves it exactly there, writing its reason only to the
+ * step (review finding ui-F2) — and a card not read yet says nothing the line
+ * can vouch for; in both the line prints the note the server wrote. */
+const failedOnCard = (step: ProcessStep, cards: CardRows = {}) => {
+  const id = step.ref?.proposal_id;
+  if (step.status !== "failed" || !id) return false;
+  const status = cards.proposals?.[id];
+  if (status === "rejected" || status === "expired") return true;
+  return status === "approved" && Boolean(cards.applyErrors?.[id]);
+};
 
 /** The note the opened step list prints beside a step, if any. */
-export function stepNote(step: ProcessStep): string | undefined {
-  return failedOnCard(step) ? CARD_OWNS_REASON : readerNote(step.note);
+export function stepNote(step: ProcessStep, cards: CardRows = {}): string | undefined {
+  return failedOnCard(step, cards) ? CARD_OWNS_REASON : readerNote(step.note);
 }
 
 /** The runs a step waits on: the applied proposal's list, else its own ref. */
@@ -156,7 +172,7 @@ function runState(
  * The one line, as data. Exported so a test can hold the words without
  * mounting anything, and so the view below is a formatter and nothing else.
  */
-export function summarizeProcess({ plan, runs, stepRuns, proposals, now }: ProcessLineProps): ProcessSummary {
+export function summarizeProcess({ plan, runs, stepRuns, proposals, applyErrors, now }: ProcessLineProps): ProcessSummary {
   const steps = Array.isArray(plan.steps) ? plan.steps : [];
   const count = stepCount(steps.length);
   const positionOf = (step: ProcessStep) => "step " + (steps.indexOf(step) + 1) + " of " + steps.length;
@@ -182,12 +198,13 @@ export function summarizeProcess({ plan, runs, stepRuns, proposals, now }: Proce
     // no reason given is named by its label — the line never says less than
     // which step it was.
     //
-    // A step that failed on its proposal card (the quota, a rejection) is the
-    // exception: the card prints that reason beside Retry, from its own row,
-    // so the line says only that the step failed and where the reason is
-    // (§30.6: the process as one line; the card keeps its §4.6 contract).
+    // A step that failed on a proposal card that says why (a stored apply
+    // error, a rejection) is the exception: the card prints that reason
+    // beside Retry, from its own row, so the line says only that the step
+    // failed and where the reason is (§30.6: the process as one line; the
+    // card keeps its §4.6 contract).
     const reason = readerNote(failedStep?.note);
-    const details: ProcessDetail[] = failedStep && failedOnCard(failedStep)
+    const details: ProcessDetail[] = failedStep && failedOnCard(failedStep, { proposals, applyErrors })
       ? [{ text: CARD_OWNS_REASON }]
       : reason
         ? [{ text: reason, alert: true }]

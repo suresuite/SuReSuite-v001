@@ -47,7 +47,7 @@ import { whatIfRouteDecision } from "./whatIf.ts";
 // modeler's tasks (what-if, mitigation study, sensitivity, results, readiness,
 // setup, how-to, explain, capabilities). Kill switch MODELER_SKILLS.
 import { matchSkill, REJECTED_FALLBACK, rejectedPlanLabSteps, skillAnswersFailedRun, skillById } from "./skills/index.ts";
-import { closeSkillPlan, parseSkillNote, resumeInput, runSkillTurn, waitSkillPlanOn } from "./skills/runner.ts";
+import { approvedQuestion, closeSkillPlan, parseSkillNote, resumeSkillInput, runSkillTurn, waitSkillPlanOn } from "./skills/runner.ts";
 // Importing agentTurn.ts registers the staged draft tools (draftTools.ts,
 // configuratorTools.ts, vvTools.ts, memory.ts) into the shared executeTool
 // registry (ai-agents.md §9.2–§9.4, §14.7).
@@ -592,9 +592,12 @@ serve(async (req) => {
         // (now a cache hit — the run it waited on is done), answers in code,
         // and closes the plan. One model call at most (the interpretation).
         const skillStep = outcome.plan.steps.find((st) => st.id === 'answer' && parseSkillNote(st.note));
-        const skillRef = skillStep ? parseSkillNote(skillStep.note) : null;
-        const resumeSkill = skillRef ? skillById(skillRef.skillId) : null;
-        if (resumeSkill && skillRef) {
+        const noted = skillStep ? parseSkillNote(skillStep.note) : null;
+        const resumeSkill = noted ? skillById(noted.skillId) : null;
+        if (resumeSkill && noted) {
+          // The question the user approved, whole: the note holds 200
+          // characters, the bound card the rest (guardrails-F1).
+          const skillRef = { ...noted, utterance: await approvedQuestion(ctx as ToolContext, outcome.plan, noted.utterance) };
           const skillCtx: ToolContext = {
             ...(ctx as ToolContext),
             draft: {
@@ -612,7 +615,7 @@ serve(async (req) => {
           // follow-up ("how do I mitigate it?") has none of its own (38(ak)).
           // A plan filed before the note carried its subject falls back to
           // the thread's own history, which the resume request sends.
-          const input = skillRef.subject ? resumeInput(skillRef) : { utterance: skillRef.utterance, history };
+          const input = resumeSkillInput(skillRef, history);
           const match = resumeSkill.recognize(input);
           const turn = match === null || match === undefined
             ? null

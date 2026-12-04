@@ -159,6 +159,21 @@
 {"id": "L-G-42", "vocab": "goal", "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?", "note": "timing numbers are not a target", "expect": null}
 {"id": "L-G-43", "vocab": "goal", "utterance": "what happens to backlog under a 4 week outage at S1", "note": "'under a 4 week outage' is not 'under 4'", "expect": null}
 {"id": "L-G-44", "vocab": "goal", "utterance": "what is the recovery time if S1 is down for under 3 weeks", "note": "the bound belongs to the disruption, across 'if'", "expect": null}
+{"id": "L-G-45", "vocab": "goal", "utterance": "We can't let fill rate drop below 90%", "note": "decision-DEC-1: a negated lead-in before the KPI makes 'below' a floor", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.9}}
+{"id": "L-G-46", "vocab": "goal", "utterance": "Don't let fill rate fall below 90%", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.9}}
+{"id": "L-G-47", "vocab": "goal", "utterance": "keep fill rate from falling below 90%", "note": "'keep X FROM falling' is a floor; 'keep X below' (L-G-10) stays a ceiling", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.9}}
+{"id": "L-G-48", "vocab": "goal", "utterance": "prevent fill rate from dropping under 90%", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.9}}
+{"id": "L-G-49", "vocab": "goal", "utterance": "avoid fill rate going below 90%", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.9}}
+{"id": "L-G-50", "vocab": "goal", "utterance": "Fill rate shouldn't drop below 90%", "note": "a contracted negation between the KPI and the comparator", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.9}}
+{"id": "L-G-51", "vocab": "goal", "utterance": "fill rate cannot drop below 90%", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.9}}
+{"id": "L-G-52", "vocab": "goal", "utterance": "we cannot let service level drop below 95%", "expect": {"kind": "target", "kpi": "service_level", "op": ">=", "value": 0.95}}
+{"id": "L-G-53", "vocab": "goal", "utterance": "fill rate mustn't drop below 90%", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.9}}
+{"id": "L-G-54", "vocab": "goal", "utterance": "fill rate can't go below 90%", "expect": {"kind": "target", "kpi": "fill_rate", "op": ">=", "value": 0.9}}
+{"id": "L-G-55", "vocab": "goal", "utterance": "don't let backlog go over 300", "note": "the mirror: a negated 'over' is a ceiling", "expect": {"kind": "target", "kpi": "backlog", "op": "<=", "value": 300}}
+{"id": "L-G-56", "vocab": "goal", "utterance": "backlog must not be more than 300", "note": "a negated 'more than' is a ceiling", "expect": {"kind": "target", "kpi": "backlog", "op": "<=", "value": 300}}
+{"id": "L-G-57", "vocab": "goal", "utterance": "stop backlog from rising above 300", "expect": {"kind": "target", "kpi": "backlog", "op": "<=", "value": 300}}
+{"id": "L-G-58", "vocab": "goal", "utterance": "Our fill rate should not drop more than 5 points", "note": "a RELATIVE limit (how far it may move) is not a level: unread, never an absolute target", "expect": null, "unread": true}
+{"id": "L-G-59", "vocab": "goal", "utterance": "fill rate must not fall by more than 5%", "note": "a relative limit, as above", "expect": null, "unread": true}
 {"id": "L-X-01", "vocab": "decision", "utterance": "what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?", "note": "the owner's sentence", "expect": {"decision": true}}
 {"id": "L-X-02", "vocab": "decision", "utterance": "what should we do?", "expect": {"decision": true}}
 {"id": "L-X-03", "vocab": "decision", "utterance": "what should I do about it", "expect": {"decision": true}}

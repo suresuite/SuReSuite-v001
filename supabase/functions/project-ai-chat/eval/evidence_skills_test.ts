@@ -121,3 +121,31 @@ Deno.test("S12: a moving run shows its progress; no time estimate; no cancel fro
   assertStringIncludes(cancel.reply, "I can't cancel a run from the chat");
   assertStringIncludes(cancel.reply, "run queue in the Simulation Lab");
 });
+
+// tests-T-1: R980-F1 where the comparisons read it. Dispatch can stamp the
+// model in force on a run the user dispatched as EXPLORATORY (rehearsal 980);
+// the flag wins, so a model run and such a run are two kinds, never "Both:
+// follows Validated Model".
+// The run compared WITH (b, the baseline) is the stamped one, so a label read
+// from the model id alone would print the model run's label for both.
+const stampedExploratory = (t: Record<string, Row[]>) => {
+  const run = t.simulation_runs.find((r) => String(r.id) === BASE_RUN)!;
+  run.exploratory = true; // model_validation_id stays stamped
+};
+const twoKinds = (reply: string) => {
+  assert(!/Both:/.test(reply), reply);
+  assertStringIncludes(reply, "follows Validated Model");
+  assertStringIncludes(reply, "exploratory");
+};
+
+Deno.test("T-1: the significance comparison labels a stamped exploratory run exploratory - never 'Both: follows Validated Model'", async () => {
+  const r = await ask("is that difference significant?", stampedExploratory);
+  assertEquals(r.skill, "significance");
+  twoKinds(r.reply);
+});
+
+Deno.test("T-1: the results comparison labels a stamped exploratory run exploratory - never 'Both: follows Validated Model'", async () => {
+  const r = await ask(`compare runs ${OUTAGE_RUN.slice(0, 8)} and ${BASE_RUN}`, stampedExploratory);
+  assertEquals(r.skill, "results");
+  twoKinds(r.reply);
+});

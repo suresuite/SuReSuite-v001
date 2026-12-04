@@ -9,7 +9,7 @@
 import { cleanEnv } from "../_shared/env.ts";
 import { fetchWithTimeout } from "../_shared/fetchTimeout.ts";
 import { localEndpoint } from "./localEndpoint.ts";
-import { followsStudyAnswer } from "./skills/studyAnswer.ts";
+import { followsStudyAnswer, nextStepEnabled } from "./skills/studyAnswer.ts";
 
 export type Route = "advisory" | "artifact" | "mixed";
 
@@ -434,7 +434,9 @@ export function resolveRoutedUtterance(
   history: Array<{ role: string; content: string }>,
 ): string {
   if (!CONFIRMATION_RE.test(message)) return message;
-  if (followsStudyAnswer(history)) return message;
+  // Only while the next-step skill is on to answer it: with it killed,
+  // "do it" re-routes as it did before (guardrails-F6, the kill switch).
+  if (nextStepEnabled() && followsStudyAnswer(history)) return message;
   for (let i = history.length - 1; i >= 0; i--) {
     const h = history[i];
     if (h?.role === "user" && typeof h.content === "string" && h.content.trim()) {

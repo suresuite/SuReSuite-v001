@@ -100,6 +100,8 @@ function usePlanRow(snapshot: PlanPartData, cardId: string): PlanRow {
 
 interface BoundProposal {
   status: string;
+  /** The reason a failed apply stored on the card; null while it has none. */
+  applyError: string | null;
   /** The runs the applied proposal lists, in arm order (comparison specs). */
   arms: ProcessRunRef[];
 }
@@ -109,6 +111,7 @@ const proposalOf = (r: Record<string, unknown>): BoundProposal => {
   const arms = Array.isArray(applied?.arms) ? (applied!.arms as Array<Record<string, unknown>>) : [];
   return {
     status: String(r.status ?? ""),
+    applyError: typeof r.apply_error === "string" && r.apply_error ? r.apply_error : null,
     arms: arms
       .filter((a) => a && typeof a.run_id === "string" && a.run_id)
       .map((a) => ({ run_id: String(a.run_id), ...(typeof a.label === "string" && a.label ? { label: a.label } : {}) })),
@@ -128,7 +131,7 @@ function useBoundProposals(ids: string[], cardId: string): Record<string, BoundP
       setRows((prev) => ({ ...prev, [r.id as string]: proposalOf(r) }));
     };
     const channels = wanted.map((id) => {
-      db.from("proposals").select("id,status,applied_result").eq("id", id).maybeSingle()
+      db.from("proposals").select("id,status,apply_error,applied_result").eq("id", id).maybeSingle()
         .then(({ data }: { data: Record<string, unknown> | null }) => apply(data));
       return db
         .channel(`plan-proposal-${id}-${cardId}`)
@@ -202,7 +205,10 @@ export function PlanCard({ data, toolActivity }: { data: PlanPartData; toolActiv
     () => plan.steps.filter((s) => s.status === "awaiting_approval" || s.status === "awaiting_run"),
     [plan.steps],
   );
-  const bound = useBoundProposals(unique(waiting.map((s) => s.ref?.proposal_id)), cardId);
+  // The failed step's card is read as well: the line points at a card only
+  // when the card's own row says why (ui-F2), and it follows that row live.
+  const failedOnCards = useMemo(() => plan.steps.filter((s) => s.status === "failed"), [plan.steps]);
+  const bound = useBoundProposals(unique([...waiting, ...failedOnCards].map((s) => s.ref?.proposal_id)), cardId);
 
   // The runs each waiting step waits on. When the applied proposal lists
   // several runs AND the step's bound run is one of them, that list (so the
@@ -244,6 +250,20 @@ export function PlanCard({ data, toolActivity }: { data: PlanPartData; toolActiv
     () => Object.fromEntries(Object.entries(bound).map(([id, p]) => [id, p.status])),
     [bound],
   );
+  const applyErrors = useMemo(
+    () => Object.fromEntries(Object.entries(bound).map(([id, p]) => [id, p.applyError])),
+    [bound],
+  );
 
-  return <ProcessLine plan={plan} runs={runs} stepRuns={stepRuns} proposals={proposals} now={now} toolActivity={toolActivity} />;
+  return (
+    <ProcessLine
+      plan={plan}
+      runs={runs}
+      stepRuns={stepRuns}
+      proposals={proposals}
+      applyErrors={applyErrors}
+      now={now}
+      toolActivity={toolActivity}
+    />
+  );
 }

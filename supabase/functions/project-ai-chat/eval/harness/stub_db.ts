@@ -33,7 +33,23 @@ class QueryBuilder implements PromiseLike<QueryResult> {
 
   constructor(private rows: Row[]) {}
 
-  select(_cols?: string) { return this; }
+  // PostgREST returns only the columns a select names (tests-T-2): a reader
+  // that stopped selecting a column it reads must fail here, not only in
+  // production. A plain list is projected; "*", an embed "x(...)" and an
+  // alias "a:b" are returned whole, since the stub does not model them.
+  private cols: string[] | null = null;
+  select(cols?: string) {
+    if (this.mode === "select" && typeof cols === "string" && cols.trim() && !/[*():!]/.test(cols)) {
+      this.cols = cols.split(",").map((c) => c.trim()).filter(Boolean);
+    }
+    return this;
+  }
+  private project(r: Row): Row {
+    if (!this.cols) return r;
+    // Only REMOVES what was not asked: a column the fixture never set stays
+    // absent, as before, rather than turning into an explicit null.
+    return Object.fromEntries(this.cols.filter((c) => c in r).map((c) => [c, r[c]]));
+  }
   insert(payload: Row | Row[]) {
     this.mode = "insert";
     this.insertRows = Array.isArray(payload) ? payload : [payload];
@@ -124,8 +140,8 @@ class QueryBuilder implements PromiseLike<QueryResult> {
     if (this.limitN != null) out = out.slice(this.rangeFrom, this.rangeFrom + this.limitN);
     // Clone like the wire would: callers must never hold references into the
     // store (the apply path's `before` snapshot depends on this).
-    if (this.wantSingle) return { data: out[0] ? structuredClone(out[0]) : null, error: null };
-    return { data: structuredClone(out), error: null };
+    if (this.wantSingle) return { data: out[0] ? structuredClone(this.project(out[0])) : null, error: null };
+    return { data: structuredClone(out.map((r) => this.project(r))), error: null };
   }
 
   then<T1 = QueryResult, T2 = never>(

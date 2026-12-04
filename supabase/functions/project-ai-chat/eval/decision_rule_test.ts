@@ -12,6 +12,7 @@
 import { assert, assertEquals } from "./harness/asserts.ts";
 import { decideRecommendation, type RuleArm, type RuleInput } from "../skills/decisionRule.ts";
 import { pairedDelta } from "../skills/common.ts";
+import { outcomeWording, type StudyFacts } from "../skills/brief.ts"; // decision-DEC-5
 
 const REF = [0.80, 0.82, 0.84, 0.81, 0.83];
 /** Alternating noise: mean 0.002, far inside its own interval. */
@@ -244,4 +245,49 @@ Deno.test("rule: pure - the same input twice gives the same result and the input
   const before = JSON.stringify(input.strategies.map((s) => [s.label, [...s.reps]]));
   assertEquals(decideRecommendation(input), decideRecommendation(input));
   assertEquals(JSON.stringify(input.strategies.map((s) => [s.label, [...s.reps]])), before);
+});
+
+// ── the words say only what the rule compared (decision-DEC-5) ──────────────
+
+
+function wordingOf(input: RuleInput, costs: Record<string, number | null>, target: StudyFacts["target"]): string {
+  const rule = decideRecommendation(input);
+  const facts = {
+    kpi: { label: "fill rate" },
+    target,
+    rule,
+    resolve: null,
+    strategies: input.strategies.map((s) => ({ label: s.label, cost: costs[s.label] ?? null })),
+  } as unknown as StudyFacts;
+  return outcomeWording(facts).reason;
+}
+const repsOf = (xs: number[]) => new Map(xs.map((x, i) => [i + 1, x]));
+const armOf = (label: string, xs: number[], cost: number | null = null): RuleArm => ({ label, cost, failed: false, reps: repsOf(xs) });
+
+Deno.test("DEC-5 (a): with a target, row 9 never claims a paired comparison it did not make", () => {
+  const reference = armOf("No recovery", [0.80, 0.81, 0.79, 0.80, 0.82]);
+  const A = armOf("A", [0.90, 0.92, 0.89, 0.91, 0.93]);
+  const B = armOf("B", [0.90, 0.89, 0.90, 0.88, 0.92]);
+  // A - B spans zero: they are NOT separated; only A meets the target.
+  const ab = pairedDelta(A.reps, B.reps)!;
+  assert(ab.mean - ab.ci < 0, "the probe needs an unresolved A - B");
+  const target = { text: "fill rate ≥ 0.905", value: 0.905, op: ">=" as const };
+  for (const bCost of [null, 5000]) {
+    const reason = wordingOf({ lowerIsBetter: false, reference, strategies: [A, { ...B, cost: bCost }], target: { op: ">=", value: 0.905 } }, { B: bCost }, target);
+    assert(!/measurably larger than each of the others/.test(reason), reason);
+    assert(!/No strategy that measurably helps states a cost/.test(reason), reason);
+    assert(/only strategy that measurably helps and meets the target/.test(reason), reason);
+  }
+});
+
+Deno.test("DEC-5 (b): a three-way tie does not claim that no pair differs", () => {
+  const reference = armOf("No recovery", [0.80, 0.80, 0.80, 0.80, 0.80]);
+  const A = armOf("A", [0.92, 0.93, 0.90, 0.95, 0.91], 20000);
+  const B = armOf("B", [0.90, 0.91, 0.88, 0.93, 0.89], 20000);
+  const C = armOf("C", [0.95, 0.85, 0.97, 0.86, 0.93], 20000);
+  const rule = decideRecommendation({ lowerIsBetter: false, reference, strategies: [A, B, C], target: null });
+  assertEquals(rule.outcome, "tie");
+  const reason = wordingOf({ lowerIsBetter: false, reference, strategies: [A, B, C], target: null }, { A: 20000, B: 20000, C: 20000 }, null);
+  assert(!/no paired difference between them excludes zero/.test(reason), reason);
+  assert(/none is measurably better than each of the others/.test(reason), reason);
 });

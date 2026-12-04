@@ -231,6 +231,20 @@ Deno.test("P-6 (names are not figures): a section, a version and an id pass with
   assertEquals(delta.violations.map((v) => `${v.class}:${v.token}`), ["number:0.05"], "a signed delta with nothing behind it shipped");
 });
 
+// guardrails-F4 and docs-SELF-6: a range's upper bound after an ASCII hyphen,
+// and a decimal written without its leading zero, are measurements too.
+Deno.test("P-6 (ranges and bare points): '0.91-0.42', '2-8.5 weeks' and '.93' are checked like '0.93'", async () => {
+  const check = async (reply: string) =>
+    (await verifyReply({ reply, calls: [], citations: [], userMessage: "how did it go?", projectId: "p" })).violations
+      .map((v) => v.token);
+  assert((await check("Fill rate lies in 0.91-0.42.")).includes("0.42"), "the upper bound of a hyphen range shipped unchecked");
+  assert((await check("Lead time is 2-8.5 weeks.")).includes("8.5"), "the upper bound of an integer-led range shipped unchecked");
+  assert((await check("Fill rate drops to .93 now.")).includes(".93"), "a leading-point decimal shipped unchecked");
+  assert((await check("Risk score .82 for S1.")).includes(".82"), "a leading-point decimal shipped unchecked");
+  // Ids keep their exemption: a letter-led token before the hyphen is a name.
+  assertEquals(await check("Part TRON-1.2 and supplier S1-2.5 are named here."), [], "an id was read as a figure");
+});
+
 // ── P-7: a specialist's draft is attributed ─────────────────────────────────
 
 for (const id of PERSONAS) {

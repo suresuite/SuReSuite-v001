@@ -207,7 +207,9 @@ interface NumericClaim {
   currency: boolean;
 }
 
-const CLAIM_RE = /[€$£]?\d[\d,]*(?:\.\d+)?%?/g;
+// A decimal written without its leading zero (".93") is the same measurement
+// as "0.93" (docs-SELF-6); it is its own alternative so the point is kept.
+const CLAIM_RE = /[€$£]?(?:\d[\d,]*(?:\.\d+)?|\.\d+)%?/g;
 
 function extractNumericClaims(reply: string): NumericClaim[] {
   const out: NumericClaim[] = [];
@@ -235,8 +237,16 @@ function extractNumericClaims(reply: string): NumericClaim[] {
     if (sig < 3 && !percent && !currency) {
       const at = hit.index ?? 0;
       const before = text.slice(Math.max(0, at - 2), at);
+      const lead = text.slice(Math.max(0, at - 24), at);
       const after = text.slice(at + m.length, at + m.length + 2);
-      if (/[§A-Za-z._]$/.test(before) || /[A-Za-z0-9]-$/.test(before) || /^\.\d/.test(after)) continue;
+      // A leading-point decimal continues a name when a word or a point
+      // stands right before it (the ".0" of "1.4.0").
+      if (numText.startsWith(".") && /[\w.§]$/.test(before)) continue;
+      // An id is a LETTER-led token and a hyphen (TRON-1.2, S1-2.5). A digit
+      // before the hyphen is the lower bound of a range ("0.91-0.42",
+      // "2-8.5"), and exempting it let the upper bound ship unchecked
+      // (guardrails-F4).
+      if (/[§A-Za-z._]$/.test(before) || /(?:^|[^\w.])[A-Za-z][A-Za-z0-9]*-$/.test(lead) || /^\.\d/.test(after)) continue;
     }
     if (!percent && !currency && Number.isInteger(value) && value >= 1900 && value <= 2100 && !numText.includes(".")) continue;
     const decimals = numText.includes(".") ? numText.split(".")[1].length : 0;

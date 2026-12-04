@@ -629,36 +629,93 @@ const FILLER = "(?:\\s+(?!(?:if|when|while|because|and|but|then|after|during|for
 const VERBS = VOCABULARY.goal.verbs.join("|");
 const CEILING_VERBS = VOCABULARY.goal.ceilingVerbs.join("|");
 
-interface TargetMatch { index: number; kpiText: string; opText: string | null; verb: string | null; num: string; suffix: string; unit: string }
+interface TargetMatch {
+  index: number;
+  /** The whole matched phrase and where it ends, for the negation and
+   * relative-limit reads below. */
+  raw: string;
+  end: number;
+  kpiText: string;
+  opText: string | null;
+  verb: string | null;
+  num: string;
+  suffix: string;
+  unit: string;
+  /** The words between the KPI and the comparison (shape 0 only). */
+  filler: string;
+}
 
 // The four shapes a stated target takes. Groups: see `read` in each row.
-const TARGET_SHAPES: Array<{ re: RegExp; read: (m: RegExpExecArray) => Omit<TargetMatch, "index"> }> = [
+const TARGET_SHAPES: Array<{ re: RegExp; read: (m: RegExpExecArray) => Omit<TargetMatch, "index" | "raw" | "end"> }> = [
   // "fill rate should stay above 95%", "service level not below 0.9"
   {
-    re: new RegExp(`\\b(${KPI_ANY})\\b${FILLER}\\s*(${OP_ANY})\\s*${NUMBER}`, "i"),
-    read: (m) => ({ kpiText: m[1], opText: m[2], verb: null, num: m[3], suffix: m[4] ?? "", unit: m[5] ?? "" }),
+    re: new RegExp(`\\b(${KPI_ANY})\\b(${FILLER})\\s*(${OP_ANY})\\s*${NUMBER}`, "i"),
+    read: (m) => ({ kpiText: m[1], filler: m[2] ?? "", opText: m[3], verb: null, num: m[4], suffix: m[5] ?? "", unit: m[6] ?? "" }),
   },
   // "at least 95% fill rate", "no more than 300 units of backlog"
   {
     re: new RegExp(`(?:^|[^\\w])(${OP_ANY})\\s*${NUMBER}(?:\\s+(?:units?|pieces|pcs))?(?:\\s+of)?\\s+(?:(?:the|a|an|our)\\s+)?(${KPI_ANY})\\b`, "i"),
-    read: (m) => ({ kpiText: m[5], opText: m[1], verb: null, num: m[2], suffix: m[3] ?? "", unit: m[4] ?? "" }),
+    read: (m) => ({ kpiText: m[5], filler: "", opText: m[1], verb: null, num: m[2], suffix: m[3] ?? "", unit: m[4] ?? "" }),
   },
   // "hold service level at 97%", "cap lost sales at 100k"
   {
     re: new RegExp(`\\b(${VERBS}|${CEILING_VERBS})\\b[^,;.?!]{0,40}?\\b(${KPI_ANY})\\s+(?:at|to|of|=)\\s*${NUMBER}`, "i"),
-    read: (m) => ({ kpiText: m[2], opText: null, verb: m[1], num: m[3], suffix: m[4] ?? "", unit: m[5] ?? "" }),
+    read: (m) => ({ kpiText: m[2], filler: "", opText: null, verb: m[1], num: m[3], suffix: m[4] ?? "", unit: m[5] ?? "" }),
   },
   // "maintain a 95% fill rate", "target 95% service level"
   {
     re: new RegExp(`\\b(${VERBS}|${CEILING_VERBS})\\s+(?:(?:a|an|the)\\s+)?${NUMBER}\\s+(${KPI_ANY})\\b`, "i"),
-    read: (m) => ({ kpiText: m[5], opText: null, verb: m[1], num: m[2], suffix: m[3] ?? "", unit: m[4] ?? "" }),
+    read: (m) => ({ kpiText: m[5], filler: "", opText: null, verb: m[1], num: m[2], suffix: m[3] ?? "", unit: m[4] ?? "" }),
   },
   // "minimum fill rate of 90%"
   {
     re: new RegExp(`\\b(min(?:imum)?)\\s+(${KPI_ANY})\\s+(?:of|is|at|=)\\s*${NUMBER}`, "i"),
-    read: (m) => ({ kpiText: m[2], opText: "minimum", verb: null, num: m[3], suffix: m[4] ?? "", unit: m[5] ?? "" }),
+    read: (m) => ({ kpiText: m[2], filler: "", opText: "minimum", verb: null, num: m[3], suffix: m[4] ?? "", unit: m[5] ?? "" }),
   },
 ];
+
+/**
+ * NEGATION (decision-DEC-1). A comparator says which side of N the KPI is
+ * on; a negation that governs it flips that side. "below" alone is a
+ * ceiling, but "can't let fill rate drop below 90%" is a FLOOR - reading it
+ * as a ceiling made the rule say no response was needed while the stated
+ * floor was breached. The negation can sit in two places the comparator
+ * list cannot see:
+ *
+ *   - between the KPI and the comparator ("fill rate shouldn't drop below",
+ *     "backlog must not be more than"): the shape-0 filler;
+ *   - before the KPI, as a lead-in that negates the movement it introduces
+ *     ("don't let <KPI> fall below", "prevent/avoid/stop <KPI> (from) going
+ *     below", "keep <KPI> FROM falling below" - but "keep <KPI> below" is a
+ *     plain ceiling, so "keep" negates only with "from").
+ *
+ * The negated comparators in goal.atLeast / goal.atMost already carry their
+ * own negation inside opText, so a negation is counted here only where the
+ * comparator did not consume it.
+ */
+const NEG_WORD = "(?:not|never|cannot|can['\\u2019]?t|won['\\u2019]?t|dont|doesnt|shouldnt|mustnt|isnt|wouldnt|couldnt|\\w+n['\\u2019]t)";
+const NEG_IN_FILLER = new RegExp(`(?:^|\\s)${NEG_WORD}(?=\\s|$)`, "i");
+const DETERMINER = "(?:(?:the|our|a|an|its|their|my|your)\\s+)?";
+const NEG_LET_LEAD = new RegExp(`\\b${NEG_WORD}\\s+(?:let|allow|permit)\\s+${DETERMINER}$`, "i");
+const PREVENT_LEAD = new RegExp(`\\b(?:prevent(?:s|ing)?|avoid(?:s|ing)?|stop(?:s|ping)?)\\s+${DETERMINER}$`, "i");
+const KEEP_LEAD = new RegExp(`\\bkeep(?:s|ing)?\\s+${DETERMINER}$`, "i");
+/**
+ * A RELATIVE limit bounds how far the KPI may MOVE, not the level it must
+ * stay at: "should not drop more than 5 points", "must not fall by more than
+ * 5%". Reading "5 points" as the level 0.05 turned a limit on the change into
+ * an absolute target nothing could miss. It is sent to unreadTarget instead,
+ * so the answer says it could not use it (T2) rather than answer another
+ * question. A movement verb is relative only before a QUANTITY comparator -
+ * "drop below 90%" names a level, "drop more than 5%" names a distance.
+ */
+const MOVEMENT_BEFORE = /(?:^|\s)(?:drop(?:s|ped|ping)?|fall(?:s|ing|en)?|fell|declin\w*|decreas\w*|shrink\w*|slip(?:s|ped|ping)?|dip(?:s|ped|ping)?|sink\w*|rise[sn]?|rising|rose|increas\w*|grow\w*|climb\w*|jump\w*|worsen\w*|deteriorat\w*|degrad\w*)(?:\s+by)?\s*$/i;
+const QUANTITY_OP = /^(?:more\s+than|greater\s+than|less\s+than|fewer\s+than|no\s+more\s+than|no\s+less\s+than|at\s+most|at\s+least|up\s+to|within)$/i;
+const POINTS_AFTER = /^\s*(?:percentage\s+)?(?:points?|pts?|pp|bps|basis\s+points?)\b/i;
+
+function negatedLeadIn(before: string, filler: string): boolean {
+  if (NEG_LET_LEAD.test(before) || PREVENT_LEAD.test(before)) return true;
+  return KEEP_LEAD.test(before) && /^\s*from\b/i.test(filler);
+}
 
 const MAGNITUDE: Record<string, number> = {
   k: 1e3, thousand: 1e3, m: 1e6, mn: 1e6, million: 1e6, bn: 1e9, billion: 1e9,
@@ -689,18 +746,34 @@ function readTarget(text: string): { goal: Goal | null; unread: string | null } 
   let first: TargetMatch | null = null;
   for (const shape of TARGET_SHAPES) {
     const m = shape.re.exec(text);
-    if (m && (!first || m.index < first.index)) first = { index: m.index, ...shape.read(m) };
+    if (m && (!first || m.index < first.index)) {
+      first = { index: m.index, raw: m[0], end: m.index + m[0].length, ...shape.read(m) };
+    }
   }
   if (!first) return null;
   const row = kpiRowIn(first.kpiText)?.row;
   if (!row) return null;
   const lower = LOWER_IS_BETTER.test(row.key);
-  const op: ">=" | "<=" = first.opText !== null
+  const stated0: ">=" | "<=" = first.opText !== null
     ? (AT_LEAST_ONLY.test(first.opText.trim()) ? ">=" : "<=")
     : first.verb !== null && CEILING_VERB.test(first.verb)
     ? "<="
     // "keep <KPI> at N": the KPI's own direction decides which side N bounds.
     : lower ? "<=" : ">=";
+  // Only a comparator (shape 0) can be negated from outside it; a verb shape
+  // ("keep X at N") has no side to flip.
+  const negated = first.opText !== null && first.filler !== undefined && (
+    NEG_IN_FILLER.test(first.filler) !== negatedLeadIn(text.slice(0, first.index), first.filler)
+  );
+  const op: ">=" | "<=" = negated ? (stated0 === ">=" ? "<=" : ">=") : stated0;
+  const relative = POINTS_AFTER.test(text.slice(first.end)) ||
+    (first.opText !== null && MOVEMENT_BEFORE.test(first.filler) && QUANTITY_OP.test(first.opText.trim()));
+  if (relative) {
+    return {
+      goal: null,
+      unread: `I could not use the limit "${first.raw.trim()}": it bounds how far ${row.label} may move, not the level it must stay at, so state that level instead.`,
+    };
+  }
   const n = Number(first.num.replace(/,/g, ""));
   if (!Number.isFinite(n)) return null;
   const suffix = first.suffix.toLowerCase();

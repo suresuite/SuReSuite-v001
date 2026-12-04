@@ -85,11 +85,15 @@ const PLAN: Record<ConversationState, ProcessLineProps> = {
 const CARD: Record<ConversationState, ProposalView> = {
   waiting: CARD_FIXTURES.proposed,
   running: CARD_FIXTURES.applied,
-  // The card was approved; the apply refused to start the run.
+  // The card was approved; the daily quota refused to start the run. That
+  // refusal writes nothing to the card (agent-apply answers with the reason
+  // and marks no apply failure), so the card is left approved with no
+  // apply_error, exactly as `PROCESS_FIXTURES.failed` leaves its step
+  // (review finding ui-F2).
   failed: {
     ...CARD_FIXTURES.proposed,
     status: "approved",
-    applyError: "quota_exceeded: this project has used its 40 chat runs for today",
+    applyError: null,
   },
   answered: CARD_FIXTURES.applied,
 };

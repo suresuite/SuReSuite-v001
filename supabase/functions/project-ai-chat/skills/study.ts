@@ -310,6 +310,18 @@ export function studyHorizonDays(prep: PreparedWhatIf, schedules: Array<Array<Re
   return Math.min(3650, Math.max(Number(prep.base?.horizon_days ?? 0) || 0, Math.ceil((endDay + tail) / 7) * 7));
 }
 
+/**
+ * The reply when a re-asked question converged on the card ALREADY waiting
+ * (guardrails-F5). "go ahead" typed instead of pressing Approve re-routes to
+ * the question, the draft converges on the same proposal, and the reply used
+ * to say the card was "drafted" again and post it a second time. A typed
+ * confirmation approves nothing (section 30.9: one approval, on the card).
+ */
+export function waitingCardReply(kind: "study" | "run" | "sweep", what: string): string {
+  return `The ${kind} card for ${what} is already waiting for your approval in this conversation, so nothing new was drafted. ` +
+    "A confirmation typed in the chat does not approve it: press Approve on the card.";
+}
+
 /** Progress line for a study in flight. */
 export function progressLine(arms: StudyArm[], states: ArmState[]): string {
   const done = states.filter((s) => s.state === "done").length;

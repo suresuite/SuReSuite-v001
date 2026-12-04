@@ -172,26 +172,26 @@ describe.each(SURFACES)("the conversation on %s", (surfaceName, surface) => {
     },
   );
 
-  it("failed: the card owns the quota reason; the line says the step failed and points to the card", () => {
+  // ui-F2: this used to hold "the card owns the quota reason" over a card
+  // carrying an apply_error — a state the daily-quota path never leaves. The
+  // refusal writes nothing to the card, so the card says "applying…" and the
+  // line is the one place left that can say why. It says it, once, on every
+  // surface; and it does not point at a card that is silent.
+  it("failed: the daily quota left the card approved with no reason, so the line prints the reason", () => {
     const view = mount(surface("failed", () => {}));
-    const reason = conversation("failed").card.applyError!;
+    const reason = conversation("failed").plan.plan.steps.find((s) => s.status === "failed")!.note!;
+    expect(conversation("failed").card.applyError).toBeNull();
     const line = hostIn(view.root, (n) => n.props["data-process-state"] === "failed")[0];
     expect(spaced(line)).toContain("Failed");
-    expect(spaced(line)).toContain(CARD_OWNS_REASON);
-    // Opened, the line still does not restate it.
-    act(() => hostIn(line, (n) => n.type === "button" && n.props["aria-expanded"] === false)[0].props.onClick());
-    expect(spaced(line)).not.toContain("quota_exceeded");
-    // The reason is printed exactly once on the page and the bubble — by the
-    // card, beside Retry. The phone opens the card on its own screen, so its
-    // thread prints it nowhere and leads to the card instead.
-    const printed = spaced(view.root).split(reason).length - 1;
+    expect(spaced(line)).toContain(reason);
+    expect(spaced(line)).not.toContain(CARD_OWNS_REASON);
+    // The reason is printed exactly once on every surface — by the line.
+    expect(spaced(view.root).split(reason).length - 1).toBe(1);
     if (surfaceName === "the phone") {
-      expect(printed).toBe(0);
       expect(hostIn(view.root, (n) => n.props["data-proposal-row"] !== undefined)).toHaveLength(1);
     } else {
-      expect(printed).toBe(1);
       const card = hostIn(view.root, (n) => n.props["data-proposal-status"] !== undefined)[0];
-      expect(spaced(card)).toContain(reason);
+      expect(spaced(card)).not.toContain(reason);
     }
   });
 

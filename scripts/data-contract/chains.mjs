@@ -1105,6 +1105,12 @@ export function deriveAssistant(root) {
       .map((x) => x[1].replace(/\\"/g, '"'))
       .join(""),
   }));
+  // An agent the roster describes but the router may not name (it has no turn
+  // runner yet - ai-agents.md §30.3-6, finding F10) is not one the router
+  // "hands the work to", so the manual does not list it among them.
+  const unroutedBlock = /export const UNROUTED_AGENTS = \[([^\]]*)\]/.exec(routerSrc);
+  const unrouted = new Set(unroutedBlock ? [...unroutedBlock[1].matchAll(/"([\w-]+)"/g)].map((m) => m[1]) : []);
+  for (let i = agents.length - 1; i >= 0; i--) if (unrouted.has(agents[i].slug)) agents.splice(i, 1);
   if (agents.length < 5) {
     throw new Error(`chains: parsed ${agents.length} specialist agents; the roster declares more`);
   }

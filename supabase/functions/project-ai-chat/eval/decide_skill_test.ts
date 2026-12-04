@@ -38,7 +38,7 @@ import {
   USER,
   withEnv,
 } from "./harness/decision_fixture.ts";
-import { MODEL } from "./harness/model_fixture.ts";
+import { MODEL, OUTAGE_RUN } from "./harness/model_fixture.ts";
 import { applyExperimentSpec } from "../../agent-apply/experimentSpecApply.ts";
 import { makeRequestBudget } from "../budgets.ts";
 import { parseSkillNote, resumeInput, runSkillTurn } from "../skills/runner.ts";
@@ -297,6 +297,86 @@ Deno.test("DF miss: ONE study card - the reference and every strategy, all follo
   assertStringIncludes(steps[2].note ?? "", `skill:decide|${OWNER_SENTENCE}`);
 }));
 
+Deno.test("DF guardrails (guardrails-F2): 'current policies' or 'latest data' in a FRESH question follows the model in force", () => withEnv(ENV, async () => {
+  // Those words answer the drift question ("run with the current data"); a
+  // model the project still matches has no drift to answer, so a question
+  // that mentions them is not an explicit request for an exploratory run.
+  for (const u of [`given our current policies, ${OWNER_SENTENCE}`, `using the latest data, ${OWNER_SENTENCE}`]) {
+    const h = await decisionHarness();
+    const { skill, turn } = await ask(h, u, { personaId: "risk-analyst" });
+    assertEquals([skill, turn.result.outcome], ["decide", "proposed"], u);
+    const card = cardOf(h);
+    assertEquals([card.validated_model_id, card.run_mode ?? null], [MODEL, null], u);
+    assert(!/you asked for an exploratory run/.test(turn.reply), turn.reply);
+  }
+  // An explicit request still makes it exploratory.
+  const h = await decisionHarness();
+  await ask(h, `${OWNER_SENTENCE} Run it anyway as exploratory.`, { personaId: "risk-analyst" });
+  assertEquals(cardOf(h).run_mode, "exploratory");
+}));
+
+Deno.test("DF playbooks (guardrails-F3): a project playbook named like a system playbook is one strategy, not a refused card", () => withEnv(ENV, async () => {
+  const sameName = (t: Tables) => {
+    t.recovery_playbooks.push({ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa77", project_id: null, is_system: true, name: "Expedite Shipments", config: { responses: ["mode_shift"], cost_cap: 50000, recovery_target_days: 10 } });
+  };
+  const h = await decisionHarness({ patch: sameName });
+  const { turn } = await ask(h, OWNER_SENTENCE, { personaId: "risk-analyst" });
+  assertEquals(turn.result.outcome, "proposed", turn.reply);
+  const card = cardOf(h);
+  assertEquals(card.arms.map((a: { label: string }) => a.label), [REFERENCE_LABEL, "Expedite Shipments", "Activate Backup Supplier"]);
+  // The project's own row wins over the system row it shadows.
+  assertEquals(card.arms[1].recovery_playbook_id, PB_EXP);
+
+  // Two project rows saved under the same default name ("... (copy)").
+  const copies = (t: Tables) => {
+    for (const [i, days] of [[1, 9], [2, 8]] as const) {
+      t.recovery_playbooks.push({ id: `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa8${i}`, project_id: t.recovery_playbooks[0].project_id, is_system: false, name: "Expedite Shipments (copy)", config: { ...EXPEDITE, recovery_target_days: days } });
+    }
+  };
+  const h2 = await decisionHarness({ patch: copies });
+  const t2 = (await ask(h2, OWNER_SENTENCE, { personaId: "risk-analyst" })).turn;
+  assertEquals(t2.result.outcome, "proposed", t2.reply);
+  const labels = cardOf(h2).arms.map((a: { label: string }) => a.label.toLowerCase());
+  assertEquals(new Set(labels).size, labels.length, `duplicate labels: ${labels.join(", ")}`);
+}));
+
+Deno.test("DF miss (guardrails-F5): asked again before the approval, the SAME card is said to be waiting - never 'drafted' twice, never posted twice", () => withEnv(ENV, async () => {
+  const h = await decisionHarness();
+  await ask(h, OWNER_SENTENCE, { personaId: "risk-analyst" });
+  // "go ahead" typed instead of pressing Approve re-routes to the question.
+  const { turn } = await ask(h, OWNER_SENTENCE, { personaId: "risk-analyst" });
+  assertEquals(h.tables.proposals.length, 1, "the card converged");
+  assert(!/drafted ONE/.test(turn.reply), turn.reply);
+  assertStringIncludes(turn.reply, "already waiting for your approval");
+  assertStringIncludes(turn.reply, "press Approve on the card");
+  assertEquals(turn.parts.filter((p) => p.kind === "proposal").length, 0, "the card was posted again");
+}));
+
+Deno.test("DF cache (tests-T-1): a finished run dispatched as EXPLORATORY is no model arm, whatever model id dispatch stamped on it", () => withEnv(ENV, async () => {
+  // Rehearsal 980 (R980-F1): dispatch can stamp the model in force on an
+  // exploratory run. The study reuses only runs that FOLLOWED the model, so
+  // both strategy arms still need runs - a card, never a brief from them.
+  const stamped = (t: Tables) => {
+    bothArms(t);
+    for (const r of t.simulation_runs.slice(-2)) Object.assign(r, { model_validation_id: MODEL, exploratory: true });
+  };
+  const h = await decisionHarness({ patch: stamped });
+  const { turn } = await ask(h, DECIDE_ASK, { personaId: "risk-analyst" });
+  assertEquals(turn.result.outcome, "proposed", turn.reply);
+  assertEquals(cardOf(h).arms.map((a: { label: string }) => a.label), ["Expedite Shipments", "Activate Backup Supplier"]);
+  assertEquals(turn.parts.filter((p) => p.kind === "brief").length, 0);
+}));
+
+Deno.test("DF cache (tests-T-1): the what-if path does not answer from a stamped exploratory run as the model's result either", () => withEnv(ENV, async () => {
+  const plain = await ask(await decisionHarness(), `what if ${OUTAGE}?`, { personaId: "risk-analyst" });
+  assertEquals(plain.turn.result.outcome, "hit", "the control: the model's own outage run answers");
+  const stamped = (t: Tables) => {
+    Object.assign(t.simulation_runs.find((r) => String(r.id) === OUTAGE_RUN)!, { exploratory: true });
+  };
+  const { turn } = await ask(await decisionHarness({ patch: stamped }), `what if ${OUTAGE}?`, { personaId: "risk-analyst" });
+  assert(turn.result.outcome !== "hit", `answered from an exploratory run: ${turn.reply}`);
+}));
+
 Deno.test("DF miss: the baseline arm is on the card when no finished baseline answers - and only then", () => withEnv(ENV, async () => {
   // An exploratory study reads the project's current data: no exploratory
   // baseline run exists, so the impact needs one.
@@ -495,6 +575,57 @@ Deno.test("DF target: a stated target changes the rule - the cheapest that helps
   // No strategy that helps reaches it.
   const far = briefOf((await ask(await decisionHarness({ patch: bothArms }), `what happens if ${OUTAGE}, and what should we do to keep fill rate above 99%?`)).turn);
   assertEquals([far.outcome, far.arms.filter((a) => a.recommended).length], ["none_meets_target", 0]);
+}));
+
+Deno.test("DF target (decision-DEC-1): a floor stated as a negation is a floor - 'can't let it drop below 90%' recommends what meets it", () => withEnv(ENV, async () => {
+  // With no response fill rate is 0.87, BELOW the stated 90% floor; Backup
+  // (0.9133) helps, meets it and is the cheapest. Reading the floor as a
+  // ceiling ("fill rate <= 0.9") said no response was needed.
+  for (const tail of [
+    "We can't let fill rate drop below 90%.",
+    "Fill rate shouldn't drop below 90%.",
+    "Don't let fill rate fall below 90%.",
+    "Fill rate must not drop below 90%.",
+  ]) {
+    const b = briefOf((await ask(await decisionHarness({ patch: bothArms }), `${DECIDE_ASK} ${tail}`)).turn);
+    assertEquals([b.outcome, b.headline, b.question.target?.op], ["recommend", "Recommend: Activate Backup Supplier", ">="], tail);
+  }
+  // A limit on how far it may MOVE is not a level: unread and said, never an
+  // absolute target of 0.05 that no response trivially meets.
+  const { turn } = await ask(await decisionHarness({ patch: bothArms }), `${DECIDE_ASK} Our fill rate should not drop more than 5 points.`);
+  const rel = briefOf(turn);
+  assertEquals([rel.question.target, rel.headline], [null, "Recommend: Activate Backup Supplier"]);
+  assertStringIncludes(turn.reply, "I could not use the limit");
+}));
+
+Deno.test("DF replications (decision-DEC-4): the trust line, the method and the reply state the replications the comparison USED", () => withEnv(ENV, async () => {
+  // The reference arm's model-following run was an earlier 5-replication
+  // run; both strategies ran at the protocol's 3. Every strategy interval is
+  // over the 3 replications each pair shares - so the study deviated from
+  // nothing, and "5 replications" described one arm, not the comparison.
+  const fiveRefReps = (t: Tables) => {
+    bothArms(t);
+    const ref = t.simulation_runs.find((r) => String(r.id) === OUTAGE_RUN)!;
+    t.run_replications.push(
+      { run_id: OUTAGE_RUN, rep_index: 4, status: "done", kpis: { fill_rate: 0.86 } },
+      { run_id: OUTAGE_RUN, rep_index: 5, status: "done", kpis: { fill_rate: 0.87 } },
+    );
+    Object.assign(ref, { rep_count_done: 5, rep_count_target: 5 });
+  };
+  const { turn } = await ask(await decisionHarness({ patch: fiveRefReps }), DECIDE_ASK);
+  const b = briefOf(turn);
+  assertEquals(b.outcome, "recommend");
+  assertEquals(b.trust.replications, 3);
+  assertEquals(b.trust.deviations, []);
+  assertStringIncludes(b.method.find((m) => m.id === "compare")!.detail ?? "", "over 3 replications");
+  assertStringIncludes(turn.reply, "each simulated on the same 3 replications");
+  assert(!/Deviation from the protocol/.test(turn.reply), turn.reply);
+  // The arms' own figures are over different counts: said, never left for
+  // the reader to subtract and miss.
+  assert(b.assumptions.some((a) => /No recovery/.test(a) && /5 replications/.test(a)), b.assumptions.join(" | "));
+  // Same seed, same policy version: the impact is paired over the replications
+  // the baseline and the reference share, not demoted to descriptive.
+  assert(!b.assumptions.some((a) => /descriptive difference/.test(a)), b.assumptions.join(" | "));
 }));
 
 // ── the guardrails are the Simulation Lab's, unchanged ──────────────────────
