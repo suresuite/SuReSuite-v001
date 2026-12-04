@@ -102,3 +102,23 @@ Deno.test("§27.9 gap closed: setup and explain label the run they read", async 
   assertStringIncludes(expl.reply, "exploratory — followed no Validated Model");
   assert(MODEL.length > 0);
 });
+
+Deno.test("R980-F1 (reader half): a run dispatched as exploratory is labelled exploratory even when dispatch stamped the model in force", async () => {
+  // Rehearsal 980 measured it: dispatch stamps the content-matched model on a
+  // run the user chose to run as exploratory, so the row carries BOTH the
+  // model's id and exploratory = true. The chat must read the flag first.
+  const expl = await ask("why did fill rate drop in the last run?", {
+    patch: (t) => { for (const r of t.simulation_runs) r.exploratory = true; },
+  });
+  assertEquals(expl.skill, "explain");
+  assertStringIncludes(expl.reply, "exploratory — followed no Validated Model");
+  assert(!expl.reply.includes("follows Validated Model"), expl.reply);
+
+  const runs = await ask("which runs followed the model and which were exploratory?", {
+    patch: (t) => {
+      t.simulation_runs.push({ ...structuredClone(t.simulation_runs[0]), id: "99999999-9999-4999-8999-9999999999ef", exploratory: true, created_at: 200 });
+    },
+  });
+  assertEquals(runs.outcome, "runs_labelled");
+  assertStringIncludes(runs.reply, "2 followed a Validated Model and 1 was exploratory");
+});

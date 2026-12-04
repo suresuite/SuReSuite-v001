@@ -256,13 +256,18 @@ export interface RunRow {
   disruption_schedule: Array<Record<string, unknown>> | null;
   created_at: unknown;
   ended_at: unknown;
-  /** §27: the Validated Model the run followed (null = it followed none). */
+  /** §27: the Validated Model stamped on the run. NOT by itself "the model the
+   * run followed": dispatch stamps the content-matched model in force even on a
+   * run the user dispatched as exploratory (rehearsal 980, finding R980-F1), so
+   * read `followedModelId`, which consults `exploratory` first. */
   model_validation_id: string | null;
+  /** The run row's own flag: dispatched as exploratory (or with no model). */
+  exploratory?: boolean;
 }
 
 const RUN_COLS =
   "id,project_id,scenario_id,status,rep_count_done,rep_count_target,policy_version_id,seed,code_version," +
-  "aggregate_kpis,ci_half_widths,warmup_detected_at,disruption_schedule,created_at,ended_at,model_validation_id";
+  "aggregate_kpis,ci_half_widths,warmup_detected_at,disruption_schedule,created_at,ended_at,model_validation_id,exploratory";
 
 function asRun(r: Record<string, unknown>): RunRow {
   return {
@@ -286,7 +291,14 @@ function asRun(r: Record<string, unknown>): RunRow {
     created_at: r.created_at,
     ended_at: r.ended_at,
     model_validation_id: r.model_validation_id ? String(r.model_validation_id) : null,
+    exploratory: r.exploratory === true,
   };
+}
+
+/** The Validated Model a run FOLLOWED: none for a run its row marks
+ * exploratory, whatever model the dispatch stamped beside the flag. */
+export function followedModelId(run: RunRow): string | null {
+  return run.exploratory === true ? null : run.model_validation_id;
 }
 
 export async function loadRun(db: Db, projectId: string, runId: string): Promise<RunRow | null> {
@@ -402,9 +414,10 @@ export function previousUserMessages(history: SkillInput["history"], max = 6): s
 
 /** §27 rows 12–13: what kind of result a run is, said wherever one is shown. */
 export async function runKindLabel(db: Db, run: RunRow): Promise<string> {
-  if (!run.model_validation_id) return "exploratory — followed no Validated Model";
+  const modelId = followedModelId(run);
+  if (!modelId) return "exploratory — followed no Validated Model";
   try {
-    const { data } = await db.from("model_validations").select("id,name,model_code,status").eq("id", run.model_validation_id).maybeSingle();
+    const { data } = await db.from("model_validations").select("id,name,model_code,status").eq("id", modelId).maybeSingle();
     const c = data as Record<string, unknown> | null;
     if (c) {
       const name = [c.model_code, c.name].filter((v) => typeof v === "string" && v).join(" · ") || String(c.id).slice(0, 8);

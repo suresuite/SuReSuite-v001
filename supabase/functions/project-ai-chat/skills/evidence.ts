@@ -16,7 +16,7 @@
 
 import { runLiveness } from "../../_shared/runLiveness.ts";
 import {
-  callTool, dbOf, fmt, intervalText, loadRecentRuns, loadRepKpis, loadRun, orderKpis, pairedDelta, pairingOf, runCi, runKindLabel,
+  callTool, dbOf, fmt, followedModelId, intervalText, loadRecentRuns, loadRepKpis, loadRun, orderKpis, pairedDelta, pairingOf, runCi, runKindLabel,
   scalarKpis, signed, type RunRow, type Skill, type SkillInput, type SkillResult,
 } from "./common.ts";
 
@@ -84,7 +84,7 @@ export const significanceSkill: Skill = {
     const ka = scalarKpis(a);
     const kb = scalarKpis(b);
     const keys = orderKpis([...ka.keys()].filter((k) => kb.has(k)), 6);
-    const labels = a.model_validation_id === b.model_validation_id
+    const labels = followedModelId(a) === followedModelId(b)
       ? `Both: ${await runKindLabel(db, a)}.`
       : `Run ${a.id.slice(0, 8)}: ${await runKindLabel(db, a)}; run ${b.id.slice(0, 8)}: ${await runKindLabel(db, b)}.`;
     const pair = `run ${a.id.slice(0, 8)} against run ${b.id.slice(0, 8)}`;
