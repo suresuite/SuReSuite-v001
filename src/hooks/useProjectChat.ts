@@ -93,6 +93,10 @@ interface ChatApiResponse {
   /** True when the server already appended the assistant message to the
    * chat store (CHAT_STORE_ENABLED, ai-agents.md §14.7 M0). */
   persisted?: boolean;
+  /** True when a resume reached a plan that is already closed (§30.5 DF-14:
+   * a second completion event). The server posts nothing and the client
+   * renders nothing. */
+  noop?: boolean;
 }
 
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -306,6 +310,8 @@ export function useProjectChat(threadId: string | null) {
         );
         if (invokeError || !data) throw invokeError ?? new Error("Empty response from AI service.");
         if (data.error) throw new Error(data.error);
+        // §30.5 DF-14 (N3): the plan was already answered — no bubble, no append.
+        if (data.noop) return;
         const assistant: ChatMessage = {
           id: newId(),
           role: "assistant",

@@ -171,9 +171,6 @@ export function AnswerBlock({
   // §30.6: when the brief arrives, its finished plan folds into the brief's
   // method layer. A plan still waiting keeps its own line below.
   const foldedPlans = brief ? (msg.parts ?? []).filter(isFinishedPlanPart) : [];
-  const proposalPart = msg.parts?.find((p) => p.kind === "proposal");
-  const proposalId = proposalPart ? (proposalPart.data as { proposal_id?: string })?.proposal_id : undefined;
-
   const readItems = citations.slice(0, 6).map((c) => ({ label: c.label ?? c.ref ?? c.kind ?? "source" }));
 
   const other = SC_INTEL.find((a) => a.id !== intelId) ?? SC_INTEL[0];
@@ -198,23 +195,41 @@ export function AnswerBlock({
         <AnswerProse text={msg.content} onOpenSources={onOpenSources} />
       )}
 
-      {/* other parts (kpi/table/bullets/plan) — the existing part cards. */}
+      {/* other parts (kpi/table/bullets/plan/proposal), in the order the
+          server wrote them — the same order the page draws them in, so the
+          card's row comes first and the process line sits under it. */}
       {(msg.parts ?? [])
         .filter(
           (p) =>
             p.kind !== "evidence" &&
-            p.kind !== "proposal" &&
             !foldedPlans.includes(p) &&
             !isPlanFoldedElsewhere(p, foldedPlanIds),
         )
-        .map((part, i) =>
+        .map((part, i) => {
+          // The phone opens a proposal on its own screen: in the turn, the
+          // card is one row that leads there.
+          if (part.kind === "proposal") {
+            const id = (part.data as { proposal_id?: string } | null)?.proposal_id;
+            return id ? (
+              <button
+                key={i}
+                type="button"
+                data-proposal-row=""
+                onClick={() => onOpenProposal(id)}
+                className="flex w-full min-h-11 items-center justify-between rounded-[4px] border border-[#d4d4d4] px-3 text-[13px] font-medium text-[#171717]"
+              >
+                See the proposal
+                <span aria-hidden className="text-[#6b6b6b]">›</span>
+              </button>
+            ) : null;
+          }
           // §21.2: the plan is a live row — one line, current.
-          part.kind === "plan" ? (
+          return part.kind === "plan" ? (
             <React.Fragment key={i}>{liveParts.plan(part.data as PlanPartData)}</React.Fragment>
           ) : (
             <MessagePart key={i} part={part} />
-          ),
-        )}
+          );
+        })}
 
       <ReadStrip items={readItems} className="mt-0" />
 
@@ -226,16 +241,6 @@ export function AnswerBlock({
             className="flex w-full min-h-11 items-center justify-between border-b border-[#e8e8ea] px-3 text-[13px] font-medium text-[#171717] last:border-b-0"
           >
             Sources · {citations.length}
-            <span aria-hidden className="text-[#6b6b6b]">›</span>
-          </button>
-        )}
-        {proposalId && (
-          <button
-            type="button"
-            onClick={() => onOpenProposal(proposalId)}
-            className="flex w-full min-h-11 items-center justify-between border-b border-[#e8e8ea] px-3 text-[13px] font-medium text-[#171717] last:border-b-0"
-          >
-            See the proposal
             <span aria-hidden className="text-[#6b6b6b]">›</span>
           </button>
         )}
@@ -460,18 +465,22 @@ export function ThreadView({
                 onClick={onOpenAttach}
                 aria-label={attached.length > 0 ? `Attach ${attached.length}` : "Attach context"}
                 title="Attach context"
-                className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full text-[#525252]"
+                // 44px target on the phone (docs/mobile-ui-spec.md §2.4); the
+                // negative margin keeps the 30px row it sits in unchanged.
+                className="-m-[7px] grid h-11 w-11 shrink-0 place-items-center rounded-full text-[#525252] md:m-0 md:h-[30px] md:w-[30px]"
               >
                 <Paperclip className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={onOpenIntelSheet}
-                className="flex h-[30px] items-center gap-1 rounded-full border border-[#d4d4d4] px-2 font-mono text-[11px] text-[#3f3f46]"
+                className="-my-[7px] flex h-11 items-center md:my-0 md:h-[30px]"
               >
-                <IntelBadge id={activeIntelId} size={18} />
-                {modelLabel}
-                <ChevronDown className="h-3 w-3 text-[#9a9a9a]" />
+                <span className="flex h-[30px] items-center gap-1 rounded-full border border-[#d4d4d4] px-2 font-mono text-[11px] text-[#3f3f46]">
+                  <IntelBadge id={activeIntelId} size={18} />
+                  {modelLabel}
+                  <ChevronDown className="h-3 w-3 text-[#9a9a9a]" />
+                </span>
               </button>
             </div>
             <button
@@ -479,12 +488,17 @@ export function ThreadView({
               onClick={onSubmit}
               disabled={loading || !input.trim()}
               aria-label="Send"
-              className={cn(
-                "grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full transition-colors duration-200 motion-reduce:transition-none",
-                !loading && input.trim() ? "bg-[#18181b] text-white" : "bg-[#f0f0f0] text-[#b8b8b8]",
-              )}
+              title="Send"
+              className="-m-[7px] grid h-11 w-11 shrink-0 place-items-center md:m-0 md:h-[30px] md:w-[30px]"
             >
-              <ArrowUp className="h-4 w-4" />
+              <span
+                className={cn(
+                  "grid h-[30px] w-[30px] place-items-center rounded-full transition-colors duration-200 motion-reduce:transition-none",
+                  !loading && input.trim() ? "bg-[#18181b] text-white" : "bg-[#f0f0f0] text-[#b8b8b8]",
+                )}
+              >
+                <ArrowUp className="h-4 w-4" />
+              </span>
             </button>
           </div>
         </div>

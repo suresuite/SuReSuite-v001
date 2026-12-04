@@ -164,39 +164,6 @@ export const ARTIFACT_AGENT_NAMES: Record<string, string> = {
   risk_alert: "Disruption Sentinel",
 };
 
-export function agentTurnLabel(artifactType: string | undefined): string | null {
-  if (!artifactType) return null;
-  const name = ARTIFACT_AGENT_NAMES[artifactType];
-  return name ? `${name} drafted a proposal` : null;
-}
-
-/** Typed error/refusal codes (§4.5 envelopes, §4.2 apply bookkeeping) → the
- * one-line remedy the red-tinted card carries (§17.2 "Errors & refusals"). */
-export const ERROR_REMEDIES: Record<string, string> = {
-  not_grounded: "Ask again so the agent can re-read the data it cites.",
-  stale_values: "The project changed under this draft — ask for a fresh draft against current data.",
-  invalid_params: "Rephrase with values the policy schema accepts.",
-  dependency_missing: "Provide the named prerequisite first, then ask again.",
-  gate_blocked: "Fix the blocking findings in the linked room, then retry.",
-  quota_exceeded: "The run quota is reached — retry after current runs finish.",
-  forbidden: "Your account lacks the required capability — contact an administrator.",
-  too_large: "Reduce open proposals (or split the request) and try again.",
-  agent_disabled: "This agent isn't enabled here — contact an administrator.",
-};
-
-/** Extract a typed code from an error string shaped "code: detail" when the
- * code is one this platform emits; null otherwise (free-text errors get the
- * red card without a code chip). */
-export function typedErrorCode(text: string | null | undefined): string | null {
-  if (!text) return null;
-  const m = /^([a-z_]+)\s*:/.exec(text.trim());
-  return m && m[1] in ERROR_REMEDIES ? m[1] : null;
-}
-
-export function errorRemedy(code: string | null): string | null {
-  return code ? ERROR_REMEDIES[code] ?? null : null;
-}
-
 /**
  * §17.2 "every card carries its source note (meta.tool)": stored parts don't
  * persist the envelope's meta (the golden-transcript contract freezes the

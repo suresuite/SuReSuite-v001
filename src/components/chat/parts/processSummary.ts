@@ -91,6 +91,22 @@ const stepCount = (n: number) => n + (n === 1 ? " step" : " steps");
  * bookkeeping, not a reason, and it is not printed. */
 export const readerNote = (note: string | undefined) => (note && !note.startsWith("skill:") ? note : undefined);
 
+/** What the line says about a failed step that is bound to a proposal card.
+ * Fixed words: the card owns the reason (§4.6 — it prints the apply error
+ * beside Retry, or its own Rejected), so the line never restates it and never
+ * words one of its own. Printed the same on the page, the phone and the
+ * bubble. */
+export const CARD_OWNS_REASON = "the proposal card says why";
+
+/** A step that failed ON its proposal card: an apply the server refused (the
+ * quota), or a rejection. Its note is the card's reason, not the line's. */
+const failedOnCard = (step: ProcessStep) => step.status === "failed" && Boolean(step.ref?.proposal_id);
+
+/** The note the opened step list prints beside a step, if any. */
+export function stepNote(step: ProcessStep): string | undefined {
+  return failedOnCard(step) ? CARD_OWNS_REASON : readerNote(step.note);
+}
+
 /** The runs a step waits on: the applied proposal's list, else its own ref. */
 export function runsOfStep(step: ProcessStep, stepRuns?: Record<string, ProcessRunRef[]>): ProcessRunRef[] {
   const listed = stepRuns?.[step.id];
@@ -165,12 +181,19 @@ export function summarizeProcess({ plan, runs, stepRuns, proposals, now }: Proce
     // it stays in the opened list, beside its status. A step that failed with
     // no reason given is named by its label — the line never says less than
     // which step it was.
+    //
+    // A step that failed on its proposal card (the quota, a rejection) is the
+    // exception: the card prints that reason beside Retry, from its own row,
+    // so the line says only that the step failed and where the reason is
+    // (§30.6: the process as one line; the card keeps its §4.6 contract).
     const reason = readerNote(failedStep?.note);
-    const details: ProcessDetail[] = reason
-      ? [{ text: reason, alert: true }]
-      : failedStep
-        ? [{ text: failedStep.label }]
-        : [{ text: count }];
+    const details: ProcessDetail[] = failedStep && failedOnCard(failedStep)
+      ? [{ text: CARD_OWNS_REASON }]
+      : reason
+        ? [{ text: reason, alert: true }]
+        : failedStep
+          ? [{ text: failedStep.label }]
+          : [{ text: count }];
     return { kind: "failed", state: "Failed", details, position: failedStep ? positionOf(failedStep) : null, secondary: false };
   }
 

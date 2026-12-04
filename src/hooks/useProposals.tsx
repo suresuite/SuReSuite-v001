@@ -149,6 +149,11 @@ function useProposalActions(onChanged?: () => void): ProposalActions & { applyin
           p_note: outcome.note.slice(0, 200),
         });
         if (error) throw error;
+        // §30.5 DF-13 (N2): a rejected card closes its plan. The resume turn
+        // is what reads the failed step and answers with the rejection and
+        // the Lab steps (project-ai-chat's rejected-plan branch); without it
+        // the checklist stops at a failed step and nothing says why.
+        if (outcome.note === "rejected") postPlanResume(bound.threadId, bound.planId);
       }
     } catch (e) {
       console.warn("[plans] bound-step advance failed:", e instanceof Error ? e.message : e);

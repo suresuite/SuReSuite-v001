@@ -35,6 +35,7 @@ import { ChatWorkspaceView } from "@/components/intelligence/ChatWorkspace";
 import { ThreadView } from "@/components/intelligence/mobile/screens/Thread";
 import { ChatBubblePanel } from "@/components/chat/FloatingChatBubble";
 import { BRIEF_FIXTURES } from "../parts/__fixtures__/briefs";
+import { CARD_OWNS_REASON } from "../parts/processSummary";
 import {
   ANSWER_PROSE,
   CONVERSATION_STATES,
@@ -168,6 +169,44 @@ describe.each(SURFACES)("the conversation on %s", (surfaceName, surface) => {
       const line = hostIn(view.root, (n) => n.props["data-process-state"] !== undefined)[0];
       act(() => hostIn(line, (n) => n.type === "button" && n.props["aria-expanded"] === false)[0].props.onClick());
       expect(spaced(line)).toContain("Analyzed project data");
+    },
+  );
+
+  it("failed: the card owns the quota reason; the line says the step failed and points to the card", () => {
+    const view = mount(surface("failed", () => {}));
+    const reason = conversation("failed").card.applyError!;
+    const line = hostIn(view.root, (n) => n.props["data-process-state"] === "failed")[0];
+    expect(spaced(line)).toContain("Failed");
+    expect(spaced(line)).toContain(CARD_OWNS_REASON);
+    // Opened, the line still does not restate it.
+    act(() => hostIn(line, (n) => n.type === "button" && n.props["aria-expanded"] === false)[0].props.onClick());
+    expect(spaced(line)).not.toContain("quota_exceeded");
+    // The reason is printed exactly once on the page and the bubble — by the
+    // card, beside Retry. The phone opens the card on its own screen, so its
+    // thread prints it nowhere and leads to the card instead.
+    const printed = spaced(view.root).split(reason).length - 1;
+    if (surfaceName === "the phone") {
+      expect(printed).toBe(0);
+      expect(hostIn(view.root, (n) => n.props["data-proposal-row"] !== undefined)).toHaveLength(1);
+    } else {
+      expect(printed).toBe(1);
+      const card = hostIn(view.root, (n) => n.props["data-proposal-status"] !== undefined)[0];
+      expect(spaced(card)).toContain(reason);
+    }
+  });
+
+  it.each(["waiting", "running", "failed"] as ConversationState[])(
+    "%s: the card comes first and the process line under it",
+    (state) => {
+      const view = mount(surface(state, () => {}));
+      const order = hostIn(
+        view.root,
+        (n) =>
+          n.props["data-process-state"] !== undefined ||
+          n.props["data-proposal-status"] !== undefined ||
+          n.props["data-proposal-row"] !== undefined,
+      ).map((n) => (n.props["data-process-state"] !== undefined ? "line" : "card"));
+      expect(order).toEqual(["card", "line"]);
     },
   );
 

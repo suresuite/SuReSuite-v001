@@ -1054,8 +1054,11 @@ export function deriveRecoveryLevers(root) {
  */
 export function deriveAssistant(root) {
   const personaSrc = readFileSync(join(root, "src", "lib", "chat", "agents.ts"), "utf8");
-  const pBlock = /export const AGENTS: AgentSpec\[\] = \[([\s\S]*?)\n\];/.exec(personaSrc);
-  if (!pBlock) throw new Error("chains: `AGENTS` not found in src/lib/chat/agents.ts");
+  // The picker's personas are authored as `PERSONAS` since ai-agents.md
+  // §30 WP D.1 (their openers come from the persona lens and `AGENTS` is
+  // derived from it); an older tree authors them as `AGENTS` directly.
+  const pBlock = /(?:const PERSONAS: PersonaEntry\[\]|export const AGENTS: AgentSpec\[\]) = \[([\s\S]*?)\n\];/.exec(personaSrc);
+  if (!pBlock) throw new Error("chains: the persona table (`PERSONAS`) not found in src/lib/chat/agents.ts");
   const personas = [
     ...pBlock[1].matchAll(
       /id:\s*"([\w-]+)",\s*name:\s*"([^"]+)",\s*blurb:\s*"((?:[^"\\]|\\.)*)",[\s\S]{0,200}?(?:requiresProject:\s*(true|false),)?\s*\},/g,

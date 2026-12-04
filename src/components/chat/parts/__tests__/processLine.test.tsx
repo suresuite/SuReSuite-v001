@@ -12,7 +12,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import { InFlightLine, ProcessLine } from "../ProcessLine";
-import { isFinishedPlanPart, summarizeProcess, type ProcessLineProps } from "../processSummary";
+import { CARD_OWNS_REASON, isFinishedPlanPart, summarizeProcess, type ProcessLineProps } from "../processSummary";
 import { NOW, PROCESS_FIXTURES, PROPOSAL_ID } from "../__fixtures__/process";
 
 const { awaitingApproval, queued, running, runningTwoOfFour, staleQueued, failed, done } = PROCESS_FIXTURES;
@@ -97,22 +97,42 @@ describe("the line prints exactly what was reported", () => {
     expect(summary.details[0].alert).toBe(true);
   });
 
-  it("failed: the status word and the reason, as the server wrote it", () => {
+  it("failed on its proposal card: the line says it failed and points to the card, which owns the reason", () => {
     const view = mount(failed);
+    // The card prints the quota reason beside Retry (§4.6). The line prints
+    // fixed words that point there — never the reason a second time.
+    expect(textIn(lineOf(view))).toBe("Failed · " + CARD_OWNS_REASON);
+    expect(textIn(lineOf(view))).not.toContain("quota");
     // The failed step's label describes waiting; between "Failed" and the
-    // reason it read as a state. It is not on the line.
-    expect(textIn(lineOf(view))).toBe("Failed · quota_exceeded: this project has used its 40 chat runs for today");
+    // pointer it read as a state. It is not on the line.
     expect(textIn(lineOf(view))).not.toContain("waits for your approval");
     expect(view.root.findByProps({ role: "region" }).props["data-process-state"]).toBe("failed");
-    // …and it is one click down, beside the step's own status word.
+    // One click down: the step, its own status word and the same pointer —
+    // the opened list does not restate the reason either.
     act(() => {
       toggleOf(view).props.onClick();
     });
-    expect(allText(view)).toContain("Run it — waits for your approvalfailed");
+    expect(allText(view)).toContain("Run it — waits for your approvalfailed — " + CARD_OWNS_REASON);
+    expect(allText(view)).not.toContain("quota");
   });
 
-  it("failed with no reason given: the line names the step that failed", () => {
+  it("failed on its proposal card with no note: the same fixed words — the line invents no reason", () => {
     const steps = failed.plan.steps.map((s) => (s.status === "failed" ? { ...s, note: undefined } : s));
+    const view = mount({ ...failed, plan: { ...failed.plan, steps } });
+    expect(textIn(lineOf(view))).toBe("Failed · " + CARD_OWNS_REASON);
+  });
+
+  it("failed off any card: the status word and the reason, as the server wrote it", () => {
+    const steps = failed.plan.steps.map((s) =>
+      s.status === "failed" ? { ...s, ref: undefined, note: "the worker refused the run" } : s,
+    );
+    const view = mount({ ...failed, plan: { ...failed.plan, steps } });
+    expect(textIn(lineOf(view))).toBe("Failed · the worker refused the run");
+    expect(summarizeProcess({ ...failed, plan: { ...failed.plan, steps } }).details[0].alert).toBe(true);
+  });
+
+  it("failed off any card with no reason given: the line names the step that failed", () => {
+    const steps = failed.plan.steps.map((s) => (s.status === "failed" ? { ...s, ref: undefined, note: undefined } : s));
     const view = mount({ ...failed, plan: { ...failed.plan, steps } });
     expect(textIn(lineOf(view))).toBe("Failed · Run it — waits for your approval");
   });

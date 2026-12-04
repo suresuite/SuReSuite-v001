@@ -615,20 +615,24 @@ const DRIVERS: Record<string, Driver> = {
   async "DF-13"(flow, c) {
     const t = await flow.ask(flow.fixture.utterance);
     const before = flow.posted.length;
+    const turnsBefore = flow.turns.length;
     await flow.reject();
     c.check("no run", flow.runs.length === 0);
     c.check("the plan closes on the rejection", flow.plan?.status !== "active", `plan ${flow.plan?.status}: ${JSON.stringify(flow.planStatuses())}`);
     const after = flow.posted.slice(before).map((m) => m.content).join("\n");
     c.check("a reply says the card was rejected and gives the Lab steps", /reject/i.test(after) && /Simulation Lab/.test(after), `${flow.posted.length - before} message(s) after the rejection`);
     // N2, the server's half: once a resume reaches it after the rejection
-    // (the client posts none today), the plan closes and the reply is the
-    // acknowledgement with the exact Lab steps - no card, no run, no model.
-    const ack = flow.plan?.status === "active" ? await flow.resume() : null;
+    // (the client posts it from useProposals.tsx advanceBoundStep), the plan
+    // closes and the reply is the acknowledgement with the exact Lab steps -
+    // no card, no run, no model. The client's resume is the one checked; the
+    // harness posts one itself only if the client did not.
+    const clientResume = flow.turns.slice(turnsBefore).findLast((t) => t.kind === "resume") ?? null;
+    const ack = clientResume ?? (flow.plan?.status === "active" ? await flow.resume() : null);
     c.check("N2 server half: a resume after the rejection closes the plan and answers with the exact Lab steps",
       !!ack && flow.plan?.status !== "active" && /^The card was rejected, so nothing ran/.test(ack.reply) &&
         /In the Simulation Lab you can run it as a design of experiments with the "Recovery playbook" factor: No recovery, Expedite Shipments, Activate Backup Supplier/.test(ack.reply) &&
         flow.cards.length === 1 && flow.runs.length === 0,
-      `plan ${flow.plan?.status}: ${ack?.reply ?? "(the client already resumed)"}`);
+      `plan ${flow.plan?.status}: ${ack?.reply ?? "(no resume reached the server)"}`);
     return { answer: t };
   },
 

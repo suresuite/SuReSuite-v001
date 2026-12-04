@@ -3,7 +3,7 @@ import { Ban, CheckCircle2, ChevronRight, CircleDashed, CircleDot, Hourglass, XC
 import { cn } from "@/lib/utils";
 import { DARK_HAIRLINES } from "@/lib/chat/partStyles";
 import { runLiveness } from "../../../../supabase/functions/_shared/runLiveness";
-import { readerNote, runsOfStep, statusWord, summarizeProcess, type ProcessLineProps } from "./processSummary";
+import { runsOfStep, statusWord, stepNote, summarizeProcess, type ProcessLineProps } from "./processSummary";
 
 /**
  * The process line (ai-agents.md §30.6, §21.2) — a plan as ONE line.
@@ -62,7 +62,7 @@ function StepList({ plan, runs, stepRuns, proposals, now }: ProcessLineProps) {
               {/* The status word is always printed — never the mark alone. */}
               <span className={cn("ml-2", KICKER)}>{statusWord(s.status)}</span>
               {proposal ? <span className="ml-2 text-[11.5px] text-muted-foreground">proposal: {proposal}</span> : null}
-              {readerNote(s.note) ? <span className="text-muted-foreground"> — {readerNote(s.note)}</span> : null}
+              {stepNote(s) ? <span className="text-muted-foreground"> — {stepNote(s)}</span> : null}
               {refs.map((ref, i) => {
                 const row = runs?.[ref.run_id];
                 const live = row ? runLiveness(row, now) : null;

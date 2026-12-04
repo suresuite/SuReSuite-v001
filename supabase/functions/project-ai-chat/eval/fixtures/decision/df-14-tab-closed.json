@@ -57,11 +57,6 @@
     },
     "reply_numbers_in_stub": true
   },
-  "known_red": {
-    "N3": [
-      "a second completion event posts nothing"
-    ]
-  },
   "pending_package": {
     "D.7": {
       "why": "with no surface open nothing posts the resume; WP D.7 (owner decision 3) marks the plan ready in the database when the last arm finishes",

@@ -49,11 +49,5 @@
     "cards": 1,
     "runs": 0,
     "model_calls": 1
-  },
-  "known_red": {
-    "N2": [
-      "the plan closes on the rejection",
-      "a reply says the card was rejected and gives the Lab steps"
-    ]
   }
 }
