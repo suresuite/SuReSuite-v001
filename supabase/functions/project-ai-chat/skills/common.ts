@@ -9,6 +9,7 @@
 
 import { executeTool, type ToolContext, type ToolEnvelope } from "../tools.ts";
 import type { ProposalPartData } from "../draftTools.ts";
+import { fmt } from "../../_shared/figureText.ts";
 
 // ── the contract ────────────────────────────────────────────────────────────
 
@@ -185,13 +186,10 @@ export function pairedDelta(
 
 // ── formatting ──────────────────────────────────────────────────────────────
 
-export function fmt(n: number | null | undefined): string {
-  if (n === null || n === undefined || !Number.isFinite(n)) return "—";
-  const a = Math.abs(n);
-  if (a >= 1000) return Math.round(n).toLocaleString("en-US");
-  if (a >= 10) return String(Math.round(n * 10) / 10);
-  return String(Math.round(n * 10000) / 10000);
-}
+// `fmt` lives in _shared/figureText.ts: the approval card prints a stated
+// cost by the same rule, so the cost a person approves reads as the answer
+// prints it.
+export { fmt };
 
 export function signed(n: number): string {
   return `${n >= 0 ? "+" : ""}${fmt(n)}`;

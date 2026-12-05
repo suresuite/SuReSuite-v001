@@ -43,6 +43,8 @@ import { useRef, useState, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { DecisionBrief } from "../src/components/chat/parts/DecisionBrief";
+import { AnswerCard } from "../src/components/chat/parts/AnswerCard";
+import { isAnswerCard, type AnswerCardData } from "../supabase/functions/_shared/answerCard";
 import { BRIEF_FIXTURES, type BriefFixtureName } from "../src/components/chat/parts/__fixtures__/briefs";
 import { InFlightLine, ProcessLine } from "../src/components/chat/parts/ProcessLine";
 import { ProposalCardView } from "../src/components/chat/ProposalCardView";
@@ -84,6 +86,21 @@ const SERVER_BRIEFS: Record<string, DecisionBriefData> = Object.fromEntries(
 );
 const serverNames = Object.keys(SERVER_BRIEFS);
 
+/* The server's own answer cards (§30.6): one per answer a skill gives as a
+   card, kept current by a server test (eval/answer_card_test.ts). */
+const SERVER_ANSWERS: Record<string, AnswerCardData> = Object.fromEntries(
+  Object.entries(
+    import.meta.glob("../supabase/functions/project-ai-chat/eval/fixtures/answers/*.json", {
+      eager: true,
+      import: "default",
+    }) as Record<string, unknown>,
+  )
+    .map(([path, data]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.json$/, ""), data] as const)
+    .filter((entry): entry is readonly [string, AnswerCardData] => isAnswerCard(entry[1]))
+    .sort(([a], [b]) => a.localeCompare(b)),
+);
+const answerNames = Object.keys(SERVER_ANSWERS);
+
 const query = new URLSearchParams(window.location.search);
 const only = query.get("only");
 if (query.get("theme") === "dark") document.documentElement.classList.add("dark");
@@ -109,6 +126,21 @@ export function Frame({ name, brief, frame, width }: { name: string; brief: Deci
   return (
     <div data-fixture={name} data-frame={frame} style={{ width: width ?? "100%", maxWidth: "100%", background: PAGE_BG }}>
       <DecisionBrief brief={brief} onSend={setSent} />
+      {sent !== null && (
+        <p data-sent style={{ ...caption, margin: "8px 0 0" }}>
+          onSend → {sent}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** One of the server's answer cards; a next step reports instead of sending. */
+function AnswerFrame({ name, card, frame, width }: { name: string; card: AnswerCardData; frame: string; width: number | null }) {
+  const [sent, setSent] = useState<string | null>(null);
+  return (
+    <div data-answer={name} data-frame={frame} style={{ width: width ?? "100%", maxWidth: "100%", background: PAGE_BG }}>
+      <AnswerCard card={card} onSend={setSent} />
       {sent !== null && (
         <p data-sent style={{ ...caption, margin: "8px 0 0" }}>
           onSend → {sent}
@@ -329,6 +361,13 @@ export function Gallery() {
       </main>
     );
   }
+  if (only && only.startsWith("answer-") && SERVER_ANSWERS[only.slice(7)]) {
+    return (
+      <main style={column}>
+        <AnswerFrame name={only.slice(7)} card={SERVER_ANSWERS[only.slice(7)]} frame="only" width={null} />
+      </main>
+    );
+  }
   const single = briefNamed(only);
   if (only && single) {
     return (
@@ -392,6 +431,17 @@ export function Gallery() {
           <CardFrame key={name} name={name} />
         ))}
       </section>
+      <h2 style={{ ...heading, margin: "0 0 16px" }}>From the server · every answer card</h2>
+      {answerNames.map((name) => (
+        <section key={"answer-" + name} style={{ margin: "0 0 44px" }}>
+          <p style={caption}>answer-{name} · reading column (848px)</p>
+          <AnswerFrame name={name} card={SERVER_ANSWERS[name]} frame="desktop" width={848} />
+          <p style={{ ...caption, margin: "20px 0 8px" }}>answer-{name} · phone column (390px, 16px gutter)</p>
+          <div style={{ width: 390, maxWidth: "100%", padding: "0 16px", boxSizing: "border-box", border: "1px dashed #d4d4d4" }}>
+            <AnswerFrame name={name} card={SERVER_ANSWERS[name]} frame="phone" width={null} />
+          </div>
+        </section>
+      ))}
       <h2 style={{ ...heading, margin: "0 0 16px" }}>From the server · one real brief per outcome</h2>
       {serverNames.map((name) => pair("server-" + name, SERVER_BRIEFS[name]))}
       <h2 style={{ ...heading, margin: "0 0 16px" }}>Hand-written fixtures</h2>

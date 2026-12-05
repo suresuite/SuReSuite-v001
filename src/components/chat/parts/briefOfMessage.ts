@@ -1,5 +1,6 @@
 import type { ChatPart } from "@/hooks/useProjectChat";
 import { isDecisionBrief, type DecisionBriefData } from "../../../../supabase/functions/_shared/decisionBrief";
+import { isAnswerCard, type AnswerCardData } from "../../../../supabase/functions/_shared/answerCard";
 import { isFinishedPlanPart } from "./processSummary";
 
 /**
@@ -21,6 +22,22 @@ export function briefOfMessage(message: { parts?: ChatPart[] | null }): Decision
   return null;
 }
 
+/**
+ * The Answer Card a message carries, or null (ai-agents.md §30.6; owner
+ * design 2026-12-05). The same rule as the brief's, for every other answer
+ * with figures worth seeing: when a message carries one isAnswerCard()
+ * vouches for, the surface renders AnswerCard in place of the prose, which
+ * the card contains in full; otherwise the prose renders as it always has.
+ * A message never carries both — a brief, if there were one, would win.
+ */
+export function answerOfMessage(message: { parts?: ChatPart[] | null }): AnswerCardData | null {
+  if (briefOfMessage(message)) return null;
+  for (const part of message.parts ?? []) {
+    if (part.kind === "answer" && isAnswerCard(part.data)) return part.data;
+  }
+  return null;
+}
+
 const planIdOf = (part: ChatPart): string | null => {
   const id = (part.data as { plan_id?: unknown } | null | undefined)?.plan_id;
   return typeof id === "string" && id ? id : null;
@@ -35,7 +52,7 @@ export const NO_FOLDED_PLANS: ReadonlySet<string> = new Set();
  *
  * A study's plan is ONE row shown by two turns: the turn that filed it (with
  * the approval card) and the turn that answers it (with the brief). Once the
- * answer carries the finished plan inside "How this was worked out", the
+ * answer carries the finished plan inside "Show your work", the
  * earlier turn's line would be the same plan a second time — "Done · 3 steps"
  * a few lines above the brief that says how it was done. A surface draws a
  * plan whose id is in this set only inside its brief.
@@ -47,7 +64,8 @@ export const NO_FOLDED_PLANS: ReadonlySet<string> = new Set();
 export function plansFoldedIntoBriefs(messages: Array<{ parts?: ChatPart[] | null }>): ReadonlySet<string> {
   const ids = new Set<string>();
   for (const message of messages) {
-    if (!briefOfMessage(message)) continue;
+    // A sweep's answer card answers a plan exactly as a brief does.
+    if (!briefOfMessage(message) && !answerOfMessage(message)) continue;
     for (const part of message.parts ?? []) {
       const id = isFinishedPlanPart(part) ? planIdOf(part) : null;
       if (id) ids.add(id);

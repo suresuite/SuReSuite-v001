@@ -9,7 +9,7 @@
  *             "Running 2 of 4"
  *   failed    the same turn when the run could not start
  *   answered  …and the answer turn: the Decision Brief, with the finished
- *             plan folded into "How this was worked out"
+ *             plan folded into "Show your work"
  *
  * Nothing here is new content: the plan rows are `PROCESS_FIXTURES`, the card
  * is `CARD_FIXTURES`, the brief is whichever one the caller hands in (a

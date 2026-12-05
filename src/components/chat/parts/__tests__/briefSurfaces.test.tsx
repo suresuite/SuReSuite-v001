@@ -28,6 +28,7 @@ import { SC_INTEL } from "@/components/intelligence/mobile/intel";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import type { DecisionBriefData } from "../../../../../supabase/functions/_shared/decisionBrief";
 import { BRIEF_FIXTURES } from "../__fixtures__/briefs";
+import { layerOneStrings, rowArms } from "./briefLayout";
 
 const { recommend, tie, incomplete, recommendSixArms } = BRIEF_FIXTURES;
 
@@ -154,16 +155,10 @@ describe("a valid brief is the answer on every surface", () => {
       const headlines = cards.map((card) => hostIn(card, (n) => n.type === "h3").map(read));
       expect(headlines).toEqual([[brief.headline], [brief.headline], [brief.headline]]);
 
-      // The same figures: every tile, every interval, every stated cost and
-      // every verdict word, exactly as the payload printed them.
-      const printed = [
-        ...brief.figures.map((f) => f.label + " " + f.text),
-        ...brief.arms.flatMap((a) => [
-          a.delta ? a.delta.text : a.value ? a.value.text : null,
-          a.role === "strategy" && a.stated_cost ? a.stated_cost.text : null,
-          a.verdict_text,
-        ]),
-      ].filter((s): s is string => s !== null);
+      // The same figures: every tile and the difference it carries, every
+      // interval, every stated cost and every verdict word a row prints,
+      // exactly as the payload printed them (briefLayout.ts).
+      const printed = layerOneStrings(brief);
       for (const card of cards) {
         const text = read(card);
         expect(printed.filter((s) => !text.includes(s))).toEqual([]);
@@ -178,7 +173,7 @@ describe("a valid brief is the answer on every surface", () => {
       const named = cards.map((card) =>
         hostIn(card, (n) => n.props["data-arm-role"] !== undefined).map((row) => row.props["data-recommended"] === "true"),
       );
-      const expected = brief.arms.map((a) => a.recommended === true);
+      const expected = rowArms(brief).map((a) => a.recommended === true);
       expect(named).toEqual([expected, expected, expected]);
     },
   );
@@ -202,14 +197,14 @@ describe("a valid brief is the answer on every surface", () => {
     ["the page", page],
     ["the floating bubble", bubble],
   ] as Array<[string, Surface]>)(
-    "%s moves the tool-activity row inside the brief's method layer",
+    "%s moves the tool-activity row inside the brief's Show your work",
     (_name, surface) => {
       const view = mount(surface, messageWith(recommend));
       // No row of its own under the answer any more.
       expect(read(view.root)).not.toContain("Analyzed project data");
 
       const card = briefs(view)[0];
-      click(disclosure(card, "How this was worked out"));
+      click(disclosure(card, "Show your work"));
       expect(read(briefs(view)[0])).toContain("Analyzed project data · 2 steps");
     },
   );
@@ -232,7 +227,7 @@ describe("an invalid brief falls back to the message's text", () => {
       const text = read(view.root);
       expect(text).toContain(PROSE);
       // Nothing of the unreadable brief leaks out as a half-rendered card.
-      expect(text).not.toContain("How this was worked out");
+      expect(text).not.toContain("Show your work");
       // The other parts are untouched.
       expect(text).toMatch(/2 sources|Sources · 2/);
     });

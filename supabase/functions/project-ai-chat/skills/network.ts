@@ -26,6 +26,9 @@ import {
   type Provenance,
 } from "../networkTools.ts";
 import { callTool, type Skill, type SkillInput, type SkillResult } from "./common.ts";
+import { ANSWER_CARD_VERSION, type AnswerCardData } from "../../_shared/answerCard.ts";
+import type { BriefAction, BriefStep } from "../../_shared/decisionBrief.ts";
+import { answerPart, answerPersona, capital, methodSummary, printedTable } from "./answer.ts";
 
 // deno-lint-ignore no-explicit-any
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -111,7 +114,7 @@ export const criticalSkill: Skill = {
     if (!meaning && !node && !CRITICAL_SUBJECT.test(u)) return null;
     return { node, echelon: echelonIn(u), topN: topNIn(u), meaning };
   },
-  async run(ctx, match): Promise<SkillResult> {
+  async run(ctx, match, _input, opts): Promise<SkillResult> {
     const m = match as CriticalMatch;
     const calls: SkillResult["calls"] = [];
     const env = await callTool(calls, ctx, "get_critical_nodes", {
@@ -170,14 +173,108 @@ export const criticalSkill: Skill = {
     const next = top.echelon === "supplier"
       ? ` For the simulated impact, ask e.g. "what if ${top.node_id} is down for 4 weeks from week 22?"`
       : " For a simulated impact, ask a what-if on one of its suppliers (the engine disrupts suppliers and the plant).";
+    const table = { kind: "table", data: { columns: data.columns, rows: data.rows } };
+    // §30.6 (owner design 2026-12-05): a ranking is answered as a card — the
+    // answer, three figures, the ranking as bars. A single node's verdict and
+    // a question about what "critical" MEANS stay prose: the first is one
+    // number, the second is a definition, and neither is a ranking.
+    const card = m.node || m.meaning ? null : criticalCard({
+      role, nodes, summary: s, prov, threshold, basis: basis.trim(), caveat: caveat.trim(), echelon: m.echelon,
+      table: data, personaId: opts?.personaId,
+    });
     return {
       reply: (m.meaning ? `${definition} ` : "") + lead + basis + ` ${provenanceLine(prov)}` + caveat + next,
-      parts: [{ kind: "table", data: { columns: data.columns, rows: data.rows } }],
+      parts: [answerPart(card, "critical") ?? table],
       calls,
       outcome: prov.is_current === false ? "answered_stale" : "answered",
     };
   },
 };
+
+type CriticalNode = { node_id: string; name: string | null; echelon: string | null; score: number; is_critical: boolean; rank: number | null; products_affected: number; sole_source_of: string[] };
+
+/** The critical-node ranking as an answer card: the same facts, the same
+ * formatters, the same words as the reply it ships beside. */
+function criticalCard(a: {
+  role: string;
+  nodes: CriticalNode[];
+  summary: { threshold: number; nodes_scored: number; nexus_nodes: number; demand_basis: string; warnings: unknown[] };
+  prov: Provenance;
+  threshold: string;
+  basis: string;
+  caveat: string;
+  echelon: string | null;
+  table: { columns?: unknown[]; rows?: unknown[][] };
+  personaId?: string | null;
+}): AnswerCardData {
+  const [top, second] = a.nodes;
+  const drivers: string[] = [];
+  if (top.sole_source_of.length) drivers.push(`it is the only source of ${plural(top.sole_source_of.length, "material")}`);
+  if (top.products_affected) drivers.push(`${plural(top.products_affected, "product")} depend on it`);
+  const nexus = `${a.summary.nexus_nodes} of ${a.summary.nodes_scored} scored nodes ${a.summary.nexus_nodes === 1 ? "is" : "are"} nexus (at least ${a.threshold} of demand at risk).`;
+  const stale = a.prov.is_current === false;
+  const steps: BriefAction[] = [
+    ...(top.echelon === "supplier"
+      ? [{
+        id: "whatif", label: `Test losing ${top.node_id}`, kind: "send" as const, primary: true,
+        message: `what if ${top.node_id} is down for 4 weeks from week 22?`,
+      }]
+      : []),
+    { id: "network", label: "Open the network", kind: "link", href: "/network/product-level" },
+  ];
+  const method: BriefStep[] = [
+    {
+      id: "read", label: "Read the stored critical-node analysis",
+      detail: [a.prov.computed_at ? `computed ${a.prov.computed_at}` : null, stale ? "out of date" : a.prov.is_current ? "current" : null]
+        .filter(Boolean).join(", ") || null,
+      status: "done",
+    },
+    {
+      id: "rank", label: `Took the top ${plural(a.nodes.length, a.echelon ?? "node")} by its ranking`,
+      detail: `${a.summary.nodes_scored} nodes scored`, status: "done",
+    },
+  ];
+  return {
+    version: ANSWER_CARD_VERSION,
+    skill: "critical",
+    label: "Critical nodes",
+    context: `${a.echelon ? `${a.echelon}s` : "every node"} · demand at risk`,
+    persona: answerPersona(a.personaId),
+    headline: `Your most critical ${a.role} is ${who(top)}: ${pct(top.score)} of finished-goods demand is at risk if it alone is lost.`,
+    reason: drivers.length ? `${capital(drivers.join(" and "))}. ${nexus}` : nexus,
+    interpretation: null,
+    figures: [
+      { label: "Most critical", text: pct(top.score), sub: who(top) },
+      { label: "Nexus nodes", text: `${a.summary.nexus_nodes} of ${a.summary.nodes_scored}`, sub: `at least ${a.threshold} at risk` },
+      ...(second ? [{ label: "Next", text: pct(second.score), sub: who(second) }] : []),
+    ],
+    chart: {
+      form: "bars",
+      title: "Demand at risk if the node alone is lost",
+      bars: a.nodes.map((n, i) => ({
+        label: who(n),
+        text: pct(n.score),
+        raw: n.score,
+        tone: i === 0 ? "pick" as const : "rest" as const,
+        note: n.sole_source_of.length ? `only source of ${plural(n.sole_source_of.length, "material")}` : null,
+      })),
+      marker: { text: `nexus at ${a.threshold}`, raw: a.summary.threshold },
+      caption: "Share of finished-goods demand that cannot be served if the node alone is lost and nothing is rerouted or drawn from stock.",
+    },
+    table: printedTable("Critical-node analysis", a.table),
+    trust: { state: stale ? "stale" : "analysis", text: provenanceLine(a.prov) },
+    next_steps: steps,
+    method,
+    method_summary: methodSummary(method),
+    assumptions: [
+      "Criticality is demand at risk: the share of finished-goods demand that cannot be served if that node alone is lost and nothing is rerouted or drawn from stock.",
+      ...(a.basis ? [a.basis] : []),
+      a.caveat,
+      ...a.summary.warnings.filter((w): w is string => typeof w === "string" && w.length > 0),
+    ],
+    runs: [],
+  };
+}
 
 // ── N2/N3 · centrality and prominence ───────────────────────────────────────
 
@@ -219,7 +316,7 @@ export const centralitySkill: Skill = {
       echelon: echelonIn(u), topN: topNIn(u), unsupported: measure ? null : unsupported,
     };
   },
-  async run(ctx, match): Promise<SkillResult> {
+  async run(ctx, match, _input, opts): Promise<SkillResult> {
     const m = match as CentralityMatch;
     const calls: SkillResult["calls"] = [];
     if (m.unsupported) {
@@ -234,6 +331,7 @@ export const centralitySkill: Skill = {
     const measures: NetworkMeasure[] = m.measure ? [m.measure] : ["betweenness", "degree", "eigenvector"];
     const lines: string[] = [];
     const parts: SkillResult["parts"] = [];
+    const readings: CentralityReading[] = [];
     let prov: Provenance | null = null;
     let outcome = "answered";
     for (const measure of measures) {
@@ -270,19 +368,110 @@ export const centralitySkill: Skill = {
         lines.push(`By ${word} on the ${graph}, the top ${scope}node is **${who(nodes[0])}** (${nodes[0].value.toFixed(4)})${rest ? `, then ${rest}` : ""}. ${MEASURE_MEANING[measure]}`);
       }
       parts.push({ kind: "table", data: { columns: data.columns, rows: data.rows } });
+      readings.push({ measure, nodes, table: data, summary: data.summary ?? {} });
     }
     const ambiguity = measures.length > 1
       ? "\"Most central\" can mean three things, so here are all three. "
       : "";
+    const caveat = "A central node is structurally important; that is not a measure of business impact — for that ask \"which supplier is most critical?\" (demand at risk).";
+    // §30.6: a ranking is a card; one node's value stays a sentence.
+    const card = m.node || !prov ? null : centralityCard({
+      level: m.level, echelon: m.echelon && m.level === "product" ? m.echelon : null, readings, prov, caveat,
+      personaId: opts?.personaId,
+    });
     return {
-      reply: ambiguity + lines.join("\n\n") + `\n\n${prov ? provenanceLine(prov) : ""}` +
-        " A central node is structurally important; that is not a measure of business impact — for that ask \"which supplier is most critical?\" (demand at risk).",
-      parts: parts.slice(0, 1),
+      reply: ambiguity + lines.join("\n\n") + `\n\n${prov ? provenanceLine(prov) : ""}` + ` ${caveat}`,
+      parts: [answerPart(card, "centrality") ?? parts[0]].filter(Boolean) as SkillResult["parts"],
       calls,
       outcome,
     };
   },
 };
+
+interface CentralityReading {
+  measure: NetworkMeasure;
+  nodes: Array<{ node_id: string; name: string | null; echelon: string | null; value: number; connections: number | null }>;
+  table: { columns?: unknown[]; rows?: unknown[][] };
+  summary: { nodes_with_metrics?: number };
+}
+
+/** The most central nodes as an answer card. One measure: its ranking as
+ * bars. "Most central" with no measure: the three readings as the figures,
+ * the first (betweenness) as the bars — the one table the reply shows. */
+function centralityCard(a: {
+  level: NetworkLevel;
+  echelon: string | null;
+  readings: CentralityReading[];
+  prov: Provenance;
+  caveat: string;
+  personaId?: string | null;
+}): AnswerCardData | null {
+  const first = a.readings[0];
+  if (!first || first.nodes.length === 0) return null;
+  const graph = a.level === "firm" ? "firm-level network" : "product-level graph";
+  const word = (x: NetworkMeasure) => x.replace("_", " ");
+  const value = (n: { value: number }) => n.value.toFixed(4);
+  const scope = a.echelon ? `${a.echelon} ` : "";
+  const several = a.readings.length > 1;
+  const [top, second] = first.nodes;
+  const tops = a.readings.map((r) => r.nodes[0]?.node_id);
+  const agree = several && tops.every((id) => id === tops[0]);
+  const headline = agree
+    ? `${who(top)} is the most central ${scope}node by all three measures: betweenness, degree and eigenvector.`
+    : several
+    ? `By betweenness the most central ${scope}node is ${who(top)}; by degree ${who(a.readings[1]?.nodes[0] ?? top)}; by eigenvector ${who(a.readings[2]?.nodes[0] ?? top)}.`
+    : `By ${word(first.measure)} on the ${graph}, the most central ${scope}node is ${who(top)} (${value(top)}).`;
+  const stale = a.prov.is_current === false;
+  const method: BriefStep[] = [
+    ...a.readings.map((r) => ({
+      id: `read-${r.measure}`, label: `Read the stored ${word(r.measure)} values`,
+      detail: `top ${r.nodes.length}${typeof r.summary.nodes_with_metrics === "number" ? ` of ${r.summary.nodes_with_metrics} nodes` : ""}`,
+      status: "done" as const,
+    })),
+  ];
+  return {
+    version: ANSWER_CARD_VERSION,
+    skill: "centrality",
+    label: "Central nodes",
+    context: `${graph}${a.echelon ? ` · ${a.echelon}s` : ""}`,
+    persona: answerPersona(a.personaId),
+    headline,
+    reason: several ? "\"Most central\" can mean three things, so here are all three." : MEASURE_MEANING[first.measure],
+    interpretation: null,
+    figures: several
+      ? a.readings.slice(0, 3).map((r) => ({ label: capital(word(r.measure)), text: r.nodes[0].node_id, sub: `${r.nodes[0].name && r.nodes[0].name !== r.nodes[0].node_id ? `${r.nodes[0].name} · ` : ""}${value(r.nodes[0])}` }))
+      : [
+        { label: "Most central", text: value(top), sub: who(top) },
+        ...(second ? [{ label: "Next", text: value(second), sub: who(second) }] : []),
+        ...(typeof first.summary.nodes_with_metrics === "number"
+          ? [{ label: "Nodes measured", text: String(first.summary.nodes_with_metrics), sub: graph }]
+          : []),
+      ],
+    chart: {
+      form: "bars",
+      title: `${capital(word(first.measure))} on the ${graph}`,
+      bars: first.nodes.map((n, i) => ({
+        label: who(n), text: value(n), raw: n.value, tone: i === 0 ? "pick" as const : "rest" as const,
+        note: n.connections != null ? plural(n.connections, "link") : null,
+      })),
+      marker: null,
+      caption: MEASURE_MEANING[first.measure],
+    },
+    table: printedTable(`${capital(word(first.measure))}, ${graph}`, first.table),
+    trust: { state: stale ? "stale" : "analysis", text: provenanceLine(a.prov) },
+    next_steps: [
+      { id: "critical", label: "Which supplier is most critical?", kind: "send", message: "which supplier is most critical?" },
+      { id: "network", label: "Open the network", kind: "link", href: a.level === "firm" ? "/network/firm-level" : "/network/product-level" },
+    ],
+    method,
+    method_summary: methodSummary(method),
+    assumptions: [
+      a.caveat,
+      ...a.readings.slice(several ? 0 : 1).map((r) => MEASURE_MEANING[r.measure]),
+    ],
+    runs: [],
+  };
+}
 
 // ── N6/N7 · is the analysis current? how big is the network? ────────────────
 

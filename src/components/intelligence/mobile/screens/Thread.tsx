@@ -33,8 +33,10 @@ import type { PlanPartData } from "@/components/chat/PlanCard";
 import { CONNECTED_PARTS, type LiveParts } from "@/components/chat/parts/liveParts";
 import { isFinishedPlanPart } from "@/components/chat/parts/processSummary";
 import { DecisionBrief } from "@/components/chat/parts/DecisionBrief";
+import { AnswerCard } from "@/components/chat/parts/AnswerCard";
 import {
   NO_FOLDED_PLANS,
+  answerOfMessage,
   briefOfMessage,
   isPlanFoldedElsewhere,
   plansFoldedIntoBriefs,
@@ -168,9 +170,20 @@ export function AnswerBlock({
   // §30.6: a valid Decision Brief IS the answer and renders in place of the
   // prose. One this build cannot read yields null, and the prose renders.
   const brief = briefOfMessage(msg);
+  // §30.6: every other answer with figures is an Answer Card — the answer
+  // in the same way, in place of the prose.
+  const answer = answerOfMessage(msg);
   // §30.6: when the brief arrives, its finished plan folds into the brief's
   // method layer. A plan still waiting keeps its own line below.
-  const foldedPlans = brief ? (msg.parts ?? []).filter(isFinishedPlanPart) : [];
+  const foldedPlans = brief || answer ? (msg.parts ?? []).filter(isFinishedPlanPart) : [];
+  const cardActivity =
+    foldedPlans.length > 0 ? (
+      <>
+        {foldedPlans.map((p, i) => (
+          <React.Fragment key={i}>{liveParts.plan(p.data as PlanPartData)}</React.Fragment>
+        ))}
+      </>
+    ) : undefined;
   const readItems = citations.slice(0, 6).map((c) => ({ label: c.label ?? c.ref ?? c.kind ?? "source" }));
 
   const other = SC_INTEL.find((a) => a.id !== intelId) ?? SC_INTEL[0];
@@ -178,19 +191,9 @@ export function AnswerBlock({
   return (
     <div className="flex flex-shrink-0 flex-col gap-3">
       {brief ? (
-        <DecisionBrief
-          brief={brief}
-          onSend={onSend}
-          toolActivity={
-            foldedPlans.length > 0 ? (
-              <>
-                {foldedPlans.map((p, i) => (
-                  <React.Fragment key={i}>{liveParts.plan(p.data as PlanPartData)}</React.Fragment>
-                ))}
-              </>
-            ) : undefined
-          }
-        />
+        <DecisionBrief brief={brief} onSend={onSend} toolActivity={cardActivity} />
+      ) : answer ? (
+        <AnswerCard card={answer} onSend={onSend} toolActivity={cardActivity} />
       ) : (
         <AnswerProse text={msg.content} onOpenSources={onOpenSources} />
       )}

@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "skill": "critical",
+  "label": "Critical nodes",
+  "context": "suppliers · demand at risk",
+  "persona": null,
+  "headline": "Your most critical supplier is S2 (Borealis): 100.0% of finished-goods demand is at risk if it alone is lost.",
+  "reason": "It is the only source of 2 materials and 2 products depend on it. 2 of 6 scored nodes are nexus (at least 50% of demand at risk).",
+  "interpretation": null,
+  "figures": [
+    {
+      "label": "Most critical",
+      "text": "100.0%",
+      "sub": "S2 (Borealis)"
+    },
+    {
+      "label": "Nexus nodes",
+      "text": "2 of 6",
+      "sub": "at least 50% at risk"
+    },
+    {
+      "label": "Next",
+      "text": "30.0%",
+      "sub": "S1 (Acme)"
+    }
+  ],
+  "chart": {
+    "form": "bars",
+    "title": "Demand at risk if the node alone is lost",
+    "bars": [
+      {
+        "label": "S2 (Borealis)",
+        "text": "100.0%",
+        "raw": 1,
+        "tone": "pick",
+        "note": "only source of 2 materials"
+      },
+      {
+        "label": "S1 (Acme)",
+        "text": "30.0%",
+        "raw": 0.3,
+        "tone": "rest",
+        "note": null
+      },
+      {
+        "label": "S3 (Cobalt)",
+        "text": "12.0%",
+        "raw": 0.12,
+        "tone": "rest",
+        "note": null
+      }
+    ],
+    "marker": {
+      "text": "nexus at 50%",
+      "raw": 0.5
+    },
+    "caption": "Share of finished-goods demand that cannot be served if the node alone is lost and nothing is rerouted or drawn from stock."
+  },
+  "table": {
+    "title": "Critical-node analysis",
+    "columns": [
+      "Rank",
+      "Node",
+      "Name",
+      "Role",
+      "Demand at risk",
+      "Nexus",
+      "Products affected",
+      "Only source of"
+    ],
+    "rows": [
+      [
+        "1",
+        "S2",
+        "Borealis",
+        "supplier",
+        "100.0%",
+        "Yes",
+        "2",
+        "MAT-5, MAT-6"
+      ],
+      [
+        "4",
+        "S1",
+        "Acme",
+        "supplier",
+        "30.0%",
+        "-",
+        "1",
+        "-"
+      ],
+      [
+        "5",
+        "S3",
+        "Cobalt",
+        "supplier",
+        "12.0%",
+        "-",
+        "1",
+        "-"
+      ]
+    ]
+  },
+  "trust": {
+    "state": "stale",
+    "text": "Source: critical (nexus) nodes analysis of 2026-11-03, process level, run cccccccc — OUT OF DATE: the process-level data changed after it ran; re-run it on the Product-level network page (Nexus nodes)."
+  },
+  "next_steps": [
+    {
+      "id": "whatif",
+      "label": "Test losing S2",
+      "kind": "send",
+      "primary": true,
+      "message": "what if S2 is down for 4 weeks from week 22?"
+    },
+    {
+      "id": "network",
+      "label": "Open the network",
+      "kind": "link",
+      "href": "/network/product-level"
+    }
+  ],
+  "method": [
+    {
+      "id": "read",
+      "label": "Read the stored critical-node analysis",
+      "detail": "computed 2026-11-03, out of date",
+      "status": "done"
+    },
+    {
+      "id": "rank",
+      "label": "Took the top 3 suppliers by its ranking",
+      "detail": "6 nodes scored",
+      "status": "done"
+    }
+  ],
+  "method_summary": "2 steps",
+  "assumptions": [
+    "Criticality is demand at risk: the share of finished-goods demand that cannot be served if that node alone is lost and nothing is rerouted or drawn from stock.",
+    "This is a static estimate — no stock, no rerouting, no time."
+  ],
+  "runs": []
+}

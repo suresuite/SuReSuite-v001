@@ -3,7 +3,7 @@ import { Ban, CheckCircle2, ChevronRight, CircleDashed, CircleDot, Hourglass, XC
 import { cn } from "@/lib/utils";
 import { DARK_HAIRLINES } from "@/lib/chat/partStyles";
 import { runLiveness } from "../../../../supabase/functions/_shared/runLiveness";
-import { runsOfStep, statusWord, stepNote, summarizeProcess, type ProcessLineProps } from "./processSummary";
+import { runsOfStep, statusWord, stepNote, summarizeProcess, type ProcessLineProps, type ProcessStep } from "./processSummary";
 
 /**
  * The process line (ai-agents.md §30.6, §21.2) — a plan as ONE line.
@@ -45,6 +45,47 @@ const STEP_MARKS: Record<string, { Icon: typeof CheckCircle2; className: string 
   awaiting_run: { Icon: Hourglass, className: "text-indigo-600 dark:text-indigo-400" },
   closed: { Icon: Ban, className: "text-muted-foreground" },
 };
+
+/** A stepper segment's tone, by the status word the plan row reports. */
+const SEGMENT_TONE: Record<string, string> = {
+  done: "bg-emerald-600 dark:bg-emerald-500",
+  active: "bg-indigo-500 dark:bg-indigo-400",
+  awaiting_run: "bg-indigo-500 dark:bg-indigo-400",
+  awaiting_approval: "bg-amber-500 dark:bg-amber-400",
+  failed: "bg-red-600 dark:bg-red-500",
+};
+const isCurrent = (status: string) => status === "awaiting_approval" || status === "awaiting_run" || status === "active";
+
+/**
+ * The plan's steps as a stepper under the line while it is in flight (owner
+ * design 2026-12-05): one segment per step of the plan ROW, toned by the
+ * status word the row reports and by nothing else — no clock fills it — and,
+ * where the line is 560px or wider, the step's own label under its segment.
+ * It repeats what the line ("step 2 of 3") and the opened list say in words,
+ * so it is hidden from assistive technology, and its colour is never the only
+ * carrier of a state (§17.2).
+ */
+function Stepper({ steps }: { steps: ProcessStep[] }) {
+  if (steps.length < 2) return null;
+  return (
+    // Not a list: the step LIST is the opened panel's, for every reader.
+    <div aria-hidden="true" data-stepper="" className="flex gap-1 px-3 pb-2">
+      {steps.map((s) => (
+        <div key={s.id} data-step-status={s.status} className="min-w-0 flex-1">
+          <span className={cn("block h-[3px] rounded-full", SEGMENT_TONE[s.status] ?? "bg-[--zinc-border]")} />
+          <span
+            className={cn(
+              "mt-1 hidden text-[11px] leading-[1.35] [text-wrap:pretty] [@container_(min-width:560px)]:block",
+              isCurrent(s.status) ? "font-medium text-foreground" : "text-muted-foreground",
+            )}
+          >
+            {s.label}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function StepList({ plan, runs, stepRuns, proposals, applyErrors, now }: ProcessLineProps) {
   return (
@@ -109,7 +150,7 @@ export function ProcessLine({ toolActivity, ...props }: ProcessLineProps & { too
       aria-label={"Plan: " + plan.title}
       data-process-state={summary.kind}
       className={cn(
-        "my-2 w-full min-w-0",
+        "my-2 w-full min-w-0 [container-type:inline-size]",
         DARK_HAIRLINES,
         // In flight it is a hairline row on the plan class's rail; finished,
         // it is a quiet line of text.
@@ -148,6 +189,8 @@ export function ProcessLine({ toolActivity, ...props }: ProcessLineProps & { too
           {summary.position ? <span className={cn(KICKER, "ml-auto whitespace-nowrap")}>{summary.position}</span> : null}
         </span>
       </button>
+      {/* In flight, the steps at a glance; finished, the line steps back. */}
+      {!summary.secondary && !open && <Stepper steps={Array.isArray(plan.steps) ? plan.steps : []} />}
       {open && (
         <div id={panelId} className={cn("pb-2.5", summary.secondary ? "pl-5" : "border-t border-[--hair-border] px-3 pt-2")}>
           <div className="flex flex-wrap items-baseline gap-x-2 text-[12.5px] leading-[1.45]">

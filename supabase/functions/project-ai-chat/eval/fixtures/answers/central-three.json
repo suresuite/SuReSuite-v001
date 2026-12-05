@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "skill": "centrality",
+  "label": "Central nodes",
+  "context": "product-level graph",
+  "persona": null,
+  "headline": "MAT-5 (Housing) is the most central node by all three measures: betweenness, degree and eigenvector.",
+  "reason": "\"Most central\" can mean three things, so here are all three.",
+  "interpretation": null,
+  "figures": [
+    {
+      "label": "Betweenness",
+      "text": "MAT-5",
+      "sub": "Housing · 0.4100"
+    },
+    {
+      "label": "Degree",
+      "text": "MAT-5",
+      "sub": "Housing · 0.3300"
+    },
+    {
+      "label": "Eigenvector",
+      "text": "MAT-5",
+      "sub": "Housing · 0.6100"
+    }
+  ],
+  "chart": {
+    "form": "bars",
+    "title": "Betweenness on the product-level graph",
+    "bars": [
+      {
+        "label": "MAT-5 (Housing)",
+        "text": "0.4100",
+        "raw": 0.41,
+        "tone": "pick",
+        "note": "3 links"
+      },
+      {
+        "label": "P1 (Widget)",
+        "text": "0.3300",
+        "raw": 0.33,
+        "tone": "rest",
+        "note": "3 links"
+      },
+      {
+        "label": "S2 (Borealis)",
+        "text": "0.1000",
+        "raw": 0.1,
+        "tone": "rest",
+        "note": "2 links"
+      }
+    ],
+    "marker": null,
+    "caption": "Betweenness counts how often a node sits on the shortest route between two others — a bottleneck measure."
+  },
+  "table": {
+    "title": "Betweenness, product-level graph",
+    "columns": [
+      "#",
+      "Node",
+      "Name",
+      "Role",
+      "betweenness",
+      "Links"
+    ],
+    "rows": [
+      [
+        "1",
+        "MAT-5",
+        "Housing",
+        "material",
+        "0.41",
+        "3"
+      ],
+      [
+        "2",
+        "P1",
+        "Widget",
+        "product",
+        "0.33",
+        "3"
+      ],
+      [
+        "3",
+        "S2",
+        "Borealis",
+        "supplier",
+        "0.1",
+        "2"
+      ]
+    ]
+  },
+  "trust": {
+    "state": "analysis",
+    "text": "Source: product-level network metrics analysis of 2026-11-03, process level, run cccccccc — current."
+  },
+  "next_steps": [
+    {
+      "id": "critical",
+      "label": "Which supplier is most critical?",
+      "kind": "send",
+      "message": "which supplier is most critical?"
+    },
+    {
+      "id": "network",
+      "label": "Open the network",
+      "kind": "link",
+      "href": "/network/product-level"
+    }
+  ],
+  "method": [
+    {
+      "id": "read-betweenness",
+      "label": "Read the stored betweenness values",
+      "detail": "top 3 of 5 nodes",
+      "status": "done"
+    },
+    {
+      "id": "read-degree",
+      "label": "Read the stored degree values",
+      "detail": "top 3 of 5 nodes",
+      "status": "done"
+    },
+    {
+      "id": "read-eigenvector",
+      "label": "Read the stored eigenvector values",
+      "detail": "top 3 of 5 nodes",
+      "status": "done"
+    }
+  ],
+  "method_summary": "3 steps",
+  "assumptions": [
+    "A central node is structurally important; that is not a measure of business impact — for that ask \"which supplier is most critical?\" (demand at risk).",
+    "Betweenness counts how often a node sits on the shortest route between two others — a bottleneck measure.",
+    "Degree counts how many other nodes a node is directly linked to — a hub measure.",
+    "Eigenvector centrality is high for a node linked to other well-linked nodes — an influence measure."
+  ],
+  "runs": []
+}

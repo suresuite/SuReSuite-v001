@@ -194,12 +194,12 @@ export interface DecisionBriefData {
   /** Zero or more next steps; the first `primary` one is the button. */
   next_steps: BriefAction[];
 
-  /** Layer 2 — "How this was worked out". */
+  /** Layer 2 — "Show your work", the Steps tab (§30.11). */
   method: BriefStep[];
   /** The collapsed line's text, e.g. "4 runs · 6 steps". */
   method_summary: string;
 
-  /** Layer 2 — "Assumptions and limits": every default taken, every protocol
+  /** Layer 2 — "Show your work", the Assumptions tab: every default taken, every protocol
    * deviation, that costs are stated caps and not simulated, what was not
    * tested, any cap on the arms compared (no silent truncation). */
   assumptions: string[];

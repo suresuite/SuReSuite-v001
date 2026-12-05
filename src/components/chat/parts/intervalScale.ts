@@ -1,6 +1,6 @@
 /**
  * The ONE horizontal scale every interval plot of a Decision Brief shares
- * (ai-agents.md §30.6).
+ * (ai-agents.md §30.6) — and the one an Answer Card's bars are drawn on.
  *
  * This is the only arithmetic the client does on a brief, and it does it for
  * one purpose: to PLACE marks. `mean` and `ci` are read here and turned into a
@@ -62,4 +62,25 @@ export function scalePosition(scale: IntervalScale, x: number): number {
   const at = ((x - scale.min) / (scale.max - scale.min)) * 100;
   if (!Number.isFinite(at)) return 0;
   return at < 0 ? 0 : at > 100 ? 100 : at;
+}
+
+/**
+ * The scale an Answer Card's bars share: from zero — every bar starts at the
+ * baseline — to the farthest value or marker, so the longest bar or the
+ * marker reaches the end. Placement only, like everything in this module;
+ * null when no bar has a number to place.
+ */
+export function barScale(values: Array<number | null | undefined>, marker: number | null | undefined): IntervalScale | null {
+  let low = 0;
+  let high = 0;
+  let any = false;
+  for (const v of [...values, marker]) {
+    if (typeof v !== "number" || !Number.isFinite(v)) continue;
+    any = true;
+    if (v < low) low = v;
+    if (v > high) high = v;
+  }
+  if (!any) return null;
+  if (high === low) return { min: 0, max: 1 };
+  return { min: low, max: high };
 }

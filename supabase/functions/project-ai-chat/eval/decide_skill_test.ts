@@ -290,7 +290,7 @@ Deno.test("DF miss: ONE study card - the reference and every strategy, all follo
   const steps = (h.tables.chat_plans[0] as any).steps as Array<{ id: string; label: string; status: string; note?: string }>;
   assertEquals(steps.map((s) => [s.id, s.label, s.status]), [
     ["check", "Look for a finished run of each arm — 1 of 4 found", "done"],
-    ["run", 'Run 3 arms on Validated Model "Q4 baseline" — waits for your approval', "awaiting_approval"],
+    ["run", 'Run 3 arms on Validated Model "Q4 baseline" — once you approve', "awaiting_approval"],
     ["answer", "Compare the strategies and recommend", "pending"],
   ]);
   // The answer step resumes THIS skill on THIS question after the approval.

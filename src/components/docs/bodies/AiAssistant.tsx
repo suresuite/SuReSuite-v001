@@ -19,6 +19,11 @@
 // stopped being true when what-if answers began to be read from finished runs
 // of the Validated Model, and a manual that tells a reader to distrust a
 // figure with a run behind it teaches them to distrust the wrong thing.
+//
+// The answer design (ai-agents.md §30.11, 2026-12-05) re-laid out the brief —
+// no verdict column, one "Show your work" — and gave five other answers the
+// same card, so "Answers with a chart" says which questions answer that way
+// and what each chart is drawn from.
 
 import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
 import { Badge } from "@/components/ui/badge";
@@ -203,12 +208,13 @@ export default function AiAssistant() {
           finished runs are shown and nothing is recommended.
         </P>
         <P>
-          The answer is a <Term>Decision Brief</Term>. Open, it shows what the result stands on, the
-          recommendation and its reason, the measure at baseline, with the disruption and with the
-          recommended strategy, and one row per strategy with its interval, stated cost and verdict.
-          Two lines below it open on request: how the answer was worked out, and the assumptions
-          and limits. The full table for every measure and the links to each run are one step
-          further.
+          The answer is a <Term>Decision Brief</Term>. It leads with the recommendation and its
+          reason, then three figures — the measure at baseline, with the disruption and with the
+          recommended strategy — and one row per strategy with its interval drawn against zero and
+          its stated cost. A strategy that does not measurably help says so in words on its row.
+          Below it are what the answer stands on and <em>Show your work</em>, which opens on
+          request: the steps taken, the assumptions and limits, and the evidence — the table for
+          every measure and a link to each run.
         </P>
         <Callout tone="limit" title="What a brief does not tell you">
           <p>
@@ -223,6 +229,51 @@ export default function AiAssistant() {
           deployment. In Ask mode a decision question is still answered from finished runs, and
           where a run is missing the assistant gives the steps to run the study in the Simulation
           Lab.
+        </P>
+      </Section>
+
+      <Section id="answers" title="Answers with a chart">
+        <P>
+          Five other kinds of question get an answer of the same shape: the answer in one sentence,
+          up to three figures, one chart with a switch to the same figures as a table, one next
+          step, and <em>Show your work</em>.
+        </P>
+        <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
+          {[
+            [
+              "Which supplier is most critical?",
+              "The share of finished-goods demand at risk if each node alone is lost, ranked and read against the threshold for a nexus node. A node that is the only source of some materials says so.",
+            ],
+            [
+              "Which nodes are the most central?",
+              "The nodes ranked by the measure you name, or by betweenness, degree and eigenvector centrality together when you name none, on the network you asked about.",
+            ],
+            [
+              "What did the stress test show?",
+              "The average lost sales when each supplier or material is delayed, ranked, from the stored stress test.",
+            ],
+            [
+              "How sensitive is fill rate to how long an outage lasts?",
+              "From the finished runs of a sweep of a disruption's length, severity or start week: each level's difference from the first, with its 95% interval, read against zero.",
+            ],
+            [
+              "Is the model ready to run?",
+              "The check the Simulation Lab runs before every run: what blocks a run, what only warns, and how to fix each.",
+            ],
+          ].map(([title, body]) => (
+            <div key={title} className="p-4">
+              <div className="text-[13px] font-semibold text-foreground">{title}</div>
+              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{body}</p>
+            </div>
+          ))}
+        </div>
+        <P>
+          The last line of the answer says what its figures come from: a stored analysis and
+          whether it is still current, the stored stress test, finished runs and the Validated Model
+          they follow, or the pre-run check. An analysis the project has moved on from is marked out
+          of date. The bar the answer names is drawn in indigo, context in grey, and red is kept for
+          a measured worsening, which is also said in words. Other questions are answered in text
+          and tables.
         </P>
       </Section>
 
@@ -248,6 +299,11 @@ export default function AiAssistant() {
           folders when there are enough of them to need it. A thread belongs to a project — asking
           the assistant about one project from inside another is not something the tool lets you do
           by accident.
+        </P>
+        <P>
+          The list leads with the threads that need you — a plan waiting for your approval — and
+          those with runs in progress. Both are read from the thread's plan, so a thread waiting on
+          nothing stays in its usual place.
         </P>
         <P>
           The mode is a property of the <em>thread</em>, not of your account. A thread you started

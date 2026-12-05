@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "skill": "sensitivity",
+  "label": "Sensitivity",
+  "context": "S1 down, weeks 22–25 (4 wk) · duration",
+  "persona": null,
+  "headline": "Fill rate is measurably worse at 8 wk than at 2 wk.",
+  "reason": "4 wk is not resolved at 30 replications.",
+  "interpretation": null,
+  "figures": [
+    {
+      "label": "At 2 wk",
+      "text": "0.93",
+      "sub": "fill rate"
+    },
+    {
+      "label": "At 8 wk",
+      "text": "0.88",
+      "sub": "-0.0500 ± 0.0100 against 2 wk"
+    },
+    {
+      "label": "Replications",
+      "text": "30",
+      "sub": "paired, per level"
+    }
+  ],
+  "chart": {
+    "form": "intervals",
+    "title": "Change in fill rate against 2 wk",
+    "rows": [
+      {
+        "label": "2 wk",
+        "text": "0.93",
+        "interval": null,
+        "tone": "rest",
+        "note": "reference"
+      },
+      {
+        "label": "4 wk",
+        "text": "-0.0040 ± 0.0060",
+        "interval": {
+          "mean": -0.004,
+          "ci": 0.006
+        },
+        "tone": "rest",
+        "note": "not resolved"
+      },
+      {
+        "label": "8 wk",
+        "text": "-0.0500 ± 0.0100",
+        "interval": {
+          "mean": -0.05,
+          "ci": 0.01
+        },
+        "tone": "loss",
+        "note": "worse"
+      }
+    ],
+    "caption": "Each level's difference from 2 wk, paired per replication on the same random numbers; 95% interval."
+  },
+  "table": {
+    "title": "Every headline KPI of the sweep",
+    "columns": [
+      "Arm",
+      "Fill rate"
+    ],
+    "rows": [
+      [
+        "2 wk",
+        "0.93"
+      ],
+      [
+        "4 wk",
+        "0.92"
+      ],
+      [
+        "8 wk",
+        "0.88"
+      ]
+    ]
+  },
+  "trust": {
+    "state": "model",
+    "text": "follows Validated Model \"Q4 baseline\""
+  },
+  "next_steps": [
+    {
+      "id": "lab",
+      "label": "Open in Simulation Lab",
+      "kind": "link",
+      "href": "/simulation-lab?run=r2"
+    }
+  ],
+  "method": [
+    {
+      "id": "runs",
+      "label": "Found the sweep's finished runs",
+      "detail": "3 levels",
+      "status": "done"
+    },
+    {
+      "id": "compare",
+      "label": "Compared every level with 2 wk on fill rate",
+      "detail": "paired over 30 replications, 95% interval",
+      "status": "done"
+    }
+  ],
+  "method_summary": "3 runs · 2 steps",
+  "assumptions": [
+    "A sweep varies the disruption only; the project's data stays as it is."
+  ],
+  "runs": [
+    {
+      "id": "r2",
+      "label": "2 wk"
+    },
+    {
+      "id": "r4",
+      "label": "4 wk"
+    },
+    {
+      "id": "r8",
+      "label": "8 wk"
+    }
+  ]
+}

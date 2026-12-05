@@ -670,6 +670,8 @@ Component: `src/components/chat/ProposalCard.tsx`, rendered by `MessageBubble.ts
 | `applied` | success banner + `applied_result` summary (e.g. new `policy_version_id` short hash, run link) | **Draft revert** (per §4.4 column), deep link to the artifact |
 | `rejected` / `expired` | dimmed card with `status_reason` | none |
 
+*As built for an experiment spec (§30.6, §30.11):* the `proposed` card's face is what will run — the model, the disruption, the simulated length, replications × arms and each arm with the cost its playbook states — and the primary action reads **"Approve and run"** beside *"Nothing runs until you approve."*; the full spec is behind **"Show all settings"**.
+
 Non-negotiables: (1) the card never renders numbers that are not in `payload`/`applied_result` — no client-side recomputation; (2) diff rows exceeding 20 collapse behind "show all N"; (3) accessibility — the card is a `region` with `aria-label="Proposal: <title>"`, actions are real `<button>`s reachable in DOM order, status changes announced via `aria-live="polite"`, color never the sole status carrier (status word always printed); (4) the card is anchored in the thread at the message that produced it and re-renders on realtime status change — including from another tab.
 
 ---
@@ -2255,6 +2257,8 @@ The sidebar (`ChatSidebar.tsx`, extended in Stage M0) renders exactly this hiera
 4. **My folders (manual)** — user-created `chat_folders` (`position` asc), for cross-project groupings ("Q3 stress review", "Board prep"). A thread shows under its folder *and* its project group; both are views over the same row, so nothing is ever "in two places" in storage.
 5. **Archive** — `archived = true`, collapsed by default; searchable, excluded from routing context.
 
+*Added 2026-12-05 (§30.11):* two groups lead the list, above item 1 — **Needs you** (the thread's live plan row has a step `awaiting_approval`) and **Running** (a step `awaiting_run`), each row with the state in words under its title. They are read from `chat_plans` rows only; a thread with no live plan is in neither and the list makes no claim about it. Like item 3 they are views: a thread there is not repeated under Recent and stays under its project, folder and Pinned. The order of items 1–5 is unchanged.
+
 Search is global (FTS across the user's own messages, filterable by project) with results deep-linking to the thread anchored at the hit message. Retention: threads are the user's — no automatic deletion (DEFAULT); org-level retention policy is a §10 Q18 knob.
 
 ### 14.3 Longer memory in-conversation: rolling summaries
@@ -2401,7 +2405,7 @@ New `ai_chat_events` kinds — `suggestion.shown` / `suggestion.clicked`, `repor
 
 Extends the §14.2 contract; the group *order* is unchanged and remains normative.
 
-- **Collapsible sections.** Every §14.2 group (Quick chat, Pinned, per-project groups, My folders, Recent, Archive) renders a header with a count badge and a chevron; collapsed state persists per user in localStorage `chat.sidebar.collapsed.v1` (a UI preference, not data — deliberately not server-synced).
+- **Collapsible sections.** Every §14.2 group (Needs you and Running since §30.11, Quick chat, Pinned, per-project groups, My folders, Recent, Archive) renders a header with a count badge and a chevron; collapsed state persists per user in localStorage `chat.sidebar.collapsed.v1` (a UI preference, not data — deliberately not server-synced).
 - **Multi-select.** A "Select" affordance (header button; long-press on touch) enters selection mode: checkboxes on thread rows, a bottom action bar with **Move to folder · Archive · Pin/Unpin · Delete** (delete confirms with count). Bulk writes go through set-based RPCs `bulk_move_chat_threads(p_thread_ids, p_folder_id)`, `bulk_set_thread_flags(p_thread_ids, p_pinned, p_archived)`, `bulk_delete_chat_threads(p_thread_ids)` — each enforcing the same owner checks as its single-row §14.1 sibling, skipping (not failing) non-owned ids and returning the affected count.
 
 ### 17.2 The readability grammar — one visual system for message content
@@ -3510,7 +3514,7 @@ CREATE INDEX IF NOT EXISTS chat_plans_thread ON public.chat_plans (thread_id, st
 -- Realtime: ALTER PUBLICATION supabase_realtime ADD TABLE public.chat_plans.
 ```
 
-**The `{kind:"plan"}` part** carries only `{plan_id}` plus a render snapshot; `PlanCard.tsx` (new, `src/components/chat/`) subscribes to the row and renders the live checklist: one line per step (status glyph + label + note), `awaiting_approval` steps embed the proposal card's status pill (the bound `ref.proposal_id`), `awaiting_run` steps render the **progress line** — *"run dispatched — {rep_count_done}/{rep_count_target} replications"* — read directly from the `simulation_runs` realtime row the UI already subscribes to (`20260709000003`; the worker streams `rep_count_done` per replication, `worker.py::_stream_replication`). Accessibility and grammar per §17.2 (a new content class: **plans — indigo left rail**, added to `partStyles.ts`; status word always printed, `aria-live="polite"` on step transitions). **Waiting is a visible plan state, never a hung spinner** — that sentence is the UX contract.
+**The `{kind:"plan"}` part** carries only `{plan_id}` plus a render snapshot; `PlanCard.tsx` (new, `src/components/chat/`) subscribes to the row and renders the live checklist: one line per step (status glyph + label + note), `awaiting_approval` steps embed the proposal card's status pill (the bound `ref.proposal_id`), `awaiting_run` steps render the **progress line** — *"run dispatched — {rep_count_done}/{rep_count_target} replications"* — read directly from the `simulation_runs` realtime row the UI already subscribes to (`20260709000003`; the worker streams `rep_count_done` per replication, `worker.py::_stream_replication`). Accessibility and grammar per §17.2 (a new content class: **plans — indigo left rail**, added to `partStyles.ts`; status word always printed, `aria-live="polite"` on step transitions). **Waiting is a visible plan state, never a hung spinner** — that sentence is the UX contract. *(As built since §30.6: the checklist is one process line with the list behind a chevron, and since §30.11 a stepper under the line while the plan is in flight — one segment per step of the row, toned only by the status the row reports.)*
 
 ### 21.3 Plan lifecycle and the integrity law
 
@@ -4575,7 +4579,7 @@ against the original three files.
 
 ---
 
-## 30. v2.0 plan — Phase D, *Decide*: one lean flow from a risk question to a recommended action, the test cases that prove it, and the Decision Brief *(added 2026-12-03; built from the same day — §30.10 states what shipped, what it measured and what is still open)*
+## 30. v2.0 plan — Phase D, *Decide*: one lean flow from a risk question to a recommended action, the test cases that prove it, and the Decision Brief *(added 2026-12-03; built from the same day — §30.10 states what shipped, what it measured and what is still open; §30.11 is the owner's answer design of 2026-12-05, as built)*
 
 Owner review, 2026-12-03: *"the agent, particularly persona and tool, does not work very well with simulation and complex decision support yet. I want a lean and strong flow. For instance the risk analyst can trigger the simulation run with the validated model, start an experiment to understand the impact, then assess resilience strategies, and finally suggest the right action. Define strong test cases for all the agents (both persona and tools). I also want an updated UI: super lean to show the process and results; an interested reader can look into deeper results."*
 
@@ -4830,6 +4834,7 @@ What a deterministic test cannot show is that a *model* obeys a preamble. That i
   - *The phone's Stop control is removed, not wired.* A turn cannot be aborted from the client today, so Stop could only hide the line while the answer still arrived.
   - *A step note that is the server's own resume marker (`skill:…`) is not printed as a reason.*
   - *Resume is spent on delivery.* A finished run is marked resumed only once the resume was handed to a chat surface; marked before, a run read while no surface was mounted was spent and the plan never resumed in that page session (the reopened-tab half of DF-14).
+- **Re-laid out on 2026-12-05 — §30.11.** The drawing and the layer table above are the 2026-12-03 design. The owner's answer design replaced the verdict column (a row that does not help still says so in words), the two collapsed lines of layer 2 (now one "Show your work" with Steps · Assumptions · Evidence) and the approval card's arm disclosure (the arms are on its face); and every other answer with figures became an Answer Card of the same shape. The laws of this section are unchanged.
 - **Rules kept:** the sharp dialect and one breakpoint of `docs/mobile-ui-spec.md` (disclosure collapsed by default with `aria-expanded` and a 44 px target; numbers never adapt; no emoji glyphs in source); the §17.2 grammar (colour encodes content class, never the agent); desktop and phone in the same commit; `audit:ui` with no new baseline entry.
 
 ### 30.7 Work packages
@@ -4915,3 +4920,68 @@ Whole agent suite after these packages and the final review: **1 482 passed (103
 - **From the final review, not fixed:** a policy version saved while an approved study's runs are still going makes its resume answer `needs_choice` (the resume should carry the approved card's run mode); two surfaces resuming one plan at the same instant can each post a brief (needs a compare-and-swap in `upsert_chat_plan`, a migration); a daily or concurrent quota refusal leaves the card's row without an `apply_error`, so after a reload it reads "applying…" (recording it without counting an attempt needs a new RPC, a migration); and §30.2 makes the persona's default KPI drive the rule when the question names none, while §30.3-3, P-3 and /docs say a persona never changes the recommendation — *an owner decision: one persona-independent default KPI, or the docs say the lens picks the KPI.*
 - **The phone's back button** (`src/components/mobile/PageHeader.tsx`, shared by every phone detail screen) is 32 px with a pseudo-element padding the touch area to 44 px; a box measurement reports 32.
 - **Owner decisions (30.8):** which strategies are candidates (1); where the recommendation leads, which includes enabling `report-builder` and `policy-configurator` in production (2); resume without an open tab, D.7 (3); the live measurement, D.9 (4); enabling `disruption-sentinel` in production (5).
+
+### 30.11 The answer design — one card for every answer *(2026-12-05)*
+
+Owner review, 2026-12-05, of the chat on slide 3 of the architecture deck, over five rounds of design proposals: *"consider the consistency with the App UI; reduce unnecessary text; make it lean and better UI support; make it more like human design"*, then *"remove verdict"*, *"make more visualization for 10–20 scenarios that user may ask — define all scenarios first"*, *"approved, please design all those scenarios"* and *"Yes, please implement them"*. The approved design is a library of 18 questions, each drawn on the laptop and the phone, and one shape for every answer: **the answer in one sentence, up to three figures, one chart picked for the question with its table one switch away, one solid next step, and what it stands on — the trust line and "Show your work".** Indigo marks the pick, grey is context, red is reserved for losses.
+
+Built on branch `claude/peaceful-heisenberg-dog5dw`; the client and the edge function deploy on merge. **Verified offline and in the dev gallery; not measured against a live model, not in production.**
+
+**What shipped**
+
+| Part | What it is now | Where |
+|---|---|---|
+| **The Decision Brief, v2** | The outcome as a label and what was asked; the headline as the only large text, and one reason; three figure tiles — the KPI at baseline, with the disruption, with the pick — each carrying the difference the payload states for the arm it was read from, *found* by run id, never formed; one row per strategy: its interval against zero, the change, the stated cost. **The verdict column is gone**; a row whose verdict is anything but "helps" still says so in words beside its change (30.9: an unresolved difference is said to be unresolved). Where the card is narrower than 520 px the tiles become a list. | `parts/DecisionBrief.tsx`, `parts/cardKit.tsx` |
+| **Show your work** | Replaces the two collapsed lines ("How this was worked out", "Assumptions and limits"): one control, counted ("4 runs · 6 steps"), opening three tabs — **Steps** (the steps taken; the turn's tool activity under them), **Assumptions (n)**, **Evidence** (the per-arm table and the run links; shown only when there are runs). WAI-ARIA tabs, collapsed until asked for. A finished plan still folds into it. | `parts/cardKit.tsx` (`ShowWorkButton`, `WorkTabs`) |
+| **The Answer Card** — a new part kind, `answer` | Every answer with figures that is not a decision. One contract read by both sides: `supabase/functions/_shared/answerCard.ts` (`AnswerCardData` version 1, `isAnswerCard`, `answerViolations`). Two chart forms — **bars** (a ranking against one measure, optionally read against a marker line) and **intervals** (a paired difference per level, against zero) — each with a Chart / Table switch showing the same figures as a table; a card with no chart shows its table. Drawn by one renderer on the page, the phone and the bubble, in place of the prose, exactly as a brief is. | `_shared/answerCard.ts`, `skills/answer.ts`, `parts/AnswerCard.tsx`, `parts/briefOfMessage.ts::answerOfMessage` |
+| **The process stepper** | While a plan is in flight: one segment per step of the plan **row** under the process line, toned by the status word the row reports and by nothing else — no clock fills it — with the step's own label under its segment where the line is 560 px or wider. Hidden from assistive technology: it repeats what the line and the opened list say in words. | `parts/ProcessLine.tsx` |
+| **The approval card, for a run** | Its face says what will run, in one block shared by the page, the bubble and the phone's proposal screen: Model · Disruption (what and when) · Simulated (the horizon) · Runs (replications × arms), then the arms by name with the cost each playbook states. The button reads **"Approve and run"**, beside *"Nothing runs until you approve."*; the full table is behind **"Show all settings"**. Other artifact types are unchanged. | `parts/SpecPlan.tsx`, `lib/chat/experimentSpecCard.ts::specSummary`, `ProposalCardView.tsx`, `mobile/screens/ProposalScreen.tsx` |
+| **The thread list, by state** | The page's sidebar and the phone's inbox lead with **"Needs you"** (a live plan with a step `awaiting_approval`) and **"Running"** (a step `awaiting_run`), each thread with the process line's words under its title. Read from `chat_plans` rows only: a thread with no live plan, or one whose plan waits on nothing, is in neither group and the list says nothing about it. The §14.2 order follows, unchanged. | `lib/chat/threadStates.ts`, `hooks/useThreadStates.ts`, `ChatSidebar.tsx`, `mobile/screens/Root.tsx`, `mobile/screens/ChatsScreen.tsx` |
+
+**The Answer Card keeps the brief's laws** (30.9; §4.6 non-negotiable 1):
+
+1. **The server computes; the client formats.** Every printed figure is a `text` field written by the formatter the reply's prose uses, beside the prose, so the two cannot disagree. A `raw` or `interval` number exists to *place* a mark and for nothing else; the only arithmetic on one is the scale in `parts/intervalScale.ts` (`barScale`, `sharedIntervalScale`).
+2. **The producer chooses a mark's tone** (`pick`, `rest`, `loss`) from what the answer names; a client never derives one from a number, and a tone is never the only carrier — the pick is named in the headline, a loss carries its word.
+3. **A card stands on something stored** — a stored analysis, a stored stress test, finished runs or the pre-run check (T1) — and its trust line says which (T4): a stale card says "out of date", an exploratory one says "exploratory", and `answerViolations` refuses one that does not. Its limits are its Assumptions (T3).
+4. **A broken card is never shown.** One that breaks `answerViolations` is dropped where it is made, with a warning, and the reply ships with the skill's table as before; one a client cannot read (`isAnswerCard` false) is never half-drawn — the surface prints the reply text, which is complete on its own.
+5. **The reply text does not change.** The card is emitted beside the same words, so the verifier, the telemetry and every earlier test read what they read before.
+
+**The 18 questions, and what answers each today.** *Built*: a producer emits the approved form. *Partly*: an answer card ships, and part of the drawn chart has no data behind it. *Not built*: the question is still answered with the existing text and tables.
+
+| # | Question (the owner's library) | Drawn answer | State | What ships, or why not |
+|---|---|---|---|---|
+| S01 | A supplier may be down 10 weeks — what should we do? | each response's 95% interval, cost beside it | **built** | Decision Brief v2 (`decide`) |
+| S02 | A port is closed two weeks — which customers are hit? | each customer, normal against closed | partly | the what-if's impact brief on the project KPI; no KPI per customer reaches the chat from a run |
+| S03 | Demand up 30% in Q3 — can we keep up? | weekly demand against capacity | not built | no weekly demand or capacity series reaches the chat |
+| S04 | A plant loses 40% of capacity — how long to recover? | backlog over time per response | not built | as S03: no backlog series |
+| S05 | How long can a lead time get before service drops? | fill rate across lead times | not built | a data sweep: the platform has no per-arm data override (§26 WP M.2b). The intervals form ships for the sweeps it does run — a disruption's duration, severity and start week (`sensitivity`) |
+| S06 | How much safety stock should we hold? | fill rate against stock value, the knee marked | not built | as S05 |
+| S07 | Order in lots of 2,000 instead of 5,000? | stock over time, both lot sizes | not built | no stock series; a policy comparison is a Lab study |
+| S08 | Plan with MRP or with reorder points? | fill-rate change in five demand cases | not built | an engine study (`docs/research/mrp-vs-reorder-point.md`), not a chat skill |
+| S09 | Is a second supplier worth it? | yearly fill rates, bad years in red | not built | no long-horizon yearly series |
+| S10 | Air or sea for one lane? | cost per unit against fill rate | not built | no simulated cost per unit |
+| S11 | Which suppliers are most critical? | revenue that needs each supplier; single sources flagged | **built** | Answer Card, bars (`critical`): the share of finished-goods demand at risk per node — what the stored analysis measures, not revenue — read against the nexus threshold, each bar noting "only source of N materials" |
+| S12 | Which materials have only one supplier? | exposure against time to replace | not built | flagged per supplier on S11's bars; no time to replace is stored |
+| S13 | Where does procurement spend go? | one bar split by supplier | not built | no spend analysis on a chat surface |
+| S14 | Which nodes are the most central? | the network by tier, size = share of paths | partly | Answer Card, bars (`centrality`): the ranking per measure; a network drawing needs node positions no payload carries |
+| S15 | What did the stress test show? | disruptions by three measures, shaded by severity | partly | Answer Card, bars (`stress`): average lost sales per supplier or material; the stored test carries one measure |
+| S16 | Why did fill rate drop in week 72? | steps from planned to actual fill rate | not built | no lost-units-by-cause analysis |
+| S17 | Is the model ready to run? | completeness by area | partly | Answer Card, table (`readiness`): blocking findings, warnings, the validation badge, and every finding with its fix; the check computes no completeness share |
+| S18 | Does the model match last year's actuals? | actual against the model per week, with band | not built | no backtest |
+
+Five producers ship — `critical`, `centrality`, `stress`, `sensitivity` and `readiness` — each emitting its card only on the path where it answers the question whole (a named node, a "what does it mean" question, an agreement check or a launch request keeps its existing reply). Each card's one solid next step is an ask the chat answers or a page that exists: from the most critical supplier or the most damaging delay, *"what if \<id\> is down for 4 weeks from week \<n\>?"*; from a sweep, its run in the Lab; from a passing check, the Lab.
+
+**Deviations from the approved design, and why**
+
+1. **Two chart forms, not eleven.** The drawings use lines over time, scatter, waterfall, a network map and a stacked bar as well; only the two forms a producer can feed were built. A form with no producer is a component nothing can fill.
+2. **"Show your work" opens in place, as tabs** — not the drawn side panel (laptop) and sheet (phone). In place it works the same in the bubble, and nothing covers the answer it explains.
+3. **The Evidence tab carries the run table and the run links, not the reproducibility record.** The record (dataset, policy, scenario, seed, engine) is assembled from rows the chat does not read (A5); each run's link opens it in the Lab.
+4. **Steps carry no clock time.** A step records none (`BriefStep`), and a time printed beside one would be invented.
+5. **The approval card prints the stored payload only.** No "about 2 min" (nothing stores a compute time; the card prints replications × arms) and no Measure or Goal rows (the stored spec carries neither; the question printed on the card states them in the user's words).
+6. **The acknowledgment stays a checkbox.** The drawn "Fix it / Use default" needs a fix path for each finding, which does not exist; the card keeps the §4.6 acknowledgment.
+7. **The stepper prints the plan row's step labels**, not the drawing's shorter ones: a label the server did not report would be invented.
+8. **Two state groups, not three.** The drawing also grouped finished threads ("Answered", with a figure per thread); a figure per thread needs a stored summary of each answer, which nothing writes, and the list makes no claim it cannot read.
+9. **Figures print as the payload writes them.** Fill rate stays a share (0.97), not the drawing's percentage (97%): that is the server formatter's change, for every answer at once, and it was not made here. `fmt` moved to `_shared/figureText.ts` so the approval card prints a stated cost as the answer will; no format changed.
+10. **No "Adopt as policy" step** on a brief: there is still no mapping from a playbook to a policy change (30.10 deviation 2; owner decision 2).
+
+**Measured** (offline): agent suite 1 498 passed, 0 failed, including `eval/answer_card_test.ts` (16: each producer's card and its agreement with the prose, the gate, the persona, and six golden cards in `eval/fixtures/answers/`); vitest 232 files, 2 667 tests, including `answerCard.test.tsx` (38: every golden card on all three surfaces, every printed string the payload's, no number printed that the payload does not print, the prose fallback, Chart and Table cell for cell, tones said in words); typecheck 15 of 15 baseline. Looked at in the dev gallery (`dev/brief-gallery.html?only=answer-<name>`) at 1280 px and 390 px, light and dark.

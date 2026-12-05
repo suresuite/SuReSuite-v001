@@ -14,6 +14,7 @@ import { drafterOf, personaToIntelId } from "../intel";
 import { formatElapsed } from "../format";
 import { isProposalViewed } from "../viewedFlags";
 import type { Thread } from "@/hooks/useChatThreads";
+import { THREAD_STATE_ORDER, THREAD_STATE_WORDS, type ThreadState } from "@/lib/chat/threadStates";
 import type { Proposal } from "@/hooks/useProposals";
 
 export interface RootProps {
@@ -31,6 +32,8 @@ export interface RootProps {
    *  normal proposal review — opening it is what clears its unread dot. */
   onOpenFlag: (id: string) => void;
   onOpenChats: () => void;
+  /** What each thread's live plan reports (useThreadStates); absent = no claim. */
+  threadStates?: Record<string, ThreadState>;
 }
 
 function lastAssistant(t: Thread) {
@@ -59,12 +62,28 @@ export function Root({
   onOpenAllProposals,
   onOpenFlag,
   onOpenChats,
+  threadStates = {},
 }: RootProps) {
   const scoped = React.useMemo(
     () => threads.filter((t) => !projectId || t.projectId === projectId).filter((t) => t.messages.length > 0),
     [threads, projectId],
   );
-  const open = React.useMemo(() => [...scoped].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 12), [scoped]);
+  // What needs the reader first (owner design 2026-12-05): a thread whose
+  // live plan waits for approval or on runs, as its plan row reports it. Its
+  // last message is the card that asks, so "answer ready" would be false of
+  // it — it is listed here, with its state in words, and not under Open.
+  const stateGroups = React.useMemo(
+    () =>
+      THREAD_STATE_ORDER.map((state) => ({
+        state,
+        rows: [...scoped].filter((t) => threadStates[t.id] === state).sort((a, b) => b.updatedAt - a.updatedAt),
+      })).filter((g) => g.rows.length > 0),
+    [scoped, threadStates],
+  );
+  const open = React.useMemo(
+    () => [...scoped].filter((t) => !threadStates[t.id]).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 12),
+    [scoped, threadStates],
+  );
 
   const scopedProposals = React.useMemo(
     () => proposals.filter((p) => !projectId || p.project_id === projectId),
@@ -107,7 +126,22 @@ export function Root({
           <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#525252]">new</span>
         </button>
 
-        {/* 2 · Open */}
+        {/* 2 · Needs you, Running — only when a plan row says so. */}
+        {stateGroups.map((g) => (
+          <MobilePanel key={g.state} label={THREAD_STATE_WORDS[g.state].group} counter={g.rows.length}>
+            {g.rows.map((t) => (
+              <MobileRow
+                key={t.id}
+                onClick={() => onOpenThread(t.id)}
+                leading={<IntelBadge id={personaToIntelId(t.agentId)} />}
+                label={t.title}
+                sub={THREAD_STATE_WORDS[g.state].line + " · " + formatElapsed(t.updatedAt)}
+              />
+            ))}
+          </MobilePanel>
+        ))}
+
+        {/* 3 · Open */}
         <MobilePanel label="Open" counter={open.length || undefined}>
           {open.length === 0 && (
             <div className="px-3 py-4 text-[13.5px] text-[#525252]">
@@ -134,7 +168,7 @@ export function Root({
           <MobileRow onClick={onOpenChats} label="Manage all chats" chevron />
         </MobilePanel>
 
-        {/* 3 · Proposals · N — only when N > 0. */}
+        {/* 4 · Proposals · N — only when N > 0. */}
         {awaiting.length > 0 && (
           <MobilePanel label="Proposals" counter={awaiting.length}>
             {awaiting.map((p) => (
@@ -150,7 +184,7 @@ export function Root({
           </MobilePanel>
         )}
 
-        {/* 4 · Raised by this project — unprompted findings, never generic
+        {/* 5 · Raised by this project — unprompted findings, never generic
             sample questions (§5). Amber-accented: this is the unprompted-flag
             surface, and the first unread row carries its own dot. */}
         {raised.length > 0 && (
