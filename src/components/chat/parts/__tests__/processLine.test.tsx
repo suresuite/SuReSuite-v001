@@ -103,16 +103,16 @@ describe("the line prints exactly what was reported", () => {
     // fixed words that point there — never the reason a second time.
     expect(textIn(lineOf(view))).toBe("Failed · " + CARD_OWNS_REASON);
     expect(textIn(lineOf(view))).not.toContain("quota");
-    // The failed step's label describes waiting; between "Failed" and the
-    // pointer it read as a state. It is not on the line.
-    expect(textIn(lineOf(view))).not.toContain("waits for your approval");
+    // The failed step's label describes the step, not its state; between
+    // "Failed" and the pointer it read as a state. It is not on the line.
+    expect(textIn(lineOf(view))).not.toContain("once you approve");
     expect(view.root.findByProps({ role: "region" }).props["data-process-state"]).toBe("failed");
     // One click down: the step, its own status word and the same pointer —
     // the opened list does not restate the reason either.
     act(() => {
       toggleOf(view).props.onClick();
     });
-    expect(allText(view)).toContain("Run it — waits for your approvalfailed — " + CARD_OWNS_REASON);
+    expect(allText(view)).toContain("Run it once you approvefailed — " + CARD_OWNS_REASON);
     expect(allText(view)).not.toContain("quota");
   });
 
@@ -135,7 +135,7 @@ describe("the line prints exactly what was reported", () => {
     act(() => {
       toggleOf(view).props.onClick();
     });
-    expect(allText(view)).toContain("Run it — waits for your approvalfailed — " + note);
+    expect(allText(view)).toContain("Run it once you approvefailed — " + note);
   });
 
   it("failed on a card the line has not read: the reason as the server wrote it, never a pointer it cannot check", () => {
@@ -163,7 +163,7 @@ describe("the line prints exactly what was reported", () => {
   it("failed off any card with no reason given: the line names the step that failed", () => {
     const steps = failed.plan.steps.map((s) => (s.status === "failed" ? { ...s, ref: undefined, note: undefined } : s));
     const view = mount({ ...failed, plan: { ...failed.plan, steps } });
-    expect(textIn(lineOf(view))).toBe("Failed · Run it — waits for your approval");
+    expect(textIn(lineOf(view))).toBe("Failed · Run it once you approve");
   });
 
   it("done: the word and the step count, as a secondary line", () => {
@@ -206,6 +206,23 @@ describe("one line, the step list one click down", () => {
     }
   });
 
+  it("in flight, a stepper shows one segment per step the plan row reports, toned by that row's status word", () => {
+    for (const props of Object.values(PROCESS_FIXTURES)) {
+      const view = mount(props);
+      const stepper = view.root.findAll((n) => typeof n.type === "string" && n.props["data-stepper"] !== undefined);
+      const finished = summarizeProcess(props).secondary;
+      // Finished, the line steps back and draws no stepper.
+      expect(stepper).toHaveLength(finished ? 0 : 1);
+      if (finished) continue;
+      // It repeats the words of the line and the list: hidden from assistive technology.
+      expect(stepper[0].props["aria-hidden"]).toBe("true");
+      const segments = stepper[0].findAll((n) => typeof n.type === "string" && n.props["data-step-status"] !== undefined);
+      expect(segments.map((n) => n.props["data-step-status"])).toEqual(props.plan.steps.map((s) => s.status));
+      // Each segment carries the step's own label, as the row has it.
+      expect(segments.map(textIn)).toEqual(props.plan.steps.map((s) => s.label));
+    }
+  });
+
   it("opens to the full step list, each step with its printed status word", () => {
     const view = mount(runningTwoOfFour);
     act(() => toggleOf(view).props.onClick());
@@ -215,7 +232,7 @@ describe("one line, the step list one click down", () => {
     const steps = panel.findAllByType("li").map(textIn);
     expect(steps).toHaveLength(3);
     expect(steps[0]).toBe("Look for a finished run that already answers itdone");
-    expect(steps[1]).toContain("Run it — waits for your approvalawaiting run");
+    expect(steps[1]).toContain("Run it once you approveawaiting run");
     expect(steps[2]).toBe("Answer from the resultspending");
     // Every run the applied proposal lists, with what ITS row says.
     expect(steps[1]).toContain("run 1 of 4 · S1 down, no response · run done — 30/30 replications");

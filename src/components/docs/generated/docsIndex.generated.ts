@@ -1361,7 +1361,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "ai-assistant": {
-    "minutes": 8,
+    "minutes": 10,
     "sections": [
       {
         "id": "what-it-is",
@@ -1382,6 +1382,10 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       {
         "id": "decisions",
         "title": "Asking for a decision"
+      },
+      {
+        "id": "answers",
+        "title": "Answers with a chart"
       },
       {
         "id": "conversations",

@@ -385,7 +385,7 @@ export async function runDecision(
       planLabels: {
         check: `Look for a finished run of each arm — ${reused.length} of ${arms.length} found`.slice(0, 120),
         run: `Run ${n} ${n === 1 ? "arm" : "arms"} ${prep.mode === "model" ? `on Validated Model "${prep.model.name}"` : "as exploratory"}`.slice(0, 90) +
-          " — waits for your approval",
+          " — once you approve",
         answer: "Compare the strategies and recommend",
       },
       ...(req.subject.from === "history" ? { subjectText: req.subject.text } : {}),

@@ -17,11 +17,14 @@
  *
  * §30.6: an experiment spec is SHORTENED to what a person approving needs —
  * what will run (title and question), on which Validated Model or that it is
- * exploratory, the total compute, the findings to acknowledge, Approve /
- * Reject. The arm table and the rest of the spec sit behind ONE disclosure,
- * collapsed by default. Nothing that gates the approval is ever inside it:
- * the findings and the acknowledgment are always on the card's face. Other
- * artifact types render as they always have.
+ * exploratory, the disruption and the simulated length, the total compute,
+ * the arms by name with the cost each states (`SpecPlan`, shared with the
+ * phone's proposal screen), the findings to acknowledge, and "Approve and
+ * run" / Reject with the sentence that nothing runs until then (owner design
+ * 2026-12-05). The spec's full table sits behind ONE disclosure, collapsed by
+ * default. Nothing that gates the approval is ever inside it: the findings
+ * and the acknowledgment are always on the card's face. Other artifact types
+ * render as they always have.
  *
  * The card never computes: every figure is a string the container read from
  * the stored payload.
@@ -33,6 +36,8 @@ import { cn } from "@/lib/utils";
 import { drafterInitials } from "@/lib/chat/drafters";
 import { DARK_HAIRLINES } from "@/lib/chat/partStyles";
 import { FROZEN_CELL, FROZEN_CELL_ON_TINT } from '@/components/shared';
+import { SpecPlan } from "./parts/SpecPlan";
+import type { SpecSummary } from "@/lib/chat/experimentSpecCard";
 
 export interface ProposalRow {
   table?: string;
@@ -67,13 +72,7 @@ export interface Proposal {
   /** Experiment specs only: the card's short form (§30.6 — see
    * `specSummary` in lib/chat/experimentSpecCard.ts). When present, `rows`
    * and `citations` go behind the one disclosure. */
-  spec?: {
-    question: string | null;
-    basis: { kind: "validated" | "exploratory" | "unstated"; text: string };
-    deviations: number;
-    compute: string | null;
-    arms: number;
-  };
+  spec?: SpecSummary;
 }
 
 /** What the reviewer decided on the card, sent with the apply request. */
@@ -89,8 +88,6 @@ export interface ReviewOptions {
  * value table so it sizes to the bubble it is inside. Desktop passes nothing
  * and renders exactly what it rendered before.
  */
-const SPEC_KICKER = "pt-px font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground";
-
 /**
  * The status word's ink. A layer hex is a rail and tint colour, not a text
  * colour: PROPOSED in the amber rail's #e0930b was 2.5:1 on the card, and
@@ -263,25 +260,7 @@ export function ProposalCardView({
           {spec.question && (
             <p className="mb-0 mt-1 text-[13px] leading-[1.5] text-muted-foreground [text-wrap:pretty]">{spec.question}</p>
           )}
-          <dl className="mb-0 mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 border-y border-[--zinc-border] py-2 text-[12.5px] leading-[1.45]">
-            <dt className={SPEC_KICKER}>Model</dt>
-            <dd className={cn("m-0 [text-wrap:pretty]", spec.basis.kind === "validated" ? "text-foreground" : "font-semibold text-foreground")}>
-              {spec.basis.kind !== "validated" ? <span aria-hidden="true">⚠ </span> : null}
-              {spec.basis.text}
-              {spec.deviations > 0 && (
-                <span className="font-normal text-muted-foreground">
-                  <span aria-hidden="true"> · </span>
-                  {spec.deviations} protocol {spec.deviations === 1 ? "deviation" : "deviations"}
-                </span>
-              )}
-            </dd>
-            {spec.compute && (
-              <>
-                <dt className={SPEC_KICKER}>Compute</dt>
-                <dd className="m-0 font-mono text-[12px] tabular-nums text-foreground">{spec.compute}</dd>
-              </>
-            )}
-          </dl>
+          <SpecPlan spec={spec} />
         </>
       ) : (
         detail
@@ -349,7 +328,7 @@ export function ProposalCardView({
         </div>
       )}
 
-      <div className="mt-2.5 flex flex-wrap gap-2">
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
         {proposal.status === "proposed" && (
           <>
             <button
@@ -359,7 +338,8 @@ export function ProposalCardView({
               title={proposal.ackRequired && !ack ? "Tick the box above to run with these warnings" : undefined}
               className="min-h-11 rounded-sm bg-foreground px-3 py-1.5 text-[12.5px] text-background disabled:opacity-40 md:min-h-0"
             >
-              Approve
+              {/* A spec's approval dispatches its runs: the button says so. */}
+              {spec ? "Approve and run" : "Approve"}
             </button>
             <button
               type="button"
@@ -368,6 +348,7 @@ export function ProposalCardView({
             >
               Reject
             </button>
+            {spec && <span className="text-[11.5px] leading-[1.4] text-muted-foreground">Nothing runs until you approve.</span>}
           </>
         )}
         {failed && (
@@ -392,7 +373,8 @@ export function ProposalCardView({
         )}
       </div>
 
-      {/* §30.6: the arm table and the rest of the spec, one click down. */}
+      {/* §30.6: the spec's full table — each arm's schedule and response,
+          the protocol, the policy version — one click down. */}
       {spec && (
         <div className="mt-2.5 border-t border-[--zinc-border]">
           <button
@@ -404,7 +386,7 @@ export function ProposalCardView({
           >
             <ChevronRight aria-hidden="true" className={cn("h-3 w-3 shrink-0 transition-transform", showDetail && "rotate-90")} />
             <span className="min-w-0 flex-1 font-medium [text-wrap:pretty]">
-              {spec.arms > 0 ? "Show the " + spec.arms + " arms and settings" : "Show the settings"}
+              Show all settings
             </span>
           </button>
           {showDetail && <div id={detailId}>{detail}</div>}

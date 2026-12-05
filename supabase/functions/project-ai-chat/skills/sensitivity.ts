@@ -12,10 +12,13 @@
 import { describeEvents, prepareWhatIf, WHATIF_RULE, whatIfReply } from "../whatIf.ts";
 import { COMPARISON_ARMS_MAX, EXPERIMENT_AGENT_ID, experimentTypesEnabled } from "../experimentTools.ts";
 import { AGENT_TURNS } from "../agentTurn.ts";
-import { intervalText, orderKpis, type Skill, type SkillInput, type SkillResult } from "./common.ts";
+import { fmt, intervalText, orderKpis, type Skill, type SkillInput, type SkillResult } from "./common.ts";
 import { disruptionSubject } from "./disruptionSubject.ts";
 import { parseRunChoice } from "../modelContext.ts";
-import { DATA_FACTORS, SENSITIVITY_WORDS, SWEEP_FACTOR_WORDS } from "./vocabulary.ts";
+import { DATA_FACTORS, kpiLabel, SENSITIVITY_WORDS, SWEEP_FACTOR_WORDS } from "./vocabulary.ts";
+import { ANSWER_CARD_VERSION, type AnswerCardData, type AnswerIntervalRow } from "../../_shared/answerCard.ts";
+import type { BriefStep } from "../../_shared/decisionBrief.ts";
+import { answerPart, answerPersona, capital, listed, methodSummary } from "./answer.ts";
 import {
   compareOnKpi,
   draftStudy,
@@ -124,10 +127,22 @@ export const sensitivitySkill: Skill = {
         `${c.label}: ${c.delta ? `${intervalText(c.delta)}${c.verdict === "unresolved" ? " (unresolved)" : ""}` : "—"}`
       );
       const table = studyTable(results);
+      // §30.6: a finished sweep is a card — each level's paired difference
+      // against the first, read against zero.
+      const card = headline && table && cmp.length >= 2
+        ? sweepCard({
+          kpi: headline, cmp, factorWords, what, reps: results[0]?.run.rep_count_done ?? 0,
+          table: table.data as { columns: string[]; rows: string[][] },
+          runs: results.map((r) => ({ id: r.run.id, label: r.label })),
+          model: prep.mode === "model" ? prep.model.name : null, modeNote: prep.modeNote ?? null,
+          defaults: prep.defaults, personaId: opts.personaId,
+        })
+        : null;
+      const answer = answerPart(card, "sensitivity");
       return {
         reply: `Sensitivity of ${headline ?? "the KPIs"} to the disruption's ${factorWords} (${what}; reference ${arms[0].label}, ` +
           `paired over ${results[0]?.run.rep_count_done ?? 0} replications): ${steps.join("; ")}.`,
-        parts: table ? [table] : [], calls, outcome: "answered",
+        parts: answer ? [answer] : table ? [table] : [], calls, outcome: "answered",
       };
     }
     if (states.some((s) => s.state === "pending")) {
@@ -171,3 +186,94 @@ export const sensitivitySkill: Skill = {
     };
   },
 };
+
+// ── the answer card (section 30.6) ──────────────────────────────────────────
+
+const SWEEP_NOTE: Record<string, string | null> = {
+  improves: "better",
+  worsens: "worse",
+  unresolved: "not resolved",
+  no_pairs: "cannot be compared",
+  reference: "reference",
+};
+
+/** A finished sweep as an answer card: every level's paired difference on
+ * the headline KPI against the first level, with the words the reply uses. */
+export function sweepCard(a: {
+  kpi: string;
+  cmp: ReturnType<typeof compareOnKpi>;
+  factorWords: string;
+  what: string;
+  reps: number;
+  table: { columns: string[]; rows: string[][] };
+  runs: Array<{ id: string; label: string }>;
+  model: string | null;
+  modeNote: string | null;
+  defaults: string[];
+  personaId?: string | null;
+}): AnswerCardData {
+  const label = kpiLabel(a.kpi);
+  const [ref, ...levels] = a.cmp;
+  const worse = levels.filter((c) => c.verdict === "worsens").map((c) => c.label);
+  const better = levels.filter((c) => c.verdict === "improves").map((c) => c.label);
+  const open = levels.filter((c) => c.verdict === "unresolved" || c.verdict === "no_pairs").map((c) => c.label);
+  const headline = worse.length && better.length
+    ? `${capital(label)} is measurably worse at ${listed(worse)} and better at ${listed(better)} than at ${ref.label}.`
+    : worse.length
+    ? `${capital(label)} is measurably worse at ${listed(worse)} than at ${ref.label}.`
+    : better.length
+    ? `${capital(label)} is measurably better at ${listed(better)} than at ${ref.label}.`
+    : `No ${a.factorWords} tested moves ${label} measurably from ${ref.label}.`;
+  const last = levels[levels.length - 1];
+  const rows: AnswerIntervalRow[] = a.cmp.map((c) => ({
+    label: c.label,
+    text: c.verdict === "reference" ? fmt(c.value) : c.delta ? intervalText(c.delta) : "—",
+    interval: c.delta ? { mean: c.delta.mean, ci: c.delta.ci } : null,
+    tone: c.verdict === "worsens" ? "loss" : "rest",
+    note: SWEEP_NOTE[c.verdict] ?? null,
+  }));
+  const exploratory = a.model === null;
+  const trustText = exploratory
+    ? (/exploratory/i.test(a.modeNote ?? "") ? a.modeNote as string : `Exploratory — not a validated result.${a.modeNote ? ` ${a.modeNote}` : ""}`)
+    : `follows Validated Model "${a.model}"`;
+  const method: BriefStep[] = [
+    { id: "runs", label: "Found the sweep's finished runs", detail: `${a.cmp.length} levels`, status: "done" },
+    {
+      id: "compare", label: `Compared every level with ${ref.label} on ${label}`,
+      detail: `paired over ${a.reps} replications, 95% interval`, status: "done",
+    },
+  ];
+  return {
+    version: ANSWER_CARD_VERSION,
+    skill: "sensitivity",
+    label: "Sensitivity",
+    context: `${a.what} · ${a.factorWords}`,
+    persona: answerPersona(a.personaId),
+    headline,
+    reason: open.length ? `${listed(open)} ${open.length === 1 ? "is" : "are"} not resolved at ${a.reps} replications.` : null,
+    interpretation: null,
+    figures: [
+      { label: `At ${ref.label}`, text: fmt(ref.value), sub: label },
+      ...(last ? [{ label: `At ${last.label}`, text: fmt(last.value), sub: last.delta ? `${intervalText(last.delta)} against ${ref.label}` : null }] : []),
+      { label: "Replications", text: String(a.reps), sub: "paired, per level" },
+    ],
+    chart: {
+      form: "intervals",
+      title: `Change in ${label} against ${ref.label}`,
+      rows,
+      caption: `Each level's difference from ${ref.label}, paired per replication on the same random numbers; 95% interval.`,
+    },
+    table: { title: "Every headline KPI of the sweep", columns: a.table.columns, rows: a.table.rows },
+    trust: { state: exploratory ? "exploratory" : "model", text: trustText },
+    next_steps: [
+      { id: "lab", label: "Open in Simulation Lab", kind: "link", href: `/simulation-lab?run=${encodeURIComponent(a.runs[0]?.id ?? "")}` },
+    ],
+    method,
+    method_summary: methodSummary(method, a.runs.length),
+    assumptions: [
+      "A sweep varies the disruption only; the project's data stays as it is.",
+      ...(a.defaults.length ? [`Assumed ${a.defaults.join(", ")}.`] : []),
+    ],
+    runs: a.runs,
+  };
+}

@@ -11,6 +11,7 @@
  * `gate_blocked: … (ack_required)`.
  */
 import type { ProposalRow } from "@/components/chat/ProposalCardView";
+import { fmt } from "../../../supabase/functions/_shared/figureText";
 
 export const EXPERIMENT_SPEC = "experiment_spec";
 
@@ -41,9 +42,12 @@ export function specGate(payload: Record<string, unknown> | undefined): SpecGate
 
 /**
  * What a person approving a spec needs, and no more (ai-agents.md §30.6): what
- * will run, on which model, how much compute. Every string is read from the
+ * will run, on which model, how much compute, and — for a comparison — the
+ * arms by name with the cost each states. Every string is read from the
  * stored payload; the one figure composed here is the total the card has
- * always stated for a comparison (replications per arm × the arms listed).
+ * always stated for a comparison (replications per arm × the arms listed),
+ * and a stated cost is printed by the server's own rule (`fmt`,
+ * _shared/figureText.ts), so it reads as the answer will print it.
  * Everything else about the spec is `experimentSpecRows`, one click down.
  */
 export interface SpecSummary {
@@ -58,6 +62,16 @@ export interface SpecSummary {
   compute: string | null;
   /** The arms a comparison lists; 0 for a single run. */
   arms: number;
+  /** What the shared scenario does, one entry per stored disruption: what
+   * happens and when. Empty when the card re-runs a stored scenario. */
+  events: Array<{ what: string; when: string | null }>;
+  /** How long the simulation runs, from the stored horizon: "34 weeks". */
+  horizon: string | null;
+  /** A comparison's arms in stored order — the first is the reference every
+   * other arm is compared against (§26 M.2) — each with the cost its
+   * recovery playbook states (`cost_cap`), or null when it states none.
+   * Empty for a single run. */
+  armList: Array<{ label: string; reference: boolean; cost: string | null }>;
 }
 
 function comparisonArms(payload: Record<string, unknown>): Array<Record<string, unknown>> | null {
@@ -70,9 +84,19 @@ function comparisonCompute(n: number, arms: number): string {
   return `${n} per arm × ${arms} arms = ${n * arms} (same random numbers in every arm)`;
 }
 
+/** The cost an arm's playbook states, as the server prints a figure. */
+function statedCost(arm: Record<string, unknown>): string | null {
+  const o = arm.recovery_overrides && typeof arm.recovery_overrides === "object" ? (arm.recovery_overrides as Record<string, unknown>) : null;
+  const n = o && o.cost_cap != null ? Number(o.cost_cap) : NaN;
+  return Number.isFinite(n) ? fmt(n) : null;
+}
+
 export function specSummary(payload: Record<string, unknown> | undefined): SpecSummary {
   const p = payload ?? {};
   const arms = comparisonArms(p);
+  const ns = p.new_scenario && typeof p.new_scenario === "object" ? (p.new_scenario as Record<string, unknown>) : null;
+  const schedule = ns && Array.isArray(ns.disruption_schedule) ? (ns.disruption_schedule as Array<Record<string, unknown>>) : [];
+  const horizonWeeks = ns ? weeks(ns.horizon_days) : null;
   const modelName = typeof p.model_name === "string" && p.model_name ? p.model_name : null;
   const basis: SpecSummary["basis"] = p.validated_model_id
     ? { kind: "validated", text: `Follows Validated Model ${modelName ? `"${modelName}"` : String(p.validated_model_id).slice(0, 8)}` }
@@ -86,6 +110,13 @@ export function specSummary(payload: Record<string, unknown> | undefined): SpecS
     deviations: p.validated_model_id && Array.isArray(p.deviations) ? p.deviations.length : 0,
     compute: n === null ? null : arms ? comparisonCompute(n, arms.length) : `${n} ${n === 1 ? "replication" : "replications"}`,
     arms: arms ? arms.length : 0,
+    events: schedule.map((e) => eventParts(e ?? {})),
+    horizon: horizonWeeks === null ? null : `${horizonWeeks} weeks`,
+    armList: (arms ?? []).map((a, i) => ({
+      label: String(a.label ?? `arm ${i + 1}`),
+      reference: i === 0,
+      cost: statedCost(a),
+    })),
   };
 }
 
@@ -101,7 +132,9 @@ function targetLabel(t: unknown): string {
   return s.includes(":") ? `${s.slice(0, s.indexOf(":"))} ${s.slice(s.indexOf(":") + 1)}` : s;
 }
 
-function eventText(e: Record<string, unknown>): string {
+/** One stored disruption: what happens ("supplier S1, outage (lead-time
+ * delay)") and when ("weeks 22–25"). */
+function eventParts(e: Record<string, unknown>): { what: string; when: string | null } {
   const start = weeks(e.start_day);
   const dur = weeks(e.duration_days);
   const mag = Number(e.magnitude_pct ?? 100);
@@ -109,7 +142,12 @@ function eventText(e: Record<string, unknown>): string {
   const window = start !== null && dur !== null
     ? dur <= 1 ? `week ${start}` : `weeks ${start}–${start + dur - 1}`
     : "";
-  return [targetLabel(e.target), effect, window].filter(Boolean).join(", ");
+  return { what: [targetLabel(e.target), effect].filter(Boolean).join(", "), when: window || null };
+}
+
+function eventText(e: Record<string, unknown>): string {
+  const { what, when } = eventParts(e);
+  return [what, when].filter(Boolean).join(", ");
 }
 
 /** The spec as the card's [table/entity/field/value/source] rows. */

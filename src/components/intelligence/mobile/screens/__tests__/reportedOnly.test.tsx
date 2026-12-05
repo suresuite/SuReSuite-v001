@@ -287,7 +287,7 @@ describe("the phone's proposal screen follows the card", () => {
   const disclosure = (view: ReactTestRenderer) => view.root.find((n) => n.type === "button" && n.props["aria-expanded"] !== undefined);
   const primary = (view: ReactTestRenderer) => view.root.findByProps({ "data-action": "primary" });
 
-  it("shows the question, the model, the compute and the findings; the arms are one click down", () => {
+  it("shows the question, the model, the compute, the arms and the findings; the full table is one click down", () => {
     hook.proposal = proposal();
     const view = mount(screen());
     const text = textIn(view.root);
@@ -295,9 +295,14 @@ describe("the phone's proposal screen follows the card", () => {
     expect(text).toContain('Follows Validated Model "2026Q4 baseline"');
     expect(text).toContain("30 per arm × 4 arms = 120 (same random numbers in every arm)");
     expect(text).toContain("products.demand_cv is missing for 1 row(s)");
-    expect(textIn(disclosure(view))).toContain("Show the 4 arms and settings");
+    expect(textIn(disclosure(view))).toContain("Show all settings");
     expect(disclosure(view).props["aria-expanded"]).toBe(false);
-    expect(text).not.toContain("Expedite inbound freight");
+    // The arms by name, as the page's card names them (one SpecPlan).
+    expect(text).toContain("Expedite inbound freight");
+    expect(text).toContain("stated cost 65,000");
+    expect(text).not.toContain("reference arm");
+    expect(primary(view).props.children).toBe("Approve and run");
+    expect(textIn(view.root.findByProps({ "data-note": "" }))).toContain("Nothing runs until you approve.");
     // No reason is invented for a proposal that carries none.
     expect(text).not.toContain("Computed from this project's own data");
   });

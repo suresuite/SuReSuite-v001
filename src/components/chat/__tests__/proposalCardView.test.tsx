@@ -2,12 +2,13 @@
  * The approval card, shortened (ai-agents.md §4.6, §30.6).
  *
  * An experiment spec shows what a person approving needs — what will run, on
- * which model, the total compute, the findings to acknowledge, Approve /
- * Reject — and puts the arm table and the rest of the spec behind ONE
- * disclosure, collapsed by default. What is held here above all: NOTHING THAT
- * GATES THE APPROVAL IS INSIDE THE DISCLOSURE. The findings and the
- * acknowledgment are on the card's face whether it is open or closed, and
- * Approve stays disabled until the acknowledgment is given.
+ * which model, the disruption and the length, the total compute, the arms by
+ * name with the cost each states, the findings to acknowledge, "Approve and
+ * run" / Reject — and puts the spec's full table behind ONE disclosure,
+ * collapsed by default (owner design 2026-12-05). What is held here above
+ * all: NOTHING THAT GATES THE APPROVAL IS INSIDE THE DISCLOSURE. The findings
+ * and the acknowledgment are on the card's face whether it is open or closed,
+ * and the approval stays disabled until the acknowledgment is given.
  *
  * Also held: an expired card says expired (it was drawn as rejected), the
  * card is a labelled region whose status is announced, and its colour is the
@@ -67,6 +68,9 @@ const isInside = (node: ReactTestInstance, ancestor: ReactTestInstance) => {
 
 const ARM = "Dual-source S1's two critical parts";
 const FINDING = "products.demand_cv is missing for 1 row(s); the run uses the stated default";
+const APPROVE = "Approve and run";
+const armItems = (view: ReactTestRenderer) => view.root.findAll((n) => n.type === "li" && n.props["data-arm"] !== undefined);
+type StoredArm = { label: string; recovery_overrides?: { cost_cap?: number } };
 
 describe("the shortened experiment-spec card", () => {
   it("shows what will run, on which model and the total compute — as the payload states them", () => {
@@ -74,7 +78,30 @@ describe("the shortened experiment-spec card", () => {
     expect(text).toContain("Compare three responses to a four-week S1 outage");
     expect(text).toContain("Which response to a four-week outage at supplier S1 protects the fill rate best?");
     expect(text).toContain('Follows Validated Model "2026Q4 baseline"');
+    // The stored disruption and horizon, in the words the settings table uses.
+    expect(text).toContain("supplier S1, outage (lead-time delay) · weeks 22–25");
+    expect(text).toContain("34 weeks");
     expect(text).toContain("30 per arm × 4 arms = 120 (same random numbers in every arm)");
+    // The model comes before what it runs (§27).
+    expect(text.indexOf("Follows Validated Model")).toBeLessThan(text.indexOf("supplier S1, outage"));
+  });
+
+  it("names every arm on the face in stored order: the first is the reference, each strategy its stated cost", () => {
+    const view = mount(CARD_FIXTURES.proposed);
+    const stored = COMPARISON_PAYLOAD.arms as StoredArm[];
+    const items = armItems(view);
+    expect(items).toHaveLength(stored.length);
+    items.forEach((li, i) => {
+      const text = textIn(li);
+      expect(text).toContain(stored[i].label);
+      expect(text.includes("reference")).toBe(i === 0);
+      const cost = stored[i].recovery_overrides?.cost_cap;
+      // Printed by the server's own rule — 40000 reads "40,000", as the answer prints it.
+      if (typeof cost === "number") expect(text).toContain("stated cost " + cost.toLocaleString("en-US"));
+      else expect(text).not.toContain("stated cost");
+    });
+    // An arm whose playbook states no cost is not given one.
+    expect(stored.some((a, i) => i > 0 && a.recovery_overrides?.cost_cap === undefined)).toBe(true);
   });
 
   it("an exploratory spec says EXPLORATORY on its face", () => {
@@ -92,16 +119,18 @@ describe("the shortened experiment-spec card", () => {
     expect(textIn(view.root)).toContain("model 30 → this run 10");
   });
 
-  it("puts the arm table behind ONE disclosure, collapsed by default", () => {
+  it("puts the spec's full table behind ONE disclosure, collapsed by default", () => {
     const view = mount(CARD_FIXTURES.proposed);
     const toggle = disclosure(view);
-    expect(textIn(toggle)).toBe("Show the 4 arms and settings");
+    expect(textIn(toggle)).toBe("Show all settings");
     expect(toggle.props["aria-expanded"]).toBe(false);
     expect(view.root.findAll((n) => n.type === "button" && n.props["aria-expanded"] !== undefined)).toHaveLength(1);
-    // Collapsed: no table, and no arm is named anywhere on the face.
+    // Collapsed: no table, and nothing of it — the arms' schedules, the
+    // policy version — on the face.
     expect(view.root.findAllByType("table")).toHaveLength(0);
-    expect(textIn(view.root)).not.toContain(ARM);
+    expect(textIn(view.root)).not.toContain("reference arm");
     expect(textIn(view.root)).not.toContain("policy_versions");
+    expect(textIn(view.root)).not.toContain("Min, Max S1=90k, S4=25k");
   });
 
   it("opens to the arms and the rest of the spec", () => {
@@ -120,7 +149,8 @@ describe("the shortened experiment-spec card", () => {
   it("a single run has settings and no arms to count", () => {
     const { arms: _arms, experiment_type: _type, ...single } = COMPARISON_PAYLOAD;
     const view = mount(specView(single));
-    expect(textIn(disclosure(view))).toBe("Show the settings");
+    expect(textIn(disclosure(view))).toBe("Show all settings");
+    expect(armItems(view)).toHaveLength(0);
     expect(textIn(view.root)).toContain("30 replications");
   });
 });
@@ -143,20 +173,20 @@ describe("nothing that gates the approval is inside the disclosure", () => {
     expect(textIn(panel)).not.toContain(FINDING);
     expect(textIn(panel)).not.toContain("Pre-run check");
     // Approve and Reject are not in it either.
-    expect(isInside(button(view, "Approve"), panel)).toBe(false);
+    expect(isInside(button(view, APPROVE), panel)).toBe(false);
     expect(isInside(button(view, "Reject"), panel)).toBe(false);
   });
 
   it("Approve stays disabled until the warnings are acknowledged, then sends the acknowledgment", () => {
     const approve = vi.fn();
     const view = mount(CARD_FIXTURES.proposed, { approve });
-    expect(button(view, "Approve").props.disabled).toBe(true);
+    expect(button(view, APPROVE).props.disabled).toBe(true);
     // Opening the disclosure is not an acknowledgment.
     act(() => disclosure(view).props.onClick());
-    expect(button(view, "Approve").props.disabled).toBe(true);
+    expect(button(view, APPROVE).props.disabled).toBe(true);
     act(() => checkbox(view).props.onChange({ target: { checked: true } }));
-    expect(button(view, "Approve").props.disabled).toBe(false);
-    act(() => button(view, "Approve").props.onClick());
+    expect(button(view, APPROVE).props.disabled).toBe(false);
+    act(() => button(view, APPROVE).props.onClick());
     expect(approve).toHaveBeenCalledWith(PROPOSAL_ID, { acknowledgeWarnings: true });
   });
 
@@ -164,8 +194,10 @@ describe("nothing that gates the approval is inside the disclosure", () => {
     const approve = vi.fn();
     const view = mount(CARD_FIXTURES.exploratory, { approve });
     expect(view.root.findAllByProps({ type: "checkbox" })).toHaveLength(0);
-    expect(button(view, "Approve").props.disabled).toBe(false);
-    act(() => button(view, "Approve").props.onClick());
+    expect(button(view, APPROVE).props.disabled).toBe(false);
+    // The sentence beside it says what the button does not do.
+    expect(textIn(view.root)).toContain("Nothing runs until you approve.");
+    act(() => button(view, APPROVE).props.onClick());
     expect(approve).toHaveBeenCalledWith(PROPOSAL_ID, undefined);
   });
 
@@ -175,7 +207,7 @@ describe("nothing that gates the approval is inside the disclosure", () => {
     expect(textIn(view.root)).toContain("Pre-run check: blocked");
     expect(textIn(view.root)).toContain("no lane reaches the plant");
     expect(view.root.findAllByProps({ type: "checkbox" })).toHaveLength(0);
-    expect(button(view, "Approve").props.disabled).toBe(true);
+    expect(button(view, APPROVE).props.disabled).toBe(true);
   });
 });
 
@@ -187,7 +219,8 @@ describe("the card's states", () => {
     expect(textIn(view.root)).toContain("expired");
     expect(textIn(view.root)).toContain("Expired — nobody approved or rejected this card in time, and nothing was run.");
     expect(textIn(view.root)).not.toMatch(/rejected\b(?! this card)/);
-    expect(buttons(view).map(textIn)).toEqual(["Show the 4 arms and settings"]);
+    expect(buttons(view).map(textIn)).toEqual(["Show all settings"]);
+    expect(textIn(view.root)).not.toContain("Nothing runs until you approve.");
   });
 
   it("the container passes an expired proposal through as expired", () => {
@@ -212,7 +245,7 @@ describe("the card's states", () => {
     expect(region.props["data-proposal-status"]).toBe("expired");
     expect(textIn(region)).toContain("Experiment Designer");
     expect(textIn(region)).toContain("30 per arm × 4 arms = 120");
-    expect(view.root.findAll((n) => n.type === "button" && textIn(n) === "Approve")).toHaveLength(0);
+    expect(view.root.findAll((n) => n.type === "button" && textIn(n).startsWith("Approve"))).toHaveLength(0);
   });
 
   it("is a labelled region and announces its status politely", () => {

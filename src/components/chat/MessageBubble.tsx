@@ -17,7 +17,8 @@ import { MemoryChip, type MemoryOfferData } from "./MemoryChip";
 import { ModeNotice, type ModeNoticeData } from "./ModeNotice";
 import { EvidenceList } from "./EvidenceList";
 import { DecisionBrief } from "./parts/DecisionBrief";
-import { NO_FOLDED_PLANS, briefOfMessage, isPlanFoldedElsewhere } from "./parts/briefOfMessage";
+import { AnswerCard } from "./parts/AnswerCard";
+import { NO_FOLDED_PLANS, answerOfMessage, briefOfMessage, isPlanFoldedElsewhere } from "./parts/briefOfMessage";
 import { isFinishedPlanPart } from "./parts/processSummary";
 
 /**
@@ -138,36 +139,35 @@ export function MessageBubble({
   // worked out" layer. A brief this build cannot read is not rendered at all:
   // briefOfMessage() returns null and the reply text below is the fallback.
   const brief = briefOfMessage(message);
+  // §30.6: every other answer with figures is an Answer Card — the answer in
+  // the same way: in place of the prose, with the activity row inside it.
+  const answer = answerOfMessage(message);
+  const card = Boolean(brief || answer);
   const hasToolCalls = Boolean(message.toolCalls && message.toolCalls.length > 0);
   // §30.6: when the brief arrives, its finished plan folds into the brief's
   // method layer. A plan still waiting keeps its own line below.
-  const foldedPlans = brief ? (message.parts ?? []).filter(isFinishedPlanPart) : [];
+  const foldedPlans = card ? (message.parts ?? []).filter(isFinishedPlanPart) : [];
   // §30.6: the process line replaces the activity row. A turn whose plan line
   // is drawn here carries its tool activity inside that line's opened list.
-  const linePlan = brief
+  const linePlan = card
     ? undefined
     : (message.parts ?? []).find((p) => p.kind === "plan" && !isPlanFoldedElsewhere(p, foldedPlanIds));
+  const cardActivity =
+    foldedPlans.length > 0 || hasToolCalls ? (
+      <>
+        {foldedPlans.map((p, i) => (
+          <Fragment key={i}>{liveParts.plan(p.data as PlanPartData)}</Fragment>
+        ))}
+        {hasToolCalls && <ActivityGroup calls={message.toolCalls ?? []} />}
+      </>
+    ) : undefined;
 
   return (
     <div className="flex justify-start">
       <div className="w-full max-w-full text-[14px] leading-relaxed text-foreground">
-        {brief && (
-          <DecisionBrief
-            brief={brief}
-            onSend={onSend}
-            toolActivity={
-              foldedPlans.length > 0 || hasToolCalls ? (
-                <>
-                  {foldedPlans.map((p, i) => (
-                    <Fragment key={i}>{liveParts.plan(p.data as PlanPartData)}</Fragment>
-                  ))}
-                  {hasToolCalls && <ActivityGroup calls={message.toolCalls ?? []} />}
-                </>
-              ) : undefined
-            }
-          />
-        )}
-        {!brief && anchors.length > 0 && (
+        {brief && <DecisionBrief brief={brief} onSend={onSend} toolActivity={cardActivity} />}
+        {answer && <AnswerCard card={answer} onSend={onSend} toolActivity={cardActivity} />}
+        {!card && anchors.length > 0 && (
           <nav
             aria-label="Sections in this reply"
             className="sticky top-0 z-10 mb-1.5 flex flex-wrap gap-1 rounded-md border border-border bg-background/95 px-2 py-1 backdrop-blur"
@@ -188,7 +188,7 @@ export function MessageBubble({
             ))}
           </nav>
         )}
-        {!brief && (
+        {!card && (
           <div className="prose prose-sm max-w-none dark:prose-invert prose-p:my-1.5 prose-ul:my-1.5 prose-li:my-0.5 prose-headings:mt-3 prose-headings:mb-1.5 prose-pre:bg-surface-elevated prose-pre:border prose-pre:border-border prose-code:before:content-none prose-code:after:content-none prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:text-[12.5px] prose-code:font-mono">
             <ReactMarkdown components={mdComponents}>{message.content || "_(no response)_"}</ReactMarkdown>
           </div>
@@ -238,7 +238,7 @@ export function MessageBubble({
           }
           return null;
         })}
-        {!brief && !linePlan && message.toolCalls && message.toolCalls.length > 0 && (
+        {!card && !linePlan && message.toolCalls && message.toolCalls.length > 0 && (
           <ActivityGroup calls={message.toolCalls} />
         )}
       </div>

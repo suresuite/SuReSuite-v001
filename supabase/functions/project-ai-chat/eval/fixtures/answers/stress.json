@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "skill": "stress",
+  "label": "Stress test",
+  "context": "suppliers · simulated lost sales",
+  "persona": {
+    "id": "risk-analyst",
+    "name": "Risk Analyst"
+  },
+  "headline": "By simulation, the most damaging supplier delay is S1 (Acme): €412,000 average lost sales over 2–9 week delays.",
+  "reason": "Then S2 (Borealis) (€150,500), S3 (Cobalt) (€0). 3 suppliers were tested.",
+  "interpretation": null,
+  "figures": [
+    {
+      "label": "Most damaging",
+      "text": "€412,000",
+      "sub": "S1 (Acme)"
+    },
+    {
+      "label": "Next",
+      "text": "€150,500",
+      "sub": "S2 (Borealis)"
+    },
+    {
+      "label": "Tested",
+      "text": "3",
+      "sub": "suppliers · 30 replications each"
+    }
+  ],
+  "chart": {
+    "form": "bars",
+    "title": "Average lost sales when the supplier is delayed",
+    "bars": [
+      {
+        "label": "S1 (Acme)",
+        "text": "€412,000",
+        "raw": 412000,
+        "tone": "pick",
+        "note": null
+      },
+      {
+        "label": "S2 (Borealis)",
+        "text": "€150,500",
+        "raw": 150500,
+        "tone": "rest",
+        "note": null
+      },
+      {
+        "label": "S3 (Cobalt)",
+        "text": "€0",
+        "raw": 0,
+        "tone": "rest",
+        "note": null
+      }
+    ],
+    "marker": null,
+    "caption": "Simulated lost sales, averaged over the delay lengths tested (2–9 week), against the run with no delay."
+  },
+  "table": {
+    "title": "Stress test",
+    "columns": [
+      "Rank",
+      "Supplier",
+      "Name",
+      "Average lost sales (EUR)"
+    ],
+    "rows": [
+      [
+        "1",
+        "S1",
+        "Acme",
+        "412000"
+      ],
+      [
+        "2",
+        "S2",
+        "Borealis",
+        "150500"
+      ],
+      [
+        "3",
+        "S3",
+        "Cobalt",
+        "0"
+      ]
+    ]
+  },
+  "trust": {
+    "state": "model",
+    "text": "Source: stress test of 2026-11-04, run cccccccc, on Validated Model \"VM-3 · Q4 baseline\", policy version PV-6, data version v12, 30 replications, engine scsim-2.4.1+ab12cd34ef56."
+  },
+  "next_steps": [
+    {
+      "id": "whatif",
+      "label": "Test losing S1",
+      "kind": "send",
+      "primary": true,
+      "message": "what if S1 is down for 4 weeks from week 26?"
+    },
+    {
+      "id": "lab",
+      "label": "Open the stress test",
+      "kind": "link",
+      "href": "/simulation-lab"
+    }
+  ],
+  "method": [
+    {
+      "id": "read",
+      "label": "Read the stored stress test",
+      "detail": "run cccccccc, 2026-11-04",
+      "status": "done"
+    },
+    {
+      "id": "rank",
+      "label": "Took the top 3 of 3 suppliers by average lost sales",
+      "detail": null,
+      "status": "done"
+    }
+  ],
+  "method_summary": "2 steps",
+  "assumptions": [
+    "Lost sales are simulated: each delay runs with stock and recovery, which a static network score does not have.",
+    "A ranking by simulation can disagree with the critical-node ranking: they measure different things."
+  ],
+  "runs": []
+}

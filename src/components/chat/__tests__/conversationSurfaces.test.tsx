@@ -144,7 +144,7 @@ const LINE: Record<ConversationState, string[]> = {
   waiting: ["awaiting_approval"],
   running: ["awaiting_run"],
   failed: ["failed"],
-  // Folded into the brief's collapsed "How this was worked out".
+  // Folded into the brief's collapsed "Show your work".
   answered: [],
 };
 

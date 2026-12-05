@@ -13,6 +13,7 @@ import * as React from "react";
 import { Routes, Route, Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import type { Thread, ChatFolder } from "@/hooks/useChatThreads";
+import type { ThreadState } from "@/lib/chat/threadStates";
 import { useProposals } from "@/hooks/useProposals";
 import type { UserFile, MemoryEntry } from "../SidebarPanels";
 import { Root } from "./screens/Root";
@@ -56,6 +57,8 @@ export interface ChatManagementBundle {
   onKeepFile: (id: string) => void;
   onAddMemory: (content: string) => void;
   onArchiveMemory: (id: string) => void;
+  /** What each thread's live plan reports (useThreadStates); absent = no claim. */
+  threadStates?: Record<string, ThreadState>;
 }
 
 export interface ScIntelMobileProps {
@@ -102,6 +105,7 @@ export function ScIntelMobile({
             onOpenAllProposals={() => navigate("proposals")}
             onOpenFlag={(id) => navigate(`flag/${id}`)}
             onOpenChats={() => navigate("chats")}
+            threadStates={chat.threadStates}
           />
         }
       />

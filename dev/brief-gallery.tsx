@@ -12,6 +12,9 @@
  *   ?only=process-<state>    the process line in one state (ProcessLine)
  *   ?only=process-all        every process state, and the in-flight line
  *   ?only=card-<state>       the shortened approval card (ProposalCardView)
+ *   ?only=threads-page       the thread list by state (ai-agents.md §30.11):
+ *   ?only=threads-phone      the page's sidebar at its default width, and the
+ *                            phone's Chats screen at the viewport's width
  *   ?only=conversation-<surface>-<state>
  *                            the thread in one state, in a REAL surface:
  *                            surface  page | phone | bubble
@@ -43,6 +46,8 @@ import { useRef, useState, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { DecisionBrief } from "../src/components/chat/parts/DecisionBrief";
+import { AnswerCard } from "../src/components/chat/parts/AnswerCard";
+import { isAnswerCard, type AnswerCardData } from "../supabase/functions/_shared/answerCard";
 import { BRIEF_FIXTURES, type BriefFixtureName } from "../src/components/chat/parts/__fixtures__/briefs";
 import { InFlightLine, ProcessLine } from "../src/components/chat/parts/ProcessLine";
 import { ProposalCardView } from "../src/components/chat/ProposalCardView";
@@ -64,6 +69,10 @@ import { ChatWorkspaceView } from "../src/components/intelligence/ChatWorkspace"
 import { ChatComposerView } from "../src/components/intelligence/ChatComposer";
 import { ThreadView } from "../src/components/intelligence/mobile/screens/Thread";
 import { ChatBubblePanel } from "../src/components/chat/FloatingChatBubble";
+import { ChatSidebar } from "../src/components/intelligence/ChatSidebar";
+import { ChatsScreen } from "../src/components/intelligence/mobile/screens/ChatsScreen";
+import type { Thread } from "../src/hooks/useChatThreads";
+import type { ThreadState } from "../src/lib/chat/threadStates";
 
 const processNames = Object.keys(PROCESS_FIXTURES) as ProcessFixtureName[];
 const cardNames = Object.keys(CARD_FIXTURES) as CardFixtureName[];
@@ -83,6 +92,21 @@ const SERVER_BRIEFS: Record<string, DecisionBriefData> = Object.fromEntries(
     .sort(([a], [b]) => a.localeCompare(b)),
 );
 const serverNames = Object.keys(SERVER_BRIEFS);
+
+/* The server's own answer cards (§30.6): one per answer a skill gives as a
+   card, kept current by a server test (eval/answer_card_test.ts). */
+const SERVER_ANSWERS: Record<string, AnswerCardData> = Object.fromEntries(
+  Object.entries(
+    import.meta.glob("../supabase/functions/project-ai-chat/eval/fixtures/answers/*.json", {
+      eager: true,
+      import: "default",
+    }) as Record<string, unknown>,
+  )
+    .map(([path, data]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.json$/, ""), data] as const)
+    .filter((entry): entry is readonly [string, AnswerCardData] => isAnswerCard(entry[1]))
+    .sort(([a], [b]) => a.localeCompare(b)),
+);
+const answerNames = Object.keys(SERVER_ANSWERS);
 
 const query = new URLSearchParams(window.location.search);
 const only = query.get("only");
@@ -109,6 +133,21 @@ export function Frame({ name, brief, frame, width }: { name: string; brief: Deci
   return (
     <div data-fixture={name} data-frame={frame} style={{ width: width ?? "100%", maxWidth: "100%", background: PAGE_BG }}>
       <DecisionBrief brief={brief} onSend={setSent} />
+      {sent !== null && (
+        <p data-sent style={{ ...caption, margin: "8px 0 0" }}>
+          onSend → {sent}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** One of the server's answer cards; a next step reports instead of sending. */
+function AnswerFrame({ name, card, frame, width }: { name: string; card: AnswerCardData; frame: string; width: number | null }) {
+  const [sent, setSent] = useState<string | null>(null);
+  return (
+    <div data-answer={name} data-frame={frame} style={{ width: width ?? "100%", maxWidth: "100%", background: PAGE_BG }}>
+      <AnswerCard card={card} onSend={setSent} />
       {sent !== null && (
         <p data-sent style={{ ...caption, margin: "8px 0 0" }}>
           onSend → {sent}
@@ -285,7 +324,86 @@ function ConversationSurface({ surface, state, brief }: { surface: SurfaceName; 
 
 const column: CSSProperties = { maxWidth: 880, margin: "0 auto", padding: 16, boxSizing: "border-box", background: PAGE_BG, minHeight: "100vh" };
 
+/* ── the thread list by state (§30.11) ─────────────────────────────────── */
+
+// The owner design's five threads. Two plans wait on an approval, one on its
+// runs; the other two have no live plan, so the list says nothing about them.
+const LIST_THREADS: Thread[] = [
+  { id: "t1", projectId: null, title: "Microcontroller supplier out 10 weeks", updatedAt: NOW - 60_000, messages: [] },
+  { id: "t2", projectId: null, title: "Rotterdam port closed for two weeks", updatedAt: NOW - 120_000, messages: [] },
+  { id: "t3", projectId: null, title: "Control unit demand up 30% in Q3", updatedAt: NOW - 300_000, messages: [] },
+  { id: "t4", projectId: null, title: "Which materials have one supplier?", updatedAt: NOW - 86_400_000, messages: [] },
+  { id: "t5", projectId: null, title: "Safety stock for the microcontroller", updatedAt: NOW - 172_800_000, messages: [] },
+];
+/** What each thread's live plan row reports, as useThreadStates reads it. */
+const LIST_STATES: Record<string, ThreadState> = { t1: "needs_you", t2: "needs_you", t3: "running" };
+
+function ThreadListFrame({ surface }: { surface: "page" | "phone" }) {
+  const noop = () => {};
+  if (surface === "phone") {
+    return (
+      <div data-thread-list="phone">
+        <ChatsScreen
+          threads={LIST_THREADS}
+          projects={[]}
+          onBack={noop}
+          onOpenThread={noop}
+          onOpenFiles={noop}
+          folders={[]}
+          onCreateFolder={noop}
+          onDeleteFolder={noop}
+          onMoveToFolder={noop}
+          onDeleteThread={noop}
+          onRenameThread={noop}
+          onAttachProject={noop}
+          onTogglePin={noop}
+          onToggleArchive={noop}
+          onBulkSetFlags={noop}
+          onBulkDelete={noop}
+          threadStates={LIST_STATES}
+        />
+      </div>
+    );
+  }
+  return (
+    // The page's sidebar track at its default width (SIDEBAR_DEFAULT, 264px).
+    <div data-thread-list="page" style={{ width: 264, height: "100vh", display: "flex", flexDirection: "column", borderRight: "1px solid hsl(var(--border))", background: "hsl(var(--background))" }}>
+      <ChatSidebar
+        collapsed={false}
+        onCollapse={noop}
+        onExpand={noop}
+        projects={[]}
+        threads={LIST_THREADS}
+        activeThreadId="t1"
+        onSelectThread={noop}
+        onNewThread={noop}
+        onDeleteThread={noop}
+        onRenameThread={noop}
+        onAttachProject={noop}
+        syncEnabled
+        folders={[]}
+        onCreateFolder={noop}
+        onDeleteFolder={noop}
+        onMoveToFolder={noop}
+        onTogglePin={noop}
+        onToggleArchive={noop}
+        onSearchMessages={async () => []}
+        memoryEnabled={false}
+        memoryProjectId={null}
+        filesEnabled={false}
+        onBulkSetFlags={noop}
+        onBulkMoveToFolder={noop}
+        onBulkDelete={noop}
+        threadStates={LIST_STATES}
+      />
+    </div>
+  );
+}
+
 export function Gallery() {
+  if (only === "threads-page" || only === "threads-phone") {
+    return <ThreadListFrame surface={only === "threads-page" ? "page" : "phone"} />;
+  }
   if (only && only.startsWith("conversation-")) {
     const [, surface, state] = only.split("-");
     if (SURFACES.includes(surface as SurfaceName) && CONVERSATION_STATES.includes(state as ConversationState)) {
@@ -326,6 +444,13 @@ export function Gallery() {
     return (
       <main style={column}>
         <CardFrame name={only.slice(5) as CardFixtureName} />
+      </main>
+    );
+  }
+  if (only && only.startsWith("answer-") && SERVER_ANSWERS[only.slice(7)]) {
+    return (
+      <main style={column}>
+        <AnswerFrame name={only.slice(7)} card={SERVER_ANSWERS[only.slice(7)]} frame="only" width={null} />
       </main>
     );
   }
@@ -380,6 +505,13 @@ export function Gallery() {
         ))}
       </section>
       <section style={{ margin: "0 0 44px", maxWidth: 848 }}>
+        <h2 style={heading}>Thread list · by state</h2>
+        <p style={{ ...caption, letterSpacing: 0 }}>
+          <a href="?only=threads-page" style={{ marginRight: 12, color: "hsl(var(--foreground))" }}>the page's sidebar</a>
+          <a href="?only=threads-phone" style={{ color: "hsl(var(--foreground))" }}>the phone's Chats screen</a>
+        </p>
+      </section>
+      <section style={{ margin: "0 0 44px", maxWidth: 848 }}>
         <p style={caption}>process line · every state</p>
         <InFlightLine />
         {processNames.map((name) => (
@@ -392,6 +524,17 @@ export function Gallery() {
           <CardFrame key={name} name={name} />
         ))}
       </section>
+      <h2 style={{ ...heading, margin: "0 0 16px" }}>From the server · every answer card</h2>
+      {answerNames.map((name) => (
+        <section key={"answer-" + name} style={{ margin: "0 0 44px" }}>
+          <p style={caption}>answer-{name} · reading column (848px)</p>
+          <AnswerFrame name={name} card={SERVER_ANSWERS[name]} frame="desktop" width={848} />
+          <p style={{ ...caption, margin: "20px 0 8px" }}>answer-{name} · phone column (390px, 16px gutter)</p>
+          <div style={{ width: 390, maxWidth: "100%", padding: "0 16px", boxSizing: "border-box", border: "1px dashed #d4d4d4" }}>
+            <AnswerFrame name={name} card={SERVER_ANSWERS[name]} frame="phone" width={null} />
+          </div>
+        </section>
+      ))}
       <h2 style={{ ...heading, margin: "0 0 16px" }}>From the server · one real brief per outcome</h2>
       {serverNames.map((name) => pair("server-" + name, SERVER_BRIEFS[name]))}
       <h2 style={{ ...heading, margin: "0 0 16px" }}>Hand-written fixtures</h2>

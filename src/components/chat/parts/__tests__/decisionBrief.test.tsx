@@ -2,8 +2,10 @@
  * The Decision Brief (ai-agents.md §30.6), as a pure view.
  *
  * What is held here is the brief's one law — the server computes, the client
- * formats and never computes — and the three layers: the brief open, the
- * method collapsed, the evidence on request. Every brief comes from
+ * formats and never computes — and its layers: the answer open, and "Show
+ * your work" (Steps, Assumptions, Evidence) collapsed until asked for. Where
+ * each arm is shown — an option row or a figure tile — is the layout's
+ * contract, stated once in `briefLayout.ts`. Every brief comes from
  * `__fixtures__/briefs.ts`; the sentinel brief below is DERIVED from a fixture
  * so it stays a brief of the contract's shape.
  *
@@ -18,6 +20,7 @@ import { MemoryRouter } from "react-router-dom";
 import { DecisionBrief } from "../DecisionBrief";
 import type { DecisionBriefData } from "../../../../../supabase/functions/_shared/decisionBrief";
 import { BRIEF_FIXTURES, OUTCOME_FIXTURES } from "../__fixtures__/briefs";
+import { printsVerdict, rowArms, tileDeltas } from "./briefLayout";
 
 const {
   recommend,
@@ -74,26 +77,45 @@ const click = (node: ReactTestInstance) =>
     node.props.onClick();
   });
 
-/** The three disclosure lines, in the order they are printed. */
-const disclosures = (view: ReactTestRenderer) =>
-  host(view, (n) => n.type === "button" && n.props["aria-expanded"] !== undefined);
+const press = (node: ReactTestInstance, key: string) =>
+  act(() => {
+    node.props.onKeyDown({ key, preventDefault: () => {} });
+  });
 
-const disclosure = (view: ReactTestRenderer, label: string) => {
-  const found = disclosures(view).filter((n) => textIn(n).startsWith(label));
+/** The one control that opens the layers behind the answer. */
+const showWork = (view: ReactTestRenderer) => {
+  const found = host(view, (n) => n.type === "button" && n.props["aria-expanded"] !== undefined);
+  expect(found).toHaveLength(1);
+  expect(textIn(found[0]).startsWith("Show your work")).toBe(true);
+  return found[0];
+};
+
+const tabs = (view: ReactTestRenderer) => host(view, (n) => n.props.role === "tab");
+
+const tab = (view: ReactTestRenderer, label: string) => {
+  const found = tabs(view).filter((n) => textIn(n).startsWith(label));
   expect(found).toHaveLength(1);
   return found[0];
 };
 
-const LAYER_LABELS = ["How this was worked out", "Assumptions and limits", "Full results"];
-
-function openEverything(view: ReactTestRenderer) {
-  for (const label of LAYER_LABELS) {
-    const line = disclosures(view).find((n) => textIn(n).startsWith(label));
-    if (line && line.props["aria-expanded"] === false) click(line);
+/** Opens "Show your work" and visits every tab; returns what each state of
+ * the card printed — the text, the spaced text and every accessible name. */
+function everyLayer(view: ReactTestRenderer): { text: string; spaced: string; names: string } {
+  const text: string[] = [textIn(view.root)];
+  const words: string[] = [read(view)];
+  const names: string[] = [...ariaLabels(view)];
+  if (showWork(view).props["aria-expanded"] === false) click(showWork(view));
+  for (const label of tabs(view).map(textIn)) {
+    click(tab(view, label));
+    text.push(textIn(view.root));
+    words.push(read(view));
+    names.push(...ariaLabels(view));
   }
+  return { text: text.join("\n"), spaced: words.join("\n"), names: names.join("\n") };
 }
 
 const armRows = (view: ReactTestRenderer) => host(view, (n) => n.props["data-arm-role"] !== undefined);
+const tilesOf = (view: ReactTestRenderer) => host(view, (n) => n.props["data-figure"] !== undefined);
 
 /* ── every outcome ────────────────────────────────────────────────────── */
 
@@ -106,18 +128,21 @@ describe("what each outcome renders", () => {
     expect(textIn(headings[0])).toBe(brief.headline);
     if (brief.reason) expect(textIn(view.root)).toContain(brief.reason);
 
-    // One row per arm, in the payload's order, each with the payload's own
-    // label and verdict word.
+    // One row per option, in the payload's order, each with the payload's
+    // own label — and its verdict word unless the verdict is "helps".
+    const expected = rowArms(brief);
     const rows = armRows(view);
-    expect(rows).toHaveLength(brief.arms.length);
+    expect(rows).toHaveLength(expected.length);
     rows.forEach((row, i) => {
-      expect(textIn(row)).toContain(brief.arms[i].label);
-      expect(textIn(row)).toContain(brief.arms[i].verdict_text);
+      expect(textIn(row)).toContain(expected[i].label);
+      expect(textIn(row).includes(expected[i].verdict_text)).toBe(printsVerdict(expected[i]) || expected[i].verdict_text === "");
     });
+    // Every other arm is the tile of the figure read from its run.
+    expect(tilesOf(view)).toHaveLength(brief.figures.length);
 
     // The named arms are the payload's, and only the payload's.
     expect(rows.map((r) => r.props["data-recommended"] === "true")).toEqual(
-      brief.arms.map((a) => a.recommended === true),
+      expected.map((a) => a.recommended === true),
     );
     const tags = host(view, (n) => n.type === "span" && textIn(n) === "recommended");
     expect(tags).toHaveLength(brief.arms.filter((a) => a.recommended).length);
@@ -137,9 +162,9 @@ describe("what each outcome renders", () => {
     OUTCOME_FIXTURES.filter(([outcome]) => outcome !== "recommend" && outcome !== "tie"),
   )("%s never prints the word recommended, in any layer", (_outcome, brief) => {
     const view = mount(brief, { onSend: () => {} });
-    openEverything(view);
-    expect(textIn(view.root)).not.toMatch(/recommended/i);
-    expect(ariaLabels(view).join(" ")).not.toMatch(/recommended/i);
+    const all = everyLayer(view);
+    expect(all.text).not.toMatch(/recommended/i);
+    expect(all.names).not.toMatch(/recommended/i);
     expect(armRows(view).some((r) => r.props["data-recommended"] !== undefined)).toBe(false);
   });
 });
@@ -168,6 +193,13 @@ function numberForms(x: number): string[] {
  */
 function withSentinels(source: DecisionBriefData) {
   const brief: DecisionBriefData = structuredClone(source);
+  // Where each arm is shown, read from the source before any text changes.
+  const asRow = new Set(rowArms(source).map((a) => source.arms.indexOf(a)));
+  const inTile = new Set(
+    tileDeltas(source).flatMap((d, f) =>
+      d === null ? [] : [source.arms.findIndex((a) => a.value?.run_id === source.figures[f].run_id && (a.role === "reference" || a.role === "strategy"))],
+    ),
+  );
   const layer1: string[] = [];
   const layer2: string[] = [];
   const layer3: string[] = [];
@@ -202,7 +234,8 @@ function withSentinels(source: DecisionBriefData) {
 
   brief.arms.forEach((a, i) => {
     a.verdict_text = "VERDICT-" + i + "-SENTINEL";
-    layer1.push(a.verdict_text);
+    // A row prints its verdict word unless the verdict is "helps".
+    if (asRow.has(i) && printsVerdict(a)) layer1.push(a.verdict_text);
     if (a.value) {
       a.value.text = "VALUE-" + i + "-SENTINEL";
       a.value.raw = big();
@@ -215,9 +248,10 @@ function withSentinels(source: DecisionBriefData) {
       raws.push(a.delta.ci);
       a.delta.n = 4177 + i;
       raws.push(a.delta.n);
-      layer1.push(a.delta.text, a.delta.basis);
-    } else if (a.value) {
-      // A row with no interval (the baseline) shows its value, as given.
+      // Printed on its row, on the tile of its figure, or both.
+      if (asRow.has(i) || inTile.has(i)) layer1.push(a.delta.text, a.delta.basis);
+    } else if (a.value && asRow.has(i)) {
+      // A row with no interval shows its value, as given.
       layer1.push(a.value.text);
     }
     if (a.stated_cost) {
@@ -259,13 +293,12 @@ describe("the one law: the client formats and never computes", () => {
     const closed = textIn(view.root);
     expect(layer1.filter((s) => !closed.includes(s))).toEqual([]);
 
-    openEverything(view);
-    const open = textIn(view.root);
-    expect([...layer1, ...layer2, ...layer3].filter((s) => !open.includes(s))).toEqual([]);
+    const all = everyLayer(view);
+    expect([...layer1, ...layer2, ...layer3].filter((s) => !all.text.includes(s))).toEqual([]);
 
     // None of the numbers behind those texts is printed in any form — not in
     // the text, and not in an accessible name or a hover title either.
-    const everything = [open, read(view), ...ariaLabels(view)].join(" ");
+    const everything = [all.text, all.spaced, all.names].join(" ");
     const leaked = raws.flatMap((x) => numberForms(x).filter((form) => everything.includes(form)));
     expect(leaked).toEqual([]);
   });
@@ -274,7 +307,7 @@ describe("the one law: the client formats and never computes", () => {
     const { brief } = withSentinels(recommendSixArms);
     const plots = host(mount(brief), (n) => n.type === "svg" && n.props.role === "img");
     expect(plots.map((p) => p.props["aria-label"])).toEqual(
-      brief.arms.filter((a) => a.delta).map((a) => a.label + ": " + a.delta!.text),
+      rowArms(brief).filter((a) => a.delta).map((a) => a.label + ": " + a.delta!.text),
     );
   });
 
@@ -282,8 +315,7 @@ describe("the one law: the client formats and never computes", () => {
     "%s: the only digits the view adds are the zero mark and the counts it is asked to state",
     (_name, brief) => {
       const view = mount(brief, { onSend: () => {} });
-      openEverything(view);
-      let rest = textIn(view.root);
+      let rest = everyLayer(view).text;
       for (const s of payloadStrings(brief).sort((a, b) => b.length - a.length)) {
         if (s) rest = rest.split(s).join(" ");
       }
@@ -291,7 +323,7 @@ describe("the one law: the client formats and never computes", () => {
       const allowed = new Set([
         "0", // the zero line's label
         String(brief.trust.replications), // "N replications", the integer as given
-        String(brief.assumptions.length), // "Assumptions and limits (n)"
+        String(brief.assumptions.length), // "Assumptions (n)"
         String(brief.trust.deviations.length), // "k protocol deviations"
       ]);
       expect(own.filter((d) => !allowed.has(d))).toEqual([]);
@@ -299,21 +331,17 @@ describe("the one law: the client formats and never computes", () => {
   );
 });
 
-/* ── the three layers ─────────────────────────────────────────────────── */
+/* ── Show your work ───────────────────────────────────────────────────── */
 
-describe("layers 2 and 3 are collapsed until asked for", () => {
-  it("prints one collapsed line each, with the method's summary on the first", () => {
+describe("Show your work is collapsed until asked for", () => {
+  it("is one collapsed control carrying the method's summary, with nothing behind it in the page", () => {
     const view = mount(recommend);
-    const lines = disclosures(view);
-    expect(lines.map((n) => textIn(n).split(" · ")[0])).toEqual([
-      "How this was worked out",
-      "Assumptions and limits (" + recommend.assumptions.length + ")",
-      "Full results",
-    ]);
-    expect(lines.map((n) => n.props["aria-expanded"])).toEqual([false, false, false]);
-    expect(textIn(lines[0])).toContain(recommend.method_summary);
+    const control = showWork(view);
+    expect(control.props["aria-expanded"]).toBe(false);
+    expect(textIn(control)).toContain(recommend.method_summary);
+    expect(tabs(view)).toHaveLength(0);
 
-    // Nothing of layer 2 or 3 is in the page until its line is opened.
+    // Nothing of the steps, the assumptions or the evidence is in the page.
     const closed = textIn(view.root);
     expect(closed).not.toContain(recommend.method[0].label);
     expect(closed).not.toContain("Decision rule:");
@@ -322,12 +350,14 @@ describe("layers 2 and 3 are collapsed until asked for", () => {
     expect(host(view, (n) => n.type === "table")).toHaveLength(0);
   });
 
-  it("opens the method on click: its steps with their status word, then the rule applied", () => {
+  it("opens on the steps: each with its status word, then the rule, then the surface's tool activity", () => {
     const view = mount(recommend, { toolActivity: <div>TOOL-ACTIVITY-ROW</div> });
     expect(textIn(view.root)).not.toContain("TOOL-ACTIVITY-ROW");
 
-    click(disclosure(view, "How this was worked out"));
-    expect(disclosure(view, "How this was worked out").props["aria-expanded"]).toBe(true);
+    click(showWork(view));
+    expect(showWork(view).props["aria-expanded"]).toBe(true);
+    expect(tabs(view).map(textIn)).toEqual(["Steps", "Assumptions (" + recommend.assumptions.length + ")", "Evidence"]);
+    expect(tabs(view).map((t) => t.props["aria-selected"])).toEqual([true, false, false]);
     const open = textIn(view.root);
     for (const step of recommend.method) {
       expect(open).toContain(step.label);
@@ -339,40 +369,40 @@ describe("layers 2 and 3 are collapsed until asked for", () => {
     expect(open).toContain("Decision rule: " + recommend.rule);
     // The surface's tool-activity row lives here, after the rule.
     expect(open.indexOf("TOOL-ACTIVITY-ROW")).toBeGreaterThan(open.indexOf("Decision rule:"));
-    // The other two lines did not move.
-    expect(disclosure(view, "Assumptions and limits").props["aria-expanded"]).toBe(false);
-    expect(disclosure(view, "Full results").props["aria-expanded"]).toBe(false);
 
-    click(disclosure(view, "How this was worked out"));
-    expect(disclosure(view, "How this was worked out").props["aria-expanded"]).toBe(false);
+    click(showWork(view));
+    expect(showWork(view).props["aria-expanded"]).toBe(false);
     expect(textIn(view.root)).not.toContain(recommend.method[0].label);
   });
 
   it("never says the rule was applied: a partial study prints the rule beside its skipped step", () => {
     const view = mount(incomplete);
-    click(disclosure(view, "How this was worked out"));
+    click(showWork(view));
     const open = read(view);
     expect(open).toContain("Decision rule: " + incomplete.rule);
     expect(open).not.toMatch(/rule applied/i);
     for (const s of incomplete.method) expect(open).toContain(s.status);
   });
 
-  it("opens the assumptions on click, then the protocol deviations", () => {
+  it("the assumptions tab lists every assumption, then the protocol deviations", () => {
     const view = mount(recommendWithDeviations);
-    click(disclosure(view, "Assumptions and limits"));
-    expect(disclosure(view, "Assumptions and limits").props["aria-expanded"]).toBe(true);
+    click(showWork(view));
+    click(tab(view, "Assumptions"));
+    expect(tab(view, "Assumptions").props["aria-selected"]).toBe(true);
     const open = textIn(view.root);
     for (const a of recommendWithDeviations.assumptions) expect(open).toContain(a);
     for (const d of recommendWithDeviations.trust.deviations) expect(open).toContain(d);
     expect(open.indexOf(recommendWithDeviations.trust.deviations[0])).toBeGreaterThan(
       open.indexOf(recommendWithDeviations.assumptions[recommendWithDeviations.assumptions.length - 1]),
     );
+    // One panel at a time: the steps went when the tab changed.
+    expect(open).not.toContain(recommendWithDeviations.method[0].label);
   });
 
-  it("opens the full results on request: tables as given with a frozen first column, and a link per run", () => {
+  it("the evidence tab: tables as given with a frozen first column, and a link per run", () => {
     const view = mount(recommend);
-    click(disclosure(view, "Full results"));
-    expect(disclosure(view, "Full results").props["aria-expanded"]).toBe(true);
+    click(showWork(view));
+    click(tab(view, "Evidence"));
 
     const tables = host(view, (n) => n.type === "table");
     expect(tables).toHaveLength(recommend.details.length);
@@ -394,12 +424,36 @@ describe("layers 2 and 3 are collapsed until asked for", () => {
     expect(inResults.map(textIn)).toEqual(recommend.runs.map((r) => r.label));
   });
 
-  it("leaves out the full-results line when there is nothing behind it", () => {
+  it("leaves out the evidence tab when there is nothing behind it", () => {
     const bare: DecisionBriefData = { ...recommend, details: [], runs: [] };
-    expect(disclosures(mount(bare)).map((n) => textIn(n).split(" · ")[0])).toEqual([
-      "How this was worked out",
-      "Assumptions and limits (" + recommend.assumptions.length + ")",
-    ]);
+    const view = mount(bare);
+    click(showWork(view));
+    expect(tabs(view).map(textIn)).toEqual(["Steps", "Assumptions (" + recommend.assumptions.length + ")"]);
+  });
+
+  it("is a tablist: one selected tab in the tab order, each panel labelled by its tab, arrows and Home/End move", () => {
+    const view = mount(recommend);
+    click(showWork(view));
+    const list = host(view, (n) => n.props.role === "tablist");
+    expect(list).toHaveLength(1);
+    const selected = () => tabs(view).filter((t) => t.props["aria-selected"] === true).map(textIn);
+    expect(tabs(view).map((t) => t.props.tabIndex)).toEqual([0, -1, -1]);
+    const panel = host(view, (n) => n.props.role === "tabpanel")[0];
+    expect(panel.props["aria-labelledby"]).toBe(tab(view, "Steps").props.id);
+    expect(panel.props.id).toBe(tab(view, "Steps").props["aria-controls"]);
+
+    press(tab(view, "Steps"), "ArrowRight");
+    expect(selected()).toEqual(["Assumptions (" + recommend.assumptions.length + ")"]);
+    press(tab(view, "Assumptions"), "End");
+    expect(selected()).toEqual(["Evidence"]);
+    press(tab(view, "Evidence"), "ArrowRight");
+    expect(selected()).toEqual(["Steps"]);
+    press(tab(view, "Steps"), "ArrowLeft");
+    expect(selected()).toEqual(["Evidence"]);
+    press(tab(view, "Evidence"), "Home");
+    expect(selected()).toEqual(["Steps"]);
+    // Every tab is a 44px target on a phone.
+    for (const t of tabs(view)) expect(String(t.props.className)).toContain("min-h-11");
   });
 });
 
@@ -441,7 +495,8 @@ describe("the trust line", () => {
     expect(textIn(view.root)).not.toContain(recommendWithDeviations.trust.deviations[0]);
 
     click(link[0]);
-    expect(disclosure(view, "Assumptions and limits").props["aria-expanded"]).toBe(true);
+    expect(showWork(view).props["aria-expanded"]).toBe(true);
+    expect(tab(view, "Assumptions").props["aria-selected"]).toBe(true);
     expect(textIn(view.root)).toContain(recommendWithDeviations.trust.deviations[0]);
   });
 });
@@ -467,7 +522,7 @@ describe("the figures and the rows", () => {
   it("draws every row against one zero line, labelled 0", () => {
     const view = mount(recommendSixArms);
     const zeroLines = host(view, (n) => n.type === "line" && n.props.y2 === "100%");
-    expect(zeroLines).toHaveLength(recommendSixArms.arms.length);
+    expect(zeroLines).toHaveLength(rowArms(recommendSixArms).length);
     expect(new Set(zeroLines.map((l) => l.props.x1)).size).toBe(1);
     const zeroLabel = host(view, (n) => n.type === "span" && textIn(n) === "0" && n.props.style?.left !== undefined);
     expect(zeroLabel).toHaveLength(1);
@@ -488,7 +543,7 @@ describe("the figures and the rows", () => {
     odd.delta!.basis = "descriptive \u2014 not like-for-like";
     const view = mount(mixed);
     const rows = armRows(view);
-    mixed.arms.forEach((a, i) => {
+    rowArms(mixed).forEach((a, i) => {
       if (a.delta) expect(textIn(rows[i])).toContain(a.delta.basis);
     });
   });
@@ -522,38 +577,85 @@ describe("the figures and the rows", () => {
     expect(textIn(mount(impact_only).root)).not.toContain("Stated cost");
   });
 
-  it("a strategy row carries its interval, its stated cost and its verdict word", () => {
+  it("a strategy row carries its interval and its stated cost, and its verdict word unless it helps", () => {
     const view = mount(recommendSixArms);
+    const expected = rowArms(recommendSixArms);
+    expect(expected.every((a) => a.role === "strategy")).toBe(true);
     armRows(view).forEach((row, i) => {
-      const arm = recommendSixArms.arms[i];
+      const arm = expected[i];
       const text = textIn(row);
       if (arm.delta) expect(text).toContain(arm.delta.text);
-      if (arm.role === "strategy") {
-        expect(text).toContain("Stated cost");
-        expect(text).toContain(arm.stated_cost ? arm.stated_cost.text : "none stated");
-      } else {
-        expect(text).not.toContain("Stated cost");
-      }
-      expect(text).toContain(arm.verdict_text);
+      expect(text).toContain("Stated cost");
+      expect(text).toContain(arm.stated_cost ? arm.stated_cost.text : "none stated");
+      expect(text.includes(arm.verdict_text)).toBe(printsVerdict(arm));
     });
+    // No verdict column: no header says "Verdict".
+    expect(host(view, (n) => n.props.role === "columnheader").map(textIn)).not.toContain("Verdict");
   });
 
-  it("the baseline row shows its value only; the reference row shows the impact against it", () => {
+  it("the baseline and the reference are the tiles of their figures; the disruption's tile carries the impact", () => {
     const view = mount(recommend);
-    const rows = armRows(view);
-    const baseline = rows[recommend.arms.findIndex((a) => a.role === "baseline")];
-    const reference = rows[recommend.arms.findIndex((a) => a.role === "reference")];
-    const baselineArm = recommend.arms.find((a) => a.role === "baseline")!;
+    // No row for either: the options are the strategies.
+    expect(armRows(view).map((r) => r.props["data-arm-role"])).toEqual(
+      recommend.arms.filter((a) => a.role === "strategy").map(() => "strategy"),
+    );
+    const tiles = tilesOf(view);
     const referenceArm = recommend.arms.find((a) => a.role === "reference")!;
-    expect(textIn(baseline)).toContain(baselineArm.value!.text);
-    expect(baseline.findAll((n) => n.type === "circle")).toHaveLength(0);
-    expect(textIn(reference)).toContain(referenceArm.delta!.text);
-    expect(reference.findAll((n) => n.type === "circle")).toHaveLength(1);
+    const named = recommend.arms.find((a) => a.recommended)!;
+    recommend.figures.forEach((f, i) => {
+      const text = textIn(tiles[i]);
+      expect(text).toContain(f.label);
+      expect(text).toContain(f.text);
+      if (f.run_id === referenceArm.value!.run_id) {
+        expect(read(mount(recommend))).toContain(referenceArm.delta!.text + " against the baseline");
+        expect(text).toContain(referenceArm.delta!.text);
+      } else if (f.run_id === named.value!.run_id) {
+        expect(text).toContain(named.delta!.text + " against no response");
+      } else {
+        // The baseline has no difference of its own.
+        expect(text).not.toMatch(/against/);
+      }
+    });
+    expect(tileDeltas(recommend).filter(Boolean)).toHaveLength(2);
+  });
+
+  it("a reference no figure carries is a row of its own, with the impact against the baseline and its whisker", () => {
+    const referenceArm = recommend.arms.find((a) => a.role === "reference")!;
+    const noTile: DecisionBriefData = {
+      ...recommend,
+      figures: recommend.figures.filter((f) => f.run_id !== referenceArm.value!.run_id),
+    };
+    const view = mount(noTile);
+    const rows = armRows(view);
+    const row = rows.find((r) => r.props["data-arm-role"] === "reference")!;
+    expect(textIn(row)).toContain(referenceArm.label);
+    expect(textIn(row)).toContain(referenceArm.delta!.text);
+    expect(textIn(row)).toContain(referenceArm.verdict_text);
+    expect(row.findAll((n) => n.type === "circle")).toHaveLength(1);
+    expect(read(view)).toContain("of no response against the baseline");
+  });
+
+  it("the pick's whisker is indigo, a worsening arm's red, every other grey — read from the payload's fields", () => {
+    const tones = (b: DecisionBriefData) =>
+      host(mount(b), (n) => n.type === "line" && n.props["data-tone"] !== undefined).map((n) => n.props["data-tone"]);
+    const expected = (b: DecisionBriefData) => {
+      const sole = b.arms.filter((a) => a.recommended).length === 1;
+      return rowArms(b)
+        .filter((a) => a.delta)
+        .map((a) => (a.recommended && sole ? "pick" : a.verdict === "worsens" ? "loss" : "rest"));
+    };
+    expect(tones(recommendSixArms)).toEqual(expected(recommendSixArms));
+    expect(tones(recommendSixArms).filter((t) => t === "pick")).toHaveLength(1);
+    // A tie is never drawn as a pick.
+    expect(tones(tie)).not.toContain("pick");
+    const worse = OUTCOME_FIXTURES.find(([o]) => o === "none_helps")![1];
+    expect(tones(worse)).toEqual(expected(worse));
+    expect(tones(worse)).toContain("loss");
   });
 
   it("a failed arm prints failed and draws no interval", () => {
     const view = mount(incomplete);
-    const i = incomplete.arms.findIndex((a) => a.state === "failed");
+    const i = rowArms(incomplete).findIndex((a) => a.state === "failed");
     expect(i).toBeGreaterThan(-1);
     const row = armRows(view)[i];
     expect(textIn(row)).toContain("failed");
@@ -661,8 +763,9 @@ describe("a brief this build cannot read", () => {
 
   it("tolerates the optional lists being absent", () => {
     const partial = { ...recommend, next_steps: undefined, details: undefined, runs: undefined } as unknown as DecisionBriefData;
-    const text = read(mount(partial));
-    expect(text).toContain(recommend.headline);
-    expect(text).not.toContain("Full results");
+    const view = mount(partial);
+    expect(read(view)).toContain(recommend.headline);
+    click(showWork(view));
+    expect(tabs(view).map(textIn)).not.toContain("Evidence");
   });
 });
