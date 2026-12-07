@@ -129,7 +129,7 @@ async function filePlan(
   const worded = (text: string | undefined, fallback: string) => (text && text.trim() ? text.trim().slice(0, 120) : fallback);
   const steps = (check: string, run: string, ref?: Record<string, string>) => [
     { id: "check", label: worded(labels?.check, "Look for a finished run that already answers it"), status: check },
-    { id: "run", label: worded(labels?.run, "Run it — waits for your approval"), status: run, ...(ref ? { ref } : {}) },
+    { id: "run", label: worded(labels?.run, "Run it once you approve"), status: run, ...(ref ? { ref } : {}) },
     { id: "answer", label: worded(labels?.answer, "Answer from the results"), status: "pending", note },
   ];
   const created = await executeTool("update_task_plan", { title: title.slice(0, 140), steps: steps("active", "pending") }, ctx);
@@ -199,11 +199,12 @@ export async function runSkillTurn(args: {
     }
   }
 
-  // A brief IS the answer on a surface that renders it, so the verified
-  // interpretation rides on it too (decisionBrief.ts `interpretation`: set
-  // only after the verifier passed it, never an unverified sentence).
+  // A brief or an answer card IS the answer on a surface that renders it, so
+  // the verified interpretation rides on it too (decisionBrief.ts and
+  // answerCard.ts `interpretation`: set only after the verifier passed it,
+  // never an unverified sentence).
   const parts = result.parts.map((p) =>
-    p.kind === "brief" && verifiedProse && p.data && typeof p.data === "object"
+    (p.kind === "brief" || p.kind === "answer") && verifiedProse && p.data && typeof p.data === "object"
       ? { ...p, data: { ...(p.data as Record<string, unknown>), interpretation: verifiedProse } }
       : p
   );

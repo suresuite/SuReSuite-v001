@@ -316,12 +316,14 @@ Deno.test("M4: the pre-run check's verdict, the badge, and how to fix each findi
   const { turn } = await run("can I run my model?", h);
   assert(["ready", "warnings", "blocked"].includes(turn.result.outcome));
   assert(/policy version "baseline"/.test(turn.reply), turn.reply);
+  // §30.6: the findings ride in the answer card's table (the table part is
+  // what ships when no card does), so the fixer check reads either.
+  const card = turn.parts.find((x) => x.kind === "answer")?.data as { table: { rows: string[][] } | null } | undefined;
   const table = turn.parts.find((x) => x.kind === "table");
-  if (table) {
-    const rows = (table.data as { rows: unknown[][] }).rows;
-    const cv = rows.find((r) => String(r[1]).startsWith("products."));
-    if (cv) assertStringIncludes(String(cv[3]), "Data Steward", "an item-master gap names its fixer");
-  }
+  const rows = card ? card.table?.rows ?? [] : table ? (table.data as { rows: unknown[][] }).rows : [];
+  const cv = rows.find((r) => String(r[1]).startsWith("products."));
+  assert(cv, "the missing demand_cv is a finding of the check");
+  assertStringIncludes(String(cv[3]), "Data Steward", "an item-master gap names its fixer");
 });
 
 Deno.test("M4: no saved policy version ⇒ the honest dependency answer", async () => {

@@ -5,7 +5,7 @@
  * floating bubble (`MessageBubble`) each show a plan through the ONE
  * connected line, `PlanCard`; a turn in flight is the one honest line on all
  * of them; and when the brief arrives its finished plan folds into the
- * brief's "How this was worked out" layer — while a plan that still waits
+ * brief's "Show your work" (its Steps tab) — while a plan that still waits
  * keeps its own line under the answer, because a waiting state is never one
  * click down.
  *
@@ -69,7 +69,7 @@ function textIn(node: ReactTestInstance | string): string {
 }
 const planLines = (view: ReactTestRenderer) => view.root.findAll((n) => typeof n.type === "string" && n.props["data-plan-line"] !== undefined);
 const method = (view: ReactTestRenderer) =>
-  view.root.find((n) => n.type === "button" && n.props["aria-expanded"] !== undefined && textIn(n).startsWith("How this was worked out"));
+  view.root.find((n) => n.type === "button" && n.props["aria-expanded"] !== undefined && textIn(n).startsWith("Show your work"));
 
 describe.each(Object.entries(SURFACES))("the plan line on the %s", (_name, surface) => {
   it("a waiting plan is a line of its own under the reply", () => {
@@ -78,11 +78,11 @@ describe.each(Object.entries(SURFACES))("the plan line on the %s", (_name, surfa
     expect(textIn(view.root)).toContain("The reply.");
   });
 
-  it("when the brief arrives, its finished plan folds into how it was worked out", () => {
+  it("when the brief arrives, its finished plan folds into Show your work", () => {
     const view = mount(surface(message([briefPart, planPart("done")])));
     // Folded: not on the face of the answer…
     expect(planLines(view)).toHaveLength(0);
-    // …and one click down, inside the brief's method layer.
+    // …and one click down, under the brief's steps.
     act(() => method(view).props.onClick());
     const panel = view.root.findByProps({ id: method(view).props["aria-controls"] });
     expect(panel.findAll((n) => typeof n.type === "string" && n.props["data-plan-line"] === "done")).toHaveLength(1);

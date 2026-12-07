@@ -6,9 +6,10 @@
  * two-button footer with the "nothing changes until you do" sentence.
  *
  * An experiment spec reads as the card does on the page (ai-agents.md §30.6,
- * ProposalCardView): the question, which Validated Model it follows or that
- * it is exploratory, the total compute, the findings to acknowledge — and the
- * arms and the rest of the spec behind ONE disclosure, collapsed by default.
+ * ProposalCardView): the question, then the one `SpecPlan` both render — the
+ * model, the disruption, the length, the runs and the arms with their stated
+ * costs — the findings to acknowledge, "Approve and run", and the spec's full
+ * table behind ONE disclosure, collapsed by default.
  * The findings and the acknowledgment are never inside it. An expired card
  * says it expired; a card that can no longer be decided keeps its buttons,
  * disabled, with the reason beside them.
@@ -32,6 +33,7 @@ import { drafterOf } from "../intel";
 import { versionOrdinal } from "../format";
 import { useProposal } from "@/hooks/useProposals";
 import { EXPERIMENT_SPEC, experimentSpecRows, specGate, specSummary } from "@/lib/chat/experimentSpecCard";
+import { SpecPlan } from "@/components/chat/parts/SpecPlan";
 import { usePolicies } from "@/hooks/usePolicies";
 import type { PolicyBundle } from "@/lib/policies/schemas";
 
@@ -190,33 +192,7 @@ export function ProposalScreen({
             {spec.question && (
               <p className="mb-3 text-[13.5px] leading-[1.55] text-[#3f3f46] [text-wrap:pretty]">{spec.question}</p>
             )}
-            <div className="overflow-hidden rounded-[4px] border border-[#d4d4d4]">
-              <div className="px-3 py-2">
-                <div className="mb-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#8a8a8a]">model</div>
-                <div
-                  className={
-                    spec.basis.kind === "validated"
-                      ? "text-[13px] leading-[1.45] text-[#171717] [text-wrap:pretty]"
-                      : "text-[13px] font-semibold leading-[1.45] text-[#171717] [text-wrap:pretty]"
-                  }
-                >
-                  {spec.basis.kind !== "validated" ? <span aria-hidden="true">⚠ </span> : null}
-                  {spec.basis.text}
-                  {spec.deviations > 0 && (
-                    <span className="font-normal text-[#525252]">
-                      <span aria-hidden="true"> · </span>
-                      {spec.deviations} protocol {spec.deviations === 1 ? "deviation" : "deviations"}
-                    </span>
-                  )}
-                </div>
-              </div>
-              {spec.compute && (
-                <div className="border-t border-[#e8e8ea] px-3 py-2">
-                  <div className="mb-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#8a8a8a]">compute</div>
-                  <div className="font-mono text-[12px] leading-[1.45] tabular-nums text-[#171717]">{spec.compute}</div>
-                </div>
-              )}
-            </div>
+            <SpecPlan spec={spec} className="mt-0" />
           </div>
         )}
 
@@ -286,7 +262,7 @@ export function ProposalScreen({
           </div>
         )}
 
-        {/* §30.6: the arms and the rest of the spec, one click down. */}
+        {/* §30.6: the spec's full table, one click down. */}
         {spec && (
           <div className="mb-4 border-t border-[#e8e8ea]">
             <button
@@ -298,7 +274,7 @@ export function ProposalScreen({
             >
               <span aria-hidden className="w-3 shrink-0 text-[#6b6b6b]">{showDetail ? "▾" : "▸"}</span>
               <span className="min-w-0 flex-1 [text-wrap:pretty]">
-                {spec.arms > 0 ? `Show the ${spec.arms} arms and settings` : "Show the settings"}
+                Show all settings
               </span>
             </button>
             {showDetail && (
@@ -352,7 +328,7 @@ export function ProposalScreen({
           disabled: busy || closed || applyPending,
         }}
         primary={{
-          label: applyError ? "Retry" : applyPending ? "Applying…" : isPolicyDiff ? `Save ${toLabel} & run` : "Accept",
+          label: applyError ? "Retry" : applyPending ? "Applying…" : isPolicyDiff ? `Save ${toLabel} & run` : isSpec ? "Approve and run" : "Accept",
           loading: busy || applying,
           disabled: closed || applyPending || Boolean(gate && (gate.blocked || (gate.ackRequired && !ack))),
           onClick: () =>
@@ -375,6 +351,8 @@ export function ProposalScreen({
             ? "Approved. Waiting for the apply to report back; there is nothing to decide."
             : isPolicyDiff
             ? `Accepting writes policy version ${toLabel}. Nothing changes until you do.`
+            : isSpec
+            ? "Nothing runs until you approve."
             : "Accepting applies this proposal. Nothing changes until you do."
         }
       />

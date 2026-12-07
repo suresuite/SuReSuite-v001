@@ -27,7 +27,7 @@ const SKILL_NOTE = "skill:decide|what should we do if S1 fails for four weeks |r
 
 const steps = (check: string, run: string, answer: string, extra: Partial<ProcessStep> = {}): ProcessStep[] => [
   { id: "check", label: "Look for a finished run that already answers it", status: check },
-  { id: "run", label: "Run it — waits for your approval", status: run, ...extra },
+  { id: "run", label: "Run it once you approve", status: run, ...extra },
   { id: "answer", label: "Answer from the results", status: answer, note: SKILL_NOTE },
 ];
 
@@ -156,8 +156,10 @@ export const COMPARISON_PAYLOAD: Record<string, unknown> = {
   },
   arms: [
     { label: "S1 down, no response" },
-    { label: "Dual-source S1's two critical parts", recovery_overrides: { dual_source: { share: 0.4 } } },
-    { label: "Expedite inbound freight", recovery_overrides: { expedite: { days: 5 } } },
+    // A playbook's config is the arm's recovery_overrides; its cost_cap is
+    // the cost the arm states (skills/decision.ts). The third states none.
+    { label: "Dual-source S1's two critical parts", recovery_overrides: { dual_source: { share: 0.4 }, cost_cap: 40000 } },
+    { label: "Expedite inbound freight", recovery_overrides: { expedite: { days: 5 }, cost_cap: 65000 } },
     { label: "Safety stock +2 weeks", recovery_overrides: { safety_stock: { weeks: 2 } } },
   ],
   policy_version_id: "4e6b609b-cb1a-412e-9408-15912bacd780",

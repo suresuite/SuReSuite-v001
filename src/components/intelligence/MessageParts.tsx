@@ -441,6 +441,10 @@ export function MessagePart({
     // Either way there is nothing to draw here.
     case "brief":
       return null;
+    // The Answer Card is the answer in the same way (answerOfMessage +
+    // AnswerCard): nothing to draw in the stack.
+    case "answer":
+      return null;
     default:
       return null;
   }

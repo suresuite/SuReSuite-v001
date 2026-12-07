@@ -50,6 +50,7 @@ import { ChatSidebar } from "@/components/intelligence/ChatSidebar";
 import { ChatWorkspace } from "@/components/intelligence/ChatWorkspace";
 import { ScIntelMobile } from "@/components/intelligence/mobile/ScIntelMobile";
 import { useChatThreads, QUICK_THREAD_ID } from "@/hooks/useChatThreads";
+import { useThreadStates } from "@/hooks/useThreadStates";
 import { getStoredModel, setStoredModel } from "@/components/chat/ModelPicker";
 import { fileWorkspaceUiEnabled, useUserFiles, expiryCountdown } from "@/hooks/useUserFiles";
 import { useProjectMemory } from "@/hooks/useProjectMemory";
@@ -131,6 +132,11 @@ const ProjectIntelligence: React.FC<ProjectIntelligenceProps> = ({ isCollapsed, 
     bulkDeleteThreads,
     getServerThreadId,
   } = useChatThreads();
+
+  // "Needs you" and "Running" in the thread list: what each thread's live
+  // plan row reports. Plans exist only for server threads, so with sync off
+  // there is nothing to read and the list makes no claim.
+  const threadStates = useThreadStates(syncEnabled ? threads.map((t) => t.id) : []);
 
   const memoryProjectId = activeThread?.projectId ?? null;
 
@@ -324,6 +330,7 @@ const ProjectIntelligence: React.FC<ProjectIntelligenceProps> = ({ isCollapsed, 
   const sidebarProps = {
     projects,
     threads,
+    threadStates,
     activeThreadId,
     onSelectThread: handleSelectThread,
     onNewThread: handleNewThread,

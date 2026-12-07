@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "skill": "readiness",
+  "label": "Pre-run check",
+  "context": "policy version \"baseline\"",
+  "persona": null,
+  "headline": "Not yet — 2 blocking items stop a run on policy version \"baseline\".",
+  "reason": "First fix: say \"fill missing materials.supplier_link\" and the Data Steward drafts the values for your approval.",
+  "interpretation": null,
+  "figures": [
+    {
+      "label": "Blocking",
+      "text": "2",
+      "sub": "these stop a run"
+    },
+    {
+      "label": "Warnings",
+      "text": "0",
+      "sub": "none to acknowledge"
+    },
+    {
+      "label": "Validation badge",
+      "text": "validated",
+      "sub": null
+    }
+  ],
+  "chart": null,
+  "table": {
+    "title": "What the check found",
+    "columns": [
+      "Severity",
+      "Field",
+      "Finding",
+      "How to fix"
+    ],
+    "rows": [
+      [
+        "block",
+        "materials.supplier_link",
+        "materials.supplier_link is missing for 2 row(s) (required by the engine): A material with no inbound lane cannot be simulated — the engine refuses the whole …",
+        "say \"fill missing materials.supplier_link\" and the Data Steward drafts the values for your approval"
+      ],
+      [
+        "block",
+        "products.bom",
+        "products.bom is missing for 1 row(s) (required by the engine): A finished product with no bill of materials cannot be simulated — the engine refuses the whol…",
+        "say \"fill missing products.bom\" and the Data Steward drafts the values for your approval"
+      ]
+    ]
+  },
+  "trust": {
+    "state": "analysis",
+    "text": "The pre-run check on policy version \"baseline\" — the same check a run must pass."
+  },
+  "next_steps": [],
+  "method": [
+    {
+      "id": "version",
+      "label": "Read the newest saved policy version",
+      "detail": "\"baseline\"",
+      "status": "done"
+    },
+    {
+      "id": "gate",
+      "label": "Ran the pre-run check the Lab runs before every run",
+      "detail": "2 blocking, 0 warnings",
+      "status": "done"
+    },
+    {
+      "id": "badge",
+      "label": "Read the model's validation status",
+      "detail": "validated",
+      "status": "done"
+    }
+  ],
+  "method_summary": "3 steps",
+  "assumptions": [],
+  "runs": []
+}

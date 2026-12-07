@@ -15,7 +15,13 @@ import { CONNECTED_PARTS, type LiveParts } from "@/components/chat/parts/livePar
 import { InFlightLine } from "@/components/chat/parts/ProcessLine";
 import { isFinishedPlanPart } from "@/components/chat/parts/processSummary";
 import { DecisionBrief } from "@/components/chat/parts/DecisionBrief";
-import { briefOfMessage, isPlanFoldedElsewhere, plansFoldedIntoBriefs } from "@/components/chat/parts/briefOfMessage";
+import { AnswerCard } from "@/components/chat/parts/AnswerCard";
+import {
+  answerOfMessage,
+  briefOfMessage,
+  isPlanFoldedElsewhere,
+  plansFoldedIntoBriefs,
+} from "@/components/chat/parts/briefOfMessage";
 import { MobileProse } from "@/components/mobile";
 import { useProseLines } from "@/hooks/useViewport";
 import { cn } from "@/lib/utils";
@@ -108,15 +114,19 @@ export function MessageStream({
           const parts = m.parts ?? [];
           // §30.6: a valid Decision Brief IS the answer — it renders in place
           // of the reply text, and this message's tool-activity row moves
-          // inside its "How this was worked out" layer. The grounding chip
+          // inside its "Show your work" (Steps). The grounding chip
           // then stays a part of its own rather than half of a merged row.
           // A brief this build cannot read yields null here and the reply
           // text renders exactly as it always has.
           const brief = briefOfMessage(m);
-          const evidence = mergedMeta && !brief ? parts.find((p) => p.kind === "evidence") : undefined;
+          // §30.6: every other answer with figures is an Answer Card, which
+          // IS the answer in the same way — prose, activity and plan alike.
+          const answer = answerOfMessage(m);
+          const card = Boolean(brief || answer);
+          const evidence = mergedMeta && !card ? parts.find((p) => p.kind === "evidence") : undefined;
           // §30.6: when the brief arrives, its finished plan folds into the
           // brief's method layer. A plan still waiting keeps its own line.
-          const foldedPlans = brief ? parts.filter(isFinishedPlanPart) : [];
+          const foldedPlans = card ? parts.filter(isFinishedPlanPart) : [];
           // The turn that FILED that plan no longer shows it a second time.
           const bodyParts = parts.filter(
             (p) => p !== evidence && !foldedPlans.includes(p) && !isPlanFoldedElsewhere(p, foldedPlanIds),
@@ -124,27 +134,22 @@ export function MessageStream({
           // §30.6: the process line replaces the activity row. A turn whose
           // plan line is drawn here carries its tool activity inside that
           // line's opened list, not as a second process row beside it.
-          const linePlan = brief ? undefined : bodyParts.find((p) => p.kind === "plan");
+          const linePlan = card ? undefined : bodyParts.find((p) => p.kind === "plan");
           const activityInLine = Boolean(linePlan && m.toolCalls && m.toolCalls.length > 0);
+          const cardActivity =
+            foldedPlans.length > 0 || (m.toolCalls && m.toolCalls.length > 0) ? (
+              <>
+                {foldedPlans.map((p, i) => (
+                  <React.Fragment key={"plan" + i}>{liveParts.plan(p.data as PlanPartData)}</React.Fragment>
+                ))}
+                {m.toolCalls && m.toolCalls.length > 0 && <ActivityGroup toolCalls={m.toolCalls} />}
+              </>
+            ) : undefined;
           return (
             <div key={m.id}>
-              {brief && (
-                <DecisionBrief
-                  brief={brief}
-                  onSend={onSend}
-                  toolActivity={
-                    foldedPlans.length > 0 || (m.toolCalls && m.toolCalls.length > 0) ? (
-                      <>
-                        {foldedPlans.map((p, i) => (
-                          <React.Fragment key={"plan" + i}>{liveParts.plan(p.data as PlanPartData)}</React.Fragment>
-                        ))}
-                        {m.toolCalls && m.toolCalls.length > 0 && <ActivityGroup toolCalls={m.toolCalls} />}
-                      </>
-                    ) : undefined
-                  }
-                />
-              )}
-              {!brief &&
+              {brief && <DecisionBrief brief={brief} onSend={onSend} toolActivity={cardActivity} />}
+              {answer && <AnswerCard card={answer} onSend={onSend} toolActivity={cardActivity} />}
+              {!card &&
                 m.content &&
                 (skin ? (
                   // Agent prose clamps by lines on a phone (v2 §5.4): a long
@@ -193,7 +198,7 @@ export function MessageStream({
                   />
                 );
               })}
-              {brief ? null : mergedMeta ? (
+              {card ? null : mergedMeta ? (
                 <MetaRow toolCalls={activityInLine ? [] : m.toolCalls ?? []} evidence={evidence?.data} />
               ) : (
                 !activityInLine && m.toolCalls && m.toolCalls.length > 0 && <ActivityGroup toolCalls={m.toolCalls} />

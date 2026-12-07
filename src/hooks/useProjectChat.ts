@@ -52,9 +52,11 @@ export interface ChatPart {
   // and renders as the H3 §21.2 PlanCard checklist; "brief" carries a
   // DecisionBriefData (supabase/functions/_shared/decisionBrief.ts, §30.6)
   // and IS the answer: a surface renders it in place of the reply text, and
-  // falls back to that text when isDecisionBrief() rejects it; older clients
-  // ignore unknown kinds.
-  kind: "table" | "kpi" | "bullets" | "text" | "proposal" | "memory_offer" | "memory_saved" | "mode_notice" | "evidence" | "plan" | "brief";
+  // falls back to that text when isDecisionBrief() rejects it; "answer"
+  // carries an AnswerCardData (supabase/functions/_shared/answerCard.ts) and
+  // is the answer in the same way, for every other answer with figures;
+  // older clients ignore unknown kinds.
+  kind: "table" | "kpi" | "bullets" | "text" | "proposal" | "memory_offer" | "memory_saved" | "mode_notice" | "evidence" | "plan" | "brief" | "answer";
   data: unknown;
 }
 

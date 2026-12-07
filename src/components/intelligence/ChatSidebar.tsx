@@ -9,11 +9,17 @@
  *
  * Collapsed, the whole thing becomes a 48px rail — the page owns the grid
  * track change (48px 1fr), this component only renders the rail.
+ *
+ * The list leads with what needs the reader (owner design 2026-12-05):
+ * "Needs you" and "Running", from what each thread's live plan ROW reports
+ * (`threadStates`, lib/chat/threadStates.ts), each row with the state in
+ * words under its title. A thread there is not repeated under Recent.
  */
 import React, { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import type { ChatFolder, Thread } from "@/hooks/useChatThreads";
 import { QUICK_THREAD_ID } from "@/hooks/useChatThreads";
+import { THREAD_STATE_ORDER, THREAD_STATE_WORDS, type ThreadState } from "@/lib/chat/threadStates";
 import { KX_TIGHT, LAYER } from "./piUi";
 import { MyFilesPanel, ProjectMemoryPanel, type MemoryEntry, type UserFile } from "./SidebarPanels";
 import { cn } from "@/lib/utils";
@@ -54,6 +60,8 @@ interface ChatSidebarProps {
   onKeepFile?: (id: string) => void;
   onAddMemory?: (content: string) => void;
   onArchiveMemory?: (id: string) => void;
+  /** What each thread's live plan reports (useThreadStates); absent = no claim. */
+  threadStates?: Record<string, ThreadState>;
 }
 
 export function ChatSidebar(props: ChatSidebarProps) {
@@ -86,6 +94,7 @@ export function ChatSidebar(props: ChatSidebarProps) {
     onKeepFile = () => {},
     onAddMemory = () => {},
     onArchiveMemory = () => {},
+    threadStates = {},
   } = props;
 
   const [query, setQuery] = useState("");
@@ -109,8 +118,12 @@ export function ChatSidebar(props: ChatSidebarProps) {
   // listed here.
   const notQuick = (t: Thread) => t.id !== QUICK_THREAD_ID;
 
-  const { pinned, projectGroups, folderList, recent, archived } = useMemo(() => {
+  const { stateGroups, pinned, projectGroups, folderList, recent, archived } = useMemo(() => {
     const live = threads.filter((t) => !t.archived && notQuick(t) && matches(t));
+    const states = THREAD_STATE_ORDER.map((state) => ({ state, rows: live.filter((t) => threadStates[t.id] === state) })).filter(
+      (g) => g.rows.length > 0,
+    );
+    const inState = new Set(states.flatMap((g) => g.rows.map((t) => t.id)));
     const pinnedList = live.filter((t) => t.pinned);
     const byProject: Record<string, Thread[]> = {};
     live.forEach((t) => {
@@ -129,14 +142,15 @@ export function ChatSidebar(props: ChatSidebarProps) {
       return { id: f.id, name: f.name, rows };
     });
     return {
+      stateGroups: states,
       pinned: pinnedList,
       projectGroups: groups,
       folderList: fList,
-      recent: live.filter((t) => !grouped.has(t.id)),
+      recent: live.filter((t) => !grouped.has(t.id) && !inState.has(t.id)),
       archived: threads.filter((t) => t.archived && notQuick(t) && matches(t)),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [threads, projects, folders, q]);
+  }, [threads, projects, folders, q, threadStates]);
 
   const scopedFiles =
     filesScope === "project" && memoryProjectId
@@ -181,7 +195,7 @@ export function ChatSidebar(props: ChatSidebarProps) {
   }
 
   /* ── row ────────────────────────────────────────────────────────────── */
-  const Row = ({ thread }: { thread: Thread }) => {
+  const Row = ({ thread, stateLine }: { thread: Thread; stateLine?: string }) => {
     const active = thread.id === activeThreadId;
     return (
       <div
@@ -228,7 +242,17 @@ export function ChatSidebar(props: ChatSidebarProps) {
               {thread.pinned && (
                 <span className="h-[5px] w-[5px] shrink-0 rounded-full" style={{ background: LAYER.firm }} />
               )}
-              <span className="min-w-0 flex-1 truncate">{thread.title}</span>
+              {stateLine ? (
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{thread.title}</span>
+                  {/* The state in words — the group heading is never its only carrier. */}
+                  <span data-thread-state="" className="block truncate text-[11px] font-normal text-muted-foreground">
+                    {stateLine}
+                  </span>
+                </span>
+              ) : (
+                <span className="min-w-0 flex-1 truncate">{thread.title}</span>
+              )}
             </button>
             <button
               type="button"
@@ -420,6 +444,14 @@ export function ChatSidebar(props: ChatSidebarProps) {
 
       {/* thread list — the only flexible child */}
       <div className="min-h-[200px] flex-1 overflow-y-auto overflow-x-hidden p-1.5">
+        {stateGroups.map((g) => (
+          <div key={g.state} className="mb-2.5" data-thread-group={g.state}>
+            <SectionHead label={THREAD_STATE_WORDS[g.state].group} count={g.rows.length} sectionKey={"state:" + g.state} />
+            {!closed["state:" + g.state] &&
+              g.rows.map((t) => <Row key={t.id} thread={t} stateLine={THREAD_STATE_WORDS[g.state].line} />)}
+          </div>
+        ))}
+
         {pinned.length > 0 && (
           <div className="mb-2.5">
             <SectionHead label="Pinned" count={pinned.length} sectionKey="pinned" />

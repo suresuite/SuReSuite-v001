@@ -3,6 +3,10 @@
  * pass). Mobile translation of `ChatSidebar.tsx` + `SidebarPanels.tsx`: the
  * same thread store, the same folders/pin/archive/delete actions, laid out as
  * a pushed screen with a bottom-sheet actions menu instead of a hover menu.
+ *
+ * Like the sidebar, it leads with "Needs you" and "Running" — what each
+ * thread's live plan row reports (lib/chat/threadStates.ts) — and a thread
+ * listed there is not repeated under Recent.
  */
 import * as React from "react";
 import { Plus } from "lucide-react";
@@ -10,6 +14,7 @@ import { MobilePageHeader, MobileHeaderSearch, MobilePanel, MobileRow, MobileBut
 import { MobileSheet, MobileSheetRow } from "@/components/shared/MobileSheet";
 import type { Thread, ChatFolder } from "@/hooks/useChatThreads";
 import { QUICK_THREAD_ID } from "@/hooks/useChatThreads";
+import { THREAD_STATE_ORDER, THREAD_STATE_WORDS, type ThreadState } from "@/lib/chat/threadStates";
 import { IntelBadge } from "../primitives";
 import { personaToIntelId } from "../intel";
 
@@ -30,6 +35,8 @@ export interface ChatsScreenProps {
   onToggleArchive: (threadId: string, archived: boolean) => void;
   onBulkSetFlags: (ids: string[], flags: { pinned?: boolean | null; archived?: boolean | null }) => void;
   onBulkDelete: (ids: string[]) => void;
+  /** What each thread's live plan reports (useThreadStates); absent = no claim. */
+  threadStates?: Record<string, ThreadState>;
 }
 
 export function ChatsScreen({
@@ -48,6 +55,7 @@ export function ChatsScreen({
   onToggleArchive,
   onBulkSetFlags,
   onBulkDelete,
+  threadStates = {},
 }: ChatsScreenProps) {
   const [query, setQuery] = React.useState("");
   const [selectMode, setSelectMode] = React.useState(false);
@@ -66,8 +74,12 @@ export function ChatsScreen({
   const q = query.trim().toLowerCase();
   const matches = (t: Thread) => !q || t.title.toLowerCase().includes(q);
 
-  const { pinned, projectGroups, folderList, recent, archived, total } = React.useMemo(() => {
+  const { stateGroups, pinned, projectGroups, folderList, recent, archived, total } = React.useMemo(() => {
     const live = threads.filter((t) => !t.archived && notQuick(t) && matches(t));
+    const states = THREAD_STATE_ORDER.map((state) => ({ state, rows: live.filter((t) => threadStates[t.id] === state) })).filter(
+      (g) => g.rows.length > 0,
+    );
+    const inState = new Set(states.flatMap((g) => g.rows.map((t) => t.id)));
     const pinnedList = live.filter((t) => t.pinned);
     const byProject: Record<string, Thread[]> = {};
     live.forEach((t) => {
@@ -83,15 +95,16 @@ export function ChatsScreen({
       return { id: f.id, name: f.name, rows };
     });
     return {
+      stateGroups: states,
       pinned: pinnedList,
       projectGroups: groups,
       folderList: fList,
-      recent: live.filter((t) => !grouped.has(t.id)),
+      recent: live.filter((t) => !grouped.has(t.id) && !inState.has(t.id)),
       archived: threads.filter((t) => t.archived && notQuick(t) && matches(t)),
       total: threads.filter(notQuick).length,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [threads, projects, folders, q]);
+  }, [threads, projects, folders, q, threadStates]);
 
   const openThreadForActions = threads.find((t) => t.id === openSheetFor) ?? null;
   const renamingThread = threads.find((t) => t.id === renamingId) ?? null;
@@ -99,7 +112,7 @@ export function ChatsScreen({
   const toggleSelected = (id: string) =>
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
-  const Row = ({ thread }: { thread: Thread }) => {
+  const Row = ({ thread, stateLine }: { thread: Thread; stateLine?: string }) => {
     const intelId = personaToIntelId(thread.agentId);
     return (
       <MobileRow
@@ -124,7 +137,7 @@ export function ChatsScreen({
           )
         }
         label={thread.title}
-        sub={thread.pinned ? "pinned" : undefined}
+        sub={stateLine ?? (thread.pinned ? "pinned" : undefined)}
         onClick={selectMode ? () => toggleSelected(thread.id) : () => onOpenThread(thread.id)}
         chevron={!selectMode}
         trailing={
@@ -171,6 +184,14 @@ export function ChatsScreen({
       </MobilePageHeader>
 
       <div className="flex flex-col gap-3 px-[var(--m-gutter)] pb-4">
+        {stateGroups.map((g) => (
+          <MobilePanel key={g.state} label={THREAD_STATE_WORDS[g.state].group} counter={g.rows.length}>
+            {g.rows.map((t) => (
+              <Row key={t.id} thread={t} stateLine={THREAD_STATE_WORDS[g.state].line} />
+            ))}
+          </MobilePanel>
+        ))}
+
         {pinned.length > 0 && (
           <MobilePanel label="Pinned" counter={pinned.length} accent="#e0930b">
             {pinned.map((t) => (

@@ -9,7 +9,9 @@
  * (isDecisionBrief) that holds the contract's invariants (briefViolations),
  * and then reads, on the page, the phone and the bubble:
  *
- *   - the headline, every figure and every interval exactly as written;
+ *   - the headline, every figure and every interval exactly as written, each
+ *     arm once — a strategy as a row, the baseline and the reference as the
+ *     tile of the figure read from their run (briefLayout.ts);
  *   - the word "recommended" on exactly the arms the payload names;
  *   - the primary next step as the one button and every other step quiet,
  *     each a 44px target on a phone;
@@ -36,6 +38,7 @@ import {
   isDecisionBrief,
   type DecisionBriefData,
 } from "../../../../../supabase/functions/_shared/decisionBrief";
+import { layerOneStrings, rowArms, rowShows, tileDeltas } from "./briefLayout";
 
 const DIR = "../../../../../supabase/functions/project-ai-chat/eval/fixtures/decision/briefs/";
 
@@ -143,13 +146,7 @@ describe.each(SURFACES)("%s renders the server's briefs as written", (_surfaceNa
     const printed = [
       brief.reason,
       brief.trust.text,
-      ...brief.figures.flatMap((f) => [f.label, f.text]),
-      ...brief.arms.flatMap((a) => [
-        a.label,
-        a.verdict_text,
-        a.delta ? a.delta.text : a.value ? a.value.text : null,
-        a.role === "strategy" && a.stated_cost ? a.stated_cost.text : null,
-      ]),
+      ...layerOneStrings(brief),
       ...brief.next_steps.map((s) => s.label),
     ].filter((s): s is string => typeof s === "string" && s.length > 0);
     expect(printed.filter((s) => !text.includes(s))).toEqual([]);
@@ -161,19 +158,27 @@ describe.each(SURFACES)("%s renders the server's briefs as written", (_surfaceNa
       hostIn(root, (n) => n.type !== "title" && n.children.length > 0 && read(n) === s).length > 0;
     expect(brief.figures.filter((f) => !exact(cards[0], f.text)).map((f) => f.text)).toEqual([]);
     const rows = hostIn(cards[0], (n) => n.props["data-arm-role"] !== undefined);
-    const missing = brief.arms.flatMap((a, i) => {
-      const shown = a.delta ? a.delta.text : a.value ? a.value.text : null;
+    const expectedRows = rowArms(brief);
+    expect(rows).toHaveLength(expectedRows.length);
+    const missing = expectedRows.flatMap((a, i) => {
+      const shown = rowShows(a);
       return shown && !exact(rows[i], shown) ? [a.label + ": " + shown] : [];
     });
     expect(missing).toEqual([]);
+    // A tile's difference is the payload's text too, in an element of its own.
+    const tiles = hostIn(cards[0], (n) => n.props["data-figure"] !== undefined);
+    expect(tiles).toHaveLength(brief.figures.length);
+    const tileMissing = tileDeltas(brief).flatMap((d, i) => (d && !exact(tiles[i], d) ? [brief.figures[i].label + ": " + d] : []));
+    expect(tileMissing).toEqual([]);
   });
 
   it.each(BRIEFS)("%s: \"recommended\" only on the arms the payload names", (_name, brief) => {
     const card = briefCards(mount(surface, messageWith(brief)))[0];
     const rows = hostIn(card, (n) => n.props["data-arm-role"] !== undefined);
-    expect(rows).toHaveLength(brief.arms.length);
+    const expected = rowArms(brief);
+    expect(rows).toHaveLength(expected.length);
     rows.forEach((row, i) => {
-      const named = brief.arms[i].recommended === true;
+      const named = expected[i].recommended === true;
       expect(row.props["data-recommended"] === "true").toBe(named);
       expect(/\brecommended\b/i.test(read(row))).toBe(named);
     });

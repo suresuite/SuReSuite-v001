@@ -7,6 +7,9 @@
 
 import { loadGateDataset, runValidationGate } from "../../_shared/validationGate.ts";
 import { callTool, dbOf, fixFor, type Skill, type SkillInput, type SkillResult } from "./common.ts";
+import { ANSWER_CARD_VERSION, type AnswerCardData } from "../../_shared/answerCard.ts";
+import type { BriefAction, BriefStep } from "../../_shared/decisionBrief.ts";
+import { answerPart, answerPersona, methodSummary } from "./answer.ts";
 
 const READINESS_WORDS =
   /\b((?:can|could|may)\s+i\s+(?:run|simulate|start)|ready\s+to\s+(?:run|simulate)|run[-\s]?ready|what(?:'s|\s+is|\s+data\s+is)\s+missing|missing\s+data|data\s+gaps?|what\s+(?:is\s+)?blocking|blockers?|is\s+(?:my|the|our)\s+model\s+(?:valid(?:ated)?|ready|ok|credible)|pre[-\s]?run\s+check)\b/i;
@@ -75,9 +78,54 @@ export const readinessSkill: Skill = {
       fixFor(f, opts.enabledAgents),
     ]);
     const first = blocks[0] ?? warns[0];
+    const columns = ["Severity", "Field", "Finding", "How to fix"];
+    const firstFix = first ? `First fix: ${fixFor(first, opts.enabledAgents)}.` : null;
+    // §30.6: the check's answer is a card — the verdict, the counts, the
+    // findings as a list. No chart: a finding is not a measure, and
+    // nothing here scores how complete the data is.
+    const method: BriefStep[] = [
+      { id: "version", label: "Read the newest saved policy version", detail: `"${label}"`, status: "done" },
+      {
+        id: "gate", label: "Ran the pre-run check the Lab runs before every run",
+        detail: `${blocks.length} blocking, ${warns.length} ${warns.length === 1 ? "warning" : "warnings"}`, status: "done",
+      },
+      { id: "badge", label: "Read the model's validation status", detail: badge || "no validation card", status: "done" },
+    ];
+    const steps: BriefAction[] = [
+      ...(blocks.length === 0
+        ? [{ id: "lab", label: "Open the Simulation Lab", kind: "link" as const, href: "/simulation-lab", primary: true }]
+        : []),
+      ...(badge !== "validated"
+        ? [{ id: "validate", label: "What does it take to validate?", kind: "send" as const, message: "what does it take to validate my model?" }]
+        : []),
+    ];
+    const card: AnswerCardData = {
+      version: ANSWER_CARD_VERSION,
+      skill: "readiness",
+      label: "Pre-run check",
+      context: `policy version "${label}"`,
+      persona: answerPersona(opts.personaId),
+      headline: verdict,
+      reason: firstFix,
+      interpretation: null,
+      figures: [
+        { label: "Blocking", text: String(blocks.length), sub: blocks.length ? "these stop a run" : "nothing stops a run" },
+        { label: "Warnings", text: String(warns.length), sub: warns.length ? "you acknowledge them to run" : "none to acknowledge" },
+        { label: "Validation badge", text: badge || "none", sub: badge ? null : "no validation card yet" },
+      ],
+      chart: null,
+      table: rows.length ? { title: "What the check found", columns, rows: rows.map((r) => r.map((c) => String(c ?? ""))) } : null,
+      trust: { state: "analysis", text: `The pre-run check on policy version "${label}" — the same check a run must pass.` },
+      next_steps: steps,
+      method,
+      method_summary: methodSummary(method),
+      assumptions: findings.length > rows.length ? [`The first ${rows.length} of ${findings.length} findings are listed.`] : [],
+      runs: [],
+    };
+    const answer = answerPart(card, "readiness");
     return {
-      reply: verdict + badgeLine + (first ? ` First fix: ${fixFor(first, opts.enabledAgents)}.` : ""),
-      parts: rows.length ? [{ kind: "table", data: { columns: ["Severity", "Field", "Finding", "How to fix"], rows } }] : [],
+      reply: verdict + badgeLine + (firstFix ? ` ${firstFix}` : ""),
+      parts: answer ? [answer] : rows.length ? [{ kind: "table", data: { columns, rows } }] : [],
       calls,
       outcome: status === "pass" ? "ready" : blocks.length ? "blocked" : "warnings",
     };

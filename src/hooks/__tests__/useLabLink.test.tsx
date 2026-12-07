@@ -110,10 +110,12 @@ describe("docs-SELF-1: the brief's run link opens that run in the Lab", () => {
 
   it("each run link in the brief's results layer resolves the same way", async () => {
     const view = mountAt("/project-intelligence", <DecisionBrief brief={brief} />);
-    // The results layer is one click down.
+    // The runs are under "Show your work", on its Evidence tab: two clicks down.
     const textIn = (n: ReactTestInstance | string): string => (typeof n === "string" ? n : n.children.map(textIn).join(""));
-    const opener = view.root.find((n) => n.type === "button" && textIn(n).includes("Full results"));
+    const opener = view.root.find((n) => n.type === "button" && n.props["data-show-work"] !== undefined);
     act(() => opener.props.onClick());
+    const evidence = view.root.find((n) => n.type === "button" && n.props.role === "tab" && textIn(n) === "Evidence");
+    act(() => evidence.props.onClick());
     const runLinks = view.root.findAll((n) => typeof n.type === "string" && n.type === "a" && String(n.props.href ?? "").startsWith("/simulation-lab?run="));
     expect(runLinks.length).toBeGreaterThan(0);
     const target = runLinks.find((a) => !String(a.props["data-step"] ?? ""))!;

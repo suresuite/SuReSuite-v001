@@ -20,6 +20,9 @@ import registry from "../../_shared/registry.generated.json" with { type: "json"
 import { parseWhatIf, runWhatIfLoop, whatIfInterpretationMessage, whatIfReply } from "../whatIf.ts";
 import { provenanceLine, type Provenance } from "../networkTools.ts";
 import { callTool, type Skill, type SkillInput, type SkillResult } from "./common.ts";
+import { ANSWER_CARD_VERSION, type AnswerCardData } from "../../_shared/answerCard.ts";
+import type { BriefAction, BriefStep } from "../../_shared/decisionBrief.ts";
+import { answerPart, answerPersona, methodSummary, printedTable } from "./answer.ts";
 
 // deno-lint-ignore no-explicit-any
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,7 +64,7 @@ export const stressSkill: Skill = {
       node: id,
     };
   },
-  async run(ctx, match): Promise<SkillResult> {
+  async run(ctx, match, _input, opts): Promise<SkillResult> {
     const m = match as StressMatch;
     const calls: SkillResult["calls"] = [];
     const launchLine = m.launch
@@ -134,9 +137,88 @@ export const stressSkill: Skill = {
       : `By simulation, the most damaging ${m.kind} delay is **${who(top)}**: ${eur(top.average_eur)} average lost sales over ${span} delays` +
         `${m.weeks !== null && top.at_duration_eur !== null ? ` (${eur(top.at_duration_eur)} for a ${m.weeks}-week delay)` : ""}` +
         `${nodes[1] ? `; then ${nodes.slice(1, 3).map((n) => `${who(n)} (${eur(n.average_eur)})`).join(", ")}` : ""}. ${st.tested} ${m.kind}s were tested.`;
-    return { reply: `${lead} ${source}${staleLine}${launchLine}`, parts: [part], calls, outcome };
+    // §30.6: the ranking is a card. One node's rank stays a sentence, and so
+    // does an ask to START a stress test (its answer is the refusal first).
+    const card = m.node || m.launch ? null : stressCard({
+      kind: m.kind, nodes, st, span, source, stale, weeks: m.weeks, table: data, personaId: opts?.personaId,
+    });
+    return { reply: `${lead} ${source}${staleLine}${launchLine}`, parts: [answerPart(card, "stress") ?? part], calls, outcome };
   },
 };
+
+/** The stored stress test's ranking as an answer card. */
+function stressCard(a: {
+  kind: string;
+  nodes: Array<{ node_id: string; name: string | null; rank: number | null; average_eur: number | null; at_duration_eur: number | null }>;
+  st: { run_id: string; computed_at: string | null; model: string | null; replications: number | null; durations_weeks: number[]; tested: number; start_week?: number | null };
+  span: string;
+  source: string;
+  stale: string[];
+  weeks: number | null;
+  table: { columns?: unknown[]; rows?: unknown[][] };
+  personaId?: string | null;
+}): AnswerCardData {
+  const [top, second] = a.nodes;
+  const delays = a.span ? ` over ${a.span} delays` : "";
+  const start = Number(a.st.start_week ?? NEXUS.start_week ?? 26);
+  const steps: BriefAction[] = [
+    ...(a.kind === "supplier"
+      ? [{
+        id: "whatif", label: `Test losing ${top.node_id}`, kind: "send" as const, primary: true,
+        message: `what if ${top.node_id} is down for 4 weeks from week ${start}?`,
+      }]
+      : []),
+    { id: "lab", label: "Open the stress test", kind: "link", href: "/simulation-lab" },
+  ];
+  const method: BriefStep[] = [
+    {
+      id: "read", label: "Read the stored stress test",
+      detail: [`run ${a.st.run_id.slice(0, 8)}`, a.st.computed_at, a.stale.length ? "out of date" : null].filter(Boolean).join(", "),
+      status: "done",
+    },
+    { id: "rank", label: `Took the top ${a.nodes.length} of ${a.st.tested} ${a.kind}s by average lost sales`, detail: null, status: "done" },
+  ];
+  return {
+    version: ANSWER_CARD_VERSION,
+    skill: "stress",
+    label: "Stress test",
+    context: `${a.kind}s · simulated lost sales`,
+    persona: answerPersona(a.personaId),
+    headline: `By simulation, the most damaging ${a.kind} delay is ${who(top)}: ${eur(top.average_eur)} average lost sales${delays}.`,
+    reason: second
+      ? `Then ${a.nodes.slice(1, 3).map((n) => `${who(n)} (${eur(n.average_eur)})`).join(", ")}. ${a.st.tested} ${a.kind}s were tested.`
+      : `${a.st.tested} ${a.kind}s were tested.`,
+    interpretation: null,
+    figures: [
+      { label: "Most damaging", text: eur(top.average_eur), sub: who(top) },
+      ...(a.weeks !== null && top.at_duration_eur !== null
+        ? [{ label: `${a.weeks}-week delay`, text: eur(top.at_duration_eur), sub: who(top) }]
+        : second ? [{ label: "Next", text: eur(second.average_eur), sub: who(second) }] : []),
+      { label: "Tested", text: String(a.st.tested), sub: `${a.kind}s${a.st.replications != null ? ` · ${a.st.replications} replications each` : ""}` },
+    ],
+    chart: {
+      form: "bars",
+      title: `Average lost sales when the ${a.kind} is delayed`,
+      bars: a.nodes.map((n, i) => ({
+        label: who(n), text: eur(n.average_eur), raw: n.average_eur, tone: i === 0 ? "pick" as const : "rest" as const, note: null,
+      })),
+      marker: null,
+      caption: `Simulated lost sales, averaged over the delay lengths tested${a.span ? ` (${a.span})` : ""}, against the run with no delay.`,
+    },
+    table: printedTable("Stress test", a.table),
+    trust: a.stale.length
+      ? { state: "stale", text: `${a.source} OUT OF DATE: ${a.stale.join(" and ")}.` }
+      : { state: "model", text: a.source },
+    next_steps: steps,
+    method,
+    method_summary: methodSummary(method),
+    assumptions: [
+      "Lost sales are simulated: each delay runs with stock and recovery, which a static network score does not have.",
+      "A ranking by simulation can disagree with the critical-node ranking: they measure different things.",
+    ],
+    runs: [],
+  };
+}
 
 // ── N8 · "simulate losing my most critical supplier" ────────────────────────
 
