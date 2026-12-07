@@ -146,7 +146,7 @@
     "TC-2": {
       "calls": [
         {
-          "label": "every card field verbatim (17.5 unrounded, a null evidence run shown as '-'), the badge derived against the current hashes",
+          "label": "every card field verbatim (17.5 unrounded, a null evidence run shown as '-'), the badge derived against the current hashes, and in_force true for exactly the card modelInForce picks (the one on the current policy whose inputs match - not card 3, on the same policy with moved inputs; never a superseded card)",
           "args": {
             "status": "all"
           },
@@ -163,7 +163,8 @@
               "adopted_warmup_days",
               "recommended_replications",
               "evidence_run_id",
-              "validated_at"
+              "validated_at",
+              "in_force"
             ],
             "rows": [
               [
@@ -175,7 +176,8 @@
                 17.5,
                 30,
                 "eeeeeeee-0000-4000-8000-000000000001",
-                "2026-11-20T10:00:00Z"
+                "2026-11-20T10:00:00Z",
+                true
               ],
               [
                 "bbbbbbbb-0000-4000-8000-000000000002",
@@ -186,7 +188,8 @@
                 14,
                 12,
                 "-",
-                "2026-11-10T10:00:00Z"
+                "2026-11-10T10:00:00Z",
+                false
               ],
               [
                 "bbbbbbbb-0000-4000-8000-000000000003",
@@ -197,7 +200,8 @@
                 21,
                 40,
                 "eeeeeeee-0000-4000-8000-000000000003",
-                "2026-11-05T10:00:00Z"
+                "2026-11-05T10:00:00Z",
+                false
               ],
               [
                 "bbbbbbbb-0000-4000-8000-000000000004",
@@ -208,7 +212,8 @@
                 7,
                 10,
                 "eeeeeeee-0000-4000-8000-000000000004",
-                "2026-10-01T10:00:00Z"
+                "2026-10-01T10:00:00Z",
+                false
               ]
             ]
           }
@@ -228,7 +233,8 @@
                 17.5,
                 30,
                 "eeeeeeee-0000-4000-8000-000000000001",
-                "2026-11-20T10:00:00Z"
+                "2026-11-20T10:00:00Z",
+                true
               ],
               [
                 "bbbbbbbb-0000-4000-8000-000000000002",
@@ -239,7 +245,8 @@
                 14,
                 12,
                 "-",
-                "2026-11-10T10:00:00Z"
+                "2026-11-10T10:00:00Z",
+                false
               ],
               [
                 "bbbbbbbb-0000-4000-8000-000000000003",
@@ -250,13 +257,78 @@
                 21,
                 40,
                 "eeeeeeee-0000-4000-8000-000000000003",
-                "2026-11-05T10:00:00Z"
+                "2026-11-05T10:00:00Z",
+                false
               ]
             ]
           }
         },
         {
-          "label": "a status filter keeps that lifecycle state only",
+          "label": "the model in force is not the newest: the newest card (1) was validated on a policy the project no longer has, card 3 on the current policy with the current inputs - card 3 is in force (the page's pick, modelInForce), card 1 is not",
+          "args": {},
+          "patch": [
+            {
+              "table": "model_validations",
+              "where": {
+                "id": "bbbbbbbb-0000-4000-8000-000000000001"
+              },
+              "set": {
+                "policy_hash": "a-policy-the-project-no-longer-has"
+              }
+            },
+            {
+              "table": "model_validations",
+              "where": {
+                "id": "bbbbbbbb-0000-4000-8000-000000000003"
+              },
+              "set": {
+                "hash_simulation": "sim-hash-2"
+              }
+            }
+          ],
+          "expect": {
+            "row_count": 3,
+            "cells": [
+              {
+                "row": 0,
+                "col": 0,
+                "value": "bbbbbbbb-0000-4000-8000-000000000001"
+              },
+              {
+                "row": 0,
+                "col": 1,
+                "value": "stale (policy drift)"
+              },
+              {
+                "row": 0,
+                "col": 9,
+                "value": false
+              },
+              {
+                "row": 1,
+                "col": 9,
+                "value": false
+              },
+              {
+                "row": 2,
+                "col": 0,
+                "value": "bbbbbbbb-0000-4000-8000-000000000003"
+              },
+              {
+                "row": 2,
+                "col": 1,
+                "value": "validated"
+              },
+              {
+                "row": 2,
+                "col": 9,
+                "value": true
+              }
+            ]
+          }
+        },
+        {
+          "label": "a status filter keeps that lifecycle state only (a superseded card is never in force)",
           "args": {
             "status": "superseded"
           },
@@ -272,7 +344,8 @@
                 7,
                 10,
                 "eeeeeeee-0000-4000-8000-000000000004",
-                "2026-10-01T10:00:00Z"
+                "2026-10-01T10:00:00Z",
+                false
               ]
             ]
           }

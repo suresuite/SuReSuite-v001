@@ -12,8 +12,8 @@
 // 3: the chat never picks for them) and never says "valid" without saying
 // what was validated.
 
-import { driftReasons } from "../../_shared/modelRules.ts";
-import { resolveModelContext } from "../modelContext.ts";
+import { driftSince } from "../../_shared/modelRules.ts";
+import { day, resolveModelContext } from "../modelContext.ts";
 import { dbOf, loadRecentRuns, runKindLabel, type Skill, type SkillInput, type SkillResult } from "./common.ts";
 
 const MODEL_NOUN = /\b(model|baseline|validat\w*|credibility|badge|protocol)\b/i;
@@ -28,8 +28,6 @@ const REVALIDATE_CHOICE =
   /^\s*(?:ok(?:ay)?[,\s]+)?(?:i'?ll\s+|let'?s\s+|i\s+(?:want|would\s+like)\s+to\s+|we'?ll\s+)?re[-\s]?validate(?:\s+(?:it|first|the\s+model|my\s+model|our\s+model|now|then))*\s*[.!]*\s*$/i;
 
 interface ModelMatch { runs: boolean; revalidate?: boolean }
-
-const day = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
 
 export const modelSkill: Skill = {
   id: "model",
@@ -109,12 +107,13 @@ export const modelSkill: Skill = {
         parts: [part], calls, outcome: "in_force",
       };
     }
-    const reasons = driftReasons(model.drift).join(" and ");
+    // What moved, in the words the page and the drafting stop use (one author).
+    const reasons = driftSince(model.drift, "it");
     if (m.revalidate) {
       // Re-validating is the Policies page's (the chat has no capability the
       // Lab and the pages lack, section 30.9): say where, and what follows.
       return {
-        reply: `${head} It is **stale**: ${reasons} since it was validated. To re-validate with the project as it is now: ` +
+        reply: `${head} It is **stale**: ${reasons}. To re-validate with the project as it is now: ` +
           "Policies → Run & Validate — I can't start that from the chat. Once the new model is validated, ask your question again and every run will follow it.",
         parts: [part], calls, outcome: "revalidate",
       };
@@ -128,7 +127,7 @@ export const modelSkill: Skill = {
       "run the project's current data and policies **as exploratory** — a quick look, labelled as not validated",
     ].filter(Boolean).map((o, i) => `${i + 1}. ${o}`);
     return {
-      reply: `${head} It is **stale**: ${reasons} since it was validated. ${what}${protocol}${baseline}\n\nYour options:\n${options.join("\n")}\n\n` +
+      reply: `${head} It is **stale**: ${reasons}. ${what}${protocol}${baseline}\n\nYour options:\n${options.join("\n")}\n\n` +
         "I'll ask which one you want each time you ask for a run.",
       parts: [part], calls, outcome: "stale",
     };

@@ -747,9 +747,16 @@ const SENTINEL_MODEL = "88888888-8888-4888-8888-888888888809";
  * equal the project's), "drifted" (the same model, with a policy hash the
  * project no longer has). Returns the harness, the alert, its payload and the
  * linked spec's stored payload. */
-async function alertInState(state: "none" | "matching" | "drifted") {
+async function alertInState(
+  state: "none" | "matching" | "drifted",
+  opts: { cards?: (policyHash: string) => Row[]; replications?: number; modelReplications?: number } = {},
+) {
   const fixture = await loadFixture("ra-03-authoritative-single");
   const h = makeCtx(fixture);
+  if (opts.cards) {
+    const { data: policyHash } = await h.db.rpc("current_policy_hash", { p_project_id: PROJECT });
+    h.db.tables.model_validations.push(...opts.cards(String(policyHash)));
+  }
   if (state !== "none") {
     const { data: policyHash } = await h.db.rpc("current_policy_hash", { p_project_id: PROJECT });
     h.db.tables.model_validations.push({
@@ -760,7 +767,7 @@ async function alertInState(state: "none" | "matching" | "drifted") {
       policy_hash: state === "matching" ? String(policyHash) : "ph-before-the-last-policy-edit",
       dataset_version_id: "77777777-7777-4777-8777-777777777701",
       graph_hash: "graph-hash-1",
-      recommended_replications: 12,
+      recommended_replications: opts.modelReplications ?? 12,
       verdict: "validated",
       status: "active",
       validated_at: 50,
@@ -768,17 +775,19 @@ async function alertInState(state: "none" | "matching" | "drifted") {
     });
   }
   const cells = assessCells(await assessDoc(h.ctx, fixture.docs[0]));
-  const env = await executeTool("draft_risk_alert", {
+  const args = {
     event_type: "insolvency",
     subject_name: "Acme Alloys GmbH",
     evidence_ids: [cells[0].evidence_id],
-  }, h.ctx);
+    ...(opts.replications !== undefined ? { replications: opts.replications } : {}),
+  };
+  const env = await executeTool("draft_risk_alert", args, h.ctx);
   const alert = storedProposal(h.db, env);
   const payload = alert.payload as Record<string, unknown>;
   const linked = (payload.linked_experiment ?? {}) as Record<string, unknown>;
   const spec = h.db.tables.proposals.find((p) => String(p.id) === String(linked.proposal_id));
   assert(spec, "the linked spec exists");
-  return { h, env, alert, payload, linked, spec: spec!.payload as Record<string, unknown> };
+  return { h, env, args, alert, payload, linked, spec: spec!.payload as Record<string, unknown> };
 }
 
 Deno.test("§30.3-4 (WP D.2): the Sentinel's linked spec FOLLOWS the model in force, or is labelled EXPLORATORY with the reason — never unlabelled", async () => {
@@ -809,7 +818,7 @@ Deno.test("§30.3-4 (WP D.2): the Sentinel's linked spec FOLLOWS the model in fo
     const drifted = await alertInState("drifted");
     assertEquals(drifted.spec.run_mode, "exploratory");
     assertEquals(drifted.spec.validated_model_id, undefined);
-    assertStringIncludes(String(drifted.linked.exploratory_reason), "a newer policy exists");
+    assertStringIncludes(String(drifted.linked.exploratory_reason), "the project's policies no longer match the ones");
     assertStringIncludes(String(drifted.linked.exploratory_reason), '"Q4 baseline"');
 
     // Every spec any of the three filed follows a model or is labelled.
@@ -820,6 +829,75 @@ Deno.test("§30.3-4 (WP D.2): the Sentinel's linked spec FOLLOWS the model in fo
           `linked spec ${String(p.id)} is neither a model run nor labelled exploratory`);
       }
     }
+  });
+});
+
+// ── round 2 (2026-12-04): the model IN FORCE sizes the run, and the alert
+// says why its count differs from the one asked ──
+
+/** Two cards the old default read before the model in force: list_model_validations
+ * returns newest first, and "the first active card that recommends a count" was a
+ * REJECTED card (25) or a newer model the project's policies no longer match (20). */
+const NOT_IN_FORCE = (policyHash: string): Row[] => [
+  {
+    id: "88888888-8888-4888-8888-888888888811", project_id: PROJECT, name: "rejected try", policy_version_id: VER,
+    policy_hash: policyHash, graph_hash: "graph-hash-1", recommended_replications: 25,
+    verdict: "rejected", status: "active", validated_at: 70, created_at: 70,
+  },
+  {
+    id: "88888888-8888-4888-8888-888888888812", project_id: PROJECT, name: "Q1 trial", policy_version_id: VER,
+    policy_hash: "ph-a-policy-the-project-no-longer-has", graph_hash: "graph-hash-1", recommended_replications: 20,
+    verdict: "validated", status: "active", validated_at: 60, created_at: 60,
+  },
+];
+
+Deno.test("round 2: the Sentinel's default replications are the protocol of the model IN FORCE, not the first card that recommends a count", async () => {
+  await withSentinelEnabled(async () => {
+    const { linked, spec } = await alertInState("matching", { cards: NOT_IN_FORCE });
+    assertEquals(spec.validated_model_id, SENTINEL_MODEL, "precondition: the linked spec follows the model in force");
+    assertEquals(spec.replications, 12, "the filed spec runs the in-force model's protocol (12) — not a rejected card's 25 or a drifted model's 20");
+    assertEquals(linked.replications, 12, "and the alert states that count");
+    assertEquals(linked.replications_requested, undefined, "nobody asked for another count");
+  });
+});
+
+Deno.test("round 2: an alert whose count the model's protocol RAISED says so — never that a cap cut it", async () => {
+  await withSentinelEnabled(async () => {
+    const { h, env, args, linked, spec } = await alertInState("matching", { replications: 5 });
+    assertEquals(spec.replications, 12, "precondition: a run that follows the model never takes fewer than its protocol");
+    assertEquals(linked.replications, 12, "the alert states the count the filed spec carries");
+    assertEquals(linked.replications_requested, 5);
+    const summary = String((env.data as Record<string, unknown>).summary);
+    assertStringIncludes(summary, "it runs 12 replications, not the 5 asked");
+    assertStringIncludes(summary, 'Validated Model "Q4 baseline"', "the cause is the model's protocol");
+    assert(!/capped/.test(summary), `a raised count is not a cap: ${summary}`);
+    // The identical ask converges on the live card: it states the same count and cause.
+    const again = await executeTool("draft_risk_alert", args, h.ctx);
+    assertEquals(again.meta?.note, "duplicate");
+    assertEquals(String((again.data as Record<string, unknown>).summary), summary, "the converged card says what the filed one said");
+  });
+});
+
+Deno.test("round 2: a protocol above the chat's hard cap names the model AND the cap that cut its count", async () => {
+  await withSentinelEnabled(async () => {
+    const { env, linked, spec } = await alertInState("matching", { replications: 5, modelReplications: 40 });
+    assertEquals(spec.replications, 30, "precondition: the protocol's 40 is cut to the chat's hard cap");
+    assertEquals(linked.replications, 30);
+    const summary = String((env.data as Record<string, unknown>).summary);
+    assertStringIncludes(
+      summary,
+      `it runs 30 replications, not the 5 asked — a run that follows Validated Model "Q4 baseline" takes its protocol's 40, capped at 30 for a chat run`,
+    );
+  });
+});
+
+Deno.test("round 2: a count the chat cap CUT still names the cap", async () => {
+  await withSentinelEnabled(async () => {
+    const { env, linked, spec } = await alertInState("matching", { replications: 50 });
+    assertEquals(spec.replications, 30, "precondition: an unstated count above the hard cap is cut to it");
+    assertEquals(linked.replications, 30);
+    const summary = String((env.data as Record<string, unknown>).summary);
+    assertStringIncludes(summary, "it runs 30 replications, not the 50 asked — a chat run is capped at 30");
   });
 });
 

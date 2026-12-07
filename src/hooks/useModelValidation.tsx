@@ -5,6 +5,11 @@ import { isMissingRpcSignature } from "@/hooks/usePolicies";
 import type { ValidatedModelProtocol } from "@/lib/sim/validatedModel";
 import { engineDifference } from "@/lib/sim/engineBuild";
 import { engineChangeSummary } from "@/lib/sim/engineChanges";
+import {
+  cardDrift,
+  cardInputsMatch,
+  modelInForce,
+} from "../../supabase/functions/_shared/modelRules";
 
 // Model-validation cards — Phase B0 / G13 / §9.5.
 // Loads the project's model_validations rows (the persisted V&V credibility
@@ -211,30 +216,20 @@ export async function fetchScenarioFingerprintHash(
   return (data as string | null) ?? null;
 }
 
-/**
- * WP 11.2 · §4 D259 — are a card's INPUTS the live ones? A card binds the scope the
- * engine reads (`hash_simulation`), so a deep-tier upload the engine never reads does
- * not make it a different model. A card that could not learn that hash (no snapshot)
- * keeps the composite rule. `null` = the live hash it needs is not loaded yet, which
- * is never drift.
- */
-export function cardInputsMatch(
-  card: Pick<ModelValidationCard, "hash_simulation" | "graph_hash">,
-  ctx: { graphHash: string | null; simulationHash?: string | null },
-): boolean | null {
-  if (card.hash_simulation) {
-    return ctx.simulationHash == null ? null : card.hash_simulation === ctx.simulationHash;
-  }
-  return ctx.graphHash === null ? null : card.graph_hash === ctx.graphHash;
-}
+// WP 11.2 · §4 D259 — `cardInputsMatch` (are a card's INPUTS the live ones?) is
+// stated once, in `supabase/functions/_shared/modelRules.ts`, beside the pick
+// that reads it; the chat reads the same module.
+export { cardInputsMatch };
 
 /** Badge derivation (§2.4): one stored fact, three derived states.
  *
- *  By content (WP 10.2): the cards whose `policy_hash` IS the live policy hash
- *  are this model's; among them the one matching the most of graph and scenario
- *  wins. When the live policies match NO card, the newest validated card is
- *  still reported — as STALE with `policy` drift, which is what "you changed the
- *  policies since validating" means — so an edit reads stale, not unvalidated. */
+ *  Which card is the model in force is `modelInForce` (`_shared/modelRules.ts`),
+ *  the rule the chat follows too: by content (WP 10.2), the cards whose
+ *  `policy_hash` IS the live policy hash are this model's; among them the one
+ *  matching the most of inputs and scenario wins. When the live policies match NO
+ *  card, the newest validated card is still reported — as STALE with `policy`
+ *  drift (`cardDrift`), which is what "the policies no longer match the ones it
+ *  was validated with" means — so an edit reads stale, not unvalidated. */
 export function deriveCredibility(
   cards: ModelValidationCard[],
   ctx: CredibilityContext,
@@ -242,35 +237,24 @@ export function deriveCredibility(
   const policyHash = ctx.policyHash ?? null;
   // Null means "not loaded yet": no badge rather than a flash of a wrong one.
   if (!policyHash) return { state: "unvalidated" };
-  const validated = cards
-    .filter((c) => c.status === "active" && c.verdict === "validated")
-    .sort((a, b) => (a.validated_at < b.validated_at ? 1 : a.validated_at > b.validated_at ? -1 : 0));
-  if (validated.length === 0) return { state: "unvalidated" };
-
-  const exact = validated.filter((c) => c.policy_hash === policyHash);
-  const pool = exact.length > 0 ? exact : validated;
-  const score = (c: ModelValidationCard) =>
-    (cardInputsMatch(c, ctx) === true ? 2 : 0) +
-    (ctx.scenarioHash !== null && c.scenario_hash === ctx.scenarioHash ? 1 : 0);
-  // Stable: `pool` is newest-first, so equal scores keep the newest card.
-  const card = pool.reduce((best, c) => (score(c) > score(best) ? c : best), pool[0]);
+  const live = {
+    policy: policyHash,
+    graph: ctx.graphHash,
+    simulation: ctx.simulationHash,
+    scenario: ctx.scenarioHash,
+  };
+  const card = modelInForce(cards, live);
+  if (!card) return { state: "unvalidated" };
 
   // null current hashes mean "not loaded yet", not drift — skip those
   // comparisons rather than flashing a false stale state while loading.
-  const drift: DriftComponent[] = [];
-  if (exact.length === 0) drift.push("policy");
-  if (cardInputsMatch(card, ctx) === false) {
-    drift.push("data");
-  }
+  const drift: DriftComponent[] = cardDrift(card, live);
   // The composite moved and the inputs did not: shown, never a reason to re-validate.
   const notes: CredibilityNote[] =
     card.hash_simulation && cardInputsMatch(card, ctx) === true &&
       ctx.graphHash !== null && ctx.graphHash !== card.graph_hash
       ? ["network"]
       : [];
-  if (ctx.scenarioHash !== null && ctx.scenarioHash !== card.scenario_hash) {
-    drift.push("scenario");
-  }
   if (
     ctx.runCodeVersion != null &&
     card.engine_fingerprint != null &&

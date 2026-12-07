@@ -10,6 +10,7 @@ import { cleanEnv } from "../_shared/env.ts";
 import { fetchWithTimeout } from "../_shared/fetchTimeout.ts";
 import { localEndpoint } from "./localEndpoint.ts";
 import { followsStudyAnswer, nextStepEnabled } from "./skills/studyAnswer.ts";
+import { parseRunChoice } from "./modelContext.ts";
 
 export type Route = "advisory" | "artifact" | "mixed";
 
@@ -423,17 +424,91 @@ export const AGENT_NOT_ENABLED_TEXT =
 export const CONFIRMATION_RE =
   /^\s*(do it|yes[,!]?\s*do it|yes[,!]?\s*please(\s+do(\s+it)?)?|please do(\s+it)?|go ahead)\s*[.!]*\s*$/i;
 
+/** The longest message read as ONLY a run choice (skills/index.ts matchSkill
+ * reads the same length): a longer one is an ask of its own. */
+export const RUN_CHOICE_ANSWER_MAX = 160;
+
+/** Is `text` only a choice of how to run ("run as validated", "run it as
+ * exploratory", "extend the horizon") — the answer parser the skills read
+ * (`parseRunChoice`), on a short message? */
+export function isRunChoiceAnswer(text: string): boolean {
+  const choice = parseRunChoice(text);
+  return (choice.mode !== null || choice.extendHorizon) && text.trim().length <= RUN_CHOICE_ANSWER_MAX;
+}
+
+/** A quoted phrase in an assistant message: straight or curly double quotes. */
+const QUOTED = /"([^"\n]{3,80})"|\u201c([^\u201d\n]{3,80})\u201d/g;
+
+/** Does `text` ask the user how to run — a Validated Model stop? Every stop
+ * (decideRun's, and the what-if's horizon question) offers its choices as
+ * quoted phrases the user can type back, so it is recognised by the SAME
+ * parser that reads the answer: a quoted phrase that parses as a run choice. */
+export function offersRunChoice(text: unknown): boolean {
+  if (typeof text !== "string") return false;
+  for (const m of text.matchAll(QUOTED)) {
+    const phrase = m[1] ?? m[2] ?? "";
+    const choice = parseRunChoice(phrase);
+    if (choice.mode !== null || choice.extendHorizon) return true;
+  }
+  return false;
+}
+
+/** How many earlier user messages an answer looks back over for its ask (as
+ * matchSkill does). */
+const ANSWER_LOOKBACK = 6;
+
+/** The index of the newest assistant message before `end`, or -1. */
+function assistantBefore(history: Array<{ role: string; content: string }>, end: number): number {
+  let i = end - 1;
+  while (i >= 0 && history[i]?.role !== "assistant") i--;
+  return i;
+}
+
+/** The ask a run-choice answer answers: the newest assistant message is a
+ * stop that offers the choice, and the ask is the newest user message before
+ * it that was not itself an ANSWER — a run choice typed right after a stop (a
+ * second stop's answer joins the ASK, not the first answer). An ask may carry
+ * run words of its own ("... with the current data", "... of the validated
+ * model") and still be the ask: it answered no stop. null when the message
+ * answers no stop. */
+function answeredAsk(message: string, history: Array<{ role: string; content: string }>): string | null {
+  if (!isRunChoiceAnswer(message)) return null;
+  const i = assistantBefore(history, history.length);
+  if (i < 0 || !offersRunChoice(history[i].content)) return null;
+  let seen = 0;
+  for (let j = i - 1; j >= 0 && seen < ANSWER_LOOKBACK; j--) {
+    const h = history[j];
+    if (h?.role !== "user" || typeof h.content !== "string" || !h.content.trim()) continue;
+    seen++;
+    const before = assistantBefore(history, j);
+    const wasAnswer = isRunChoiceAnswer(h.content) && before >= 0 && offersRunChoice(history[before].content);
+    if (!wasAnswer) return h.content;
+  }
+  return null;
+}
+
 /** Resolve the utterance the router should classify: a bare confirmation
  * follow-up re-routes the previous user message (§6.2 step 3). After a study
  * answer (a Decision Brief) it does NOT: there "do it" means the brief's next
  * step, which the skill registry answers (skills/nextStep.ts, section 30.5
  * DF-23) - re-routing it would re-ask the question the brief just answered.
- * No agent is added or removed by this: it only keeps the user's words. */
+ * No agent is added or removed by this: it only keeps the user's words.
+ *
+ * An answer to a Validated Model stop ("run as validated") carries its
+ * question: the ask the stop answered, joined to the choice as the skills
+ * join them (`${ask} — ${choice}`, skills/index.ts matchSkill). The agent
+ * turn is stateless (§3.4-5), so without it the Experiment Designer received
+ * the two words and no scenario (round 2 of the 2026-12-04 demo). The same
+ * joined words reach the skill registry, which reads them as it read its own
+ * join. */
 export function resolveRoutedUtterance(
   message: string,
   history: Array<{ role: string; content: string }>,
 ): string {
-  if (!CONFIRMATION_RE.test(message)) return message;
+  if (!CONFIRMATION_RE.test(message)) {
+    const ask = answeredAsk(message, history);
+    return ask === null ? message : `${ask} — ${message}`.slice(0, 2000);
+  }
   // Only while the next-step skill is on to answer it: with it killed,
   // "do it" re-routes as it did before (guardrails-F6, the kill switch).
   if (nextStepEnabled() && followsStudyAnswer(history)) return message;

@@ -208,7 +208,7 @@ Deno.test(
   withDesigner(async () => {
     const h = await harness("policy_drift");
     const text = assertRefused(h, await executeTool("draft_experiment_spec", NEITHER, h.ctx), "needs_choice");
-    assertStringIncludes(text, "a newer policy exists", "its own reason");
+    assertStringIncludes(text, "the project's policies no longer match the ones", "its own reason");
     assert(!text.includes("the simulation's inputs changed"), "not the data reason");
     assertStringIncludes(text, "run as exploratory");
     assertStringIncludes(text, "run as validated");
@@ -222,7 +222,7 @@ Deno.test(
     const h = await harness("data_drift");
     const text = assertRefused(h, await executeTool("draft_experiment_spec", NEITHER, h.ctx), "needs_choice");
     assertStringIncludes(text, "the simulation's inputs changed", "its own reason");
-    assert(!text.includes("a newer policy exists"), "not the policy reason");
+    assert(!text.includes("the project's policies no longer match the ones"), "not the policy reason");
     assertStringIncludes(text, "run as exploratory");
 
     // A model that names no data version cannot be replayed: the refusal
@@ -340,7 +340,7 @@ Deno.test(
     h.db.tables.model_validations[0].dataset_version_id = null;
     const text = assertNamedRefused(h, await executeTool("draft_experiment_spec", { ...NEITHER, validated_model_id: MODEL }, h.ctx));
     assertStringIncludes(text, "the simulation's inputs changed", "what moved is named");
-    assert(!text.includes("a newer policy exists"), "not the policy reason");
+    assert(!text.includes("the project's policies no longer match the ones"), "not the policy reason");
     assert(!text.includes(`validated_model_id "${MODEL}"`), "no replay is offered for a model that cannot be replayed");
 
     // Even the user's own "run as validated" cannot make it one: the rule's
@@ -358,7 +358,7 @@ Deno.test(
   withDesigner(async () => {
     const h = await harness("policy_drift");
     const text = assertNamedRefused(h, await executeTool("draft_experiment_spec", { ...NEITHER, validated_model_id: MODEL }, h.ctx));
-    assertStringIncludes(text, "a newer policy exists", "what moved is named");
+    assertStringIncludes(text, "the project's policies no longer match the ones", "what moved is named");
     assertStringIncludes(text, `validated_model_id "${MODEL}" files the card only once the user's own message says`,
       "the replay is offered, not taken");
 

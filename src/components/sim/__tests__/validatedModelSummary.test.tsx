@@ -159,8 +159,12 @@ describe("the card's action and its staleness", () => {
 
   it("newer data never mutates the model — the card says re-validate", () => {
     const cred = { state: "stale" as const, card, drift: ["data" as const, "policy" as const] };
-    expect(staleMessage(cred)).toBe("the simulation's inputs changed · a newer policy exists → re-validate");
-    expect(render(cred)).toContain("the simulation&#x27;s inputs changed · a newer policy exists → re-validate");
+    expect(staleMessage(cred)).toBe(
+      "the simulation's inputs changed · the project's policies no longer match the ones it was validated with → re-validate",
+    );
+    expect(render(cred)).toContain(
+      "the simulation&#x27;s inputs changed · the project&#x27;s policies no longer match the ones it was validated with → re-validate",
+    );
     expect(staleMessage({ state: "validated", card })).toBeNull();
   });
 });
@@ -176,7 +180,7 @@ describe("the Lab names the model a ?model= link opened", () => {
     // §23 WP 13.3 — the opened line and the Lab's pill say the same thing about moved data.
     expect(openedModelLine(card, { state: "stale", drift: ["data"] })).toMatch(/a run replays the validated data$/);
     expect(openedModelLine(card, { state: "stale", drift: ["data", "policy"] })).toMatch(
-      /the simulation's inputs changed · a newer policy exists → re-validate$/,
+      /the simulation's inputs changed · the project's policies no longer match the ones it was validated with → re-validate$/,
     );
   });
 });

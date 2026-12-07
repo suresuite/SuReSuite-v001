@@ -25,7 +25,15 @@ import { parseWhatIf } from "../whatIf.ts";
 import { matchSkill, SKILLS, whatIfSkill } from "../skills/index.ts";
 import { personaLens } from "../agents.ts";
 import { KPI_ORDER, LOWER_IS_BETTER } from "../skills/common.ts";
-import { DECISION_WORDS, kpiInRuns, parseGoal, parseKpi, unreadTarget, VOCABULARY } from "../skills/vocabulary.ts";
+import {
+  asksAboutHistory,
+  DECISION_WORDS,
+  kpiInRuns,
+  parseGoal,
+  parseKpi,
+  unreadTarget,
+  VOCABULARY,
+} from "../skills/vocabulary.ts";
 import registry from "../../_shared/registry.generated.json" with { type: "json" };
 
 // Every skill on, whatever an earlier test file left behind.
@@ -86,6 +94,103 @@ Deno.test("L fixture: the what-if skill's published example is a row (read from 
     rows.some((r) => r.vocab === "disruption" && r.utterance === whatIfSkill.example),
     `"${whatIfSkill.example}" is published by the what-if skill and is not a disruption row`,
   );
+});
+
+/** The owner's demo sentence (2026-12-04): typed in production on a project
+ * with a Validated Model. It says neither "what if" nor "?", so no skill read
+ * it and the LLM tool loop answered instead of the deterministic what-if path. */
+const DEMO_SENTENCE = "if there are a disruption with supplier S-FAST at week 30, disruption last 2 weeks, what are impacts";
+
+Deno.test("L fixture: the owner's demo sentence (2026-12-04) is a disruption row, claimed by the what-if skill", () => {
+  assert(
+    rows.some((r) => r.vocab === "disruption" && r.utterance === DEMO_SENTENCE),
+    "the owner's demo sentence is missing from the disruption rows",
+  );
+  // An impact ask with no response words: the what-if skill's, not decide's.
+  assertEquals(claimedBy(DEMO_SENTENCE), { id: "whatif", drafts: true });
+});
+
+/** Five more wordings of the owner's kind (wf10 round 2): non-native, no
+ * "what if", the impact asked last or as one noun. */
+const OWNER_KIND = [
+  "if S-FAST have problem 2 weeks from week 30, what is impact",
+  "S-FAST disruption week 30 for 2 weeks impact?",
+  "what impact if S-FAST stop delivery 2 weeks at week 30",
+  "supplier S-FAST can not deliver in week 30-31, impacts?",
+  "how much we lose if S-FAST is down 2 weeks",
+];
+
+Deno.test("L fixture: five more wordings of the owner's kind are disruption rows, claimed by the what-if skill", () => {
+  for (const u of OWNER_KIND) {
+    assert(rows.some((r) => r.vocab === "disruption" && r.utterance === u), `"${u}" is not a disruption row`);
+    assertEquals(claimedBy(u), { id: "whatif", drafts: true }, u);
+  }
+});
+
+// History asked in the present tense is still history (wf10 round 2): it
+// goes where the same question in the past tense goes - "what WERE the
+// impacts" was never a what-if (L-N-50) - and never to a drafting skill.
+const HISTORY_TWINS: ReadonlyArray<[present: string, past: string]> = [
+  ["what is the impact of the S-FAST outage last month", "what were the impacts of the S-FAST outage last month"],
+  ["what are the impacts of the disruption we had at S-FAST in week 12", "what were the impacts of the disruption we had at S-FAST in week 12"],
+  ["what is the impact of the S1 outage yesterday", "what were the impacts of the S1 outage yesterday"],
+  ["what is the impact of the S1 outage 3 weeks ago", "what were the impacts of the S1 outage 3 weeks ago"],
+  ["what is the impact of the disruption that happened at S1 in week 12", "what were the impacts of the disruption that happened at S1 in week 12"],
+  ["what is the impact of the S1 outage in 2025", "what were the impacts of the S1 outage in 2025"],
+  ["what are the impacts of last year's strike at S1", "what were the impacts of last year's strike at S1"],
+  // With a response asked as well, both are the decide skill's (it reads the
+  // event as its subject, as it did before; section 30.3-1).
+  ["what is the impact of the S-FAST outage last month, and what should we do?", "what were the impacts of the S-FAST outage last month, and what should we do?"],
+];
+
+/** Present-tense history the how-to skill claims while its past-tense twin
+ * reaches the model: skills/howto.ts reads "what is/are" as a definition
+ * question unless the sentence names an id with two digits, so "S-FAST" and
+ * "S1" do not stop it. Not this package's file - a ratchet, not an
+ * exemption: the test fails when an entry stops being true. */
+const KNOWN_HOWTO_HISTORY: readonly string[] = [
+  "what is the impact of the S-FAST outage last month",
+  "what are the impacts of the disruption we had at S-FAST in week 12",
+  "what is the impact of the S1 outage 3 weeks ago",
+  "what is the impact of the disruption that happened at S1 in week 12",
+];
+
+Deno.test("L history: a present-tense history question goes where its past-tense twin goes, never to a drafting skill", () => {
+  const moved: string[] = [];
+  for (const [present, past] of HISTORY_TWINS) {
+    assertEquals(parseWhatIf(present), null, `read as a what-if: ${present}`);
+    assertEquals(parseWhatIf(past), null, `read as a what-if: ${past}`);
+    const now = claimedBy(present);
+    const then = claimedBy(past);
+    // A message with no response words may not draft at all.
+    if (!/what should we do/.test(present)) assert(!now?.drafts, `"${present}" is drafted by ${now?.id}`);
+    const known = KNOWN_HOWTO_HISTORY.includes(present);
+    if (known) {
+      if (now?.id !== "howto" || then !== null) moved.push(`"${present}" no longer goes to howto - remove it from KNOWN_HOWTO_HISTORY`);
+      continue;
+    }
+    if (now?.id !== then?.id) moved.push(`"${present}" -> ${now?.id ?? "the model"}, "${past}" -> ${then?.id ?? "the model"}`);
+  }
+  assertEquals(moved, []);
+  assert(KNOWN_HOWTO_HISTORY.every((k) => HISTORY_TWINS.some(([p]) => p === k)), "a KNOWN_HOWTO_HISTORY entry is not a twin");
+});
+
+Deno.test("L history: a year is history only when it is before the current year", () => {
+  const year = new Date().getUTCFullYear();
+  const at = (y: number) => `what is the impact of an S1 outage from week 30 for 2 weeks in ${y}`;
+  assertEquals(parseWhatIf(at(year - 1)), null, "last year is history");
+  assertEquals(parseWhatIf(`what is the impact of the ${year - 1} outage at S1`), null, "'the <year> outage' is history");
+  for (const y of [year, year + 1]) {
+    const ask = parseWhatIf(at(y));
+    assert(ask !== null, `${y} is not before ${year}: a plan, not history`);
+    assertEquals({ targets: ask.targets, startWeek: ask.startWeek, durationWeeks: ask.durationWeeks }, { targets: ["S1"], startWeek: 30, durationWeeks: 2 });
+  }
+  // The rule itself, at a fixed year: the comparison, not the clock.
+  assertEquals(asksAboutHistory("an outage in 2025", 2026), true);
+  assertEquals(asksAboutHistory("an outage in 2026", 2026), false);
+  assertEquals(asksAboutHistory("an outage in 2027", 2026), false);
+  // A quantity is not a year.
+  assertEquals(asksAboutHistory("what if S1 is down and orders come in 2000 units", 2026), false);
 });
 
 // The decide skill answers the owner's question end to end (section 30.3-1).

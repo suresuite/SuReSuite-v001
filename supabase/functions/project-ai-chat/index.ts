@@ -716,7 +716,8 @@ serve(async (req) => {
           ? (agent.reply || 'The run completed — but I could not produce a report. Ask again to retry the read.')
           : `The resumed step could not complete${agent.error ? ` (${agent.error})` : ''}. Ask again to retry.`;
         let evidencePart: { kind: string; data: unknown } | null = null;
-        if (verifierOn && agent.ok) {
+        // A user stop (agent.verbatim) is the rule's own words: shipped as is.
+        if (verifierOn && agent.ok && !agent.verbatim) {
           // §22.3 on the resume path: the agent's reply IS the user-facing
           // answer — verified against its envelopes + CONTEXT, one
           // corrective retry re-invoking the same turn.
@@ -1227,7 +1228,9 @@ serve(async (req) => {
             // the handoff note would relay it, the agent's own report. The
             // deterministic note variants (card pointer / failure line) are
             // server text, appended after verification.
-            const agentProse = !part && agent.ok ? (agent.reply || '') : '';
+            // A user stop (agent.verbatim) is the rule's own words — server
+            // text like the note variants, so it joins after verification.
+            const agentProse = !part && agent.ok && !agent.verbatim ? (agent.reply || '') : '';
             const serverNote = agentProse ? '' : mixedHandoffNote(agent);
             const compose = (p: ChatRunResult, prose: string): ChatRunResult => ({
               ...p,
@@ -1276,6 +1279,20 @@ serve(async (req) => {
               toolCalls: [...(persona.toolCalls ?? []), ...agent.toolCalls],
             };
           }
+        } else if (agent.ok && agent.verbatim) {
+          // The Validated Model rule stopped the draft and the choice is the
+          // user's (§27.8 decision 3): the agent turn ended with the rule's
+          // own message (providers.ts userStop), and it reaches the user word
+          // for word — no persona wrap-up restates it and no verifier retry
+          // rewrites it, so no model adds a detail the rule never stated (the
+          // 2026-12-04 demo: "with 5 replications ... confirm the replication
+          // count (5 ok?)").
+          result = {
+            reply: agent.reply,
+            parts: part ? [part] : [],
+            toolCalls: agent.toolCalls,
+            model: resolvedModel.label,
+          };
         } else if (agent.ok) {
           // §6.4: persona wrap-up turn — voice only (no tools), fed the
           // agent's report; the proposal part is attached mechanically.

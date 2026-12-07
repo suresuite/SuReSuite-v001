@@ -17,36 +17,163 @@ export interface ModelLike {
   validated_at?: string | number | null;
 }
 
-/** The models offered: active and validated, newest first. A superseded or
- *  revoked model is history — reachable by link, never offered. */
+/** The models offered: active and validated, newest first (equal dates by id,
+ *  so every surface lists them in one order whatever order it read them in). A
+ *  superseded or revoked model is history — reachable by link, never offered. */
 export function modelChoices<T extends ModelLike>(cards: T[]): T[] {
   const at = (c: T) => c.validated_at ?? "";
   return cards
     .filter((c) => c.status === "active" && c.verdict === "validated")
-    .sort((a, b) => (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : 0));
+    .sort((a, b) =>
+      at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : String(a.id) < String(b.id) ? 1 : String(a.id) > String(b.id) ? -1 : 0
+    );
+}
+
+/** What the in-force pick and the drift read off a card: the hashes it was
+ *  validated on. */
+export interface ModelCardLike extends ModelLike {
+  policy_hash?: string | null;
+  graph_hash?: string | null;
+  /** WP 11.2 · §4 D259 — the simulation scope it binds; NULL keeps the composite rule. */
+  hash_simulation?: string | null;
+  scenario_hash?: string | null;
+}
+
+/** The project's live hashes. `null`, absent or "unknown" (the chat's word for a
+ *  hash it could not read) = not loaded: never drift, never a preference. */
+export interface LiveHashes {
+  policy?: string | null;
+  /** The composite (`current_graph_hash`). */
+  graph?: string | null;
+  /** The simulation scope (`current_level_hash(…, 'simulation')`). */
+  simulation?: string | null;
+  /** The scenario in context — the page's; a chat has none. */
+  scenario?: string | null;
+}
+
+/** A live hash, or null when it is not known. */
+const known = (h: unknown): string | null => (typeof h === "string" && h !== "unknown" ? h : null);
+
+/**
+ * WP 11.2 · §4 D259 — are a card's INPUTS the live ones? A card binds the scope the
+ * engine reads (`hash_simulation`), so a deep-tier upload the engine never reads does
+ * not make it a different model. A card that could not learn that hash (no snapshot)
+ * keeps the composite rule. `null` = the live hash it needs is not loaded yet, which
+ * is never drift.
+ */
+export function cardInputsMatch(
+  card: { hash_simulation?: string | null; graph_hash?: string | null },
+  ctx: { graphHash?: string | null; simulationHash?: string | null },
+): boolean | null {
+  if (typeof card.hash_simulation === "string" && card.hash_simulation) {
+    const sim = known(ctx.simulationHash);
+    return sim === null ? null : card.hash_simulation === sim;
+  }
+  const graph = known(ctx.graphHash);
+  return graph === null ? null : card.graph_hash === graph;
+}
+
+/**
+ * The Validated Model IN FORCE — ONE rule for the page's badge
+ * (`useModelValidation.deriveCredibility`), the Lab's default model and the chat
+ * (`modelContext.resolveModelContext`), so no surface can follow one model while
+ * another shows a different one (the 2026-12-04 demo: the chat took the newest
+ * model, the page the one validated on the current policies).
+ *
+ * Among the active, validated models: one the user NAMED (by id) wins; else the
+ * models validated on the project's current policies (by content, WP 10.2), else
+ * all of them; within that pool the one whose simulation inputs match (2) and, on
+ * the page, whose scenario world matches (1); equal scores keep the newest. A hash
+ * that is not known is never a preference. A pool with no model validated on the
+ * current policies still yields its newest — which then reads `policy` drift.
+ */
+export function modelInForce<T extends ModelCardLike>(
+  cards: T[],
+  live: LiveHashes,
+  named?: string | null,
+): T | null {
+  const choices = modelChoices(cards);
+  if (named) {
+    const hit = choices.find((c) => c.id === named);
+    if (hit) return hit;
+  }
+  if (choices.length === 0) return null;
+  const policy = known(live.policy);
+  const exact = policy === null ? [] : choices.filter((c) => c.policy_hash === policy);
+  const pool = exact.length > 0 ? exact : choices;
+  const inputs = { graphHash: live.graph, simulationHash: live.simulation };
+  const scenario = known(live.scenario);
+  const score = (c: T) =>
+    (cardInputsMatch(c, inputs) === true ? 2 : 0) + (scenario !== null && c.scenario_hash === scenario ? 1 : 0);
+  // `pool` is newest-first, so equal scores keep the newest card.
+  return pool.reduce((best, c) => (score(c) > score(best) ? c : best), pool[0]);
+}
+
+export type ModelDrift = "policy" | "data" | "scenario";
+
+/** What moved since `card` was validated, against the live hashes: its policy
+ *  content, the simulation's inputs (`cardInputsMatch`), the scenario world (only
+ *  where a scenario is in context). A hash that is not known is never drift. The
+ *  engine is checked against a RUN's build, which only the page has. */
+export function cardDrift(card: ModelCardLike, live: LiveHashes): ModelDrift[] {
+  const drift: ModelDrift[] = [];
+  const policy = known(live.policy);
+  if (policy !== null && card.policy_hash !== policy) drift.push("policy");
+  if (cardInputsMatch(card, { graphHash: live.graph, simulationHash: live.simulation }) === false) drift.push("data");
+  const scenario = known(live.scenario);
+  if (scenario !== null && card.scenario_hash !== scenario) drift.push("scenario");
+  return drift;
 }
 
 /** The model chosen when the user has not chosen: the linked one if this
- *  project has it (any status), else the newest active model, else none. */
-export function defaultModel<T extends ModelLike>(allCards: T[], linked: string | null): T | null {
+ *  project has it (any status), else the model in force — `modelInForce` when the
+ *  live hashes are given, the newest active model when they are not — else none. */
+export function defaultModel<T extends ModelCardLike>(
+  allCards: T[],
+  linked: string | null,
+  live?: LiveHashes,
+): T | null {
   if (linked) {
     const hit = allCards.find((c) => c.id === linked);
     if (hit) return hit;
   }
-  return modelChoices(allCards)[0] ?? null;
+  return live ? modelInForce(allCards, live) : modelChoices(allCards)[0] ?? null;
 }
 
 // ── drift, in words ─────────────────────────────────────────────────────────
 
+/** Policy drift is a policy HASH that differs from the card's. That is true when
+ *  somebody saved other policies AND when nobody did but the snapshot the hash is
+ *  taken of changed (WP 13.4 resolved defaults into it, which re-hashed every
+ *  project) — so it says the policies no longer MATCH, never that a newer one
+ *  exists. */
+const POLICY_DRIFT = "the project's policies no longer match the ones it was validated with";
+
+/** Each component of drift as a phrase about "it", the model — the page lists
+ *  them, the chat joins them (`driftSince`). One author for both. */
 export function driftReasons(drift: string[]): string[] {
   return [
     // WP 11.2 · §4 D259 — `data` is the simulation's INPUTS (the scope the engine
     // reads); a deep-tier change is a note, never this.
     drift.includes("data") ? "the simulation's inputs changed" : null,
-    drift.includes("policy") ? "a newer policy exists" : null,
+    drift.includes("policy") ? POLICY_DRIFT : null,
     drift.includes("scenario") ? "the scenario's world changed" : null,
     drift.includes("engine") ? "the engine changed" : null,
   ].filter((x): x is string => x !== null);
+}
+
+/** The drift as one clause about `subject` ("it", "this model", `"Q4 baseline"`):
+ *  what CHANGED "since <subject> was validated", then the policies that no longer
+ *  match the ones <subject> was validated with. */
+export function driftSince(drift: string[], subject: string): string {
+  const changed = driftReasons(drift.filter((d) => d !== "policy"));
+  const parts = changed.length > 0 ? [`${changed.join(" and ")} since ${subject} was validated`] : [];
+  if (drift.includes("policy")) {
+    // A function replacement: `subject` is a user's model name, and `$&`/`$'` in
+    // a string replacement are patterns, not text.
+    parts.push(parts.length > 0 ? POLICY_DRIFT : POLICY_DRIFT.replace(" it was ", () => ` ${subject} was `));
+  }
+  return parts.join(", and ");
 }
 
 // ── what may be offered for a run of the model (PLAN.md §23 WP 13.3) ────────
@@ -67,7 +194,7 @@ export function modelRunOffer(
   if (drift.includes("scenario") || drift.includes("engine")) {
     return {
       kind: "blocked",
-      reason: `${driftReasons(drift.filter((d) => d !== "data")).join(" and ")} since this model was validated — re-validate it in Policies first.`.replace(/^./, (c) => c.toUpperCase()),
+      reason: `${driftSince(drift.filter((d) => d !== "data"), "this model")} — re-validate it in Policies first.`.replace(/^./, (c) => c.toUpperCase()),
     };
   }
   if (drift.includes("data")) {

@@ -37,10 +37,13 @@ import { deploymentEnabledAgents } from "./router.ts";
 import { CACHE_CHECK_GATE, offEverySurface, SKILL_GATE, type SurfaceGate } from "./surfaceGate.ts";
 import {
   cardProtocol,
+  modelChoices,
   modelDisplayName,
+  modelInForce,
   protocolDeviations,
   scenarioFromModel,
   type Deviation,
+  type ModelCardLike,
 } from "../_shared/modelRules.ts";
 import {
   AGENT_COMMON,
@@ -48,6 +51,7 @@ import {
   MAX_CITATIONS,
   MAX_PAYLOAD_BYTES,
   proposalEnvelope,
+  userStopEnvelope,
 } from "./draftTools.ts";
 import {
   currentHashes,
@@ -201,12 +205,28 @@ export function statedReplications(utterance: string | null | undefined): number
  * own message states, whether the run follows a model)]. THE rule — the draft
  * handler files with it, and the Sentinel states its linked run's count with
  * it, so an alert card cannot state a count its run does not have (§30.5
- * AG-SENT-2). */
-export function chatRunReplications(requested: number, utterance: string | null | undefined, followsModel: boolean): number {
-  return Math.max(
-    REPLICATIONS_MIN,
-    Math.min(agentReplicationsLimit(statedReplications(utterance), followsModel), Math.floor(requested)),
-  );
+ * AG-SENT-2).
+ *
+ * `protocolReplications`, for a run that follows a Validated Model: when the
+ * user's own message states no count, the run never takes FEWER than the
+ * model's protocol count (§27.3 decision 1), itself capped at 30 (§10 entry
+ * 38(al)) — whatever the caller sent, because a caller's count is its own
+ * judgement, not the user's (38(ad)). The 2026-12-04 demo: an LLM turn
+ * carried the exploratory cap (5) into a run that followed the model. A
+ * larger count the caller sends still stops at the cap and shows on the card
+ * as a deviation, as before. Omitted, the rule is unchanged. */
+export function chatRunReplications(
+  requested: number,
+  utterance: string | null | undefined,
+  followsModel: boolean,
+  protocolReplications: number | null = null,
+): number {
+  const stated = statedReplications(utterance);
+  const asked = Math.max(REPLICATIONS_MIN, Math.min(agentReplicationsLimit(stated, followsModel), Math.floor(requested)));
+  if (followsModel && stated === null && protocolReplications !== null && protocolReplications >= 1) {
+    return Math.max(asked, Math.min(AGENT_REPLICATIONS_HARD_CAP, Math.floor(protocolReplications)));
+  }
+  return asked;
 }
 
 const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -278,7 +298,7 @@ export const DRAFT_EXPERIMENT_SPEC_SCHEMA = {
 export const draftExperimentSpecDeclaration: ToolDeclaration = {
   name: "draft_experiment_spec",
   description:
-    "File ONE reviewable experiment-specification proposal: a single scenario run bound to a SAVED policy version (never live tables). Provide EITHER scenario_id (an existing scenario from CONTEXT) OR new_scenario (name + horizon_days, optional disruption_schedule of at most 5 events). Replications: use 5 unless the user's message states a count, then use that count (1-200); the platform caps an unstated count at 5. The platform pre-checks the dispatch gate and attaches the findings; you cannot acknowledge warnings — only the approving reviewer can. Call this once per design ask.",
+    "File ONE reviewable experiment-specification proposal: a single scenario run bound to a SAVED policy version (never live tables). Provide EITHER scenario_id (an existing scenario from CONTEXT) OR new_scenario (name, horizon_days, optional disruption_schedule of at most 5 events). To follow the project's Validated Model, send validated_model_id = the id of the validation card marked in_force in CONTEXT, and use the model's horizon unless the user stated one: omit new_scenario.horizon_days and the model's protocol horizon is used (a different horizon is recorded on the card as a deviation). Replications: a count the user's message states is used (1-200). Otherwise an exploratory run is capped at 5, and a run that follows a Validated Model runs the model's protocol count (never fewer; at most 30) — send that count. The platform pre-checks the dispatch gate and attaches the findings; you cannot acknowledge warnings — only the approving reviewer can. Call this once per design ask.",
   parameters: {
     type: "object",
     properties: {
@@ -291,7 +311,11 @@ export const draftExperimentSpecDeclaration: ToolDeclaration = {
         description: "Define a new scenario instead of reusing one. Mutually exclusive with scenario_id.",
         properties: {
           name: { type: "string", description: "Scenario name (max 120 chars)." },
-          horizon_days: { type: "number", description: "Simulation horizon in days (7-3650)." },
+          horizon_days: {
+            type: "number",
+            description:
+              "Simulation horizon in days (7-3650). Omit it to run the followed Validated Model's horizon; send it only for a horizon the user stated, or for an exploratory run (which needs one).",
+          },
           disruption_schedule: {
             type: "array",
             description:
@@ -300,7 +324,7 @@ export const draftExperimentSpecDeclaration: ToolDeclaration = {
           },
           recovery_overrides: { type: "object", description: "Recovery-policy overrides for this scenario." },
         },
-        required: ["name", "horizon_days"],
+        required: ["name"],
       },
       policy_version_id: {
         type: "string",
@@ -321,7 +345,7 @@ export const draftExperimentSpecDeclaration: ToolDeclaration = {
       validated_model_id: {
         type: "string",
         description:
-          "The Validated Model this run FOLLOWS (ai-agents.md §27): the run then uses the model's policy and data versions and its protocol; differences are recorded as deviations. Omit only for an exploratory run.",
+          "The Validated Model this run FOLLOWS (ai-agents.md §27): the id of the validation card marked in_force in CONTEXT. The run then uses the model's policy and data versions and its protocol (replications, warm-up, horizon); differences are recorded as deviations. Omit only for an exploratory run.",
       },
       exploratory: {
         type: "boolean",
@@ -576,6 +600,21 @@ function scenarioSummary(s: ScenarioRow): Record<string, unknown> {
   };
 }
 
+/** A validation card's protocol as the Designer reads it: what a run that
+ * follows the model uses (`cardProtocol`, the rule the draft tool applies),
+ * with the horizon in weeks AND days — the unit `new_scenario.horizon_days`
+ * takes. A key the card never recorded is null, never invented. */
+function protocolSummary(card: Record<string, unknown>): Record<string, number | null> {
+  const p = cardProtocol(card);
+  const weeks = p.horizon_weeks ?? null;
+  return {
+    replications: p.replications ?? null,
+    warmup_week: p.warmup_week ?? null,
+    horizon_weeks: weeks,
+    horizon_days: weeks === null ? null : weeks * 7,
+  };
+}
+
 /** Deterministic grounding-context builder (§5.4): scenario list ≤ 16 KB,
  * saved policy versions ≤ 8 KB, active validation cards + current hashes
  * ≤ 8 KB, recent runs ≤ 24 KB; 64 KB total. Project artifacts only — never
@@ -598,8 +637,14 @@ export async function buildExperimentContext(
   } catch { /* shown as empty */ }
 
   let versionsJson = "[]";
+  // Every saved version's label by id: a validation card names the version it
+  // was validated on by label, as the page does.
+  const versionLabels = new Map<string, string | null>();
   try {
     const { data } = await db.rpc("list_policy_versions", { p_project_id: ctx.projectId });
+    for (const v of (Array.isArray(data) ? data : []) as Array<Record<string, unknown>>) {
+      versionLabels.set(String(v.id), typeof v.label === "string" ? v.label : null);
+    }
     const rows = (Array.isArray(data) ? data : []).slice(0, 10).map((v: Record<string, unknown>) => ({
       id: v.id,
       label: v.label ?? null,
@@ -609,32 +654,39 @@ export async function buildExperimentContext(
     versionsJson = clampJson(rows, EXPERIMENT_VERSIONS_BUDGET);
   } catch { /* shown as empty */ }
 
+  // The Validated Models, as the skills follow them (round 2 of the
+  // 2026-12-04 demo): the model IN FORCE is the page's — `modelInForce` on
+  // the live hashes — marked and listed FIRST; then the other validated
+  // models in force, newest first. A REJECTED card is no model and is not
+  // listed (it used to be, first when newest). Each card is named, dated and
+  // carries its protocol, the horizon included, so a model-driven draft runs
+  // the model the skills run, with the protocol they run.
   let validationJson = "null";
   try {
+    const live = await currentHashes(db, ctx.projectId);
     const hashes: Record<string, string> = {};
-    try {
-      const { data } = await db.rpc("current_policy_hash", { p_project_id: ctx.projectId });
-      if (typeof data === "string" && data) hashes.policy_hash = data;
-    } catch { /* omitted */ }
-    try {
-      const { data } = await db.rpc("current_graph_hash", { p_project_id: ctx.projectId });
-      if (typeof data === "string" && data) hashes.graph_hash = data;
-    } catch { /* omitted */ }
+    if (live.policy !== "unknown") hashes.policy_hash = live.policy;
+    if (live.graph !== "unknown") hashes.graph_hash = live.graph;
+    if (live.simulation !== "unknown") hashes.simulation_hash = live.simulation;
     const { data: cards } = await db.rpc("list_model_validations", { p_project_id: ctx.projectId });
-    const active = (Array.isArray(cards) ? cards : [])
-      .filter((c: Record<string, unknown>) => c.status === "active")
-      .slice(0, 5)
-      .map((c: Record<string, unknown>) => ({
-        id: c.id,
-        verdict: c.verdict,
-        basis: c.basis,
-        policy_version_id: c.policy_version_id,
-        policy_hash: c.policy_hash,
-        graph_hash: c.graph_hash,
-        scenario_hash: c.scenario_hash,
-        adopted_warmup_days: c.adopted_warmup_days,
-        recommended_replications: c.recommended_replications,
-      }));
+    const rows = (Array.isArray(cards) ? cards : []) as Array<Record<string, unknown> & ModelCardLike>;
+    const inForce = modelInForce(rows, live);
+    const ordered = inForce ? [inForce, ...modelChoices(rows).filter((c) => c !== inForce)] : modelChoices(rows);
+    const active = ordered.slice(0, 5).map((c) => ({
+      id: c.id,
+      name: modelDisplayName(c),
+      in_force: c === inForce,
+      verdict: c.verdict,
+      basis: c.basis,
+      validated_at: c.validated_at ?? null,
+      policy_version_id: c.policy_version_id,
+      policy_version_label: versionLabels.get(String(c.policy_version_id)) ?? null,
+      policy_hash: c.policy_hash,
+      graph_hash: c.graph_hash,
+      ...(c.hash_simulation ? { hash_simulation: c.hash_simulation } : {}),
+      scenario_hash: c.scenario_hash,
+      protocol: protocolSummary(c),
+    }));
     validationJson = clampJson({ current_hashes: hashes, active_cards: active }, EXPERIMENT_VALIDATION_BUDGET);
   } catch { /* shown as null */ }
 
@@ -1039,7 +1091,16 @@ export async function experimentIdempotencyKey(core: {
   );
 }
 
-function validateNewScenario(raw: unknown): { ok: true; value: NormalizedNewScenario } | { ok: false; reason: string } {
+/** The refusal for a horizon that is missing or out of range. */
+const HORIZON_INVALID = "new_scenario.horizon_days must be an integer between 7 and 3650";
+
+/** `horizonOmitted`: no horizon was sent. Only a run that FOLLOWS a Validated
+ * Model may leave it out — the model's horizon is then used (round 2 of the
+ * 2026-12-04 demo, as the skills do) — so the caller decides, once the run's
+ * model is known, and `value.horizon_days` is 0 until then. */
+function validateNewScenario(
+  raw: unknown,
+): { ok: true; value: NormalizedNewScenario; horizonOmitted: boolean } | { ok: false; reason: string } {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return { ok: false, reason: "new_scenario must be an object" };
   }
@@ -1053,9 +1114,10 @@ function validateNewScenario(raw: unknown): { ok: true; value: NormalizedNewScen
   if (!name || name.length > 120) {
     return { ok: false, reason: "new_scenario.name must be a non-empty string (max 120 chars)" };
   }
-  const horizon = Number(o.horizon_days);
-  if (!Number.isFinite(horizon) || !Number.isInteger(horizon) || horizon < 7 || horizon > 3650) {
-    return { ok: false, reason: "new_scenario.horizon_days must be an integer between 7 and 3650" };
+  const horizonOmitted = o.horizon_days === undefined || o.horizon_days === null;
+  const horizon = horizonOmitted ? 0 : Number(o.horizon_days);
+  if (!horizonOmitted && (!Number.isFinite(horizon) || !Number.isInteger(horizon) || horizon < 7 || horizon > 3650)) {
+    return { ok: false, reason: HORIZON_INVALID };
   }
   const schedule = o.disruption_schedule ?? [];
   if (!Array.isArray(schedule)) {
@@ -1082,7 +1144,19 @@ function validateNewScenario(raw: unknown): { ok: true; value: NormalizedNewScen
       disruption_schedule: schedule as Array<Record<string, unknown>>,
       recovery_overrides: recovery as Record<string, unknown>,
     },
+    horizonOmitted,
   };
+}
+
+/** The horizon a run that follows `card` takes when none was sent: the
+ * model's own (`resolveModelContext`'s horizonDays — its protocol, else its
+ * fingerprint, else its baseline scenario's), the one the skills run. null
+ * when the model states none a scenario can take. */
+async function followedModelHorizonDays(ctx: ToolContext, card: Record<string, unknown>): Promise<number | null> {
+  const model = await resolveModelContext(ctx, ctx.draft?.utterance ?? "", String(card.id));
+  if (!model.card || String(model.card.id) !== String(card.id) || model.horizonDays === null) return null;
+  const days = Math.round(model.horizonDays);
+  return days >= 7 && days <= 3650 ? days : null;
 }
 
 /** The model a refusal may offer to REPLAY: one in force whose drift the
@@ -1093,6 +1167,23 @@ function replayableModelId(model: Awaited<ReturnType<typeof resolveModelContext>
   const replayable = model.card !== null && model.drift.length > 0 && !(offer?.kind === "moved" && !offer.replayable) &&
     offer?.kind !== "blocked";
   return replayable ? String(model.card!.id) : null;
+}
+
+/** What the calling model reads when the USER's own words already chose an
+ * exploratory run (decideRun read them so, as a skill does) and the call is
+ * not marked exploratory: send the flag. It is never told to relay the stop:
+ * the Designer's prompt relays a refusal's reason, so a stop handed back here
+ * reaches the user as the model's prose, asking a question they have already
+ * answered (the 2026-12-04 demo's failure). `namedModel`: the model the call
+ * named, which the user did not choose. */
+function exploratoryFlagMissing(why: string, namedModel: string | null): string {
+  return (namedModel
+    ? `No card was filed: the run names Validated Model "${namedModel}", and the project moved since it was validated: ${why}. `
+    : `No card was filed: the run would follow no Validated Model and is not marked exploratory (${why}). `) +
+    `Send exploratory: true only if the user asks for an exploratory run, and do not choose for them — their own ` +
+    `message already asks for one. So call again now ` +
+    (namedModel ? `without validated_model_id and ` : "") +
+    `with exploratory: true; do not relay a choice to them or ask them again.`;
 }
 
 async function draftExperimentSpec(
@@ -1154,10 +1245,12 @@ async function draftExperimentSpec(
     return failureEnvelope(tool, "invalid_params", "replications must be a number (1-200)");
   }
   let newScenario: NormalizedNewScenario | null = null;
+  let horizonOmitted = false;
   if (hasNewScenario) {
     const v = validateNewScenario(args.new_scenario);
     if (!v.ok) return failureEnvelope(tool, "invalid_params", v.reason);
     newScenario = v.value;
+    horizonOmitted = v.horizonOmitted;
   }
 
   // §26 M.2: the comparison type — ONE card, 2-6 arms on one seed.
@@ -1200,41 +1293,41 @@ async function draftExperimentSpec(
   // (§27.8-3) — "exploratory" comes only from the caller, which may send it
   // only when the user asked. The refusal is returned after the earlier gates
   // (policy version, scope, cache), so an ask they answer is answered as before.
+  //
+  // The rule reads the USER's own words, as the skills' does: an answer to an
+  // earlier stop ("run as validated") is that choice, never a reason to ask
+  // again. A stop is the USER's to answer, so it carries the rule's message
+  // for them (`userStopEnvelope`): the loop ends the turn with it, word for
+  // word — what a skill shows (whatIf.ts whatIfReply), and nothing the model
+  // adds (the 2026-12-04 demo's "confirm the replication count (5 ok?)").
   let modelGuardRefusal: ToolEnvelope | null = null;
   // A model the CALLER named (a skill, or a Designer turn) — checked for drift
   // below, once its row is read; a model the rule chose here never drifted.
   const namedByCaller = modelIdArg !== null;
   if (modelIdArg === null && args.exploratory !== true && draftModelGuardEnabled()) {
     const model = await resolveModelContext(ctx, ctx.draft.utterance);
-    const decision = decideRun(model, { mode: null, extendHorizon: false });
+    const said = decideRun(model, parseRunChoice(ctx.draft.utterance));
+    // Exploratory is the CALLER's to mark, even when the user asked for it:
+    // the tool decides as if nothing was said, and the refusal below tells
+    // the caller (not the user, who has already answered).
+    const decision = said.kind === "explore" ? decideRun(model, { mode: null, extendHorizon: false }) : said;
     if (decision.kind === "follow" && model.card) {
       modelIdArg = String(model.card.id);
-    } else {
-      const code = decision.kind === "stop" ? decision.code : "no_model";
-      const message = decision.kind === "stop" ? decision.message : "This project has no Validated Model in force.";
+    } else if (decision.kind === "stop" && said.kind === "explore") {
+      modelGuardRefusal = { kind: "text", data: exploratoryFlagMissing(said.why, null), meta: { tool, row_count: 0, note: decision.code } };
+    } else if (decision.kind === "stop") {
       const replay = replayableModelId(model);
-      modelGuardRefusal = {
-        kind: "text",
-        data: `No card was filed: the run would follow no Validated Model and is not marked exploratory. ${message}\n` +
-          `Relay this to the user and do not choose for them: call again with exploratory: true only if the user asks for an ` +
-          `exploratory run` +
-          (replay ? `, or with validated_model_id "${replay}" only if they choose to run the model as validated` : "") +
-          ".",
-        meta: { tool, row_count: 0, note: code },
-      };
+      const toCaller =
+        `No card was filed: the run would follow no Validated Model and is not marked exploratory. ${decision.message}\n` +
+        `Relay this to the user and do not choose for them: call again with exploratory: true only if the user asks for an ` +
+        `exploratory run` +
+        (replay ? `, or with validated_model_id "${replay}" only if they choose to run the model as validated` : "") +
+        ".";
+      modelGuardRefusal = userStopEnvelope(tool, decision.code, toCaller, decision.message);
     }
   }
 
-  // §5.4 hard gate: the dispatch.ts clamp restated at draft time.
-  // §10 entry 38(ad): an unstated count is capped at the owner's default (5)
-  // for a run that follows NO model. §10 entry 38(al): a run that follows a
-  // Validated Model takes its protocol's count (§27.3 decision 1) but never
-  // more than the 30 hard cap — the difference is shown as a deviation. Only
-  // a count the USER states goes higher; never the model's own argument.
-  // Computed after the decision above: a model the tool follows is a model
-  // the run follows.
   const stated = statedReplications(ctx.draft.utterance);
-  const replications = chatRunReplications(rawReps, ctx.draft.utterance, modelIdArg !== null);
 
   // §27 WP V.3: the followed model must be this project's, in force and
   // validated; the run then binds the MODEL's policy version, whatever was sent.
@@ -1262,24 +1355,25 @@ async function draftExperimentSpec(
     if (namedByCaller && draftModelGuardEnabled()) {
       const model = await resolveModelContext(ctx, ctx.draft.utterance, modelIdArg);
       if (model.card && String(model.card.id) === modelIdArg && model.drift.length > 0) {
-        const decision = decideRun(model, parseRunChoice(ctx.draft.utterance));
-        if (decision.kind !== "follow") {
-          const stop = decision.kind === "stop" ? decision : decideRun(model, { mode: null, extendHorizon: false });
-          const message = stop.kind === "stop" ? stop.message : "";
+        const said = decideRun(model, parseRunChoice(ctx.draft.utterance));
+        if (said.kind === "explore") {
+          // The user chose exploratory: the caller is told to send the flag
+          // (see the neither-path above). A stop is the user's to answer.
+          const unsaid = decideRun(model, { mode: null, extendHorizon: false });
+          const note = unsaid.kind === "stop" ? unsaid.code : "needs_choice";
+          modelGuardRefusal = { kind: "text", data: exploratoryFlagMissing(said.why, model.name), meta: { tool, row_count: 0, note } };
+        } else if (said.kind === "stop") {
           const replay = replayableModelId(model);
-          modelGuardRefusal = {
-            kind: "text",
-            data: `No card was filed: the run names Validated Model "${model.name}", and the project moved since it was ` +
-              `validated. ${message}\n` +
-              `Relay this to the user and do not choose for them: call again with exploratory: true only if the user asks for an ` +
-              `exploratory run` +
-              (replay
-                ? `; naming validated_model_id "${replay}" files the card only once the user's own message says to run the ` +
-                  `model as validated`
-                : "") +
-              ".",
-            meta: { tool, row_count: 0, note: stop.kind === "stop" ? stop.code : "needs_choice" },
-          };
+          const toCaller = `No card was filed: the run names Validated Model "${model.name}", and the project moved since it was ` +
+            `validated. ${said.message}\n` +
+            `Relay this to the user and do not choose for them: call again with exploratory: true only if the user asks for an ` +
+            `exploratory run` +
+            (replay
+              ? `; naming validated_model_id "${replay}" files the card only once the user's own message says to run the ` +
+                `model as validated`
+              : "") +
+            ".";
+          modelGuardRefusal = userStopEnvelope(tool, said.code, toCaller, said.message);
         }
       }
     }
@@ -1297,6 +1391,18 @@ async function draftExperimentSpec(
       } catch { /* the protocol still applies */ }
     }
   }
+  // §5.4 hard gate: the dispatch.ts clamp restated at draft time.
+  // §10 entry 38(ad): an unstated count is capped at the owner's default (5)
+  // for a run that follows NO model. §10 entry 38(al) and §27.3 decision 1: a
+  // run that follows a Validated Model takes at least its PROTOCOL's count,
+  // never more than the 30 hard cap — the difference is shown as a deviation
+  // — whatever the caller sent, so the exploratory cap can never become the
+  // plan of a model run. Only a count the USER states goes elsewhere; never
+  // the model's own argument. Computed once the followed model's row is read:
+  // a model the tool follows is a model the run follows.
+  const protocolReplications = modelCard ? cardProtocol(modelCard).replications ?? null : null;
+  const replications = chatRunReplications(rawReps, ctx.draft.utterance, modelIdArg !== null, protocolReplications);
+
   if (baseScenarioId !== null) {
     const { data: bs } = await db.from("scenarios").select("id,project_id").eq("id", baseScenarioId).maybeSingle();
     if (!bs || String((bs as Record<string, unknown>).project_id) !== ctx.projectId) {
@@ -1391,6 +1497,59 @@ async function draftExperimentSpec(
   // §30.3-4: nothing past this point may file a card that follows no model
   // unlabelled.
   if (modelGuardRefusal) return modelGuardRefusal;
+
+  // Round 2 (2026-12-04): a run that follows a Validated Model and was sent no
+  // horizon runs the MODEL's horizon, as the skill path does; a horizon that
+  // was sent is never replaced (no parser tells a stated horizon from the
+  // caller's own), and one that differs is a deviation on the card. A run
+  // that follows no model has no horizon to take, and is refused as before.
+  if (newScenario && horizonOmitted) {
+    const days = modelCard ? await followedModelHorizonDays(ctx, modelCard) : null;
+    if (days === null) {
+      return failureEnvelope(
+        tool,
+        "invalid_params",
+        `${HORIZON_INVALID} — only a run that follows a Validated Model stating a horizon may leave it out`,
+      );
+    }
+    // The model's horizon must hold the disruption (every arm's, for a
+    // comparison): a run that ends before its disruption does answers nothing.
+    // The skill path asks the user first (whatIf.ts `needs_horizon`, owner
+    // decision 2: a longer run changes the validated setup), and so does this.
+    const base = newScenario.disruption_schedule;
+    const endDay = Math.max(
+      0,
+      ...(arms ? arms.map((a) => a.disruption_schedule ?? base) : [base]).flat()
+        .map((e) => Number(e.start_day ?? 0) + Number(e.duration_days ?? 0))
+        .filter(Number.isFinite),
+    );
+    if (endDay > days) {
+      const name = modelDisplayName(modelCard!);
+      if (parseRunChoice(ctx.draft.utterance).extendHorizon) {
+        return failureEnvelope(
+          tool,
+          "invalid_params",
+          `No card was filed: the user chose to extend the horizon, and Validated Model "${name}" simulates ${days} days while ` +
+            `this disruption runs to day ${endDay}. Call again with new_scenario.horizon_days covering the disruption and its ` +
+            `recovery (more than ${endDay}); the card records it as a deviation from the model.`,
+        );
+      }
+      // In days, as the schedule states them: a week number would have to
+      // pick a convention for "week 1" that the user never saw.
+      const toUser = `"${name}" simulates ${Math.ceil(days / 7)} weeks (${days} days), and this disruption runs to day ${endDay}. ` +
+        `Choose one: an earlier start (so it ends by day ${days}), or say "extend the horizon" for a longer run — ` +
+        `shown on the card as a deviation from the validated model.`;
+      return userStopEnvelope(
+        tool,
+        "needs_horizon",
+        `No card was filed: the run follows Validated Model "${name}", whose horizon ends before this disruption does. ${toUser}\n` +
+          `Relay this to the user and do not choose for them: send new_scenario.horizon_days only once the user's own message ` +
+          `says to extend the horizon.`,
+        toUser,
+      );
+    }
+    newScenario = { ...newScenario, horizon_days: days };
+  }
 
   // §5.4 hard gate 4: read-only gate preview — the SAME runValidationGate the
   // dispatcher enforces, run with acknowledgeWarnings=false and stored as

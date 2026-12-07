@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { formatDuration } from "@/lib/sim/planningTime";
-import { noteReasons } from "@/lib/sim/validatedModel";
+import { driftReasons, noteReasons } from "@/lib/sim/validatedModel";
 import type {
   Credibility,
   DriftComponent,
@@ -39,7 +39,9 @@ const STATE_META = {
 } as const;
 
 const DRIFT_LABEL: Record<DriftComponent, string> = {
-  policy: "policy settings changed since validation",
+  // The sentence the chat and the other page surfaces read (`driftReasons`,
+  // `_shared/modelRules.ts`): true also when nobody saved a policy (WP 13.4).
+  policy: driftReasons(["policy"])[0],
   // WP 11.2 · §4 D259 — the inputs the ENGINE reads; a deep-tier change is a note below.
   data: "the simulation's inputs changed since validation (the data the engine reads)",
   scenario: "baseline scenario changed since validation",

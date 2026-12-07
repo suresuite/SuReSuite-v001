@@ -58,7 +58,10 @@ import {
 import {
   DISRUPTION_WORDS,
   FULL_OUTAGE_WORDS,
+  OTHER_QUESTION,
   QUESTION_WORDS,
+  SETUP_WORDS,
+  asksAboutHistory,
   kpiHeading,
   VOCABULARY,
   withoutNonDisruptions,
@@ -108,12 +111,19 @@ const TIME_TOKEN = new RegExp(TG.timeToken, "i");
 const NOT_A_NAME = new Set<string>(TG.notAName);
 /** A capitalised word in subject position that is not a supplier's name. */
 const NOT_A_SUBJECT = new Set<string>(TG.notASubject);
+/** A common noun that is not a supplier's name on its own ("Transport"). */
+const NOT_A_NAME_ALONE = new Set<string>(TG.notANameAlone);
+/** A supplier named by id: "S001", "S-104", and "S-FAST" (capitals joined
+ * by a hyphen; idTokenIsName says which of those is a name). */
+const ID_TOKEN = /\b([A-Za-z]{1,4}[-_]?\d{1,6}|[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]+)+)\b/g;
 const DISRUPTION_WORDS_ALL = new RegExp(DISRUPTION_WORDS.source, "gi");
 /** "has an", "suffers a 3 week" - what may stand between a named subject and
  * its disruption word. */
 const BEFORE_WORD = new RegExp(`(?:\\s+(?:${TG.betweenSubjectAndWord.join("|")}|\\d+|-))*\\s*$`, "i");
 /** One to three capitalised words at the end of a string: a name. */
 const TRAILING_NAME = /((?:[A-Z][\w&.-]*\s+){0,2}[A-Z][\w&.-]*)\s*$/;
+/** "with Bosch", "at Acme Metals": a name right AFTER a disruption word. */
+const AFTER_WORD_NAME = new RegExp(`^\\s+(?:${TG.afterWord.join("|")})\\s+((?:[A-Z][\\w&.-]*\\s+){0,2}[A-Z][\\w&.-]*)`);
 
 const RANGE = new RegExp(
   `\\b(?:${T.weekWord})\\s*#?\\s*(\\d{1,3})\\s*(?:${T.rangeJoin})\\s*(?:(?:${T.weekWord})\\s*)?#?\\s*(\\d{1,3})\\b`,
@@ -159,6 +169,32 @@ function weeksOf(n: number, unit: string): number {
   return n;
 }
 
+/** The sentence asks what a disruption would do: a question word, or a case
+ * set up ("suppose", "in case", "assume") with no OTHER question beside it -
+ * "in case S1 goes down, who is our backup contact?" asks for a contact. */
+function asksWhatIf(text: string): boolean {
+  // "what is the impact of the S-FAST outage last month" asks about history,
+  // in the present tense: it goes where "what WERE the impacts" goes.
+  if (asksAboutHistory(text)) return false;
+  return QUESTION_WORDS.test(text) || (SETUP_WORDS.test(text) && !OTHER_QUESTION.test(text));
+}
+
+/** Is a capitalised id token a supplier's id, and not words in capitals
+ * ("COVID-19", "ERP-SYNC")? A digit id ("S-104") always is; a capitals one
+ * needs two capitals in a row and no part that is a known non-name. */
+function idTokenIsName(token: string): boolean {
+  if (/^[A-Za-z]{1,4}[-_]?\d{1,6}$/.test(token)) return true;
+  if (!/[A-Z]{2}/.test(token)) return false;
+  return token.split(/[-_]/).every((p) => {
+    const w = p.toLowerCase();
+    return !NOT_A_SUBJECT.has(w) && !NOT_A_NAME.has(w) && !NOT_A_NAME_ALONE.has(w);
+  });
+}
+
+/** What stands between two suppliers LISTED together: "Acme Metals and S1",
+ * "S1, Acme", "Bosch at week 30 and S1", "Bosch, and S1". */
+const LISTED = /^(?:\s*(?:,|&|\+)\s*(?:supplier\s+)?|[^;.?!]{0,40}?\b(?:and|or|plus|as\s+well\s+as)\b[^,;.?!]{0,20}?)$/i;
+
 /** Read one disruption what-if out of a message, or null when it is not one.
  * Deliberately conservative: it needs a disruption word AND a question/run
  * word AND a target; anything else goes to the router as before. */
@@ -170,30 +206,63 @@ export function parseWhatIf(message: string, opts?: { requireQuestion?: boolean 
   const worded = withoutNonDisruptions(text);
   // §26 M2/M5 read a disruption out of an EARLIER message ("how do I
   // mitigate it?"), which need not be phrased as a question.
-  if (!DISRUPTION_WORDS.test(worded) || (opts?.requireQuestion !== false && !QUESTION_WORDS.test(text))) return null;
+  if (!DISRUPTION_WORDS.test(worded) || (opts?.requireQuestion !== false && !asksWhatIf(text))) return null;
 
   // --- targets: "the plant", "supplier X", id-shaped tokens (S001, S-104),
   // or a capitalised name that is the subject of the disruption ("Bosch is
   // down") - the shapes the engine's rule can resolve to a supplier or the plant.
   let targets: string[] = [];
-  const push = (t: string) => {
+  /** How each target (lower case) was read: "named" - the plant, "supplier
+   * X" or an id; "subject" - a capitalised subject; "after" - a capitalised
+   * word right after a disruption word. */
+  const readAs = new Map<string, Set<"named" | "subject" | "after">>();
+  const push = (t: string, how: "named" | "subject" | "after") => {
     const v = t.replace(/^[("'`]+|[)"'`.,;:!?]+$/g, "").trim();
-    if (v && !TIME_TOKEN.test(v) && !targets.some((x) => x.toLowerCase() === v.toLowerCase())) targets.push(v);
+    if (!v || TIME_TOKEN.test(v)) return;
+    const key = v.toLowerCase();
+    if (!targets.some((x) => x.toLowerCase() === key)) targets.push(v);
+    readAs.set(key, (readAs.get(key) ?? new Set()).add(how));
   };
-  if (/\b(?:the\s+)?(?:plant|factory)\b/i.test(text)) push("plant");
+  if (/\b(?:the\s+)?(?:plant|factory)\b/i.test(text)) push("plant", "named");
   for (const m of text.matchAll(/\bsuppliers?\s+(?:named\s+|called\s+)?["'`]?([A-Za-z0-9][\w.-]{0,40})/gi)) {
     const word = m[1];
     // "supplier outage", "supplier at week", "supplier can't" — a word, not a name.
-    if (!NOT_A_NAME.has(word.toLowerCase())) push(word);
+    if (!NOT_A_NAME.has(word.toLowerCase())) push(word, "named");
   }
-  for (const m of text.matchAll(/\b([A-Za-z]{1,4}[-_]?\d{1,6})\b/g)) push(m[1]);
-  for (const m of worded.matchAll(DISRUPTION_WORDS_ALL)) {
-    const name = text.slice(0, m.index).replace(BEFORE_WORD, "").match(TRAILING_NAME)?.[1];
-    if (!name) continue;
+  for (const m of text.matchAll(ID_TOKEN)) if (idTokenIsName(m[1])) push(m[1], "named");
+  // A capitalised name as the SUBJECT of a disruption word ("Bosch is down")
+  // or right after it ("a disruption with Bosch"), under one filter.
+  const pushName = (name: string | undefined, how: "subject" | "after") => {
+    if (!name) return;
     const words = name.split(/\s+/);
     while (words.length > 0 && NOT_A_SUBJECT.has(words[0].toLowerCase())) words.shift();
-    if (words.length === 0 || words.some((w) => NOT_A_SUBJECT.has(w.toLowerCase()) || NOT_A_NAME.has(w.toLowerCase()))) continue;
-    if (words.join("").length >= 3) push(words.join(" "));
+    if (words.length === 0 || words.some((w) => NOT_A_SUBJECT.has(w.toLowerCase()) || NOT_A_NAME.has(w.toLowerCase()))) return;
+    // "a disruption with Transport": a common noun alone is not a name.
+    if (words.length === 1 && NOT_A_NAME_ALONE.has(words[0].toLowerCase())) return;
+    if (words.join("").length >= 3) push(words.join(" "), how);
+  };
+  for (const m of worded.matchAll(DISRUPTION_WORDS_ALL)) {
+    pushName(text.slice(0, m.index).replace(BEFORE_WORD, "").match(TRAILING_NAME)?.[1], "subject");
+    pushName(text.slice(m.index! + m[0].length).match(AFTER_WORD_NAME)?.[1], "after");
+  }
+  // A capitalised word read ONLY after a disruption word gives way to a
+  // supplier the sentence names ("an outage at Hannover Messe for S-FAST":
+  // the target is S-FAST) - unless it is LISTED with the nearest such
+  // supplier ("an outage at Acme Metals and S1", "a disruption with Bosch at
+  // week 30 and S1 too"), which makes it a second one.
+  const named = targets.filter((t) => readAs.get(t.toLowerCase())!.has("named"));
+  const listedWith = (t: string) =>
+    named.some((n) => {
+      const [i, j] = [text.toLowerCase().indexOf(t.toLowerCase()), text.toLowerCase().indexOf(n.toLowerCase())];
+      if (i < 0 || j < 0) return false;
+      const between = i < j ? text.slice(i + t.length, j) : text.slice(j + n.length, i);
+      return !named.some((o) => o !== n && between.toLowerCase().includes(o.toLowerCase())) && LISTED.test(between);
+    });
+  if (named.length > 0) {
+    targets = targets.filter((t) => {
+      const how = readAs.get(t.toLowerCase())!;
+      return how.size !== 1 || !how.has("after") || listedWith(t);
+    });
   }
   // "supplier Acme Metals goes dark" reads both "Acme" and "Acme Metals":
   // keep the fuller name, which is the one that resolves unambiguously.
