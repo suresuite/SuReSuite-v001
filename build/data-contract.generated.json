@@ -5,21 +5,21 @@
   "sources": {
     "introspected": {
       "generator": "scripts/data-contract/introspect.mjs",
-      "migrations_found": 417,
-      "migrations_applied": 409,
-      "last_migration": "20261121000001_local_inference_provider.sql"
+      "migrations_found": 418,
+      "migrations_applied": 410,
+      "last_migration": "20261221000001_run_decision_traces.sql"
     },
-    "sidecars": 77,
+    "sidecars": 78,
     "registry": {
       "engine_version": "0.8.3",
       "policies": 24
     }
   },
   "counts": {
-    "tables_in_schema": 94,
-    "tables_covered": 77,
-    "columns_covered": 1026,
-    "check_constraints": 108,
+    "tables_in_schema": 95,
+    "tables_covered": 78,
+    "columns_covered": 1033,
+    "check_constraints": 111,
     "engine_requirements": 7,
     "orphans": 0,
     "phantom_tables": 0
@@ -32492,6 +32492,360 @@
       "note": "WP 2.2 seeded `data_edit_inputs` and `data_edit_policies` into this table from whatever `data_editing` already said, so effective access on the day of deploy was identical to the day before. `data_editing` is deliberately still here: it is removed when the last call site has moved to one of the new keys, not before.",
       "analysis_kinds": null
     },
+    "run_decision_traces": {
+      "table": "run_decision_traces",
+      "schema_name": "public",
+      "tier": "5",
+      "tier_name": "results — pinned to dataset + policy + engine version",
+      "grain": "One week of one INSPECTION run's decision trace: every policy decision the engine recorded that week, in the order it recorded them — among them each message the coordinating agents (P-X.2) sent, recorded as `msg_<performative>`. Written ONLY for an inspection run (exactly one replication, engine trace raised to full debug), because the engine keeps no trace otherwise; every other run has no rows here. Tier 5 — a RESULT of one run, input to nothing; a row is superseded by re-running, never edited.",
+      "owner": "engine",
+      "created_by": "20261221000001_run_decision_traces.sql",
+      "sidecar": "supabase/contract/run_decision_traces.contract.yaml",
+      "natural_key_unique": [
+        {
+          "source": "column PRIMARY KEY",
+          "columns": [
+            "id"
+          ],
+          "name": "run_decision_traces_pkey"
+        },
+        {
+          "source": "UNIQUE index",
+          "columns": [
+            "run_id",
+            "week"
+          ],
+          "name": "run_decision_traces_run_week_uq"
+        }
+      ],
+      "natural_key_intended": [
+        "run_id",
+        "week"
+      ],
+      "ingest_dataset": null,
+      "surfaces": [
+        {
+          "page": "SimulationLab.tsx",
+          "via": "component AgentConversation (mounted by ResultsDashboard) → rpc run_decision_trace (one run's trace, every week)",
+          "grain": "table",
+          "evidence": "src/lib/sim/decisionTrace.ts:53",
+          "confirmed": true,
+          "note": "Shown only on a run the coordinating agents took part in (its replications carry `cp_plans`). Reads the whole trace once per run; the panel pages it a week at a time in the browser. With no trace it says why — several replications, a browser-computed run, or a swept one — and offers an inspection run of the same scenario when it has one replication, rather than rendering empty (§4 D113's shape)."
+        }
+      ],
+      "governance": {
+        "read": null,
+        "write": null,
+        "min_project_role": "viewer",
+        "audited": false,
+        "rls_enabled": true,
+        "note": "No API role reads or writes the table: RLS is on with no policy, and `anon`/`authenticated` hold no grant on it. ONE WRITER, the Fly worker with the service role (`_write_decision_trace`, upserting on `(run_id, week)` in chunks, which FAILS an inspection run rather than reporting it green when the rows do not persist — the `run_item_series` rule). The browser engine (Pyodide, as anon) does not write here, so a browser-computed inspection run has no trace and the reader says so. ONE READ, `run_decision_trace(p_user_id, p_run_id)`, SECURITY DEFINER, which names its reader and authorizes it by `has_project_access` on the run's project (the D169 shape) — the reader is client-asserted, as everywhere under this app's custom auth (D28). `sweep_expired_run_series` deletes an expired run's rows with its per-item series; deleting the run or the project removes them (`ON DELETE CASCADE`). NOT AUDITED, and that is the tier: `audit-actor` covers tiers 2–4."
+      },
+      "rls": {
+        "enabled": true,
+        "forced": false,
+        "policies": [],
+        "determinate": true
+      },
+      "constraints": [
+        {
+          "name": "run_decision_traces_pkey",
+          "kind": "PRIMARY KEY",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "implicit": true,
+          "added_by": "20261221000001_run_decision_traces.sql"
+        },
+        {
+          "name": "run_decision_traces_week_check",
+          "kind": "CHECK",
+          "columns": [
+            "week"
+          ],
+          "definition": "CHECK (week >= 0)",
+          "implicit": true,
+          "added_by": "20261221000001_run_decision_traces.sql"
+        },
+        {
+          "name": "run_decision_traces_records_check",
+          "kind": "CHECK",
+          "columns": [
+            "records"
+          ],
+          "definition": "CHECK (jsonb_typeof(records) = 'array')",
+          "implicit": true,
+          "added_by": "20261221000001_run_decision_traces.sql"
+        },
+        {
+          "name": "run_decision_traces_run_records_dropped_check",
+          "kind": "CHECK",
+          "columns": [
+            "run_records_dropped"
+          ],
+          "definition": "CHECK (run_records_dropped >= 0)",
+          "implicit": true,
+          "added_by": "20261221000001_run_decision_traces.sql"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "run_decision_traces_run_week_uq",
+          "unique": true,
+          "columns": [
+            "run_id",
+            "week"
+          ],
+          "nulls_not_distinct": false,
+          "predicate": null,
+          "partial": false,
+          "added_by": "20261221000001_run_decision_traces.sql"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()",
+          "primary_key": true,
+          "unique": false,
+          "references": null,
+          "added_by": "20261221000001_run_decision_traces.sql",
+          "unit": null,
+          "unit_source": "none",
+          "unit_column": null,
+          "normalize_at_promotion": null,
+          "meaning": "Surrogate key. The row's identity is `natural_key_intended`; nothing reads or joins on this.",
+          "grain": "identifier",
+          "computed_by": null,
+          "engine": {
+            "consumed_by": null,
+            "transform": null,
+            "missing_default": null
+          },
+          "substitutions": [],
+          "ingest": {
+            "csv_header": null,
+            "required": false,
+            "validate": null
+          },
+          "surfaces": [],
+          "resolution": null,
+          "note": null,
+          "engine_requirement": null
+        },
+        {
+          "name": "run_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "primary_key": false,
+          "unique": false,
+          "references": {
+            "schema": "public",
+            "table": "simulation_runs",
+            "columns": [
+              "id"
+            ],
+            "on_delete": "CASCADE"
+          },
+          "added_by": "20261221000001_run_decision_traces.sql",
+          "unit": null,
+          "unit_source": "none",
+          "unit_column": null,
+          "normalize_at_promotion": null,
+          "meaning": "The `simulation_runs` row this trace belongs to. ON DELETE CASCADE — the trace of a run that no longer exists is not evidence. Half of the natural key, and what the one read filters on.",
+          "grain": "identifier",
+          "computed_by": null,
+          "engine": {
+            "consumed_by": null,
+            "transform": null,
+            "missing_default": null
+          },
+          "substitutions": [],
+          "ingest": {
+            "csv_header": null,
+            "required": false,
+            "validate": null
+          },
+          "surfaces": [],
+          "resolution": null,
+          "note": null,
+          "engine_requirement": null
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "primary_key": false,
+          "unique": false,
+          "references": {
+            "schema": "public",
+            "table": "projects",
+            "columns": [
+              "id"
+            ],
+            "on_delete": "CASCADE"
+          },
+          "added_by": "20261221000001_run_decision_traces.sql",
+          "unit": null,
+          "unit_source": "none",
+          "unit_column": null,
+          "normalize_at_promotion": null,
+          "meaning": "The owning project, denormalized from the run so a project's rows can be reached without the join. ON DELETE CASCADE.",
+          "grain": "identifier",
+          "computed_by": null,
+          "engine": {
+            "consumed_by": null,
+            "transform": null,
+            "missing_default": null
+          },
+          "substitutions": [],
+          "ingest": {
+            "csv_header": null,
+            "required": false,
+            "validate": null
+          },
+          "surfaces": [],
+          "resolution": null,
+          "note": null,
+          "engine_requirement": null
+        },
+        {
+          "name": "week",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "primary_key": false,
+          "unique": false,
+          "references": null,
+          "added_by": "20261221000001_run_decision_traces.sql",
+          "unit": "week",
+          "unit_source": "fixed",
+          "unit_column": null,
+          "normalize_at_promotion": null,
+          "meaning": "The engine's absolute week (0-based tick, warm-up included) the records were made in — the same week an event's start and a risk signal's sensed week are stated in. Half of the natural key.",
+          "grain": "identifier",
+          "computed_by": null,
+          "engine": {
+            "consumed_by": "scsim_bridge.py::compute_run_from_project -> decision_trace.weeks[].week",
+            "transform": "the records of ScenarioResult.decision_trace grouped on their own `week`",
+            "missing_default": null
+          },
+          "substitutions": [],
+          "ingest": {
+            "csv_header": null,
+            "required": false,
+            "validate": null
+          },
+          "surfaces": [],
+          "resolution": null,
+          "note": null,
+          "engine_requirement": null
+        },
+        {
+          "name": "records",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "primary_key": false,
+          "unique": false,
+          "references": null,
+          "added_by": "20261221000001_run_decision_traces.sql",
+          "unit": null,
+          "unit_source": "none",
+          "unit_column": null,
+          "normalize_at_promotion": null,
+          "meaning": "That week's decision-trace records, in emission order. Each is one policy decision as `scsim/scsim/core/decisions.py::DecisionLog.record` writes it — the policy, the entity it acted on, a rationale code from that policy's declared closed vocabulary (published in the registry export), the values the rule read and what it did. A coordinating agent's message is a record whose rationale is `msg_<performative>`, whose node is the sender and whose inputs name the receiver, the subject and the negotiation round.",
+          "grain": "level",
+          "computed_by": null,
+          "engine": {
+            "consumed_by": "scsim_bridge.py::compute_run_from_project -> decision_trace.weeks[].records",
+            "transform": "the engine's records unchanged except that a non-finite number becomes null",
+            "missing_default": null
+          },
+          "substitutions": [],
+          "ingest": {
+            "csv_header": null,
+            "required": false,
+            "validate": null
+          },
+          "surfaces": [],
+          "resolution": null,
+          "note": "DEFAULT `'[]'` and CHECK an array: a week with no row had no decision; a row is never written empty by the worker.",
+          "engine_requirement": null
+        },
+        {
+          "name": "run_records_dropped",
+          "type": "integer",
+          "nullable": false,
+          "default": "0",
+          "primary_key": false,
+          "unique": false,
+          "references": null,
+          "added_by": "20261221000001_run_decision_traces.sql",
+          "unit": "count",
+          "unit_source": "fixed",
+          "unit_column": null,
+          "normalize_at_promotion": null,
+          "meaning": "How many records the engine counted but did not keep for the whole RUN, because it caps a run at `MAX_RECORDS`. The same value on every row of a run, so a reader holding any page knows the trace is partial. 0 = complete.",
+          "grain": "level",
+          "computed_by": null,
+          "engine": {
+            "consumed_by": "scsim_bridge.py::compute_run_from_project -> decision_trace.dropped",
+            "transform": "ScenarioResult.decision_trace['dropped']",
+            "missing_default": "0"
+          },
+          "substitutions": [],
+          "ingest": {
+            "csv_header": null,
+            "required": false,
+            "validate": null
+          },
+          "surfaces": [],
+          "resolution": null,
+          "note": null,
+          "engine_requirement": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()",
+          "primary_key": false,
+          "unique": false,
+          "references": null,
+          "added_by": "20261221000001_run_decision_traces.sql",
+          "unit": null,
+          "unit_source": "none",
+          "unit_column": null,
+          "normalize_at_promotion": null,
+          "meaning": "When the row was first inserted. An upsert of the same key does not re-stamp it.",
+          "grain": "metadata",
+          "computed_by": null,
+          "engine": {
+            "consumed_by": null,
+            "transform": null,
+            "missing_default": null
+          },
+          "substitutions": [],
+          "ingest": {
+            "csv_header": null,
+            "required": false,
+            "validate": null
+          },
+          "surfaces": [],
+          "resolution": null,
+          "note": null,
+          "engine_requirement": null
+        }
+      ],
+      "note": null,
+      "analysis_kinds": null
+    },
     "run_item_series": {
       "table": "run_item_series",
       "schema_name": "public",
@@ -45273,5 +45627,5 @@
   },
   "orphans": [],
   "phantom_tables": [],
-  "contract_version": "518407a7010e"
+  "contract_version": "988b1f938f16"
 }

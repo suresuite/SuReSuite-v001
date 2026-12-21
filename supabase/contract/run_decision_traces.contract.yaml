@@ -1,0 +1,178 @@
+# AUTHORED — the data contract's sidecar for `run_decision_traces`.
+# Blueprint G23 · multi-agent-coordination.md §10 WP X2.3b. Edit this file;
+# docs/data/tables/*.md is generated from it.
+#
+# The decision-trace sibling of `run_item_series`: the same run (an INSPECTION
+# run), the same writer (the Fly worker), the same tier and the same retention.
+# What differs is the posture — RLS with no policy and one reader-naming RPC,
+# so this table does not join the D28 list `run_item_series` is on. The record
+# shape is NOT restated here: it is `scsim/scsim/core/decisions.py`'s, and
+# restating it would be a second author of one fact (§4 D101).
+table: run_decision_traces
+tier: "5"
+schema_name: public
+grain: >-
+  One week of one INSPECTION run's decision trace: every policy decision the
+  engine recorded that week, in the order it recorded them — among them each
+  message the coordinating agents (P-X.2) sent, recorded as `msg_<performative>`.
+  Written ONLY for an inspection run (exactly one replication, engine trace
+  raised to full debug), because the engine keeps no trace otherwise; every
+  other run has no rows here. Tier 5 — a RESULT of one run, input to nothing; a
+  row is superseded by re-running, never edited.
+owner: engine
+
+natural_key_unique:
+  - source: "column PRIMARY KEY"
+    columns: [id]
+    name: "run_decision_traces_pkey"
+  - source: "UNIQUE index 20261221000001_run_decision_traces.sql"
+    columns: [run_id, week]
+    name: "run_decision_traces_run_week_uq"
+
+natural_key_intended: [run_id, week]
+
+governance:
+  read: null
+  write: null
+  min_project_role: viewer
+  audited: false
+  rls_enabled: true
+  note: >-
+    No API role reads or writes the table: RLS is on with no policy, and
+    `anon`/`authenticated` hold no grant on it. ONE WRITER, the Fly worker with
+    the service role (`_write_decision_trace`, upserting on `(run_id, week)` in
+    chunks, which FAILS an inspection run rather than reporting it green when
+    the rows do not persist — the `run_item_series` rule). The browser engine
+    (Pyodide, as anon) does not write here, so a browser-computed inspection run
+    has no trace and the reader says so. ONE READ, `run_decision_trace(p_user_id,
+    p_run_id)`, SECURITY DEFINER, which names its reader and authorizes it by
+    `has_project_access` on the run's project (the D169 shape) — the reader is
+    client-asserted, as everywhere under this app's custom auth (D28).
+    `sweep_expired_run_series` deletes an expired run's rows with its per-item
+    series; deleting the run or the project removes them (`ON DELETE CASCADE`).
+    NOT AUDITED, and that is the tier: `audit-actor` covers tiers 2–4.
+
+surfaces:
+  - page: "SimulationLab.tsx"
+    via: "component AgentConversation (mounted by ResultsDashboard) → rpc run_decision_trace (one run's trace, every week)"
+    grain: table
+    evidence: "src/lib/sim/decisionTrace.ts:53"
+    confirmed: true
+    note: >-
+      Shown only on a run the coordinating agents took part in (its replications
+      carry `cp_plans`). Reads the whole trace once per run; the panel pages it a
+      week at a time in the browser. With no trace it says why — several
+      replications, a browser-computed run, or a swept one — and offers an
+      inspection run of the same scenario when it has one replication, rather
+      than rendering empty (§4 D113's shape).
+
+fields:
+  id:
+    type: "uuid"
+    unit: null
+    unit_source: none
+    meaning: >-
+      Surrogate key. The row's identity is `natural_key_intended`; nothing reads
+      or joins on this.
+    grain: identifier
+    engine: {consumed_by: null, transform: null, missing_default: null}
+    substitutions: []
+    ingest: {csv_header: null, required: false, validate: null}
+    surfaces: []
+    resolution: null
+  run_id:
+    type: "uuid"
+    unit: null
+    unit_source: none
+    meaning: >-
+      The `simulation_runs` row this trace belongs to. ON DELETE CASCADE — the
+      trace of a run that no longer exists is not evidence. Half of the natural
+      key, and what the one read filters on.
+    grain: identifier
+    engine: {consumed_by: null, transform: null, missing_default: null}
+    substitutions: []
+    ingest: {csv_header: null, required: false, validate: null}
+    surfaces: []
+    resolution: null
+  project_id:
+    type: "uuid"
+    unit: null
+    unit_source: none
+    meaning: >-
+      The owning project, denormalized from the run so a project's rows can be
+      reached without the join. ON DELETE CASCADE.
+    grain: identifier
+    engine: {consumed_by: null, transform: null, missing_default: null}
+    substitutions: []
+    ingest: {csv_header: null, required: false, validate: null}
+    surfaces: []
+    resolution: null
+  week:
+    type: "integer"
+    unit: "week"
+    unit_source: fixed
+    meaning: >-
+      The engine's absolute week (0-based tick, warm-up included) the records
+      were made in — the same week an event's start and a risk signal's sensed
+      week are stated in. Half of the natural key.
+    grain: identifier
+    engine:
+      consumed_by: "scsim_bridge.py::compute_run_from_project -> decision_trace.weeks[].week"
+      transform: "the records of ScenarioResult.decision_trace grouped on their own `week`"
+      missing_default: null
+    substitutions: []
+    ingest: {csv_header: null, required: false, validate: null}
+    surfaces: []
+    resolution: null
+  records:
+    type: "jsonb"
+    unit: null
+    unit_source: none
+    meaning: >-
+      That week's decision-trace records, in emission order. Each is one policy
+      decision as `scsim/scsim/core/decisions.py::DecisionLog.record` writes it —
+      the policy, the entity it acted on, a rationale code from that policy's
+      declared closed vocabulary (published in the registry export), the values
+      the rule read and what it did. A coordinating agent's message is a record
+      whose rationale is `msg_<performative>`, whose node is the sender and
+      whose inputs name the receiver, the subject and the negotiation round.
+    grain: level
+    engine:
+      consumed_by: "scsim_bridge.py::compute_run_from_project -> decision_trace.weeks[].records"
+      transform: "the engine's records unchanged except that a non-finite number becomes null"
+      missing_default: null
+    substitutions: []
+    ingest: {csv_header: null, required: false, validate: null}
+    surfaces: []
+    resolution: null
+    note: >-
+      DEFAULT `'[]'` and CHECK an array: a week with no row had no decision; a
+      row is never written empty by the worker.
+  run_records_dropped:
+    type: "integer"
+    unit: "count"
+    unit_source: fixed
+    meaning: >-
+      How many records the engine counted but did not keep for the whole RUN,
+      because it caps a run at `MAX_RECORDS`. The same value on every row of a
+      run, so a reader holding any page knows the trace is partial. 0 = complete.
+    grain: level
+    engine:
+      consumed_by: "scsim_bridge.py::compute_run_from_project -> decision_trace.dropped"
+      transform: "ScenarioResult.decision_trace['dropped']"
+      missing_default: "0"
+    substitutions: []
+    ingest: {csv_header: null, required: false, validate: null}
+    surfaces: []
+    resolution: null
+  created_at:
+    type: "timestamp with time zone"
+    unit: null
+    unit_source: none
+    meaning: "When the row was first inserted. An upsert of the same key does not re-stamp it."
+    grain: metadata
+    engine: {consumed_by: null, transform: null, missing_default: null}
+    substitutions: []
+    ingest: {csv_header: null, required: false, validate: null}
+    surfaces: []
+    resolution: null

@@ -4389,8 +4389,8 @@ export type ProjectDeletion = {
 };
 
 export const PROJECT_DELETION: ProjectDeletion = {
-  "projectScoped": 55,
-  "cascade": 44,
+  "projectScoped": 56,
+  "cascade": 45,
   "detached": [
     "chat_threads",
     "user_files"
@@ -4497,7 +4497,7 @@ export type ReadExposure = {
 };
 
 export const READ_EXPOSURE: ReadExposure = {
-  "described": 77,
+  "described": 78,
   "open": [
     {
       "table": "analysis_kinds",

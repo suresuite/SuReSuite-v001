@@ -122,6 +122,17 @@
         A signal sensed before the first measured week moves to it, as a fixed event start does,
         and is counted (`cp_signals_shifted`). A project that sets no `coordination` maps exactly
         as before: no KPI, series or frozen reference run moved.
+    - date: 2026-12-21
+      commit: null
+      tier: 1
+      summary: >-
+        An inspection run's decision trace now leaves the engine (design
+        docs/design/multi-agent-coordination.md §10 X2.3b). The worker's bridge returns
+        `ScenarioResult.decision_trace` grouped by week, the records unchanged except that a
+        non-finite number becomes null, and the worker keeps it in `run_decision_traces` beside
+        the per-item series; among the records are the coordinating agents' messages. Only the
+        run's output changed shape: no KPI, series or frozen reference run moved, and an
+        ordinary Monte Carlo run carries no trace, as before.
 
 - version: "0.8.2"
   date: 2026-10-27

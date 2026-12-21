@@ -371,6 +371,10 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
     target: { id: string; name: string } & Parameters<typeof protocolDeviations>[1] = selected!,
     /** §23 WP 13.3 — the model's policies on CURRENT data, never validated. */
     currentAsExploratory = false,
+    /** G23 WP X2.3b — one replication with the full trace (per-item series and
+     *  the decision trace). Always a fresh computation: a stored run with the
+     *  same inputs was not traced, so reusing it would show no trace. */
+    inspection = false,
   ) => {
     if (!projectId || !target) return;
     if (!canRunSimulations) {
@@ -384,7 +388,8 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
         scenarioId: target.id,
         policyVersionId: followModel ? chosenModel!.policy_version_id : versionId,
         acknowledgeWarnings: ackWarnings,
-        forceRerun,
+        forceRerun: forceRerun || inspection,
+        ...(inspection ? { inspection: true } : {}),
         engineId: chosenEngineId,
         actorUserId: user?.id ?? null,
         bytesEstimate: storageEstimate(target.replications, target.horizon_days).bytes,
@@ -415,7 +420,7 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
           setPane("results");
           return;
         }
-        await dispatchRun(versionId, true, target, currentAsExploratory);
+        await dispatchRun(versionId, true, target, currentAsExploratory, inspection);
         return;
       }
       // Typed 422: render the gate's findings structurally in the run pane.
@@ -439,6 +444,28 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
     }
     if (!policyVersionId || policyDirty) return;
     await dispatchRun(policyVersionId);
+  };
+
+  // The agents' conversation needs an inspection run of THIS scenario. The worker
+  // honours inspection only for one replication, so it is offered only then and
+  // the panel says why otherwise — the Lab does not write a scenario of its own.
+  const traceRunNote =
+    selected && selected.replications !== 1
+      ? `Set this scenario to 1 replication in Setup to run it with the full trace (it has ${selected.replications}).`
+      : !canRunSimulations
+        ? projectRights.refusal("simulation_lab") ?? "Running simulations isn't enabled for your account."
+        : null;
+  const handleTraceRun = async () => {
+    if (!projectId || !selected || traceRunNote) return;
+    if (usingModel && chosenModel) {
+      await dispatchRun(chosenModel.policy_version_id, true, selected, false, true);
+      return;
+    }
+    if (!policyVersionId || policyDirty) {
+      toast.error("Save the policy version first — a traced run, like any run, uses a saved version.");
+      return;
+    }
+    await dispatchRun(policyVersionId, true, selected, false, true);
   };
 
   // "Run this model" from the read-only validated baseline: the scenario a run
@@ -1104,6 +1131,8 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
                     scenario={selected}
                     credibility={cred.resolveRun(latestRun)}
                     projectName={projects.find((p) => p.id === projectId)?.name ?? null}
+                    onTraceRun={traceRunNote ? undefined : () => void handleTraceRun()}
+                    traceRunNote={traceRunNote}
                   />
                 ) : (
                   <CompareScenariosPanel

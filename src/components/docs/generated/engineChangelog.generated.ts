@@ -71,6 +71,12 @@ export const ENGINE_CHANGES: EngineChange[] = [
         "commit": null,
         "tier": 2,
         "summary": "The coordinating agents can now be switched on from a project (P-X.2; design docs/design/multi-agent-coordination.md §10 X2.1–X2.2). A scenario's recovery playbook carries `coordination`: the planner's settings, the risk signals the Disruption Sentinel sensed and the exposure map the Network Cartographer built. The mapper validates each setting against P-X.2's own model and drops a refused value with its reason; signals convert days to weeks on the scenario-event rule; an edge to a supplier the project does not have is skipped and said; the backup supplier policy is not added beside the agents. A signal sensed before the first measured week moves to it, as a fixed event start does, and is counted (`cp_signals_shifted`). A project that sets no `coordination` maps exactly as before: no KPI, series or frozen reference run moved."
+      },
+      {
+        "date": "2026-12-21",
+        "commit": null,
+        "tier": 1,
+        "summary": "An inspection run's decision trace now leaves the engine (design docs/design/multi-agent-coordination.md §10 X2.3b). The worker's bridge returns `ScenarioResult.decision_trace` grouped by week, the records unchanged except that a non-finite number becomes null, and the worker keeps it in `run_decision_traces` beside the per-item series; among the records are the coordinating agents' messages. Only the run's output changed shape: no KPI, series or frozen reference run moved, and an ordinary Monte Carlo run carries no trace, as before."
       }
     ],
     "backfilled": false,

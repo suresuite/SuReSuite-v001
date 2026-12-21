@@ -2028,7 +2028,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "all-tables": {
-    "minutes": 222,
+    "minutes": 224,
     "sections": [
       {
         "id": "how-to-read-this",
@@ -2257,6 +2257,10 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       {
         "id": "role_capabilities",
         "title": "role_capabilities"
+      },
+      {
+        "id": "run_decision_traces",
+        "title": "run_decision_traces"
       },
       {
         "id": "run_item_series",

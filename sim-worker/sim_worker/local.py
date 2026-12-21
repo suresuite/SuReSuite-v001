@@ -130,7 +130,8 @@ def run_from_snapshots(
 ) -> dict[str, Any]:
     """Compute one run. Returns::
 
-        {"engine_version", "run_update", "replications", "item_series", "series", "kpis"}
+        {"engine_version", "run_update", "replications", "item_series", "decision_trace",
+         "series", "kpis"}
 
     ``run_update`` is the simulation_runs row the worker writes (minus the ids
     and timestamps a database assigns); ``replications`` are run_replications
@@ -148,6 +149,9 @@ def run_from_snapshots(
         "run_update": run_update,
         "replications": replications,
         "item_series": out.get("item_series") or [],
+        # The inspection run's decision trace (G23 WP X2.3b), grouped by week;
+        # None on every other run.
+        "decision_trace": out.get("decision_trace"),
         "series": long_columns(replications),
         "kpis": out,
     }

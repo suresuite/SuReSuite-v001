@@ -42,7 +42,7 @@
       "path": "sim-worker/sim_worker/local.py",
       "symbols": "run_from_snapshots",
       "manual_page": "your-first-project",
-      "sha256": "92a2eb64f6da22eb4beb85e023ada2c7fcb30a7989ff1f06cb37d4cef030e19c"
+      "sha256": "1de86c1290dcf2ac7e362f7a9d3303de3838e89310e60f8ef638e9821a29c779"
     },
     {
       "path": "scsim/scsim/kpi/compute.py",
