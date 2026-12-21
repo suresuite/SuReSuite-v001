@@ -20,6 +20,10 @@ One evidence hash moved: `_shared/dispatch.ts`. `dispatchExperimentRun` gained `
 
 One evidence hash moved: `UploadWizard.tsx`. The change is that a failed `ingest-file` call now shows the server's own reason and HTTP status instead of the fixed sentence "Edge Function returned a non-2xx status code" (`src/lib/ingest/edgeError.ts`, also used by `useIngestRun`). It was read against `uploading-data`, which already tells readers that an upload error, a validation failure and a permission denial need different fixes and to capture the exact message; the page needed no change, and the new behaviour is what makes that advice workable. Not refreshed: every other hash, which still matches.
 
+## Refresh 2026-12-21 (blueprint G23, multi-agent-coordination.md §10 X2.1–X2.2)
+
+One evidence hash moved: `scsim/scsim/io/project_map.py`. `_map_policies` gained `_map_coordination`: a scenario's recovery playbook may carry `coordination` (the coordinating agents' settings, risk signals and exposure map), validated against P-X.2's own model, and while it is on the backup supplier policy is not added beside the agents, with a mapping warning saying so. Read against `how-policies-work`: the page describes stages, field resolution and lead-time rounding, none of which changed, and no surface offers `coordination` yet (X2.3), so no claim is affected and no manual text changed. A project that sets no `coordination` maps exactly as before. Not refreshed: every other hash, which still matches.
+
 ## What changed
 
 - **Starting:** four reader paths now lead to an outcome. The analyst tutorial supplies seven synthetic CSVs, a precise experiment protocol, expected checkpoints, failure recovery and locally executed results.

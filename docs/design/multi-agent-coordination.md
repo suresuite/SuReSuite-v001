@@ -3,8 +3,10 @@
 > **Status: AUTHORED. First slice BUILT in the engine (2026-12-21).** The agents, their
 > protocols and the policy that runs them are in scsim as P-X.2 `coordinated_planning`
 > (shipped as a 0.8.3 amendment, opt-in, nothing moves unless a scenario adds it). They are
-> NOT yet reachable from /policies or /simulation-lab, and the Disruption Sentinel and
-> Network Cartographer do not yet feed them. §10 lists the packages that will.
+> NOT yet reachable from /policies or /simulation-lab. Since X2.1–X2.2 (2026-12-21) a scenario's
+> recovery playbook can switch them on (`recovery.coordination`), and a Disruption Sentinel
+> alert can run them against the project's current policies, with the event as their risk
+> signal and the Network Cartographer's edges as their exposure map. §10 lists what remains.
 > **Closes, when §10 is done:** blueprint gap **G23** (added with this document).
 > **Companion to:** `next-gen-platform-design.md` §5.5 + Appendix A (the P-X.2 row), §7
 > (interaction 9, Disruptions → Recovery), §12 (AI-native capabilities); `ai-agents.md`
@@ -199,6 +201,10 @@ On its network:
   row; P-X.2's withdrawal lever (L3) is what makes rerouting work there.
 - **`cp_alt_refused` counts per week.** The same unconfirmed shortfall is asked for again
   each week, so the sum over weeks exceeds the shortfall.
+- **A Sentinel signal has no lead time yet.** The alert's linked run disrupts the tier-1
+  supplier from day 1, so its signal is sensed the same week (onset delay 0) and buys the
+  agents the duration estimate, not the propagation delay. Estimating propagation through
+  the deep tier is not built; the mapper takes `onset_delay_days` when a scenario states one.
 - **Agents are rule-based.** The roster is deterministic code, not language models. An LLM
   layer (§10, WP X2.6) would explain and negotiate in words; the numbers would stay here.
 - **One stylised study network.** Mechanisms, not magnitudes.
@@ -208,9 +214,9 @@ On its network:
 | WP | Title | Content | Status |
 |---|---|---|---|
 | X2.0 | Engine slice | the agents package, P-X.2, tests, catalog row, change record, study | ✅ 2026-12-21 |
-| X2.1 | Sentinel → risk signals | an applied B9 `risk_alert` adds a `risk_signals` entry to the scenario it dispatches: target, sensed week, status from the Q28 tally (authoritative or ≥ 3 sources → `verified`, 2 → `corroborated`, 1 → `provisional`), the per-type DEFAULT duration | ⏸ |
-| X2.2 | Cartographer → exposure map | B8's integrated edges (upstream node → tier-1 supplier) become `exposure_map` entries, `verified` at the Q27 threshold, `provisional` below it | ⏸ |
-| X2.3 | Mapping and UI | P-X.2 in the project mapper and the engine bridge; a /policies card (mode, cadence, capabilities, budget) and a /simulation-lab conversation view built from the decision trace | ⏸ |
+| X2.1 | Sentinel → risk signals | every alert states its event as a P-X.2 risk signal (`payload.coordination`, status from the Q28 tally, the per-type DEFAULT duration, sensed on the linked run's event day); `plan_with_agents` files the linked run as a comparison, current policies (the impact arm) vs the agents; the engine maps `recovery.coordination` and moves a pre-window signal to the first measured week (`cp_signals_shifted`). ai-agents.md §10 note 37(j) | ✅ 2026-12-21 |
+| X2.2 | Cartographer → exposure map | the B8 edges behind an alert's deep-tier match become its `exposure_map`, `verified` at the Q27 threshold, `provisional` below it. **Not built:** importing the whole integrated map into a scenario independently of an alert (that is X2.3's UI) | ✅ 2026-12-21 (alert path) |
+| X2.3 | UI | a /policies or recovery-card section for `recovery.coordination` (mode, cadence, capabilities, budget), importing the whole integrated B8 map into a scenario, and a /simulation-lab conversation view built from the decision trace. The mapper half shipped with X2.1 | ⏸ |
 | X2.4 | Competing buyers as a world entity | the rival's surge competes in `_mech_ship_queue` for every policy, so P-S.1 and P-X.2 meet the same world | ⏸ Tier 3, ADR |
 | X2.5 | Push-outs and surge capacity | L6 through a P-C.1 extension; L7 with a supplier surge key | ⏸ L7 Tier 3, ADR |
 | X2.6 | Language layer | an LLM renders each message in words for the conversation view and drafts the weekly brief; it never changes a number | ⏸ |

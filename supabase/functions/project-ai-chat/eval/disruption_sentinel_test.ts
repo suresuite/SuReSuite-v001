@@ -24,10 +24,14 @@ import { AGENT_REPLICATIONS_DEFAULT_CAP } from "../experimentTools.ts";
 import { buildNerPrompt, buildRePrompt } from "../cartographerTools.ts";
 import { runAgentTurn } from "../agentTurn.ts";
 import {
+  AGENTS_COMPARISON_ARMS,
+  agentsRecoveryOverrides,
   classifyEventType,
   computeAlertImpact,
+  coordinationInputs,
   EVENT_DURATION_DAYS,
   eventStatus,
+  SIGNAL_SENSED_DAY,
 } from "../../_shared/riskEvents.ts";
 import {
   getRegisteredSource,
@@ -36,7 +40,7 @@ import {
   REGISTRY_VERSION,
 } from "../../_shared/sourceRegistry.ts";
 import { ApplyFailure } from "../../agent-apply/itemMasterApply.ts";
-import { applyRiskAlert, fillRiskAlertImpact } from "../../agent-apply/riskAlertApply.ts";
+import { alertRun, applyRiskAlert, fillRiskAlertImpact } from "../../agent-apply/riskAlertApply.ts";
 import { ARTIFACT_RIGHTS, checkApplyQuota } from "../../agent-apply/index.ts";
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
@@ -970,4 +974,126 @@ Deno.test("sentinel prompt carries the verbatim §18.3 + AGENT_COMMON blocks; DE
   assertEquals(EVENT_DURATION_DAYS.fire, 56);
   assertEquals(EVENT_DURATION_DAYS.insolvency, 84);
   assertEquals(EVENT_DURATION_DAYS.storm, 14);
+});
+
+// ── coordinating agents (blueprint G23; multi-agent-coordination.md §10 X2.1–X2.2) ──
+
+Deno.test("X2.1/X2.2: the event becomes a risk signal and the Cartographer's edges its exposure map", () => {
+  const inputs = coordinationInputs({
+    eventType: "fire",
+    subjectName: "Upstream Castings AG",
+    status: "verified",
+    evidenceIds: ["e1", "e2"],
+    matches: [
+      { kind: "direct_supplier", entity_id: "S1", entity_name: null, via_evidence_ids: [] },
+      { kind: "deep_tier_supplier", entity_id: "S2", entity_name: null, via_evidence_ids: ["m1"], map_status: "verified" },
+      { kind: "deep_tier_supplier", entity_id: "S3", entity_name: null, via_evidence_ids: ["m2"], map_status: "provisional" },
+      { kind: "produces_material", entity_id: "MAT-9", entity_name: null, via_evidence_ids: ["m3"] },
+    ],
+  });
+  assertEquals(inputs.risk_signals.map((s) => s.target), ["S1", "Upstream Castings AG"],
+    "a direct match is a signal on the supplier; a deep-tier match a signal on the affected firm");
+  for (const sig of inputs.risk_signals) {
+    assertEquals(sig.sensed_day, SIGNAL_SENSED_DAY, "the run's own event day");
+    assertEquals(sig.duration_days, EVENT_DURATION_DAYS.fire, "the per-type DEFAULT duration the linked run uses");
+    assertEquals(sig.onset_delay_days, 0, "the linked run disrupts the tier-1 supplier from day 1");
+    assertEquals(sig.status, "verified");
+    assertEquals(sig.provenance.evidence_ids, ["e1", "e2"]);
+  }
+  assertEquals(inputs.exposure_map.map((e) => [e.upstream_id, e.supplier_id, e.confidence]), [
+    ["Upstream Castings AG", "S2", "verified"],
+    ["Upstream Castings AG", "S3", "provisional"],
+  ], "Q27 status of the map triple sets the edge's confidence");
+  assertEquals(inputs.exposure_map[0].provenance.evidence_ids, ["m1"], "each edge cites its map evidence");
+  assertEquals(inputs.not_used.map((n) => n.entity_id), ["MAT-9"], "a material-only match is said, not dropped");
+  const overrides = agentsRecoveryOverrides(inputs) as { coordination: Record<string, unknown> };
+  assertEquals(overrides.coordination.enabled, true);
+  assert(!("response" in overrides), "the agents switch on beside the version's responses, never replacing them");
+});
+
+Deno.test("X2.1: plan_with_agents files a two-arm comparison — current policies vs the agents with this event as their signal", async () => {
+  const fixture = await loadFixture("ra-07-apply-dispatch");
+  await withSentinelEnabled(async () => {
+    const h = makeCtx(fixture);
+    const cells = assessCells(await assessDoc(h.ctx, fixture.docs[0]));
+    const args = { event_type: "insolvency", subject_name: "Acme Alloys GmbH", evidence_ids: [cells[0].evidence_id] };
+
+    // Comparisons off: refused before anything is filed, and no chip offers it.
+    const off = await executeTool("draft_risk_alert", { ...args, plan_with_agents: true }, h.ctx);
+    assertFailure(off, "dependency_missing", "AGENT_EXPERIMENT_TYPES");
+    const h0 = makeCtx(fixture);
+    const cells0 = assessCells(await assessDoc(h0.ctx, fixture.docs[0]));
+    const offChips = ((storedProposal(h0.db, await executeTool("draft_risk_alert",
+      { ...args, evidence_ids: [cells0[0].evidence_id] }, h0.ctx)).payload as Record<string, unknown>)
+      .recommended_actions ?? []) as Array<Record<string, unknown>>;
+    assert(!offChips.some((c) => String(c.label).includes("coordinating agents")), "no chip for a run this deployment cannot do");
+    Deno.env.set("AGENT_EXPERIMENT_TYPES", "single,comparison");
+    try {
+    const bad = await executeTool("draft_risk_alert", { ...args, plan_with_agents: "yes" }, h.ctx);
+    assertEquals(bad.kind, "text", "a non-boolean plan_with_agents is refused");
+    assert(["invalid_args", "invalid_params"].includes(String(bad.meta?.note)), `refusal code (got ${bad.meta?.note})`);
+
+    const plain = storedProposal(h.db, await executeTool("draft_risk_alert", args, h.ctx));
+    const plainPayload = plain.payload as Record<string, unknown>;
+    const coordination = plainPayload.coordination as { risk_signals: Array<Record<string, unknown>> };
+    assertEquals(coordination.risk_signals.map((s) => String(s.target)), ["S1"], "every alert states the agents' inputs");
+    const chips = (plainPayload.recommended_actions ?? []) as Array<Record<string, unknown>>;
+    assert(chips.some((c) => String(c.label).includes("coordinating agents")), "and offers to run them");
+    const plainLinked = plainPayload.linked_experiment as Record<string, unknown>;
+    assert(plainLinked.experiment_type === undefined, "without the option the linked run is the single sizing run");
+
+    const agents = storedProposal(h.db, await executeTool("draft_risk_alert", { ...args, plan_with_agents: true }, h.ctx));
+    assert(String(agents.id) !== String(plain.id), "a different ask: its own card, not the plain alert's");
+    assert(String(agents.idempotency_key) !== String(plain.idempotency_key));
+    const payload = agents.payload as Record<string, unknown>;
+    const linked = payload.linked_experiment as Record<string, unknown>;
+    assertEquals(linked.experiment_type, "comparison");
+    assertEquals(linked.arms, [...AGENTS_COMPARISON_ARMS]);
+    assertEquals(linked.impact_arm, AGENTS_COMPARISON_ARMS[0], "the impact is read from the current-policies arm");
+    const spec = h.db.tables.proposals.find((p) => String(p.id) === String(linked.proposal_id))!;
+    const specPayload = spec.payload as Record<string, unknown>;
+    assertEquals(specPayload.experiment_type, "comparison");
+    const arms = specPayload.arms as Array<Record<string, unknown>>;
+    assertEquals(arms.map((a) => String(a.label)), [...AGENTS_COMPARISON_ARMS]);
+    assert(arms[0].recovery_overrides === undefined, "the reference arm runs the project's policies untouched");
+    const coord = (arms[1].recovery_overrides as { coordination: Record<string, unknown> }).coordination;
+    assertEquals(coord.enabled, true);
+    assertEquals((coord.risk_signals as Array<Record<string, unknown>>).map((s) => String(s.target)), ["S1"]);
+    const base = specPayload.new_scenario as { disruption_schedule: Array<Record<string, unknown>> };
+    assertEquals(String(base.disruption_schedule[0].target), "S1", "both arms face the same event");
+    assert(!(payload.recommended_actions as Array<Record<string, unknown>>)
+      .some((c) => String(c.label).includes("coordinating agents")), "no chip offering what the card already runs");
+
+    // Approve: both arms dispatch; the alert's run is the REFERENCE arm.
+    agents.status = "approved";
+    const result = await applyRiskAlert(h.db, { upstash: h.upstash }, {
+      projectId: PROJECT,
+      payload: agents.payload as Record<string, unknown>,
+      grounding: agents.grounding as Record<string, unknown>,
+      userId: USER,
+    });
+    assertEquals(result.arms?.length, 2, "two arms dispatched");
+    assertEquals(result.run_id, result.arms![0].run_id, "the impact run is the current-policies arm");
+    assert(result.run_id !== result.arms![1].run_id);
+    assertEquals(String(result.impact.status), "pending");
+    const retry = await applyRiskAlert(h.db, { upstash: h.upstash }, {
+      projectId: PROJECT,
+      payload: agents.payload as Record<string, unknown>,
+      grounding: agents.grounding as Record<string, unknown>,
+      userId: USER,
+    });
+    assertEquals(retry.run_id, result.run_id, "an idempotent retry names the same reference run");
+    assertEquals(h.db.tables.simulation_runs.length, 2, "no third run");
+    } finally {
+      Deno.env.delete("AGENT_EXPERIMENT_TYPES");
+    }
+  });
+});
+
+Deno.test("X2.1: the alert's run is a comparison's first arm, else the run", () => {
+  assertEquals(alertRun({ run_id: "r", scenario_id: "s" }), { run_id: "r", scenario_id: "s" });
+  assertEquals(alertRun({
+    run_id: "r2", scenario_id: "s2",
+    arms: [{ label: "a", run_id: "r1", scenario_id: "s1" }, { label: "b", run_id: "r2", scenario_id: "s2" }],
+  }), { run_id: "r1", scenario_id: "s1" });
 });

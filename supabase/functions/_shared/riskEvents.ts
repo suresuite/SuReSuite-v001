@@ -463,3 +463,116 @@ export function computeAlertImpact(
     citation: { kind: "table_rows", ref: "run_replications", rows: [String(run.id ?? "")] },
   };
 }
+
+// ── Coordinating agents (blueprint G23; multi-agent-coordination.md §10 X2.1–X2.2) ──
+//
+// What the Sentinel sensed and the Cartographer mapped, in the shape the
+// engine's P-X.2 reads from a scenario's `recovery_overrides.coordination`
+// (scsim `project_map._map_coordination`). Handler-computed from the same
+// tally and exposure match the alert already states — never model-supplied.
+
+/** The day the signal reaches the firm, in the frame of the linked run's
+ * disruption schedule (`shapeDisruptionSchedule` starts the event on day 1):
+ * the agents learn of the event when the run's event begins. The engine moves
+ * both to the first measured week by the same rule. */
+export const SIGNAL_SENSED_DAY = 1;
+
+export interface CoordinationSignal {
+  target: string;
+  sensed_day: number;
+  status: EventStatus;
+  duration_days: number;
+  onset_delay_days: number;
+  event_type: string;
+  provenance: { evidence_ids: string[] };
+}
+
+export interface CoordinationEdge {
+  upstream_id: string;
+  supplier_id: string;
+  confidence: "verified" | "provisional";
+  provenance: { evidence_ids: string[] };
+}
+
+export interface CoordinationInputs {
+  risk_signals: CoordinationSignal[];
+  exposure_map: CoordinationEdge[];
+  /** Matches the agents cannot use, said rather than dropped. */
+  not_used: Array<{ kind: ExposureMatch["kind"]; entity_id: string; reason: string }>;
+}
+
+/**
+ * The alert's event as P-X.2 inputs. A direct supplier match is a signal ON
+ * that supplier. A deep-tier match is a signal on the affected firm plus one
+ * Cartographer edge from it to the tier-1 supplier it reaches, `verified`
+ * when the map triple is (Q27) and `provisional` otherwise — so a weakly
+ * mapped edge halves the signal's weight in the agents' risk assessment. A
+ * material-only match names no node and is reported in `not_used`.
+ *
+ * Onset delay is 0: the linked run disrupts the tier-1 supplier from day 1, so
+ * the inputs describe the same world the run simulates.
+ */
+export function coordinationInputs(args: {
+  eventType: EventType;
+  subjectName: string;
+  status: EventStatus;
+  matches: ExposureMatch[];
+  evidenceIds: string[];
+}): CoordinationInputs {
+  const duration = EVENT_DURATION_DAYS[args.eventType];
+  const signal = (target: string): CoordinationSignal => ({
+    target,
+    sensed_day: SIGNAL_SENSED_DAY,
+    status: args.status,
+    duration_days: duration,
+    onset_delay_days: 0,
+    event_type: args.eventType,
+    provenance: { evidence_ids: [...args.evidenceIds] },
+  });
+  const signals: CoordinationSignal[] = [];
+  const edges: CoordinationEdge[] = [];
+  const notUsed: CoordinationInputs["not_used"] = [];
+  const upstream = args.subjectName.trim();
+  for (const m of args.matches) {
+    if (m.kind === "direct_supplier") {
+      if (!signals.some((s) => s.target === m.entity_id)) signals.push(signal(m.entity_id));
+    } else if (m.kind === "deep_tier_supplier") {
+      if (!edges.some((e) => e.supplier_id === m.entity_id)) {
+        edges.push({
+          upstream_id: upstream,
+          supplier_id: m.entity_id,
+          confidence: m.map_status === "verified" ? "verified" : "provisional",
+          provenance: { evidence_ids: [...m.via_evidence_ids] },
+        });
+      }
+    } else {
+      notUsed.push({
+        kind: m.kind,
+        entity_id: m.entity_id,
+        reason: "a material match names no supplier node for the agents to act on",
+      });
+    }
+  }
+  if (edges.length > 0 && !signals.some((s) => s.target === upstream)) signals.push(signal(upstream));
+  return { risk_signals: signals, exposure_map: edges, not_used: notUsed };
+}
+
+/** The `recovery_overrides` that switch the coordinating agents on with these
+ * inputs. A separate key from `response`, so it merges over the policy
+ * version's recovery family without replacing its responses. */
+export function agentsRecoveryOverrides(inputs: CoordinationInputs): Record<string, unknown> {
+  return {
+    coordination: {
+      enabled: true,
+      risk_signals: inputs.risk_signals,
+      exposure_map: inputs.exposure_map,
+      provenance: { source: "disruption-sentinel" },
+    },
+  };
+}
+
+/** The labels of the two arms an alert's agents comparison runs. The FIRST is
+ * the reference, and the alert's impact is read from it — what the event does
+ * under the project's current policies, the same quantity a single sizing
+ * run measures. */
+export const AGENTS_COMPARISON_ARMS = ["Current policies", "Coordinating agents (P-X.2)"] as const;

@@ -73,6 +73,9 @@ import {
   matchExposure,
   MAX_EVENT_SUBJECTS_PER_DOC,
   shapeDisruptionSchedule,
+  coordinationInputs,
+  agentsRecoveryOverrides,
+  AGENTS_COMPARISON_ARMS,
   tallyEventEvidence,
   computeAlertImpact,
   type EventType,
@@ -108,6 +111,7 @@ import {
   agentReplicationsLimit,
   chatRunReplications,
   draftModelGuardEnabled,
+  experimentTypesEnabled,
   statedReplications,
 } from "./experimentTools.ts";
 // §30.3-4 (WP D.2): the linked spec's run mode is decided by the skills' rule.
@@ -203,6 +207,11 @@ export const draftRiskAlertDeclaration: ToolDeclaration = {
       replications: { type: "number", description: "Replications for the linked run (1-200; defaults to the active validation card's recommendation, else 20)." },
       title: { type: "string", description: "Card title (max 140 chars)." },
       why: { type: "string", description: "One short sentence on the exposure (max 300 chars)." },
+      plan_with_agents: {
+        type: "boolean",
+        description:
+          "Set true only when the user asks how the coordinating agents (P-X.2) would respond. The linked run then becomes a two-arm comparison on the same seed: the project's current policies (the reference, which the impact is read from) against the coordinating agents with this event as their risk signal and the Network Cartographer's map as their exposure map. Default false: one sizing run.",
+      },
     },
     required: ["event_type", "subject_name", "evidence_ids"],
   },
@@ -758,6 +767,9 @@ export async function sentinelIdempotencyKey(core: {
   horizon_days: number;
   replications: number;
   policy_version_id: string;
+  /** Present (true) only for an agents comparison, so every other alert keeps
+   * the key it had before the option existed. */
+  plan_with_agents?: true;
 }): Promise<string> {
   return await sha256Hex(
     `${SENTINEL_AGENT_ID} ${SENTINEL_ARTIFACT_TYPE} ${canonicalJson({
@@ -784,7 +796,7 @@ async function draftRiskAlert(
 
   // §18.3 schema, enforced deterministically (additionalProperties: false).
   for (const k of Object.keys(args)) {
-    if (!["event_type", "subject_name", "lei", "evidence_ids", "horizon_days", "replications", "title", "why"].includes(k)) {
+    if (!["event_type", "subject_name", "lei", "evidence_ids", "horizon_days", "replications", "title", "why", "plan_with_agents"].includes(k)) {
       return failure(tool, "invalid_params", `unknown parameter "${k}"`);
     }
   }
@@ -820,6 +832,20 @@ async function draftRiskAlert(
   const horizonDays = Math.floor(rawHorizon);
   if (args.why != null && (typeof args.why !== "string" || args.why.length > 300)) {
     return failure(tool, "invalid_params", "why must be a string (max 300 chars)");
+  }
+  if (args.plan_with_agents != null && typeof args.plan_with_agents !== "boolean") {
+    return failure(tool, "invalid_params", "plan_with_agents must be true or false");
+  }
+  const planWithAgents = args.plan_with_agents === true;
+  // The agents' run is a comparison, which this deployment may not run yet.
+  const comparisonsOn = experimentTypesEnabled().includes("comparison");
+  if (planWithAgents && !comparisonsOn) {
+    return failure(
+      tool,
+      "dependency_missing",
+      "planning with the coordinating agents runs a two-arm comparison, and comparison experiments are not " +
+        "enabled in this deployment (AGENT_EXPERIMENT_TYPES lacks \"comparison\") — file the alert without it",
+    );
   }
 
   // Grounding data: the evidence store + the live exposure tables.
@@ -1021,6 +1047,16 @@ async function draftRiskAlert(
 
   // Handler-computed alert content (the LLM never writes these).
   const severity = deriveSeverity(exposure.matches);
+  // What the coordinating agents would read (G23, X2.1–X2.2): this event as a
+  // risk signal, the Cartographer edges behind a deep-tier match as their
+  // exposure map. Stated on every alert; RUN only on a plan_with_agents alert.
+  const coordination = coordinationInputs({
+    eventType: eventType as EventType,
+    subjectName,
+    status: tally.status,
+    matches: exposure.matches,
+    evidenceIds: tally.evidenceIds,
+  });
   const idemKey = await sentinelIdempotencyKey({
     event_type: eventType,
     subject_key: eventKey,
@@ -1028,6 +1064,7 @@ async function draftRiskAlert(
     horizon_days: horizonDays,
     replications,
     policy_version_id: policyVersionId,
+    ...(planWithAgents ? { plan_with_agents: true as const } : {}),
   });
   const title = (typeof args.title === "string" && args.title.trim()
     ? args.title.trim()
@@ -1036,7 +1073,9 @@ async function draftRiskAlert(
   const summaryFor = (runs: number): string =>
     `${severity} · ${eventType} at "${subjectName}" — verified (${tally.sourceIds.length} source(s)` +
     `${nAuth > 0 ? `, ${nAuth} authoritative` : ""}) · ${exposure.matches.length} matched entit${exposure.matches.length === 1 ? "y" : "ies"} · ` +
-    `linked sizing run pending approval` +
+    (planWithAgents
+      ? `linked comparison (current policies vs coordinating agents) pending approval`
+      : `linked sizing run pending approval`) +
     (linkedModeFields.run_mode === "model"
       ? ` (follows Validated Model "${String(linkedModeFields.model_name)}")`
       : linkedModeFields.run_mode === "exploratory"
@@ -1081,6 +1120,14 @@ async function draftRiskAlert(
     }
   } catch { /* the RPC's own idempotency check still converges below */ }
 
+  // An agents comparison: two arms on the same seed and replications, the
+  // FIRST (current policies) the reference the alert's impact is read from.
+  const agentsArms = planWithAgents
+    ? [
+      { label: AGENTS_COMPARISON_ARMS[0] },
+      { label: AGENTS_COMPARISON_ARMS[1], recovery_overrides: agentsRecoveryOverrides(coordination) },
+    ]
+    : null;
   const specEnv = await executeTool("draft_experiment_spec", {
     new_scenario: {
       name: scenarioName,
@@ -1089,6 +1136,7 @@ async function draftRiskAlert(
     },
     policy_version_id: policyVersionId,
     replications,
+    ...(agentsArms ? { experiment_type: "comparison", arms: agentsArms } : {}),
     ...linkedRunMode,
     title: scenarioName.slice(0, 140),
     question: `What does a ${eventType} at ${subjectName} do to this network?`.slice(0, 500),
@@ -1150,6 +1198,20 @@ async function draftRiskAlert(
     });
   }
 
+  if (!planWithAgents && comparisonsOn && coordination.risk_signals.length > 0) {
+    recommendedActions.push({
+      label: "Plan the response with coordinating agents (P-X.2)",
+      utterance: `File the ${eventType} alert at ${subjectName} again and plan the response with the coordinating agents`,
+      agent_hint: "disruption-sentinel",
+      reason:
+        `Runs the event twice on the same seed — current policies, then the coordinating agents with this event as their risk signal` +
+        (coordination.exposure_map.length > 0
+          ? ` and ${coordination.exposure_map.length} Cartographer edge(s) as their exposure map`
+          : ``) +
+        ` — so the card shows what coordinated planning saves.`,
+    });
+  }
+
   const payload: Record<string, unknown> = {
     schema_version: 1,
     prompt_version: SENTINEL_PROMPT_VERSION,
@@ -1167,8 +1229,16 @@ async function draftRiskAlert(
     },
     matched_entities: exposure.matches,
     severity,
+    coordination,
     linked_experiment: {
       proposal_id: String(linkedProposal.proposal_id),
+      ...(agentsArms
+        ? {
+          experiment_type: "comparison",
+          arms: agentsArms.map((a) => a.label),
+          impact_arm: AGENTS_COMPARISON_ARMS[0],
+        }
+        : {}),
       scenario_name: scenarioName,
       horizon_days: horizonDays,
       disruption_schedule: disruptionSchedule,

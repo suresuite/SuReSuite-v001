@@ -3729,7 +3729,7 @@ export const RECOVERY_LEVERS: RecoveryLevers = {
       "key": "dual_source_activate",
       "label": "Backup supplier",
       "description": "While a supplier is disrupted, reroute its materials' orders to another qualified supplier (P-S.1)",
-      "plugin": "backup_supplier",
+      "plugin": null,
       "inGrid": true,
       "params": [
         {

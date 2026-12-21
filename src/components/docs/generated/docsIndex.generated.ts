@@ -1731,7 +1731,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "engine-versions": {
-    "minutes": 24,
+    "minutes": 25,
     "sections": [
       {
         "id": "how-to-read",
