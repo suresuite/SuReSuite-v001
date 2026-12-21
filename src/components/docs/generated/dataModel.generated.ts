@@ -25,7 +25,7 @@ export type UndescribedGroup = {
 };
 
 /** The contract version these figures came from. §6.4: a version, never a date. */
-export const CONTRACT_VERSION = "752fcdfff539";
+export const CONTRACT_VERSION = "518407a7010e";
 export const ENGINE_VERSION = "0.8.3";
 export const LAST_MIGRATION = "20261121000001_local_inference_provider.sql";
 

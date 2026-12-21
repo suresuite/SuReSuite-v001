@@ -30,6 +30,7 @@ Twenty-two policies in five classes. ✅ = validated manuscript core, runnable t
 | P-T.3 | [`mode_shift`](#mode_shift) | transport | improvisation | response_time | 🧩 planned |
 | P-T.4 | [`leadtime_hedging`](#leadtime_hedging) | transport | anticipation | response_time | 🧩 planned |
 | P-X.1 | [`recovery_playbook`](#recovery_playbook) | cross | meta | — | 🧩 planned |
+| P-X.2 | [`coordinated_planning`](#coordinated_planning) | cross | meta | response_time | ✅ implemented |
 
 ## `unmet_demand_handling`
 
@@ -450,3 +451,49 @@ Firms execute SEQUENCED responses — detect → expedite → backup → overtim
 | `steps` | ordered steps | G | required | — |  |
 | `cost_cap` | € | G | — | see schema |  |
 | `evaluation_cadence_weeks` | weeks | G | 1 | {1, 2} |  |
+
+## `coordinated_planning`
+
+**P-X.2** · cross · meta · constraint: response_time · ✅ implemented
+
+Multi-agent coordinated planning: orchestrator, risk, mapping, supply, fulfillment and finance agents replan every cycle, negotiate spare capacity with supplier agents against competing buyers, calibrate optimistic supplier ETAs and act on deep-tier risk signals. mode=central runs the same levers as one planner on public data (the IBP baseline).
+
+**Hooks**
+
+| Phase | Priority | Reads | Writes | Resolution |
+|---|---|---|---|---|
+| PH-20 | 70 | firm_knowledge, forecast, state.backlog, state.on_hand, state.pipeline, state.queue | — | — |
+| PH-40 | 70 | demand, production_plan, state.on_hand | production_plan | Re-sequences the plan so scarce materials go to the highest-margin products first; defers to material_allocation (priority 60) when present. |
+| PH-80 | 70 | firm_knowledge, purchase_orders, state.on_hand, state.pipeline, state.queue | purchase_orders, state.cost_ledger, state.queue | Adds supplier-confirmed alternative and buffer orders on top of the orders released by inventory_control (50) and sourcing policies (55–60). |
+| PH-90 | 15 | state.queue | — | — |
+| PH-90 | 25 | state.queue | state.cost_ledger | — |
+| PH-90 | 45 | firm_knowledge, state.backlog, state.on_hand, state.pipeline | state.cost_ledger, state.pipeline | Pulls in-transit units forward after shipping (20) and after expedited_shipments (40), before landing (90). |
+
+**Parameters**
+
+| Parameter | Unit | Scope | Default | Range | Notes |
+|---|---|---|---|---|---|
+| `mode` | enum | G | 'mas' | {mas, central} | mas = orchestrated agents with protocols; central = one planner, one pass, public data only (IBP baseline). |
+| `cycle_weeks` | weeks | G | 1 | [1, 13] | Planning cadence. IBP: 4. |
+| `plan_latency_weeks` | weeks | G | 1 | [0, 13] | Weeks from forming a plan to its first week in force. IBP: 4. |
+| `first_plan_week` | week | G | 0 | [0, 52] | Phase of the planning cycle. |
+| `max_rounds` | count | G | 3 | [1, 5] | Conflict-resolution rounds per cycle (mas). |
+| `negotiation` | bool | G | True | — | Contract Net with supplier agents for spare capacity, bidding against competing buyers. |
+| `eta_calibration` | bool | G | True | — | The risk agent learns how far each supplier's ETA understates the truth. |
+| `risk_sensing` | bool | G | True | — | Act on external risk signals via the exposure map. |
+| `kit_allocation` | bool | G | True | — | Scarce materials to the highest-margin products first (L6). |
+| `expediting` | bool | G | True | — | Expedite shipments and in-transit units (L4, L5). |
+| `reschedule_open_orders` | bool | G | True | — | Withdraw orders stuck at a disrupted primary as the alternative covers them (L2). |
+| `safety_weeks` | weeks | G | 2.0 | [0, 26] | Cover added to a shortfall estimate. |
+| `expedite_lead_time_weeks` | weeks | G | 4 | [1, 26] | Lead time of an expedited shipment. |
+| `expedite_premium_pct` | % of c_m | G | 25.0 | [0, 200] |  |
+| `max_bid_pct` | % of c_m | G | 30.0 | [0, 200] | Highest premium the supply agent bids. |
+| `weekly_budget` | €/wk | G | — | see schema | Finance agent's cap on premiums; None = unlimited. |
+| `alert_threshold` | probability | G | 0.5 | [0, 1] | Least signal weight × edge confidence acted on. |
+| `eta_prior_inflation` | ratio | G | 1.0 | [1.0, 5.0] | Prior: true duration / first reported ETA. |
+| `supplier_eta_bias_mean` | share | S | 0.2 | [0, 0.9] | WORLD assumption — hold equal across compared arms: mean share by which suppliers' ETAs understate the remaining outage. |
+| `supplier_eta_bias_sd` | share | S | 0.1 | [0, 0.5] | WORLD assumption: spread of that bias. |
+| `supplier_eta_noise_sd` | weeks | S | 0.5 | [0, 10] | WORLD assumption: weekly report noise. |
+| `risk_signals` | list | S | — | — | External signals (Disruption Sentinel, B9). |
+| `exposure_map` | list | S | — | — | Deep-tier map (Network Cartographer, B8). |
+| `competing_buyers` | list | S | — | — | WORLD assumption: other buyers of spare capacity. |

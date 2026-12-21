@@ -878,7 +878,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "policy-catalog": {
-    "minutes": 5,
+    "minutes": 6,
     "sections": [
       {
         "id": "how-to-read-this",
@@ -902,7 +902,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "stage-cross",
-        "title": "Cross-cutting — 1"
+        "title": "Cross-cutting — 2"
       },
       {
         "id": "related",
@@ -1731,7 +1731,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "engine-versions": {
-    "minutes": 23,
+    "minutes": 24,
     "sections": [
       {
         "id": "how-to-read",

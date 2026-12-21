@@ -869,7 +869,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "engine",
-        "detail": "NOT CONSUMED YET — shown disabled against milestone P-T.1/P-T.3/P-T.4 · M7 (edge split)",
+        "detail": "declared policy parameter (`params_schema`) — the registry export is the single source for policy schemas (§6.2)",
         "evidence": null
       }
     ],

@@ -12,7 +12,7 @@
     "sidecars": 77,
     "registry": {
       "engine_version": "0.8.3",
-      "policies": 23
+      "policies": 24
     }
   },
   "counts": {
@@ -45273,5 +45273,5 @@
   },
   "orphans": [],
   "phantom_tables": [],
-  "contract_version": "752fcdfff539"
+  "contract_version": "518407a7010e"
 }

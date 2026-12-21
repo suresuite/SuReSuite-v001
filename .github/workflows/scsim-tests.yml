@@ -188,6 +188,14 @@ jobs:
         run: python ../scsim/scripts/study_demand_driven_planning.py --check
         working-directory: sim-worker
 
+      # Blueprint G23 / P-X.2 — the multi-agent coordination study page is GENERATED
+      # (docs/research/mas-coordination.md); this reruns it and fails when the
+      # committed page no longer matches the engine. Measured ~25 s.
+      - name: P-X.2 multi-agent coordination study page matches the engine
+        if: ${{ !cancelled() }}
+        run: python ../scsim/scripts/study_mas_coordination.py --check
+        working-directory: sim-worker
+
       # PLAN.md §25 · WP 15.5 · gate `engine-ledger` rule 8 — this build against the
       # previous version's ARCHIVED build, on the reference set, same seeds. The
       # committed report (scsim/docs/releases/<version>.{md,json}) must be what this

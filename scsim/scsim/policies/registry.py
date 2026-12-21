@@ -158,6 +158,7 @@ def _ensure_loaded() -> None:
     import scsim.policies.improvisation.p_p9_material_allocation  # noqa: F401
     import scsim.policies.improvisation.p_c2_customer_allocation  # noqa: F401
     import scsim.policies.improvisation.p_t2_expedited_shipments  # noqa: F401
+    import scsim.policies.coordination.p_x2_coordinated_planning  # noqa: F401
     import scsim.policies.planned  # noqa: F401
 
 

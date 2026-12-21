@@ -59,6 +59,12 @@ export const ENGINE_CHANGES: EngineChange[] = [
         "commit": null,
         "tier": 1,
         "summary": "Decision traces, first slice (policy facet 11; platform blueprint §6.1, ai-agents.md §5.5). A single-replication inspection run (`trace_verbosity=full_debug`, one replication) now carries `ScenarioResult.decision_trace`: one record per policy decision with its week, policy, material, the rationale code that decided, the values the rule read and what it did. P-S.1 (backup supplier) is the first policy that records, including why it did NOT reroute. Each policy declares its rationale codes (`rationale_codes`), which the registry export publishes. Recording only reads values the policy already computed, so no KPI, series or frozen reference run moved, and an ordinary Monte Carlo run is unchanged."
+      },
+      {
+        "date": "2026-12-21",
+        "commit": null,
+        "tier": 2,
+        "summary": "Multi-agent coordinated planning, first slice (P-X.2 `coordinated_planning`; design docs/design/multi-agent-coordination.md). A new opt-in cross-cutting policy runs a team of agents inside the weekly cycle: an orchestrator, a risk agent (supplier ETA reports, calibrated against each supplier's record; external risk signals), a mapping agent (deep-tier exposure), a supply agent (shortfall per material; Contract Net with supplier agents for spare capacity, bidding against competing buyers), a fulfillment agent (margin priorities) and a finance agent (cost only where the protected margin is higher, inside a budget). `mode: central` runs the same arithmetic as one planner on public data, with `cycle_weeks`/`plan_latency_weeks` for the monthly IBP baseline. It acts only through existing write contracts: alternative and buffer orders confirmed by supplier agents, withdrawing orders stuck at a down primary, expedited shipments and in-transit pull- forward, margin-first kit allocation. The conversation is published on the decision trace (`msg_*` rationale codes) and as `cp_*` KPIs. Not in the portfolio, nothing runs: no KPI, series or frozen reference run moved, and no pipeline phase or key was added."
       }
     ],
     "backfilled": false,
