@@ -54,7 +54,7 @@
       "path": "src/lib/sim/kpiDisplay.ts",
       "symbols": "KPI_DISPLAY",
       "manual_page": "reading-your-results",
-      "sha256": "8215e43ee220797ea0e6092461761a5793c2e7f86664ca978cb77b9919fc109f"
+      "sha256": "efd2578946acd44f674548c621ade23d05078fa115453ee562950add2c397d51"
     },
     {
       "path": "src/lib/sim/comparability.ts",

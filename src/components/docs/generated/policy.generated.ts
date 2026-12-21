@@ -3343,6 +3343,66 @@ export const RUN_KPIS: RunKpis = {
       "emitted": true
     },
     {
+      "key": "cp_plans",
+      "label": "Agents · plans issued",
+      "emitted": false
+    },
+    {
+      "key": "cp_messages",
+      "label": "Agents · messages exchanged",
+      "emitted": false
+    },
+    {
+      "key": "cp_alerts_raised",
+      "label": "Agents · risk alerts raised",
+      "emitted": false
+    },
+    {
+      "key": "cp_alt_confirmed",
+      "label": "Agents · rerouted units confirmed",
+      "emitted": false
+    },
+    {
+      "key": "cp_alt_refused",
+      "label": "Agents · rerouted units refused",
+      "emitted": false
+    },
+    {
+      "key": "cp_buffer_confirmed",
+      "label": "Agents · buffer units confirmed",
+      "emitted": false
+    },
+    {
+      "key": "cp_withdrawn",
+      "label": "Agents · units lost to rival buyers",
+      "emitted": false
+    },
+    {
+      "key": "cp_expedited",
+      "label": "Agents · units expedited",
+      "emitted": false
+    },
+    {
+      "key": "cp_actions_rejected",
+      "label": "Agents · actions rejected by finance",
+      "emitted": false
+    },
+    {
+      "key": "cp_kit_repairs",
+      "label": "Agents · orders dropped (kit already blocked)",
+      "emitted": false
+    },
+    {
+      "key": "cp_eta_abs_error_weeks",
+      "label": "Agents · outage-length belief error (weeks)",
+      "emitted": false
+    },
+    {
+      "key": "cp_signals_shifted",
+      "label": "Agents · signals moved to the warm-up's end",
+      "emitted": false
+    },
+    {
       "key": "fill_rate_beta",
       "label": "Fill rate (β)",
       "emitted": false

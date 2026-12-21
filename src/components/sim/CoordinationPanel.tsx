@@ -1,0 +1,566 @@
+import { useEffect, useMemo, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { FIELD_BOX, FIELD_H } from "./DisruptionFields";
+import {
+  EDGE_CONFIDENCES,
+  RESOLVED_SETTINGS,
+  SIGNAL_STATUSES,
+  backupSupplierSuppressed,
+  cartographerEdges,
+  changedSettings,
+  edgeProblem,
+  editSignal,
+  mergeEdges,
+  newSignal,
+  readCoordination,
+  settingProblem,
+  settingValue,
+  signalNotes,
+  signalView,
+  warmupWeek,
+  withSetting,
+  type CoordinationConfig,
+  type CoordinationEdge,
+  type CoordinationSignal,
+  type ResolvedSetting,
+  type SettingGroup,
+  type SignalView,
+  type SupplierRow,
+} from "@/lib/sim/coordination";
+import type { EvidenceRow } from "../../../supabase/functions/_shared/networkEvidence";
+import { Network, Radar, Users } from "lucide-react";
+
+interface Props {
+  /** `effective.coordination` — the merged entry the run reads. */
+  value: unknown;
+  onChange: (next: CoordinationConfig) => void;
+  projectId: string | null;
+  supplierIds: readonly string[];
+  /** The project's supplier rows (id + name) — the Cartographer's triples name
+   *  firms, so the import matches on the name as well as the id. */
+  suppliers: readonly SupplierRow[];
+  /** The scenario's active recovery responses (for the P-S.1 interplay note). */
+  responses: readonly string[];
+  /** Recovery's own switch: off means the agents are off too. */
+  recoveryEnabled: boolean;
+  warmup?: { days?: number | null; mode?: string | null; horizonDays?: number | null };
+}
+
+const GROUP_TITLES: Record<SettingGroup, string> = {
+  planning: "How they plan",
+  capabilities: "What they may do",
+  limits: "Limits",
+};
+
+/**
+ * The coordinating agents (P-X.2) for THIS scenario — `recovery_overrides.coordination`.
+ *
+ * Every default, range and choice is the engine's (registry export); the panel
+ * shows a value as the default until the user changes it, and stores only what
+ * changed. Risk signals come from the Disruption Sentinel or are typed here;
+ * exposure edges come from the Network Cartographer's evidence. What the run
+ * does with an entry that cannot reach the engine is said beside the entry.
+ */
+export function CoordinationPanel({
+  value, onChange, projectId, supplierIds, suppliers, responses, recoveryEnabled, warmup,
+}: Props) {
+  const cfg = useMemo(() => readCoordination(value), [value]);
+  const signals = cfg.risk_signals ?? [];
+  const edges = cfg.exposure_map ?? [];
+  const tw = warmupWeek(warmup);
+  const autoWarmup = !!warmup && String(warmup.mode ?? "").toLowerCase() !== "manual";
+  const changed = changedSettings(cfg);
+
+  const save = (next: CoordinationConfig) => onChange(next);
+  const setSignals = (next: CoordinationSignal[]) => save({ ...cfg, risk_signals: next });
+  const setEdges = (next: CoordinationEdge[]) => save({ ...cfg, exposure_map: next });
+
+  return (
+    <div className="flex flex-col gap-3 rounded-sm border border-border p-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="flex items-center gap-2 text-xs font-medium">
+            <Users className="h-3.5 w-3.5 text-primary" />
+            Coordinating agents (P-X.2)
+            {cfg.enabled && changed.length > 0 && (
+              <Badge variant="secondary" className="text-[10px] font-normal">
+                {changed.length} changed
+              </Badge>
+            )}
+          </span>
+          <span className="text-[11px] text-muted-foreground">
+            An orchestrator plans each cycle with risk, mapping, supply, fulfilment and finance agents and
+            one agent per supplier — negotiating spare capacity, buffering ahead of sensed disruptions and
+            correcting late supplier promises.
+          </span>
+        </div>
+        <Switch
+          aria-label="Coordinating agents"
+          checked={cfg.enabled}
+          onCheckedChange={(on) => save({ ...cfg, enabled: on })}
+          className="-my-[10px] box-content py-[10px] md:my-0 md:box-border md:py-0"
+        />
+      </div>
+
+      {cfg.enabled && !recoveryEnabled && (
+        <p className="text-[11px] text-amber-700 dark:text-amber-400">
+          Recovery is switched off above, so the agents do not run either.
+        </p>
+      )}
+      {backupSupplierSuppressed(cfg, responses) && (
+        <p className="text-[11px] text-amber-700 dark:text-amber-400">
+          “Backup supplier” is also on. While the agents run it is not added — they reroute the same orders
+          through their own negotiation, and both together would reroute them twice. Its backup lanes stay
+          saved for a run without the agents.
+        </p>
+      )}
+
+      {cfg.enabled && (
+        <>
+          <SettingsBlock cfg={cfg} onChange={save} />
+          <SignalsBlock
+            signals={signals}
+            edges={edges}
+            supplierIds={supplierIds}
+            warmupWeek={tw}
+            autoWarmup={autoWarmup}
+            onChange={setSignals}
+          />
+          <ExposureBlock
+            edges={edges}
+            supplierIds={supplierIds}
+            suppliers={suppliers}
+            projectId={projectId}
+            onChange={setEdges}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+// ── settings ────────────────────────────────────────────────────────────────
+
+function SettingsBlock({ cfg, onChange }: { cfg: CoordinationConfig; onChange: (c: CoordinationConfig) => void }) {
+  const groups: SettingGroup[] = ["planning", "capabilities", "limits"];
+  return (
+    <div className="flex flex-col gap-3">
+      {groups.map((g) => (
+        <div key={g} className="flex flex-col gap-2">
+          <Label className="text-[11px] text-muted-foreground">{GROUP_TITLES[g]}</Label>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {RESOLVED_SETTINGS.filter((s) => s.group === g).map((s) => (
+              <SettingField key={s.key} s={s} cfg={cfg} onChange={onChange} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function rangeText(s: ResolvedSetting): string {
+  const parts: string[] = [];
+  if (s.min != null && s.max != null) parts.push(`${s.min}–${s.max}`);
+  else if (s.min != null) parts.push(`≥ ${s.min}`);
+  if (s.unit && !["bool", "enum", "count", "probability", "ratio"].includes(s.unit)) parts.push(s.unit);
+  return parts.join(" ");
+}
+
+function SettingField({
+  s, cfg, onChange,
+}: { s: ResolvedSetting; cfg: CoordinationConfig; onChange: (c: CoordinationConfig) => void }) {
+  const current = settingValue(cfg, s);
+  const isDefault = !Object.prototype.hasOwnProperty.call(cfg, s.key);
+  const commit = (v: unknown) => onChange(withSetting(cfg, s, v));
+
+  if (s.kind === "boolean") {
+    return (
+      <div className="flex items-start justify-between gap-3" title={s.hint}>
+        <div className="flex min-w-0 flex-col">
+          <span className="text-[11px] font-medium">{s.label}</span>
+          <span className="text-[10px] text-muted-foreground">{s.hint}</span>
+        </div>
+        <Switch
+          aria-label={s.label}
+          checked={current === true}
+          onCheckedChange={(v) => commit(v)}
+          className="-my-[10px] box-content py-[10px] md:my-0 md:box-border md:py-0"
+        />
+      </div>
+    );
+  }
+
+  const label = (
+    <Label className="text-[11px]" title={s.hint}>
+      {s.label}
+      {rangeText(s) && <span className="ml-1 font-normal text-muted-foreground">({rangeText(s)})</span>}
+      {!isDefault && <span className="ml-1 font-normal text-primary">· changed</span>}
+    </Label>
+  );
+
+  if (s.kind === "enum") {
+    return (
+      <div className="flex flex-col gap-1">
+        {label}
+        <select
+          aria-label={s.label}
+          className={cn("w-full px-2.5 outline-none", FIELD_H, FIELD_BOX)}
+          value={String(current)}
+          onChange={(e) => commit(e.target.value)}
+        >
+          {(s.options ?? []).map((o) => (
+            <option key={o} value={o}>{o === "mas" ? "agents (mas)" : o}</option>
+          ))}
+        </select>
+        <span className="text-[10px] text-muted-foreground">{s.hint}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      {label}
+      <NumberField
+        value={current == null ? null : Number(current)}
+        step={s.kind === "integer" ? "1" : "any"}
+        nullable={s.kind === "nullable_number"}
+        placeholder={s.kind === "nullable_number" ? "no cap" : String(s.default ?? "")}
+        problem={(v) => settingProblem(s, v)}
+        onCommit={commit}
+        ariaLabel={s.label}
+      />
+      <span className="text-[10px] text-muted-foreground">{s.hint}</span>
+    </div>
+  );
+}
+
+/** A number box that keeps what is typed and commits only a value the engine
+ *  accepts; anything else is said under the box and not saved. */
+function NumberField({
+  value, step, nullable, placeholder, problem, onCommit, ariaLabel,
+}: {
+  value: number | null;
+  step: string;
+  nullable?: boolean;
+  placeholder?: string;
+  problem: (v: unknown) => string | null;
+  onCommit: (v: number | null) => void;
+  ariaLabel: string;
+}) {
+  const [text, setText] = useState(value == null ? "" : String(value));
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    setText(value == null ? "" : String(value));
+    setErr(null);
+  }, [value]);
+  return (
+    <>
+      <Input
+        type="number"
+        step={step}
+        aria-label={ariaLabel}
+        value={text}
+        placeholder={placeholder}
+        onChange={(e) => {
+          const raw = e.target.value;
+          setText(raw);
+          if (raw === "") {
+            if (nullable) {
+              setErr(null);
+              onCommit(null);
+            }
+            return;
+          }
+          const v = Number(raw);
+          const why = problem(v);
+          setErr(why);
+          if (!why) onCommit(v);
+        }}
+        onBlur={() => {
+          if (err || (text === "" && !nullable)) {
+            setText(value == null ? "" : String(value));
+            setErr(null);
+          }
+        }}
+        className="h-8 min-h-11 text-xs md:min-h-0"
+      />
+      {err && <span className="text-[10px] text-destructive">{err} — not saved</span>}
+    </>
+  );
+}
+
+// ── risk signals ────────────────────────────────────────────────────────────
+
+function SignalsBlock({
+  signals, edges, supplierIds, warmupWeek: tw, autoWarmup, onChange,
+}: {
+  signals: CoordinationSignal[];
+  edges: CoordinationEdge[];
+  supplierIds: readonly string[];
+  warmupWeek: number | null;
+  autoWarmup: boolean;
+  onChange: (next: CoordinationSignal[]) => void;
+}) {
+  const [target, setTarget] = useState("");
+  const [week, setWeek] = useState(String(tw ?? 0));
+  const upstream = useMemo(() => [...new Set(edges.map((e) => e.upstream_id))].sort(), [edges]);
+  const patch = (i: number, p: Partial<SignalView>) =>
+    onChange(signals.map((s, j) => (j === i ? editSignal(s, p) : s)));
+  const remove = (i: number) => onChange(signals.filter((_, j) => j !== i));
+  const add = () => {
+    const w = Number(week);
+    if (!target || !Number.isFinite(w) || w < 0) return;
+    onChange([...signals, newSignal(target, w)]);
+    setTarget("");
+  };
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-border/60 pt-3">
+      <Label className="flex items-center gap-1.5 text-[11px]">
+        <Radar className="h-3.5 w-3.5" />
+        Risk signals
+        <span className="font-normal text-muted-foreground">
+          — information only: a signal makes the agents buffer, the scenario’s events decide what happens
+        </span>
+      </Label>
+      {signals.length === 0 && (
+        <p className="text-[11px] text-muted-foreground">
+          None. A Disruption Sentinel alert filed with “plan with agents” brings its signals here; or add one.
+        </p>
+      )}
+      {signals.map((s, i) => {
+        const v = signalView(s);
+        const notes = signalNotes(v, supplierIds, edges, tw);
+        return (
+          <div key={i} className="flex flex-col gap-2 rounded-sm border border-border/60 p-2">
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="font-medium">{v.target || "—"}</span>
+              <Badge variant="outline" className="text-[10px] font-normal">{v.eventType}</Badge>
+              {v.source && (
+                <Badge variant="secondary" className="text-[10px] font-normal">from {v.source}</Badge>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="ml-auto h-7 min-h-11 px-2 text-[11px] md:min-h-0"
+                onClick={() => remove(i)}
+              >
+                Remove
+              </Button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+              <MiniNumber label="Sensed (week)" value={v.sensedWeek} step="1" min={0}
+                onCommit={(n) => patch(i, { sensedWeek: n })} />
+              <MiniNumber label="Expected outage (weeks)" value={round2(v.durationWeeks)} step="any" min={0.01}
+                onCommit={(n) => patch(i, { durationWeeks: n })} />
+              <MiniNumber label="Onset delay (weeks)" value={round2(v.onsetDelayWeeks)} step="any" min={0}
+                onCommit={(n) => patch(i, { onsetDelayWeeks: n })} />
+              <div className="flex flex-col gap-1">
+                <Label className="text-[10px] text-muted-foreground">Corroboration</Label>
+                <select
+                  aria-label="Corroboration"
+                  className={cn("w-full px-2 outline-none", FIELD_H, FIELD_BOX)}
+                  value={v.status}
+                  onChange={(e) => patch(i, { status: e.target.value as SignalView["status"] })}
+                >
+                  {SIGNAL_STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
+                </select>
+              </div>
+            </div>
+            {notes.map((n) => (
+              <span key={n} className="text-[10px] text-amber-700 dark:text-amber-400">{n}</span>
+            ))}
+          </div>
+        );
+      })}
+      {autoWarmup && signals.length > 0 && (
+        <p className="text-[10px] text-muted-foreground">
+          The warm-up is detected from the run, so a signal sensed before it ends is moved to its end; the
+          results count how many (“signals moved”).
+        </p>
+      )}
+      <div className="grid grid-cols-1 items-end gap-2 md:grid-cols-[1fr_7rem_auto]">
+        <div className="flex flex-col gap-1">
+          <Label className="text-[10px] text-muted-foreground">Supplier or mapped upstream firm</Label>
+          <select
+            aria-label="Signal target"
+            className={cn("w-full px-2.5 outline-none", FIELD_H, FIELD_BOX, !target && "text-muted-foreground")}
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+          >
+            <option value="">Choose…</option>
+            {supplierIds.length > 0 && (
+              <optgroup label="Project suppliers">
+                {supplierIds.map((id) => <option key={`s-${id}`} value={id}>{id}</option>)}
+              </optgroup>
+            )}
+            {upstream.length > 0 && (
+              <optgroup label="Upstream firms in the exposure map">
+                {upstream.map((id) => <option key={`u-${id}`} value={id}>{id}</option>)}
+              </optgroup>
+            )}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label className="text-[10px] text-muted-foreground">Sensed (week)</Label>
+          <Input type="number" min={0} step="1" value={week} aria-label="Sensed week"
+            onChange={(e) => setWeek(e.target.value)} className="h-8 min-h-11 text-xs md:min-h-0" />
+        </div>
+        <Button type="button" variant="outline" size="sm" disabled={!target}
+          className="h-8 min-h-11 px-3 text-[11px] md:min-h-0" onClick={add}>
+          Add signal
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+function MiniNumber({
+  label, value, step, min, onCommit,
+}: { label: string; value: number; step: string; min: number; onCommit: (n: number) => void }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  return (
+    <div className="flex flex-col gap-1">
+      <Label className="text-[10px] text-muted-foreground">{label}</Label>
+      <Input
+        type="number"
+        step={step}
+        min={min}
+        aria-label={label}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          const n = Number(e.target.value);
+          if (e.target.value !== "" && Number.isFinite(n) && n >= min) onCommit(n);
+        }}
+        onBlur={() => setText(String(value))}
+        className="h-8 min-h-11 text-xs md:min-h-0"
+      />
+    </div>
+  );
+}
+
+// ── exposure map ────────────────────────────────────────────────────────────
+
+/** `external_evidence` is not in the generated client types; the read is one
+ *  SELECT under its `read_all` policy, typed to the columns it takes. */
+type EvidenceRead = {
+  from: (t: "external_evidence") => {
+    select: (cols: string) => {
+      eq: (c: "project_id", v: string) => Promise<{ data: unknown[] | null; error: { message: string } | null }>;
+    };
+  };
+};
+
+function ExposureBlock({
+  edges, supplierIds, suppliers, projectId, onChange,
+}: {
+  edges: CoordinationEdge[];
+  supplierIds: readonly string[];
+  suppliers: readonly SupplierRow[];
+  projectId: string | null;
+  onChange: (next: CoordinationEdge[]) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [lastImport, setLastImport] = useState<string | null>(null);
+
+  const importMap = async () => {
+    if (!projectId) return;
+    setBusy(true);
+    try {
+      const ev = await (supabase as unknown as EvidenceRead)
+        .from("external_evidence")
+        .select("id, source_id, content_hash, confidence, triple, lei")
+        .eq("project_id", projectId);
+      if (ev.error) throw new Error(ev.error.message);
+      const result = cartographerEdges((ev.data ?? []) as EvidenceRow[], [...suppliers]);
+      const { next, added } = mergeEdges(edges, result.edges);
+      if (added > 0) onChange(next);
+      const parts = [`${added} new edge${added === 1 ? "" : "s"} from ${result.edges.length} mapped`];
+      if (result.unresolved) parts.push(`${result.unresolved} name a customer that is not a supplier here`);
+      setLastImport(parts.join("; "));
+      if (result.edges.length === 0) {
+        toast.info("The Network Cartographer has no SuppliesTo evidence that reaches this project’s suppliers.");
+      }
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const patch = (i: number, confidence: CoordinationEdge["confidence"]) =>
+    onChange(edges.map((e, j) => (j === i ? { ...e, confidence } : e)));
+  const remove = (i: number) => onChange(edges.filter((_, j) => j !== i));
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-border/60 pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Label className="flex items-center gap-1.5 text-[11px]">
+          <Network className="h-3.5 w-3.5" />
+          Exposure map
+          <span className="font-normal text-muted-foreground">— which upstream firm supplies which supplier</span>
+        </Label>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={!projectId || busy}
+          className="h-7 min-h-11 px-2 text-[11px] md:min-h-0"
+          onClick={() => void importMap()}
+        >
+          {busy ? "Reading the map…" : "Import from Network Cartographer"}
+        </Button>
+      </div>
+      {lastImport && <p className="text-[10px] text-muted-foreground">{lastImport}</p>}
+      {edges.length === 0 && (
+        <p className="text-[11px] text-muted-foreground">
+          None. Without a map the agents act only on signals that name a supplier directly; with one, a signal
+          on an upstream firm warns them before it reaches the supplier.
+        </p>
+      )}
+      {edges.map((e, i) => {
+        const problem = edgeProblem(e, supplierIds);
+        const prov = (e.provenance ?? {}) as Record<string, unknown>;
+        return (
+          <div key={`${e.upstream_id}|${e.supplier_id}|${i}`}
+            className="flex flex-wrap items-center gap-2 rounded-sm border border-border/60 px-2 py-1.5 text-[11px]">
+            <span className="font-medium">{e.upstream_id}</span>
+            <span className="text-muted-foreground">supplies</span>
+            <span className="font-medium">{e.supplier_id}</span>
+            {typeof prov.source === "string" && (
+              <Badge variant="secondary" className="text-[10px] font-normal">
+                {prov.source}{typeof prov.map_status === "string" ? ` · ${prov.map_status}` : ""}
+              </Badge>
+            )}
+            <select
+              aria-label={`Confidence of ${e.upstream_id} to ${e.supplier_id}`}
+              className={cn("ml-auto px-2 outline-none", FIELD_H, FIELD_BOX)}
+              value={e.confidence ?? "verified"}
+              onChange={(ev) => patch(i, ev.target.value as CoordinationEdge["confidence"])}
+            >
+              {EDGE_CONFIDENCES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <Button type="button" variant="ghost" size="sm" className="h-7 min-h-11 px-2 text-[11px] md:min-h-0"
+              onClick={() => remove(i)}>
+              Remove
+            </Button>
+            {problem && <span className="w-full text-[10px] text-amber-700 dark:text-amber-400">{problem}</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

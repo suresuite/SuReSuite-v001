@@ -1059,6 +1059,7 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
                       supplierIds={supplierIds}
                       uncapacitated={uncapacitated}
                       inboundLanes={itemMasters.lanes.inbound as unknown as InboundLane[]}
+                      suppliers={itemMasters.suppliers}
                     />
                   </ReadOnlyFrame>
                 ) : pane === "run" ? (

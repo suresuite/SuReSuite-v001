@@ -3,7 +3,7 @@
 > **Status: AUTHORED. First slice BUILT in the engine (2026-12-21).** The agents, their
 > protocols and the policy that runs them are in scsim as P-X.2 `coordinated_planning`
 > (shipped as a 0.8.3 amendment, opt-in, nothing moves unless a scenario adds it). They are
-> NOT yet reachable from /policies or /simulation-lab. Since X2.1–X2.2 (2026-12-21) a scenario's
+> reachable from /simulation-lab's recovery card since X2.3 (2026-12-21). Since X2.1–X2.2 a scenario's
 > recovery playbook can switch them on (`recovery.coordination`), and a Disruption Sentinel
 > alert can run them against the project's current policies, with the event as their risk
 > signal and the Network Cartographer's edges as their exposure map. §10 lists what remains.
@@ -205,6 +205,12 @@ On its network:
   supplier from day 1, so its signal is sensed the same week (onset delay 0) and buys the
   agents the duration estimate, not the propagation delay. Estimating propagation through
   the deep tier is not built; the mapper takes `onset_delay_days` when a scenario states one.
+- **The panel cannot show what the agents said.** Results carry the twelve `cp_*` counters,
+  not the messages: the decision trace is not persisted (X2.3b).
+- **The map import trusts names.** A Cartographer triple names firms, so the import matches
+  a customer to a project supplier by id or normalized name — the Sentinel's own rule. Two
+  suppliers sharing a name are ambiguous and the import picks one; the phone's playbook sheet has no supplier names
+  to hand and matches by id only.
 - **Agents are rule-based.** The roster is deterministic code, not language models. An LLM
   layer (§10, WP X2.6) would explain and negotiate in words; the numbers would stay here.
 - **One stylised study network.** Mechanisms, not magnitudes.
@@ -215,8 +221,9 @@ On its network:
 |---|---|---|---|
 | X2.0 | Engine slice | the agents package, P-X.2, tests, catalog row, change record, study | ✅ 2026-12-21 |
 | X2.1 | Sentinel → risk signals | every alert states its event as a P-X.2 risk signal (`payload.coordination`, status from the Q28 tally, the per-type DEFAULT duration, sensed on the linked run's event day); `plan_with_agents` files the linked run as a comparison, current policies (the impact arm) vs the agents; the engine maps `recovery.coordination` and moves a pre-window signal to the first measured week (`cp_signals_shifted`). ai-agents.md §10 note 37(j) | ✅ 2026-12-21 |
-| X2.2 | Cartographer → exposure map | the B8 edges behind an alert's deep-tier match become its `exposure_map`, `verified` at the Q27 threshold, `provisional` below it. **Not built:** importing the whole integrated map into a scenario independently of an alert (that is X2.3's UI) | ✅ 2026-12-21 (alert path) |
-| X2.3 | UI | a /policies or recovery-card section for `recovery.coordination` (mode, cadence, capabilities, budget), importing the whole integrated B8 map into a scenario, and a /simulation-lab conversation view built from the decision trace. The mapper half shipped with X2.1 | ⏸ |
+| X2.2 | Cartographer → exposure map | the B8 edges behind an alert's deep-tier match become its `exposure_map`, `verified` at the Q27 threshold, `provisional` below it. **Not built:** importing the whole integrated map into a scenario independently of an alert — built in X2.3 | ✅ 2026-12-21 (alert path) |
+| X2.3 | Agents UI | a "Coordinating agents (P-X.2)" section in /simulation-lab's recovery card (`CoordinationPanel`, mounted in `DisruptionRecoveryPane`, so the phone's playbook sheet gets the same controls): the switch, every setting with the engine's default, range and choices read from the registry export (`src/lib/sim/coordination.ts`; only labels are authored, and `coordination.test.ts` fails when P-X.2 gains a setting the panel does not label), a risk-signal editor that reads the Sentinel's day form and writes the week form, and **"Import from Network Cartographer"** — every SuppliesTo triple in the project's `external_evidence` whose customer is a project supplier becomes an exposure edge, graded by the Q27 tally, never regrading an edge already kept. Beside each entry it says what the run will do with it (an edge to a non-supplier is skipped, a signal naming nothing mapped raises no alert, a pre-warm-up signal moves), and beside the switch that P-S.1 is not added while the agents run. The twelve `cp_*` counters have labels in `KPI_DISPLAY`. **Placed in the scenario, not /policies**: `recovery.coordination` is a scenario override like every other recovery lever, and a project default would be a `policy_versions` change nobody has asked for | ✅ 2026-12-21 |
+| X2.3b | Conversation view | a /simulation-lab view of who told whom what, built from the decision trace. **Blocked by the data layer, not the UI**: `ScenarioResult.decision_trace` never leaves the engine — neither the worker nor the browser engine returns it, and no table holds it — so the view needs trace persistence first (a per-run, bounded, opt-in store; a PLAN.md work package with a sidecar) | ⏸ |
 | X2.4 | Competing buyers as a world entity | the rival's surge competes in `_mech_ship_queue` for every policy, so P-S.1 and P-X.2 meet the same world | ⏸ Tier 3, ADR |
 | X2.5 | Push-outs and surge capacity | L6 through a P-C.1 extension; L7 with a supplier surge key | ⏸ L7 Tier 3, ADR |
 | X2.6 | Language layer | an LLM renders each message in words for the conversation view and drafts the weekly brief; it never changes a number | ⏸ |

@@ -20,6 +20,7 @@ import {
 } from "@/lib/sim/recovery";
 import { BackupSupplierPanel } from "./BackupSupplierPanel";
 import { SafetyStockPanel } from "./SafetyStockPanel";
+import { CoordinationPanel } from "./CoordinationPanel";
 import type { Scenario } from "@/hooks/useScenarios";
 import { useRecoveryPlaybooks, type RecoveryPlaybook } from "@/hooks/useRecoveryPlaybooks";
 import { useGlobalProject } from "@/hooks/useGlobalProject";
@@ -40,6 +41,8 @@ interface Props {
   /** The project's inbound lanes (raw), for the backup suppliers a disrupted
    *  supplier's materials already have. */
   inboundLanes?: InboundLane[];
+  /** The project's supplier rows (id + name), for the agents' map import. */
+  suppliers?: { supplier_id: string; name: string | null }[];
   /**
    * Which card to render. `"all"` is both and is what desktop mounts, so the
    * desktop pane is unchanged. The phone tree renders the schedule as the
@@ -210,6 +213,7 @@ export function DisruptionRecoveryPane({
   supplierIds,
   uncapacitated,
   inboundLanes,
+  suppliers,
 }: Props) {
   const { globalSelectedProjectId: projectId } = useGlobalProject();
   const { playbooks, create: createPlaybook, update: updatePlaybook, remove: removePlaybook } =
@@ -493,6 +497,18 @@ export function DisruptionRecoveryPane({
                 );
               })}
           </div>
+
+          {/* P-X.2 — the coordinating agents, beside the single-lever responses */}
+          <CoordinationPanel
+            value={effective.coordination}
+            onChange={(next) => patchOverride("coordination", next)}
+            projectId={projectId}
+            supplierIds={supplierIds ?? []}
+            suppliers={suppliers ?? (supplierIds ?? []).map((id) => ({ supplier_id: id, name: null }))}
+            responses={[...activeResponses]}
+            recoveryEnabled={effective.enabled}
+            warmup={{ days: scenario.warmup_days, mode: scenario.warmup_mode, horizonDays: scenario.horizon_days }}
+          />
         </CardContent>
       </Card>
       ) : null}
