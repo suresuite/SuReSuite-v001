@@ -163,3 +163,28 @@ def test_a_mapped_deep_tier_signal_buys_its_onset_delay():
     assert sensed["lost_sales_value"]["mean"] < blind["lost_sales_value"]["mean"]
     unmapped = _run({"coordination": {"enabled": True, "risk_signals": [upstream]}}, outage)
     assert unmapped["cp_alerts_raised"]["mean"] == 0.0
+
+
+def test_roster_v2_inputs_reach_p_x2_and_unknown_ids_are_skipped():
+    """§11: key accounts, demand signals and the nexus ranking are inputs; an id
+    the project does not have is skipped and said; customer flexibility is a world
+    assumption and refused."""
+    coord = {"enabled": True, "managers": True, "pushout": True, "early_confirmation": True,
+             "key_customers": ["customer:c1", "ghost"],
+             "demand_signals": [
+                 {"product_id": "p1", "customer_id": "c1", "sensed_week": 12, "start_week": 20,
+                  "duration_weeks": 6, "factor_estimate": 1.5},
+                 {"product_id": "nope", "sensed_week": 12, "start_week": 20,
+                  "duration_weeks": 6, "factor_estimate": 1.5}],
+             "nexus_scores": {"material:m1": 900, "s1": "x"},
+             "customer_pushout_flex_mean": 0.9}
+    res = from_project_data(_base({"coordination": coord}, **KW))
+    cp = res.scenario.policies["coordinated_planning"]
+    assert cp["key_customers"] == ["c1"] and cp["managers"] is True
+    assert [s["product_id"] for s in cp["demand_signals"]] == ["p1"]
+    assert cp["nexus_scores"] == {"m1": 900.0}
+    assert "customer_pushout_flex_mean" not in cp
+    assert any("ghost" in m for m in _warn(res, "key_customers"))
+    assert any("nope" in m for m in _warn(res, "product_id"))
+    assert any("world assumption" in m for m in _warn(res, "customer_pushout_flex_mean"))
+    assert run_scenario(res.scenario).aggregates["cp_confirmed"]["n"] == 2

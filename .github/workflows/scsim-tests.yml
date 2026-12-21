@@ -196,6 +196,15 @@ jobs:
         run: python ../scsim/scripts/study_mas_coordination.py --check
         working-directory: sim-worker
 
+      # Blueprint G23 / P-X.2 roster v2 (multi-agent-coordination.md §11) — the
+      # control-tower study page is GENERATED (four acts on one world, the nexus
+      # battery as Act 1's input, rehearsal in the twin); drift fails here.
+      # Measured ~120 s (the rehearsal arms dominate).
+      - name: P-X.2 control-tower study page matches the engine
+        if: ${{ !cancelled() }}
+        run: python ../scsim/scripts/study_control_tower.py --check
+        working-directory: sim-worker
+
       # PLAN.md §25 · WP 15.5 · gate `engine-ledger` rule 8 — this build against the
       # previous version's ARCHIVED build, on the reference set, same seeds. The
       # committed report (scsim/docs/releases/<version>.{md,json}) must be what this

@@ -26,7 +26,13 @@ import {
 export const COORDINATION_POLICY = "coordinated_planning";
 
 /** Inputs the mapper reads as lists, not as settings (`_COORD_INPUT_KEYS`). */
-export const COORDINATION_INPUT_KEYS = ["risk_signals", "exposure_map"] as const;
+export const COORDINATION_INPUT_KEYS = [
+  "risk_signals",
+  "exposure_map",
+  "key_customers",
+  "demand_signals",
+  "nexus_scores",
+] as const;
 /** Keys that are about the entry, not the plugin (`_COORD_META_KEYS`). */
 export const COORDINATION_META_KEYS = ["enabled", "provenance"] as const;
 /** The study harness's world assumptions (`_COORD_WORLD_KEYS`): the mapper
@@ -37,6 +43,9 @@ export const COORDINATION_WORLD_KEYS = [
   "supplier_eta_bias_sd",
   "supplier_eta_noise_sd",
   "competing_buyers",
+  "customer_pushout_flex_mean",
+  "customer_pullin_flex_mean",
+  "customer_flex_sd",
 ] as const;
 
 /** The `cp_*` counters P-X.2's `kpi_contribution` emits (labels in kpiDisplay). */
@@ -53,6 +62,17 @@ export const COORDINATION_KPI_KEYS = [
   "cp_kit_repairs",
   "cp_eta_abs_error_weeks",
   "cp_signals_shifted",
+  // Roster v2 — the control tower (multi-agent-coordination.md §11).
+  "cp_pushed_out",
+  "cp_pulled_in",
+  "cp_confirmed",
+  "cp_overtime",
+  "cp_reserved_used",
+  "cp_key_fill_rate",
+  "cp_prep_spend_estimate",
+  "cp_prep_actions",
+  "cp_rehearsals",
+  "cp_rehearsal_switches",
 ] as const;
 
 export type SignalStatus = "verified" | "corroborated" | "provisional";
@@ -93,7 +113,7 @@ export interface CoordinationConfig {
 
 // ── settings ────────────────────────────────────────────────────────────────
 
-export type SettingGroup = "planning" | "capabilities" | "limits";
+export type SettingGroup = "planning" | "capabilities" | "tower" | "limits";
 
 export interface CoordinationSettingDef {
   key: string;
@@ -140,6 +160,49 @@ export const COORDINATION_SETTINGS: CoordinationSettingDef[] = [
     hint: "Lead time of an expedited order." },
   { key: "eta_prior_inflation", group: "limits", label: "Distrust of a new supplier's promise",
     hint: "How much a supplier's first recovery estimate is stretched before any is scored." },
+  // ── the control tower (roster v2, §11): every lever is off unless set ──
+  { key: "managers", group: "tower", label: "Department managers",
+    hint: "Name the agents after the departments that own each decision: procurement, production, logistics, sales and a network analyst. Changes no number on its own." },
+  { key: "prep_ranking", group: "tower", label: "Prepare: what to protect first",
+    hint: "Before any disruption, fund buffers and reserved capacity in this order. nexus: what the nexus battery says the company cannot lose. volume: the largest spend first." },
+  { key: "prep_budget", group: "tower", label: "Prepare: budget",
+    hint: "Total the preparedness plan may commit over the rest of the horizon. 0 = no preparation." },
+  { key: "prep_week", group: "tower", label: "Prepare: week",
+    hint: "Week the plan is made. Blank = the first measured week." },
+  { key: "prep_buffer_weeks", group: "tower", label: "Prepare: buffer cover",
+    hint: "Weeks of a material's demand held as a preparedness buffer." },
+  { key: "prep_reserve_share", group: "tower", label: "Prepare: reserved share",
+    hint: "Share of a material's weekly need reserved at its alternative supplier, served before any rival buyer." },
+  { key: "reserve_fee_pct", group: "tower", label: "Prepare: reservation fee",
+    hint: "Weekly fee for reserved capacity, as a share of the material's cost." },
+  { key: "overtime", group: "tower", label: "Overtime",
+    hint: "Production may run above capacity where the extra output pays its premium. Defers to short-term capacity (P-P.5) when that policy is on." },
+  { key: "overtime_factor", group: "tower", label: "Overtime ceiling",
+    hint: "Capacity with overtime, as a multiple of normal capacity." },
+  { key: "overtime_premium_pct", group: "tower", label: "Overtime premium",
+    hint: "What an overtime unit costs above normal, as a share of its price." },
+  { key: "pushout", group: "tower", label: "Push orders out",
+    hint: "Sales asks customers to take part of an order later when supply is short. Key accounts are asked last; a discount is paid only where the margin covers it." },
+  { key: "pushout_weeks", group: "tower", label: "Push-out by",
+    hint: "How many weeks later a pushed-out order is delivered." },
+  { key: "pushout_discount_pct", group: "tower", label: "Push-out discount",
+    hint: "Discount offered on a pushed-out unit." },
+  { key: "pullin", group: "tower", label: "Pull orders in",
+    hint: "When a surge is expected beyond capacity, sales asks customers to take part of a later order now, while there is spare output." },
+  { key: "pullin_weeks", group: "tower", label: "Pull-in from",
+    hint: "How many weeks ahead an order may be pulled in from." },
+  { key: "pullin_discount_pct", group: "tower", label: "Pull-in discount",
+    hint: "Discount offered on a pulled-in unit." },
+  { key: "early_confirmation", group: "tower", label: "Confirm key orders early",
+    hint: "Key accounts confirm their orders within a horizon, so the plan uses their real orders instead of the forecast, for a fee." },
+  { key: "confirmation_horizon_weeks", group: "tower", label: "Confirmation horizon",
+    hint: "How many weeks ahead a key account confirms." },
+  { key: "confirmation_fee_pct", group: "tower", label: "Confirmation fee",
+    hint: "Fee for a confirmed unit, as a share of its price." },
+  { key: "rehearsal", group: "tower", label: "Rehearse each plan",
+    hint: "Before committing, run each candidate plan through the simulator on what the firm believes (never the real future) and commit the best." },
+  { key: "rehearsal_horizon_weeks", group: "tower", label: "Rehearsal horizon",
+    hint: "The shortest look-ahead of a rehearsal; it stretches to cover a believed disruption and its recovery." },
 ];
 
 export type SettingKind = "enum" | "integer" | "number" | "boolean" | "nullable_number";

@@ -520,6 +520,9 @@ class CoordinatedPlanning(PolicyPlugin):
             # run's KPI set is unchanged).
             "series_v2": {k: np.zeros(T) for k in (
                 "pushed_out", "pulled_in", "confirmed", "overtime", "reserved_used")},
+            # Key-account service, value-weighted: [served, demanded] per week.
+            # Measurable only when fulfillment runs per customer row (P-C.1).
+            "key_service": np.zeros((2, T)),
         }
 
     def _plan_in_force(self, st: dict, week: int) -> Optional[WeeklyPlan]:
@@ -857,6 +860,7 @@ class CoordinatedPlanning(PolicyPlugin):
         else:
             self._expedite_in_transit(ctx, st)
             self._charge_overtime(ctx, st)
+            self._record_key_service(ctx, st)
 
     def _charge_overtime(self, ctx: SimContext, st: dict) -> None:
         granted = st.get("overtime_granted")
@@ -870,6 +874,15 @@ class CoordinatedPlanning(PolicyPlugin):
             ctx.cost.add("overtime", float((ot * m.unit_price).sum()) * p.overtime_premium_pct / 100.0)
             st["series_v2"]["overtime"][ctx.week] += units
         st["overtime_granted"] = None
+
+    def _record_key_service(self, ctx: SimContext, st: dict) -> None:
+        key = st["belief"].key_rows
+        if not key.any() or ctx.served_new_rows is None:
+            return
+        m = ctx.model
+        price = m.unit_price[m.row_prod[key]]
+        st["key_service"][0, ctx.week] += float((ctx.served_new_rows[key] * price).sum())
+        st["key_service"][1, ctx.week] += float((np.maximum(ctx.demand_rows[key], 0.0) * price).sum())
 
     def _charge_expedited_shipments(self, ctx: SimContext, st: dict) -> None:
         links = st["expedite_links"]
@@ -944,6 +957,9 @@ class CoordinatedPlanning(PolicyPlugin):
         out["cp_kit_repairs"] = float(orch.kit_blocked_total)
         out["cp_signals_shifted"] = float(st.get("signals_shifted", 0))
         p: CoordinatedPlanningParams = self.params
+        ks = st["key_service"][:, w].sum(axis=1)
+        if p.key_customers and ks[1] > 0:
+            out["cp_key_fill_rate"] = float(ks[0] / ks[1])
         if (p.managers or p.overtime or p.pushout or p.pullin or p.early_confirmation
                 or p.rehearsal or (p.prep_ranking != "none" and p.prep_budget > 0)):
             for k, v in st["series_v2"].items():

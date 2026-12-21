@@ -3375,8 +3375,12 @@ def _build_customers(
 # the Network Cartographer mapped). Days convert to weeks on the same rule as a
 # scenario event's, so a "day 1" signal and a "day 1" event land on one week.
 _COORD_WORLD_KEYS = ("supplier_eta_bias_mean", "supplier_eta_bias_sd", "supplier_eta_noise_sd",
-                     "competing_buyers")
-_COORD_INPUT_KEYS = ("risk_signals", "exposure_map")
+                     "competing_buyers", "customer_pushout_flex_mean", "customer_pullin_flex_mean",
+                     "customer_flex_sd")
+# Roster v2 (§11) adds three inputs: the key accounts, demand signals (a customer's
+# forecast of a surge) and the nexus ranking Act 1 funds in.
+_COORD_INPUT_KEYS = ("risk_signals", "exposure_map", "key_customers", "demand_signals",
+                     "nexus_scores")
 _COORD_META_KEYS = ("enabled", "provenance")
 
 
@@ -3398,6 +3402,7 @@ def _weeks_from(entry: dict, weeks_key: str, days_key: str,
 
 def _map_coordination(
     recovery: dict, sup_ids: set[str], w: list[MappingWarning],
+    row_keys: frozenset[str] = frozenset(), prod_ids: Optional[set[str]] = None,
 ) -> Optional[dict]:
     """`recovery.coordination` → P-X.2 params, or None when it is off.
 
@@ -3492,11 +3497,72 @@ def _map_coordination(
         params["risk_signals"] = signals
     if edges:
         params["exposure_map"] = edges
+    params.update(_map_coordination_v2(raw, row_keys, prod_ids, w))
     w.append(MappingWarning(
         "info", ent, "enabled",
         f"coordinating agents on ({params.get('mode', 'mas')}): {len(signals)} risk signal(s), "
         f"{len(edges)} exposure edge(s)"))
     return params
+
+
+def _map_coordination_v2(
+    raw: dict, row_keys: frozenset[str], prod_ids: Optional[set[str]], w: list[MappingWarning],
+) -> dict[str, Any]:
+    """The roster-v2 inputs (§11). A customer or product the project does not have
+    is skipped and said — P-X.2 would refuse the run."""
+    from pydantic import ValidationError
+    from scsim.policies.coordination.p_x2_coordinated_planning import DemandSignal
+    cust_ids = {k.split("::", 1)[0] for k in row_keys}
+    out: dict[str, Any] = {}
+    keys: list[str] = []
+    for i, c in enumerate(raw.get("key_customers") or []):
+        cid = _strip_kind(c)
+        if cid in cust_ids:
+            keys.append(cid)
+        else:
+            w.append(MappingWarning("warn", f"scenario:coordination.key_customers[{i}]",
+                                    "key_customers", f"no customer named {cid!r} buys in this "
+                                    "project — skipped"))
+    if keys:
+        out["key_customers"] = sorted(set(keys))
+    dsigs: list[dict] = []
+    for i, entry in enumerate(raw.get("demand_signals") or []):
+        e_ent = f"scenario:coordination.demand_signals[{i}]"
+        if not isinstance(entry, dict):
+            w.append(MappingWarning("warn", e_ent, "demand_signals", "not an object — skipped"))
+            continue
+        prod = _strip_kind(entry.get("product_id"))
+        cust = _strip_kind(entry.get("customer_id")) or None
+        if prod_ids is not None and prod not in prod_ids:
+            w.append(MappingWarning("warn", e_ent, "product_id",
+                                    f"no product named {prod!r} in this project — skipped"))
+            continue
+        if cust is not None and f"{cust}::{prod}" not in row_keys:
+            w.append(MappingWarning("warn", e_ent, "customer_id",
+                                    f"{cust!r} does not buy {prod!r} in this project — skipped"))
+            continue
+        try:
+            sig = {k: entry[k] for k in ("sensed_week", "start_week", "duration_weeks",
+                                         "factor_estimate", "status") if entry.get(k) not in (None, "")}
+            dsigs.append(DemandSignal.model_validate(
+                dict(sig, product_id=prod, customer_id=cust)).model_dump())
+        except ValidationError as e:
+            w.append(MappingWarning("warn", e_ent, "demand_signals",
+                                    f"{e.errors()[0].get('msg', 'invalid')} — skipped"))
+    if dsigs:
+        out["demand_signals"] = dsigs
+    ns = raw.get("nexus_scores")
+    if isinstance(ns, dict):
+        scores: dict[str, float] = {}
+        for k, v in ns.items():
+            try:
+                scores[_strip_kind(k)] = max(0.0, float(v))
+            except (TypeError, ValueError):
+                w.append(MappingWarning("warn", "scenario:coordination.nexus_scores", str(k),
+                                        f"{v!r} is not a number — skipped"))
+        if scores:
+            out["nexus_scores"] = scores
+    return out
 
 
 def _map_policies(
@@ -3874,7 +3940,7 @@ def _map_policies(
             return None
 
     sup_ids = set().union(*sups_by_mat.values()) if sups_by_mat else set()
-    coordination = _map_coordination(recovery, sup_ids, w)
+    coordination = _map_coordination(recovery, sup_ids, w, row_keys=row_keys, prod_ids=prod_ids)
     if coordination is not None:
         out["coordinated_planning"] = coordination
     wants_backup = strategy in ("primary_backup", "dual_sourcing", "multi") \

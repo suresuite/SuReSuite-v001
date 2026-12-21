@@ -227,11 +227,19 @@ const AGENT_LABELS: Record<string, string> = {
   fulfillment: "Fulfilment agent",
   finance: "Finance agent",
   central_planner: "Central planner",
+  // Roster v2 — the control tower (multi-agent-coordination.md §11.2).
+  procurement: "Procurement manager",
+  production: "Production manager",
+  logistics: "Logistics manager",
+  sales: "Sales manager",
+  network_analyst: "Network analyst",
 };
 
 export function agentLabel(name: string): string {
   if (AGENT_LABELS[name]) return AGENT_LABELS[name];
   if (name.startsWith("supplier:")) return `Supplier ${name.slice("supplier:".length)}`;
+  if (name === "customer:market") return "Market";
+  if (name.startsWith("customer:")) return `Customer ${name.slice("customer:".length)}`;
   return name;
 }
 
@@ -259,6 +267,12 @@ export const OUTCOME_LABELS: Record<string, string> = {
   expedited_shipment: "Shipment expedited",
   expedited_in_transit: "In-transit units pulled forward",
   kit_priority_applied: "Kit priority applied",
+  orders_pushed_out: "Orders pushed out with a customer",
+  orders_pulled_in: "Orders pulled in with a customer",
+  overtime_granted: "Overtime granted",
+  prep_funded: "Preparedness funded",
+  reserved_capacity_used: "Reserved capacity drawn",
+  plan_rehearsed: "Plan rehearsed in the twin",
 };
 
 const fmt = (v: unknown): string => {

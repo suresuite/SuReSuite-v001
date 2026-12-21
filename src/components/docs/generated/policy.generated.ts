@@ -3403,6 +3403,56 @@ export const RUN_KPIS: RunKpis = {
       "emitted": false
     },
     {
+      "key": "cp_pushed_out",
+      "label": "Agents · units pushed out with customers",
+      "emitted": false
+    },
+    {
+      "key": "cp_pulled_in",
+      "label": "Agents · units pulled in with customers",
+      "emitted": false
+    },
+    {
+      "key": "cp_confirmed",
+      "label": "Agents · key-account units confirmed early",
+      "emitted": false
+    },
+    {
+      "key": "cp_overtime",
+      "label": "Agents · overtime units produced",
+      "emitted": false
+    },
+    {
+      "key": "cp_reserved_used",
+      "label": "Agents · reserved capacity drawn (units)",
+      "emitted": false
+    },
+    {
+      "key": "cp_key_fill_rate",
+      "label": "Agents · key-account fill rate",
+      "emitted": false
+    },
+    {
+      "key": "cp_prep_spend_estimate",
+      "label": "Agents · preparedness committed",
+      "emitted": false
+    },
+    {
+      "key": "cp_prep_actions",
+      "label": "Agents · preparedness actions funded",
+      "emitted": false
+    },
+    {
+      "key": "cp_rehearsals",
+      "label": "Agents · plans rehearsed in the twin",
+      "emitted": false
+    },
+    {
+      "key": "cp_rehearsal_switches",
+      "label": "Agents · plans changed by a rehearsal",
+      "emitted": false
+    },
+    {
       "key": "fill_rate_beta",
       "label": "Fill rate (β)",
       "emitted": false

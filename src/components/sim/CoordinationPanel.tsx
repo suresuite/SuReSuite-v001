@@ -56,6 +56,7 @@ interface Props {
 const GROUP_TITLES: Record<SettingGroup, string> = {
   planning: "How they plan",
   capabilities: "What they may do",
+  tower: "Control tower: prepare, respond, recover",
   limits: "Limits",
 };
 
@@ -149,7 +150,7 @@ export function CoordinationPanel({
 // ── settings ────────────────────────────────────────────────────────────────
 
 function SettingsBlock({ cfg, onChange }: { cfg: CoordinationConfig; onChange: (c: CoordinationConfig) => void }) {
-  const groups: SettingGroup[] = ["planning", "capabilities", "limits"];
+  const groups: SettingGroup[] = ["planning", "capabilities", "tower", "limits"];
   return (
     <div className="flex flex-col gap-3">
       {groups.map((g) => (

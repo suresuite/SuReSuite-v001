@@ -3849,6 +3849,51 @@
       ],
       "hooks": [
         {
+          "phase": "PH-10",
+          "priority": 60,
+          "reads": [
+            "demand",
+            "demand_rows",
+            "forecast",
+            "state.backlog",
+            "state.fg_on_hand",
+            "state.on_hand"
+          ],
+          "resolution": "Sales manager (roster v2): customers accept push-outs and pull-ins; the realized orders move, conserved, through the world's reschedule.",
+          "writes": [
+            "demand",
+            "demand_rows",
+            "state.cost_ledger"
+          ]
+        },
+        {
+          "phase": "PH-40",
+          "priority": 45,
+          "reads": [
+            "demand",
+            "state.backlog",
+            "state.fg_on_hand",
+            "state.on_hand"
+          ],
+          "resolution": "Production manager's overtime, after short_term_capacity (40) and before the default plan (50); defers to P-P.5 when present.",
+          "writes": [
+            "overtime_capacity"
+          ]
+        },
+        {
+          "phase": "PH-70",
+          "priority": 65,
+          "reads": [
+            "inventory_levels",
+            "material_demand"
+          ],
+          "resolution": "Act 1 preparedness buffers on top of inventory_control (50) and safety_stock (60).",
+          "writes": [
+            "inventory_levels",
+            "state.cost_ledger"
+          ]
+        },
+        {
           "phase": "PH-20",
           "priority": 70,
           "reads": [
@@ -3977,6 +4022,81 @@
               "extra_units_per_week"
             ],
             "title": "CompetingBuyer",
+            "type": "object"
+          },
+          "DemandSignal": {
+            "additionalProperties": false,
+            "description": "An external DEMAND signal (a market report, a customer's warning): what\nthe firm hears about a coming change in orders. Information only \u2014 the\nchange itself, if any, is a scenario demand shock (\u00a711.3).",
+            "properties": {
+              "customer_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "notes": "None = every customer of the product.",
+                "title": "Customer Id",
+                "unit": "id"
+              },
+              "duration_weeks": {
+                "maximum": 104,
+                "minimum": 1,
+                "title": "Duration Weeks",
+                "type": "integer",
+                "unit": "weeks"
+              },
+              "factor_estimate": {
+                "maximum": 5,
+                "minimum": 0,
+                "notes": "1.4 = a 40 % surge expected.",
+                "title": "Factor Estimate",
+                "type": "number",
+                "unit": "ratio"
+              },
+              "product_id": {
+                "minLength": 1,
+                "title": "Product Id",
+                "type": "string",
+                "unit": "id"
+              },
+              "sensed_week": {
+                "minimum": 0,
+                "title": "Sensed Week",
+                "type": "integer",
+                "unit": "week"
+              },
+              "start_week": {
+                "minimum": 0,
+                "notes": "Week the change is expected to start.",
+                "title": "Start Week",
+                "type": "integer",
+                "unit": "week"
+              },
+              "status": {
+                "default": "verified",
+                "enum": [
+                  "verified",
+                  "corroborated",
+                  "provisional"
+                ],
+                "notes": "Weights 1.0 / 0.6 / 0.3.",
+                "title": "Status",
+                "type": "string",
+                "unit": "enum"
+              }
+            },
+            "required": [
+              "product_id",
+              "sensed_week",
+              "start_week",
+              "duration_weeks",
+              "factor_estimate"
+            ],
+            "title": "DemandSignal",
             "type": "object"
           },
           "ExposureEdge": {
@@ -4117,6 +4237,54 @@
             "type": "array",
             "unit": "list"
           },
+          "confirmation_fee_pct": {
+            "default": 1.0,
+            "maximum": 20,
+            "minimum": 0,
+            "scope": "G",
+            "title": "Confirmation Fee Pct",
+            "type": "number",
+            "unit": "% of revenue"
+          },
+          "confirmation_horizon_weeks": {
+            "default": 8,
+            "maximum": 26,
+            "minimum": 1,
+            "scope": "G",
+            "title": "Confirmation Horizon Weeks",
+            "type": "integer",
+            "unit": "weeks"
+          },
+          "customer_flex_sd": {
+            "default": 0.15,
+            "maximum": 0.5,
+            "minimum": 0,
+            "notes": "WORLD assumption: spread across customers.",
+            "scope": "S",
+            "title": "Customer Flex Sd",
+            "type": "number",
+            "unit": "share"
+          },
+          "customer_pullin_flex_mean": {
+            "default": 0.3,
+            "maximum": 1,
+            "minimum": 0,
+            "notes": "WORLD assumption: mean share of a future order a customer takes early.",
+            "scope": "S",
+            "title": "Customer Pullin Flex Mean",
+            "type": "number",
+            "unit": "share"
+          },
+          "customer_pushout_flex_mean": {
+            "default": 0.5,
+            "maximum": 1,
+            "minimum": 0,
+            "notes": "WORLD assumption: mean share of an order a customer lets move later.",
+            "scope": "S",
+            "title": "Customer Pushout Flex Mean",
+            "type": "number",
+            "unit": "share"
+          },
           "cycle_weeks": {
             "default": 1,
             "maximum": 13,
@@ -4126,6 +4294,24 @@
             "title": "Cycle Weeks",
             "type": "integer",
             "unit": "weeks"
+          },
+          "demand_signals": {
+            "items": {
+              "$ref": "#/$defs/DemandSignal"
+            },
+            "notes": "External demand signals.",
+            "scope": "S",
+            "title": "Demand Signals",
+            "type": "array",
+            "unit": "list"
+          },
+          "early_confirmation": {
+            "default": false,
+            "notes": "Key customers are paid to confirm their orders ahead; the firm plans from them (L9).",
+            "scope": "G",
+            "title": "Early Confirmation",
+            "type": "boolean",
+            "unit": "bool"
           },
           "eta_calibration": {
             "default": true,
@@ -4192,11 +4378,29 @@
             "type": "integer",
             "unit": "week"
           },
+          "key_customers": {
+            "items": {
+              "type": "string"
+            },
+            "notes": "Customer ids treated as key accounts.",
+            "scope": "S",
+            "title": "Key Customers",
+            "type": "array",
+            "unit": "list"
+          },
           "kit_allocation": {
             "default": true,
             "notes": "Scarce materials to the highest-margin products first (L6).",
             "scope": "G",
             "title": "Kit Allocation",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "managers": {
+            "default": false,
+            "notes": "Roster v2: procurement, production, logistics, sales and network-analyst managers speak in their own names (v1 names otherwise).",
+            "scope": "G",
+            "title": "Managers",
             "type": "boolean",
             "unit": "bool"
           },
@@ -4240,6 +4444,43 @@
             "type": "boolean",
             "unit": "bool"
           },
+          "nexus_scores": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "notes": "Supplier or material id \u2192 nexus score (\u0394 lost sales, the platform's nexus battery).",
+            "scope": "S",
+            "title": "Nexus Scores",
+            "type": "object",
+            "unit": "map"
+          },
+          "overtime": {
+            "default": false,
+            "notes": "Production manager adds overtime when output is capacity-bound and the margin pays (L10).",
+            "scope": "G",
+            "title": "Overtime",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "overtime_factor": {
+            "default": 1.25,
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "scope": "G",
+            "title": "Overtime Factor",
+            "type": "number",
+            "unit": "\u00d7 capacity"
+          },
+          "overtime_premium_pct": {
+            "default": 15.0,
+            "maximum": 200,
+            "minimum": 0,
+            "notes": "Premium per overtime unit (P-P.5's convention).",
+            "scope": "G",
+            "title": "Overtime Premium Pct",
+            "type": "number",
+            "unit": "% of price"
+          },
           "plan_latency_weeks": {
             "default": 1,
             "maximum": 13,
@@ -4250,6 +4491,134 @@
             "type": "integer",
             "unit": "weeks"
           },
+          "prep_budget": {
+            "default": 0.0,
+            "minimum": 0,
+            "notes": "Preparedness budget to the end of the horizon.",
+            "scope": "G",
+            "title": "Prep Budget",
+            "type": "number",
+            "unit": "\u20ac"
+          },
+          "prep_buffer_weeks": {
+            "default": 4.0,
+            "maximum": 26,
+            "minimum": 0,
+            "notes": "Cover a funded buffer adds.",
+            "scope": "G",
+            "title": "Prep Buffer Weeks",
+            "type": "number",
+            "unit": "weeks"
+          },
+          "prep_ranking": {
+            "default": "none",
+            "enum": [
+              "none",
+              "nexus",
+              "volume"
+            ],
+            "notes": "Act 1: how the preparedness budget is divided \u2014 nexus scores or spend volume.",
+            "scope": "G",
+            "title": "Prep Ranking",
+            "type": "string",
+            "unit": "enum"
+          },
+          "prep_reserve_share": {
+            "default": 0.5,
+            "maximum": 2,
+            "minimum": 0,
+            "notes": "Capacity a funded reservation holds.",
+            "scope": "G",
+            "title": "Prep Reserve Share",
+            "type": "number",
+            "unit": "\u00d7 weekly need"
+          },
+          "prep_week": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "notes": "When preparedness is decided; None = the warm-up's end.",
+            "scope": "G",
+            "title": "Prep Week",
+            "unit": "week"
+          },
+          "pullin": {
+            "default": false,
+            "notes": "Sales manager asks customers to take future orders now when demand ahead exceeds capacity and this week is spare (L8).",
+            "scope": "G",
+            "title": "Pullin",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "pullin_discount_pct": {
+            "default": 3.0,
+            "maximum": 100,
+            "minimum": 0,
+            "scope": "G",
+            "title": "Pullin Discount Pct",
+            "type": "number",
+            "unit": "% of price"
+          },
+          "pullin_weeks": {
+            "default": 4,
+            "maximum": 13,
+            "minimum": 1,
+            "scope": "G",
+            "title": "Pullin Weeks",
+            "type": "integer",
+            "unit": "weeks"
+          },
+          "pushout": {
+            "default": false,
+            "notes": "Sales manager offers customers a later date for orders the week cannot serve (L6).",
+            "scope": "G",
+            "title": "Pushout",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "pushout_discount_pct": {
+            "default": 5.0,
+            "maximum": 100,
+            "minimum": 0,
+            "notes": "Compensation per pushed-out unit.",
+            "scope": "G",
+            "title": "Pushout Discount Pct",
+            "type": "number",
+            "unit": "% of price"
+          },
+          "pushout_weeks": {
+            "default": 4,
+            "maximum": 26,
+            "minimum": 1,
+            "scope": "G",
+            "title": "Pushout Weeks",
+            "type": "integer",
+            "unit": "weeks"
+          },
+          "rehearsal": {
+            "default": false,
+            "notes": "S&OP lead plays candidate plans forward in a belief copy of the simulation and commits the best (\u00a711.5).",
+            "scope": "G",
+            "title": "Rehearsal",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "rehearsal_horizon_weeks": {
+            "default": 10,
+            "maximum": 26,
+            "minimum": 2,
+            "scope": "G",
+            "title": "Rehearsal Horizon Weeks",
+            "type": "integer",
+            "unit": "weeks"
+          },
           "reschedule_open_orders": {
             "default": true,
             "notes": "Withdraw orders stuck at a disrupted primary as the alternative covers them (L2).",
@@ -4257,6 +4626,15 @@
             "title": "Reschedule Open Orders",
             "type": "boolean",
             "unit": "bool"
+          },
+          "reserve_fee_pct": {
+            "default": 5.0,
+            "maximum": 100,
+            "minimum": 0,
+            "scope": "G",
+            "title": "Reserve Fee Pct",
+            "type": "number",
+            "unit": "% of c_m per unit\u00b7week"
           },
           "risk_sensing": {
             "default": true,
@@ -4352,7 +4730,13 @@
         "msg_refuse": "Agent message: refuse.",
         "msg_reject": "Agent message: reject.",
         "msg_request": "Agent message: request.",
+        "orders_pulled_in": "Customers took future orders early, using this week's spare output.",
+        "orders_pushed_out": "Customers accepted a later date for orders the week could not serve.",
+        "overtime_granted": "The production manager added overtime capacity for the week.",
         "plan_formed": "A planning cycle ran and produced the plan named in the decision.",
+        "plan_rehearsed": "The S&OP lead played candidate plans forward in the twin and committed the best.",
+        "prep_funded": "Act 1: the preparedness budget funded buffers and reserved capacity in ranking order.",
+        "reserved_capacity_used": "Reserved capacity at an alternative source was called before any rival bid.",
         "stuck_orders_withdrawn": "Orders waiting at a disrupted primary were withdrawn as the alternative covered them."
       },
       "requires_predeployment": false,

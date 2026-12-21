@@ -36,7 +36,7 @@
       "path": "scsim/scsim/io/project_map.py",
       "symbols": "_build_settings, _map_policies, from_project_data",
       "manual_page": "how-policies-work",
-      "sha256": "704a88deb3dd45c76011678285b24e94bb7a221fecbcd4f031c03d786b3e7fc8"
+      "sha256": "e37be76b117dfdaf0318f7038b07cb86ea220a46d8eb58073446fafe08bad355"
     },
     {
       "path": "sim-worker/sim_worker/local.py",
@@ -54,7 +54,7 @@
       "path": "src/lib/sim/kpiDisplay.ts",
       "symbols": "KPI_DISPLAY",
       "manual_page": "reading-your-results",
-      "sha256": "efd2578946acd44f674548c621ade23d05078fa115453ee562950add2c397d51"
+      "sha256": "3c66b48b0e877ad6f008829f860b22d5586360b893c6e96822b378fd9de96da2"
     },
     {
       "path": "src/lib/sim/comparability.ts",

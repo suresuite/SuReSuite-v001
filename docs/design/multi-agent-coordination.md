@@ -277,7 +277,7 @@ and the `plan-from-demand` honesty test covers every firm-side agent and every r
 
 ### 11.3 New world mechanics (engine)
 
-* **Demand shocks** (`settings.demand_shocks`): a product's — or one customer row's —
+* **Demand shocks** (`Scenario.demand_shocks`, beside `events`): a product's — or one customer row's —
   demand multiplied by `factor` over `[start_week, start_week + duration_weeks)`, applied to
   the pre-drawn world demand schedule after the draw, so no random number moves and every
   arm sees the same shock (CRN). Without shocks the schedule is byte-identical.
@@ -328,17 +328,35 @@ central weekly → v1 agents → + preparedness (nexus) → + internal levers �
 management → + rehearsal — and the pairs that make each act's claim: nexus vs volume at the
 same budget; rehearsal vs rules; supply-only, demand-only and false-alarm worlds. Every
 step reports fill rate, key-account fill rate, lost sales value, cost of resilience and
-profit, paired against the step below.
+net revenue (revenue less every resilience cost except lost sales), paired against the step
+below. Every arm runs priority allocation with per-row fulfilment (P-C.2, P-C.1), so the key
+account is served first and its fill is measurable (`cp_key_fill_rate`).
+
+**What it found (engine 0.8.3, 12 CRN replications; the page is the authority).** Fill rate
+climbs 0.737 → 0.867 → 0.930 → 0.973 → 0.978 → 0.988 → 0.998 up the ladder, and lost sales
+fall from about €89k to under €1k. Every step except internal levers is significant on its
+own. Nexus beats volume at the same budget by 1.9 and 3.2 points of fill at €500 and €1,000,
+and the two are identical at €2,000, where the budget funds everything: prioritising matters
+exactly when resources conflict. The tower adds net revenue over the v1 agents in all five
+worlds, the false alarm and the calm quarter included (+€0.8k, where preparation and caution
+could have cost money).
 
 ### 11.7 Work packages
 
 | WP | Title | Status |
 |---|---|---|
 | X3.0 | This design | ✅ 2026-12-21 |
-| X3.1 | Demand shocks (world) | ⏸ |
-| X3.2 | Customer agents: push-out, pull-in, early confirmation | ⏸ |
-| X3.3 | Roster v2: production, logistics, sales managers; overtime | ⏸ |
-| X3.4 | Preparedness: nexus-ranked budget, reserved capacity, buffers | ⏸ |
-| X3.5 | Rehearsal in the twin | ⏸ |
-| X3.6 | The connected study | ⏸ |
-| X3.7 | UI, change record, gates | ⏸ |
+| X3.1 | Demand shocks (world) | ✅ 2026-12-21 |
+| X3.2 | Customer agents: push-out, pull-in, early confirmation | ✅ 2026-12-21 |
+| X3.3 | Roster v2: production, logistics, sales managers; overtime | ✅ 2026-12-21 |
+| X3.4 | Preparedness: nexus-ranked budget, reserved capacity, buffers | ✅ 2026-12-21 |
+| X3.5 | Rehearsal in the twin | ✅ 2026-12-21 |
+| X3.6 | The connected study | ✅ 2026-12-21 |
+| X3.7 | UI, change record, gates | ✅ 2026-12-21 |
+
+**Deferred, and named.** A project cannot yet author a demand shock: the scenario editor has
+no surface for it, so the platform runs the tower's levers against the disruptions it already
+models, and the demand side reaches a project only as a `demand_signals` input. The surface
+is the next slice. Customer flexibility is a world assumption (the mapper refuses it from a
+project, like supplier ETA bias), and nothing yet measures it from a project's order
+history.

@@ -81,7 +81,11 @@ describe("parity with the engine", () => {
   it("the cp_* counters are the plugin's, and each has a label", () => {
     const series = /"series": \{k: np\.zeros\(T\) for k in \(([^)]*)\)/s.exec(PLUGIN);
     expect(series).not.toBeNull();
-    const fromSeries = [...series![1].matchAll(/"([^"]+)"/g)].map((m) => `cp_${m[1]}`);
+    // Roster v2's counters (§11) live in their own series, reported when a v2 lever is on.
+    const seriesV2 = /"series_v2": \{k: np\.zeros\(T\) for k in \(([^)]*)\)/s.exec(PLUGIN);
+    expect(seriesV2).not.toBeNull();
+    const fromSeries = [series![1], seriesV2![1]]
+      .flatMap((body) => [...body.matchAll(/"([^"]+)"/g)].map((m) => `cp_${m[1]}`));
     const explicit = [...PLUGIN.matchAll(/out\["(cp_[a-z_]+)"\]/g)].map((m) => m[1]);
     expect(new Set(COORDINATION_KPI_KEYS)).toEqual(new Set([...fromSeries, ...explicit]));
     for (const k of COORDINATION_KPI_KEYS) expect(KPI_BY_KEY[k]?.label, k).toMatch(/^Agents · /);

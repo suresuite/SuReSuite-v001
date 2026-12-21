@@ -123,6 +123,18 @@ export const KPI_DISPLAY: KpiDisplay[] = [
   { key: "cp_eta_abs_error_weeks", label: "Agents · outage-length belief error (weeks)", format: fixed(2), higherIsBetter: false,
     whenAbsent: "no supplier was seen disrupted, so the risk agent had no outage length to estimate" },
   { key: "cp_signals_shifted", label: "Agents · signals moved to the warm-up's end", format: units, higherIsBetter: null },
+  // Roster v2 — the control tower (multi-agent-coordination.md §11); present only when a v2 lever is on.
+  { key: "cp_pushed_out", label: "Agents · units pushed out with customers", format: units, higherIsBetter: null },
+  { key: "cp_pulled_in", label: "Agents · units pulled in with customers", format: units, higherIsBetter: null },
+  { key: "cp_confirmed", label: "Agents · key-account units confirmed early", format: units, higherIsBetter: null },
+  { key: "cp_overtime", label: "Agents · overtime units produced", format: units, higherIsBetter: null },
+  { key: "cp_reserved_used", label: "Agents · reserved capacity drawn (units)", format: units, higherIsBetter: null },
+  { key: "cp_key_fill_rate", label: "Agents · key-account fill rate", format: pct2, higherIsBetter: true,
+    whenAbsent: "no key account is named, or fulfilment does not run per customer row" },
+  { key: "cp_prep_spend_estimate", label: "Agents · preparedness committed", format: money, higherIsBetter: null },
+  { key: "cp_prep_actions", label: "Agents · preparedness actions funded", format: units, higherIsBetter: null },
+  { key: "cp_rehearsals", label: "Agents · plans rehearsed in the twin", format: units, higherIsBetter: null },
+  { key: "cp_rehearsal_switches", label: "Agents · plans changed by a rehearsal", format: units, higherIsBetter: null },
   // ── the LEGACY engine (`sim-worker/sim_worker/kpi.py`), frozen and still live ──
   // A stored run from it must still render. `utilization` is the legacy name for
   // `capacity_utilization` and `ttr_days` for `ttr_weeks` — D21's shape, kept

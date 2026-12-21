@@ -77,6 +77,12 @@ export const ENGINE_CHANGES: EngineChange[] = [
         "commit": null,
         "tier": 1,
         "summary": "An inspection run's decision trace now leaves the engine (design docs/design/multi-agent-coordination.md §10 X2.3b). The worker's bridge returns `ScenarioResult.decision_trace` grouped by week, the records unchanged except that a non-finite number becomes null, and the worker keeps it in `run_decision_traces` beside the per-item series; among the records are the coordinating agents' messages. Only the run's output changed shape: no KPI, series or frozen reference run moved, and an ordinary Monte Carlo run carries no trace, as before."
+      },
+      {
+        "date": "2026-12-21",
+        "commit": null,
+        "tier": 2,
+        "summary": "The resilience control tower (P-X.2 roster v2; design docs/design/multi-agent-coordination.md §11). A scenario can now carry demand shocks (`Scenario.demand_shocks`: a product, optionally one customer, a start week, a duration and a factor), applied to the pre-drawn demand so no random draw moves. The coordinating agents gain managers for procurement, production, logistics and sales, and every new lever is off unless set: overtime when the extra output pays its premium (deferring to P-P.5 when present); pushing orders out and pulling them in with customers whose flexibility is drawn per replication, key accounts asked last and a discount only where the margin covers it; early confirmation of a key account's orders within a horizon, for a fee; preparedness before any disruption, funding buffers and reserved capacity at the alternative supplier from a fixed budget in nexus order (the platform's nexus battery) or by volume; and rehearsal, which runs each candidate weekly plan in a copy of the run built only from what the firm believes and commits the best. Discounts and fees book onto existing cost lines, `cp_key_fill_rate` reports the key account's fill when fulfilment runs per customer row, and new `cp_*` KPIs appear only when a new lever is on. A scenario without shocks or new levers runs exactly as before: no frozen reference run moved, and no pipeline phase or key was added."
       }
     ],
     "backfilled": false,
