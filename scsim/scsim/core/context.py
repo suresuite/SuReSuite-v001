@@ -867,6 +867,11 @@ class SimContext:
         self.streams = streams
         self.events = events
         self.debug = debug
+        # The first measured week t_w, when the run knows it (set by
+        # run_replication before any policy's setup). A policy that schedules
+        # its own inputs in absolute weeks clamps them to it exactly as the
+        # injector clamps a fixed event start (P-X.2 risk signals).
+        self.warmup_week: Optional[int] = None
         T = model.settings.horizon
 
         # Stochastic lead-time variates, pre-drawn per (link, week) from the WORLD

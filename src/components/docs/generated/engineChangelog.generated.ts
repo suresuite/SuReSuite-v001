@@ -65,6 +65,12 @@ export const ENGINE_CHANGES: EngineChange[] = [
         "commit": null,
         "tier": 2,
         "summary": "Multi-agent coordinated planning, first slice (P-X.2 `coordinated_planning`; design docs/design/multi-agent-coordination.md). A new opt-in cross-cutting policy runs a team of agents inside the weekly cycle: an orchestrator, a risk agent (supplier ETA reports, calibrated against each supplier's record; external risk signals), a mapping agent (deep-tier exposure), a supply agent (shortfall per material; Contract Net with supplier agents for spare capacity, bidding against competing buyers), a fulfillment agent (margin priorities) and a finance agent (cost only where the protected margin is higher, inside a budget). `mode: central` runs the same arithmetic as one planner on public data, with `cycle_weeks`/`plan_latency_weeks` for the monthly IBP baseline. It acts only through existing write contracts: alternative and buffer orders confirmed by supplier agents, withdrawing orders stuck at a down primary, expedited shipments and in-transit pull- forward, margin-first kit allocation. The conversation is published on the decision trace (`msg_*` rationale codes) and as `cp_*` KPIs. Not in the portfolio, nothing runs: no KPI, series or frozen reference run moved, and no pipeline phase or key was added."
+      },
+      {
+        "date": "2026-12-21",
+        "commit": null,
+        "tier": 2,
+        "summary": "The coordinating agents can now be switched on from a project (P-X.2; design docs/design/multi-agent-coordination.md §10 X2.1–X2.2). A scenario's recovery playbook carries `coordination`: the planner's settings, the risk signals the Disruption Sentinel sensed and the exposure map the Network Cartographer built. The mapper validates each setting against P-X.2's own model and drops a refused value with its reason; signals convert days to weeks on the scenario-event rule; an edge to a supplier the project does not have is skipped and said; the backup supplier policy is not added beside the agents. A signal sensed before the first measured week moves to it, as a fixed event start does, and is counted (`cp_signals_shifted`). A project that sets no `coordination` maps exactly as before: no KPI, series or frozen reference run moved."
       }
     ],
     "backfilled": false,

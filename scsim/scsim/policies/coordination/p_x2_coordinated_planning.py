@@ -309,11 +309,27 @@ class CoordinatedPlanning(PolicyPlugin):
             for i, b in enumerate(p.competing_buyers)
         ]
         bus = MessageBus(keep=ctx.decisions.enabled)
+        orch = OrchestratorAgent(m, p, suppliers, competitors, bus)
+        # A signal sensed before the first measured week moves to it, as the
+        # injector moves a fixed event start (a platform scenario's "day 1"
+        # event and "day 1" signal land on the same week). Counted, never
+        # silent: `cp_signals_shifted`.
+        t_w = ctx.warmup_week
+        shifted = 0
+        if t_w is not None:
+            resolved = []
+            for sig in p.risk_signals:
+                if sig.sensed_week < t_w:
+                    sig = sig.model_copy(update={"sensed_week": int(t_w)})
+                    shifted += 1
+                resolved.append(sig)
+            orch.risk.signals = resolved
         ctx.policy_state[self.id] = {
             "suppliers": suppliers,
             "competitors": competitors,
             "bus": bus,
-            "orch": OrchestratorAgent(m, p, suppliers, competitors, bus),
+            "orch": orch,
+            "signals_shifted": shifted,
             "plans": [],
             "expedite_links": [],
             "queue_before": None,
@@ -568,4 +584,5 @@ class CoordinatedPlanning(PolicyPlugin):
         out["cp_alerts_raised"] = float(orch.risk.alerts_raised)
         out["cp_actions_rejected"] = float(orch.rejected_total)
         out["cp_kit_repairs"] = float(orch.kit_blocked_total)
+        out["cp_signals_shifted"] = float(st.get("signals_shifted", 0))
         return out

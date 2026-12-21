@@ -724,6 +724,7 @@ def run_replication(
     streams = world_streams(settings.project_seed, model_rep, event_rep)
     ctx = SimContext(model, streams, events, keep_matrices=keep_matrices, debug=debug)
     ctx._params = compiled.params_by_id
+    ctx.warmup_week = warmup_week
 
     for pol in compiled.policies:
         pol.setup(ctx)

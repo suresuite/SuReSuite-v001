@@ -242,6 +242,9 @@ class RiskAgent:
         self.model = model
         self.p = p
         self.mapping = mapping
+        # The signals as this replication schedules them (P-X.2 setup clamps a
+        # signal sensed before the first measured week to it).
+        self.signals = list(p.risk_signals)
         self.memory = [_EtaMemory() for _ in range(model.n_sups)]
         self.prior = float(p.eta_prior_inflation)
         self.abs_errors: list[float] = []
@@ -292,7 +295,7 @@ class RiskAgent:
             elif self.memory[s].first_week is not None:
                 self.close_event(s, t)
         if self.p.risk_sensing:
-            for sig in self.p.risk_signals:
+            for sig in self.signals:
                 ttl = sig.ttl_weeks if sig.ttl_weeks is not None else sig.duration_estimate_weeks + 4
                 if not (sig.sensed_week <= t < sig.sensed_week + ttl):
                     continue
