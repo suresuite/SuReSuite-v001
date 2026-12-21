@@ -410,6 +410,24 @@ class CompiledModel:
             np.nan if c < 0 or floors[c] is None else float(floors[c]) for _j, c, _l in rows])
         self.row_has_spec = np.array([l is not None and l.has_demand_spec for l in specs])
         self.has_row_demand = bool(self.row_has_spec.any())
+        # Demand shocks (multi-agent-coordination.md §11.3): each resolves to
+        # the rows it multiplies, once, here. Empty → the schedule is untouched.
+        self.demand_shocks: list[tuple[np.ndarray, int, int, float]] = []
+        for k, sh in enumerate(self.scenario.demand_shocks):
+            j = self.prod_index.get(sh.product_id)
+            if j is None:
+                raise ValueError(f"demand_shocks[{k}]: unknown product {sh.product_id!r}")
+            sel = self.row_prod == j
+            if sh.customer_id is not None:
+                c = self.cust_index.get(sh.customer_id)
+                if c is None:
+                    raise ValueError(f"demand_shocks[{k}]: unknown customer {sh.customer_id!r}")
+                sel = sel & (self.row_cust == c)
+                if not sel.any():
+                    raise ValueError(f"demand_shocks[{k}]: customer {sh.customer_id!r} does not "
+                                     f"buy {sh.product_id!r}")
+            self.demand_shocks.append((np.flatnonzero(sel), int(sh.start_week),
+                                       int(sh.start_week + sh.duration_weeks), float(sh.factor)))
         self.row_forecast_short: list[dict] = []
 
         # Per-row draw parameters. Kinds reuse DemandModel; triangular rows
@@ -954,6 +972,21 @@ class SimContext:
                                  self.demand_clips if counted else None,
                                  self.demand_clip_add if counted else None)
 
+        # Demand shocks (§11.3) multiply the DRAWN schedule: no random number
+        # moves, so every arm meets the same shock. A shock is a statement about
+        # customer rows, so the schedule is kept per row from here on (a view
+        # split by share when rows carry no spec — the realization is the same).
+        # Customer reschedules (push-out, pull-in) move units between weeks of
+        # the same row (`reschedule_demand`): conserving, counted.
+        self.demand_rescheduled = 0.0
+        if model.demand_shocks:
+            self._materialize_rows()
+            for rows_sel, start, end, factor in model.demand_shocks:
+                a, b = max(start, 0), min(end, T + lookahead)
+                if a < b:
+                    self.demand_schedule_rows[np.ix_(rows_sel, np.arange(a, b))] *= factor
+            self.demand_schedule = np.asarray(model.row_to_prod @ self.demand_schedule_rows)
+
         # Weekly transients (rebound each week by the engine/mechanics).
         self.week: int = 0
         self.demand = np.zeros(model.n_prods)
@@ -1070,6 +1103,46 @@ class SimContext:
     def events_physical(self) -> list[ResolvedEvent]:
         t = self.week
         return [e for e in self.events if e.start <= t < e.end + e.ramp_weeks]
+
+    def _materialize_rows(self) -> None:
+        """Keep the demand schedule per customer row from now on. When rows are
+        drawn per row it already is; otherwise each product's schedule is split
+        by row share — the split the engine uses every week anyway, so the
+        realized demand does not change."""
+        if self.demand_schedule_rows is None:
+            m = self.model
+            self.demand_schedule_rows = self.demand_schedule[m.row_prod] * m.row_share[:, None]
+
+    def reschedule_demand(self, row: int, from_week: int, to_week: int, qty: float) -> float:
+        """Move up to ``qty`` units of customer row ``row``'s orders from
+        ``from_week`` to ``to_week`` — a push-out (later) or a pull-in (earlier).
+
+        The ONE world write that changes when a customer orders, for a
+        WORLD-SIDE agent acting on its own private flexibility
+        (multi-agent-coordination.md §11.3): conserving by construction (what
+        leaves one week arrives in the other, never below zero), counted in
+        ``demand_rescheduled``, and reflected in this week's ``demand`` /
+        ``demand_rows`` when either week is the current one. It adds no pipeline
+        key and no writer. Returns the units moved."""
+        T = self.demand_schedule.shape[1]
+        if qty <= 0 or from_week == to_week or not (0 <= from_week < T and 0 <= to_week < T):
+            return 0.0
+        self._materialize_rows()
+        rows = self.demand_schedule_rows
+        moved = float(min(qty, max(rows[row, from_week], 0.0)))
+        if moved <= 0:
+            return 0.0
+        j = int(self.model.row_prod[row])
+        rows[row, from_week] -= moved
+        rows[row, to_week] += moved
+        self.demand_schedule[j, from_week] -= moved
+        self.demand_schedule[j, to_week] += moved
+        for wk, sign in ((from_week, -1.0), (to_week, 1.0)):
+            if wk == self.week:
+                self.demand[j] += sign * moved
+                self.demand_rows[row] += sign * moved
+        self.demand_rescheduled += moved
+        return moved
 
     def events_visible(self) -> list[ResolvedEvent]:
         """Post-detection view (PH-20): events the FIRM knows about (§3.7, P-S.4)."""

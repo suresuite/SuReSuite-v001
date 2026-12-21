@@ -230,3 +230,115 @@ On its network:
 | X2.5 | Push-outs and surge capacity | L6 through a P-C.1 extension; L7 with a supplier surge key | ⏸ L7 Tier 3, ADR |
 | X2.6 | Language layer | an LLM renders each message in words for the conversation view and drafts the weekly brief; it never changes a number | ⏸ |
 | X2.7 | AAMAS 2027 demonstration | the study scenarios on a real project, the conversation view, a 5-minute video; paper due 2026-12-27 | ⏸ |
+
+## 11. Version 2 — the resilience control tower (X3)
+
+> **Status: AUTHORED 2026-12-21, building.** Owner request: a stronger system with the
+> managers a company actually has, that handles external risk and demand changes, uses the
+> firm's internal levers (short-term capacity, expediting, revenue management), settles
+> conflicts over scarce resources *before* a disruption in favour of the nexus, and uses
+> the simulation infrastructure as its sandbox and its guardrails. One story, one study.
+
+### 11.1 The story
+
+**A control tower of management agents that prepare, sense, respond and recover, and
+rehearse every plan in the digital twin before they commit it.** One company, one year,
+four acts, measured against the same world with common random numbers:
+
+| Act | When | What the agents do | What it is measured against |
+|---|---|---|---|
+| **1 Prepare** | before anything happens (from the warm-up's end) | divide a limited preparedness budget (safety stock, reserved capacity at an alternative supplier) between the materials and suppliers that want it, **in nexus order** | the same budget divided by spend volume (ABC), and no preparation |
+| **2 Sense** | weeks before impact | read a deep-tier supply signal (Sentinel, mapped by the Cartographer) **and** a demand signal (a customer's early confirmation, a market signal) | the firm that learns only when the disruption reaches it |
+| **3 Respond** | during the disruption | each manager pulls its own levers; the S&OP lead settles conflicts; finance holds the budget | the same levers as independent reflexes, and central weekly planning |
+| **4 Recover** | after | calibrate supplier ETAs, unwind buffers, return pushed-out orders | — |
+
+Across all four, **the simulator is the harness**: (a) the nexus ranking Act 1 reads is the
+platform's own nexus battery (PLAN.md §27), a set of simulations; (b) before a plan is
+committed the S&OP lead plays candidate plans forward in a *belief copy* of the simulation
+(§11.5) and commits the best; (c) every write goes through the engine's write contracts,
+every message is on the decision trace, every result carries its reproducibility record,
+and the `plan-from-demand` honesty test covers every firm-side agent and every rehearsal.
+
+### 11.2 Roster v2
+
+| Agent | Side | Levers (new in **bold**) | Built on |
+|---|---|---|---|
+| S&OP lead (orchestrator) | firm | runs the cycle, settles conflicts, **rehearses candidate plans in the twin** | v1 orchestrator |
+| Risk manager | firm | supply signals, ETA calibration, **demand signals** | v1 risk agent, P-S.4 |
+| Network analyst | firm | exposure map, **nexus ranking** | v1 mapping agent, nexus battery |
+| Procurement manager | firm | Contract Net for spare capacity, buffers, withdrawal, **reserved capacity** | v1 supply agent |
+| Production manager | firm | margin-first kits, **overtime / short-term capacity** | v1 fulfillment agent, P-P.5 mechanics |
+| Logistics manager | firm | expedited shipment, in-transit pull-forward | v1 L4 (moved, unchanged) |
+| Sales & revenue manager | firm | **push-out, pull-in, early confirmation, key-account protection** | new |
+| Finance controller | firm | return-ranked approval, the weekly and the preparedness budget | v1 finance agent |
+| Supplier agents | world | true capacity and recovery date, biased reports | v1 |
+| **Customer agents** | world | private flexibility: how much of an order may move later or earlier, at what discount; whether to confirm forward orders | new |
+| Competing buyers | world | contest spare capacity | v1 |
+
+### 11.3 New world mechanics (engine)
+
+* **Demand shocks** (`settings.demand_shocks`): a product's — or one customer row's —
+  demand multiplied by `factor` over `[start_week, start_week + duration_weeks)`, applied to
+  the pre-drawn world demand schedule after the draw, so no random number moves and every
+  arm sees the same shock (CRN). Without shocks the schedule is byte-identical.
+* **Customer reschedule** (`SimContext.reschedule_demand`): the one world write that moves
+  a customer row's ordered quantity from one week to another — a push-out moves an unmet
+  order later, a pull-in moves a future order to now. Conserving by construction (what
+  leaves one week arrives in another), counted, and callable only by a world-side agent
+  acting on its own private flexibility. No new pipeline key and no new writer: the
+  pipeline contract is unchanged.
+
+### 11.4 The new levers
+
+| Lever | Agent | Rule (finance-gated, all costs named) |
+|---|---|---|
+| L6 Push-out | sales | an order the week cannot serve is offered a later date (`pushout_weeks`); the customer accepts up to its private flexibility; accepted units re-enter its demand later instead of becoming lost sales; the discount goes to `pushout_discount` |
+| L8 Pull-in | sales | when an outage is visible or alerted and output now is spare, customers are asked to take the next weeks' orders early; accepted units move to now; the discount goes to `pullin_discount` |
+| L9 Early confirmation | sales | key customers are paid to confirm their orders over a horizon; the firm then sees their true demand (and its shocks) that far ahead instead of the forecast |
+| L10 Overtime | production | when the kit-feasible output is capacity-bound and the margin covers the premium, add overtime capacity (P-P.5's mechanics and cost line); defers to P-P.5 when present |
+| L11 Reserved capacity | procurement | a preparedness purchase: units/week at an alternative supplier held for the firm, served before any rival bid, at a standing fee |
+| L12 Preparedness buffer | procurement | a preparedness purchase: extra weeks of cover on a material, held as stock (`ss_holding`) |
+
+**Act 1 allocation.** At the first planning week the network analyst ranks materials and
+suppliers (`prep_ranking`: `nexus` — Δ lost sales from the nexus battery, passed in as
+`nexus_scores`; `volume` — weekly spend; or `none`), the procurement manager prices each
+candidate (a buffer on a material, a reservation at the alternative for a supplier's
+materials), and finance funds them in ranking order until `prep_budget` is spent.
+
+### 11.5 Rehearsal in the twin
+
+At a planning week where a disruption is visible or alerted, the S&OP lead builds candidate
+plans — `rehearsal_candidates`, by default the levers as planned, a cautious plan (no
+discretionary spend) and an aggressive plan (double safety weeks, overtime on) — and plays
+each forward `rehearsal_horizon_weeks` in a **belief copy**: the context copied at that
+moment, with the world replaced by what the firm knows — demand beyond this week by the
+forecast (or the confirmed orders), each visible event ending when the risk manager believes,
+no rival buyer, no supplier bias. The candidate with the highest margin net of cost in the
+copy is committed. A rehearsal reads nothing the plan may not read, which the honesty test
+checks by perturbing the true future; it writes nothing outside the copy, which a test
+checks by comparing the real run's state before and after.
+
+### 11.6 The connected study
+
+`docs/research/control-tower.md`, generated by `scsim/scripts/study_control_tower.py`, one
+network (three products, shared materials, five suppliers, three customers of which one is
+key) and one year with a deep-tier signal, an outage at the nexus supplier, a rival buyer at
+the alternative, and a demand surge at the key customer. A cumulative ladder — static →
+central weekly → v1 agents → + preparedness (nexus) → + internal levers → + revenue
+management → + rehearsal — and the pairs that make each act's claim: nexus vs volume at the
+same budget; rehearsal vs rules; supply-only, demand-only and false-alarm worlds. Every
+step reports fill rate, key-account fill rate, lost sales value, cost of resilience and
+profit, paired against the step below.
+
+### 11.7 Work packages
+
+| WP | Title | Status |
+|---|---|---|
+| X3.0 | This design | ✅ 2026-12-21 |
+| X3.1 | Demand shocks (world) | ⏸ |
+| X3.2 | Customer agents: push-out, pull-in, early confirmation | ⏸ |
+| X3.3 | Roster v2: production, logistics, sales managers; overtime | ⏸ |
+| X3.4 | Preparedness: nexus-ranked budget, reserved capacity, buffers | ⏸ |
+| X3.5 | Rehearsal in the twin | ⏸ |
+| X3.6 | The connected study | ⏸ |
+| X3.7 | UI, change record, gates | ⏸ |

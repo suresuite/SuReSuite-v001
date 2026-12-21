@@ -126,3 +126,33 @@ class DisruptionEvent(BaseModel):
     @property
     def is_stochastic(self) -> bool:
         return self.start is None or isinstance(self.duration, DurationRange)
+
+
+class DemandShock(BaseModel):
+    """A change in what customers order — design multi-agent-coordination.md §11.3.
+
+    The world's demand schedule is drawn first, exactly as without shocks; then
+    each shock multiplies its target's ordered quantity by ``factor`` over
+    ``[start_week, start_week + duration_weeks)``. No random number moves, so
+    every arm of an experiment meets the same shock (common random numbers),
+    and a scenario with no shock draws a byte-identical schedule.
+
+    The target is a product (every customer's row of it) or, with
+    ``customer_id``, one customer's row. The firm learns of a shock only through
+    the orders it receives — unless a policy gives it an earlier view (P-C.6
+    forward visibility, P-X.2 early confirmation or a demand signal).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: str = Field(..., min_length=1, json_schema_extra=_meta("id"))
+    customer_id: Optional[str] = Field(
+        None, min_length=1,
+        json_schema_extra=_meta("id", notes="None → every customer row of the product."),
+    )
+    start_week: int = Field(..., ge=0, json_schema_extra=_meta("week", notes="Absolute week."))
+    duration_weeks: int = Field(..., ge=1, le=104, json_schema_extra=_meta("weeks"))
+    factor: float = Field(
+        ..., ge=0.0, le=5.0,
+        json_schema_extra=_meta("-", notes="1.4 = a 40 % surge; 0.5 = demand halves; 0 = orders stop."),
+    )

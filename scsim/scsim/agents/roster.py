@@ -301,7 +301,7 @@ class RiskAgent:
                     continue
                 w_status = SIGNAL_STATUS_WEIGHT[sig.status]
                 exposed = self.mapping.resolve(sig.target_id)
-                bus.send(MAPPING, me, Performative.INFORM, "exposure",
+                bus.send(getattr(self, "mapping_name", MAPPING), me, Performative.INFORM, "exposure",
                          {"signal": sig.target_id, "exposed_suppliers": len(exposed)})
                 for s, w_edge in exposed:
                     prob = w_status * w_edge
@@ -598,18 +598,28 @@ class OrchestratorAgent:
         self.values = material_values(model, self.margins)
         self.mapping = MappingAgent(model, p.exposure_map)
         self.risk = RiskAgent(model, p, self.mapping)
+        if getattr(p, "managers", False) and p.mode == "mas":
+            self.risk.mapping_name = "network_analyst"
         self.supply = SupplyAgent(model, p, self.values)
         self.fulfillment = FulfillmentAgent(model, self.margins)
         self.finance = FinanceAgent(p)
         self.rejected_total = 0
         self.kit_blocked_total = 0
         central = p.mode == "central"
+        # Roster v2 (multi-agent-coordination.md §11.2) names the managers a
+        # company has; v1 keeps its own names, so a v1 trace is unchanged.
+        v2 = bool(getattr(p, "managers", False))
         self.names = {
             "orch": PLANNER if central else ORCHESTRATOR,
             "risk": PLANNER if central else RISK,
-            "supply": PLANNER if central else SUPPLY,
-            "fulfillment": PLANNER if central else FULFILLMENT,
+            "supply": PLANNER if central else ("procurement" if v2 else SUPPLY),
+            "fulfillment": PLANNER if central else ("production" if v2 else FULFILLMENT),
             "finance": PLANNER if central else FINANCE,
+            "logistics": PLANNER if central else ("logistics" if v2 else SUPPLY),
+            "production": PLANNER if central else ("production" if v2 else FULFILLMENT),
+            "sales": PLANNER if central else ("sales" if v2 else FULFILLMENT),
+            "procurement": PLANNER if central else ("procurement" if v2 else SUPPLY),
+            "analyst": PLANNER if central else ("network_analyst" if v2 else MAPPING),
         }
 
     def plan(self, ctx: "SimContext") -> WeeklyPlan:
@@ -636,7 +646,11 @@ class OrchestratorAgent:
             props = self.supply.plan_sourcing(ctx, assessments, self.suppliers, self.competitors,
                                               bus, n["supply"], r, bid_cap)
             if p.expediting:
-                props += self.supply.plan_expediting(ctx, assessments)
+                exp = self.supply.plan_expediting(ctx, assessments)
+                if exp and n["logistics"] != n["supply"] and p.mode == "mas":
+                    bus.send(n["logistics"], n["orch"], Performative.PROPOSE, "expedite",
+                             {"actions": len(exp)})
+                props += exp
             props = self._repair_kits(ctx, props, assessments)
             if p.mode == "mas":
                 bus.send(n["supply"], n["orch"], Performative.PROPOSE, "proposal",

@@ -38,6 +38,14 @@ from typing import ClassVar, Literal, Optional
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
+from scsim.agents.managers import (
+    CustomerAgent,
+    DemandBelief,
+    PreparednessPlanner,
+    ProductionManager,
+    SalesManager,
+    customer_name,
+)
 from scsim.agents.messages import MESSAGE_RATIONALES, MessageBus, Performative
 from scsim.agents.plan import WeeklyPlan
 from scsim.agents.roster import (
@@ -50,12 +58,17 @@ from scsim.core.context import SimContext
 from scsim.core.mechanics import greedy_feasible
 from scsim.core.phases import (
     DEMAND,
+    DEMAND_ROWS,
     FIRM_KNOWLEDGE,
     FORECAST,
+    INVENTORY_LEVELS,
+    MATERIAL_DEMAND,
+    OVERTIME_CAPACITY,
     PRODUCTION_PLAN,
     PURCHASE_ORDERS,
     ST_BACKLOG,
     ST_COST_LEDGER,
+    ST_FG_ON_HAND,
     ST_ON_HAND,
     ST_PIPELINE,
     ST_QUEUE,
@@ -123,6 +136,26 @@ class CompetingBuyer(BaseModel):
         "unit": "% of c_m", "notes": "Its bid over list price."})
 
 
+class DemandSignal(BaseModel):
+    """An external DEMAND signal (a market report, a customer's warning): what
+    the firm hears about a coming change in orders. Information only — the
+    change itself, if any, is a scenario demand shock (§11.3)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: str = Field(..., min_length=1, json_schema_extra={"unit": "id"})
+    customer_id: Optional[str] = Field(None, json_schema_extra={
+        "unit": "id", "notes": "None = every customer of the product."})
+    sensed_week: int = Field(..., ge=0, json_schema_extra={"unit": "week"})
+    start_week: int = Field(..., ge=0, json_schema_extra={
+        "unit": "week", "notes": "Week the change is expected to start."})
+    duration_weeks: int = Field(..., ge=1, le=104, json_schema_extra={"unit": "weeks"})
+    factor_estimate: float = Field(..., ge=0, le=5, json_schema_extra={
+        "unit": "ratio", "notes": "1.4 = a 40 % surge expected."})
+    status: Literal["verified", "corroborated", "provisional"] = Field(
+        "verified", json_schema_extra={"unit": "enum", "notes": "Weights 1.0 / 0.6 / 0.3."})
+
+
 class CoordinatedPlanningParams(PolicyParams):
     mode: Literal["mas", "central"] = Field(
         "mas", json_schema_extra={"unit": "enum", "scope": "G",
@@ -180,6 +213,72 @@ class CoordinatedPlanningParams(PolicyParams):
         "unit": "list", "scope": "S", "notes": "Deep-tier map (Network Cartographer, B8)."})
     competing_buyers: list[CompetingBuyer] = Field(default_factory=list, json_schema_extra={
         "unit": "list", "scope": "S", "notes": "WORLD assumption: other buyers of spare capacity."})
+    # ── Roster v2 — the control tower (multi-agent-coordination.md §11) ──────
+    managers: bool = Field(False, json_schema_extra={
+        "unit": "bool", "scope": "G",
+        "notes": "Roster v2: procurement, production, logistics, sales and network-analyst "
+                 "managers speak in their own names (v1 names otherwise)."})
+    overtime: bool = Field(False, json_schema_extra={
+        "unit": "bool", "scope": "G",
+        "notes": "Production manager adds overtime when output is capacity-bound and the margin pays (L10)."})
+    overtime_factor: float = Field(1.25, ge=1.0, le=3.0, json_schema_extra={
+        "unit": "× capacity", "scope": "G"})
+    overtime_premium_pct: float = Field(15.0, ge=0, le=200, json_schema_extra={
+        "unit": "% of price", "scope": "G", "notes": "Premium per overtime unit (P-P.5's convention)."})
+    pushout: bool = Field(False, json_schema_extra={
+        "unit": "bool", "scope": "G",
+        "notes": "Sales manager offers customers a later date for orders the week cannot serve (L6)."})
+    pushout_weeks: int = Field(4, ge=1, le=26, json_schema_extra={"unit": "weeks", "scope": "G"})
+    pushout_discount_pct: float = Field(5.0, ge=0, le=100, json_schema_extra={
+        "unit": "% of price", "scope": "G", "notes": "Compensation per pushed-out unit."})
+    pullin: bool = Field(False, json_schema_extra={
+        "unit": "bool", "scope": "G",
+        "notes": "Sales manager asks customers to take future orders now when demand ahead exceeds "
+                 "capacity and this week is spare (L8)."})
+    pullin_weeks: int = Field(4, ge=1, le=13, json_schema_extra={"unit": "weeks", "scope": "G"})
+    pullin_discount_pct: float = Field(3.0, ge=0, le=100, json_schema_extra={
+        "unit": "% of price", "scope": "G"})
+    early_confirmation: bool = Field(False, json_schema_extra={
+        "unit": "bool", "scope": "G",
+        "notes": "Key customers are paid to confirm their orders ahead; the firm plans from them (L9)."})
+    confirmation_horizon_weeks: int = Field(8, ge=1, le=26, json_schema_extra={
+        "unit": "weeks", "scope": "G"})
+    confirmation_fee_pct: float = Field(1.0, ge=0, le=20, json_schema_extra={
+        "unit": "% of revenue", "scope": "G"})
+    key_customers: list[str] = Field(default_factory=list, json_schema_extra={
+        "unit": "list", "scope": "S", "notes": "Customer ids treated as key accounts."})
+    demand_signals: list[DemandSignal] = Field(default_factory=list, json_schema_extra={
+        "unit": "list", "scope": "S", "notes": "External demand signals."})
+    customer_pushout_flex_mean: float = Field(0.5, ge=0, le=1, json_schema_extra={
+        "unit": "share", "scope": "S",
+        "notes": "WORLD assumption: mean share of an order a customer lets move later."})
+    customer_pullin_flex_mean: float = Field(0.3, ge=0, le=1, json_schema_extra={
+        "unit": "share", "scope": "S",
+        "notes": "WORLD assumption: mean share of a future order a customer takes early."})
+    customer_flex_sd: float = Field(0.15, ge=0, le=0.5, json_schema_extra={
+        "unit": "share", "scope": "S", "notes": "WORLD assumption: spread across customers."})
+    prep_ranking: Literal["none", "nexus", "volume"] = Field("none", json_schema_extra={
+        "unit": "enum", "scope": "G",
+        "notes": "Act 1: how the preparedness budget is divided — nexus scores or spend volume."})
+    prep_budget: float = Field(0.0, ge=0, json_schema_extra={
+        "unit": "€", "scope": "G", "notes": "Preparedness budget to the end of the horizon."})
+    prep_week: Optional[int] = Field(None, ge=0, json_schema_extra={
+        "unit": "week", "scope": "G", "notes": "When preparedness is decided; None = the warm-up's end."})
+    prep_buffer_weeks: float = Field(4.0, ge=0, le=26, json_schema_extra={
+        "unit": "weeks", "scope": "G", "notes": "Cover a funded buffer adds."})
+    prep_reserve_share: float = Field(0.5, ge=0, le=2, json_schema_extra={
+        "unit": "× weekly need", "scope": "G", "notes": "Capacity a funded reservation holds."})
+    reserve_fee_pct: float = Field(5.0, ge=0, le=100, json_schema_extra={
+        "unit": "% of c_m per unit·week", "scope": "G"})
+    nexus_scores: dict[str, float] = Field(default_factory=dict, json_schema_extra={
+        "unit": "map", "scope": "S",
+        "notes": "Supplier or material id → nexus score (Δ lost sales, the platform's nexus battery)."})
+    rehearsal: bool = Field(False, json_schema_extra={
+        "unit": "bool", "scope": "G",
+        "notes": "S&OP lead plays candidate plans forward in a belief copy of the simulation and "
+                 "commits the best (§11.5)."})
+    rehearsal_horizon_weeks: int = Field(10, ge=2, le=26, json_schema_extra={
+        "unit": "weeks", "scope": "G"})
 
 
 @register_plugin
@@ -209,6 +308,12 @@ class CoordinatedPlanning(PolicyPlugin):
         "expedited_shipment": "This week's shipment on a long-lead link was expedited.",
         "expedited_in_transit": "In-transit units were pulled forward at a premium.",
         "kit_priority_applied": "Scarce materials went to the highest-margin products first.",
+        "orders_pushed_out": "Customers accepted a later date for orders the week could not serve.",
+        "orders_pulled_in": "Customers took future orders early, using this week's spare output.",
+        "overtime_granted": "The production manager added overtime capacity for the week.",
+        "prep_funded": "Act 1: the preparedness budget funded buffers and reserved capacity in ranking order.",
+        "reserved_capacity_used": "Reserved capacity at an alternative source was called before any rival bid.",
+        "plan_rehearsed": "The S&OP lead played candidate plans forward in the twin and committed the best.",
     }
     data_requirements: ClassVar[tuple[DataRequirement, ...]] = (
         DataRequirement(
@@ -225,6 +330,21 @@ class CoordinatedPlanning(PolicyPlugin):
     @property
     def hooks(self) -> list[Hook]:
         return [
+            Hook(phase=PhaseId.PH10, priority=60,
+                 reads={DEMAND, DEMAND_ROWS, FORECAST, ST_ON_HAND, ST_BACKLOG, ST_FG_ON_HAND},
+                 writes={DEMAND, DEMAND_ROWS, ST_COST_LEDGER},
+                 resolution="Sales manager (roster v2): customers accept push-outs and pull-ins; "
+                            "the realized orders move, conserved, through the world's reschedule."),
+            Hook(phase=PhaseId.PH40, priority=45,
+                 reads={DEMAND, ST_ON_HAND, ST_BACKLOG, ST_FG_ON_HAND},
+                 writes={OVERTIME_CAPACITY},
+                 resolution="Production manager's overtime, after short_term_capacity (40) and "
+                            "before the default plan (50); defers to P-P.5 when present."),
+            Hook(phase=PhaseId.PH70, priority=65,
+                 reads={MATERIAL_DEMAND, INVENTORY_LEVELS},
+                 writes={INVENTORY_LEVELS, ST_COST_LEDGER},
+                 resolution="Act 1 preparedness buffers on top of inventory_control (50) and "
+                            "safety_stock (60)."),
             Hook(phase=PhaseId.PH20, priority=70,
                  reads={FIRM_KNOWLEDGE, FORECAST, ST_ON_HAND, ST_PIPELINE, ST_QUEUE, ST_BACKLOG}),
             Hook(phase=PhaseId.PH40, priority=70,
@@ -287,6 +407,38 @@ class CoordinatedPlanning(PolicyPlugin):
             issues.append(FeasibilityIssue(
                 "warning", "unlimited_capacity",
                 "every supplier has unlimited capacity: there is no spare capacity to negotiate"))
+        custs = {c.id for c in net.customers}
+        unknown_c = sorted({c for c in p.key_customers if c not in custs}
+                           | {d.customer_id for d in p.demand_signals
+                              if d.customer_id is not None and d.customer_id not in custs})
+        if unknown_c:
+            issues.append(FeasibilityIssue(
+                "error", "unknown_customer",
+                f"coordinated_planning names unknown customer(s): {unknown_c[:5]}"))
+        prods = {pr.id for pr in net.products}
+        unknown_p = sorted({d.product_id for d in p.demand_signals if d.product_id not in prods})
+        if unknown_p:
+            issues.append(FeasibilityIssue(
+                "error", "unknown_product",
+                f"coordinated_planning names unknown product(s): {unknown_p[:5]}"))
+        if (p.pushout or p.pullin) and not net.customer_links:
+            issues.append(FeasibilityIssue(
+                "warning", "no_customers",
+                "push-out and pull-in negotiate with customers; the network has no customer links, "
+                "so there is nobody to ask"))
+        if p.overtime and "short_term_capacity" in scenario.policies:
+            issues.append(FeasibilityIssue(
+                "warning", "overtime_deferred",
+                "short_term_capacity grants overtime; coordinated_planning's overtime (L10) defers to it"))
+        if p.prep_ranking == "nexus" and p.prep_budget > 0 and not p.nexus_scores:
+            issues.append(FeasibilityIssue(
+                "warning", "nexus_scores_missing",
+                "preparedness ranks by nexus but no nexus_scores were given: nothing is funded "
+                "(run the nexus battery and pass its scores)"))
+        if p.early_confirmation and not p.key_customers:
+            issues.append(FeasibilityIssue(
+                "warning", "no_key_customers",
+                "early confirmation is asked of key customers and none is named"))
         if any(i.severity == "error" for i in issues):
             return FeasibilityResult(False, tuple(issues))
         return FeasibilityResult(True, tuple(issues))
@@ -308,8 +460,22 @@ class CoordinatedPlanning(PolicyPlugin):
                             b.extra_units_per_week, b.max_premium_pct, f"buyer:{i}")
             for i, b in enumerate(p.competing_buyers)
         ]
+        # Roster v2 world draws, AFTER v1's and always (common random numbers
+        # between a v1 and a v2 arm): each customer's private flexibility.
+        flex = np.clip(rng.normal([p.customer_pushout_flex_mean, p.customer_pullin_flex_mean],
+                                  p.customer_flex_sd, (max(m.n_custs, 1), 2)), 0.0, 1.0)
+        customers = [CustomerAgent(c, customer_name(m, c), float(flex[c, 0]), float(flex[c, 1]))
+                     for c in range(m.n_custs)]
         bus = MessageBus(keep=ctx.decisions.enabled)
         orch = OrchestratorAgent(m, p, suppliers, competitors, bus)
+        belief = DemandBelief(m, p)
+        sales = SalesManager(m, p, customers, belief, orch.margins, bus, orch.names)
+        production = ProductionManager(m, p, orch.margins, bus, orch.names)
+        prep = PreparednessPlanner(m, p, bus, orch.names)
+        orig_rows = None
+        if p.pushout or p.pullin:
+            orig_rows = (ctx.demand_schedule_rows.copy() if ctx.demand_schedule_rows is not None
+                         else ctx.demand_schedule[m.row_prod] * m.row_share[:, None])
         # A signal sensed before the first measured week moves to it, as the
         # injector moves a fixed event start (a platform scenario's "day 1"
         # event and "day 1" signal land on the same week). Counted, never
@@ -329,6 +495,18 @@ class CoordinatedPlanning(PolicyPlugin):
             "competitors": competitors,
             "bus": bus,
             "orch": orch,
+            "customers": customers,
+            "belief": belief,
+            "sales": sales,
+            "production": production,
+            "prep": prep,
+            "prep_plan": None,
+            "orig_rows": orig_rows,
+            "overtime_granted": None,
+            "rehearsals": 0,
+            "rehearsal_switches": 0,
+            "in_rehearsal": False,
+            "has_pp5": "short_term_capacity" in m.scenario.policies,
             "signals_shifted": shifted,
             "plans": [],
             "expedite_links": [],
@@ -338,6 +516,10 @@ class CoordinatedPlanning(PolicyPlugin):
             "series": {k: np.zeros(T) for k in (
                 "alt_confirmed", "alt_refused", "buffer_confirmed", "withdrawn",
                 "expedited", "plans", "messages")},
+            # Roster v2 counters, reported only when a v2 lever is on (a v1
+            # run's KPI set is unchanged).
+            "series_v2": {k: np.zeros(T) for k in (
+                "pushed_out", "pulled_in", "confirmed", "overtime", "reserved_used")},
         }
 
     def _plan_in_force(self, st: dict, week: int) -> Optional[WeeklyPlan]:
@@ -357,21 +539,161 @@ class CoordinatedPlanning(PolicyPlugin):
 
     def on_phase(self, phase: PhaseId, ctx: SimContext) -> None:
         st = ctx.policy_state[self.id]
-        if phase == PhaseId.PH20:
+        if phase == PhaseId.PH10:
+            self._sales(ctx, st)
+        elif phase == PhaseId.PH20:
             self._plan(ctx, st)
         elif phase == PhaseId.PH40:
-            self._kit_allocation(ctx, st)
+            # Two PH-40 hooks (45 overtime, 70 kits), told apart by call order.
+            if st.get("_ph40_week") != ctx.week:
+                st["_ph40_week"], st["_ph40_stage"] = ctx.week, 0
+            stage = st["_ph40_stage"]
+            st["_ph40_stage"] += 1
+            if stage == 0:
+                self._overtime(ctx, st)
+            else:
+                self._kit_allocation(ctx, st)
+        elif phase == PhaseId.PH70:
+            self._prep_levels(ctx, st)
         elif phase == PhaseId.PH80:
             self._execute_orders(ctx, st)
         elif phase == PhaseId.PH90:
             self._phase90(ctx, st)
+
+    # -- roster v2 helpers ---------------------------------------------------
+    @staticmethod
+    def _install(st: dict, p) -> None:
+        """Give every agent of ``st`` the parameter set ``p`` (a rehearsal
+        candidate, or the policy's own)."""
+        orch = st["orch"]
+        for a in (orch, orch.risk, orch.supply, orch.finance, st["sales"], st["production"],
+                  st["belief"], st["prep"]):
+            a.p = p
+        st["p_eff"] = p
+
+    def _p(self, st: dict):
+        """The parameters in force: a committed rehearsal candidate, else the policy's own."""
+        return st.get("p_eff") or self.params
+
+    def _situation(self, ctx: SimContext, st: dict) -> bool:
+        """Is anything wrong this week, as the firm sees it?"""
+        p: CoordinatedPlanningParams = self._p(st)
+        t = ctx.week
+        if ctx.visible_disrupted_suppliers().any():
+            return True
+        if p.risk_sensing:
+            for sig in st["orch"].risk.signals:
+                ttl = sig.ttl_weeks if sig.ttl_weeks is not None else sig.duration_estimate_weeks + 4
+                if sig.sensed_week <= t < sig.sensed_week + ttl:
+                    return True
+            for d in p.demand_signals:
+                if d.sensed_week <= t < d.start_week + d.duration_weeks:
+                    return True
+        m = ctx.model
+        ahead = st["belief"].products(ctx, t + 1, int(p.rehearsal_horizon_weeks))
+        return bool((ahead > m.capacity[:, None] * 1.001).any())
+
+    # -- PH-10: sales (L6, L8, L9) -------------------------------------------
+    def _sales(self, ctx: SimContext, st: dict) -> None:
+        p: CoordinatedPlanningParams = self._p(st)
+        if not (p.pushout or p.pullin or p.early_confirmation):
+            return
+        t = ctx.week
+        if ctx.warmup_week is not None and t < ctx.warmup_week:
+            return  # the world's orders are not moved during the warm-up
+        bus: MessageBus = st["bus"]
+        bus.week, bus.round = t, 0
+        m = ctx.model
+        cap = m.capacity * (p.overtime_factor if (p.overtime and not st["has_pp5"]) else 1.0)
+        before_out = st["sales"].pushed_out
+        before_in = st["sales"].pulled_in
+        st["sales"].act(ctx, st, cap * ctx.plant_cap_factor)
+        if st["sales"].pushed_out > before_out:
+            self.decide(ctx, rationale="orders_pushed_out", node_kind="agent", node=st["orch"].names["sales"],
+                        inputs={"weeks": p.pushout_weeks},
+                        decision={"units": round(st["sales"].pushed_out - before_out, 3)})
+        if st["sales"].pulled_in > before_in:
+            self.decide(ctx, rationale="orders_pulled_in", node_kind="agent", node=st["orch"].names["sales"],
+                        inputs={"weeks_ahead": p.pullin_weeks},
+                        decision={"units": round(st["sales"].pulled_in - before_in, 3)})
+        self._flush(ctx, st)
+
+    # -- PH-40: L10 ----------------------------------------------------------
+    def _overtime(self, ctx: SimContext, st: dict) -> None:
+        p: CoordinatedPlanningParams = self._p(st)
+        st["overtime_granted"] = None
+        if not p.overtime or st["has_pp5"]:
+            return
+        head = st["production"].decide(ctx)
+        if head is None:
+            return
+        ctx.write_overtime_extra(head)
+        st["overtime_granted"] = head > 0
+        self.decide(ctx, rationale="overtime_granted", node_kind="plant", node="plant",
+                    inputs={"factor": p.overtime_factor},
+                    decision={"products": int((head > 0).sum())})
+
+    # -- PH-70: Act 1 buffers, reservation fee -------------------------------
+    def _prep_levels(self, ctx: SimContext, st: dict) -> None:
+        plan = st.get("prep_plan")
+        if plan is None:
+            return
+        p: CoordinatedPlanningParams = self._p(st)
+        m = ctx.model
+        if plan.buffers.any():
+            ctx.write_levels(ctx.level_s + plan.buffers, ctx.level_S + plan.buffers)
+            ctx.cost.add("ss_holding", float((m.mat_holding_weekly * plan.buffers).sum()))
+        if plan.reserved:
+            fee = sum(m.mat_cost[int(m.link_mat[k])] * p.reserve_fee_pct / 100.0 * u
+                      for k, u in plan.reserved.items())
+            ctx.cost.add("multi_sourcing_premium", float(fee))
+
+    def _prepare(self, ctx: SimContext, st: dict) -> None:
+        p: CoordinatedPlanningParams = self._p(st)
+        if st.get("prep_plan") is not None or p.prep_ranking == "none" or not p.prep_budget:
+            return
+        t = ctx.week
+        when = p.prep_week if p.prep_week is not None else (ctx.warmup_week or 0)
+        if t < when:
+            return
+        rate = st["orch"].supply.demand_rate(ctx)
+        plan = st["prep"].plan(ctx, rate)
+        st["prep_plan"] = plan
+        m = ctx.model
+        self.decide(ctx, rationale="prep_funded", node_kind="agent", node=st["orch"].names["finance"],
+                    inputs={"basis": p.prep_ranking, "budget": p.prep_budget},
+                    decision={"buffers": [m.mat_ids[a.mat] for a in plan.actions if a.kind == "buffer"],
+                              "reservations": [m.mat_ids[a.mat] for a in plan.actions if a.kind == "reserve"],
+                              "spend_estimate": round(plan.spend_estimate, 2)})
 
     # -- PH-20: plan -------------------------------------------------------
     def _plan(self, ctx: SimContext, st: dict) -> None:
         p: CoordinatedPlanningParams = self.params
         t = ctx.week
         st["plans"] = [pl for pl in st["plans"] if pl.effective_to > t]
+        self._prepare(ctx, st)
         if t >= p.first_plan_week and (t - p.first_plan_week) % p.cycle_weeks == 0:
+            if p.rehearsal and not st["in_rehearsal"] and self._situation(ctx, st):
+                from scsim.agents.rehearsal import DEFAULT_CANDIDATES, candidate_params, rehearse
+                best, scores = rehearse(self, ctx, st, self._install)
+                st["rehearsals"] += 1
+                if best != "as_planned":
+                    st["rehearsal_switches"] += 1
+                bus: MessageBus = st["bus"]
+                bus.week, bus.round = t, 0
+                bus.send(st["orch"].names["orch"], st["orch"].names["orch"], Performative.INFORM,
+                         "rehearsal", {"scores": {k: round(v, 2) for k, v in scores.items()},
+                                       "committed": best})
+                self.decide(ctx, rationale="plan_rehearsed", node_kind="agent",
+                            node=st["orch"].names["orch"],
+                            inputs={"horizon_weeks": p.rehearsal_horizon_weeks,
+                                    "scores": {k: round(v, 2) for k, v in scores.items()}},
+                            decision={"committed": best})
+                st["p_eff"] = candidate_params(p, DEFAULT_CANDIDATES[best])
+                self._install(st, st["p_eff"])
+            elif p.rehearsal and not st["in_rehearsal"]:
+                st["p_eff"] = p
+                self._install(st, p)
             plan = st["orch"].plan(ctx)
             st["plans"].append(plan)
             st["series"]["plans"][t] += 1
@@ -403,7 +725,7 @@ class CoordinatedPlanning(PolicyPlugin):
 
     # -- PH-80: L1–L4 ------------------------------------------------------
     def _execute_orders(self, ctx: SimContext, st: dict) -> None:
-        p: CoordinatedPlanningParams = self.params
+        p: CoordinatedPlanningParams = self._p(st)
         st["expedite_links"] = []
         plan = self._plan_in_force(st, ctx.week)
         if plan is None:
@@ -426,8 +748,30 @@ class CoordinatedPlanning(PolicyPlugin):
             comp = [(c.name, c.demand(ctx, suppliers), c.max_premium_pct)
                     for c in st["competitors"] if c.supplier == s]
             comp = [c for c in comp if c[1] > 0]
-            alloc = run_auction(spare, [(i, plan.sourcing[i].units_per_week, plan.sourcing[i].bid_pct)
-                                        for i in idxs], comp)
+            # Act 1 reservations (L11): capacity held for the firm is called
+            # first, before any rival bids, within the supplier's true capacity.
+            reserved_got: dict[int, float] = {}
+            prep_plan = st.get("prep_plan")
+            if prep_plan is not None and prep_plan.reserved:
+                for i in idxs:
+                    d = plan.sourcing[i]
+                    r = prep_plan.reserved.get(int(d.link), 0.0)
+                    if r <= 0 or d.kind != "alt":
+                        continue
+                    take = min(d.units_per_week, r, spare if np.isfinite(spare) else r)
+                    if take <= 1e-9:
+                        continue
+                    reserved_got[i] = take
+                    if np.isfinite(spare):
+                        spare -= take
+                    st["series_v2"]["reserved_used"][t] += take
+                    self.decide(ctx, rationale="reserved_capacity_used", node_kind="material",
+                                node=m.mat_ids[d.mat], inputs={"supplier": m.sup_ids[s], "reserved": r},
+                                decision={"called": take})
+            alloc = run_auction(spare, [(i, plan.sourcing[i].units_per_week - reserved_got.get(i, 0.0),
+                                         plan.sourcing[i].bid_pct) for i in idxs], comp)
+            for i, got in reserved_got.items():
+                alloc[i] = alloc.get(i, 0.0) + got
             for i in idxs:
                 d = plan.sourcing[i]
                 got = float(alloc[i])
@@ -512,12 +856,26 @@ class CoordinatedPlanning(PolicyPlugin):
             self._charge_expedited_shipments(ctx, st)
         else:
             self._expedite_in_transit(ctx, st)
+            self._charge_overtime(ctx, st)
+
+    def _charge_overtime(self, ctx: SimContext, st: dict) -> None:
+        granted = st.get("overtime_granted")
+        if granted is None or not granted.any():
+            return
+        p: CoordinatedPlanningParams = self._p(st)
+        m = ctx.model
+        ot = np.maximum(0.0, ctx.production_started - m.capacity * ctx.plant_cap_factor) * granted
+        units = float(ot.sum())
+        if units > 0:
+            ctx.cost.add("overtime", float((ot * m.unit_price).sum()) * p.overtime_premium_pct / 100.0)
+            st["series_v2"]["overtime"][ctx.week] += units
+        st["overtime_granted"] = None
 
     def _charge_expedited_shipments(self, ctx: SimContext, st: dict) -> None:
         links = st["expedite_links"]
         if not links or st["queue_before"] is None:
             return
-        p: CoordinatedPlanningParams = self.params
+        p: CoordinatedPlanningParams = self._p(st)
         m = ctx.model
         shipped = np.maximum(st["queue_before"] - ctx.queue[links], 0.0)
         for k, q in zip(links, shipped):
@@ -533,7 +891,7 @@ class CoordinatedPlanning(PolicyPlugin):
                         decision={"units": float(q), "expedited_lead_time_weeks": p.expedite_lead_time_weeks})
 
     def _expedite_in_transit(self, ctx: SimContext, st: dict) -> None:
-        p: CoordinatedPlanningParams = self.params
+        p: CoordinatedPlanningParams = self._p(st)
         if not p.expediting or st["has_pt2"]:
             return
         plan = self._plan_in_force(st, ctx.week)
@@ -585,4 +943,14 @@ class CoordinatedPlanning(PolicyPlugin):
         out["cp_actions_rejected"] = float(orch.rejected_total)
         out["cp_kit_repairs"] = float(orch.kit_blocked_total)
         out["cp_signals_shifted"] = float(st.get("signals_shifted", 0))
+        p: CoordinatedPlanningParams = self.params
+        if (p.managers or p.overtime or p.pushout or p.pullin or p.early_confirmation
+                or p.rehearsal or (p.prep_ranking != "none" and p.prep_budget > 0)):
+            for k, v in st["series_v2"].items():
+                out[f"cp_{k}"] = float(v[w].sum())
+            plan = st.get("prep_plan")
+            out["cp_prep_spend_estimate"] = float(plan.spend_estimate) if plan is not None else 0.0
+            out["cp_prep_actions"] = float(len(plan.actions)) if plan is not None else 0.0
+            out["cp_rehearsals"] = float(st["rehearsals"])
+            out["cp_rehearsal_switches"] = float(st["rehearsal_switches"])
         return out

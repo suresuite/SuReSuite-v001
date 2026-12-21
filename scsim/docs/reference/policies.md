@@ -462,6 +462,9 @@ Multi-agent coordinated planning: orchestrator, risk, mapping, supply, fulfillme
 
 | Phase | Priority | Reads | Writes | Resolution |
 |---|---|---|---|---|
+| PH-10 | 60 | demand, demand_rows, forecast, state.backlog, state.fg_on_hand, state.on_hand | demand, demand_rows, state.cost_ledger | Sales manager (roster v2): customers accept push-outs and pull-ins; the realized orders move, conserved, through the world's reschedule. |
+| PH-40 | 45 | demand, state.backlog, state.fg_on_hand, state.on_hand | overtime_capacity | Production manager's overtime, after short_term_capacity (40) and before the default plan (50); defers to P-P.5 when present. |
+| PH-70 | 65 | inventory_levels, material_demand | inventory_levels, state.cost_ledger | Act 1 preparedness buffers on top of inventory_control (50) and safety_stock (60). |
 | PH-20 | 70 | firm_knowledge, forecast, state.backlog, state.on_hand, state.pipeline, state.queue | — | — |
 | PH-40 | 70 | demand, production_plan, state.on_hand | production_plan | Re-sequences the plan so scarce materials go to the highest-margin products first; defers to material_allocation (priority 60) when present. |
 | PH-80 | 70 | firm_knowledge, purchase_orders, state.on_hand, state.pipeline, state.queue | purchase_orders, state.cost_ledger, state.queue | Adds supplier-confirmed alternative and buffer orders on top of the orders released by inventory_control (50) and sourcing policies (55–60). |
@@ -497,3 +500,30 @@ Multi-agent coordinated planning: orchestrator, risk, mapping, supply, fulfillme
 | `risk_signals` | list | S | — | — | External signals (Disruption Sentinel, B9). |
 | `exposure_map` | list | S | — | — | Deep-tier map (Network Cartographer, B8). |
 | `competing_buyers` | list | S | — | — | WORLD assumption: other buyers of spare capacity. |
+| `managers` | bool | G | False | — | Roster v2: procurement, production, logistics, sales and network-analyst managers speak in their own names (v1 names otherwise). |
+| `overtime` | bool | G | False | — | Production manager adds overtime when output is capacity-bound and the margin pays (L10). |
+| `overtime_factor` | × capacity | G | 1.25 | [1.0, 3.0] |  |
+| `overtime_premium_pct` | % of price | G | 15.0 | [0, 200] | Premium per overtime unit (P-P.5's convention). |
+| `pushout` | bool | G | False | — | Sales manager offers customers a later date for orders the week cannot serve (L6). |
+| `pushout_weeks` | weeks | G | 4 | [1, 26] |  |
+| `pushout_discount_pct` | % of price | G | 5.0 | [0, 100] | Compensation per pushed-out unit. |
+| `pullin` | bool | G | False | — | Sales manager asks customers to take future orders now when demand ahead exceeds capacity and this week is spare (L8). |
+| `pullin_weeks` | weeks | G | 4 | [1, 13] |  |
+| `pullin_discount_pct` | % of price | G | 3.0 | [0, 100] |  |
+| `early_confirmation` | bool | G | False | — | Key customers are paid to confirm their orders ahead; the firm plans from them (L9). |
+| `confirmation_horizon_weeks` | weeks | G | 8 | [1, 26] |  |
+| `confirmation_fee_pct` | % of revenue | G | 1.0 | [0, 20] |  |
+| `key_customers` | list | S | — | — | Customer ids treated as key accounts. |
+| `demand_signals` | list | S | — | — | External demand signals. |
+| `customer_pushout_flex_mean` | share | S | 0.5 | [0, 1] | WORLD assumption: mean share of an order a customer lets move later. |
+| `customer_pullin_flex_mean` | share | S | 0.3 | [0, 1] | WORLD assumption: mean share of a future order a customer takes early. |
+| `customer_flex_sd` | share | S | 0.15 | [0, 0.5] | WORLD assumption: spread across customers. |
+| `prep_ranking` | enum | G | 'none' | {none, nexus, volume} | Act 1: how the preparedness budget is divided — nexus scores or spend volume. |
+| `prep_budget` | € | G | 0.0 | [0, ∞] | Preparedness budget to the end of the horizon. |
+| `prep_week` | week | G | — | see schema | When preparedness is decided; None = the warm-up's end. |
+| `prep_buffer_weeks` | weeks | G | 4.0 | [0, 26] | Cover a funded buffer adds. |
+| `prep_reserve_share` | × weekly need | G | 0.5 | [0, 2] | Capacity a funded reservation holds. |
+| `reserve_fee_pct` | % of c_m per unit·week | G | 5.0 | [0, 100] |  |
+| `nexus_scores` | map | S | — | — | Supplier or material id → nexus score (Δ lost sales, the platform's nexus battery). |
+| `rehearsal` | bool | G | False | — | S&OP lead plays candidate plans forward in a belief copy of the simulation and commits the best (§11.5). |
+| `rehearsal_horizon_weeks` | weeks | G | 10 | [2, 26] |  |
