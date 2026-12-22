@@ -85,4 +85,69 @@ a word count per beat (about 150 words a minute).
 
 ## 7. Status
 
-Updated at the end of each work package; see the end of this page.
+Written 2026-12-22, after WP D5. All five work packages are committed and pushed on
+`claude/gracious-einstein-t50tui` and listed in `docs/design/multi-agent-coordination.md` §11.
+
+### What was built
+
+| WP | What exists now |
+|---|---|
+| D1 | `scsim/scripts/study_control_tower.py` writes `docs/research/control-tower.json`, one recorded run (`control-tower-trace.json`, run 4 of 12) and the weekly series, with `--check`. `src/lib/sim/demoStory.ts` is the only reader. |
+| D2 | The story screen at `/demo/control-tower`: the threat, the four steps and the rule with play controls, the result ladder, the sceptic's questions, set-up last. No number is typed into the page. |
+| D3 | `scripts/control_tower_project/` (the study's network as seven CSV files, policies and a scenario), "Replay this quarter" on the screen (creates the project, loads it through `ingest-file`, runs the lab's seven plans through `create_simulation_run`), and `docs/research/control-tower-replay.json`: what a replay gives. |
+| D4 | `docs/demo/video-script.md` (ten beats, 4:00, 532 words), `scripts/demo/record-demo.mjs` (`npm run demo:record`), `docs/demo/video-captions.srt` (60 cues), `docs/demo/stills/beat-01…10.png`. The video goes to `demo-video/` (not in git); `docs/demo/README.md` says how. |
+| D5 | `scripts/demo/paper-figures.mjs` (three SVG figures in `docs/demo/figures/`, `--check`, `--pdf`), `docs/demo/claims.md` (116 rows: every number the video and the paper state, with its path), `scripts/demo/claims.mjs`. |
+
+### What was verified, and how
+
+- **Numbers.** `storylineNumbers.test.ts` holds the storyline to the study's JSON; `demoClaims.test.ts`
+  resolves each of the 116 claims against its path, checks that each video sentence is in the script word
+  for word, and that no number in the voice-over lacks a row. It was mutation-checked: moving one value by
+  one, editing a sentence, and a selector that matches nothing each fail it.
+- **Five numbers by hand**, from the JSON's raw fields with a calculator rather than through the loader:
+  334,070 − 250,257 = 83,813 (the headline); 83,813 / 250,257 = 33.5 %, shown as "+33 %"; 99.8 − 73.7 = 26.1
+  points, shown as 26; 89,378 − 795 = 88,583, the study's own lost-sales difference; 97.3 − 94.1 = 3.2
+  points for the same €1,000. All five agree with the screen, the script and the figures.
+- **The two-minute test.** Read from the screen alone: (1) a manufacturer with three products, five
+  suppliers and three customers faces a quarter in which Supplier A stops for 16 weeks, a rival takes the
+  backup's spare capacity and customer K orders 80 % more; (2) with its usual plan it fills 73.7 % of
+  orders, loses €89,378 and serves K 72.3 %; (3) with agents it prepares where the stress test points,
+  hears both warnings eight weeks early, bids for the backup, adds overtime and moves smaller customers'
+  orders, and tests each weekly plan first; (4) it then fills 99.8 %, K gets 99.9 %, and net revenue is
+  €83,813 higher; (5) it is not more money: the same €1,000 aimed by the stress test fills 97.3 % against
+  94.1 %, and a false alarm costs nothing. That is storyline §1 and §5.
+- **The screen.** Screenshots of every section at 1440×900 and on an iPhone 13 were read after D2 and D3;
+  no horizontal overflow. While recording, the conversation's stage tabs were found clipped at desktop
+  width and fixed (`AgentConversation.tsx`), and the rule's dialog now carries the story's own title.
+- **The video.** Recorded twice by the one command. The second take is 240.0 s against a 240 s script,
+  the worst beat started 0.01 s off its timecode, and the only request refused was the app's own call to
+  its database host. Twenty frames across the first take and twelve across the second were read with the
+  captions burned in; after the first, six actions were moved so the screen changes on the sentence that
+  names it. Each beat's voice fits at 120–146 words a minute.
+- **Replay.** `sim-worker/tests/test_control_tower_project.py` (15 tests) shows the platform's mapping of
+  the demo project gives the study's scenario once the four declared differences are applied, replication
+  by replication. The upload files pass the real validators; the browser path is tested with the database
+  stubbed.
+- **Gates at the last push:** `npx vitest run` 2,925 of 2,925 in 247 files;
+  `cd scsim && pytest -q` 665 passed; `sim-worker` tests 215 passed (at WP D3; no Python changed since);
+  study `--check`, `build_dataset.py --check`, `replay.py --check`, `script.mjs --check`,
+  `paper-figures.mjs --check` and `claims.mjs --check` pass; typecheck holds its baseline of 15 with nothing
+  new; `check:docs`, the notebook check and the bundle audit pass. Three failures remain and all three were
+  on `main` before this work: `audit:ui` at `src/components/MapView.tsx:781`, `contract:check` R12 at
+  `MapView.tsx:355`, and eslint's standing 410 problems (none in a file this work added or changed).
+
+### What is open
+
+1. **The voice-over is not recorded.** The video is silent, with captions. Script and timing are ready.
+2. **Replay has not been run against the live database**: no cloud session can reach it. Its parts are
+   tested (above); the first real run should be watched by someone signed in.
+3. **A replay does not equal the study, by design of the platform, and the screen says so**: no rival
+   buyer, 52 measured weeks, the disruption noticed in the week it starts, a 100 % outage read as a delay.
+   In a replay "test before acting" changes nothing (the last two plans are identical).
+4. **Two facts differ from the brief's draft table.** In the recorded run customer R1 waits four weeks,
+   not three; and finance's "no" is in Prepare (safety stock for mC), not in Respond. The script follows
+   the record.
+5. **The route** is `/demo/control-tower`, because `/demo` is the guest entry (decision 2).
+6. **Stills are not byte-compared in CI** (fonts and antialiasing differ between machines); the script,
+   the captions, the figures and the claims are.
+7. **This branch is stacked on the branch of pull request 463**; no pull request was opened for it.

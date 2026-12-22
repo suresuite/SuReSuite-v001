@@ -18,6 +18,8 @@
     "check:docs": "node scripts/check-docs-single-source.mjs",
     "docs:index": "DOCS_INDEX_WRITE=1 vitest run src/components/docs/__tests__/docsIndex.test.tsx",
     "demo:captions": "node scripts/demo/script.mjs",
+    "demo:figures": "node scripts/demo/paper-figures.mjs",
+    "demo:claims": "node scripts/demo/claims.mjs",
     "demo:record": "vite build && node scripts/demo/record-demo.mjs",
     "knowledge:generate": "KNOWLEDGE_WRITE=1 vitest run src/components/docs/__tests__/platformKnowledge.test.tsx",
     "notebooks:build": "node scripts/notebooks/build-notebooks.mjs",
