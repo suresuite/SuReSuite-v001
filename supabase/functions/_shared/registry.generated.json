@@ -172,6 +172,16 @@
       "reason": "Empty means unlimited (a valid modeling choice) \u2014 but partial-magnitude supplier disruptions need a finite capacity to throttle, else they degrade to full outages."
     }
   ],
+  "demand_shock": {
+    "duration_weeks_max": 104,
+    "duration_weeks_min": 1,
+    "factor_max": 5.0,
+    "factor_min": 0.0,
+    "shock_cap": 10,
+    "start_week_min": 0,
+    "stored_at": "recovery_overrides.demand_shocks",
+    "weeks": "absolute engine weeks (warm-up included), or days on the event rule"
+  },
   "disruption": {
     "duration_weeks_max": 52,
     "duration_weeks_min": 1,

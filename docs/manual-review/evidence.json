@@ -36,7 +36,7 @@
       "path": "scsim/scsim/io/project_map.py",
       "symbols": "_build_settings, _map_policies, from_project_data",
       "manual_page": "how-policies-work",
-      "sha256": "e37be76b117dfdaf0318f7038b07cb86ea220a46d8eb58073446fafe08bad355"
+      "sha256": "29899e72884f433cc82b221091906cd5102d68731fc95b61f978af75960c7107"
     },
     {
       "path": "sim-worker/sim_worker/local.py",

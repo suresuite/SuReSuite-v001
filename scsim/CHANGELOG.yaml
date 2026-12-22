@@ -153,6 +153,18 @@
         account's fill when fulfilment runs per customer row, and new `cp_*` KPIs appear only when
         a new lever is on. A scenario without shocks or new levers runs exactly as before: no
         frozen reference run moved, and no pipeline phase or key was added.
+    - date: 2026-12-22
+      commit: null
+      tier: 2
+      summary: >-
+        A project scenario can now state its demand changes (design
+        docs/design/multi-agent-coordination.md §11.7 X3.8). The mapper reads
+        `recovery.demand_shocks` into `Scenario.demand_shocks`, whether or not recovery or the
+        agents are on, because a demand change is the world and not a lever: an unknown product,
+        or a customer that does not buy it, is skipped and said; start and duration convert days
+        to weeks on the scenario-event rule; at most ten are kept, and the registry export
+        publishes those bounds (`demand_shock`). A scenario without demand changes maps exactly as
+        before: no KPI, series or frozen reference run moved.
 
 - version: "0.8.2"
   date: 2026-10-27

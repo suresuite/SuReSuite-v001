@@ -8,6 +8,7 @@ import { HDR_PROJECT_SELECT } from "@/components/shared/headerControls";
 import { cn } from "@/lib/utils";
 import { PAGE_GUTTER } from "@/components/shared/PageBody";
 import { toast } from "sonner";
+import { ladderArms, readCoordination } from "@/lib/sim/coordination";
 import { useProjectRights } from "@/hooks/useProjectRights";
 import { useGlobalProject } from "@/hooks/useGlobalProject";
 import { useProjects } from "@/hooks/useProjects";
@@ -604,6 +605,23 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
     const d = await duplicate(s);
     if (d) setSelectedId(d.id);
   };
+  /** The agents' comparison ladder (multi-agent-coordination.md §11.6): one
+   *  experiment per act over this scenario's world, named after it, like a copy. */
+  const buildLadder = async (s: (typeof scenarios)[number]) => {
+    const overrides = (s.recovery_overrides ?? {}) as Record<string, unknown>;
+    const arms = ladderArms(readCoordination(overrides.coordination));
+    const { id: _id, created_at: _c, updated_at: _u, ...rest } = s;
+    let made = 0;
+    for (const arm of arms) {
+      const row = await create(`${s.name} · ${arm.suffix}`, {
+        ...rest,
+        ...(s.role ? { role: "experiment" } : {}),
+        recovery_overrides: { ...overrides, coordination: arm.coordination },
+      } as Partial<typeof s>);
+      if (row) made += 1;
+    }
+    toast.success(`Created ${made} scenarios — run each, then compare them in “Compare scenarios”.`);
+  };
   const deleteScenario = async (id: string) => {
     await remove(id);
     if (selectedId === id) setSelectedId(null);
@@ -903,6 +921,7 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
           findingsSource={serverFindings ? "gate rejection" : "pre-run check"}
           supplierIds={itemMasters.suppliers.map((s) => s.supplier_id)}
           inboundLanes={itemMasters.lanes.inbound as unknown as InboundLane[]}
+          outboundLanes={itemMasters.lanes.outbound}
           latestRun={latestRun}
           reps={reps}
           runVersionLabel={runVersionLabel}
@@ -1087,6 +1106,8 @@ export default function SimulationLab({ isCollapsed, setIsCollapsed }: Props) {
                       uncapacitated={uncapacitated}
                       inboundLanes={itemMasters.lanes.inbound as unknown as InboundLane[]}
                       suppliers={itemMasters.suppliers}
+                      outboundLanes={itemMasters.lanes.outbound}
+                      onBuildLadder={() => buildLadder(selected)}
                     />
                   </ReadOnlyFrame>
                 ) : pane === "run" ? (

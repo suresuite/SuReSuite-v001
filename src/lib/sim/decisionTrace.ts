@@ -308,3 +308,66 @@ export function emptyReason(
   }
   return null;
 }
+
+// ── the story by act (multi-agent-coordination.md §11.1) ─────────────────────
+
+/** The control tower's acts, in story order. */
+export type Act = "prepare" | "sense" | "respond" | "recover" | "rehearse";
+export const ACT_ORDER: readonly Act[] = ["prepare", "sense", "respond", "recover", "rehearse"];
+export const ACT_LABELS: Record<Act, { title: string; hint: string }> = {
+  prepare: { title: "Prepare", hint: "Before trouble: rank the nexus and fund its protection" },
+  sense: { title: "Sense", hint: "Risk signals, exposure, supplier promises, confirmed orders" },
+  respond: { title: "Respond", hint: "The weekly plan: capacity, orders, overtime, expediting, budget" },
+  recover: { title: "Recover", hint: "Move demand to where supply is: push-outs and pull-ins" },
+  rehearse: { title: "Rehearse", hint: "Each plan played in the simulator before it is committed" },
+};
+
+const SUBJECT_ACT: Record<string, Act> = {
+  prep: "prepare", prep_ranking: "prepare",
+  eta: "sense", exposure: "sense", assessment: "sense", confirmation: "sense",
+  pushout: "recover", pullin: "recover",
+  rehearsal: "rehearse",
+};
+const OUTCOME_ACT: Record<string, Act> = {
+  prep_funded: "prepare",
+  orders_pushed_out: "recover", orders_pulled_in: "recover",
+  plan_rehearsed: "rehearse",
+};
+
+/** The act an entry belongs to; anything not named above is the weekly response. */
+export function entryAct(e: ConversationEntry): Act {
+  return (e.kind === "message" ? SUBJECT_ACT[e.subject] : OUTCOME_ACT[e.rationale]) ?? "respond";
+}
+
+export interface ActSummary {
+  act: Act;
+  entries: number;
+  outcomes: number;
+  firstWeek: number | null;
+}
+
+export function actSummary(weeks: ConversationWeek[]): ActSummary[] {
+  const acc = new Map<Act, ActSummary>(ACT_ORDER.map((a) => [a, { act: a, entries: 0, outcomes: 0, firstWeek: null }]));
+  for (const w of weeks) {
+    for (const e of w.entries) {
+      const s = acc.get(entryAct(e))!;
+      s.entries += 1;
+      if (e.kind === "outcome") s.outcomes += 1;
+      if (s.firstWeek === null || w.week < s.firstWeek) s.firstWeek = w.week;
+    }
+  }
+  return ACT_ORDER.map((a) => acc.get(a)!);
+}
+
+/** Keep only one act's entries. */
+export function filterByAct(weeks: ConversationWeek[], act: Act | null): ConversationWeek[] {
+  if (!act) return weeks;
+  const out: ConversationWeek[] = [];
+  for (const w of weeks) {
+    const entries = w.entries.filter((e) => entryAct(e) === act);
+    if (entries.length) {
+      out.push({ week: w.week, entries, messages: entries.filter((e) => e.kind === "message").length });
+    }
+  }
+  return out;
+}

@@ -188,3 +188,28 @@ def test_roster_v2_inputs_reach_p_x2_and_unknown_ids_are_skipped():
     assert any("nope" in m for m in _warn(res, "product_id"))
     assert any("world assumption" in m for m in _warn(res, "customer_pushout_flex_mean"))
     assert run_scenario(res.scenario).aggregates["cp_confirmed"]["n"] == 2
+
+
+def test_demand_shocks_reach_the_world_whether_or_not_the_agents_are_on():
+    """§11.3: `recovery.demand_shocks` is the world, not a lever — it applies with
+    recovery off and with no agents; an unknown product or a customer that does
+    not buy it is skipped and said."""
+    shocks = [{"product_id": "product:p1", "customer_id": "c1", "start_week": 20,
+               "duration_weeks": 6, "factor": 1.5},
+              {"product_id": "p1", "start_day": 210, "duration_days": 28, "factor": 0.5},
+              {"product_id": "nope", "start_week": 20, "duration_weeks": 6, "factor": 2},
+              {"product_id": "p1", "customer_id": "ghost", "start_week": 20,
+               "duration_weeks": 6, "factor": 2}]
+    res = from_project_data(_base({"enabled": False, "demand_shocks": shocks}, **KW))
+    got = [(d.product_id, d.customer_id, d.start_week, d.duration_weeks, d.factor)
+           for d in res.scenario.demand_shocks]
+    assert got == [("p1", "c1", 20, 6, 1.5), ("p1", None, 30, 4, 0.5)]
+    assert "coordinated_planning" not in res.scenario.policies
+    assert any("nope" in m for m in _warn(res, "product_id"))
+    assert any("ghost" in m for m in _warn(res, "customer_id"))
+    assert from_project_data(_base({}, **KW)).scenario.demand_shocks == []
+    # The surge reaches realized demand: more demand value than without it.
+    base = run_scenario(from_project_data(_base({}, **KW)).scenario).aggregates
+    up = run_scenario(from_project_data(
+        _base({"demand_shocks": shocks[:1]}, **KW)).scenario).aggregates
+    assert up["demand_value"]["mean"] > base["demand_value"]["mean"]

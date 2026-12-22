@@ -6,7 +6,12 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { FIELD_BOX, FIELD_H } from "./DisruptionFields";
 import {
+  ACT_LABELS,
   OUTCOME_LABELS,
+  actSummary,
+  entryAct,
+  filterByAct,
+  type Act,
   PERFORMATIVE_LABELS,
   agentConversation,
   agentLabel,
@@ -85,12 +90,14 @@ interface ViewProps extends Omit<Props, "runId"> {
 /** The panel for a trace already read — pure, so every state is testable. */
 export function ConversationView({ trace, status, error, repCountTarget, onTraceRun, traceRunNote }: ViewProps) {
   const [agent, setAgent] = useState<string | null>(null);
+  const [act, setAct] = useState<Act | null>(null);
   const [weekIdx, setWeekIdx] = useState(0);
-  useEffect(() => { setAgent(null); setWeekIdx(0); }, [trace]);
+  useEffect(() => { setAgent(null); setAct(null); setWeekIdx(0); }, [trace]);
 
   const all = useMemo(() => (trace ? agentConversation(trace) : []), [trace]);
   const summary = useMemo(() => summarizeConversation(all), [all]);
-  const weeks = useMemo(() => filterByAgent(all, agent), [all, agent]);
+  const acts = useMemo(() => actSummary(all), [all]);
+  const weeks = useMemo(() => filterByAct(filterByAgent(all, agent), act), [all, agent, act]);
   const idx = Math.min(weekIdx, Math.max(0, weeks.length - 1));
   const current = weeks[idx];
   const empty = emptyReason(trace, { rep_count_target: repCountTarget });
@@ -149,7 +156,7 @@ export function ConversationView({ trace, status, error, repCountTarget, onTrace
           </p>
         )}
 
-        {all.length > 0 && current && (
+        {all.length > 0 && (
           <>
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
               {Object.entries(summary.byPerformative).sort((a, b) => b[1] - a[1]).map(([p, n]) => (
@@ -162,6 +169,25 @@ export function ConversationView({ trace, status, error, repCountTarget, onTrace
                   outcomes {summary.outcomes.toLocaleString()}
                 </Badge>
               )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5 md:grid-cols-5" role="group" aria-label="The story by act">
+              {acts.map((a) => {
+                const active = act === a.act;
+                return (
+                  <Button key={a.act} type="button" variant={active ? "default" : "outline"} size="sm"
+                    aria-pressed={active} disabled={a.entries === 0} title={ACT_LABELS[a.act].hint}
+                    className="flex h-auto min-h-11 flex-col items-start gap-0 px-2 py-1 text-left md:min-h-0"
+                    onClick={() => { setAct(active ? null : a.act); setWeekIdx(0); }}>
+                    <span className="text-[11px] font-medium">{ACT_LABELS[a.act].title}</span>
+                    <span className="text-[10px] font-normal opacity-80">
+                      {a.entries === 0
+                        ? "nothing this run"
+                        : `${a.entries.toLocaleString()} · from week ${a.firstWeek}`}
+                    </span>
+                  </Button>
+                );
+              })}
             </div>
 
             <div className="grid grid-cols-1 items-end gap-2 md:grid-cols-[1fr_auto]">
@@ -203,9 +229,15 @@ export function ConversationView({ trace, status, error, repCountTarget, onTrace
               </div>
             </div>
 
-            <ol className="flex flex-col gap-1.5">
-              {current.entries.map((e, i) => <EntryRow key={i} e={e} />)}
-            </ol>
+            {current ? (
+              <ol className="flex flex-col gap-1.5">
+                {current.entries.map((e, i) => <EntryRow key={i} e={e} />)}
+              </ol>
+            ) : (
+              <p className="text-muted-foreground">
+                {agentLabel(agent ?? "")} took no part in this act. Choose every agent, or another act.
+              </p>
+            )}
 
             <p className="text-[10px] text-muted-foreground">
               Weeks are the engine’s absolute weeks, warm-up included — the same weeks events are scheduled in.
@@ -224,6 +256,7 @@ function EntryRow({ e }: { e: ConversationEntry }) {
     return (
       <li className="flex flex-col gap-0.5 rounded-sm border border-border/60 px-2 py-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{ACT_LABELS[entryAct(e)].title}</span>
           <span className="font-medium">{agentLabel(e.sender)}</span>
           <Badge variant="outline" className={cn("text-[10px] font-normal", PERFORMATIVE_TONE[e.performative])}>
             {PERFORMATIVE_LABELS[e.performative] ?? e.performative}
@@ -241,6 +274,7 @@ function EntryRow({ e }: { e: ConversationEntry }) {
   return (
     <li className="flex flex-col gap-0.5 rounded-sm border border-primary/30 bg-primary/5 px-2 py-1.5">
       <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{ACT_LABELS[entryAct(e)].title}</span>
         <Badge variant="secondary" className="text-[10px] font-normal">
           {OUTCOME_LABELS[e.rationale] ?? e.rationale}
         </Badge>

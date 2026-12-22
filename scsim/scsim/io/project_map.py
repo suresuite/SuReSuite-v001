@@ -23,8 +23,10 @@ import math
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, Optional
 
+from pydantic import ValidationError
+
 from scsim.entities.config import SimulationSettings
-from scsim.entities.disruption import DisruptionEvent
+from scsim.entities.disruption import DemandShock, DisruptionEvent
 from scsim.entities.enums import (
     DemandModel,
     EffectType,
@@ -3031,9 +3033,66 @@ def from_project_data(data: ProjectData) -> MappingResult:
     for prod in products:
         tally.value("products.sell_price", prod.id, prod.unit_price)
         tally.value("products.production_capacity", prod.id, prod.production_capacity)
+    demand_shocks = _map_demand_shocks(
+        ((data.policies.get("default") or {}).get("recovery") or {}).get("demand_shocks"),
+        row_keys, prod_ids, w)
     scenario = Scenario(name=sc.name or "scenario", network=network,
-                        settings=settings, events=events, policies=policies)
+                        settings=settings, events=events, policies=policies,
+                        demand_shocks=demand_shocks)
     return MappingResult(scenario=scenario, warnings=w, resolved=tally.by_entity)
+
+
+# Demand shocks (multi-agent-coordination.md §11.3) — a change in what customers
+# order: a product, optionally one customer, a window and a factor. They are part
+# of the WORLD, so they apply whether or not recovery or the agents are on. A
+# scenario stores them in `recovery_overrides.demand_shocks` because that is the
+# JSON a run carries whole (the dispatcher resolves it into the run's envelope and
+# the scenario row is the run spec); weeks are absolute engine weeks, like a risk
+# signal's, or days on the event rule.
+DEMAND_SHOCK_CAP = 10
+
+
+def _map_demand_shocks(
+    raw: Any, row_keys: frozenset[str], prod_ids: set[str], w: list[MappingWarning],
+) -> list[DemandShock]:
+    if not isinstance(raw, list) or not raw:
+        return []
+    out: list[DemandShock] = []
+    for i, entry in enumerate(raw[:DEMAND_SHOCK_CAP]):
+        ent = f"scenario:demand_shocks[{i}]"
+        if not isinstance(entry, dict):
+            w.append(MappingWarning("warn", ent, "demand_shocks", "not an object — skipped"))
+            continue
+        prod = _strip_kind(entry.get("product_id"))
+        cust = _strip_kind(entry.get("customer_id")) or None
+        if prod not in prod_ids:
+            w.append(MappingWarning("warn", ent, "product_id",
+                                    f"no product named {prod!r} in this project — shock skipped"))
+            continue
+        if cust is not None and f"{cust}::{prod}" not in row_keys:
+            w.append(MappingWarning("warn", ent, "customer_id",
+                                    f"{cust!r} does not buy {prod!r} in this project — shock skipped"))
+            continue
+        try:
+            start = _weeks_from(entry, "start_week", "start_day", None)
+            dur = _weeks_from(entry, "duration_weeks", "duration_days", None)
+            if start is None or dur is None:
+                raise ValueError("a start and a duration are required")
+            out.append(DemandShock(product_id=prod, customer_id=cust,
+                                   start_week=int(round(start)),
+                                   duration_weeks=max(1, int(round(dur))),
+                                   factor=float(entry.get("factor", 1.0))))
+        except (TypeError, ValueError, ValidationError) as e:
+            why = e.errors()[0].get("msg", "invalid") if isinstance(e, ValidationError) else str(e)
+            w.append(MappingWarning("warn", ent, "demand_shocks", f"{why} — shock skipped"))
+    if len(raw) > DEMAND_SHOCK_CAP:
+        w.append(MappingWarning("warn", "scenario", "demand_shocks",
+                                f"{len(raw) - DEMAND_SHOCK_CAP} demand shocks beyond the "
+                                f"{DEMAND_SHOCK_CAP}-shock cap dropped"))
+    if out:
+        w.append(MappingWarning("info", "scenario", "demand_shocks",
+                                f"{len(out)} demand shock(s) applied to the drawn demand"))
+    return out
 
 
 # ── The run window — ONE author, exported (audit 2026-09-22, F-02) ─────────────

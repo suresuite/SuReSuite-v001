@@ -36,6 +36,8 @@ import {
 } from "@/lib/sim/coordination";
 import type { EvidenceRow } from "../../../supabase/functions/_shared/networkEvidence";
 import { Network, Radar, Users } from "lucide-react";
+import { ControlTowerBlock } from "./ControlTowerBlock";
+import type { DemandRows, DemandShock } from "@/lib/sim/demandShocks";
 
 interface Props {
   /** `effective.coordination` — the merged entry the run reads. */
@@ -51,7 +53,15 @@ interface Props {
   /** Recovery's own switch: off means the agents are off too. */
   recoveryEnabled: boolean;
   warmup?: { days?: number | null; mode?: string | null; horizonDays?: number | null };
+  /** The project's customer × product rows, for key accounts and demand signals. */
+  demandRows?: DemandRows;
+  /** The scenario's demand changes — the agents hear of them only through signals. */
+  shocks?: readonly DemandShock[];
+  /** Create the comparison ladder's scenarios from this one. */
+  onBuildLadder?: () => Promise<void>;
 }
+
+const NO_ROWS: DemandRows = { products: [], customers: [], byCustomer: {}, byProduct: {} };
 
 const GROUP_TITLES: Record<SettingGroup, string> = {
   planning: "How they plan",
@@ -71,6 +81,7 @@ const GROUP_TITLES: Record<SettingGroup, string> = {
  */
 export function CoordinationPanel({
   value, onChange, projectId, supplierIds, suppliers, responses, recoveryEnabled, warmup,
+  demandRows = NO_ROWS, shocks = [], onBuildLadder,
 }: Props) {
   const cfg = useMemo(() => readCoordination(value), [value]);
   const signals = cfg.risk_signals ?? [];
@@ -99,7 +110,8 @@ export function CoordinationPanel({
           <span className="text-[11px] text-muted-foreground">
             An orchestrator plans each cycle with risk, mapping, supply, fulfilment and finance agents and
             one agent per supplier — negotiating spare capacity, buffering ahead of sensed disruptions and
-            correcting late supplier promises.
+            correcting late supplier promises. The control tower adds department managers, customers who can
+            move orders, preparedness for the nexus and a rehearsal of every plan.
           </span>
         </div>
         <Switch
@@ -126,6 +138,8 @@ export function CoordinationPanel({
       {cfg.enabled && (
         <>
           <SettingsBlock cfg={cfg} onChange={save} />
+          <ControlTowerBlock cfg={cfg} onChange={save} rows={demandRows} shocks={shocks} projectId={projectId}
+            onBuildLadder={onBuildLadder} />
           <SignalsBlock
             signals={signals}
             edges={edges}

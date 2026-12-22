@@ -544,3 +544,210 @@ export function warmupWeek(
   const horizon = Number(warmup.horizonDays);
   return Number.isFinite(horizon) && horizon > 0 ? Math.min(weeks, Math.floor(Math.round(horizon / 7) / 2)) : weeks;
 }
+
+// ── roster v2: the control tower (multi-agent-coordination.md §11) ─────────────
+
+/** A customer's forecast of a change in its orders, as P-X.2's `DemandSignal`
+ *  reads it: information only — the change itself is the scenario's demand shock. */
+export interface CoordinationDemandSignal {
+  product_id: string;
+  customer_id?: string | null;
+  sensed_week: number;
+  start_week: number;
+  duration_weeks: number;
+  factor_estimate: number;
+  status?: SignalStatus;
+}
+
+/** The levers "full control tower" switches on. Budgets stay the user's: a
+ *  preparedness plan needs a number nobody should be handed by default. */
+export const CONTROL_TOWER_PRESET: Readonly<Record<string, unknown>> = {
+  managers: true,
+  prep_ranking: "nexus",
+  overtime: true,
+  pushout: true,
+  pullin: true,
+  early_confirmation: true,
+  rehearsal: true,
+};
+
+/** `cfg` with every preset lever set, through `withSetting` so a value equal to
+ *  the engine's default is not stored. */
+export function withControlTower(cfg: CoordinationConfig): CoordinationConfig {
+  let next = cfg;
+  for (const [key, v] of Object.entries(CONTROL_TOWER_PRESET)) {
+    const s = RESOLVED_SETTINGS.find((x) => x.key === key);
+    if (s) next = withSetting(next, s, v);
+  }
+  return next;
+}
+
+/** True when every preset lever is on. */
+export function controlTowerOn(cfg: CoordinationConfig): boolean {
+  return Object.entries(CONTROL_TOWER_PRESET).every(([key, v]) => {
+    const s = RESOLVED_SETTINGS.find((x) => x.key === key);
+    return !!s && settingValue(cfg, s) === v;
+  });
+}
+
+/** The stored nexus battery, as far as this module reads it. */
+export interface NexusBattery {
+  run_id: string | null;
+  finished_at?: string | null;
+  data_is_current?: boolean;
+  materials?: { id: string; average_eur: number }[];
+  suppliers?: { id: string; average_eur: number }[];
+}
+
+/** Act 1's input: the battery's Average (€ lost per outage) for every material
+ *  and supplier it disrupted, keyed by id — what P-X.2's `nexus_scores` reads.
+ *  Nothing is computed here: the scores are the battery's own. */
+export function nexusScoresFromBattery(b: NexusBattery): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const r of [...(b.materials ?? []), ...(b.suppliers ?? [])]) {
+    if (r && r.id && Number.isFinite(r.average_eur)) out[r.id] = Math.max(0, r.average_eur);
+  }
+  return out;
+}
+
+/** The scores in rank order, highest first. */
+export function rankedScores(scores: Record<string, number> | undefined): [string, number][] {
+  return Object.entries(scores ?? {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+/** `cfg` with the battery's scores and where they came from (in the entry's
+ *  `provenance`, which the mapper skips, so the engine never reads it). */
+export function withNexusScores(cfg: CoordinationConfig, b: NexusBattery): CoordinationConfig {
+  const scores = nexusScoresFromBattery(b);
+  const prov = isRecord(cfg.provenance) ? cfg.provenance : {};
+  return {
+    ...cfg,
+    nexus_scores: scores,
+    provenance: {
+      ...prov,
+      nexus: {
+        source: "nexus stress battery",
+        run_id: b.run_id,
+        finished_at: b.finished_at ?? null,
+        data_is_current: b.data_is_current ?? null,
+      },
+    },
+  };
+}
+
+/** A demand signal for a scenario demand change, heard `leadWeeks` before it
+ *  starts with the true factor as its estimate — the demo's "the customer told
+ *  us"; edit the estimate or the week to tell a less perfect story. */
+export function demandSignalFromShock(
+  shock: { product_id: string; customer_id?: string | null; start_week: number; duration_weeks: number; factor: number },
+  leadWeeks = 8,
+): CoordinationDemandSignal {
+  return {
+    product_id: shock.product_id,
+    customer_id: shock.customer_id ?? null,
+    sensed_week: Math.max(0, shock.start_week - leadWeeks),
+    start_week: shock.start_week,
+    duration_weeks: shock.duration_weeks,
+    factor_estimate: shock.factor,
+    status: "verified",
+  };
+}
+
+/** Why the mapper would skip this demand signal, or null. */
+export function demandSignalProblem(
+  s: CoordinationDemandSignal,
+  rows: { products: string[]; byProduct: Record<string, string[]> },
+): string | null {
+  if (!rows.products.includes(s.product_id)) return `no product named ${s.product_id} in this project — skipped`;
+  if (s.customer_id && !(rows.byProduct[s.product_id] ?? []).includes(s.customer_id)) {
+    return `${s.customer_id} does not buy ${s.product_id} — skipped`;
+  }
+  if (s.sensed_week > s.start_week) return "sensed after the change starts — it warns of nothing";
+  return null;
+}
+
+/** What the control tower's settings leave undone, said before the run. */
+export function towerNotes(
+  cfg: CoordinationConfig,
+  shocks: ReadonlyArray<{ product_id: string }>,
+): string[] {
+  const notes: string[] = [];
+  const val = (k: string) => {
+    const s = RESOLVED_SETTINGS.find((x) => x.key === k);
+    return s ? settingValue(cfg, s) : undefined;
+  };
+  const ranking = val("prep_ranking");
+  const scores = isRecord(cfg.nexus_scores) ? Object.keys(cfg.nexus_scores).length : 0;
+  if (ranking !== "none" && !(Number(val("prep_budget")) > 0)) {
+    notes.push("Preparedness ranks what to protect but has no budget, so nothing is funded.");
+  }
+  if (ranking === "nexus" && Number(val("prep_budget")) > 0 && scores === 0) {
+    notes.push("Preparedness ranks by nexus but holds no ranking: import the critical-node ranking, or nothing is funded.");
+  }
+  const keys = Array.isArray(cfg.key_customers) ? cfg.key_customers.length : 0;
+  if (val("early_confirmation") === true && keys === 0) {
+    notes.push("Early confirmation needs a key account: with none, no order is confirmed.");
+  }
+  const signals = Array.isArray(cfg.demand_signals) ? cfg.demand_signals.length : 0;
+  if (shocks.length > 0 && signals === 0) {
+    notes.push("The scenario changes demand but the agents hold no demand signal, so they learn of it only when the orders arrive.");
+  }
+  return notes;
+}
+
+// ── the comparison ladder (multi-agent-coordination.md §11.6, in the Lab) ──────
+
+/** Each act's settings, in ladder order: the first key of each is the switch the
+ *  step turns on, the rest are its tuning, carried from the scenario as set. */
+const LADDER_STAGES: { suffix: string; keys: string[]; on: Record<string, unknown> }[] = [
+  { suffix: "+ prepare", keys: ["managers", "prep_ranking", "prep_budget", "prep_week", "prep_buffer_weeks",
+    "prep_reserve_share", "reserve_fee_pct"], on: { managers: true } },
+  { suffix: "+ internal levers", keys: ["overtime", "overtime_factor", "overtime_premium_pct"], on: { overtime: true } },
+  { suffix: "+ customer levers", keys: ["pushout", "pushout_weeks", "pushout_discount_pct", "pullin", "pullin_weeks",
+    "pullin_discount_pct", "early_confirmation", "confirmation_horizon_weeks", "confirmation_fee_pct"],
+    on: { pushout: true, pullin: true, early_confirmation: true } },
+  { suffix: "control tower", keys: ["rehearsal", "rehearsal_horizon_weeks"], on: { rehearsal: true } },
+];
+
+export interface LadderArm {
+  suffix: string;
+  coordination: CoordinationConfig;
+}
+
+/**
+ * The study's ladder over THIS scenario: the same world (events, demand changes,
+ * signals, map, key accounts, ranking) and one more act per step, so comparing
+ * the arms gives each act's value on the user's own network. Every tower lever
+ * absent from the scenario takes the engine's default except the step's switch.
+ */
+export function ladderArms(cfg: CoordinationConfig): LadderArm[] {
+  const towerKeys = new Set(LADDER_STAGES.flatMap((s) => s.keys));
+  const base: CoordinationConfig = { ...cfg, enabled: true };
+  for (const k of towerKeys) delete base[k];
+  const set = (c: CoordinationConfig, key: string, v: unknown) => {
+    const s = RESOLVED_SETTINGS.find((x) => x.key === key);
+    return s ? withSetting(c, s, v) : c;
+  };
+  const arms: LadderArm[] = [
+    { suffix: "no agents", coordination: { ...cfg, enabled: false } },
+    {
+      suffix: "central planner",
+      coordination: ["negotiation", "eta_calibration", "risk_sensing"].reduce(
+        (c, k) => set(c, k, false), set({ ...base }, "mode", "central")),
+    },
+    { suffix: "agents", coordination: set({ ...base }, "mode", "mas") },
+  ];
+  let cur = arms[2].coordination;
+  for (const stage of LADDER_STAGES) {
+    let next: CoordinationConfig = { ...cur };
+    for (const k of stage.keys) if (Object.prototype.hasOwnProperty.call(cfg, k)) next[k] = cfg[k];
+    for (const [k, v] of Object.entries(stage.on)) next = set(next, k, v);
+    if (stage.suffix === "+ prepare") {
+      const s = RESOLVED_SETTINGS.find((x) => x.key === "prep_ranking");
+      if (s && settingValue(next, s) === "none") next = set(next, "prep_ranking", "nexus");
+    }
+    arms.push({ suffix: stage.suffix, coordination: next });
+    cur = next;
+  }
+  return arms;
+}

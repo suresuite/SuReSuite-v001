@@ -48,4 +48,11 @@ describe("ConversationView", () => {
   it("a refused read is an error, not an empty panel", () => {
     expect(render({ status: "error", error: "cannot read project" })).toContain("could not be read: cannot read project");
   });
+
+  it("tells the story by act: one card per act, with what happened in it", () => {
+    const html = render({ trace: normalizeTrace(RAW, "r1"), repCountTarget: 1 });
+    for (const act of ["Prepare", "Sense", "Respond", "Recover", "Rehearse"]) expect(html).toContain(act);
+    expect(html).toContain("1 · from week 12");
+    expect(html).toContain("nothing this run");
+  });
 });

@@ -83,6 +83,12 @@ export const ENGINE_CHANGES: EngineChange[] = [
         "commit": null,
         "tier": 2,
         "summary": "The resilience control tower (P-X.2 roster v2; design docs/design/multi-agent-coordination.md §11). A scenario can now carry demand shocks (`Scenario.demand_shocks`: a product, optionally one customer, a start week, a duration and a factor), applied to the pre-drawn demand so no random draw moves. The coordinating agents gain managers for procurement, production, logistics and sales, and every new lever is off unless set: overtime when the extra output pays its premium (deferring to P-P.5 when present); pushing orders out and pulling them in with customers whose flexibility is drawn per replication, key accounts asked last and a discount only where the margin covers it; early confirmation of a key account's orders within a horizon, for a fee; preparedness before any disruption, funding buffers and reserved capacity at the alternative supplier from a fixed budget in nexus order (the platform's nexus battery) or by volume; and rehearsal, which runs each candidate weekly plan in a copy of the run built only from what the firm believes and commits the best. Discounts and fees book onto existing cost lines, `cp_key_fill_rate` reports the key account's fill when fulfilment runs per customer row, and new `cp_*` KPIs appear only when a new lever is on. A scenario without shocks or new levers runs exactly as before: no frozen reference run moved, and no pipeline phase or key was added."
+      },
+      {
+        "date": "2026-12-22",
+        "commit": null,
+        "tier": 2,
+        "summary": "A project scenario can now state its demand changes (design docs/design/multi-agent-coordination.md §11.7 X3.8). The mapper reads `recovery.demand_shocks` into `Scenario.demand_shocks`, whether or not recovery or the agents are on, because a demand change is the world and not a lever: an unknown product, or a customer that does not buy it, is skipped and said; start and duration convert days to weeks on the scenario-event rule; at most ten are kept, and the registry export publishes those bounds (`demand_shock`). A scenario without demand changes maps exactly as before: no KPI, series or frozen reference run moved."
       }
     ],
     "backfilled": false,

@@ -353,10 +353,31 @@ could have cost money).
 | X3.5 | Rehearsal in the twin | ✅ 2026-12-21 |
 | X3.6 | The connected study | ✅ 2026-12-21 |
 | X3.7 | UI, change record, gates | ✅ 2026-12-21 |
+| X3.8 | The demo UI: demand changes on a scenario, the control tower's inputs, the story by act, the comparison ladder | ✅ 2026-12-22 |
 
-**Deferred, and named.** A project cannot yet author a demand shock: the scenario editor has
-no surface for it, so the platform runs the tower's levers against the disruptions it already
-models, and the demand side reaches a project only as a `demand_signals` input. The surface
-is the next slice. Customer flexibility is a world assumption (the mapper refuses it from a
-project, like supplier ETA bias), and nothing yet measures it from a project's order
+**X3.8, the demo UI.** Everything the tower needs can now be set and read from the Lab.
+*Demand changes*: the scenario's schedule card holds a "Demand changes" editor. Each change
+names a product the project sells, optionally one customer that buys it, a start week, a
+duration and a factor. It is stored at `recovery_overrides.demand_shocks`, which makes it part
+of the run spec and so of the RunKey. It is not in `disruption_schedule`, whose readers all
+assume a supply event. A playbook neither carries it nor replaces it (`keepWorld`/`withoutWorld`
+in `src/lib/sim/demandShocks.ts`). The mapper (`_map_demand_shocks`) reads it whether or not
+recovery is on, because the world does not depend on who plans. It skips and states an
+unknown product or a customer that does not buy it. It keeps at most ten, the bound the
+registry exports as `demand_shock`. *The control-tower block* on the agents panel holds:
+- a one-click preset that turns on every act and leaves budgets alone;
+- key accounts, chosen from the project's customers;
+- "what to protect first", imported from the project's stored nexus stress battery (the
+  battery's Average € per outage, with its run and freshness in `provenance`, which the mapper
+  ignores);
+- demand signals, with one button that hears each demand change eight weeks ahead;
+- warnings for any setting that leaves an act with nothing to do.
+*The story by act*: the conversation view files every message and outcome under Prepare,
+Sense, Respond, Recover or Rehearse, by subject and rationale code, with a filter per act.
+*The comparison ladder*: one button creates the study's seven arms over the user's own
+scenario, from no agents to the full control tower. Each arm keeps the world and adds one act,
+ready for the existing compare panel.
+
+**Deferred, and named.** Customer flexibility is a world assumption: the mapper refuses it
+from a project, as it does supplier ETA bias. Nothing yet measures it from a project's order
 history.
