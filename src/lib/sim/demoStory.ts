@@ -126,6 +126,14 @@ export function points1(x: number): string {
   const p = x * 100;
   return `${p > 0 ? "+" : p < 0 ? "\u2212" : ""}${Math.abs(p).toFixed(1)}`;
 }
+/** `99.97 %` — a share with two decimals, where one would round a near-miss up to 100. */
+export function pct2(x: number): string {
+  return `${(x * 100).toFixed(2)} %`;
+}
+/** `±0.04` — the 95 % half-width of a share, in points with two decimals. */
+export function plusMinusPoints(x: number): string {
+  return `\u00b1${(x * 100).toFixed(2)}`;
+}
 /** `33 %` — a share the storyline quotes in whole per cent. */
 export function wholePct(x: number): string {
   return `${Math.round(x * 100)} %`;

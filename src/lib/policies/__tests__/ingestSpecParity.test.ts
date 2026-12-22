@@ -147,7 +147,16 @@ describe("the client-side CSV parse is gone", () => {
   });
 
   it("sends the FILE to ingest-file rather than parsed rows", () => {
-    expect(WIZARD).toMatch(/body\.append\('file', file\)/);
+    // The landing call lives in `src/lib/ingest/landFile.ts` since the demo's Replay
+    // shares it (docs/demo/plan.md WP D3). The assertion follows it there and adds
+    // that the wizard hands over the file itself, and that the shared call sends
+    // nothing parsed.
+    const LAND = read("src", "lib", "ingest", "landFile.ts");
+    expect(WIZARD).toMatch(/landFile\(\{ file, dataset: template\.id, projectId: selectedProject\.id, userId: user\.id \}\)/);
+    expect(LAND).toMatch(/body\.append\("file", a\.file\)/);
+    expect(LAND).toMatch(/functions\.invoke\("ingest-file"/);
+    const sent = [...LAND.matchAll(/body\.append\("(\w+)"/g)].map((m) => m[1]);
+    expect(sent).toEqual(["file", "dataset", "project_id", "user_id", "mode", "mode", "run_id", "user_id"]);
     expect(WIZARD).toMatch(/functions\.invoke\('ingest-file'/);
   });
 

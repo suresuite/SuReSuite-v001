@@ -143,6 +143,6 @@ When it was last changed. Server-stamped.
 
 ---
 
-*Generated from data contract `988b1f938f16`, engine `0.8.3`,
+*Generated from data contract `45e60a47f532`, engine `0.8.3`,
 sidecar `supabase/contract/user_capabilities.contract.yaml`, table created by `20260711000002_unified_access_control.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

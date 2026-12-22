@@ -1,0 +1,6 @@
+supplier_id,name,capacity_per_week,reliability_score
+A,Supplier A,160,1
+B,Supplier B,220,1
+C,Supplier C,120,1
+D,Supplier D,200,1
+E,Supplier E,90,1

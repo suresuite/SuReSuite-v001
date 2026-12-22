@@ -12,6 +12,8 @@ on:
       - "public/engine/**"
       - "docs/research/mrp-vs-reorder-point.md"
       - "scripts/tron_ver2/**"
+      - "scripts/control_tower_project/**"
+      - "docs/research/control-tower*"
       - "src/components/docs/generated/engineChangelog.generated.ts"
       - ".github/workflows/scsim-tests.yml"
   workflow_dispatch:

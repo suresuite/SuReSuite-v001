@@ -356,6 +356,7 @@ could have cost money).
 | X3.8 | The demo UI: demand changes on a scenario, the control tower's inputs, the story by act, the comparison ladder | ✅ 2026-12-22 |
 | D1 | The demo's numbers have one source: the study writes `control-tower.json` and one recorded conversation, `--check` gated; a loader and a test hold the storyline to them | ✅ 2026-12-22 |
 | D2 | The story screen at `/demo/control-tower` (public; `/demo` stays the guest entry): the threat, the four acts and the rule, the result ladder, the sceptic's questions, set-up last | ✅ 2026-12-22 |
+| D3 | "Replay this quarter": the study's network as a platform project (`scripts/control_tower_project`), created by `create_project`, loaded through `ingest-file` (land, then promote; gate `no-tier-skip`), run as the lab's seven `ladderArms` through the one dispatch. A replay is NOT the study: a project holds no rival buyer, the platform measures 52 weeks, notices a disruption the week it starts, and reads a 100 % event as a delay. With those four applied the two agree replication by replication (`sim-worker/tests/test_control_tower_project.py`), the screen lists them, and `docs/research/control-tower-replay.json` is what a replay shows | ✅ 2026-12-22 |
 
 **D1–D5, the demonstration** (`docs/demo/plan.md` is the working plan, `docs/demo/storyline.md` the story).
 The story screen reads only the study's committed output through `src/lib/sim/demoStory.ts`. The act cards

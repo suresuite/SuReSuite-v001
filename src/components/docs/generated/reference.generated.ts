@@ -12093,7 +12093,7 @@ export const REFERENCE_TABLES: RefTable[] = [
       {
         "page": "DataManager.tsx",
         "via": "rpc delete_project_dataset",
-        "evidence": "src/pages/DataManager.tsx:736"
+        "evidence": "src/pages/DataManager.tsx:732"
       },
       {
         "page": "ProjectPolicies.tsx",
