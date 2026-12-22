@@ -82,6 +82,95 @@ what they arrive wanting, what they do, and what they leave with.
 The **2-minute test** applies to the page: someone with no supply chain background, who
 spends 2 minutes on it, can tell the story back.
 
+## 2a. The author's design direction: binding
+
+**Easy beats complete.** The page is built around use cases, not around the simulator.
+Each use case gets its own short, custom flow. The interface adapts to the use case and to
+the project's data. Text is kept to a minimum. Treat each of the following as a
+requirement.
+
+**1. Start from the situation, in tiles.** The first screen asks one question,
+*"What is happening?"*, and offers a few large tiles, one per use case. For example:
+
+| Tile | Use case | The flow asks only |
+|---|---|---|
+| **A supplier is in trouble** | Supply disruption | Which supplier? For how long? |
+| **A customer wants more** | Demand surge | Which customer, which product? How much more, from when? |
+| **Get ready before trouble** | Preparedness | How much may we spend? Who is our key customer? |
+| **An alert came in** | A Disruption Sentinel alert | Nothing: it is prefilled from the alert. Confirm and run |
+| **See how it works** | The story, for newcomers | Nothing: play it |
+
+Choose the final set yourself, at most five tiles, and justify it against the journeys in
+§1.
+
+**2. One question per screen, three screens at most before the result.** Each screen
+has:
+- one question as its heading;
+- the one or two inputs it needs, as visual controls (a supplier picked on the network
+  picture or from a short list, a weeks slider, a % slider, a € field);
+- one primary button;
+- step dots.
+
+Everything else is decided for the user by a sensible preset for that use case: the
+agents on, the right levers, the warnings and the key customer. The user can always change
+it, but never has to.
+
+**3. Adaptive to the use case.** Each flow shows only the inputs, agents and results that
+matter to its case:
+- The supplier case highlights the supplier on the network and shows Respond and Recover.
+- The demand case shows the customer and the demand line, and leads with Sense and
+  Recover.
+- The preparedness case shows "what to protect first" and the budget, and compares a calm
+  quarter with a bad one.
+
+The same component library underneath, a different arrangement on top.
+
+**4. Adaptive to the project's data.**
+- Prefill from what the project already has: its customers, its stress-test ranking, the
+  newest Sentinel alert. A new alert appears as the first tile ("Strike near Supplier A:
+  test it").
+- A tile the project cannot support yet (no customers, no stress test) says in a few words
+  what is missing and links to where to add it. It is never a dead end.
+- A returning user lands on their last result, with "Test something else".
+
+**5. One result template for every use case.** In this order:
+1. One big before → after number: orders delivered on time.
+2. Money saved, and whether the key customer was served.
+3. The 3 decisions that mattered, as short cards (week, agent, one line). Each opens the
+   conversation at that moment.
+4. Two buttons, nothing else: **Why?** (the conversation, or the LLM "why?" answer) and
+   **Compare step by step**.
+
+Show results as visuals first (bars, a before/after line), numbers second, sentences
+last.
+
+**6. A text budget.** Count it.
+- A heading is at most 6 words.
+- A helper line is at most 12 words, and there is at most one per screen.
+- Buttons are verbs, at most 3 words.
+- Every explanation beyond that sits behind an ⓘ (written `\u24d8` in source) or in the
+  "See how it works" story.
+- No paragraphs anywhere except the story tile.
+
+If a screen needs more words to be understood, the screen is wrong, not the budget.
+
+**7. Experts get one door.** A single "Fine-tune" link on the result opens the full
+settings, the existing `CoordinationPanel` with risk warnings and the supplier map, in a
+drawer or side panel. It never appears in the main flow.
+
+**8. "Where are we", without words.** The step dots during a flow. On the result and in
+the story, the chapter tracker (`Prepare · Sense · Respond · Recover`) with the acts that
+mattered for this use case filled in.
+
+**9. Design quality.** It must feel calm and obvious, like a well-made consumer app, and
+not like an admin panel or an "AI product":
+- generous space and large touch targets;
+- one accent colour;
+- the repository's components and tokens;
+- no gradients, glow, emoji, robot icons or chat avatars.
+
+Each screen must work on a phone at 375 px first, then scale up.
+
 ## 2. What the page must do
 
 These are requirements. HOW to meet them is your design.
@@ -134,7 +223,9 @@ Do not skip any. For each, give the options you considered, your choice and why.
      is the proposal)?
    - Where in the left menu does it go? Next to Simulation Lab, or in a group of its own?
    - How does a business user find it from Getting Started?
-2. **Structure.** Tabs, one long guided page, a step-by-step flow, or a mix? Three parts
+2. **Structure.** §2a decides the shape: tiles, then short flows per use case, then one
+   result template. Answer how the tiles, flows, result, story and "Fine-tune" fit
+   together and link to each other. Earlier ideas proposed three parts
    are proposed (the story · try it · settings). Is that right? What does a returning
    user land on, compared with a first-time one?
 3. **The first screen.** What exactly does a person see in the first 5 seconds, with no
@@ -193,10 +284,14 @@ Do not skip any. For each, give the options you considered, your choice and why.
    numbers). Take screenshots at desktop (1440×900) and phone (iPhone 13) of every main
    screen and state, and put them in the design doc. Low fidelity is fine; the reading
    order, the words and the hierarchy must be final-quality.
-3. **The words.** Every heading, button, empty state and explanation, written out, in
+3. **The words**, within §2a's text budget, with a word count per screen. Every
+   heading, button, empty state and explanation, written out, in
    plain language, using the terminology table in `scripts/demo_video/README.md`. Words
    decide whether a page is easy; they are not a later polish step.
-4. **The cold-reader check.** Read your wireframes as the first-time visitor in §1, and
+4. **The "no reading" test.** For each use case, show the flow's screens to yourself as
+   someone in a hurry who reads only headings and buttons. Can they finish it, and say
+   what the result means? If not, simplify the screen rather than adding words.
+5. **The cold-reader check.** Read your wireframes as the first-time visitor in §1, and
    write down the five sentences you could tell back after 2 minutes. If they do not
    match `storyline.md` §1 and §5, fix the design.
 
