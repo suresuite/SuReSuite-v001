@@ -200,7 +200,7 @@ jobs:
       # control-tower study page is GENERATED (four acts on one world, the nexus
       # battery as Act 1's input, rehearsal in the twin); drift fails here.
       # Measured ~120 s (the rehearsal arms dominate).
-      - name: P-X.2 control-tower study page matches the engine
+      - name: P-X.2 control-tower study page, data and recorded conversation match the engine
         if: ${{ !cancelled() }}
         run: python ../scsim/scripts/study_control_tower.py --check
         working-directory: sim-worker
