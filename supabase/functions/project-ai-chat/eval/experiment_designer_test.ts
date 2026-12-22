@@ -563,7 +563,7 @@ Deno.test("agent turn (bridge 1): scripted provider drives the §5.4 loop to a p
       assert(!system.includes("CONVERSATION SUMMARY"), "agent turns never receive the rolling summary");
       assertEquals(
         firstCall.tools[0].functionDeclarations.map((d) => d.name),
-        ["get_run_results", "get_validation_status", "get_policy_config", "draft_experiment_spec"],
+        ["get_run_results", "get_agent_conversation", "get_validation_status", "get_policy_config", "draft_experiment_spec"],
         "least-privilege tool subset (§5.4)",
       );
     } finally {
@@ -841,7 +841,7 @@ Deno.test("prompt template carries the verbatim §5.4 + AGENT_COMMON blocks; sch
   Deno.env.set("AGENT_ENABLED_IDS", "experiment-designer");
   Deno.env.set("AGENT_EXPERIMENT_TYPES", "single");
   try {
-    assertEquals(experimentToolDeclarations().length, 4, "no tool beyond the §5.4 surface is declared");
+    assertEquals(experimentToolDeclarations().length, 5, "no tool beyond the §5.4 surface is declared");
   } finally {
     Deno.env.delete("AGENT_ENABLED_IDS");
     Deno.env.delete("AGENT_EXPERIMENT_TYPES");

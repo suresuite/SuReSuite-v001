@@ -964,6 +964,7 @@ TASK
 |---|---|---|
 | `get_validation_status` | read (new, Stage 3) | `list_model_validations` + `current_policy_hash` + `current_graph_hash` + `scenario_fingerprint_hash` (all existing RPCs, `20260710000001` / `20260612000001` / `20260703000001`) — returns cards with the derived badge (validated/stale/unvalidated) computed exactly as `useModelValidation.tsx` derives it |
 | `get_run_results` | read (new, Stage 3; shared with B4) | the reads `useSimulationRun.tsx` performs: `simulation_runs` row (status, hashes, `mapping_warnings`, `gate_skipped`, `warmup_detected_at`) + `run_replications` per-rep KPIs and `time_series` (weekly `fill_rate`, `backlog_units`, `on_hand_value`, `revenue_value`) |
+| `get_agent_conversation` | read (shared; §5.5) | the run's recorded decision trace, coordinating-agent records only — see §5.5 |
 | `draft_model_card_narrative` | draft (new, Stage 3) | `create_agent_proposal`; apply = `record_model_validation` (§4.4) |
 
 **Grounding context** (`buildVvContext`): the evidence run's aggregates + per-rep KPI matrix for the focal KPIs (≤ 48 KB; series downsampled to ≤ 200 points per rep by the context builder — downsampling is presentation, the statistics in `computed` are produced by `src/lib/sim/validationStats.ts`-equivalent server-side functions over full series), current hashes, the active card (if any), and the adequacy formula constants (confidence 0.95, target precision ε = 0.10 — the shipped Run & Validate defaults). Budget: 64 KB (DEFAULT).
@@ -1047,6 +1048,7 @@ The tool handler — not the model — assembles `payload.computed` by reading t
 | Tool | Kind | Wraps |
 |---|---|---|
 | `get_run_results` | read (Stage 3, shared) | as §5.3 |
+| `get_agent_conversation` | read (shared; §5.5) | as §5.3 |
 | `get_validation_status` | read (Stage 3, shared) | as §5.3 — briefs must carry the credibility badge of every cited run |
 | `get_policy_config` | read (Stage 2, shared) | §5.2 — to name the policy version a spec binds |
 | `draft_experiment_spec` | draft (new, Stage 4) | `create_agent_proposal`; apply = scenario write path + `dispatchExperimentRun` (§4.4) — i.e. the identical pipeline `sim-command` drives: version binding → validation gate → dataset snapshot → credibility stamp → queued row → enqueue |
@@ -1147,6 +1149,8 @@ TASK
 | `get_run_results` | read (Stage 3, shared) | §5.3 |
 | `get_decision_traces` | read (new, Stage 5) | the facet-11 trace store once it exists — parameters `{run_id (required), week?: integer, node_id?: string, policy_id?: string, limit?: 1..500 (default 100)}`; returns `table` cols `[week, node, policy, trigger, decision, rationale_code, inputs_ref]`. The wrapped interface is whatever read path the Run panel gets for traces — this tool must not precede it (no privileged path) |
 | `draft_trace_explanation` | draft (new, Stage 5) | `create_agent_proposal` (terminal artifact, no apply — §4.4) |
+
+> **The read half exists (2026-12).** Decision traces are now recorded for an inspection run (one replication, computed by a worker) and read through the `run_decision_trace` RPC, the same read the Simulation Lab's conversation view uses. The designed `get_decision_traces` is built under the name **`get_agent_conversation`**: the same contract — keyed by `run_id`, read-only, every row a recorded field — narrowed to the coordinating agents' records (P-X.2) and filtered by `week` / `from_week` / `to_week`, `agent` and story `act` (prepare, sense, respond, recover, rehearse) instead of `node_id` / `policy_id`. It returns `table` cols `[ref, week, act, kind, from, to, what, detail]`, at most 60 rows; `ref` (for example `w26#3`: the week and the record's place among that week's coordinating-agent records) is the citation key a reply must carry. Every empty state is said, never returned as an empty table: the run is not finished, it had more than one replication, its series were removed by retention, it kept no trace, its trace holds no coordinating-agent record, or the filter matched nothing. The tool checks that the run belongs to the chat's project before the trace is read. It sits on the surfaces that carry `get_run_results` in production — the persona's coverage reads (§19.3), the V&V Analyst (§5.3) and the Experiment Designer (§5.4) — and the `explain` skill (§26.3) runs it in code, so a why-question lists the recorded messages with their refs, or says the true reason there are none. **Still unbuilt:** `draft_trace_explanation`, the `trace_explanation` artifact, records of policies other than coordinated planning, and the Explainer agent itself, which stays unrouted (§6.3) — why-questions remain advisory.
 
 **Grounding context** (`buildExplainerContext`): the target run's KPI aggregates + the weekly series around the questioned week (±8 weeks window, ≤ 24 KB) and the trace slice matching the question's filters (≤ 48 KB). Budget: 80 KB (DEFAULT).
 

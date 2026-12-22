@@ -284,7 +284,7 @@ Deno.test("agent turn (bridge 1): scripted provider drives the §5.3 loop to a p
       assert(!system.includes("CONVERSATION SUMMARY"), "agent turns never receive the rolling summary");
       assertEquals(
         firstCall.tools[0].functionDeclarations.map((d) => d.name),
-        ["get_validation_status", "get_run_results", "draft_model_card_narrative"],
+        ["get_validation_status", "get_run_results", "get_agent_conversation", "draft_model_card_narrative"],
         "least-privilege tool subset (§5.3)",
       );
     } finally {
@@ -309,5 +309,5 @@ Deno.test("vv prompt template carries the verbatim §5.3 + AGENT_COMMON blocks",
   assertStringIncludes(prompt, "call draft_model_card_narrative ONCE, copying every numeric");
   assertStringIncludes(prompt, "the card must be\n  reviewed and approved before it governs Lab runs.");
   assertStringIncludes(prompt, AGENT_COMMON);
-  assertEquals(vvToolDeclarations().length, 3, "no tool beyond the §5.3 surface is declared");
+  assertEquals(vvToolDeclarations().length, 4, "no tool beyond the §5.3 surface is declared");
 });

@@ -15,7 +15,8 @@
 // Importing this module registers every staged draft tool into the shared
 // executeTool registry (bridge 2): B1 via draftTools.ts, B2 via
 // configuratorTools.ts, B3 via vvTools.ts, B4 via experimentTools.ts,
-// B6 via reportTools.ts, get_project_memory via memory.ts.
+// B6 via reportTools.ts, get_project_memory via memory.ts, and the decision-
+// trace read get_agent_conversation via traceTools.ts.
 
 import { runChat, type ChatRunResult, type RunChatOptions } from "./providers.ts";
 import type { ToolContext, ToolDeclaration } from "./tools.ts";
@@ -57,6 +58,10 @@ import {
   sentinelToolDeclarations,
 } from "./sentinelTools.ts";
 import { getProjectMemoryDeclaration, memoryEnabled } from "./memory.ts";
+// Imported for its registration: get_agent_conversation is declared by the
+// persona surface and by the two agents' own lists (vvTools.ts,
+// experimentTools.ts), and executed by the explain skill.
+import "./traceTools.ts";
 
 export interface AgentTurnResult {
   /** false only when the agent turn itself failed (provider error/blocked). */

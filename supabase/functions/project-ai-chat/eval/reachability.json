@@ -5,6 +5,7 @@
     "(supabase-functions.yml, read by harness/production_flags.ts), with why and who decides. reachability_test.ts",
     "measures the surfaces and fails for an unreachable name missing here AND for a name here that has become reachable.",
     "Measured 2026-12-03: 24 of 36 registered tools reachable; 2 of 8 routable agents (vv-analyst, experiment-designer).",
+    "Re-measured 2026-12-22 with get_agent_conversation registered (persona, vv-analyst, experiment-designer, the explain skill): 25 of 37 reachable; the unreachable list is unchanged.",
     "unrouted_agents: agents the design describes that the router may NOT name (router.ts UNROUTED_AGENTS), because agentTurn.ts AGENT_TURNS has no runner for them. agent_contract_test.ts fails when this list and UNROUTED_AGENTS differ, or when one gains a runner and stays here."
   ],
   "tools": {

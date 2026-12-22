@@ -6,6 +6,11 @@
 > between the two lines below is what an agent is given, word for word; the study reads
 > it from this file (`scsim/scripts/control_tower_llm.py`), so changing a word here
 > changes the recorded brief's hash and needs a new recording.
+>
+> One report is not enough for the software: the Disruption Sentinel files an alert on a
+> news event only when three independent sources report it (or one official register).
+> The two short reports further down are the other two, as fictional as the first. The
+> end-to-end test `eval/demo_sentinel_moment_test.ts` reads all three from this file.
 
 <!-- article:start -->
 **Strike to halt Tavora Castings from next quarter, union says**
@@ -25,3 +30,17 @@ lasted fourteen.
 
 In the company's supply map, Tavora Castings is the firm recorded as **T2-X**.
 <!-- article:end -->
+
+## The two reports that corroborate it
+
+<!-- report-2:start -->
+**Tavora Castings workers to walk out in eight weeks**
+
+*Foundry Trade Daily, fictional.* The union at Tavora Castings confirmed a strike vote on Tuesday. Deliveries of housings from Tavora Castings are expected to stop when the walkout begins.
+<!-- report-2:end -->
+
+<!-- report-3:start -->
+**No deal at Tavora Castings as strike date is set**
+
+*Coastal Business Gazette, fictional.* Talks between Tavora Castings and its workforce ended without agreement, and a strike date has been set. Tavora Castings said customers had been told to expect a stoppage.
+<!-- report-3:end -->
