@@ -1,6 +1,6 @@
 # The four-minute video: script
 
-The single source for the video of `/demo/control-tower`. The recorder
+The single source for the video of `/resilience-story`. The recorder
 (`scripts/demo/record-demo.mjs`) reads the timecodes from this file, the captions
 (`docs/demo/video-captions.srt`) are generated from the voice-over below, and
 `docs/demo/claims.md` ties every number spoken here to the study's data. To change a
@@ -75,6 +75,6 @@ Total: 4:00. Voice: 542 words, about 136 a minute.
 
 ## Beat 10 · 3:55–4:00 · Closing card
 
-**Screen:** A plain card: "SuReSuite", the line below, and where to try it (`/demo/control-tower`).
+**Screen:** A plain card: "SuReSuite", the line below, and where to try it (`/resilience-story`).
 
 **Voice (10 words):** SuReSuite. See trouble early, agree one plan, test it first.

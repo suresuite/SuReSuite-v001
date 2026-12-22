@@ -92,7 +92,8 @@ describe("the session flag", () => {
 describe("the route allow-list", () => {
   it("admits exactly the six demo pages", () => {
     for (const p of DEMO_PATHS) expect(demoPathAllowed(p)).toBe(true);
-    expect(DEMO_PATHS).toHaveLength(6);
+    expect(DEMO_PATHS).toHaveLength(7);
+    expect(demoPathAllowed("/resilience-story")).toBe(true);
     expect(DEMO_PATHS).toEqual(expect.arrayContaining(["/policies", "/simulation-lab", "/developer"]));
     expect(demoPathAllowed(DEMO_HOME)).toBe(true);
   });

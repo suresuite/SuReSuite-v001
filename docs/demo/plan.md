@@ -48,7 +48,7 @@ A footer on every view: engine version, seed, replications, and what the study c
 | # | Decision | Why |
 |---|---|---|
 | 1 | The work sits on top of `claude/elegant-mccarthy-0x21ax` (pull request 463), fast-forwarded into this branch. | The storyline, the study, the agents and the demo UI exist only there; `main` has none of them. |
-| 2 | The route is **`/demo/control-tower`**, not `/demo`. | `/demo` is taken: it is the public entry that starts the read-only guest session (`src/pages/DemoEntry.tsx`). Replacing it would break the guest demo. |
+| 2 | The route is **`/resilience-story`** (first built as `/demo/control-tower`, which now redirects), not `/demo`. | `/demo` is taken: it is the public entry that starts the read-only guest session (`src/pages/DemoEntry.tsx`). Replacing it would break the guest demo. |
 | 3 | The story screen is **public** (no sign-in) and reads only the committed study files. | A reviewer or a conference visitor must be able to open it; it shows no project data. "Replay" needs a signed-in user and says so. |
 | 4 | The recorded conversation is **one replication, the one closest to the average** of the 12, chosen by a fixed rule in the study script. | The storyline's numbers are means; a conversation is one run. The screen says which run it is. |
 | 5 | The weekly lines are **means over the 12 replications**; the key customer's weekly service is recorded by a read-only observer in the study script. | No engine change: nothing under `scsim/scsim/` moves, so no engine version, wheel, release report or digest moves (`engine-ledger`). |
@@ -93,7 +93,7 @@ Written 2026-12-22, after WP D5. All five work packages are committed and pushed
 | WP | What exists now |
 |---|---|
 | D1 | `scsim/scripts/study_control_tower.py` writes `docs/research/control-tower.json`, one recorded run (`control-tower-trace.json`, run 4 of 12) and the weekly series, with `--check`. `src/lib/sim/demoStory.ts` is the only reader. |
-| D2 | The story screen at `/demo/control-tower`: the threat, the four steps and the rule with play controls, the result ladder, the sceptic's questions, set-up last. No number is typed into the page. |
+| D2 | The story screen (then `/demo/control-tower`, now `/resilience-story`): the threat, the four steps and the rule with play controls, the result ladder, the sceptic's questions, set-up last. No number is typed into the page. |
 | D3 | `scripts/control_tower_project/` (the study's network as seven CSV files, policies and a scenario), "Replay this quarter" on the screen (creates the project, loads it through `ingest-file`, runs the lab's seven plans through `create_simulation_run`), and `docs/research/control-tower-replay.json`: what a replay gives. |
 | D4 | `docs/demo/video-script.md` (ten beats, 4:00, 542 words), `scripts/demo/record-demo.mjs` (`npm run demo:record`), `docs/demo/video-captions.srt` (60 cues), `docs/demo/stills/beat-01…10.png`. The video goes to `demo-video/` (not in git); `docs/demo/README.md` says how. |
 | D5 | `scripts/demo/paper-figures.mjs` (three SVG figures in `docs/demo/figures/`, `--check`, `--pdf`), `docs/demo/claims.md` (116 rows: every number the video and the paper state, with its path), `scripts/demo/claims.mjs`. |
@@ -147,7 +147,109 @@ Written 2026-12-22, after WP D5. All five work packages are committed and pushed
 4. **Two facts differ from the brief's draft table.** In the recorded run customer R1 waits four weeks,
    not three; and finance's "no" is in Prepare (safety stock for mC), not in Respond. The script follows
    the record.
-5. **The route** is `/demo/control-tower`, because `/demo` is the guest entry (decision 2).
+5. **The route** was `/demo/control-tower`; since §8 it is `/resilience-story`, and the old address redirects.
 6. **Stills are not byte-compared in CI** (fonts and antialiasing differ between machines); the script,
    the captions, the figures and the claims are.
 7. **This branch is stacked on the branch of pull request 463**; no pull request was opened for it.
+
+---
+
+## 8. The second brief: the LLM agents, the review gate, then the video
+
+Written 2026-12-22, before building. The brief is `docs/demo/fable-prompt-llm-and-video.md`; the storyline
+gained §5b ("think slow, act fast"), a fourth sceptic's question, and the video's two rules (§8). Where that
+brief and §1–§7 above differ, the brief wins. §7 stays as the record of D1–D5.
+
+### 8.1 What changes in what is already built
+
+| Built in D1–D5 | Now |
+|---|---|
+| Route `/demo/control-tower`, page `DemoStory.tsx` | `/resilience-story`, `ResilienceStory.tsx`; the old address redirects; listed in the visitor session's pages. **Done with this plan.** |
+| `scripts/demo/record-demo.mjs`, `docs/demo/video-script.md`, `video-captions.srt`, `stills/` | **Superseded in phase 3** by `scripts/demo_video/control_tower/` (the existing pipeline, the media author's rules). They stay until phase 3 lands and are removed in the commit that replaces them, so the branch always has one working video path. Reused: the caption splitter (for `build.mjs srt`) and the claims test (for the pipeline's numbers test). |
+| `docs/demo/claims.md` (116 rows) | Kept. The video rows are rewritten when the new `script.md` exists; the paper and replay rows stand. |
+| Story screen | Gains the chapter tracker (the same one the video draws), the two kinds of agents (§5b), the two "thinking" moments, and the fourth question with the three-layer picture. |
+| Study, replay, figures | Unchanged. The seven rule-based arms must stay byte-identical (`--check`). |
+
+### 8.2 What the reading found (it shapes the design)
+
+1. **No LLM can be called from this session**: no provider key, and the providers' hosts are outside the
+   network policy. So the strategist ships with a **fixture recording** (`"fixture": true`), and every
+   screen, table and document that shows it says "example, not a recorded model answer". The author
+   records once with `--record-llm`.
+2. **`providers.ts` runs on Deno, the study on Python.** `--record-llm` therefore calls a small Deno script
+   beside the chat function that imports `providers.ts` (the precedent is `eval/run_model_eval.ts`); no
+   second LLM client is written.
+3. **P-X.2 has no setting for three things the brief's menu names.** "Overtime before or after push-outs"
+   is fixed in code (push-outs are asked only for what overtime cannot cover; each lever can only be on or
+   off). "How cautious" exists only as the rehearsal's three built-in candidates; the nearest settings are
+   `safety_weeks`, `max_bid_pct`, `weekly_budget` and `alert_threshold`. "Key-customer priority" is the
+   `key_customers` list; the serving weight belongs to another policy. With no engine change, the menu
+   offers what exists and the brief to the LLM says so.
+4. **A risk signal has no severity, no numeric probability and no range.** The risk manager's likelihood
+   maps to the signal's three statuses, its duration range to one number by a stated rule (the midpoint),
+   its exposed suppliers to the exposure map. Severity is shown, not used: the engine treats a signalled
+   outage as total.
+5. **Preparation is decided once, in week 10**, before either trigger moment. A strategy set in week 22 or
+   26 cannot move it. The strategist's menu therefore holds only what can still change; Act 1 stays
+   rule-based and keeps its measured value.
+6. **Settings can change mid-run without an engine change**, by a hook the study script inserts into the
+   compiled run's own dispatch list (tried: a no-op schedule reproduces the tower exactly).
+7. **The rehearsal leaks the true end of the outage in its first visible week (31)**: the committed honesty
+   test checks week 33 only. Weeks 22 and 26 are clean, so the strategist's brief is unaffected, and the
+   brief's own honesty test scrambles more than the committed one does. The leak is an engine finding; it
+   is written up as a known limit in the design doc and not fixed here (a fix moves frozen digests and
+   needs the full engine-ledger chain).
+8. **Four of the app's eight LLM agents are switched off in production**, among them the Disruption
+   Sentinel, the Network Cartographer and the Report Builder. Switching one on needs a green paid live
+   evaluation or an owner's override. This work tests them offline and changes no flag.
+9. **Decision traces exist only for one-replication inspection runs** computed by a worker. "Why?" can
+   only answer about such a run, and says so otherwise. One chat skill still tells users traces "aren't
+   recorded yet"; that is stale and is corrected with the tool.
+10. **"Why?" is already designed** as the explainer agent (`docs/design/ai-agents.md` §5.5), with a tool
+    named `get_decision_traces`. The brief's name, `get_agent_conversation`, is used, and the design doc
+    is updated in the same commit.
+11. **The chat's test suite runs on Deno**, which this container does not have; it installs from npm.
+
+### 8.3 Order, and an estimate for each step
+
+Estimates are working time in this session; "risk" is what could make a step slip.
+
+| # | Step | WP | Estimate | Risk |
+|---|---|---|---|---|
+| 1 | This plan; the route | D6 | done with this commit | none |
+| 2 | **The situation brief**: what the firm knows at weeks 22 and 26, read through a hook from the run itself; the honesty test | D6 | 1.5 h | low |
+| 3 | **The menu**, generated from `registry_export.py`: an allow-list of setting names, their types and ranges taken from the registry; schema validation; rejection falls back to the default and is recorded | D6 | 1 h | low |
+| 4 | **Record and replay**: `--record-llm`, the Deno caller, `control-tower-llm-decisions.json` with hashes; `--check` fails on a changed brief or prompt; the fixture | D6 | 1.5 h | the Deno caller cannot be run against a provider here |
+| 5 | **The arm**: the strategy applied at weeks 22 and 26, tested first on the firm's own beliefs against the rule-based default (kept when it scores worse); perfect storm and false alarm; 12 paired runs; results in `control-tower.md`/`.json`, labelled as an example while the recording is a fixture | D6 | 2 h | run time (about 25 s per rehearsed arm) |
+| 6 | **On screen**: "judgement" beside an LLM agent's name in the conversation, its recorded reasoning, "tested in the simulator before use" with the result; the story screen's §5b section, tracker and fourth question | D7 | 2 h | low |
+| 7 | **"Why?"**: `get_agent_conversation`, its fixtures, routing lines, cited answers | D7 | 2.5 h | the chat harness pins tool lists in six places |
+| 8 | **The Sentinel moment**: the fictional article, an end-to-end offline test from article to risk warning | D7 | 1.5 h | the agents are off in production |
+| 9 | **The run brief** with the conversation, through the Report Builder | D7 | 1.5 h | as 8 |
+| 10 | **Escalation**: a draft with two or three options when finance refuses an action that protects the key customer | D7 | 2.5 h | needs a new proposal kind: a migration, which deploys only on merge |
+| 11 | **The review pack** (`docs/demo/review-pack.md`), then stop | phase 2 | 1.5 h | screens that need the live database can only be shown from fixtures |
+| 12 | The video in the pipeline | phase 3 | after the author's reply | the author records |
+
+If time forces a cut it is taken from the end of phase 1 (10, then 9), never from 2–6: the storyline's §5b
+table already says what is "shown if it lands".
+
+### 8.4 Open questions, each with a recommendation
+
+1. **One strategy for all twelve runs, or one per run?** A brief differs slightly between runs (stock,
+   confirmed orders). *Recommended:* one recorded decision per trigger moment, made on the brief of the
+   same recorded run the conversation shows (run 4), applied to all twelve. Two calls to record instead of
+   twenty-four, one reasoning to show, and the paired comparison stays clean. The simulator's test still
+   runs in every run.
+2. **Should the strategist also set the preparation?** It would need a third moment (week 10) that the
+   brief does not name. *Recommended:* no; keep Act 1 rule-based (finding 5).
+3. **Which model records?** *Recommended:* the app's default; the id is written into every recording and
+   into the paper by the recording itself, never typed.
+4. **Fix the week-31 leak in the engine?** *Recommended:* not before the deadline; state it as a limit.
+5. **Switch the Sentinel, Cartographer and Report Builder on in production for the live demo?** That is
+   the owner's decision and costs a paid evaluation. *Recommended:* decide at the review gate; the video
+   can be recorded on a deployment where the owner has enabled them.
+6. **Which project the video is recorded on.** *Recommended:* the study's own network, which already
+   exists as `scripts/control_tower_project/` and loads with "Replay this quarter" (option (a) of the
+   brief). The seed scripts cannot load it as it is; the replay button can. A replay's numbers are not the
+   study's (four declared differences), so a shot must not mix the two.
+7. **An AI voice?** *Recommended:* no, as for the earlier videos.
+8. **The older recorder** (`scripts/demo/record-demo.mjs`): *Recommended:* remove it when phase 3 lands.

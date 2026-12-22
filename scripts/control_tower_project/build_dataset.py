@@ -11,7 +11,7 @@ takes:
 
   dataset.json       the item masters and lanes, as the worker's snapshot holds them
   csv/*.csv          the same rows in the upload formats (the "Replay" button on
-                     /demo/control-tower lands these through `ingest-file`)
+                     /resilience-story lands these through `ingest-file`)
   policy_edits.json  what the project's policies differ in from the page's defaults
   scenario.json      the scenario row: horizon, seed, the outage, the surge, and the
                      coordination settings of the full control tower

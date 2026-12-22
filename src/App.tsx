@@ -38,7 +38,7 @@ import Auth from './pages/Auth';
 const DemoEntry = lazyChunk(() => import('./pages/DemoEntry'));
 // The story screen (docs/demo/storyline.md): public, and it reads only the
 // control-tower study's committed files.
-const DemoStory = lazyChunk(() => import('./pages/DemoStory'));
+const ResilienceStory = lazyChunk(() => import('./pages/ResilienceStory'));
 // Renders nothing and acts only in a demo session — no reason to be in the
 // initial graph either.
 const DemoProjectSelector = lazyChunk(() =>
@@ -143,7 +143,9 @@ function App() {
               <Routes>
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/demo" element={<DemoEntry />} />
-                <Route path="/demo/control-tower" element={<DemoStory />} />
+                <Route path="/resilience-story" element={<ResilienceStory />} />
+                {/* the screen's first address, kept so a shared link still opens it */}
+                <Route path="/demo/control-tower" element={<Navigate to="/resilience-story" replace />} />
                 <Route path="/integrations/orbit-mrp/callback" element={<ProtectedRoute><OrbitMrpCallback /></ProtectedRoute>} />
               <Route path="/forbidden" element={<Forbidden isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />} />
                 <Route path="/" element={<Landing />} />

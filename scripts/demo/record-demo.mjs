@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Records the four-minute video of /demo/control-tower, beat by beat.
+// Records the four-minute video of /resilience-story, beat by beat.
 //
 //   npm run demo:record                      build the app, record, write stills and captions
 //   node scripts/demo/record-demo.mjs        the same without the build (uses dist/ as it is)
@@ -31,7 +31,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const OUT = join(ROOT, "demo-video");
 const STILLS = join(ROOT, "docs", "demo", "stills");
-const PAGE = "/demo/control-tower";
+const PAGE = "/resilience-story";
 const SIZE = { width: 1920, height: 1080 };
 const PORT = 4179;
 const stillsOnly = process.argv.includes("--stills-only");
@@ -92,7 +92,7 @@ async function closingCard(page) {
     const line = (text, css) => { const p = document.createElement("p"); p.textContent = text; p.style.cssText = css; card.appendChild(p); };
     line("SuReSuite", "font-size:96px;font-weight:600;letter-spacing:-0.02em;margin:0");
     line("See trouble early, agree one plan, test it first.", "font-size:40px;margin:0;color:#333");
-    line("Try it: /demo/control-tower", "font-size:28px;margin:0;color:#666");
+    line("Try it: /resilience-story", "font-size:28px;margin:0;color:#666");
     document.body.appendChild(card);
   });
 }

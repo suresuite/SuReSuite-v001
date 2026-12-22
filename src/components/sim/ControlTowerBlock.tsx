@@ -66,7 +66,7 @@ export function ControlTowerBlock({ cfg, onChange, rows, shocks, projectId, onBu
           <p className="text-xs text-muted-foreground">
             Lets the agents prepare before trouble, hear early about demand changes, work across departments and
             try each plan in the simulator before using it.{" "}
-            <a href="/demo/control-tower" className="underline underline-offset-2">
+            <a href="/resilience-story" className="underline underline-offset-2">
               See the worked example: one bad quarter
             </a>
           </p>

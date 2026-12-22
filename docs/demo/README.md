@@ -12,7 +12,7 @@ What is here, and how each piece is made again.
 | `claims.md` | every number the video and the paper state, with where it comes from | hand, checked by `demoClaims.test.ts` |
 | `figures/*.svg` | the paper's figures | `node scripts/demo/paper-figures.mjs` |
 
-The screen itself is `/demo/control-tower` (`src/pages/DemoStory.tsx`). Every number on it,
+The screen itself is `/resilience-story` (`src/pages/ResilienceStory.tsx`). Every number on it,
 in the video and in the figures comes from `docs/research/control-tower.json` and
 `control-tower-trace.json`, which `scsim/scripts/study_control_tower.py` writes.
 
@@ -56,6 +56,6 @@ again. `scripts/demo_video/` is a different tool, for the signed-in product tour
 
 ## Replay the quarter on the platform
 
-Sign in, open `/demo/control-tower`, open "How it works, and how to run it yourself" and
+Sign in, open `/resilience-story`, open "How it works, and how to run it yourself" and
 press "Replay this quarter". See `scripts/control_tower_project/README.md` for what it
 loads and why a replay's numbers are not the study's.

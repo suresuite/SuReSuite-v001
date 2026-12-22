@@ -15,7 +15,7 @@ vi.mock("recharts", async () => {
   return { ...actual, ResponsiveContainer: ({ children }: { children: unknown }) => children };
 });
 
-import DemoStory from "../DemoStory";
+import ResilienceStory from "../ResilienceStory";
 import { headline, money, pct, provenanceLine, signedMoney, study, HONEST_LIMIT, arm } from "@/lib/sim/demoStory";
 import { STORY_ACTS, actAtWeek, pickEntries } from "@/lib/sim/demoStoryActs";
 import { recordedTrace } from "@/lib/sim/demoStoryTrace";
@@ -24,7 +24,7 @@ import { plainValue } from "@/lib/sim/decisionTrace";
 import { STEP_WEEKS } from "@/components/demo/story/usePlayback";
 import { fillSummary, stepWords } from "@/components/demo/story/storyWords";
 
-const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(DemoStory)));
+const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ResilienceStory)));
 const plain = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, '"')
   .replace(/&amp;/g, "&").replace(/\s+/g, " ");
 const text = plain(html);
@@ -120,8 +120,9 @@ describe("the act cards show the agents' own recorded words", () => {
 describe("the route", () => {
   it("is lazy, public, and does not take the guest entry's path", () => {
     const app = readFileSync("src/App.tsx", "utf8");
-    expect(app).toContain("const DemoStory = lazyChunk(() => import('./pages/DemoStory'));");
-    expect(app).toContain('<Route path="/demo/control-tower" element={<DemoStory />} />');
+    expect(app).toContain("const ResilienceStory = lazyChunk(() => import('./pages/ResilienceStory'));");
+    expect(app).toContain('<Route path="/resilience-story" element={<ResilienceStory />} />');
+    expect(app).toContain('<Route path="/demo/control-tower" element={<Navigate to="/resilience-story" replace />} />');
     expect(app).toContain('<Route path="/demo" element={<DemoEntry />} />');
   });
 });

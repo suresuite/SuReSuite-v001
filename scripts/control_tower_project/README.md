@@ -2,7 +2,7 @@
 
 The network of the control-tower study (`docs/research/control-tower.md`) as a platform
 project: 3 products, 5 suppliers, 3 customers. Entirely invented. The "Replay this
-quarter" button on `/demo/control-tower` creates it in the signed-in person's account,
+quarter" button on `/resilience-story` creates it in the signed-in person's account,
 loads it through the normal upload (`ingest-file`: land, then promote) and runs the
 lab's seven ladder arms through the normal dispatch.
 

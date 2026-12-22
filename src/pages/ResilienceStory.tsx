@@ -76,7 +76,7 @@ function WhoToggle({ who, onChange }: { who: Who; onChange: (w: Who) => void }) 
   );
 }
 
-export default function DemoStory() {
+export default function ResilienceStory() {
   const pb = usePlayback();
   const [who, setWho] = useState<Who>("all");
   const [open, setOpen] = useState<{ act: Act; week: number } | null>(null);
