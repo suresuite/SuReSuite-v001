@@ -95,7 +95,7 @@ Written 2026-12-22, after WP D5. All five work packages are committed and pushed
 | D1 | `scsim/scripts/study_control_tower.py` writes `docs/research/control-tower.json`, one recorded run (`control-tower-trace.json`, run 4 of 12) and the weekly series, with `--check`. `src/lib/sim/demoStory.ts` is the only reader. |
 | D2 | The story screen at `/demo/control-tower`: the threat, the four steps and the rule with play controls, the result ladder, the sceptic's questions, set-up last. No number is typed into the page. |
 | D3 | `scripts/control_tower_project/` (the study's network as seven CSV files, policies and a scenario), "Replay this quarter" on the screen (creates the project, loads it through `ingest-file`, runs the lab's seven plans through `create_simulation_run`), and `docs/research/control-tower-replay.json`: what a replay gives. |
-| D4 | `docs/demo/video-script.md` (ten beats, 4:00, 532 words), `scripts/demo/record-demo.mjs` (`npm run demo:record`), `docs/demo/video-captions.srt` (60 cues), `docs/demo/stills/beat-01…10.png`. The video goes to `demo-video/` (not in git); `docs/demo/README.md` says how. |
+| D4 | `docs/demo/video-script.md` (ten beats, 4:00, 542 words), `scripts/demo/record-demo.mjs` (`npm run demo:record`), `docs/demo/video-captions.srt` (60 cues), `docs/demo/stills/beat-01…10.png`. The video goes to `demo-video/` (not in git); `docs/demo/README.md` says how. |
 | D5 | `scripts/demo/paper-figures.mjs` (three SVG figures in `docs/demo/figures/`, `--check`, `--pdf`), `docs/demo/claims.md` (116 rows: every number the video and the paper state, with its path), `scripts/demo/claims.mjs`. |
 
 ### What was verified, and how
