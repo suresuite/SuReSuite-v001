@@ -76,10 +76,50 @@ The full control tower against the v1 agents and `static` in four more worlds. A
 | false alarm | Both warnings arrive and nothing happens |
 | calm | No event, no warning |
 
+## An LLM as strategist: does judgement add anything? (EXAMPLE, NOT A RECORDED MODEL ANSWER)
+
+> **EXAMPLE, NOT A RECORDED MODEL ANSWER.** No language model has been asked yet. The answers below were written by hand so the whole path (brief, menu, schema, simulator test, paired runs) can be built and checked without a provider key. The numbers in this section are what THOSE example answers produce. They are not a result and must not be quoted as one. A person with a key replaces them with `study_control_tower.py --record-llm`.
+
+Two agents of the roster judge; the others keep their rules (`docs/demo/storyline.md` §5b). The **risk manager** reads one news article in week 22 and says how likely, how long, and which of our suppliers; its answer becomes the warning the planners act on. The **planning lead** sets the strategy in week 22 and again in week 26, choosing from a menu of existing P-X.2 settings (generated from the policy registry) and never an order quantity. Before a strategy is used it is played forward against the plan in force, in the firm's own belief copy of the run; when it scores worse, the rule-based plan stays. Both are briefed on what the firm knows in replication 4 (the one the conversation shows), and the same answers are applied in all 12 paired replications.
+
+| Moment | Agent | Answer | In its own words |
+|---|---|---|---|
+| Week 22 | Risk manager | severity high, verified, starts in 8 weeks, lasts 10–18 weeks, reaches A | Example. The union and the company both confirm the vote, so this is more than a rumour. The walkout starts in eight weeks and an analyst expects ten to eighteen. Our map shows this firm supplies Supplier A. |
+| Week 22 | Planning lead | `safety_weeks` = 3.0, `max_bid_pct` = 45.0 | Example. Supplier A is expected to stop in eight weeks and it is first in the stress test. I would hold a week more cover and be ready to outbid other buyers for backup capacity. |
+| Week 26 | Planning lead | `safety_weeks` = 4.0, `pushout_weeks` = 3 | Example. The key customer will now order much more of P2 while Supplier A is down. I would hold more cover and ask smaller customers for a shorter delay. |
+
+| World | Arm | Fill | K's fill | Lost sales (€) | Net revenue (€) |
+|---|---|---|---|---|---|
+| perfect storm | control tower (rules) | 0.998 ± 0.003 | 0.999 ± 0.002 | 795 ± 1,128 | 334,070 ± 2,029 |
+| perfect storm | + LLM strategist | 0.998 ± 0.003 | 0.999 ± 0.002 | 729 ± 962 | 334,060 ± 2,002 |
+| false alarm | control tower (rules) | 0.999 ± 0.001 | 1.000 ± 0.000 | 215 ± 300 | 327,369 ± 2,325 |
+| false alarm | + LLM strategist | 0.999 ± 0.001 | 1.000 ± 0.000 | 215 ± 300 | 327,369 ± 2,325 |
+
+| World | Δ fill | Δ K's fill | Δ lost sales (€) | Δ net revenue (€) | Week 22: used / worse, default kept / no difference | Week 26: used / worse, default kept / no difference |
+|---|---|---|---|---|---|---|
+| perfect storm | +0.000 ± 0.001 | +0.000 ± 0.000 | -66 ± 174 | -9 ± 249 | 1 / 11 / 0 of 12 | 4 / 2 / 6 of 12 |
+| false alarm | identical | identical | identical | identical | 0 / 12 / 0 of 12 | 0 / 12 / 0 of 12 |
+
+Δ is the paired difference, strategist minus control tower; `*` when its interval excludes zero. The last columns count, per replication, what the simulator's test did with the strategy.
+
+**What the planning lead may choose** (names from this script; types and ranges from the registry export): `overtime`, `pushout`, `pullin`, `expediting`, `reschedule_open_orders`, `safety_weeks`, `max_bid_pct`, `weekly_budget`, `alert_threshold`, `pushout_weeks`, `pullin_weeks`.
+
+**What it may not, and why:**
+
+- The preparation (ranking, budget, buffers, reserved capacity): decided once in week 10, before either moment; a later choice would change nothing.
+- The warnings and the exposure map: they are the risk manager's reading, not a strategy.
+- Prices, fees, discounts and the overtime factor: they are terms of trade, not choices: a customer accepts a moved order at any discount, so a discount of zero would be free money.
+- How suppliers, customers and the rival behave: assumptions about the world, the same in every run.
+- Testing plans in the simulator: the guardrail is not the strategist's to switch off.
+- Overtime before or after moved orders: P-X.2 has no such setting: orders are moved only for what overtime cannot cover; each of the two can be switched on or off.
+
+**Limits of this arm.** A signalled outage is planned for as total, so the risk manager's severity is shown and not used. Its likelihood takes the three levels a P-X.2 signal has, and its range enters as the midpoint. One answer per moment is applied to every replication, so the arm measures one strategy, not the model's spread of answers.
+
 ## Limits of this study
 
 - One stylised network (three products, five suppliers, three customers). It shows mechanisms, not magnitudes for a real chain.
 - The rival buyer exists only inside P-X.2's auction, so `static` never meets it.
 - Customer flexibility (how much of an order a customer lets move) is a world assumption of P-X.2 (`customer_pushout_flex_mean`, `customer_pullin_flex_mean`, `customer_flex_sd`), drawn once per replication.
-- The rehearsal sees the firm's belief, not the world: calibrated ETAs, the sensed duration estimate, the forecast with confirmed orders where K has confirmed them, and central lead times. `test_a_rehearsal_never_reads_the_realized_future` holds it to that.
+- The rehearsal sees the firm's belief, not the world: calibrated ETAs, the sensed duration estimate, the forecast with confirmed orders where K has confirmed them, and central lead times. `test_a_rehearsal_never_reads_the_realized_future` holds it to that in the week it checks (33).
+- One week is an exception, found while building the LLM strategist: in the first week the outage is visible (week 31) the rehearsal runs before the supplier's first report is held, and falls back to the outage's true end. Its scores that week therefore use a date the firm does not have yet. The other weeks tried (22, 26, 32, 33, 36) do not. Not fixed in this engine version (`docs/design/multi-agent-coordination.md`, D6).
 - Discounts and fees book onto the existing cost lines (push-out and pull-in onto backorder penalty, confirmation onto monitoring, reservations onto multi-sourcing premium), so they appear inside cost of resilience.

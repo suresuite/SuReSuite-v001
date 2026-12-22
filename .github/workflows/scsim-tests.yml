@@ -14,6 +14,8 @@ on:
       - "scripts/tron_ver2/**"
       - "scripts/control_tower_project/**"
       - "docs/research/control-tower*"
+      - "docs/demo/news-article.md"
+      - "supabase/functions/project-ai-chat/eval/record_study_decision.ts"
       - "src/components/docs/generated/engineChangelog.generated.ts"
       - ".github/workflows/scsim-tests.yml"
   workflow_dispatch:

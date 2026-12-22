@@ -359,6 +359,7 @@ could have cost money).
 | D3 | "Replay this quarter": the study's network as a platform project (`scripts/control_tower_project`), created by `create_project`, loaded through `ingest-file` (land, then promote; gate `no-tier-skip`), run as the lab's seven `ladderArms` through the one dispatch. A replay is NOT the study: a project holds no rival buyer, the platform measures 52 weeks, notices a disruption the week it starts, and reads a 100 % event as a delay. With those four applied the two agree replication by replication (`sim-worker/tests/test_control_tower_project.py`), the screen lists them, and `docs/research/control-tower-replay.json` is what a replay shows | ✅ 2026-12-22 |
 | D4 | The four-minute video: `docs/demo/video-script.md` (ten beats, voice-over in full, word count per beat), `scripts/demo/record-demo.mjs` (drives the story screen through the beats at the script's timecodes, 1920×1080, no network, fails on a beat more than 0.75 s late; `npm run demo:record`), captions generated from the script (`video-captions.srt`), one still per beat. Video files go to `demo-video/`, not git. The voice-over is written, not recorded. In the recorded run customer R1 waits four weeks, not the three the draft said | ✅ 2026-12-22 |
 | D5 | The paper's figures (`scripts/demo/paper-figures.mjs`, `--check`: the ladder, the same budget aimed two ways, the quarter's timeline) as SVG from `control-tower.json`, and `docs/demo/claims.md`: every number the video and the paper state, each with the path that holds it; `demoClaims.test.ts` fails when a number differs from its path, when the video says a number with no row, or when a figure is stale | ✅ 2026-12-22 |
+| D6 | **An LLM as strategist, measured** (`scsim/scripts/control_tower_llm.py`, no engine change). Two agents judge and the rest keep their rules: the risk manager reads one fictional article (`docs/demo/news-article.md`) in week 22 and its answer becomes the P-X.2 `risk_signals` and `exposure_map`; the planning lead chooses, in weeks 22 and 26, from a menu of eleven existing settings whose types and ranges are generated from `registry_export.py`. A strategy is played against the plan in force in the firm's belief copy (the rehearsal harness with two candidates) and used only when it scores higher. Answers are recorded once (`--record-llm`, through `providers.ts` by `eval/record_study_decision.ts`) into `docs/research/control-tower-llm-decisions.json` and replayed; `--check` refuses a recording whose brief or prompt has changed. **Until a person records, that file is a hand-made example (`"fixture": true`) and the page, the data file and every screen say so.** The seven rule-based arms are byte-identical | ✅ 2026-12-22 (example answers; not yet recorded) |
 
 **D1–D5, the demonstration** (`docs/demo/plan.md` is the working plan, `docs/demo/storyline.md` the story).
 The story screen reads only the study's committed output through `src/lib/sim/demoStory.ts`. The act cards
@@ -367,6 +368,26 @@ show entries of ONE recorded replication (the one closest to the arm's average),
 now reads that text back (`plainValue`), which the X3.8 screenshots' hand-made data had hidden: a real run
 showed "ranks what to protect first: nothing" and "tries 0 plans". The key customer's weekly service is read
 by an observer in the study script, so nothing under `scsim/scsim/` changed.
+
+**D6, the LLM strategist: what the menu cannot hold, and one finding about the rehearsal.**
+The storyline names three judgements for the planning lead; P-X.2 has a setting for only part of each.
+*Prepare now or wait*: the preparation is decided once, in week 10, so neither moment can move it.
+*Overtime or push-outs*: there is no order setting; orders are moved only for what overtime cannot cover,
+and each lever can be switched on or off. *Protect K or margin*: the key customers are a list, and the
+serving weight belongs to the customer-allocation policy. The menu therefore offers what can still change
+in week 22 or 26 and is neither a price nor an assumption about other firms. The risk manager's severity
+is shown and not used (a signalled outage is planned for as total); its likelihood takes the signal's
+three statuses; its duration range enters as the midpoint.
+*The finding.* `test_a_rehearsal_never_reads_the_realized_future` checks week 33. Repeating its
+perturbation of every event's true end at other weeks moves the rehearsal's scores in **week 31**, the
+first week the outage is visible: the rehearsal runs before that week's assessment, no first report is
+held yet, and `belief_events` then falls back to the event's true end. Weeks 22, 26, 32, 33 and 36 do not
+move. The winner in week 31 was the same in the run tried, so the effect on the published numbers is
+bounded by one weekly plan per replication, but the study's stated limit ("the rehearsal sees the firm's
+belief, not the world") is not true of that week. It is NOT fixed here: a fix is a change under
+`scsim/scsim/`, which moves frozen digests and needs a version bump, a change record, new wheels and a
+release report. Owner decision at the demo's review gate. The strategist's own brief is held to both of
+its weeks, with a wider perturbation (event starts, true capacity, supplier bias, the rival).
 
 **X3.8, the demo UI.** Everything the tower needs can now be set and read from the Lab.
 *Demand changes*: the scenario's schedule card holds a "Demand changes" editor. Each change

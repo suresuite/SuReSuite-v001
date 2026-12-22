@@ -115,7 +115,7 @@ answers "why?" from the agents' recorded conversation.
 |---|---|
 | The rule-based control tower and every number in §4–§7 | **Claimed and measured.** In the study, the warnings are scripted inputs; no LLM produced them. |
 | Sentinel → risk warning, Cartographer → supply map, approved by a person | **Shown live** (built). |
-| The LLM strategist at weeks 22 and 26, tested by the simulator against the rule-based control tower | **Measured if WP D6 lands before the deadline**, and reported whichever way it comes out. If the LLM's strategy is worse, the result is "the simulator caught it". |
+| The LLM strategist at weeks 22 and 26, tested by the simulator against the rule-based control tower | **Built (WP D6); not recorded yet.** The path runs end to end on hand-made example answers, labelled "example, not a recorded model answer" wherever they appear (`docs/research/control-tower.md`). There is no result to state until a person records a model's answers (`study_control_tower.py --record-llm`); it is then reported whichever way it comes out. If the LLM's strategy is worse, the result is "the simulator caught it". |
 | The chat answering "why?" from the conversation, and the run brief | **Shown if WP D7 lands**; otherwise future work. |
 | An LLM planning lead inside the weekly loop | **Future work** (full paper). |
 

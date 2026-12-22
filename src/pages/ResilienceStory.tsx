@@ -6,6 +6,11 @@
 // words written here are the sentences around them.
 
 import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { ChapterTracker } from "@/components/demo/story/ChapterTracker";
+import { JudgementRow } from "@/components/sim/AgentConversation";
+import { AGENT_KINDS, KIND_WORDS } from "@/lib/sim/agentKinds";
+import { EXAMPLE_LABEL, JUDGEMENTS, strategist } from "@/lib/sim/demoJudgements";
+import { chaptersLit, type StorySection } from "@/lib/sim/storyChapters";
 import { Link } from "react-router-dom";
 import { ChevronDown, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -82,6 +87,23 @@ export default function ResilienceStory() {
   const [open, setOpen] = useState<{ act: Act; week: number } | null>(null);
   const [setupOpen, setSetupOpen] = useState(false);
   const litAct = pb.week === null ? null : actAtWeek(pb.week);
+  // The section on screen, for the chapter tracker: the last one whose top has
+  // passed the header.
+  const [section, setSection] = useState<StorySection>("threat");
+  useEffect(() => {
+    const ids: StorySection[] = ["threat", "acts", "result", "questions", "setup"];
+    const read = () => {
+      let at: StorySection = "threat";
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 120) at = id;
+      }
+      setSection(at);
+    };
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    return () => window.removeEventListener("scroll", read);
+  }, []);
 
   useEffect(() => {
     const previous = document.title;
@@ -105,16 +127,12 @@ export default function ResilienceStory() {
       <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1152px] items-center justify-between gap-3 px-5 md:px-6">
           <Link to="/" className="text-sm font-semibold tracking-tight">SuReSuite</Link>
-          <nav className="flex items-center gap-1 text-sm" aria-label="Sections of the story">
-            {[["threat", "The threat"], ["acts", "The four steps"], ["result", "The result"], ["questions", "Questions"]].map(([id, label]) => (
-              <a key={id} href={`#${id}`} className="hidden rounded px-2 py-1 text-muted-foreground hover:text-foreground md:inline">
-                {label}
-              </a>
-            ))}
-            <Button asChild size="sm" variant="outline" className="min-h-11 md:min-h-0">
+          <div className="flex min-w-0 items-center gap-2">
+            <ChapterTracker lit={chaptersLit(section, pb.week)} week={pb.week} onStep={pb.seek} />
+            <Button asChild size="sm" variant="outline" className="min-h-11 shrink-0 md:min-h-0">
               <a href="#setup" onClick={() => setSetupOpen(true)}>Run it yourself</a>
             </Button>
-          </nav>
+          </div>
         </div>
       </header>
 
@@ -220,6 +238,52 @@ export default function ResilienceStory() {
             one closest to the average. In that run {pct(recordedRun.result.fill)} of orders were filled. The numbers
             on the cards are averages over all {recordedRun.ofReplications} runs.
           </p>
+
+          <div id="kinds" className="mt-10 flex flex-col gap-4 scroll-mt-20">
+            <div>
+              <h3 className="text-xl font-semibold tracking-tight">Two kinds of agents: think slowly, act fast</h3>
+              <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
+                Not every agent is a language model. An agent reasons with an LLM where the input is unclear or the
+                choice is a judgement, made rarely. It follows fixed rules where the work is arithmetic, repeated
+                every week, and must spend money the same way every time. Every number in the steps above comes
+                from the agents that follow fixed rules.
+              </p>
+            </div>
+            <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-3" aria-label="The agents, by kind">
+              {AGENT_KINDS.map((a) => (
+                <li key={a.agents} data-kind={a.kind}
+                  className={`flex flex-col gap-1 rounded-md border p-3 ${a.kind === "judgement" ? "border-foreground" : "border-border"}`}>
+                  <p className="text-sm font-semibold">{a.agents}</p>
+                  <p className="text-xs text-muted-foreground">{KIND_WORDS[a.kind]}, {a.when}</p>
+                  <p className="text-sm leading-relaxed">{a.why}</p>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-col gap-2">
+              <h4 className="text-base font-semibold">
+                The thinking moments: weeks {strategist.moments.join(" and ")}
+              </h4>
+              <p className="max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
+                The LLM proposes, the simulator disposes. A strategy is chosen from a fixed menu of settings, never
+                a quantity, and it is tested in the simulator against the rules{"\u2019"} own plan before it is used.
+                If it scores worse, the rules{"\u2019"} plan stays.
+              </p>
+              {strategist.fixture && (
+                <p className="max-w-[70ch] rounded-md border border-foreground p-3 text-sm font-medium" data-testid="llm-example-note">
+                  {EXAMPLE_LABEL}. No language model has been asked yet: the three answers below were written by
+                  hand to show how a judgement is recorded and tested. They are not a result.
+                </p>
+              )}
+              <ol className="flex flex-col divide-y divide-border/60 rounded-md border border-border/60">
+                {JUDGEMENTS.map((j) => (
+                  <li key={j.id} className="list-none">
+                    <ol className="m-0 p-0"><JudgementRow j={j} /></ol>
+                    <p className="px-3 pb-1.5 text-[11px] text-muted-foreground">Week {j.week}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
         </Section>
 
         {/* ── 3. The result ─────────────────────────────────────────────── */}
@@ -247,7 +311,7 @@ export default function ResilienceStory() {
         </Section>
 
         {/* ── 4. The sceptic's questions ────────────────────────────────── */}
-        <Section id="questions" kicker="Three fair questions" title="What a sceptical director will ask">
+        <Section id="questions" kicker="Four fair questions" title="What a sceptical director will ask">
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-4">
             <article className="flex flex-col gap-3 rounded-md border border-border p-4">
               <h3 className="text-base font-semibold">{"\u201c"}Is it just spending more money?{"\u201d"}</h3>
@@ -293,6 +357,31 @@ export default function ResilienceStory() {
                 <Button type="button" variant="outline" size="sm" className="min-h-11 md:min-h-0"
                   onClick={() => setOpen({ act: "rehearse", week: e.outage.from_week })}>
                   Read the tests the agents ran
+                </Button>
+              </div>
+            </article>
+            <article className="flex flex-col gap-3 rounded-md border border-border p-4">
+              <h3 className="text-base font-semibold">{"\u201c"}Why not let an LLM run everything?{"\u201d"}</h3>
+              <p className="text-sm leading-relaxed">
+                Because spending money and making promises to customers must be exact, repeatable and open to
+                audit. An LLM can never cause a bad action on its own.
+              </p>
+              <ol className="flex flex-col gap-2" aria-label="Three layers">
+                {[["The LLM thinks", "What matters now: the strategy, from a fixed menu. At a few moments."],
+                  ["The rules act", "How much: every quantity, bid and order move. Every week."],
+                  ["The simulator checks", "Every plan is tested before it is used."]].map(([name, what], i) => (
+                  <li key={name} className="flex items-baseline gap-3 rounded-md border border-border px-3 py-2">
+                    <span className="text-xs tabular-nums text-muted-foreground">{i + 1}</span>
+                    <span className="flex flex-col">
+                      <span className="text-sm font-semibold">{name}</span>
+                      <span className="text-xs text-muted-foreground">{what}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-auto">
+                <Button asChild variant="outline" size="sm" className="min-h-11 md:min-h-0">
+                  <a href="#kinds">See which agents think and which calculate</a>
                 </Button>
               </div>
             </article>
@@ -369,12 +458,14 @@ export default function ResilienceStory() {
             <DialogTitle>{open ? `${STORY_ACTS.find((a) => a.act === open.act)?.title ?? ACT_LABELS[open.act].title}: the agents\u2019 conversation` : ""}</DialogTitle>
             <DialogDescription>
               Recorded run {recordedRun.replication} of {recordedRun.ofReplications}, weeks {recordedRun.weeksKept.from}
-              {"\u2013"}{recordedRun.weeksKept.to}. Nothing here is written by hand: each line is one record of the simulator.
+              {"\u2013"}{recordedRun.weeksKept.to}. Each line is one record of the simulator, from the run in which
+              every agent follows fixed rules. The entries marked {"\u201c"}judgement{"\u201d"} are added from the
+              LLM strategist{"\u2019"}s study{strategist.fixture ? `; they are examples (${EXAMPLE_LABEL.toLowerCase()})` : ""}.
             </DialogDescription>
           </DialogHeader>
           {open && (
             <ConversationView trace={recordedTrace} status="ready" repCountTarget={1}
-              initialAct={open.act} initialWeek={open.week} />
+              initialAct={open.act} initialWeek={open.week} judgements={JUDGEMENTS} />
           )}
         </DialogContent>
       </Dialog>

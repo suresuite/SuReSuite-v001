@@ -80,6 +80,9 @@ from scsim.entities.disruption import DemandShock  # noqa: E402
 from scsim.entities.enums import DemandModel, EffectType, TraceVerbosity, WarmupMethod  # noqa: E402
 from scsim.stress.nexus import run_nexus_battery  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import control_tower_llm as LLM  # noqa: E402
+
 PAGE = ROOT / "docs" / "research" / "control-tower.md"
 DATA = ROOT / "docs" / "research" / "control-tower.json"
 TRACE = ROOT / "docs" / "research" / "control-tower-trace.json"
@@ -104,6 +107,10 @@ EXPOSURE = [{"upstream_id": "T2-X", "supplier_id": "A", "confidence": "verified"
 DEMAND_SIGNAL = [{"product_id": "P2", "customer_id": "K", "sensed_week": SURGE_AT - 8,
                   "start_week": SURGE_AT, "duration_weeks": SURGE_WEEKS, "factor_estimate": 1.7}]
 KEY = ["K"]
+# The LLM strategist (docs/demo/storyline.md §5b): the two moments it judges at, and
+# the replication whose situation it is briefed on (the one the trace shows).
+MOMENTS = (ONSET - 8, SURGE_AT - 8)
+LLM_REPLICATION = 3
 # Every arm serves the key account first when supply is short (P-C.2), and
 # fulfils per customer row (P-C.1) so key-account service is measurable.
 CUSTOMER_POLICIES = {
@@ -447,7 +454,13 @@ LIMITS = [
     "`customer_flex_sd`), drawn once per replication.",
     "The rehearsal sees the firm's belief, not the world: calibrated ETAs, the sensed "
     "duration estimate, the forecast with confirmed orders where K has confirmed them, and "
-    "central lead times. `test_a_rehearsal_never_reads_the_realized_future` holds it to that.",
+    "central lead times. `test_a_rehearsal_never_reads_the_realized_future` holds it to that "
+    "in the week it checks (33).",
+    "One week is an exception, found while building the LLM strategist: in the first week the "
+    f"outage is visible (week {ONSET + 1}) the rehearsal runs before the supplier's first report "
+    "is held, and falls back to the outage's true end. Its scores that week therefore use a "
+    "date the firm does not have yet. The other weeks tried (22, 26, 32, 33, 36) do not. Not "
+    "fixed in this engine version (`docs/design/multi-agent-coordination.md`, D6).",
     "Discounts and fees book onto the existing cost lines (push-out and pull-in onto "
     "backorder penalty, confirmation onto monitoring, reservations onto multi-sourcing "
     "premium), so they appear inside cost of resilience.",
@@ -459,8 +472,11 @@ def compute() -> dict:
     scores, rows = nexus_ranking()
     arms = ladder(scores)
     runs = {label: run(WORLDS[0], cp, weekly=True) for label, cp in arms}
-    return {"scores": scores, "nexus_rows": rows, "arms": arms, "runs": runs,
-            "budget": compute_budget(scores), "worlds": compute_worlds(scores, runs)}
+    d = {"scores": scores, "nexus_rows": rows, "arms": arms, "runs": runs,
+         "budget": compute_budget(scores), "worlds": compute_worlds(scores, runs)}
+    assert representative(runs[arms[-1][0]]) == LLM_REPLICATION, "the strategist is briefed on the traced replication"
+    d["llm"] = LLM.compute(sys.modules[__name__], d)
+    return d
 
 
 def build_page(d: dict) -> str:
@@ -490,7 +506,8 @@ def build_page(d: dict) -> str:
         "",
     ]
     body = (section_nexus(d["nexus_rows"]) + section_ladder(d["runs"], d["arms"])
-            + section_budget(d["budget"]) + section_worlds(d["worlds"]))
+            + section_budget(d["budget"]) + section_worlds(d["worlds"])
+            + LLM.section(sys.modules[__name__], d["llm"]))
     tail = ["## Limits of this study", ""] + [f"- {x}" for x in LIMITS] + [""]
     return "\n".join(head + body + tail)
 
@@ -626,6 +643,7 @@ def build_data(d: dict) -> dict:
             "d_net_revenue": delta(row["runs"]["control tower"]["net"],
                                    row["runs"]["v1 agents"]["net"], 0),
         } for row in d["worlds"]],
+        "llm_strategist": LLM.build_data(sys.modules[__name__], d["llm"]),
         "limits": LIMITS,
     }
 
@@ -698,7 +716,18 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true",
                     help="fail if a committed file differs from what this script produces")
+    ap.add_argument("--record-llm", action="store_true",
+                    help="ask a language model for the strategist's three answers and record them "
+                         "(needs Deno and a provider key; never run by CI)")
+    ap.add_argument("--llm-model", default=None, help="with --record-llm: a model id the platform knows")
+    ap.add_argument("--write-llm-fixture", action="store_true",
+                    help="write the hand-made EXAMPLE recording (labelled as a fixture everywhere)")
     args = ap.parse_args()
+    if args.record_llm or args.write_llm_fixture:
+        scores, _ = nexus_ranking()
+        rec = LLM.build_recording(sys.modules[__name__], scores, live=args.record_llm, model_id=args.llm_model)
+        LLM.DECISIONS.write_text(json.dumps(rec, ensure_ascii=False, indent=1) + "\n")
+        print(f"wrote {LLM.DECISIONS.relative_to(ROOT)} ({'recorded' if args.record_llm else 'EXAMPLE fixture'})")
     files = build_all()
     if args.check:
         stale = [p for p, text in files.items() if not p.exists() or p.read_text() != text]
