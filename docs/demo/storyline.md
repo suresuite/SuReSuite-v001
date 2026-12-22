@@ -76,6 +76,49 @@ four acts, and one rule runs through all of them.
 | **4. Recover** | Weeks 30–45 | Sales asks smaller customers to take part of an order later (push-out) or earlier (pull-in), so K is served first. | Fill **98.8 %** |
 | **The rule: test before acting** | Every week | Before a plan is used, the planning lead tries it, and two alternatives, in a copy of the simulator built only from what the company believes. It switched plans about 5 times per run. | Fill **99.8 %**, **+€3,397** net revenue |
 
+## 5b. Two kinds of agents: think slow, act fast
+
+Not every agent needs to be a language model. **An agent is an LLM where the input is
+messy or the choice is a judgement call, made rarely and with a lot at stake. It runs on
+rules where the work is arithmetic, repeated every week, and must spend money the same
+way every time.**
+
+| Agent | Kind | Why |
+|---|---|---|
+| **Risk manager** | LLM | Reads ambiguous warnings and judges how serious, how likely and how long |
+| **Planning lead** | LLM, at a few moments | Sets the strategy when the situation changes: protect K or margin, prepare now or wait, overtime or push-outs |
+| **Escalation to the director** | LLM | When the rules conflict, writes a recommendation with options for a person to decide |
+| Procurement, production, logistics, sales | Rules | Weekly quantities, bids, lead times, order moves: exact and repeatable |
+| Finance | Rules | Budget arithmetic: approve only what pays back |
+| Suppliers, customers, the rival buyer | Rules | They are the world; a fair comparison needs the same world in every run |
+
+- **The LLM thinks slowly**, at a few trigger moments (a warning arrives, demand changes,
+  the rules conflict). It decides **what matters**: strategy and priorities, chosen from a
+  fixed menu of settings. It never writes a quantity.
+- **The rule-based agents act fast**, every week. They decide **how much**.
+- **The simulator decides whether it works.** Every strategy the LLM proposes is tested
+  before it is used; if it scores worse than the rule-based default, the default stays.
+
+**The LLM proposes, the simulator disposes.** Nothing an LLM says becomes an action
+without passing the simulator's test and, where it leaves the system, a person's approval.
+Every LLM answer is recorded, and a repeated run replays the recording, so a run stays
+reproducible.
+
+The software's other LLM agents work at the edges of this loop: the **Disruption
+Sentinel** turns news into a structured warning, the **Network Cartographer** maps it to
+our suppliers (both approved by a person before the agents see them), and the chat
+answers "why?" from the agents' recorded conversation.
+
+**What the paper claims, shows, and leaves for later**
+
+| | Status |
+|---|---|
+| The rule-based control tower and every number in §4–§7 | **Claimed and measured.** In the study, the warnings are scripted inputs; no LLM produced them. |
+| Sentinel → risk warning, Cartographer → supply map, approved by a person | **Shown live** (built). |
+| The LLM strategist at weeks 22 and 26, tested by the simulator against the rule-based control tower | **Measured if WP D6 lands before the deadline**, and reported whichever way it comes out. If the LLM's strategy is worse, the result is "the simulator caught it". |
+| The chat answering "why?" from the conversation, and the run brief | **Shown if WP D7 lands**; otherwise future work. |
+| An LLM planning lead inside the weekly loop | **Future work** (full paper). |
+
 ## 6. The result
 
 | | Usual plan | One central planner | Earlier agents (INCOM) | **Control tower (all four acts)** |
@@ -104,16 +147,27 @@ not cost money when nothing happens.
 simulator before it was used, and every step is written down as a conversation a person
 can read: who asked whom, for what, and why finance said yes or no.
 
+**"Why not let an LLM run everything?"** Because spending money and making promises to
+customers must be exact, repeatable and auditable. The LLM does the judgement (what
+matters now), the rules do the arithmetic (how much), and the simulator tests every plan
+before it is used. An LLM can never cause a bad action on its own.
+
 ## 8. What the UI must show, in this order
 
 Anyone who spends two minutes in the demo screens must be able to tell this story back.
 
 1. **The threat** (sections 3–4): the quarter's timeline, and what the usual plan loses.
+   **The first 30 seconds must answer three questions: what is about to go wrong, what it
+   costs, and what the agents do about it.**
 2. **The four acts** (section 5): one card per act with its key sentence and its week,
-   each opening the agents' own conversation for that act.
+   each opening the agents' own conversation for that act. Two moments show the thinking
+   agents (§5b): the risk manager reading the warning, and the planning lead setting the
+   strategy that the simulator then tests.
 3. **The result** (section 6): the comparison, one step at a time, with the headline
    number in large type.
-4. **The answers** (section 7): nexus against volume, and the false alarm.
+4. **The answers** (section 7): nexus against volume, the false alarm, and "why not an
+   LLM for everything?" with the three-layer picture (LLM thinks, rules act, the
+   simulator checks).
 5. **Settings last**, for someone who asks "how do I set this up for my company?"
 
 ## 9. What this does not show
@@ -124,3 +178,9 @@ Anyone who spends two minutes in the demo screens must be able to tell this stor
 - How flexible customers are about dates is an assumption of the scenario.
 - Discounts and fees are booked on existing cost lines, so they appear inside the cost
   of resilience rather than on their own line.
+- In the study the warnings are scripted inputs. In the software they come from the
+  Disruption Sentinel and the Network Cartographer, but the study does not measure how
+  good those LLM agents are.
+- An LLM's judgement depends on the model and the prompt. The strategist's answers are
+  recorded and replayed, so a result can be repeated, but a different model may choose
+  differently.

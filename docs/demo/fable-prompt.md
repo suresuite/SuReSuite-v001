@@ -32,6 +32,11 @@ the whole story back without help.
      `src/lib/sim/decisionTrace.ts` (trace normalisation, acts),
      `src/components/sim/CoordinationPanel.tsx`, `ControlTowerBlock.tsx`,
      `DemandShockEditor.tsx`, `PlainSection.tsx`, `src/pages/SimulationLab.tsx`.
+   - The app's LLM agents and their guardrail: `supabase/functions/project-ai-chat/`
+     (`agentTurn.ts` lists the eight agents; `providers.ts` is the ONLY LLM client —
+     Gemini, OpenAI, DeepSeek, self-hosted; `sentinelTools.ts`, `cartographerTools.ts`,
+     `configuratorTools.ts`, `reportTools.ts`) and `supabase/functions/agent-apply/`
+     (the only writer of an approved proposal; fails closed on anything unapproved).
    - The engine side of the agents: `scsim/scsim/agents/`, the P-X.2 plugin
      `scsim/scsim/policies/p_x2_coordinated_planning.py`, and `scsim/scsim/io/project_map.py`.
    - `demo-screenshots/README.md` — how the previous screenshots were made, and what was
@@ -71,6 +76,17 @@ four acts plus one rule:
 **Result:** 99.8 % filled, €795 lost sales, €334,070 net revenue — **+€83,813 (+33 %)**
 after every cost. Same €1,000 aimed by the stress test instead of by spend: +€10,973.
 False alarm and calm quarter: no loss (+€829, +€885).
+
+**Two kinds of agents — think slow, act fast** (`storyline.md` §5b). LLM agents where the
+input is messy or the choice is a judgement call, made rarely: the **risk manager**
+(interprets warnings), the **planning lead** (sets the strategy at a few trigger moments)
+and **escalation** (recommends options to a person when the rules conflict). Rule-based
+agents for everything that is arithmetic and weekly: procurement, production, logistics,
+sales, finance, and the whole world (suppliers, customers, rival). **The LLM proposes, the
+simulator disposes**: an LLM chooses from a fixed menu of settings, never a quantity; every
+strategy is tested in the simulator before use; every LLM answer is recorded and replayed.
+Respect `storyline.md` §5b's table of what is claimed, shown, and future work — the study's
+numbers are the rule-based agents' and must never be attributed to an LLM.
 
 ## 2. What to build
 
@@ -182,12 +198,12 @@ Script, with timecodes (adjust within ±10 s, total 3:50–4:00):
 | 0:00–0:25 | The threat: network + timeline | Who the company is; the quarter that is coming; nobody knows yet |
 | 0:25–0:50 | "Without help" numbers and the falling line | What a bad quarter costs: a quarter of orders, the key customer short |
 | 0:50–1:20 | Act 1 Prepare | The simulator's stress test; €1,000 on mA and Supplier A, not on the biggest spend |
-| 1:20–1:50 | Act 2 Sense | The upstream warning tied to Supplier A; K's confirmed orders 8 weeks ahead |
-| 1:50–2:30 | Act 3 Respond, with the live conversation | Procurement beats the rival to Supplier B; overtime; finance says yes and no, and why |
+| 1:20–1:50 | Act 2 Sense | The Sentinel reads the news; the risk manager judges it and ties it to Supplier A; K's confirmed orders 8 weeks ahead |
+| 1:50–2:30 | Act 3 Respond, with the live conversation | The planning lead sets the strategy and the simulator tests it; procurement beats the rival to Supplier B; overtime; a user asks "why did finance say no?" and gets a cited answer |
 | 2:30–2:55 | Act 4 Recover | R1 agrees to wait three weeks so K is served |
 | 2:55–3:15 | Test before acting | Three plans tried in the simulator; the agents switch plan when the test says so |
 | 3:15–3:40 | The result ladder | Each step's value; +€83,813, 99.8 % filled |
-| 3:40–3:55 | The sceptic's questions | Same money, better target; no cost in a false alarm |
+| 3:40–3:55 | The sceptic's questions | Same money, better target; no cost in a false alarm; "the LLM thinks, the rules act, the simulator checks" |
 | 3:55–4:00 | Closing card | SuReSuite, one line, where to try it |
 
 Recording:
@@ -209,6 +225,60 @@ Recording:
   same JSON, as SVG/PDF, with a script and `--check`.
 - A short `docs/demo/claims.md`: every sentence the paper and the video make, each with
   the JSON path that supports it. A test fails if a claim's number differs from its path.
+
+### WP D6 — The LLM strategist: "the LLM proposes, the simulator disposes"
+
+A new arm in the connected study, **without changing the engine**: the LLM's strategy is
+chosen before the run and enters as P-X.2 settings, which the engine already reads.
+
+- **Trigger moments:** the week the tier-2 warning is sensed (22) and the week K's
+  forecast arrives (26). At each, build a **situation brief** from what the FIRM knows
+  at that week — never the world's truth: the warning as sensed (target, status, duration
+  estimate), the exposure map, the stress-test ranking, the budget, the key customer, the
+  confirmed orders. Reuse the rehearsal harness's belief state if it exposes one; the
+  honesty rule is the same as `test_a_rehearsal_never_reads_the_realized_future`.
+- **The menu:** a JSON schema over existing P-X.2 settings only (which levers are on,
+  the preparedness budget split and ranking basis, key-customer priority, push-out
+  versus overtime preference, how cautious the plan is). Generate the schema from the
+  registry export (`scsim/scsim/io/registry_export.py`) — never hand-write a parallel
+  schema (CLAUDE.md). The LLM returns settings plus its reasoning in plain words; output
+  that fails the schema is rejected and the rule-based default is used, and the run says so.
+- **Record, then replay.** A recording step (`study_control_tower.py --record-llm`, run
+  once by a person with an API key, through the same providers the app uses) writes
+  `docs/research/control-tower-llm-decisions.json`: the brief, the prompt, the model id,
+  the raw answer, the parsed settings, a timestamp. The normal run and `--check` read only
+  the recording — **CI never calls an LLM and holds no key.** Changing the brief or the
+  prompt without re-recording fails `--check` (store a hash of the brief and the prompt
+  with each answer).
+- **Arms:** `+ LLM strategist` against the full rule-based control tower, same 12 paired
+  replications and seed, in the perfect storm and the false alarm (where judgement can
+  cost money). Report fill, K's fill, lost sales, net revenue and the paired deltas, and
+  **whether the simulator test rejected any LLM strategy**. Publish the result whichever
+  way it comes out; if the LLM is worse, the story is "the guardrail caught it". Put it in
+  `control-tower.md`/`.json` and in `storyline.md` §5b's table.
+- If time forces a cut, cut this WP, not D1–D4 — and then the paper describes the
+  strategist as future work, as `storyline.md` §5b already allows.
+
+### WP D7 — The LLM agents at the edges, in the demo
+
+1. **The Sentinel moment.** A fixed, clearly fictional news article (committed under
+   `docs/demo/`) about a strike at a firm two tiers above Supplier A. In the demo the
+   Disruption Sentinel drafts the alert with its evidence, the Cartographer shows it
+   reaches Supplier A, a person approves, and "plan with agents" turns it into the risk
+   warning (X2.1/X2.2 are built; reuse them). For the recorded video, use a **recorded
+   real answer** from that flow, not text typed by hand.
+2. **"Why?" from the conversation.** A read-only chat tool, `get_agent_conversation`
+   (by run, week, agent or act), over the existing decision-trace read RPC — today no chat
+   tool reads `run_decision_traces`. Answers must cite the messages they rely on. Add the
+   tool to the right agents in `agentTurn.ts`, an eval fixture under
+   `project-ai-chat/eval/`, and a routing golden line, following the existing tools.
+   The edge function must reach production (contract R17).
+3. **The run brief.** The Report Builder drafts a one-page decision brief from a run's
+   results and its conversation (`_shared/decisionBrief.ts`), as a proposal a person
+   approves through `agent-apply`.
+4. On the story screen, the two thinking moments: the risk manager's reading of the
+   warning (from D7.1) and the planning lead's strategy with "tested in the simulator
+   before use" (from D6's recording, or marked "example" if D6 was cut).
 
 ## 3. Engineering rules (non-negotiable)
 
@@ -259,6 +329,10 @@ Recording:
 - "Replay this quarter" runs the seven arms on a seeded demo project through the normal
   run path, and the results match the study or say on screen why not.
 - The paper's figures and claims are generated and gated against the same data.
+- The two kinds of agents are on screen and in the video exactly as `storyline.md` §5b
+  states them, and nothing attributes a rule-based number to an LLM. D6 and D7 are either
+  done and measured, or explicitly marked as future work in the story, the screen and
+  the paper.
 - All gates green or at the documented baseline; every WP committed, pushed, and listed
   in the design doc; a final summary in `docs/demo/plan.md` of what was built, what was
   verified and how, and what is still open.
