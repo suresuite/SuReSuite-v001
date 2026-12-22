@@ -36,6 +36,9 @@ import Auth from './pages/Auth';
 // pushed the initial graph past the bundle-size ceiling (audit:bundle), so it
 // is lazy like every other page.
 const DemoEntry = lazyChunk(() => import('./pages/DemoEntry'));
+// The story screen (docs/demo/storyline.md): public, and it reads only the
+// control-tower study's committed files.
+const DemoStory = lazyChunk(() => import('./pages/DemoStory'));
 // Renders nothing and acts only in a demo session — no reason to be in the
 // initial graph either.
 const DemoProjectSelector = lazyChunk(() =>
@@ -140,6 +143,7 @@ function App() {
               <Routes>
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/demo" element={<DemoEntry />} />
+                <Route path="/demo/control-tower" element={<DemoStory />} />
                 <Route path="/integrations/orbit-mrp/callback" element={<ProtectedRoute><OrbitMrpCallback /></ProtectedRoute>} />
               <Route path="/forbidden" element={<Forbidden isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />} />
                 <Route path="/" element={<Landing />} />

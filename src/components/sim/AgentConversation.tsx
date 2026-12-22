@@ -77,20 +77,28 @@ interface ViewProps extends Omit<Props, "runId"> {
   trace: DecisionTrace | null;
   status: "signed_out" | "loading" | "error" | "ready";
   error?: string | null;
+  /** Open on one stage of the story (the story screen's act cards do). */
+  initialAct?: Act | null;
+  /** Open on this week, or the first one after it that has entries. */
+  initialWeek?: number | null;
 }
 
 /** The panel for a trace already read — pure, so every state is testable. */
-export function ConversationView({ trace, status, error, repCountTarget, onTraceRun, traceRunNote }: ViewProps) {
+export function ConversationView({
+  trace, status, error, repCountTarget, onTraceRun, traceRunNote, initialAct = null, initialWeek = null,
+}: ViewProps) {
   const [agent, setAgent] = useState<string | null>(null);
-  const [act, setAct] = useState<Act | null>(null);
-  const [weekIdx, setWeekIdx] = useState(0);
-  useEffect(() => { setAgent(null); setAct(null); setWeekIdx(0); }, [trace]);
+  const [act, setAct] = useState<Act | null>(initialAct);
+  // null = "not chosen yet": the opening week is then `initialWeek`'s.
+  const [weekIdx, setWeekIdx] = useState<number | null>(null);
+  useEffect(() => { setAgent(null); setAct(initialAct); setWeekIdx(null); }, [trace, initialAct, initialWeek]);
 
   const all = useMemo(() => (trace ? agentConversation(trace) : []), [trace]);
   const summary = useMemo(() => summarizeConversation(all), [all]);
   const acts = useMemo(() => actSummary(all), [all]);
   const weeks = useMemo(() => filterByAct(filterByAgent(all, agent), act), [all, agent, act]);
-  const idx = Math.min(weekIdx, Math.max(0, weeks.length - 1));
+  const opening = initialWeek == null ? 0 : Math.max(0, weeks.findIndex((w) => w.week >= initialWeek));
+  const idx = Math.min(weekIdx ?? opening, Math.max(0, weeks.length - 1));
   const current = weeks[idx];
   const empty = emptyReason(trace, { rep_count_target: repCountTarget });
   const others = trace ? otherPolicyRecords(trace) : 0;
@@ -160,7 +168,7 @@ export function ConversationView({ trace, status, error, repCountTarget, onTrace
                     className="flex h-auto min-h-11 flex-col items-start gap-0 px-2 py-1 text-left md:min-h-0"
                     onClick={() => { setAct(active ? null : a.act); setWeekIdx(0); }}>
                     <span className="text-xs font-medium">{ACT_LABELS[a.act].title}</span>
-                    <span className="text-[11px] font-normal opacity-80">
+                    <span className="whitespace-normal text-[11px] font-normal opacity-80">
                       {a.entries === 0
                         ? "nothing this run"
                         : `${a.entries.toLocaleString()} ${a.entries === 1 ? "entry" : "entries"}, from week ${a.firstWeek}`}
@@ -233,7 +241,7 @@ export function ConversationView({ trace, status, error, repCountTarget, onTrace
   );
 }
 
-function EntryRow({ e, showAct }: { e: ConversationEntry; showAct: boolean }) {
+export function EntryRow({ e, showAct }: { e: ConversationEntry; showAct: boolean }) {
   const act = showAct ? (
     <span className="shrink-0 text-[11px] text-muted-foreground">{ACT_LABELS[entryAct(e)].title}</span>
   ) : null;
@@ -257,7 +265,7 @@ function EntryRow({ e, showAct }: { e: ConversationEntry; showAct: boolean }) {
       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-label="Result" />
       <span className="flex flex-1 flex-col gap-0.5">
         <span className="font-medium">{outcomeSentence(e)}</span>
-        {scores && <span className="text-xs text-muted-foreground">Scores: {scores}</span>}
+        {scores && <span className="text-xs text-muted-foreground">Margin after costs in the test: {scores}</span>}
       </span>
       {act}
     </li>

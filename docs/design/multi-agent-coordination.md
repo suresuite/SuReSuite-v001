@@ -354,6 +354,16 @@ could have cost money).
 | X3.6 | The connected study | ✅ 2026-12-21 |
 | X3.7 | UI, change record, gates | ✅ 2026-12-21 |
 | X3.8 | The demo UI: demand changes on a scenario, the control tower's inputs, the story by act, the comparison ladder | ✅ 2026-12-22 |
+| D1 | The demo's numbers have one source: the study writes `control-tower.json` and one recorded conversation, `--check` gated; a loader and a test hold the storyline to them | ✅ 2026-12-22 |
+| D2 | The story screen at `/demo/control-tower` (public; `/demo` stays the guest entry): the threat, the four acts and the rule, the result ladder, the sceptic's questions, set-up last | ✅ 2026-12-22 |
+
+**D1–D5, the demonstration** (`docs/demo/plan.md` is the working plan, `docs/demo/storyline.md` the story).
+The story screen reads only the study's committed output through `src/lib/sim/demoStory.ts`. The act cards
+show entries of ONE recorded replication (the one closest to the arm's average), said by
+`conversationText.ts`; the engine writes a list or a mapping in a trace field as text, and the conversation
+now reads that text back (`plainValue`), which the X3.8 screenshots' hand-made data had hidden: a real run
+showed "ranks what to protect first: nothing" and "tries 0 plans". The key customer's weekly service is read
+by an observer in the study script, so nothing under `scsim/scsim/` changed.
 
 **X3.8, the demo UI.** Everything the tower needs can now be set and read from the Lab.
 *Demand changes*: the scenario's schedule card holds a "Demand changes" editor. Each change

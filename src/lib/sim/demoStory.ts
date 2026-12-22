@@ -126,6 +126,14 @@ export function points1(x: number): string {
   const p = x * 100;
   return `${p > 0 ? "+" : p < 0 ? "\u2212" : ""}${Math.abs(p).toFixed(1)}`;
 }
+/** `33 %` — a share the storyline quotes in whole per cent. */
+export function wholePct(x: number): string {
+  return `${Math.round(x * 100)} %`;
+}
+/** "about 5" — a per-run average the storyline quotes as a whole count. */
+export function about(x: number): number {
+  return Math.round(x);
+}
 export const money = formatMoney;
 /** `+€83,813` / `−€22,955`. */
 export function signedMoney(x: number): string {
@@ -172,5 +180,9 @@ export function provenanceLine(): string {
   return `Engine ${study.engine_version}, seed ${study.seed}, ${study.replications} paired runs per plan, `
     + `weeks ${m.from}\u2013${m.to} measured.`;
 }
+/** "80 %" — how much more the key customer orders during its surge. */
+export const SURGE_MORE = wholePct(study.events.surge.factor - 1);
+/** "33 %" — the gain as a share of the usual plan's net revenue. */
+export const GAIN_SHARE = wholePct(headline.gainShare);
 export const HONEST_LIMIT =
   "A small invented network. It shows how the agents work, not how much a real company saves.";
