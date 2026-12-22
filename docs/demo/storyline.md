@@ -170,6 +170,19 @@ Anyone who spends two minutes in the demo screens must be able to tell this stor
    simulator checks).
 5. **Settings last**, for someone who asks "how do I set this up for my company?"
 
+**For the video, two more rules** (the full brief is `docs/demo/fable-prompt-llm-and-video.md`):
+
+- **The viewer may know nothing about supply chains.** The first 30 seconds explain the
+  big picture before any software appears: what a supply chain is, what goes wrong, what
+  it costs, and what the video will show (the use case: who, the problem, what the
+  agents do). Every term is explained in plain words the first time it is used.
+- **The viewer always knows where they are.** After the opening, a chapter tracker in a
+  corner shows `The problem · 1 Prepare · 2 Sense · 3 Respond · 4 Recover · The result`,
+  with the week during the acts. Each chapter opens with a one-sentence goal, the fill
+  rate climbs in the other corner, and each speaking agent is labelled by job and by kind
+  ("reasons with an LLM" or "follows fixed rules"). The story screen in the app shows
+  the same tracker.
+
 ## 9. What this does not show
 
 - One small, invented network (three products, five suppliers, three customers). It
