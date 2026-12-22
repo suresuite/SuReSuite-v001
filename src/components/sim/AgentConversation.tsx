@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -7,24 +6,22 @@ import { useAuth } from "@/hooks/useAuth";
 import { FIELD_BOX, FIELD_H } from "./DisruptionFields";
 import {
   ACT_LABELS,
-  OUTCOME_LABELS,
   actSummary,
   entryAct,
   filterByAct,
   type Act,
-  PERFORMATIVE_LABELS,
   agentConversation,
   agentLabel,
   emptyReason,
   fetchDecisionTrace,
-  fieldsLine,
   filterByAgent,
   otherPolicyRecords,
   summarizeConversation,
   type ConversationEntry,
   type DecisionTrace,
 } from "@/lib/sim/decisionTrace";
-import { ChevronLeft, ChevronRight, MessagesSquare } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, MessagesSquare } from "lucide-react";
+import { messageSentence, outcomeSentence, rehearsalScores } from "@/lib/sim/conversationText";
 
 interface Props {
   runId: string;
@@ -35,13 +32,6 @@ interface Props {
   /** Why that is not offered right now, said in its place. */
   traceRunNote?: string | null;
 }
-
-const PERFORMATIVE_TONE: Record<string, string> = {
-  accept: "border-green-500/60 text-green-700 dark:text-green-400",
-  confirm: "border-green-500/60 text-green-700 dark:text-green-400",
-  reject: "border-red-400/70 text-red-700 dark:text-red-400",
-  refuse: "border-red-400/70 text-red-700 dark:text-red-400",
-};
 
 /**
  * The coordinating agents' conversation in one run, week by week (G23 WP X2.3b):
@@ -81,6 +71,8 @@ export function AgentConversation({ runId, repCountTarget, onTraceRun, traceRunN
   );
 }
 
+const countText = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
+
 interface ViewProps extends Omit<Props, "runId"> {
   trace: DecisionTrace | null;
   status: "signed_out" | "loading" | "error" | "ready";
@@ -108,13 +100,14 @@ export function ConversationView({ trace, status, error, repCountTarget, onTrace
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-sm">
           <MessagesSquare className="h-4 w-4 text-primary" />
-          Agents’ conversation
-          {summary.messages > 0 && (
-            <Badge variant="secondary" className="text-[10px] font-normal">
-              {summary.messages.toLocaleString()} messages · {summary.weeks} weeks
-            </Badge>
-          )}
+          What the agents said and did
         </CardTitle>
+        {summary.messages > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {countText(summary.messages, "message")} and {countText(summary.outcomes, "decision")} over
+            {" "}{countText(summary.weeks, "week")}. Pick a stage of the story, then step through the weeks.
+          </p>
+        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-3 text-xs">
         {status === "signed_out" && (
@@ -158,19 +151,6 @@ export function ConversationView({ trace, status, error, repCountTarget, onTrace
 
         {all.length > 0 && (
           <>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-              {Object.entries(summary.byPerformative).sort((a, b) => b[1] - a[1]).map(([p, n]) => (
-                <Badge key={p} variant="outline" className={cn("text-[10px] font-normal", PERFORMATIVE_TONE[p])}>
-                  {PERFORMATIVE_LABELS[p] ?? p} {n.toLocaleString()}
-                </Badge>
-              ))}
-              {summary.outcomes > 0 && (
-                <Badge variant="secondary" className="text-[10px] font-normal">
-                  outcomes {summary.outcomes.toLocaleString()}
-                </Badge>
-              )}
-            </div>
-
             <div className="grid grid-cols-2 gap-1.5 md:grid-cols-5" role="group" aria-label="The story by act">
               {acts.map((a) => {
                 const active = act === a.act;
@@ -179,20 +159,23 @@ export function ConversationView({ trace, status, error, repCountTarget, onTrace
                     aria-pressed={active} disabled={a.entries === 0} title={ACT_LABELS[a.act].hint}
                     className="flex h-auto min-h-11 flex-col items-start gap-0 px-2 py-1 text-left md:min-h-0"
                     onClick={() => { setAct(active ? null : a.act); setWeekIdx(0); }}>
-                    <span className="text-[11px] font-medium">{ACT_LABELS[a.act].title}</span>
-                    <span className="text-[10px] font-normal opacity-80">
+                    <span className="text-xs font-medium">{ACT_LABELS[a.act].title}</span>
+                    <span className="text-[11px] font-normal opacity-80">
                       {a.entries === 0
                         ? "nothing this run"
-                        : `${a.entries.toLocaleString()} · from week ${a.firstWeek}`}
+                        : `${a.entries.toLocaleString()} ${a.entries === 1 ? "entry" : "entries"}, from week ${a.firstWeek}`}
                     </span>
                   </Button>
                 );
               })}
             </div>
+            <p className="text-xs text-muted-foreground">
+              {act ? ACT_LABELS[act].hint + "." : "Showing every stage. Click one to see only that part of the story."}
+            </p>
 
             <div className="grid grid-cols-1 items-end gap-2 md:grid-cols-[1fr_auto]">
               <div className="flex flex-col gap-1">
-                <span className="text-[10px] text-muted-foreground">Follow one agent</span>
+                <span className="text-[11px] text-muted-foreground">Follow one agent</span>
                 <select
                   aria-label="Follow one agent"
                   className={cn("w-full px-2.5 outline-none", FIELD_H, FIELD_BOX)}
@@ -230,8 +213,8 @@ export function ConversationView({ trace, status, error, repCountTarget, onTrace
             </div>
 
             {current ? (
-              <ol className="flex flex-col gap-1.5">
-                {current.entries.map((e, i) => <EntryRow key={i} e={e} />)}
+              <ol className="flex flex-col divide-y divide-border/60 rounded-md border border-border/60">
+                {current.entries.map((e, i) => <EntryRow key={i} e={e} showAct={!act} />)}
               </ol>
             ) : (
               <p className="text-muted-foreground">
@@ -239,8 +222,8 @@ export function ConversationView({ trace, status, error, repCountTarget, onTrace
               </p>
             )}
 
-            <p className="text-[10px] text-muted-foreground">
-              Weeks are the engine’s absolute weeks, warm-up included — the same weeks events are scheduled in.
+            <p className="text-[11px] text-muted-foreground">
+              Week numbers count from the start of the run, warm-up included, like the weeks in the event schedule.
               {others > 0 && ` The trace also holds ${others.toLocaleString()} decisions of other policies.`}
             </p>
           </>
@@ -250,37 +233,33 @@ export function ConversationView({ trace, status, error, repCountTarget, onTrace
   );
 }
 
-function EntryRow({ e }: { e: ConversationEntry }) {
+function EntryRow({ e, showAct }: { e: ConversationEntry; showAct: boolean }) {
+  const act = showAct ? (
+    <span className="shrink-0 text-[11px] text-muted-foreground">{ACT_LABELS[entryAct(e)].title}</span>
+  ) : null;
   if (e.kind === "message") {
-    const content = fieldsLine(e.content);
+    const text = messageSentence(e);
+    const who = agentLabel(e.sender);
+    const lead = text.startsWith(who) ? who : "";
     return (
-      <li className="flex flex-col gap-0.5 rounded-sm border border-border/60 px-2 py-1.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{ACT_LABELS[entryAct(e)].title}</span>
-          <span className="font-medium">{agentLabel(e.sender)}</span>
-          <Badge variant="outline" className={cn("text-[10px] font-normal", PERFORMATIVE_TONE[e.performative])}>
-            {PERFORMATIVE_LABELS[e.performative] ?? e.performative}
-          </Badge>
-          <span className="font-medium">{agentLabel(e.receiver)}</span>
-          <span className="text-muted-foreground">
-            · {e.subject.replace(/_/g, " ")}{e.round != null ? ` · round ${e.round}` : ""}
-          </span>
-        </div>
-        {content && <span className="text-[11px] text-muted-foreground">{content}</span>}
+      <li className="flex items-start gap-3 px-3 py-2 text-[13px] leading-snug">
+        <span className="flex-1">
+          {lead && <span className="font-medium">{lead}</span>}
+          {text.slice(lead.length)}
+        </span>
+        {act}
       </li>
     );
   }
-  const detail = fieldsLine({ ...e.inputs, ...e.decision });
+  const scores = e.rationale === "plan_rehearsed" ? rehearsalScores({ ...e.inputs, ...e.decision }) : "";
   return (
-    <li className="flex flex-col gap-0.5 rounded-sm border border-primary/30 bg-primary/5 px-2 py-1.5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{ACT_LABELS[entryAct(e)].title}</span>
-        <Badge variant="secondary" className="text-[10px] font-normal">
-          {OUTCOME_LABELS[e.rationale] ?? e.rationale}
-        </Badge>
-        <span className="text-muted-foreground">{e.nodeKind} {agentLabel(e.node)}</span>
-      </div>
-      {detail && <span className="text-[11px] text-muted-foreground">{detail}</span>}
+    <li className="flex items-start gap-3 border-l-2 border-l-emerald-600 bg-emerald-50/60 px-3 py-2 text-[13px] leading-snug dark:bg-emerald-950/20">
+      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-label="Result" />
+      <span className="flex flex-1 flex-col gap-0.5">
+        <span className="font-medium">{outcomeSentence(e)}</span>
+        {scores && <span className="text-xs text-muted-foreground">Scores: {scores}</span>}
+      </span>
+      {act}
     </li>
   );
 }

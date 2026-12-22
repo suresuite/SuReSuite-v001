@@ -19,10 +19,9 @@ const render = (p: Partial<P>) =>
 describe("ConversationView", () => {
   it("shows the first week the agents spoke in, with who said what to whom", () => {
     const html = render({ trace: normalizeTrace(RAW, "r1"), repCountTarget: 1 });
-    expect(html).toContain("3 messages · 2 weeks");
+    expect(html).toContain("3 messages and 1 decision over");
     expect(html).toContain("Week 12 · 1 message");
-    expect(html).toContain("Risk agent");
-    expect(html).toContain("informs");
+    expect(html).toContain("<span class=\"font-medium\">Risk agent</span> shares this week");
     expect(html).toContain("2 decisions of other policies");
   });
 
@@ -52,7 +51,7 @@ describe("ConversationView", () => {
   it("tells the story by act: one card per act, with what happened in it", () => {
     const html = render({ trace: normalizeTrace(RAW, "r1"), repCountTarget: 1 });
     for (const act of ["Prepare", "Sense", "Respond", "Recover", "Rehearse"]) expect(html).toContain(act);
-    expect(html).toContain("1 · from week 12");
+    expect(html).toContain("1 entry, from week 12");
     expect(html).toContain("nothing this run");
   });
 });

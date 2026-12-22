@@ -28,9 +28,10 @@ const render = (p: Partial<Props>) => renderToStaticMarkup(createElement(Coordin
 describe("CoordinationPanel", () => {
   it("off: the switch and the explanation only", () => {
     const html = render({});
-    expect(html).toContain("Coordinating agents (P-X.2)");
-    expect(html).not.toContain("Risk signals");
-    expect(html).not.toContain("Import from Network Cartographer");
+    expect(html).toContain("Coordinating agents");
+    expect(html).toContain("P-X.2");
+    expect(html).not.toContain("Risk warnings");
+    expect(html).not.toContain("Load from Network Cartographer");
   });
 
   it("on: every setting with the engine's default, the signal and the map", () => {
@@ -46,14 +47,14 @@ describe("CoordinationPanel", () => {
           provenance: { source: "disruption-sentinel" } }],
       },
     });
-    for (const label of ["Planning mode", "Planning cycle", "Negotiate spare capacity", "Weekly budget"]) {
+    for (const label of ["Who plans", "Plan every", "Ask other suppliers for capacity", "Weekly spending limit", "More settings"]) {
       expect(html).toContain(label);
     }
     expect(html).toContain("1 changed");
-    expect(html).toContain("from disruption-sentinel");
+    expect(html).toContain("from Disruption Sentinel");
     // Sensed on day 1 with a fixed warm-up of week 15: the move is said.
     expect(html).toContain("moved to week 15");
-    expect(html).toContain("Import from Network Cartographer");
+    expect(html).toContain("Load from Network Cartographer");
     expect(html).toContain("Acme Metals");
     // A world assumption is never offered.
     expect(html).not.toContain("Supplier Eta Bias");
@@ -82,15 +83,18 @@ describe("CoordinationPanel — the control tower (WP X3.8)", () => {
       shocks: [{ product_id: "P2", customer_id: "K", start_week: 30, duration_weeks: 8, factor: 1.8 }],
       onBuildLadder: async () => {},
     });
-    expect(html).toContain("Turn on the full control tower");
-    expect(html).toContain("Key accounts");
+    expect(html).toContain("Turn everything on");
+    expect(html).toContain("Key customers");
     expect(html).toContain('aria-pressed="true"');
-    expect(html).toContain("Refresh from the stress battery");
-    expect(html).toContain("€15,000 lost per outage");
-    expect(html).toContain("data has changed since");
-    expect(html).toContain("Hear of 1 demand change 8 weeks ahead");
-    expect(html).toContain("no demand signal");
-    expect(html).toContain("Build the comparison ladder");
-    expect(html).toContain("+ customer levers");
+    expect(html).toContain("Update from stress test");
+    expect(html).toContain("€15,000");
+    expect(html).toContain("per outage");
+    expect(html).toContain("Department managers");
+    // A lever's details stay hidden while the lever is off.
+    expect(html).not.toContain("Discount for waiting");
+    expect(html).toContain("Warn 8 weeks ahead of the demand change");
+    expect(html).toContain("nobody has told the agents");
+    expect(html).toContain("Create the comparison scenarios");
+    expect(html).toContain("+ move customer orders");
   });
 });

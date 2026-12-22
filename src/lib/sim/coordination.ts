@@ -120,89 +120,91 @@ export interface CoordinationSettingDef {
   label: string;
   hint: string;
   group: SettingGroup;
+  /** Shown only while this lever is on: a detail of it, not a choice of its own. */
+  needs?: string;
 }
 
 /** Display copy only. Order is the panel's order. */
 export const COORDINATION_SETTINGS: CoordinationSettingDef[] = [
-  { key: "mode", group: "planning", label: "Planning mode",
-    hint: "mas: the agents negotiate (Contract Net with the suppliers, budget review by finance). central: one planner with the same information decides alone — the reference arm." },
-  { key: "cycle_weeks", group: "planning", label: "Planning cycle",
-    hint: "How often the orchestrator re-plans." },
-  { key: "plan_latency_weeks", group: "planning", label: "Plan latency",
-    hint: "Weeks between deciding a plan and its orders taking effect." },
-  { key: "first_plan_week", group: "planning", label: "First plan week",
-    hint: "No plan before this week (absolute, like an event's week)." },
-  { key: "alert_threshold", group: "planning", label: "Alert threshold",
-    hint: "The weighted probability a risk signal must reach before the agents act on it." },
-  { key: "negotiation", group: "capabilities", label: "Negotiate spare capacity",
-    hint: "Ask alternative suppliers for capacity by sealed bid, competing with rival buyers." },
-  { key: "eta_calibration", group: "capabilities", label: "Calibrate supplier promises",
-    hint: "Learn how far each supplier's recovery estimates run late and correct for it." },
-  { key: "risk_sensing", group: "capabilities", label: "Act on risk signals",
-    hint: "Buffer before a sensed disruption reaches a supplier (Sentinel signals, Cartographer map)." },
-  { key: "kit_allocation", group: "capabilities", label: "Kit-aware allocation",
-    hint: "Do not buy a material whose product is blocked anyway by another missing part." },
-  { key: "expediting", group: "capabilities", label: "Expedite",
-    hint: "Pay a premium to shorten a lead time when the gap is worth it." },
-  { key: "reschedule_open_orders", group: "capabilities", label: "Reschedule open orders",
-    hint: "Withdraw orders a confirmed alternative has made redundant." },
-  { key: "safety_weeks", group: "limits", label: "Safety cover",
-    hint: "Weeks of demand the agents add on top of the outage they expect." },
-  { key: "weekly_budget", group: "limits", label: "Weekly budget",
-    hint: "Finance refuses actions beyond this spend per week. Blank = no cap." },
-  { key: "max_bid_pct", group: "limits", label: "Highest bid",
-    hint: "The most the agents bid above a material's cost for spare capacity." },
-  { key: "max_rounds", group: "limits", label: "Negotiation rounds",
-    hint: "Rounds of bidding before an unfilled request is given up." },
-  { key: "expedite_premium_pct", group: "limits", label: "Expedite premium",
-    hint: "What an expedited order costs above the material's cost." },
-  { key: "expedite_lead_time_weeks", group: "limits", label: "Expedited lead time",
-    hint: "Lead time of an expedited order." },
-  { key: "eta_prior_inflation", group: "limits", label: "Distrust of a new supplier's promise",
-    hint: "How much a supplier's first recovery estimate is stretched before any is scored." },
+  { key: "mode", group: "planning", label: "Who plans",
+    hint: "Agents negotiate with suppliers and finance, or one central planner decides alone." },
+  { key: "cycle_weeks", group: "planning", label: "Plan every",
+    hint: "How often a new plan is made." },
+  { key: "plan_latency_weeks", group: "planning", label: "Delay before a plan takes effect",
+    hint: "Weeks between deciding and the orders going out." },
+  { key: "first_plan_week", group: "planning", label: "First plan in week",
+    hint: "No plan is made before this week." },
+  { key: "alert_threshold", group: "planning", label: "Act on a risk when it is at least",
+    hint: "How likely a risk must be (0 to 1) before the agents react." },
+  { key: "negotiation", group: "capabilities", label: "Ask other suppliers for capacity",
+    hint: "Bid for spare capacity at backup suppliers, against other buyers." },
+  { key: "eta_calibration", group: "capabilities", label: "Check supplier promises",
+    hint: "Learn which suppliers recover later than they say, and plan for it." },
+  { key: "risk_sensing", group: "capabilities", label: "React to risk warnings",
+    hint: "Stock up before a warned disruption reaches a supplier." },
+  { key: "kit_allocation", group: "capabilities", label: "Don't buy parts that can't be used",
+    hint: "Skip a part when its product is stuck waiting for a different part anyway." },
+  { key: "expediting", group: "capabilities", label: "Expedite shipments",
+    hint: "Pay extra for faster delivery when it saves more than it costs." },
+  { key: "reschedule_open_orders", group: "capabilities", label: "Cancel orders no longer needed",
+    hint: "Cancel orders at a supplier that is down once a backup has confirmed." },
+  { key: "safety_weeks", group: "limits", label: "Extra safety cover",
+    hint: "Weeks of demand added on top of the expected outage." },
+  { key: "weekly_budget", group: "limits", label: "Weekly spending limit",
+    hint: "Finance says no to anything beyond this. Leave blank for no limit." },
+  { key: "max_bid_pct", group: "limits", label: "Highest price for spare capacity",
+    hint: "Most the agents will pay above the normal cost of a part." },
+  { key: "max_rounds", group: "limits", label: "Bidding rounds",
+    hint: "Rounds of bidding before a request is given up." },
+  { key: "expedite_premium_pct", group: "limits", label: "Expediting surcharge",
+    hint: "Extra cost of an expedited order, above the part's cost." },
+  { key: "expedite_lead_time_weeks", group: "limits", label: "Expedited delivery time",
+    hint: "How many weeks an expedited order takes." },
+  { key: "eta_prior_inflation", group: "limits", label: "Doubt about a new supplier's promise",
+    hint: "How much a first recovery estimate is stretched before the supplier has a track record." },
   // ── the control tower (roster v2, §11): every lever is off unless set ──
   { key: "managers", group: "tower", label: "Department managers",
-    hint: "Name the agents after the departments that own each decision: procurement, production, logistics, sales and a network analyst. Changes no number on its own." },
-  { key: "prep_ranking", group: "tower", label: "Prepare: what to protect first",
-    hint: "Before any disruption, fund buffers and reserved capacity in this order. nexus: what the nexus battery says the company cannot lose. volume: the largest spend first." },
-  { key: "prep_budget", group: "tower", label: "Prepare: budget",
-    hint: "Total the preparedness plan may commit over the rest of the horizon. 0 = no preparation." },
-  { key: "prep_week", group: "tower", label: "Prepare: week",
-    hint: "Week the plan is made. Blank = the first measured week." },
-  { key: "prep_buffer_weeks", group: "tower", label: "Prepare: buffer cover",
-    hint: "Weeks of a material's demand held as a preparedness buffer." },
-  { key: "prep_reserve_share", group: "tower", label: "Prepare: reserved share",
-    hint: "Share of a material's weekly need reserved at its alternative supplier, served before any rival buyer." },
-  { key: "reserve_fee_pct", group: "tower", label: "Prepare: reservation fee",
-    hint: "Weekly fee for reserved capacity, as a share of the material's cost." },
+    hint: "Procurement, production, logistics and sales each own their decisions. Needed for preparation." },
+  { key: "prep_ranking", group: "tower", label: "Prepare in advance",
+    hint: "Before any disruption, buy safety stock and book backup capacity for the most important items first." },
+  { key: "prep_budget", group: "tower", label: "Preparation budget", needs: "prep_ranking",
+    hint: "Total that may be spent on preparation. 0 means nothing is bought." },
+  { key: "prep_week", group: "tower", label: "Prepare in week", needs: "prep_ranking",
+    hint: "Leave blank to prepare when the measured period starts." },
+  { key: "prep_buffer_weeks", group: "tower", label: "Safety stock", needs: "prep_ranking",
+    hint: "Weeks of demand kept as safety stock." },
+  { key: "prep_reserve_share", group: "tower", label: "Backup capacity to book", needs: "prep_ranking",
+    hint: "Share of weekly need booked at the backup supplier, ahead of other buyers." },
+  { key: "reserve_fee_pct", group: "tower", label: "Booking fee", needs: "prep_ranking",
+    hint: "Weekly fee for booked capacity, as a share of the part's cost." },
   { key: "overtime", group: "tower", label: "Overtime",
-    hint: "Production may run above capacity where the extra output pays its premium. Defers to short-term capacity (P-P.5) when that policy is on." },
-  { key: "overtime_factor", group: "tower", label: "Overtime ceiling",
-    hint: "Capacity with overtime, as a multiple of normal capacity." },
-  { key: "overtime_premium_pct", group: "tower", label: "Overtime premium",
-    hint: "What an overtime unit costs above normal, as a share of its price." },
-  { key: "pushout", group: "tower", label: "Push orders out",
-    hint: "Sales asks customers to take part of an order later when supply is short. Key accounts are asked last; a discount is paid only where the margin covers it." },
-  { key: "pushout_weeks", group: "tower", label: "Push-out by",
-    hint: "How many weeks later a pushed-out order is delivered." },
-  { key: "pushout_discount_pct", group: "tower", label: "Push-out discount",
-    hint: "Discount offered on a pushed-out unit." },
-  { key: "pullin", group: "tower", label: "Pull orders in",
-    hint: "When a surge is expected beyond capacity, sales asks customers to take part of a later order now, while there is spare output." },
-  { key: "pullin_weeks", group: "tower", label: "Pull-in from",
-    hint: "How many weeks ahead an order may be pulled in from." },
-  { key: "pullin_discount_pct", group: "tower", label: "Pull-in discount",
-    hint: "Discount offered on a pulled-in unit." },
+    hint: "Produce more than normal capacity when the extra sales pay for it." },
+  { key: "overtime_factor", group: "tower", label: "Maximum with overtime", needs: "overtime",
+    hint: "Capacity with overtime, as a multiple of normal (1.25 = 25 % more)." },
+  { key: "overtime_premium_pct", group: "tower", label: "Overtime cost", needs: "overtime",
+    hint: "Extra cost of an overtime unit, as a share of its price." },
+  { key: "pushout", group: "tower", label: "Ask customers to wait",
+    hint: "When supply is short, ask customers to take part of an order later. Key customers are asked last." },
+  { key: "pushout_weeks", group: "tower", label: "Wait for", needs: "pushout",
+    hint: "How many weeks later the order is delivered." },
+  { key: "pushout_discount_pct", group: "tower", label: "Discount for waiting", needs: "pushout",
+    hint: "Offered only when the margin covers it." },
+  { key: "pullin", group: "tower", label: "Deliver early",
+    hint: "Before a rush, ask customers to take part of a later order now, while there is room." },
+  { key: "pullin_weeks", group: "tower", label: "Up to", needs: "pullin",
+    hint: "How many weeks early an order may be delivered." },
+  { key: "pullin_discount_pct", group: "tower", label: "Discount for early delivery", needs: "pullin",
+    hint: "Discount on each unit delivered early." },
   { key: "early_confirmation", group: "tower", label: "Confirm key orders early",
-    hint: "Key accounts confirm their orders within a horizon, so the plan uses their real orders instead of the forecast, for a fee." },
-  { key: "confirmation_horizon_weeks", group: "tower", label: "Confirmation horizon",
-    hint: "How many weeks ahead a key account confirms." },
-  { key: "confirmation_fee_pct", group: "tower", label: "Confirmation fee",
-    hint: "Fee for a confirmed unit, as a share of its price." },
-  { key: "rehearsal", group: "tower", label: "Rehearse each plan",
-    hint: "Before committing, run each candidate plan through the simulator on what the firm believes (never the real future) and commit the best." },
-  { key: "rehearsal_horizon_weeks", group: "tower", label: "Rehearsal horizon",
-    hint: "The shortest look-ahead of a rehearsal; it stretches to cover a believed disruption and its recovery." },
+    hint: "Key customers confirm their orders ahead, so the plan uses real orders instead of a forecast." },
+  { key: "confirmation_horizon_weeks", group: "tower", label: "Confirm how far ahead", needs: "early_confirmation",
+    hint: "Weeks ahead that key customers confirm." },
+  { key: "confirmation_fee_pct", group: "tower", label: "Confirmation fee", needs: "early_confirmation",
+    hint: "Fee per confirmed unit, as a share of its price." },
+  { key: "rehearsal", group: "tower", label: "Test each plan first",
+    hint: "Try each candidate plan in the simulator, using only what the company knows, and pick the best." },
+  { key: "rehearsal_horizon_weeks", group: "tower", label: "Look ahead", needs: "rehearsal",
+    hint: "Weeks each test looks ahead, at least. It looks further if a disruption is expected." },
 ];
 
 export type SettingKind = "enum" | "integer" | "number" | "boolean" | "nullable_number";
@@ -627,6 +629,10 @@ export function withNexusScores(cfg: CoordinationConfig, b: NexusBattery): Coord
       ...prov,
       nexus: {
         source: "nexus stress battery",
+        kinds: Object.fromEntries([
+          ...(b.materials ?? []).map((r) => [r.id, "material"]),
+          ...(b.suppliers ?? []).map((r) => [r.id, "supplier"]),
+        ]),
         run_id: b.run_id,
         finished_at: b.finished_at ?? null,
         data_is_current: b.data_is_current ?? null,
@@ -658,11 +664,11 @@ export function demandSignalProblem(
   s: CoordinationDemandSignal,
   rows: { products: string[]; byProduct: Record<string, string[]> },
 ): string | null {
-  if (!rows.products.includes(s.product_id)) return `no product named ${s.product_id} in this project — skipped`;
+  if (!rows.products.includes(s.product_id)) return `This project has no product called ${s.product_id}, so this warning will be ignored.`;
   if (s.customer_id && !(rows.byProduct[s.product_id] ?? []).includes(s.customer_id)) {
-    return `${s.customer_id} does not buy ${s.product_id} — skipped`;
+    return `${s.customer_id} doesn't buy ${s.product_id}, so this warning will be ignored.`;
   }
-  if (s.sensed_week > s.start_week) return "sensed after the change starts — it warns of nothing";
+  if (s.sensed_week > s.start_week) return "This warning arrives after the change has started, so it is no help.";
   return null;
 }
 
@@ -679,18 +685,18 @@ export function towerNotes(
   const ranking = val("prep_ranking");
   const scores = isRecord(cfg.nexus_scores) ? Object.keys(cfg.nexus_scores).length : 0;
   if (ranking !== "none" && !(Number(val("prep_budget")) > 0)) {
-    notes.push("Preparedness ranks what to protect but has no budget, so nothing is funded.");
+    notes.push("Preparation is on but its budget is 0, so nothing will be bought in advance. Set a budget under Prepare.");
   }
   if (ranking === "nexus" && Number(val("prep_budget")) > 0 && scores === 0) {
-    notes.push("Preparedness ranks by nexus but holds no ranking: import the critical-node ranking, or nothing is funded.");
+    notes.push("Preparation needs to know what to protect first. Import the ranking from the stress test below.");
   }
   const keys = Array.isArray(cfg.key_customers) ? cfg.key_customers.length : 0;
   if (val("early_confirmation") === true && keys === 0) {
-    notes.push("Early confirmation needs a key account: with none, no order is confirmed.");
+    notes.push("Early order confirmation only works for key customers. Pick at least one below.");
   }
   const signals = Array.isArray(cfg.demand_signals) ? cfg.demand_signals.length : 0;
   if (shocks.length > 0 && signals === 0) {
-    notes.push("The scenario changes demand but the agents hold no demand signal, so they learn of it only when the orders arrive.");
+    notes.push("This scenario changes customer demand, but nobody has told the agents. They will only notice when the orders arrive.");
   }
   return notes;
 }
@@ -700,13 +706,13 @@ export function towerNotes(
 /** Each act's settings, in ladder order: the first key of each is the switch the
  *  step turns on, the rest are its tuning, carried from the scenario as set. */
 const LADDER_STAGES: { suffix: string; keys: string[]; on: Record<string, unknown> }[] = [
-  { suffix: "+ prepare", keys: ["managers", "prep_ranking", "prep_budget", "prep_week", "prep_buffer_weeks",
+  { suffix: "+ prepare in advance", keys: ["managers", "prep_ranking", "prep_budget", "prep_week", "prep_buffer_weeks",
     "prep_reserve_share", "reserve_fee_pct"], on: { managers: true } },
-  { suffix: "+ internal levers", keys: ["overtime", "overtime_factor", "overtime_premium_pct"], on: { overtime: true } },
-  { suffix: "+ customer levers", keys: ["pushout", "pushout_weeks", "pushout_discount_pct", "pullin", "pullin_weeks",
+  { suffix: "+ overtime", keys: ["overtime", "overtime_factor", "overtime_premium_pct"], on: { overtime: true } },
+  { suffix: "+ move customer orders", keys: ["pushout", "pushout_weeks", "pushout_discount_pct", "pullin", "pullin_weeks",
     "pullin_discount_pct", "early_confirmation", "confirmation_horizon_weeks", "confirmation_fee_pct"],
     on: { pushout: true, pullin: true, early_confirmation: true } },
-  { suffix: "control tower", keys: ["rehearsal", "rehearsal_horizon_weeks"], on: { rehearsal: true } },
+  { suffix: "+ test plans first", keys: ["rehearsal", "rehearsal_horizon_weeks"], on: { rehearsal: true } },
 ];
 
 export interface LadderArm {
@@ -731,7 +737,7 @@ export function ladderArms(cfg: CoordinationConfig): LadderArm[] {
   const arms: LadderArm[] = [
     { suffix: "no agents", coordination: { ...cfg, enabled: false } },
     {
-      suffix: "central planner",
+      suffix: "one central planner",
       coordination: ["negotiation", "eta_calibration", "risk_sensing"].reduce(
         (c, k) => set(c, k, false), set({ ...base }, "mode", "central")),
     },
@@ -742,7 +748,7 @@ export function ladderArms(cfg: CoordinationConfig): LadderArm[] {
     let next: CoordinationConfig = { ...cur };
     for (const k of stage.keys) if (Object.prototype.hasOwnProperty.call(cfg, k)) next[k] = cfg[k];
     for (const [k, v] of Object.entries(stage.on)) next = set(next, k, v);
-    if (stage.suffix === "+ prepare") {
+    if (stage.suffix === "+ prepare in advance") {
       const s = RESOLVED_SETTINGS.find((x) => x.key === "prep_ranking");
       if (s && settingValue(next, s) === "none") next = set(next, "prep_ranking", "nexus");
     }

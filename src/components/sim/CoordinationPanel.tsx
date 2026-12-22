@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -66,9 +65,34 @@ const NO_ROWS: DemandRows = { products: [], customers: [], byCustomer: {}, byPro
 const GROUP_TITLES: Record<SettingGroup, string> = {
   planning: "How they plan",
   capabilities: "What they may do",
-  tower: "Control tower: prepare, respond, recover",
-  limits: "Limits",
+  tower: "What the departments may do",
+  limits: "Spending and bidding limits",
 };
+
+/** Words for the engine's enum values, where the value itself is a code. */
+const OPTION_WORDS: Record<string, Record<string, string>> = {
+  mode: { mas: "Agents negotiate", central: "One central planner" },
+  prep_ranking: { none: "Off", nexus: "Most important items first (stress test)", volume: "Biggest spend first" },
+};
+
+/** How sure a warning or a map link is, in words. */
+const SURE_WORDS: Record<string, string> = {
+  verified: "Confirmed",
+  corroborated: "Heard from several sources",
+  provisional: "Not confirmed yet",
+  inferred: "Guessed from data",
+};
+
+/** "disruption-sentinel" → "Disruption Sentinel". */
+const sourceName = (src: string) => src.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+/** A detail setting is shown only while its lever is on. */
+function leverOn(cfg: CoordinationConfig, key: string): boolean {
+  const lever = RESOLVED_SETTINGS.find((x) => x.key === key);
+  if (!lever) return true;
+  const v = settingValue(cfg, lever);
+  return v !== false && v !== "none" && v != null;
+}
 
 /**
  * The coordinating agents (P-X.2) for THIS scenario — `recovery_overrides.coordination`.
@@ -95,23 +119,21 @@ export function CoordinationPanel({
   const setEdges = (next: CoordinationEdge[]) => save({ ...cfg, exposure_map: next });
 
   return (
-    <div className="flex flex-col gap-3 rounded-sm border border-border p-3">
+    <div className="flex flex-col gap-4 rounded-md border border-border p-4">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="flex items-center gap-2 text-xs font-medium">
-            <Users className="h-3.5 w-3.5 text-primary" />
-            Coordinating agents (P-X.2)
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
+            <Users className="h-4 w-4 text-muted-foreground" />
+            Coordinating agents
+            <span className="text-xs font-normal text-muted-foreground">P-X.2</span>
             {cfg.enabled && changed.length > 0 && (
-              <Badge variant="secondary" className="text-[10px] font-normal">
-                {changed.length} changed
-              </Badge>
+              <span className="text-xs font-normal text-muted-foreground">· {changed.length} changed</span>
             )}
           </span>
-          <span className="text-[11px] text-muted-foreground">
-            An orchestrator plans each cycle with risk, mapping, supply, fulfilment and finance agents and
-            one agent per supplier — negotiating spare capacity, buffering ahead of sensed disruptions and
-            correcting late supplier promises. The control tower adds department managers, customers who can
-            move orders, preparedness for the nexus and a rehearsal of every plan.
+          <span className="text-xs text-muted-foreground">
+            A team of software agents plans together each week: buying, production, sales and finance, plus one
+            agent for each supplier. They look for spare capacity, stock up before trouble they have been warned
+            about, and check whether suppliers keep their promises.
           </span>
         </div>
         <Switch
@@ -164,19 +186,30 @@ export function CoordinationPanel({
 // ── settings ────────────────────────────────────────────────────────────────
 
 function SettingsBlock({ cfg, onChange }: { cfg: CoordinationConfig; onChange: (c: CoordinationConfig) => void }) {
-  const groups: SettingGroup[] = ["planning", "capabilities", "tower", "limits"];
+  const group = (g: SettingGroup) => (
+    <div key={g} className="flex flex-col gap-3">
+      <h4 className="text-[13px] font-medium">{GROUP_TITLES[g]}</h4>
+      <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
+        {RESOLVED_SETTINGS.filter((s) => s.group === g && (!s.needs || leverOn(cfg, s.needs))).map((s) => (
+          <SettingField key={s.key} s={s} cfg={cfg} onChange={onChange} />
+        ))}
+      </div>
+    </div>
+  );
   return (
-    <div className="flex flex-col gap-3">
-      {groups.map((g) => (
-        <div key={g} className="flex flex-col gap-2">
-          <Label className="text-[11px] text-muted-foreground">{GROUP_TITLES[g]}</Label>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {RESOLVED_SETTINGS.filter((s) => s.group === g).map((s) => (
-              <SettingField key={s.key} s={s} cfg={cfg} onChange={onChange} />
-            ))}
-          </div>
+    <div className="flex flex-col gap-5">
+      {group("capabilities")}
+      {group("tower")}
+      <details className="group rounded-md border border-border/60 px-3 py-2">
+        <summary className="flex min-h-11 cursor-pointer items-center text-[13px] font-medium md:min-h-0">
+          More settings
+          <span className="ml-2 font-normal text-muted-foreground">planning rhythm, spending and bidding limits</span>
+        </summary>
+        <div className="flex flex-col gap-5 pt-3">
+          {group("planning")}
+          {group("limits")}
         </div>
-      ))}
+      </details>
     </div>
   );
 }
@@ -200,8 +233,8 @@ function SettingField({
     return (
       <div className="flex items-start justify-between gap-3" title={s.hint}>
         <div className="flex min-w-0 flex-col">
-          <span className="text-[11px] font-medium">{s.label}</span>
-          <span className="text-[10px] text-muted-foreground">{s.hint}</span>
+          <span className="text-[13px]">{s.label}</span>
+          <span className="text-xs text-muted-foreground">{s.hint}</span>
         </div>
         <Switch
           aria-label={s.label}
@@ -214,10 +247,9 @@ function SettingField({
   }
 
   const label = (
-    <Label className="text-[11px]" title={s.hint}>
+    <Label className="text-[13px] font-normal" title={rangeText(s) ? `Allowed: ${rangeText(s)}` : undefined}>
       {s.label}
-      {rangeText(s) && <span className="ml-1 font-normal text-muted-foreground">({rangeText(s)})</span>}
-      {!isDefault && <span className="ml-1 font-normal text-primary">· changed</span>}
+      {!isDefault && <span className="ml-1.5 text-xs text-muted-foreground">(changed)</span>}
     </Label>
   );
 
@@ -232,10 +264,10 @@ function SettingField({
           onChange={(e) => commit(e.target.value)}
         >
           {(s.options ?? []).map((o) => (
-            <option key={o} value={o}>{o === "mas" ? "agents (mas)" : o}</option>
+            <option key={o} value={o}>{OPTION_WORDS[s.key]?.[o] ?? o}</option>
           ))}
         </select>
-        <span className="text-[10px] text-muted-foreground">{s.hint}</span>
+        <span className="text-xs text-muted-foreground">{s.hint}</span>
       </div>
     );
   }
@@ -247,12 +279,12 @@ function SettingField({
         value={current == null ? null : Number(current)}
         step={s.kind === "integer" ? "1" : "any"}
         nullable={s.kind === "nullable_number"}
-        placeholder={s.kind === "nullable_number" ? "no cap" : String(s.default ?? "")}
+        placeholder={s.kind === "nullable_number" ? (s.key === "weekly_budget" ? "No limit" : "Automatic") : String(s.default ?? "")}
         problem={(v) => settingProblem(s, v)}
         onCommit={commit}
         ariaLabel={s.label}
       />
-      <span className="text-[10px] text-muted-foreground">{s.hint}</span>
+      <span className="text-xs text-muted-foreground">{s.hint}</span>
     </div>
   );
 }
@@ -339,16 +371,19 @@ function SignalsBlock({
 
   return (
     <div className="flex flex-col gap-2 border-t border-border/60 pt-3">
-      <Label className="flex items-center gap-1.5 text-[11px]">
-        <Radar className="h-3.5 w-3.5" />
-        Risk signals
-        <span className="font-normal text-muted-foreground">
-          — information only: a signal makes the agents buffer, the scenario’s events decide what happens
-        </span>
-      </Label>
+      <div className="flex flex-col gap-0.5">
+        <h4 className="flex items-center gap-1.5 text-[13px] font-medium">
+          <Radar className="h-4 w-4 text-muted-foreground" />
+          Risk warnings
+        </h4>
+        <p className="text-xs text-muted-foreground">
+          Early warnings about a supplier, or a firm behind it. The agents stock up when they hear one; what
+          really happens is set by the scenario’s events.
+        </p>
+      </div>
       {signals.length === 0 && (
-        <p className="text-[11px] text-muted-foreground">
-          None. A Disruption Sentinel alert filed with “plan with agents” brings its signals here; or add one.
+        <p className="text-xs text-muted-foreground">
+          No warnings yet. Alerts sent from the Disruption Sentinel with “plan with agents” appear here, or add one below.
         </p>
       )}
       {signals.map((s, i) => {
@@ -356,12 +391,11 @@ function SignalsBlock({
         const notes = signalNotes(v, supplierIds, edges, tw);
         return (
           <div key={i} className="flex flex-col gap-2 rounded-sm border border-border/60 p-2">
-            <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="font-medium">{v.target || "—"}</span>
-              <Badge variant="outline" className="text-[10px] font-normal">{v.eventType}</Badge>
-              {v.source && (
-                <Badge variant="secondary" className="text-[10px] font-normal">from {v.source}</Badge>
-              )}
+            <div className="flex flex-wrap items-center gap-2 text-[13px]">
+              <span className="font-medium">{v.target || "Unnamed"}</span>
+              <span className="text-muted-foreground">
+                {v.eventType.replace(/_/g, " ")}{v.source ? `, from ${sourceName(v.source)}` : ""}
+              </span>
               <Button
                 type="button"
                 variant="ghost"
@@ -373,21 +407,21 @@ function SignalsBlock({
               </Button>
             </div>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              <MiniNumber label="Sensed (week)" value={v.sensedWeek} step="1" min={0}
+              <MiniNumber label="Heard in week" value={v.sensedWeek} step="1" min={0}
                 onCommit={(n) => patch(i, { sensedWeek: n })} />
               <MiniNumber label="Expected outage (weeks)" value={round2(v.durationWeeks)} step="any" min={0.01}
                 onCommit={(n) => patch(i, { durationWeeks: n })} />
-              <MiniNumber label="Onset delay (weeks)" value={round2(v.onsetDelayWeeks)} step="any" min={0}
+              <MiniNumber label="Starts after (weeks)" value={round2(v.onsetDelayWeeks)} step="any" min={0}
                 onCommit={(n) => patch(i, { onsetDelayWeeks: n })} />
               <div className="flex flex-col gap-1">
-                <Label className="text-[10px] text-muted-foreground">Corroboration</Label>
+                <Label className="text-xs font-normal text-muted-foreground">How sure</Label>
                 <select
-                  aria-label="Corroboration"
+                  aria-label="How sure"
                   className={cn("w-full px-2 outline-none", FIELD_H, FIELD_BOX)}
                   value={v.status}
                   onChange={(e) => patch(i, { status: e.target.value as SignalView["status"] })}
                 >
-                  {SIGNAL_STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
+                  {SIGNAL_STATUSES.map((st) => <option key={st} value={st}>{SURE_WORDS[st] ?? st}</option>)}
                 </select>
               </div>
             </div>
@@ -405,7 +439,7 @@ function SignalsBlock({
       )}
       <div className="grid grid-cols-1 items-end gap-2 md:grid-cols-[1fr_7rem_auto]">
         <div className="flex flex-col gap-1">
-          <Label className="text-[10px] text-muted-foreground">Supplier or mapped upstream firm</Label>
+          <Label className="text-xs font-normal text-muted-foreground">Add a warning about</Label>
           <select
             aria-label="Signal target"
             className={cn("w-full px-2.5 outline-none", FIELD_H, FIELD_BOX, !target && "text-muted-foreground")}
@@ -426,13 +460,13 @@ function SignalsBlock({
           </select>
         </div>
         <div className="flex flex-col gap-1">
-          <Label className="text-[10px] text-muted-foreground">Sensed (week)</Label>
+          <Label className="text-xs font-normal text-muted-foreground">Heard in week</Label>
           <Input type="number" min={0} step="1" value={week} aria-label="Sensed week"
             onChange={(e) => setWeek(e.target.value)} className="h-8 min-h-11 text-xs md:min-h-0" />
         </div>
         <Button type="button" variant="outline" size="sm" disabled={!target}
           className="h-8 min-h-11 px-3 text-[11px] md:min-h-0" onClick={add}>
-          Add signal
+          Add
         </Button>
       </div>
     </div>
@@ -523,11 +557,15 @@ function ExposureBlock({
   return (
     <div className="flex flex-col gap-2 border-t border-border/60 pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label className="flex items-center gap-1.5 text-[11px]">
-          <Network className="h-3.5 w-3.5" />
-          Exposure map
-          <span className="font-normal text-muted-foreground">— which upstream firm supplies which supplier</span>
-        </Label>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h4 className="flex items-center gap-1.5 text-[13px] font-medium">
+            <Network className="h-4 w-4 text-muted-foreground" />
+            Who supplies our suppliers
+          </h4>
+          <p className="text-xs text-muted-foreground">
+            The firms further upstream behind each supplier, so a warning about them reaches the agents in time.
+          </p>
+        </div>
         <Button
           type="button"
           variant="outline"
@@ -536,14 +574,13 @@ function ExposureBlock({
           className="h-7 min-h-11 px-2 text-[11px] md:min-h-0"
           onClick={() => void importMap()}
         >
-          {busy ? "Reading the map…" : "Import from Network Cartographer"}
+          {busy ? "Loading…" : "Load from Network Cartographer"}
         </Button>
       </div>
       {lastImport && <p className="text-[10px] text-muted-foreground">{lastImport}</p>}
       {edges.length === 0 && (
-        <p className="text-[11px] text-muted-foreground">
-          None. Without a map the agents act only on signals that name a supplier directly; with one, a signal
-          on an upstream firm warns them before it reaches the supplier.
+        <p className="text-xs text-muted-foreground">
+          Nothing loaded. Without it, the agents only react to warnings that name one of our suppliers directly.
         </p>
       )}
       {edges.map((e, i) => {
@@ -551,14 +588,12 @@ function ExposureBlock({
         const prov = (e.provenance ?? {}) as Record<string, unknown>;
         return (
           <div key={`${e.upstream_id}|${e.supplier_id}|${i}`}
-            className="flex flex-wrap items-center gap-2 rounded-sm border border-border/60 px-2 py-1.5 text-[11px]">
+            className="flex flex-wrap items-center gap-2 rounded-md border border-border/70 px-3 py-2 text-[13px]">
             <span className="font-medium">{e.upstream_id}</span>
             <span className="text-muted-foreground">supplies</span>
             <span className="font-medium">{e.supplier_id}</span>
             {typeof prov.source === "string" && (
-              <Badge variant="secondary" className="text-[10px] font-normal">
-                {prov.source}{typeof prov.map_status === "string" ? ` · ${prov.map_status}` : ""}
-              </Badge>
+              <span className="text-xs text-muted-foreground">from {sourceName(prov.source)}</span>
             )}
             <select
               aria-label={`Confidence of ${e.upstream_id} to ${e.supplier_id}`}
@@ -566,7 +601,7 @@ function ExposureBlock({
               value={e.confidence ?? "verified"}
               onChange={(ev) => patch(i, ev.target.value as CoordinationEdge["confidence"])}
             >
-              {EDGE_CONFIDENCES.map((c) => <option key={c} value={c}>{c}</option>)}
+              {EDGE_CONFIDENCES.map((c) => <option key={c} value={c}>{SURE_WORDS[c] ?? c}</option>)}
             </select>
             <Button type="button" variant="ghost" size="sm" className="h-7 min-h-11 px-2 text-[11px] md:min-h-0"
               onClick={() => remove(i)}>

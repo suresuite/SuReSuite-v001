@@ -116,19 +116,19 @@ export function newShock(product: string, warmupWeek: number | null): DemandShoc
 /** Why the mapper would skip this shock, or null. Mirrors `_map_demand_shocks`. */
 export function shockProblem(s: DemandShock, rows: DemandRows): string | null {
   const r = DEMAND_SHOCK_RULE;
-  if (!rows.products.includes(s.product_id)) return `no product named ${s.product_id} in this project — skipped`;
+  if (!rows.products.includes(s.product_id)) return `This project has no product called ${s.product_id}, so this change will be ignored.`;
   if (s.customer_id && !(rows.byProduct[s.product_id] ?? []).includes(s.customer_id)) {
-    return `${s.customer_id} does not buy ${s.product_id} — skipped`;
+    return `${s.customer_id} doesn't buy ${s.product_id}, so this change will be ignored.`;
   }
   if (!Number.isInteger(s.start_week) || s.start_week < r.start_week_min) {
-    return `the start must be a whole week of at least ${r.start_week_min}`;
+    return `The start week must be a whole number, ${r.start_week_min} or more.`;
   }
   if (!Number.isInteger(s.duration_weeks) || s.duration_weeks < r.duration_weeks_min
       || s.duration_weeks > r.duration_weeks_max) {
-    return `the duration must be ${r.duration_weeks_min}–${r.duration_weeks_max} whole weeks`;
+    return `It must last between ${r.duration_weeks_min} and ${r.duration_weeks_max} whole weeks.`;
   }
   if (!(s.factor >= r.factor_min && s.factor <= r.factor_max)) {
-    return `the factor must be ${r.factor_min}–${r.factor_max}`;
+    return `The change must be between ${Math.round((r.factor_min - 1) * 100)} % and +${Math.round((r.factor_max - 1) * 100)} %.`;
   }
   return null;
 }
@@ -140,9 +140,17 @@ export function factorLabel(f: number): string {
   return pct > 0 ? `+${pct} %` : `−${Math.abs(pct)} %`;
 }
 
-/** "P2 · K · weeks 34–45 · +80 %". */
+/** "Customer K orders 80 % more P2 in weeks 30–37." */
 export function describeShock(s: DemandShock): string {
   const end = s.start_week + s.duration_weeks - 1;
-  const win = s.duration_weeks <= 1 ? `week ${s.start_week}` : `weeks ${s.start_week}–${end}`;
-  return `${s.product_id} · ${s.customer_id || "every customer"} · ${win} · ${factorLabel(s.factor)}`;
+  const when = s.duration_weeks <= 1 ? `in week ${s.start_week}` : `in weeks ${s.start_week}–${end}`;
+  const who = s.customer_id ? `Customer ${s.customer_id} orders` : "All customers order";
+  const pct = Math.round((s.factor - 1) * 100);
+  if (pct === 0) return `${who} the usual amount of ${s.product_id} ${when}.`;
+  if (s.factor <= 0) return `${who} no ${s.product_id} at all ${when}.`;
+  return `${who} ${Math.abs(pct)} % ${pct > 0 ? "more" : "less"} ${s.product_id} ${when}.`;
 }
+
+/** A demand factor shown as a change in percent: 1.8 ↔ +80. */
+export const factorToPct = (f: number) => Math.round((f - 1) * 100);
+export const pctToFactor = (p: number) => Math.round((1 + p / 100) * 1000) / 1000;

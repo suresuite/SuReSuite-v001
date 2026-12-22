@@ -15,10 +15,10 @@ const render = (p: Partial<P>) =>
 describe("DemandShockEditor", () => {
   it("empty: says what a change is and offers the project's products", () => {
     const html = render({});
-    expect(html).toContain("Demand changes");
-    expect(html).toContain("Add a surge");
+    expect(html).toContain("Changes in customer demand");
+    expect(html).toContain("sudden rush of orders");
     expect(html).toContain(">P1</option>");
-    expect(html).toContain("Add demand change");
+    expect(html).toContain("Choose a product");
   });
 
   it("a change: its summary, its buyers, and why the mapper would skip it", () => {
@@ -28,9 +28,10 @@ describe("DemandShockEditor", () => {
         { product_id: "P2", customer_id: "R1", start_week: 10, duration_weeks: 4, factor: 0.5 },
       ],
     });
-    expect(html).toContain("P2 · K · weeks 30–37 · +80 %");
-    expect(html).toContain("R1 does not buy P2");
-    expect(html).toContain("inside the warm-up");
+    expect(html).toContain("Customer K orders 80 % more P2 in weeks 30–37.");
+    expect(html).toContain('value="80"');
+    expect(html).toContain("R1 doesn&#x27;t buy P2");
+    expect(html).toContain("during the warm-up");
   });
 
   it("a project with no outbound lanes says why nothing can be named", () => {

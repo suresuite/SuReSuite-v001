@@ -1,13 +1,12 @@
-import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { FIELD_BOX, FIELD_H } from "./DisruptionFields";
+import { HeadsUp, NumberInput, PlainSection } from "./PlainSection";
 import {
   SIGNAL_STATUSES,
   controlTowerOn,
@@ -22,8 +21,9 @@ import {
   type CoordinationDemandSignal,
   type NexusBattery,
 } from "@/lib/sim/coordination";
-import { describeShock, type DemandRows, type DemandShock } from "@/lib/sim/demandShocks";
-import { Crown, Gauge, Layers, Megaphone, ShieldCheck } from "lucide-react";
+import { describeShock, factorToPct, pctToFactor, type DemandRows, type DemandShock } from "@/lib/sim/demandShocks";
+import { Crown, Layers, Megaphone, ShieldCheck } from "lucide-react";
+import { formatMoney } from "@/lib/sim/money";
 
 /** `get_nexus_stress_results` is newer than the generated client types. */
 type NexusRpc = {
@@ -41,35 +41,43 @@ interface Props {
   onBuildLadder?: () => Promise<void>;
 }
 
+const STATUS_WORDS: Record<string, string> = {
+  verified: "Confirmed",
+  corroborated: "Heard from several sources",
+  provisional: "Not confirmed yet",
+};
+
+const btn = "h-8 min-h-11 px-3 text-xs md:min-h-0";
+
 /**
- * The control tower's inputs (multi-agent-coordination.md §11): who the key
- * accounts are, what the analyst ranks as the nexus (read from the project's
- * stress battery, never typed), and what the customers have told sales. The
- * levers themselves are settings in the group above; this block holds the
- * lists, and says what the settings leave undone.
+ * The control tower's inputs (multi-agent-coordination.md §11): the key
+ * customers, what to protect first (read from the project's stress battery,
+ * never typed), and what customers have told sales. The levers themselves are
+ * the settings above; this block holds the lists, and says what is missing.
  */
 export function ControlTowerBlock({ cfg, onChange, rows, shocks, projectId, onBuildLadder }: Props) {
   const on = controlTowerOn(cfg);
   const notes = towerNotes(cfg, shocks);
   return (
-    <div className="flex flex-col gap-3 border-t border-border/60 pt-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label className="flex items-center gap-1.5 text-[11px]">
-          <Gauge className="h-3.5 w-3.5" />
-          Control tower
-          <span className="font-normal text-muted-foreground">
-            — prepare for the nexus, sense demand, respond across departments, rehearse each plan
-          </span>
-        </Label>
-        <Button type="button" variant={on ? "secondary" : "outline"} size="sm" disabled={on}
-          className="h-7 min-h-11 px-2 text-[11px] md:min-h-0"
+    <div className="flex flex-col gap-5 border-t border-border/60 pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-muted/50 p-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h4 className="text-[13px] font-medium">Control tower setup</h4>
+          <p className="text-xs text-muted-foreground">
+            Lets the agents prepare before trouble, hear early about demand changes, work across departments and
+            try each plan in the simulator before using it.
+          </p>
+        </div>
+        <Button type="button" variant={on ? "secondary" : "default"} size="sm" disabled={on} className={btn}
           onClick={() => onChange(withControlTower(cfg))}>
-          {on ? "Full control tower on" : "Turn on the full control tower"}
+          {on ? "Everything is on" : "Turn everything on"}
         </Button>
       </div>
-      {notes.map((n) => (
-        <p key={n} className="text-[10px] text-amber-700 dark:text-amber-400">{n}</p>
-      ))}
+      {notes.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          {notes.map((n) => <HeadsUp key={n}>{n}</HeadsUp>)}
+        </div>
+      )}
       <KeyCustomers cfg={cfg} onChange={onChange} rows={rows} />
       <NexusRanking cfg={cfg} onChange={onChange} projectId={projectId} />
       <DemandSignals cfg={cfg} onChange={onChange} rows={rows} shocks={shocks} />
@@ -94,42 +102,32 @@ function LadderBuilder({ cfg, onBuild }: { cfg: CoordinationConfig; onBuild: () 
     }
   };
   return (
-    <div className="flex flex-col gap-1.5 rounded-sm border border-dashed border-border p-2">
-      <Label className="flex items-center gap-1.5 text-[11px]">
-        <Layers className="h-3.5 w-3.5" />
-        Comparison ladder
-        <span className="font-normal text-muted-foreground">
-          — this scenario's world, one more act per step, ready to run and compare
-        </span>
-      </Label>
-      <ol className="flex flex-wrap gap-1 text-[10px] text-muted-foreground">
-        {arms.map((a, i) => (
-          <li key={a.suffix}>
-            <Badge variant="outline" className="text-[10px] font-normal">{i + 1}. {a.suffix}</Badge>
-          </li>
-        ))}
+    <PlainSection
+      icon={<Layers className="h-4 w-4 text-muted-foreground" />}
+      title="Compare step by step"
+      help={`Makes ${arms.length} copies of this scenario. Each one adds one more capability, so after running them you can see what each step is worth.`}
+    >
+      <ol className="list-inside list-decimal columns-1 text-xs text-muted-foreground sm:columns-2">
+        {arms.map((a) => <li key={a.suffix} className="py-0.5">{a.suffix[0].toUpperCase() + a.suffix.slice(1)}</li>)}
       </ol>
       {asking ? (
-        <div className="flex flex-wrap items-center gap-2 text-[11px]">
-          <span>Create {arms.length} new scenarios beside this one?</span>
-          <Button type="button" size="sm" disabled={busy} className="h-7 min-h-11 px-2 text-[11px] md:min-h-0"
-            onClick={() => void build()}>
-            {busy ? "Creating…" : `Create ${arms.length} scenarios`}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span>Create {arms.length} new scenarios next to this one?</span>
+          <Button type="button" size="sm" disabled={busy} className={btn} onClick={() => void build()}>
+            {busy ? "Creating…" : `Yes, create ${arms.length}`}
           </Button>
-          <Button type="button" variant="ghost" size="sm" disabled={busy}
-            className="h-7 min-h-11 px-2 text-[11px] md:min-h-0" onClick={() => setAsking(false)}>
+          <Button type="button" variant="ghost" size="sm" disabled={busy} className={btn} onClick={() => setAsking(false)}>
             Cancel
           </Button>
         </div>
       ) : (
         <div>
-          <Button type="button" variant="outline" size="sm" className="h-7 min-h-11 px-2 text-[11px] md:min-h-0"
-            onClick={() => setAsking(true)}>
-            Build the comparison ladder
+          <Button type="button" variant="outline" size="sm" className={btn} onClick={() => setAsking(true)}>
+            Create the comparison scenarios
           </Button>
         </div>
       )}
-    </div>
+    </PlainSection>
   );
 }
 
@@ -140,25 +138,20 @@ function KeyCustomers({ cfg, onChange, rows }: Pick<Props, "cfg" | "onChange" | 
     onChange({ ...cfg, key_customers: next });
   };
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label className="flex items-center gap-1.5 text-[11px]">
-        <Crown className="h-3.5 w-3.5" />
-        Key accounts
-        <span className="font-normal text-muted-foreground">
-          — asked last to move an order; confirm their orders early when that lever is on
-        </span>
-      </Label>
+    <PlainSection
+      icon={<Crown className="h-4 w-4 text-muted-foreground" />}
+      title="Key customers"
+      help="They are the last ones asked to wait for an order, and can confirm their orders early."
+    >
       {rows.customers.length === 0 ? (
-        <p className="text-[11px] text-muted-foreground">This project's outbound lanes name no customer yet.</p>
+        <p className="text-xs text-muted-foreground">This project has no customers on its outbound lanes yet.</p>
       ) : (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {rows.customers.map((c) => {
             const active = keys.includes(c);
             return (
               <Button key={c} type="button" size="sm" variant={active ? "default" : "outline"}
-                aria-pressed={active}
-                className="h-7 min-h-11 px-2.5 text-[11px] md:min-h-0"
-                onClick={() => toggle(c)}>
+                aria-pressed={active} className={cn(btn, "min-w-12")} onClick={() => toggle(c)}>
                 {c}
               </Button>
             );
@@ -166,11 +159,9 @@ function KeyCustomers({ cfg, onChange, rows }: Pick<Props, "cfg" | "onChange" | 
         </div>
       )}
       {keys.filter((k) => !rows.customers.includes(k)).map((k) => (
-        <span key={k} className="text-[10px] text-amber-700 dark:text-amber-400">
-          {k} buys nothing in this project — the mapper skips it
-        </span>
+        <HeadsUp key={k}>{k} doesn't buy anything in this project, so it will be ignored.</HeadsUp>
       ))}
-    </div>
+    </PlainSection>
   );
 }
 
@@ -179,7 +170,8 @@ function NexusRanking({ cfg, onChange, projectId }: Pick<Props, "cfg" | "onChang
   const [busy, setBusy] = useState(false);
   const ranked = rankedScores(cfg.nexus_scores as Record<string, number> | undefined);
   const prov = ((cfg.provenance as Record<string, unknown> | undefined)?.nexus ?? null) as
-    { run_id?: string | null; finished_at?: string | null; data_is_current?: boolean | null } | null;
+    { finished_at?: string | null; data_is_current?: boolean | null; kinds?: Record<string, string> } | null;
+  const kind = (id: string) => (prov?.kinds?.[id] === "supplier" ? "Supplier" : prov?.kinds?.[id] === "material" ? "Material" : "");
 
   const importRanking = async () => {
     if (!projectId || !user?.id) return;
@@ -192,7 +184,7 @@ function NexusRanking({ cfg, onChange, projectId }: Pick<Props, "cfg" | "onChang
       if (error) throw new Error(error.message);
       const battery = (data ?? { run_id: null }) as NexusBattery;
       if (!battery.run_id) {
-        toast.info("This project has no published stress battery yet — run one from the Nexus card first.");
+        toast.info("This project has no stress test results yet. Run one from the Nexus card first.");
         return;
       }
       onChange(withNexusScores(cfg, battery));
@@ -204,52 +196,53 @@ function NexusRanking({ cfg, onChange, projectId }: Pick<Props, "cfg" | "onChang
   };
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label className="flex items-center gap-1.5 text-[11px]">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          What to protect first
-          <span className="font-normal text-muted-foreground">— the simulator's own ranking of what the company cannot lose</span>
-        </Label>
+    <PlainSection
+      icon={<ShieldCheck className="h-4 w-4 text-muted-foreground" />}
+      title="What to protect first"
+      help="Taken from this project's stress test: how much money the company loses when each item fails."
+      action={
         <div className="flex gap-1.5">
           {ranked.length > 0 && (
-            <Button type="button" variant="ghost" size="sm" className="h-7 min-h-11 px-2 text-[11px] md:min-h-0"
+            <Button type="button" variant="ghost" size="sm" className={btn}
               onClick={() => onChange({ ...cfg, nexus_scores: {} })}>
               Clear
             </Button>
           )}
-          <Button type="button" variant="outline" size="sm" disabled={!projectId || !user?.id || busy}
-            className="h-7 min-h-11 px-2 text-[11px] md:min-h-0" onClick={() => void importRanking()}>
-            {busy ? "Reading the battery…" : ranked.length ? "Refresh from the stress battery" : "Import from the stress battery"}
+          <Button type="button" variant="outline" size="sm" disabled={!projectId || !user?.id || busy} className={btn}
+            onClick={() => void importRanking()}>
+            {busy ? "Loading…" : ranked.length ? "Update from stress test" : "Load from stress test"}
           </Button>
         </div>
-      </div>
+      }
+    >
       {ranked.length === 0 ? (
-        <p className="text-[11px] text-muted-foreground">
-          None. Preparedness by nexus funds protection in the order the project's critical-node stress battery
-          gives; without one it funds nothing.
+        <p className="text-xs text-muted-foreground">
+          Nothing loaded yet. Without it, the preparation budget doesn't know where to go.
         </p>
       ) : (
-        <ol className="flex flex-col gap-0.5 text-[11px]">
+        <ol className="flex flex-col divide-y divide-border/60 rounded-md border border-border/60 text-[13px]">
           {ranked.slice(0, 6).map(([id, eur], i) => (
-            <li key={id} className="flex items-center gap-2">
-              <span className="w-4 text-right text-muted-foreground">{i + 1}</span>
-              <span className="font-medium">{id}</span>
-              <span className="ml-auto tabular-nums text-muted-foreground">€{Math.round(eur).toLocaleString()} lost per outage</span>
+            <li key={id} className="flex items-center gap-3 px-3 py-1.5">
+              <span className="w-4 text-right tabular-nums text-muted-foreground">{i + 1}</span>
+              <span>
+                {kind(id) && <span className="text-muted-foreground">{kind(id)} </span>}
+                <span className="font-medium">{id}</span>
+              </span>
+              <span className="ml-auto tabular-nums">{formatMoney(eur)} <span className="text-muted-foreground">per outage</span></span>
             </li>
           ))}
           {ranked.length > 6 && (
-            <li className="text-[10px] text-muted-foreground">…and {ranked.length - 6} more</li>
+            <li className="px-3 py-1.5 text-xs text-muted-foreground">and {ranked.length - 6} more</li>
           )}
         </ol>
       )}
-      {prov && (
-        <span className="text-[10px] text-muted-foreground">
-          From the stress battery{prov.finished_at ? ` prepared ${new Date(prov.finished_at).toLocaleString()}` : ""}.
-          {prov.data_is_current === false && " The project's data has changed since — refresh after re-running it."}
-        </span>
+      {prov?.finished_at && (
+        <p className="text-xs text-muted-foreground">
+          Stress test from {new Date(prov.finished_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}.
+          {prov.data_is_current === false && " The project's data has changed since then, so consider re-running it."}
+        </p>
       )}
-    </div>
+    </PlainSection>
   );
 }
 
@@ -264,85 +257,60 @@ function DemandSignals({ cfg, onChange, rows, shocks }: Pick<Props, "cfg" | "onC
   const uncovered = shocks.filter((sh) => !covered(sh));
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label className="flex items-center gap-1.5 text-[11px]">
-          <Megaphone className="h-3.5 w-3.5" />
-          Demand signals
-          <span className="font-normal text-muted-foreground">— what customers have told sales; information only</span>
-        </Label>
-        <Button type="button" variant="outline" size="sm" disabled={uncovered.length === 0}
-          className="h-7 min-h-11 px-2 text-[11px] md:min-h-0"
+    <PlainSection
+      icon={<Megaphone className="h-4 w-4 text-muted-foreground" />}
+      title="What customers have told us"
+      help="Early warnings the agents can plan around. What really happens to demand is set in the scenario's schedule."
+      action={uncovered.length > 0 ? (
+        <Button type="button" variant="outline" size="sm" className={btn}
           onClick={() => set([...signals, ...uncovered.map((sh) => demandSignalFromShock(sh))])}>
-          {uncovered.length
-            ? `Hear of ${uncovered.length} demand change${uncovered.length === 1 ? "" : "s"} 8 weeks ahead`
-            : "Every demand change has a signal"}
+          Warn 8 weeks ahead of {uncovered.length === 1 ? "the demand change" : `the ${uncovered.length} demand changes`}
         </Button>
-      </div>
+      ) : undefined}
+    >
       {signals.length === 0 && (
-        <p className="text-[11px] text-muted-foreground">
-          None. A signal lets sales pull orders in before a surge and the plan buy for it; the scenario's demand
-          changes decide what really happens.
+        <p className="text-xs text-muted-foreground">
+          No warnings yet. With one, sales can move orders before a rush and purchasing can buy ahead.
         </p>
       )}
       {signals.map((s, i) => {
         const problem = demandSignalProblem(s, rows);
         return (
-          <div key={i} className="flex flex-col gap-2 rounded-sm border border-border/60 p-2">
-            <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="font-medium">
-                {describeShock({ product_id: s.product_id, customer_id: s.customer_id, start_week: s.start_week,
-                  duration_weeks: s.duration_weeks, factor: s.factor_estimate })}
-              </span>
-              <Badge variant="outline" className="text-[10px] font-normal">heard week {s.sensed_week}</Badge>
-              <Button type="button" variant="ghost" size="sm" className="ml-auto h-7 min-h-11 px-2 text-[11px] md:min-h-0"
+          <div key={i} className="flex flex-col gap-3 rounded-md border border-border/70 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="flex-1 text-[13px]">
+                <span className="text-muted-foreground">Heard in week {s.sensed_week}: </span>
+                <span className="font-medium">
+                  {describeShock({ product_id: s.product_id, customer_id: s.customer_id, start_week: s.start_week,
+                    duration_weeks: s.duration_weeks, factor: s.factor_estimate })}
+                </span>
+              </p>
+              <Button type="button" variant="ghost" size="sm" className="h-7 min-h-11 px-2 text-xs text-muted-foreground md:min-h-0"
                 onClick={() => set(signals.filter((_, j) => j !== i))}>
                 Remove
               </Button>
             </div>
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              <Num label="Heard (week)" value={s.sensed_week} step="1" min={0} whole
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <NumberInput label="Heard in week" value={s.sensed_week} min={0} whole
                 onCommit={(n) => patch(i, { sensed_week: n })} />
-              <Num label="Expected from (week)" value={s.start_week} step="1" min={0} whole
+              <NumberInput label="Expected from week" value={s.start_week} min={0} whole
                 onCommit={(n) => patch(i, { start_week: n })} />
-              <Num label="Expected factor" value={s.factor_estimate} step="0.05" min={0} max={5}
-                onCommit={(n) => patch(i, { factor_estimate: n })} />
+              <NumberInput label="Expected change" suffix="%" step="5" value={s.factor_estimate} min={-100} max={400}
+                toShown={factorToPct} fromShown={pctToFactor} onCommit={(f) => patch(i, { factor_estimate: f })} />
               <div className="flex flex-col gap-1">
-                <Label className="text-[10px] text-muted-foreground">Corroboration</Label>
-                <select aria-label="Demand signal corroboration"
-                  className={cn("w-full px-2 outline-none", FIELD_H, FIELD_BOX)}
+                <Label className="text-xs font-normal text-muted-foreground">How sure</Label>
+                <select aria-label="How sure"
+                  className={cn("w-full px-2.5 text-sm outline-none", FIELD_H, FIELD_BOX)}
                   value={s.status ?? "verified"}
                   onChange={(e) => patch(i, { status: e.target.value as CoordinationDemandSignal["status"] })}>
-                  {SIGNAL_STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
+                  {SIGNAL_STATUSES.map((st) => <option key={st} value={st}>{STATUS_WORDS[st] ?? st}</option>)}
                 </select>
               </div>
             </div>
-            {problem && <span className="text-[10px] text-amber-700 dark:text-amber-400">{problem}</span>}
+            {problem && <HeadsUp>{problem}</HeadsUp>}
           </div>
         );
       })}
-    </div>
-  );
-}
-
-function Num({
-  label, value, step, min, max, whole, onCommit,
-}: { label: string; value: number; step: string; min: number; max?: number; whole?: boolean; onCommit: (n: number) => void }) {
-  const [text, setText] = useState(String(value));
-  useEffect(() => setText(String(value)), [value]);
-  return (
-    <div className="flex flex-col gap-1">
-      <Label className="text-[10px] text-muted-foreground">{label}</Label>
-      <Input type="number" step={step} min={min} max={max} aria-label={label} value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          const n = Number(e.target.value);
-          const ok = e.target.value !== "" && Number.isFinite(n) && n >= min && (max == null || n <= max)
-            && (!whole || Number.isInteger(n));
-          if (ok) onCommit(n);
-        }}
-        onBlur={() => setText(String(value))}
-        className="h-8 min-h-11 text-xs md:min-h-0" />
-    </div>
+    </PlainSection>
   );
 }

@@ -29,7 +29,8 @@ import {
   withControlTower,
   withNexusScores,
 } from "@/lib/sim/coordination";
-import { actSummary, agentConversation, entryAct, filterByAct, normalizeTrace } from "@/lib/sim/decisionTrace";
+import { actSummary, agentConversation, entryAct, filterByAct, normalizeTrace, type AgentMessage, type AgentOutcome } from "@/lib/sim/decisionTrace";
+import { messageSentence, outcomeSentence, rehearsalScores, units } from "@/lib/sim/conversationText";
 import registry from "@/lib/policies/registry.generated.json";
 
 const LANES = [
@@ -57,13 +58,13 @@ describe("demand changes", () => {
     expect(rows.byProduct.P2).toEqual(["K", "R1"]);
     const ok = { product_id: "P2", customer_id: "K", start_week: 30, duration_weeks: 8, factor: 1.8 };
     expect(shockProblem(ok, rows)).toBeNull();
-    expect(shockProblem({ ...ok, customer_id: "R2" }, rows)).toContain("does not buy");
-    expect(shockProblem({ ...ok, product_id: "PX" }, rows)).toContain("no product");
-    expect(shockProblem({ ...ok, duration_weeks: 0 }, rows)).toContain("duration");
-    expect(shockProblem({ ...ok, factor: 6 }, rows)).toContain("factor");
-    expect(describeShock(ok)).toBe("P2 · K · weeks 30–37 · +80 %");
+    expect(shockProblem({ ...ok, customer_id: "R2" }, rows)).toContain("doesn't buy");
+    expect(shockProblem({ ...ok, product_id: "PX" }, rows)).toContain("no product called PX");
+    expect(shockProblem({ ...ok, duration_weeks: 0 }, rows)).toContain("must last between");
+    expect(shockProblem({ ...ok, factor: 6 }, rows)).toContain("+400 %");
+    expect(describeShock(ok)).toBe("Customer K orders 80 % more P2 in weeks 30–37.");
     expect(describeShock({ ...ok, customer_id: null, factor: 0.5, duration_weeks: 1 }))
-      .toBe("P2 · every customer · week 30 · −50 %");
+      .toBe("All customers order 50 % less P2 in week 30.");
     expect(newShock("P1", 15).start_week).toBe(19);
   });
 
@@ -85,8 +86,8 @@ describe("the agents panel's control-tower inputs", () => {
     expect(val(cfg, "prep_ranking")).toBe("nexus");
     expect(cfg.prep_budget).toBeUndefined();
     expect(towerNotes(cfg, [])).toEqual(expect.arrayContaining([
-      expect.stringContaining("no budget"),
-      expect.stringContaining("key account"),
+      expect.stringContaining("budget is 0"),
+      expect.stringContaining("key customers"),
     ]));
   });
 
@@ -107,8 +108,8 @@ describe("the agents panel's control-tower inputs", () => {
     const sig = demandSignalFromShock(shock);
     expect(sig).toMatchObject({ sensed_week: 22, start_week: 30, factor_estimate: 1.8, customer_id: "K" });
     expect(demandSignalProblem(sig, rows)).toBeNull();
-    expect(demandSignalProblem({ ...sig, sensed_week: 31 }, rows)).toContain("warns of nothing");
-    expect(towerNotes({ enabled: true }, [shock])).toEqual([expect.stringContaining("no demand signal")]);
+    expect(demandSignalProblem({ ...sig, sensed_week: 31 }, rows)).toContain("no help");
+    expect(towerNotes({ enabled: true }, [shock])).toEqual([expect.stringContaining("nobody has told the agents")]);
     expect(towerNotes({ enabled: true, demand_signals: [sig] }, [shock])).toEqual([]);
   });
 });
@@ -121,7 +122,8 @@ describe("the comparison ladder", () => {
     };
     const arms = ladderArms(world);
     expect(arms.map((a) => a.suffix)).toEqual([
-      "no agents", "central planner", "agents", "+ prepare", "+ internal levers", "+ customer levers", "control tower",
+      "no agents", "one central planner", "agents", "+ prepare in advance", "+ overtime", "+ move customer orders",
+      "+ test plans first",
     ]);
     expect(arms[0].coordination.enabled).toBe(false);
     expect(val(arms[1].coordination, "mode")).toBe("central");
@@ -163,4 +165,51 @@ describe("the story by act", () => {
     expect(filterByAct(weeks, "recover").map((w) => w.week)).toEqual([30]);
     expect(filterByAct(weeks, null)).toBe(weeks);
   });
+
+  it("a message carrying a preparedness action is Prepare, whatever its subject", () => {
+    const m = (subject: string, content: Record<string, unknown>) =>
+      ({ kind: "message", week: 10, round: 1, sender: "procurement", receiver: "finance", performative: "request",
+        subject, content }) as const;
+    expect(entryAct(m("approval", { prep: "buffer mA", spend_eur: 640 }))).toBe("prepare");
+    expect(entryAct(m("approval", { spend: 900 }))).toBe("respond");
+  });
+
+  it("an outcome reads as a sentence naming what changed, never a raw node kind", () => {
+    const o = (rationale: string, nodeKind: string, node: string, inputs = {}, decision = {}): AgentOutcome =>
+      ({ kind: "outcome", week: 30, rationale, nodeKind, node, inputs, decision });
+    // As the engine records them (p_x2_coordinated_planning.py).
+    expect(outcomeSentence(o("orders_pushed_out", "agent", "sales", { weeks: 3 }, { units: 25.4 })))
+      .toBe("25 units of customer orders moved to a later date.");
+    expect(outcomeSentence(o("overtime_granted", "plant", "plant", { factor: 1.25 }, { products: 2 })))
+      .toBe("Overtime approved for 2 products.");
+    expect(outcomeSentence(o("prep_funded", "agent", "finance", {}, { buffers: ["mA"], reservations: ["mC"], spend_estimate: 928.4 })))
+      .toBe("Preparedness plan funded: safety stock for mA; backup capacity for mC (€928).");
+    expect(outcomeSentence(o("alt_confirmed", "material", "mA", { supplier: "B" }, { confirmed: 90 })))
+      .toBe("90 units of mA secured from supplier B.");
+    expect(outcomeSentence(o("brand_new_code", "material", "mA", {}, { units: 3 }))).toContain("brand new code (mA)");
+    expect(rehearsalScores({ scores: { as_planned: 4120, aggressive: 4410.6 } })).toBe("aggressive 4,411 · as planned 4,120");
+    expect(units(12.6)).toBe("13");
+    expect(units(2.34)).toBe("2.3");
+  });
+
+  it("a message reads as what a planner would say", () => {
+    const m = (sender: string, receiver: string, performative: string, subject: string, content: Record<string, unknown>): AgentMessage =>
+      ({ kind: "message", week: 27, round: 1, sender, receiver, performative, subject, content });
+    expect(messageSentence(m("sales", "customer:R1", "cfp", "pushout", { product: "P2", units: 25, weeks: 3 })))
+      .toBe("Sales manager asks Customer R1 to take 25 units of P2 3 weeks later.");
+    expect(messageSentence(m("customer:R2", "sales", "refuse", "pullin", { product: "P1", units: 20 })))
+      .toBe("Customer R2 says no to taking 20 units of P1 early.");
+    expect(messageSentence(m("finance", "procurement", "accept", "prep", { action: "buffer", material: "mA", units: 160, cost: 640 })))
+      .toBe("Finance funds a safety stock of 160 units of mA (€640).");
+    expect(messageSentence(m("supplier:B", "orchestrator", "propose", "spare_capacity",
+      { spare_units: 90, contested_units: 30, market_premium_pct: 12 })))
+      .toBe("Supplier B can spare 90 units, but other buyers want 30 of them (market price +12 %).");
+    expect(messageSentence(m("orchestrator", "orchestrator", "inform", "rehearsal",
+      { scores: { as_planned: 1, cautious: 2, aggressive: 3 }, committed: "aggressive" })))
+      .toBe('Orchestrator tries 3 plans in the simulator and goes with "aggressive".');
+    // An unknown subject is still shown, with who, whom and its fields.
+    expect(messageSentence(m("risk", "orchestrator", "inform", "new_thing", { x: 1 })))
+      .toBe("Risk agent → Orchestrator: new thing (x 1).");
+  });
+
 });

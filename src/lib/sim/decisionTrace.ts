@@ -315,11 +315,11 @@ export function emptyReason(
 export type Act = "prepare" | "sense" | "respond" | "recover" | "rehearse";
 export const ACT_ORDER: readonly Act[] = ["prepare", "sense", "respond", "recover", "rehearse"];
 export const ACT_LABELS: Record<Act, { title: string; hint: string }> = {
-  prepare: { title: "Prepare", hint: "Before trouble: rank the nexus and fund its protection" },
-  sense: { title: "Sense", hint: "Risk signals, exposure, supplier promises, confirmed orders" },
-  respond: { title: "Respond", hint: "The weekly plan: capacity, orders, overtime, expediting, budget" },
-  recover: { title: "Recover", hint: "Move demand to where supply is: push-outs and pull-ins" },
-  rehearse: { title: "Rehearse", hint: "Each plan played in the simulator before it is committed" },
+  prepare: { title: "Prepare", hint: "Before any trouble: decide what matters most and pay to protect it" },
+  sense: { title: "Sense", hint: "Warnings about suppliers and risks, and orders customers have confirmed" },
+  respond: { title: "Respond", hint: "The weekly plan: buying, production, overtime, expediting and the budget" },
+  recover: { title: "Recover", hint: "Moving customer orders to fit what can be made, later or earlier" },
+  rehearse: { title: "Rehearse", hint: "Trying each plan in the simulator before using it" },
 };
 
 const SUBJECT_ACT: Record<string, Act> = {
@@ -334,10 +334,17 @@ const OUTCOME_ACT: Record<string, Act> = {
   plan_rehearsed: "rehearse",
 };
 
-/** The act an entry belongs to; anything not named above is the weekly response. */
+/** The act an entry belongs to; anything not named above is the weekly response.
+ *  A message carrying a preparedness action is Prepare whatever its subject, so
+ *  a budget approval for a buffer files with the plan it funds. */
 export function entryAct(e: ConversationEntry): Act {
-  return (e.kind === "message" ? SUBJECT_ACT[e.subject] : OUTCOME_ACT[e.rationale]) ?? "respond";
+  if (e.kind === "message") {
+    if (SUBJECT_ACT[e.subject]) return SUBJECT_ACT[e.subject];
+    return e.content && typeof e.content === "object" && "prep" in e.content ? "prepare" : "respond";
+  }
+  return OUTCOME_ACT[e.rationale] ?? "respond";
 }
+
 
 export interface ActSummary {
   act: Act;
