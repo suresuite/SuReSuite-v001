@@ -39,6 +39,18 @@ the whole story back without help.
      (the only writer of an approved proposal; fails closed on anything unapproved).
    - The engine side of the agents: `scsim/scsim/agents/`, the P-X.2 plugin
      `scsim/scsim/policies/p_x2_coordinated_planning.py`, and `scsim/scsim/io/project_map.py`.
+   - **`scripts/demo_video/README.md` — the video pipeline and its RULES. Binding.** Every
+     rule there is an earlier mistake the author corrected (one rectangle per target, the
+     pale yellow box, the pointer never on the highlight, explanation then demo at once,
+     digits not words, a hyphen never an em dash, the cover and closing slide layout and
+     credits, the terminology table). Then read one finished video end to end:
+     `scripts/demo_video/simulation_lab/script.md` and its `shots.mjs`, plus `build.mjs`,
+     `lib.mjs`, `scriptfile.mjs` and `common.mjs`.
+   - `scripts/demo_project/README.md` — the fictional demo project the videos are recorded
+     on, how `build_dataset.py` generates it and `seed_demo_project.mjs` /
+     `seed_demo_runs.mjs` load it.
+   - `src/pages/DemoEntry.tsx` and `src/lib/demo/demoSession.ts` — the visitor demo
+     session (`/demo` is ALREADY this route; a visitor with no account browses read-only).
    - `demo-screenshots/README.md` — how the previous screenshots were made, and what was
      wrong with them (they showed settings before story).
 2. Write a plan as `docs/demo/plan.md`: the screens, the data flow, the video script, the
@@ -111,9 +123,12 @@ The demo must never retype a number. Today the study writes only Markdown.
 - This touches `scsim/scripts/` only, not `scsim/scsim/`, so no engine version bump —
   verify that against the `engine-ledger` rules in CLAUDE.md before you commit.
 
-### WP D2 — The story screen (`/demo`, linked from /simulation-lab)
+### WP D2 — The story screen (`/resilience-story`, linked from /simulation-lab)
 
-A new route, `src/pages/DemoStory.tsx`, that tells the story top to bottom, readable by a
+**`/demo` is taken** — it is the visitor demo session's front door (`DemoEntry.tsx`). Use a
+new route, `/resilience-story`, page `src/pages/ResilienceStory.tsx`, and make it
+reachable inside the visitor demo session (add it to the pages `demoSession.ts` allows),
+so an AAMAS reviewer with no account can open it read-only. It tells the story top to bottom, readable by a
 supply chain director with no training. Five sections, in this order, matching
 `storyline.md` §8:
 
@@ -153,6 +168,10 @@ Design rules (these are requirements, not suggestions):
 - **Plain language, no jargon on screen.** No "P-X.2", "FIPA", "CFP", "nexus battery",
   "performative", "orchestrator" without a plain name, no snake_case. Agents have job
   titles ("Procurement manager"). Every number has a unit and a sentence around it.
+  **Use the author's terminology** from the table in `scripts/demo_video/README.md` on the
+  screen and in the voice alike (for example **nexus materials**, **disruption
+  scenarios**, **fill rates**, **Tier 1/2/3**, **bill of materials** never "BOM" spoken),
+  and its rule that only a supplier or the plant can be disrupted, never a material.
 - **Quiet, human design, not an "AI look".** No gradients, glow, sparkles, emoji, robot
   icons, chat bubbles with avatars, or neon. Use the app's existing tokens, type scale
   and components (`src/components/ui/`). One accent colour for "with agents", a neutral
@@ -177,11 +196,19 @@ At AAMAS the audience will ask "is it real?". Provide, from the story screen:
   them) and dispatches them through the normal run path, then shows the comparison when
   they finish. Use the existing dispatch (`create_simulation_run`) and the browser engine
   where available; do not add a second run path.
-- **A seeded demo project** matching the study's network (3 products, 5 suppliers, 3
-  customers) loadable in one click, built through the existing ingestion path
-  (`ingest_land_file` → `ingest_apply_run`; CLAUDE.md `no-tier-skip`) from CSVs committed
-  under `scripts/example_project/` or a sibling folder. Check whether
-  `seed-project.yml` / existing example projects can be extended instead of adding new.
+- **A demo project for this story. DECIDE THIS FIRST and write the decision in the plan.**
+  The existing fictional demo project ("Control Unit Supply Network",
+  `scripts/demo_project/`) has 1 finished product, 11 suppliers and 2 customers — not the
+  study's 3 products, 5 suppliers and 3 customers (K, R1, R2), so its numbers would not be
+  the story's. Options: (a) a SECOND fictional project generated the same way
+  (`build_dataset.py`-style generator with `--check` → `dataset.json` → seeded by the
+  existing seed scripts, extended rather than copied), matching the study exactly —
+  **recommended**, it keeps the paper, the screen and the video on one set of numbers;
+  (b) re-run the control-tower study on the Control Unit project — consistent with the
+  other five videos, but every number in `storyline.md` changes and must be re-derived.
+  Ask the author if unsure; do not silently pick (b). Either way it loads through the
+  existing ingestion path (`ingest_land_file` → `ingest_apply_run`; CLAUDE.md
+  `no-tier-skip`), and its README states it is fictional.
 - A test that the demo project, run through `project_map.py`, produces the same
   `Scenario` the study script builds (same suppliers, lanes, demand, events, signals,
   customer flexibility) — otherwise "replay" would show different numbers from the video.
@@ -189,9 +216,22 @@ At AAMAS the audience will ask "is it real?". Provide, from the story screen:
 
 ### WP D4 — The 4-minute video
 
-Deliver `docs/demo/video-script.md` and a reproducible recording.
+**Use the existing pipeline — do not write a new recorder.** The video is a new folder,
+`scripts/demo_video/control_tower/`, with `script.md` (the single source of every word:
+`### P01 · Title` shots with `Voice`, `Box`, `Card`, `Screen`, `Needs` lines, exactly as
+the other five videos) and `shots.mjs` (the actions). `build.mjs control_tower list |
+record <ids|all> | assemble | voice | table | thumbnail` does the rest; `assemble` writes
+the clean `control_tower.mp4`, the `control_tower_script.mp4` with the voice text on
+screen, `timing.csv` and `voice_script.txt`. Follow every rule in
+`scripts/demo_video/README.md`. If a rule must change, change the README in the same
+commit and say why. Every new mistake the author corrects becomes a new rule there —
+that is how this pipeline learns.
 
-Script, with timecodes (adjust within ±10 s, total 3:50–4:00):
+The beats below become the shots of `script.md` (P01 is the cover, the last is the
+closing slide — use the existing layouts and the same credits as the other videos).
+Timing is estimated by `scriptfile.mjs` at 2.4 words per second; adjust within ±10 s,
+total 3:50–4:00, and remember the README's rule: the recording may be longer than the
+voice, never shorter.
 
 | Time | Screen | Voice-over (write it in full, plain spoken English) |
 |---|---|---|
@@ -206,18 +246,25 @@ Script, with timecodes (adjust within ±10 s, total 3:50–4:00):
 | 3:40–3:55 | The sceptic's questions | Same money, better target; no cost in a false alarm; "the LLM thinks, the rules act, the simulator checks" |
 | 3:55–4:00 | Closing card | SuReSuite, one line, where to try it |
 
-Recording:
-- A Playwright script (`scripts/demo/record-demo.mjs`) that drives the story screen
-  through the script's beats at 1920×1080, `deviceScaleFactor: 2`, records video
-  (`recordVideo`), and writes per-beat PNG stills. Chromium and Playwright are
-  pre-installed; do not run `playwright install`. Deterministic: fixed data, no network
-  dependency (the study JSON, not the live database), so it runs in CI and on a laptop.
-- Captions: a `.srt` file generated from the script's voice-over and timecodes. Burn-in
-  is optional; the `.srt` is required (accessibility, and many reviewers watch muted).
-- The voice-over text must be readable aloud in the time given (~150 words/minute; count
-  the words and show the count per beat in the script).
-- Commit the script, the recorder and the stills; do NOT commit large video files to git
-  — write them to a gitignored folder and say where in the README.
+Recording — what you can and cannot do from a cloud session:
+- **The recording needs the running app, the live database and a super user**
+  (`DEMO_USER`/`DEMO_PASS` as environment variables, never in a file, chat or commit), in
+  the GUEST organization, as the README says. A cloud session cannot reach the Supabase
+  host, so **the person records on their own machine** (or attaches it to the session).
+  Your job: `script.md` and `shots.mjs` complete, `build.mjs control_tower list` clean,
+  every selector checked against the page's source, and the story screen itself verified
+  with screenshots on a local preview whose data comes from the study JSON. Mark every
+  shot you could not run as **UNTESTED** in `script.md`, as the other scripts do.
+- **Captions:** extend `build.mjs` with an `srt` command that writes
+  `out/control_tower/control_tower.srt` from `timing.csv` and the voices (extend the
+  pipeline; do not fork it). Many reviewers watch muted.
+- **The voice:** the author recorded earlier videos' voice in a separate tool and joined
+  it in a video editor, because AI pacing sounded off. Deliver `voice_script.txt` and
+  `timing.csv` for that. An AI voice is optional: if you add one, make it a separate
+  `build.mjs` command that never blocks `assemble`, and expect several rounds of review
+  on its pacing.
+- Commit `script.md`, `shots.mjs` and pipeline changes only. `out/` and every `.mp4` /
+  `.webm` stay uncommitted (`.gitignore` already says so).
 
 ### WP D5 — The paper's figures and claims match the demo
 
@@ -302,8 +349,9 @@ chosen before the run and enters as P-X.2 settings, which the engine already rea
 - Tests that import the app's real Supabase client fail in Node with "localStorage is
   not defined": mock `@/integrations/supabase/client` (and `@/hooks/useAuth` where a
   component needs it), as `controlTowerUi.test.ts` and `coordinationPanel.test.tsx` do.
-- The live Supabase host is not reachable from a cloud session. For screenshots and the
-  recording, use the study JSON and a local preview, never the user's account.
+- The live Supabase host is not reachable from a cloud session. For screenshots of the
+  story screen, use the study JSON and a local preview, never the user's account. The
+  video itself is recorded by the person, on their machine, with the pipeline (WP D4).
 - If an existing manual-review evidence hash moves (`docs/manual-review/evidence.json`),
   add the refresh note to `docs/manual-review/README.md` as earlier commits did.
 - Update the design docs in the same commit as any deviation
@@ -317,15 +365,20 @@ chosen before the run and enters as P-X.2 settings, which the engine already rea
 2. **The two-minute test.** Write down, from the screen alone, the story in five
    sentences. Compare with `storyline.md` §1 and §5. If anything is missing or unclear on
    screen, fix the screen, not the test.
-3. Watch the recorded video end to end; check timing per beat against the script;
-   check the captions line up.
+3. Run `build.mjs control_tower list` and `table`, and read the script as a table: every
+   shot's voice fits its screen, every box follows the README's rules. Once the person
+   has recorded it, watch the video end to end, check the timing per shot and the
+   captions, and turn their corrections into README rules.
 4. Numbers: run the claims test; spot-check five numbers on screen against
    `control-tower.json` by hand.
 
 ## 5. Definition of done
 
-- `/demo` tells the whole story on desktop and phone, with every number from the JSON.
-- The 4-minute video, its script, captions and stills are reproducible from one command.
+- `/resilience-story` tells the whole story on desktop and phone, in the visitor demo
+  session too, with every number from the JSON.
+- `scripts/demo_video/control_tower/` (script and shots) is complete and follows the
+  pipeline's README; `build.mjs control_tower list` is clean; the person can record and
+  assemble the 4-minute video with the pipeline's commands, and `srt` writes captions.
 - "Replay this quarter" runs the seven arms on a seeded demo project through the normal
   run path, and the results match the study or say on screen why not.
 - The paper's figures and claims are generated and gated against the same data.
