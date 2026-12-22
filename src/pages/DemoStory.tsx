@@ -17,7 +17,7 @@ import { ACT_LABELS, type Act } from "@/lib/sim/decisionTrace";
 import {
   GAIN_SHARE, HONEST_LIMIT, SURGE_MORE, about, arm, headline, money, pct, plusMinusMoney, points, provenanceLine, signedMoney, study, world,
 } from "@/lib/sim/demoStory";
-import { SAME_MONEY, actAtWeek } from "@/lib/sim/demoStoryActs";
+import { SAME_MONEY, actAtWeek, STORY_ACTS } from "@/lib/sim/demoStoryActs";
 import { recordedRun, recordedTrace } from "@/lib/sim/demoStoryTrace";
 import { ActCards } from "@/components/demo/story/ActCards";
 import { BudgetCompare, FillChart, ResultLadder } from "@/components/demo/story/StoryCharts";
@@ -366,7 +366,7 @@ export default function DemoStory() {
       <Dialog open={open !== null} onOpenChange={(o) => { if (!o) setOpen(null); }}>
         <DialogContent className="max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-3xl overflow-y-auto p-4 md:p-6">
           <DialogHeader>
-            <DialogTitle>{open ? `${ACT_LABELS[open.act].title}: the agents\u2019 conversation` : ""}</DialogTitle>
+            <DialogTitle>{open ? `${STORY_ACTS.find((a) => a.act === open.act)?.title ?? ACT_LABELS[open.act].title}: the agents\u2019 conversation` : ""}</DialogTitle>
             <DialogDescription>
               Recorded run {recordedRun.replication} of {recordedRun.ofReplications}, weeks {recordedRun.weeksKept.from}
               {"\u2013"}{recordedRun.weeksKept.to}. Nothing here is written by hand: each line is one record of the simulator.

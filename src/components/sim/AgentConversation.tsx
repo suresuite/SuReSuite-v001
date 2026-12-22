@@ -165,7 +165,7 @@ export function ConversationView({
                 return (
                   <Button key={a.act} type="button" variant={active ? "default" : "outline"} size="sm"
                     aria-pressed={active} disabled={a.entries === 0} title={ACT_LABELS[a.act].hint}
-                    className="flex h-auto min-h-11 flex-col items-start gap-0 px-2 py-1 text-left md:min-h-0"
+                    className="flex h-auto min-h-11 flex-col items-start gap-0 px-2 py-1 text-left md:h-auto md:min-h-0"
                     onClick={() => { setAct(active ? null : a.act); setWeekIdx(0); }}>
                     <span className="text-xs font-medium">{ACT_LABELS[a.act].title}</span>
                     <span className="whitespace-normal text-[11px] font-normal opacity-80">

@@ -1,0 +1,274 @@
+1
+00:00:00,000 --> 00:00:02,000
+This is a mid-sized manufacturer.
+
+2
+00:00:02,000 --> 00:00:06,400
+It makes three products from parts
+it buys from five suppliers,
+
+3
+00:00:06,400 --> 00:00:08,800
+and it sells to three customers.
+
+4
+00:00:08,800 --> 00:00:13,200
+Customer K is the one it
+cannot afford to let down.
+
+5
+00:00:13,200 --> 00:00:18,000
+In the coming quarter its main
+supplier will stop for sixteen weeks,
+
+6
+00:00:18,000 --> 00:00:20,800
+and K will order eighty percent more.
+
+7
+00:00:20,800 --> 00:00:23,200
+Today, nobody in the company knows.
+
+8
+00:00:25,000 --> 00:00:29,800
+With its usual plan, the company
+fills 73.7 percent of its orders.
+
+9
+00:00:29,800 --> 00:00:34,200
+More than a quarter of what
+customers asked for never arrives.
+
+10
+00:00:34,200 --> 00:00:36,600
+It loses 89,378 euros of sales.
+
+11
+00:00:36,600 --> 00:00:42,200
+And customer K, the most important one,
+gets only 72.3 percent of its orders.
+
+12
+00:00:42,200 --> 00:00:47,000
+Watch the line: a few weeks after the
+supplier stops, deliveries collapse.
+
+13
+00:00:50,000 --> 00:00:52,400
+Now give each department an agent.
+
+14
+00:00:52,400 --> 00:00:53,600
+Step one, prepare.
+
+15
+00:00:53,600 --> 00:00:58,000
+Before any warning, the network
+analyst asks the simulator a question:
+
+16
+00:00:58,000 --> 00:01:01,200
+what can this company
+least afford to lose?
+
+17
+00:01:01,200 --> 00:01:04,800
+The stress test answers:
+part mA and Supplier A.
+
+18
+00:01:04,800 --> 00:01:08,800
+Losing either one costs 17,574
+euros, more than anything else.
+
+19
+00:01:08,800 --> 00:01:14,800
+So finance spends a budget of 1,000 euros
+there first, not on the biggest spend.
+
+20
+00:01:14,800 --> 00:01:18,000
+That alone adds 13,849
+euros of net revenue.
+
+21
+00:01:20,000 --> 00:01:21,200
+Step two, sense.
+
+22
+00:01:21,200 --> 00:01:26,800
+In week 22 a warning arrives: trouble
+at a firm further up the chain.
+
+23
+00:01:26,800 --> 00:01:32,000
+The risk manager traces it to Supplier
+A, eight weeks before A stops.
+
+24
+00:01:32,000 --> 00:01:36,400
+In week 26, customer K says
+it will order much more.
+
+25
+00:01:36,400 --> 00:01:41,200
+Sales hears it eight weeks early,
+because K confirms its orders ahead.
+
+26
+00:01:41,200 --> 00:01:46,000
+The company now knows what is
+coming, and what it will hit.
+
+27
+00:01:50,000 --> 00:01:51,200
+Step three, respond.
+
+28
+00:01:51,200 --> 00:01:53,600
+In week 30, Supplier A stops.
+
+29
+00:01:53,600 --> 00:01:56,000
+Here is the agents' own conversation.
+
+30
+00:01:56,000 --> 00:02:01,600
+Supplier B can spare 220 units, but
+a rival buyer wants 120 of them.
+
+31
+00:02:01,600 --> 00:02:05,600
+Procurement offers a 41 percent
+premium, just above the market,
+
+32
+00:02:05,600 --> 00:02:12,000
+and Supplier B confirms 100 units, on top
+of the 61 a week reserved in advance.
+
+33
+00:02:12,000 --> 00:02:15,600
+Finance approves only what
+pays back: here, 924 euros.
+
+34
+00:02:15,600 --> 00:02:18,400
+Production asks for overtime, and gets it.
+
+35
+00:02:18,400 --> 00:02:23,200
+Finance also says no: earlier, it
+refused safety stock for part mC,
+
+36
+00:02:23,200 --> 00:02:25,600
+because the budget was used up.
+
+37
+00:02:25,600 --> 00:02:28,800
+Every yes and every no is written down.
+
+38
+00:02:30,000 --> 00:02:31,200
+Step four, recover.
+
+39
+00:02:31,200 --> 00:02:35,200
+Parts are still short, and
+customer K is ordering more.
+
+40
+00:02:35,200 --> 00:02:40,800
+So sales asks a smaller customer, R1,
+to take 12 units four weeks later.
+
+41
+00:02:40,800 --> 00:02:44,000
+R1 agrees: week 41 instead of week 37.
+
+42
+00:02:44,000 --> 00:02:47,600
+K is served first, and takes
+some deliveries early.
+
+43
+00:02:47,600 --> 00:02:51,600
+With all four steps, 98.8
+percent of orders are filled.
+
+44
+00:02:55,000 --> 00:02:59,000
+And one rule runs through every
+week: test before acting.
+
+45
+00:02:59,000 --> 00:03:05,000
+The planning lead tries the plan and two
+alternatives in a copy of the simulator.
+
+46
+00:03:05,000 --> 00:03:09,400
+In week 30 the bolder plan scores
+119,163 euros against 116,492,
+
+47
+00:03:09,400 --> 00:03:11,000
+so the agents switch.
+
+48
+00:03:11,000 --> 00:03:13,800
+That happens about five times per run.
+
+49
+00:03:15,000 --> 00:03:17,800
+The result, one step at a time.
+
+50
+00:03:17,800 --> 00:03:20,200
+The usual plan fills 73.7 percent.
+
+51
+00:03:20,200 --> 00:03:21,800
+One central planner, 86.7.
+
+52
+00:03:21,800 --> 00:03:23,400
+The earlier agents, 93.
+
+53
+00:03:23,400 --> 00:03:29,000
+With all four steps and the rule, 99.8
+percent, and customer K gets 99.9.
+
+54
+00:03:29,000 --> 00:03:32,600
+After paying for every buffer,
+fee, premium and discount,
+
+55
+00:03:32,600 --> 00:03:36,600
+that is 83,813 euros more net
+revenue: plus 33 percent.
+
+56
+00:03:40,000 --> 00:03:42,000
+Is it just more money?
+
+57
+00:03:42,000 --> 00:03:47,600
+No: the same 1,000 euros, aimed by the
+stress test, earns 10,973 euros more.
+
+58
+00:03:47,600 --> 00:03:50,000
+And if the warning is wrong?
+
+59
+00:03:50,000 --> 00:03:52,800
+In a false alarm, preparing costs nothing.
+
+60
+00:03:55,000 --> 00:03:59,000
+SuReSuite. See trouble early,
+agree one plan, test it first.
