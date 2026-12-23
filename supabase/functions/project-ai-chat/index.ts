@@ -106,6 +106,7 @@ const CHAT_MODEL_CODES: Record<string, string> = {
   'gemini-2.5-flash': 'google/gemini-2.5-flash',
   'gpt-5': 'openai/gpt-5',
   'gpt-5-mini': 'openai/gpt-5-mini',
+  'gpt-5.5': 'openai/gpt-5.5',
   'deepseek-chat': 'deepseek/deepseek-chat',
   // Self-hosted rungs (providers.ts LOCAL_SLOT_ENV). The code names the SLOT,
   // not the weights — which model a slot served is in the run's model label.

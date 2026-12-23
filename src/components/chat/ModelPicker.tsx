@@ -19,6 +19,7 @@ import {
 export const CHAT_MODELS = [
   { id: "gpt-5", label: "GPT-5" },
   { id: "gpt-5-mini", label: "GPT-5 mini" },
+  { id: "gpt-5.5", label: "GPT-5.5" },
 ] as const;
 
 // Labels for every model a past turn may name, hidden ones included, so an

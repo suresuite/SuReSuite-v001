@@ -34,6 +34,9 @@ export const MODEL_REGISTRY: Record<string, ModelSpec> = {
   "gemini-2.5-flash": { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash", provider: "gemini", apiModel: "gemini-2.5-flash" },
   "gpt-5":            { id: "gpt-5",            label: "GPT-5",            provider: "openai", apiModel: "gpt-5-2025-08-07" },
   "gpt-5-mini":       { id: "gpt-5-mini",       label: "GPT-5 mini",       provider: "openai", apiModel: "gpt-5-mini-2025-08-07" },
+  // OpenAI retired both snapshots above (404 "has been deprecated", recording runs of 2026-12-23).
+  // This is a snapshot the account serves today; `ai_models` has carried its code since 20260709000002.
+  "gpt-5.5":          { id: "gpt-5.5",          label: "GPT-5.5",          provider: "openai", apiModel: "gpt-5.5-2026-04-23" },
   "deepseek-chat":    { id: "deepseek-chat",    label: "DeepSeek",         provider: "deepseek", apiModel: "deepseek-chat" },
   // Self-hosted rungs — see LOCAL_SLOT_ENV. `apiModel` is deliberately empty:
   // the slot is stable, the model it serves is deployment config.
