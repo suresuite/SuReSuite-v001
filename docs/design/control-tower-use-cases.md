@@ -406,3 +406,17 @@ the usual plan.
 
 Every picture is drawn from the study's series or events; none is decoration
 with invented values.
+
+### WP CT13 — back to the monochrome design (the author's choice)
+
+The author chose the WP CT10 look (black, white and grey; red only for trouble; dark
+agent boxes) and rejected the coloured versions of WP CT11 and CT12. Rule from now on:
+**no accent colour, no per-agent or per-use-case hues, no decorative pictures.**
+
+- Use case 1 and the agent boxes are the WP CT10 components again, unchanged.
+- The overview keeps the CT10 layout and gains three things inside it: each decision
+  card states its question and what the agents do in each stage; the trust section is
+  the simulation baseline in the Simulation Lab's form (data, baseline policy, scenario,
+  protocol, engine, seed, evidence, source) plus the guardrail and generative-AI
+  tables; the replay strip moved to the end.
+- Each KPI tile has one line of detail under it, from the study.

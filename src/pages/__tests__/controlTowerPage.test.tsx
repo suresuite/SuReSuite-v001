@@ -262,11 +262,13 @@ describe("the cockpit overview", () => {
   });
   it("states the baseline and the simulation's technical facts from the study", () => {
     const trust = plain(over.slice(over.indexOf('data-section="trust"'), over.indexOf('data-section="replay"')));
-    expect((over.match(/data-trust/g) ?? []).length).toBe(4);
-    expect(trust).toContain(`scsim ${study.engine_version}`);
-    expect(trust).toContain(`${study.replications} paired runs per plan, seed ${study.seed}`);
-    expect(trust).toContain(`${study.horizon_weeks} weeks, weeks ${study.measured_weeks.from}\u2013${study.measured_weeks.to} measured`);
-    expect(trust).toContain(`${pct(arm("tower").fill.mean)} \u00b1 ${(arm("tower").fill.half_width * 100).toFixed(1)} points`);
+    // the baseline card in the Simulation Lab's form, then the two rule tables
+    expect((over.match(/data-trust/g) ?? []).length).toBe(3);
+    expect(trust).toContain(`scsim-${study.engine_version}`);
+    expect(trust).toContain(`${study.replications} replications \u00b7 ${study.horizon_weeks} weeks \u00b7 results from wk ${study.measured_weeks.from}`);
+    expect(trust).toContain(`${study.seed} \u00b7 the same draws for every plan`);
+    expect(trust).toContain(study.generated_by);
+    expect(trust).toContain(`${pct(arm("tower").fill.mean)} \u00b1 ${(arm("tower").fill.half_width * 100).toFixed(1)} pts`);
     expect(trust).toContain(`${signedMoney(headline.gain.mean)} \u00b1 ${formatMoney(headline.gain.half_width)}`);
     expect(headline.gain.significant).toBe(true);
     expect(trust).toContain(`${formatMoney(study.preparedness_budget)} in total`);
@@ -279,7 +281,7 @@ describe("the cockpit overview", () => {
     // three decisions, eight stages: one sentence and the agents' names each
     expect(part("cases", "team")).toBeLessThanOrEqual(270);
     expect(part("team", "trust")).toBeLessThanOrEqual(60);
-    // five pipeline steps and four tables of five rows
+    // the baseline card and two tables of five rows
     expect(part("trust", "replay")).toBeLessThanOrEqual(220);
   });
 });
