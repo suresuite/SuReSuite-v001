@@ -54,6 +54,15 @@ jobs:
           for k in OPENAI_API_KEY GEMINI_API_KEY DEEPSEEK_API_KEY; do
             if [ -n "${!k}" ]; then echo "$k: configured"; else echo "$k: absent"; unset "$k"; fi
           done | tee /tmp/record.log
+          # A push names its model on the request file's second line; empty = the platform default.
+          if [ -z "$MODEL" ]; then MODEL="$(sed -n 2p .github/record-llm-request | tr -cd 'A-Za-z0-9._-')"; fi
+          echo "model asked: ${MODEL:-platform default}" | tee -a /tmp/record.log
+          # Which chat models this OpenAI account serves today: ids only, so a retired default can be replaced by a real one.
+          if [ -n "$OPENAI_API_KEY" ]; then
+            curl -sS https://api.openai.com/v1/models -H "Authorization: Bearer $OPENAI_API_KEY" \
+              | python3 -c "import json,sys; print('openai models:', ' '.join(sorted(m['id'] for m in json.load(sys.stdin).get('data', []) if m['id'].startswith(('gpt-', 'o')))))" \
+              | tee -a /tmp/record.log || true
+          fi
           python scsim/scripts/study_control_tower.py --record-llm ${MODEL:+--llm-model "$MODEL"} 2>&1 | tee -a /tmp/record.log
       - name: Publish to llm-recording-results
         if: always()
