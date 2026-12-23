@@ -450,3 +450,29 @@ show only real values. Headings, table titles and chips are plain sans at a read
 size (no spaced capital mono labels); the tints are stronger; the baseline card lists
 only what the study has (Engine, Run, Steady state from, Horizon, Analysis window,
 Evidence) and no line for a project version or a validation it does not have.
+
+### WP CT17 — reverted to the monochrome design, one picture per decision
+
+The author asked to revert WP CT14–CT16 to the WP CT13 look ("black-and-white plus
+edits") and to add taste only where needed. Kept from the later packages: the short
+stage lines, and a baseline card with only the values the study has. Added: one small
+picture per decision card, drawn from the study (deliveries through the outage; the
+warning-to-stop timeline; weekly against monthly planning). Ink, grey, and red for
+trouble only.
+
+## 15. Plan to make everything ready
+
+| Step | What | When |
+|---|---|---|
+| CT18 | Use case 1: cut the text, let the pictures carry it | 23 Dec |
+| CT19 | Use case 2 "Sense, assess, monitor": own page with its own pictures (the warning traced through the network, the risk estimate by week), replayed data | 24 Dec |
+| CT20 | Use case 3 "Plan a normal week": own page (weekly agent planning against a monthly cycle) | 24 Dec |
+| CT21 | Phone check of every screen; "Your company" and "How it works" brought to the same look; screenshots and README | 25 Dec, morning |
+| Video | Storyline, script and recording on the three use cases | 25 Dec, when the author says |
+
+Deferred until after the deadline, and why: saving agent settings to a scenario with a
+live run (needs the merge and a signed-in project); recorded generative-AI answers
+(needs the author's choice of provider; until then the page shows none).
+
+Open decision for CT20: the weekly-against-monthly figures are the paper's unless a
+monthly-cycle run on the demo network is added; the page will say whose they are.

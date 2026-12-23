@@ -70,13 +70,3 @@ export function agentSettings(agent: TowerAgent, given: Record<string, unknown> 
     return [{ def, value, words }];
   });
 }
-
-/**
- * One colour per agent, from the app's layer palette (Project Intelligence's
- * `LAYER` in piUi.tsx), used as a 12 % tint behind the icon and nowhere else.
- */
-export const AGENT_TONE: Record<string, string> = {
-  orchestrator: "#111111", risk: "#BF2330", network_analyst: "#14b8c4", procurement: "#e0930b",
-  production: "#7c3aed", sales: "#0f8a94", finance: "#9a6206",
-};
-export const agentTone = (id: string): string => AGENT_TONE[id] ?? "#111111";

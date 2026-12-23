@@ -1,34 +1,31 @@
 import { cn } from "@/lib/utils";
-import { agentTone, partyFace } from "@/lib/sim/towerAgents";
-import { LAYER, tint } from "@/components/intelligence/piUi";
+import { partyFace } from "@/lib/sim/towerAgents";
 import type { ExchangeLine } from "@/lib/sim/towerSteps";
 import { AGENT_ICONS } from "./agentIcons";
 
 /**
- * One party as a box, read top to bottom: icon, name, job. In Project
- * Intelligence's manner: a white card, the icon on a tinted square in the
- * agent's own colour. Ours open their card; outside parties are dashed.
+ * One party as a box, read top to bottom: icon, name, job. Ours are solid and
+ * open their card; outside parties are outlined. `mind` adds how it decides.
  */
 export function AgentBox({ id, note, onOpen, mind, className }: { id: string; note?: string | null; onOpen?: (id: string) => void; mind?: string; className?: string }) {
   const f = partyFace(id);
   const Icon = AGENT_ICONS[f.icon];
-  const tone = note ? LAYER.brand : f.ours ? agentTone(id) : "#71717a";
   const body = (
     <>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm" style={{ background: tint(tone, 0.16), color: tone }} aria-hidden>
+      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-sm", f.ours ? "bg-background/15" : "bg-[hsl(var(--surface-sunken))]")} aria-hidden>
         <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
       </span>
       <span className="flex min-w-0 flex-col text-left">
-        <span className="truncate text-sm font-semibold leading-tight">{f.label}</span>
-        <span className={cn("truncate text-xs leading-snug", note ? "font-semibold text-[var(--brand-red)]" : "text-muted-foreground")}>{note ?? f.job}</span>
-        {mind && <span className="mt-2 hidden w-fit rounded-sm px-2 py-0.5 text-xs font-medium md:block" style={mind === "Rules" ? { background: "#eeeef0", color: "#52525b" } : { background: tint(LAYER.product, 0.14), color: "#5b21b6" }}>{mind}</span>}
+        <span className="truncate text-[13px] font-semibold leading-tight">{f.label}</span>
+        <span className={cn("truncate text-[11.5px] leading-snug", note ? "font-semibold text-[var(--brand-red)]" : f.ours ? "opacity-70" : "text-muted-foreground")}>{note ?? f.job}</span>
+        {mind && <span className="mt-2 hidden w-fit rounded-[3px] border border-background/30 px-1.5 py-px text-[10.5px] font-medium uppercase tracking-wide opacity-80 md:block">{mind}</span>}
       </span>
     </>
   );
-  const box = cn("flex min-h-11 w-full items-center gap-2.5 rounded-sm border bg-card p-2.5 md:flex-col md:items-start md:gap-2 md:p-3",
-    note ? "border-[var(--brand-red)]" : f.ours ? "border-[var(--hair-border)]" : "border-dashed border-[var(--hair-rule)]", className);
+  const box = cn("flex min-h-11 w-full items-center gap-2.5 rounded-sm p-2.5 md:flex-col md:items-start md:gap-2 md:p-3",
+    f.ours ? "bg-foreground text-background" : cn("border bg-card", note ? "border-[var(--brand-red)]" : "border-[var(--hair-rule)]"), className);
   return f.ours && onOpen
-    ? <button type="button" data-agent={id} onClick={() => onOpen(id)} className={cn(box, "transition-colors hover:border-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2")} aria-label={`${f.label}: rules and settings`}>{body}</button>
+    ? <button type="button" data-agent={id} onClick={() => onOpen(id)} className={cn(box, "transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2")} aria-label={`${f.label}: rules and settings`}>{body}</button>
     : <div data-party={id} className={box}>{body}</div>;
 }
 

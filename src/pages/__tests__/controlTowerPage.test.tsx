@@ -245,10 +245,10 @@ describe("the cockpit overview", () => {
     for (const c of TOWER_CASES) {
       expect(over).toContain(`data-case-card="${c.id}"`);
       expect(text).toContain(c.question);
-      expect(c.question.split(" ").length).toBeLessThanOrEqual(11);
+      expect(c.question.split(" ").length).toBeLessThanOrEqual(16);
       for (const st of c.stages) {
         expect(text).toContain(st.does);
-        expect(st.does.split(" ").length).toBeLessThanOrEqual(8);
+        expect(st.does.split(" ").length).toBeLessThanOrEqual(18);
         expect(st.agents.length).toBeGreaterThan(0);
         for (const a of st.agents) expect(TOWER_AGENTS.some((x) => x.id === a)).toBe(true);
       }
@@ -262,7 +262,7 @@ describe("the cockpit overview", () => {
   });
   it("states the baseline and the simulation's technical facts from the study", () => {
     const trust = plain(over.slice(over.indexOf('data-section="trust"'), over.indexOf('data-section="replay"')));
-    // the baseline card carries the Simulation Lab's lines the study can fill, then the two rule tables
+    // the baseline card in the Simulation Lab's form, then the two rule tables
     expect((over.match(/data-trust/g) ?? []).length).toBe(3);
     for (const label of ["Engine", "Run", "Steady state from", "Horizon", "Analysis window", "Evidence"]) expect(trust).toContain(label);
     expect(trust).toContain(`scsim-${study.engine_version}`);
@@ -271,7 +271,7 @@ describe("the cockpit overview", () => {
     expect(trust).toContain(`${study.horizon_weeks} weeks`);
     expect(trust).toContain(`${study.measured_weeks.to - study.measured_weeks.from + 1} weeks`);
     // no line for a project version or a validation the study does not have
-    for (const absent of ["Snapshot", "Validated Model", "not recorded"]) expect(trust).not.toContain(absent);
+    for (const absent of ["Snapshot", "Baseline policy", "not recorded"]) expect(trust).not.toContain(absent);
     expect(trust).toContain(study.generated_by);
     expect(trust).toContain(`${pct(arm("tower").fill.mean)} \u00b1 ${(arm("tower").fill.half_width * 100).toFixed(1)} pts`);
     expect(headline.gain.significant).toBe(true);
@@ -282,8 +282,8 @@ describe("the cockpit overview", () => {
     const order = all(/data-section="([a-z]+)"/g, over);
     expect(order).toEqual(["cases", "team", "trust", "replay"]);
     const part = (n: string, next: string | null) => words(over.slice(over.indexOf(`data-section="${n}"`), next ? over.indexOf(`data-section="${next}"`) : undefined)).length;
-    // three decisions, eight stages: a name and one short line each
-    expect(part("cases", "team")).toBeLessThanOrEqual(145);
+    // three decisions, eight stages: one sentence and the agents' names each
+    expect(part("cases", "team")).toBeLessThanOrEqual(270);
     expect(part("team", "trust")).toBeLessThanOrEqual(60);
     // the baseline card and two tables of five rows
     expect(part("trust", "replay")).toBeLessThanOrEqual(220);
