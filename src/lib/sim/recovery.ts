@@ -95,6 +95,9 @@ export interface RecoveryConfig {
   expedite_cost_pct?: number;
   backup_lanes?: BackupLane[];
   safety_stock_windows?: SafetyStockWindow[];
+  /** P-X.2, the coordinating agents — its own key, so switching them on never
+   *  replaces `response`. Shape and reader: `@/lib/sim/coordination`. */
+  coordination?: Record<string, unknown>;
 }
 
 export interface DisruptionEvent {

@@ -21,6 +21,7 @@ import { INGEST_DATASETS } from '../../supabase/functions/_shared/ingestSpec.gen
 // WP 3.4 — the wizard lands a file and then hands the RUN to the review screen.
 // The same component serves an MRP sync; nothing here branches on source_kind.
 import { edgeErrorMessage } from '@/lib/ingest/edgeError';
+import { landFile, type IngestRunSummary } from '@/lib/ingest/landFile';
 import { IngestRunReview } from '@/components/ingest/IngestRunReview';
 import { useIngestRun } from '@/hooks/useIngestRun';
 
@@ -157,23 +158,6 @@ interface ParseFinding {
  * the diff exists BEFORE the decision, and because the role gate is unreachable
  * while the upload itself writes tier 2.
  */
-interface IngestRunSummary {
-  run_id: string;
-  file_id: string;
-  content_sha256: string;
-  target: string;
-  rows_read: number;
-  rows_staged: number;
-  rows_new: number | null;
-  rows_changed: number | null;
-  rows_unchanged: number | null;
-  rows_superseded: number | null;
-  rows_held: number | null;
-  /** False when the diff did not run: every row reads "not compared", never "new". */
-  diffed: boolean;
-  findings: ParseFinding[];
-  findings_truncated: number;
-}
 
 interface UploadWizardProps {
   onUploadComplete: () => void;
@@ -1189,24 +1173,7 @@ const UploadWizard = ({
       // by describing a table rather than by editing this component.
       if (INGEST_DATASETS[template.id]) {
         if (!file) throw new Error('Choose a file first.');
-        const body = new FormData();
-        body.append('file', file);
-        body.append('dataset', template.id);
-        body.append('project_id', selectedProject.id);
-        body.append('user_id', user.id);
-        body.append('mode', 'land');
-
-        const { data, error } = await supabase.functions.invoke('ingest-file', { body });
-        if (error) throw new Error(await edgeErrorMessage(error, 'The upload failed.'));
-        if (!data?.success) {
-          const findings: ParseFinding[] = data?.findings ?? [];
-          throw new Error(
-            findings.filter((f) => f.level === 'error').map((f) => f.message).join('\n') ||
-            data?.error || 'The upload failed.',
-          );
-        }
-
-        const summary = data as IngestRunSummary;
+        const summary = await landFile({ file, dataset: template.id, projectId: selectedProject.id, userId: user.id });
         setLastRun(summary);
         setFile(null);
         setCsvData([]);

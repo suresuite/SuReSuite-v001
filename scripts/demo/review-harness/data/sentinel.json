@@ -1,0 +1,324 @@
+{
+  "assessed": {
+    "columns": [
+      "subject",
+      "lei",
+      "event_type",
+      "status",
+      "independent_sources",
+      "authoritative_sources",
+      "source_ids",
+      "evidence_id",
+      "matches",
+      "checked"
+    ],
+    "rows": [
+      [
+        "Tavora Castings",
+        null,
+        "strike",
+        "verified",
+        3,
+        0,
+        "demo-report-1 | demo-report-2 | demo-report-3",
+        "00000000-0000-4000-8000-000000000003",
+        "deep_tier_supplier:A [verified map triple]",
+        "suppliers:2;materials:1;mapped_triples:1"
+      ]
+    ]
+  },
+  "alert": {
+    "id": "00000000-0000-4000-8000-000000000005",
+    "project_id": "11111111-1111-4111-8111-111111111111",
+    "agent_id": "disruption-sentinel",
+    "artifact_type": "risk_alert",
+    "title": "Risk alert: strike at Tavora Castings (fictional, for demonstration)",
+    "payload": {
+      "schema_version": 1,
+      "prompt_version": 1,
+      "event": {
+        "event_type": "strike",
+        "subject": {
+          "name": "Tavora Castings",
+          "lei": null
+        },
+        "quotes": [
+          "Strike to halt Tavora Castings from next quarter, union says Regional Industry Wire, fictional.",
+          "Tavora Castings workers to walk out in eight weeks Foundry Trade Daily, fictional."
+        ],
+        "sources": [
+          {
+            "source_id": "demo-report-1",
+            "trust_grade": "C",
+            "authoritative": false
+          },
+          {
+            "source_id": "demo-report-2",
+            "trust_grade": "C",
+            "authoritative": false
+          },
+          {
+            "source_id": "demo-report-3",
+            "trust_grade": "C",
+            "authoritative": false
+          }
+        ],
+        "corroboration": {
+          "status": "verified",
+          "independent_sources": 3,
+          "authoritative_sources": 0,
+          "rule": "verified = 1+ authoritative sensing source (the issuer is the ground truth) OR 3+ independent registered sources",
+          "demonstration": true
+        }
+      },
+      "matched_entities": [
+        {
+          "kind": "deep_tier_supplier",
+          "entity_id": "A",
+          "entity_name": "Supplier A",
+          "via_evidence_ids": [
+            "dddddddd-0000-4000-8000-000000000001",
+            "dddddddd-0000-4000-8000-000000000002",
+            "dddddddd-0000-4000-8000-000000000003"
+          ],
+          "map_status": "verified"
+        }
+      ],
+      "severity": "watch",
+      "coordination": {
+        "risk_signals": [
+          {
+            "target": "Tavora Castings",
+            "sensed_day": 1,
+            "status": "verified",
+            "duration_days": 14,
+            "onset_delay_days": 0,
+            "event_type": "strike",
+            "provenance": {
+              "evidence_ids": [
+                "00000000-0000-4000-8000-000000000001",
+                "00000000-0000-4000-8000-000000000002",
+                "00000000-0000-4000-8000-000000000003"
+              ]
+            }
+          }
+        ],
+        "exposure_map": [
+          {
+            "upstream_id": "Tavora Castings",
+            "supplier_id": "A",
+            "confidence": "verified",
+            "provenance": {
+              "evidence_ids": [
+                "dddddddd-0000-4000-8000-000000000001",
+                "dddddddd-0000-4000-8000-000000000002",
+                "dddddddd-0000-4000-8000-000000000003"
+              ]
+            }
+          }
+        ],
+        "not_used": []
+      },
+      "linked_experiment": {
+        "proposal_id": "00000000-0000-4000-8000-000000000004",
+        "experiment_type": "comparison",
+        "arms": [
+          "Current policies",
+          "Coordinating agents (P-X.2)"
+        ],
+        "impact_arm": "Current policies",
+        "scenario_name": "Sentinel: strike at Tavora Castings",
+        "horizon_days": 90,
+        "disruption_schedule": [
+          {
+            "target": "A",
+            "target_type": "node",
+            "start_day": 1,
+            "duration_days": 14,
+            "magnitude_pct": 100
+          }
+        ],
+        "policy_version_id": "44444444-4444-4444-8444-444444444401",
+        "replications": 5,
+        "run_mode": "exploratory",
+        "exploratory_reason": "this project has no Validated Model"
+      },
+      "impact": {
+        "status": "pending",
+        "note": "Impact ranges are simulation results only — this alert shows none until the linked run completes."
+      },
+      "recommended_actions": [
+        {
+          "label": "Enable early warning (P-S.4)",
+          "utterance": "Enable the early_warning_failover policy so reactive policies detect disruptions sooner",
+          "agent_hint": "policy-configurator",
+          "reason": "P-S.4 early_warning_failover is the engine's implemented alert-mode hook — it compresses the disruption-detection lag every reactive policy sees."
+        },
+        {
+          "label": "Review recovery playbooks (P-X.1)",
+          "utterance": "What recovery strategies apply to a strike at Tavora Castings?",
+          "agent_hint": null,
+          "reason": "P-X.1 recovery_playbook is the catalog's playbook policy (planned, M8); advisory playbook guidance is available today."
+        }
+      ]
+    },
+    "citations": [
+      {
+        "kind": "document",
+        "ref": "external_evidence:00000000-0000-4000-8000-000000000001"
+      },
+      {
+        "kind": "document",
+        "ref": "external_evidence:00000000-0000-4000-8000-000000000002"
+      },
+      {
+        "kind": "document",
+        "ref": "external_evidence:00000000-0000-4000-8000-000000000003"
+      },
+      {
+        "kind": "document",
+        "ref": "external_evidence:dddddddd-0000-4000-8000-000000000001"
+      },
+      {
+        "kind": "document",
+        "ref": "external_evidence:dddddddd-0000-4000-8000-000000000002"
+      },
+      {
+        "kind": "document",
+        "ref": "external_evidence:dddddddd-0000-4000-8000-000000000003"
+      },
+      {
+        "kind": "table_rows",
+        "ref": "suppliers",
+        "rows": [
+          "A"
+        ]
+      },
+      {
+        "kind": "user_message",
+        "ref": "thread:33333333-3333-4333-8333-333333333333",
+        "quote": "Three reports of a strike at Tavora Castings. They supply our Supplier A. Assess it and plan with the agents."
+      }
+    ],
+    "provenance": "llm_drafted",
+    "grounding": {
+      "graph_hash": "graph-hash-1"
+    },
+    "idempotency_key": "3e50f258a4eab93a7b8708dbcc6b3278726eb93b8bc05a8224cce72452aa7e41",
+    "thread_id": "33333333-3333-4333-8333-333333333333",
+    "status": "proposed",
+    "apply_attempts": 0,
+    "apply_error": null,
+    "applied_result": null,
+    "created_by": "22222222-2222-4222-8222-222222222222"
+  },
+  "experiment": {
+    "id": "00000000-0000-4000-8000-000000000004",
+    "project_id": "11111111-1111-4111-8111-111111111111",
+    "agent_id": "experiment-designer",
+    "artifact_type": "experiment_spec",
+    "title": "Sentinel: strike at Tavora Castings",
+    "payload": {
+      "schema_version": 1,
+      "prompt_version": 2,
+      "new_scenario": {
+        "name": "Sentinel: strike at Tavora Castings",
+        "horizon_days": 90,
+        "disruption_schedule": [
+          {
+            "target": "A",
+            "target_type": "node",
+            "start_day": 1,
+            "duration_days": 14,
+            "magnitude_pct": 100
+          }
+        ],
+        "recovery_overrides": {}
+      },
+      "policy_version_id": "44444444-4444-4444-8444-444444444401",
+      "replications": 5,
+      "experiment_type": "comparison",
+      "arms": [
+        {
+          "label": "Current policies"
+        },
+        {
+          "label": "Coordinating agents (P-X.2)",
+          "recovery_overrides": {
+            "coordination": {
+              "enabled": true,
+              "risk_signals": [
+                {
+                  "target": "Tavora Castings",
+                  "sensed_day": 1,
+                  "status": "verified",
+                  "duration_days": 14,
+                  "onset_delay_days": 0,
+                  "event_type": "strike",
+                  "provenance": {
+                    "evidence_ids": [
+                      "00000000-0000-4000-8000-000000000001",
+                      "00000000-0000-4000-8000-000000000002",
+                      "00000000-0000-4000-8000-000000000003"
+                    ]
+                  }
+                }
+              ],
+              "exposure_map": [
+                {
+                  "upstream_id": "Tavora Castings",
+                  "supplier_id": "A",
+                  "confidence": "verified",
+                  "provenance": {
+                    "evidence_ids": [
+                      "dddddddd-0000-4000-8000-000000000001",
+                      "dddddddd-0000-4000-8000-000000000002",
+                      "dddddddd-0000-4000-8000-000000000003"
+                    ]
+                  }
+                }
+              ],
+              "provenance": {
+                "source": "disruption-sentinel"
+              }
+            }
+          }
+        }
+      ],
+      "run_mode": "exploratory",
+      "acknowledge_warnings": false,
+      "title": "Sentinel: strike at Tavora Castings",
+      "question": "What does a strike at Tavora Castings do to this network?",
+      "policy_version_label": "baseline",
+      "policy_version_created_at": 1,
+      "newer_version_exists": false,
+      "gate_status": "pass",
+      "findings_preview": []
+    },
+    "citations": [
+      {
+        "kind": "table_rows",
+        "ref": "policy_versions",
+        "rows": [
+          "44444444-4444-4444-8444-444444444401"
+        ]
+      },
+      {
+        "kind": "user_message",
+        "ref": "thread:33333333-3333-4333-8333-333333333333",
+        "quote": "Three reports of a strike at Tavora Castings. They supply our Supplier A. Assess it and plan with the agents."
+      }
+    ],
+    "provenance": "llm_drafted",
+    "grounding": {
+      "policy_hash": "ph-run"
+    },
+    "idempotency_key": "179a05a92ed78f28fdcc08be9ea5a7f611d36d5f8ec67e640e26c1a8acc1619e",
+    "thread_id": "33333333-3333-4333-8333-333333333333",
+    "status": "proposed",
+    "apply_attempts": 0,
+    "apply_error": null,
+    "applied_result": null,
+    "created_by": "22222222-2222-4222-8222-222222222222"
+  }
+}

@@ -14,8 +14,9 @@ isn't installed (install with: ``pip install -e ../scsim``).
 from __future__ import annotations
 
 import logging
+import math
 import os
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Optional
 
 if TYPE_CHECKING:  # networkx is only needed by the legacy graph path
     import networkx as nx  # noqa: F401  (compute_kpis_scsim imports it lazily)
@@ -336,4 +337,45 @@ def compute_run_from_project(data: Any, on_replication: Any = None) -> dict[str,
             {"kind": kind, "item_id": item_id, "series": series}
             for (kind, item_id), series in sorted(rows_by_item.items())
         ]
+
+    # The decision trace (blueprint §6.1 facet 11; G23 WP X2.3b), present on
+    # the same runs as `item_series` — the engine records it only for an
+    # inspection run. Grouped by week for `run_decision_traces`' (run, week)
+    # rows; the records are the engine's, with non-finite numbers made null.
+    out_trace = decision_trace_rows(getattr(result, "decision_trace", None))
+    if out_trace is not None:
+        out["decision_trace"] = out_trace
     return out
+
+
+def _json_plain(v: Any) -> Any:
+    """A record value with NaN/±inf made null, recursively (jsonb refuses them)."""
+    if isinstance(v, float):
+        return v if math.isfinite(v) else None
+    if isinstance(v, dict):
+        return {str(k): _json_plain(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_json_plain(x) for x in v]
+    return v
+
+
+def decision_trace_rows(trace: Optional[dict]) -> Optional[dict[str, Any]]:
+    """``{"weeks": [{"week", "records"}], "dropped", "record_count"}`` from the
+    engine's ``decision_trace`` export, or None when the run kept no trace.
+
+    Records keep their emission order inside a week; weeks are ascending. A run
+    whose log was on but recorded nothing returns an empty ``weeks`` — the
+    worker writes no row for it, and the reader says "no decisions".
+    """
+    if not isinstance(trace, dict) or not isinstance(trace.get("records"), list):
+        return None
+    by_week: dict[int, list[dict]] = {}
+    for rec in trace["records"]:
+        if not isinstance(rec, dict):
+            continue
+        by_week.setdefault(int(rec.get("week", 0)), []).append(_json_plain(rec))
+    return {
+        "weeks": [{"week": w, "records": by_week[w]} for w in sorted(by_week)],
+        "dropped": int(trace.get("dropped") or 0),
+        "record_count": sum(len(v) for v in by_week.values()),
+    }

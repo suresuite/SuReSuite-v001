@@ -114,7 +114,14 @@ def _mech_week_start(model: CompiledModel, ctx: SimContext) -> None:
     ctx.po_lt_override[:] = -1
     ctx.arrivals[:] = 0.0
     ctx.lost_inbound_this_week = 0.0
-    # Physical disruption state (composition: max severity per target).
+    apply_disruption_state(model, ctx)
+
+
+def apply_disruption_state(model: CompiledModel, ctx: SimContext) -> None:
+    """The week's physical disruption state from ``ctx.events`` (composition:
+    max severity per target). PH-00's own step; also what a rehearsal recomputes
+    after it replaces the world's events by the firm's beliefs."""
+    t = ctx.week
     ctx.lt_block_end[:] = 0
     ctx.cap_factor[:] = 1.0
     ctx.plant_lt_block_end = 0
@@ -154,7 +161,7 @@ def _mech_demand(model: CompiledModel, ctx: SimContext) -> None:
     ctx.demand = ctx.demand_schedule[:, ctx.week].copy()
     # Per customer × product row (WP 14.1). Drawn per row when a row carries a
     # spec; otherwise the product's demand split by share — a view, no draw.
-    if model.has_row_demand:
+    if ctx.demand_schedule_rows is not None:
         ctx.demand_rows = ctx.demand_schedule_rows[:, ctx.week].copy()
     else:
         ctx.demand_rows = ctx.demand[model.row_prod] * model.row_share
@@ -724,6 +731,7 @@ def run_replication(
     streams = world_streams(settings.project_seed, model_rep, event_rep)
     ctx = SimContext(model, streams, events, keep_matrices=keep_matrices, debug=debug)
     ctx._params = compiled.params_by_id
+    ctx.warmup_week = warmup_week
 
     for pol in compiled.policies:
         pol.setup(ctx)
@@ -746,6 +754,9 @@ def run_replication(
             capture_at = warmup_week
 
     dispatch = compiled.dispatch
+    # A rehearsal (P-X.2, multi-agent-coordination.md §11.5) plays a copy of
+    # this context forward through the same hooks.
+    ctx._dispatch = dispatch
     phases = list(PhaseId)
     for t in range(start_week, settings.horizon):
         if capture_at is not None and t == capture_at:
@@ -767,6 +778,27 @@ def run_replication(
                 else:
                     fn(ctx)
     return ctx
+
+
+def continue_weeks(ctx: SimContext, phase: PhaseId, after_priority: int, end_week: int) -> None:
+    """Run ``ctx`` on from inside week ``ctx.week``: the hooks of ``phase`` with
+    priority above ``after_priority``, the rest of that week, then every week up
+    to ``end_week`` (exclusive). The rehearsal's driver: it runs a COPY of a
+    context through the same dispatch the replication uses, with no debug
+    wrapper. Never called on the replication's own context."""
+    dispatch = ctx._dispatch
+    phases = list(PhaseId)
+    i0 = phases.index(phase)
+    for ph in phases[i0:]:
+        for prio, _bh, fn in dispatch[ph]:
+            if ph == phase and prio <= after_priority:
+                continue
+            fn(ctx)
+    for w in range(ctx.week + 1, min(end_week, ctx.model.settings.horizon)):
+        ctx.week = w
+        for ph in phases:
+            for _prio, _bh, fn in dispatch[ph]:
+                fn(ctx)
 
 
 def _initialize_state(compiled: CompiledScenario, ctx: SimContext) -> None:

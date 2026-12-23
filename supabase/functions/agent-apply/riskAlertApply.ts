@@ -61,8 +61,20 @@ export interface RiskAlertApplyResult {
   replications: number;
   /** true when the linked dispatch answered ReuseAvailable (G17). */
   reused?: boolean;
+  /** An agents comparison (G23, X2.1): every arm's run. `run_id` and
+   * `scenario_id` above are the REFERENCE arm's — the current policies — so
+   * the impact keeps meaning what a single sizing run measures. */
+  arms?: Array<{ label: string; scenario_id: string; run_id: string; reused?: boolean }>;
   /** Pending at apply, ALWAYS — filled later from run_replications only. */
   impact: AlertImpact;
+}
+
+/** The run an alert is about: the reference (first) arm of a comparison —
+ * an experiment apply reports its LAST arm as `run_id` — else the run. */
+export function alertRun(result: Record<string, unknown>): { run_id: string; scenario_id: string } {
+  const arms = Array.isArray(result.arms) ? (result.arms as Array<Record<string, unknown>>) : [];
+  const ref = arms.length > 0 ? arms[0] : result;
+  return { run_id: String(ref.run_id ?? ""), scenario_id: String(ref.scenario_id ?? "") };
 }
 
 // deno-lint-ignore no-explicit-any
@@ -168,8 +180,8 @@ export async function applyRiskAlert(
     return {
       recorded: true,
       linked_proposal_id: linkedProposalId,
-      run_id: String(stored.run_id ?? ""),
-      scenario_id: String(stored.scenario_id ?? ""),
+      ...alertRun(stored),
+      ...(Array.isArray(stored.arms) ? { arms: stored.arms as RiskAlertApplyResult["arms"] } : {}),
       policy_version_id: String(stored.policy_version_id ?? ""),
       policy_hash: (stored.policy_hash as string | null) ?? null,
       graph_hash: (stored.graph_hash as string | null) ?? null,
@@ -209,8 +221,8 @@ export async function applyRiskAlert(
   return {
     recorded: true,
     linked_proposal_id: linkedProposalId,
-    run_id: runResult.run_id,
-    scenario_id: runResult.scenario_id,
+    ...alertRun(runResult as unknown as Record<string, unknown>),
+    ...(runResult.arms ? { arms: runResult.arms } : {}),
     policy_version_id: runResult.policy_version_id,
     policy_hash: runResult.policy_hash,
     graph_hash: runResult.graph_hash,

@@ -1,0 +1,7 @@
+supplier_id,material_id,volume,time_unit,lead_time,lead_time_unit,unit_price
+A,mA,100,week,2,week,1.5
+B,mA,100,week,3,week,1.9
+B,mB,100,week,2,week,3
+C,mC,100,week,3,week,8
+E,mC,100,week,3,week,9
+D,mD,100,week,6,week,2

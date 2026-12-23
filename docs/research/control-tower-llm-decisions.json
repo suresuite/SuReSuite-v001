@@ -1,0 +1,431 @@
+{
+ "generated_by": "scsim/scripts/study_control_tower.py --write-llm-fixture",
+ "fixture": true,
+ "note": "EXAMPLE, NOT A RECORDED MODEL ANSWER. The answers below were written by hand so the pipeline can be built and tested without a provider key. Run --record-llm to replace them.",
+ "replication": 4,
+ "entries": [
+  {
+   "id": "risk-22",
+   "role": "risk_manager",
+   "week": 22,
+   "brief": {
+    "week": 22,
+    "article": "**Strike to halt Tavora Castings from next quarter, union says**\n\n*Regional Industry Wire, fictional. Week 22.*\n\nWorkers at Tavora Castings, a maker of cast aluminium housings, voted yesterday to\nstrike after pay talks with the company broke down. The union said the walkout will\nbegin in eight weeks, when the current agreement runs out, and will continue \"until\nthere is an offer on the table\". Tavora confirmed the vote and said it would keep\ntalking, but that it had no plan to run the foundry without its regular crews.\n\nTavora is the only source of housings for several component makers in the region.\nTwo of them said they hold about two weeks of stock. An industry analyst expects a\nstoppage of ten to eighteen weeks, pointing to the last dispute at the plant, which\nlasted fourteen.\n\nIn the company's supply map, Tavora Castings is the firm recorded as **T2-X**.",
+    "our_direct_suppliers": [
+     {
+      "supplier": "A"
+     },
+     {
+      "supplier": "B"
+     },
+     {
+      "supplier": "C"
+     },
+     {
+      "supplier": "D"
+     },
+     {
+      "supplier": "E"
+     }
+    ],
+    "supply_map": [
+     {
+      "upstream_firm": "T2-X",
+      "supplies_our_supplier": "A",
+      "confidence": "verified"
+     }
+    ],
+    "what_each_supplier_delivers": [
+     [
+      "A",
+      "mA"
+     ],
+     [
+      "B",
+      "mA"
+     ],
+     [
+      "B",
+      "mB"
+     ],
+     [
+      "C",
+      "mC"
+     ],
+     [
+      "D",
+      "mD"
+     ],
+     [
+      "E",
+      "mC"
+     ]
+    ]
+   },
+   "prompt": {
+    "system": "You are the risk manager of a mid-sized manufacturer. You read one warning and judge it for the planning team. Use only what the brief says: the article, and the company's own supply map. Do not assume anything the brief does not state. Answer with one JSON object that follows the schema, and nothing else. Give a range for how long a stoppage would last; the planners will use its midpoint.",
+    "user": "BRIEF\n{\n \"article\": \"**Strike to halt Tavora Castings from next quarter, union says**\\n\\n*Regional Industry Wire, fictional. Week 22.*\\n\\nWorkers at Tavora Castings, a maker of cast aluminium housings, voted yesterday to\\nstrike after pay talks with the company broke down. The union said the walkout will\\nbegin in eight weeks, when the current agreement runs out, and will continue \\\"until\\nthere is an offer on the table\\\". Tavora confirmed the vote and said it would keep\\ntalking, but that it had no plan to run the foundry without its regular crews.\\n\\nTavora is the only source of housings for several component makers in the region.\\nTwo of them said they hold about two weeks of stock. An industry analyst expects a\\nstoppage of ten to eighteen weeks, pointing to the last dispute at the plant, which\\nlasted fourteen.\\n\\nIn the company's supply map, Tavora Castings is the firm recorded as **T2-X**.\",\n \"our_direct_suppliers\": [\n  {\n   \"supplier\": \"A\"\n  },\n  {\n   \"supplier\": \"B\"\n  },\n  {\n   \"supplier\": \"C\"\n  },\n  {\n   \"supplier\": \"D\"\n  },\n  {\n   \"supplier\": \"E\"\n  }\n ],\n \"supply_map\": [\n  {\n   \"confidence\": \"verified\",\n   \"supplies_our_supplier\": \"A\",\n   \"upstream_firm\": \"T2-X\"\n  }\n ],\n \"week\": 22,\n \"what_each_supplier_delivers\": [\n  [\n   \"A\",\n   \"mA\"\n  ],\n  [\n   \"B\",\n   \"mA\"\n  ],\n  [\n   \"B\",\n   \"mB\"\n  ],\n  [\n   \"C\",\n   \"mC\"\n  ],\n  [\n   \"D\",\n   \"mD\"\n  ],\n  [\n   \"E\",\n   \"mC\"\n  ]\n ]\n}\n\nANSWER SCHEMA\n{\n \"additionalProperties\": false,\n \"properties\": {\n  \"duration_weeks_high\": {\n   \"exclusiveMinimum\": 0,\n   \"maximum\": 104,\n   \"type\": \"number\"\n  },\n  \"duration_weeks_low\": {\n   \"exclusiveMinimum\": 0,\n   \"maximum\": 104,\n   \"type\": \"number\"\n  },\n  \"exposed_suppliers\": {\n   \"description\": \"Which of OUR direct suppliers this reaches.\",\n   \"items\": {\n    \"enum\": [\n     \"A\",\n     \"B\",\n     \"C\",\n     \"D\",\n     \"E\"\n    ],\n    \"type\": \"string\"\n   },\n   \"type\": \"array\"\n  },\n  \"likelihood\": {\n   \"description\": \"verified: confirmed by those involved. corroborated: several independent reports. provisional: one unconfirmed report.\",\n   \"enum\": [\n    \"verified\",\n    \"corroborated\",\n    \"provisional\"\n   ],\n   \"type\": \"string\"\n  },\n  \"onset_weeks\": {\n   \"description\": \"Weeks from now until deliveries stop.\",\n   \"maximum\": 52,\n   \"minimum\": 0,\n   \"type\": \"integer\"\n  },\n  \"reasoning\": {\n   \"description\": \"Two or three plain sentences.\",\n   \"type\": \"string\"\n  },\n  \"severity\": {\n   \"description\": \"How bad for us if it happens. Shown to people; the planner treats a supplier under warning as fully stopped.\",\n   \"enum\": [\n    \"low\",\n    \"medium\",\n    \"high\"\n   ],\n   \"type\": \"string\"\n  }\n },\n \"required\": [\n  \"severity\",\n  \"likelihood\",\n  \"onset_weeks\",\n  \"duration_weeks_low\",\n  \"duration_weeks_high\",\n  \"exposed_suppliers\",\n  \"reasoning\"\n ],\n \"type\": \"object\"\n}"
+   },
+   "hash": "56d18e71cbb22c7571af0a791af130766864a2ec1832ede5a191adc06bb23ad2",
+   "model": null,
+   "recorded_at": null,
+   "raw_answer": null,
+   "parsed": {
+    "severity": "high",
+    "likelihood": "verified",
+    "onset_weeks": 8,
+    "duration_weeks_low": 10,
+    "duration_weeks_high": 18,
+    "exposed_suppliers": [
+     "A"
+    ],
+    "reasoning": "Example. The union and the company both confirm the vote, so this is more than a rumour. The walkout starts in eight weeks and an analyst expects ten to eighteen. Our map shows this firm supplies Supplier A."
+   },
+   "rejected": null
+  },
+  {
+   "id": "lead-22",
+   "role": "planning_lead",
+   "week": 22,
+   "brief": {
+    "week": 22,
+    "supply_warnings": [
+     {
+      "about": "T2-X",
+      "heard_in_week": 22,
+      "status": "verified",
+      "expected_to_start_in_week": 30,
+      "expected_to_last_weeks": 14.0,
+      "reaches_our_suppliers": [
+       "A"
+      ]
+     }
+    ],
+    "demand_warnings": [],
+    "suppliers_stopped_now": [],
+    "stress_test_ranking": [
+     {
+      "target": "A",
+      "loss_if_it_fails": 17574.0
+     },
+     {
+      "target": "mA",
+      "loss_if_it_fails": 17574.0
+     },
+     {
+      "target": "B",
+      "loss_if_it_fails": 10627.0
+     },
+     {
+      "target": "mB",
+      "loss_if_it_fails": 10627.0
+     },
+     {
+      "target": "C",
+      "loss_if_it_fails": 4930.0
+     },
+     {
+      "target": "mC",
+      "loss_if_it_fails": 4930.0
+     },
+     {
+      "target": "D",
+      "loss_if_it_fails": 4761.0
+     },
+     {
+      "target": "mD",
+      "loss_if_it_fails": 4761.0
+     }
+    ],
+    "preparation_already_paid_for": {
+     "budget": 1000.0,
+     "spent": 969.0,
+     "safety_stock_units": {
+      "mA": 490.0,
+      "mB": 398.0,
+      "mD": 237.0
+     },
+     "reserved_backup_units_per_week": [
+      {
+       "supplier": "B",
+       "material": "mA",
+       "units": 61.0
+      }
+     ]
+    },
+    "key_customers": [
+     "K"
+    ],
+    "key_customer_orders_next_weeks": {
+     "weeks": 8,
+     "units_by_product": {
+      "P1": 141.0,
+      "P2": 157.0,
+      "P3": 123.0
+     }
+    },
+    "products": [
+     {
+      "product": "P1",
+      "price": 30.0,
+      "capacity_per_week": 110.0,
+      "expected_orders_per_week_next_12": 61.9,
+      "highest_expected_week": 64.8,
+      "finished_stock": 0.0,
+      "orders_waiting": 0.0
+     },
+     {
+      "product": "P2",
+      "price": 45.0,
+      "capacity_per_week": 46.0,
+      "expected_orders_per_week_next_12": 40.4,
+      "highest_expected_week": 49.1,
+      "finished_stock": 0.0,
+      "orders_waiting": 0.0
+     },
+     {
+      "product": "P3",
+      "price": 60.0,
+      "capacity_per_week": 45.0,
+      "expected_orders_per_week_next_12": 25.6,
+      "highest_expected_week": 28.3,
+      "finished_stock": 0.0,
+      "orders_waiting": 0.0
+     }
+    ],
+    "materials": [
+     {
+      "material": "mA",
+      "stock": 487.0,
+      "usual_need_per_week": 125.0,
+      "weeks_of_stock": 3.9
+     },
+     {
+      "material": "mB",
+      "stock": 495.0,
+      "usual_need_per_week": 100.0,
+      "weeks_of_stock": 4.9
+     },
+     {
+      "material": "mC",
+      "stock": 74.0,
+      "usual_need_per_week": 25.0,
+      "weeks_of_stock": 3.0
+     },
+     {
+      "material": "mD",
+      "stock": 332.0,
+      "usual_need_per_week": 60.0,
+      "weeks_of_stock": 5.5
+     }
+    ],
+    "current_settings": {
+     "overtime": true,
+     "pushout": true,
+     "pullin": true,
+     "expediting": true,
+     "reschedule_open_orders": true,
+     "safety_weeks": 2.0,
+     "max_bid_pct": 30.0,
+     "weekly_budget": null,
+     "alert_threshold": 0.5,
+     "pushout_weeks": 4,
+     "pullin_weeks": 4
+    }
+   },
+   "prompt": {
+    "system": "You are the planning lead of a mid-sized manufacturer. Once, now, you set the strategy the department agents (procurement, production, logistics, sales, finance) will follow in their weekly plans. You choose only from the settings in the schema, and you never write an order quantity: the department agents calculate those. Use only what the brief says the company knows this week. Change a setting only when you can say why; an empty settings object keeps the current plan. Your strategy will be tested in the company's simulator against the current plan before it is used, and dropped if it does worse. Answer with one JSON object that follows the schema, and nothing else.",
+    "user": "BRIEF\n{\n \"current_settings\": {\n  \"alert_threshold\": 0.5,\n  \"expediting\": true,\n  \"max_bid_pct\": 30.0,\n  \"overtime\": true,\n  \"pullin\": true,\n  \"pullin_weeks\": 4,\n  \"pushout\": true,\n  \"pushout_weeks\": 4,\n  \"reschedule_open_orders\": true,\n  \"safety_weeks\": 2.0,\n  \"weekly_budget\": null\n },\n \"demand_warnings\": [],\n \"key_customer_orders_next_weeks\": {\n  \"units_by_product\": {\n   \"P1\": 141.0,\n   \"P2\": 157.0,\n   \"P3\": 123.0\n  },\n  \"weeks\": 8\n },\n \"key_customers\": [\n  \"K\"\n ],\n \"materials\": [\n  {\n   \"material\": \"mA\",\n   \"stock\": 487.0,\n   \"usual_need_per_week\": 125.0,\n   \"weeks_of_stock\": 3.9\n  },\n  {\n   \"material\": \"mB\",\n   \"stock\": 495.0,\n   \"usual_need_per_week\": 100.0,\n   \"weeks_of_stock\": 4.9\n  },\n  {\n   \"material\": \"mC\",\n   \"stock\": 74.0,\n   \"usual_need_per_week\": 25.0,\n   \"weeks_of_stock\": 3.0\n  },\n  {\n   \"material\": \"mD\",\n   \"stock\": 332.0,\n   \"usual_need_per_week\": 60.0,\n   \"weeks_of_stock\": 5.5\n  }\n ],\n \"preparation_already_paid_for\": {\n  \"budget\": 1000.0,\n  \"reserved_backup_units_per_week\": [\n   {\n    \"material\": \"mA\",\n    \"supplier\": \"B\",\n    \"units\": 61.0\n   }\n  ],\n  \"safety_stock_units\": {\n   \"mA\": 490.0,\n   \"mB\": 398.0,\n   \"mD\": 237.0\n  },\n  \"spent\": 969.0\n },\n \"products\": [\n  {\n   \"capacity_per_week\": 110.0,\n   \"expected_orders_per_week_next_12\": 61.9,\n   \"finished_stock\": 0.0,\n   \"highest_expected_week\": 64.8,\n   \"orders_waiting\": 0.0,\n   \"price\": 30.0,\n   \"product\": \"P1\"\n  },\n  {\n   \"capacity_per_week\": 46.0,\n   \"expected_orders_per_week_next_12\": 40.4,\n   \"finished_stock\": 0.0,\n   \"highest_expected_week\": 49.1,\n   \"orders_waiting\": 0.0,\n   \"price\": 45.0,\n   \"product\": \"P2\"\n  },\n  {\n   \"capacity_per_week\": 45.0,\n   \"expected_orders_per_week_next_12\": 25.6,\n   \"finished_stock\": 0.0,\n   \"highest_expected_week\": 28.3,\n   \"orders_waiting\": 0.0,\n   \"price\": 60.0,\n   \"product\": \"P3\"\n  }\n ],\n \"stress_test_ranking\": [\n  {\n   \"loss_if_it_fails\": 17574.0,\n   \"target\": \"A\"\n  },\n  {\n   \"loss_if_it_fails\": 17574.0,\n   \"target\": \"mA\"\n  },\n  {\n   \"loss_if_it_fails\": 10627.0,\n   \"target\": \"B\"\n  },\n  {\n   \"loss_if_it_fails\": 10627.0,\n   \"target\": \"mB\"\n  },\n  {\n   \"loss_if_it_fails\": 4930.0,\n   \"target\": \"C\"\n  },\n  {\n   \"loss_if_it_fails\": 4930.0,\n   \"target\": \"mC\"\n  },\n  {\n   \"loss_if_it_fails\": 4761.0,\n   \"target\": \"D\"\n  },\n  {\n   \"loss_if_it_fails\": 4761.0,\n   \"target\": \"mD\"\n  }\n ],\n \"suppliers_stopped_now\": [],\n \"supply_warnings\": [\n  {\n   \"about\": \"T2-X\",\n   \"expected_to_last_weeks\": 14.0,\n   \"expected_to_start_in_week\": 30,\n   \"heard_in_week\": 22,\n   \"reaches_our_suppliers\": [\n    \"A\"\n   ],\n   \"status\": \"verified\"\n  }\n ],\n \"week\": 22\n}\n\nANSWER SCHEMA\n{\n \"additionalProperties\": false,\n \"properties\": {\n  \"reasoning\": {\n   \"description\": \"Two or three plain sentences.\",\n   \"type\": \"string\"\n  },\n  \"settings\": {\n   \"additionalProperties\": false,\n   \"description\": \"Only the settings you want to change. An empty object keeps the plan.\",\n   \"properties\": {\n    \"alert_threshold\": {\n     \"description\": \"Least signal weight × edge confidence acted on. probability\",\n     \"maximum\": 1,\n     \"minimum\": 0,\n     \"type\": \"number\"\n    },\n    \"expediting\": {\n     \"description\": \"Expedite shipments and in-transit units (L4, L5). bool\",\n     \"type\": \"boolean\"\n    },\n    \"max_bid_pct\": {\n     \"description\": \"Highest premium the supply agent bids. % of c_m\",\n     \"maximum\": 200,\n     \"minimum\": 0,\n     \"type\": \"number\"\n    },\n    \"overtime\": {\n     \"description\": \"Production manager adds overtime when output is capacity-bound and the margin pays (L10). bool\",\n     \"type\": \"boolean\"\n    },\n    \"pullin\": {\n     \"description\": \"Sales manager asks customers to take future orders now when demand ahead exceeds capacity and this week is spare (L8). bool\",\n     \"type\": \"boolean\"\n    },\n    \"pullin_weeks\": {\n     \"description\": \"weeks\",\n     \"maximum\": 13,\n     \"minimum\": 1,\n     \"type\": \"integer\"\n    },\n    \"pushout\": {\n     \"description\": \"Sales manager offers customers a later date for orders the week cannot serve (L6). bool\",\n     \"type\": \"boolean\"\n    },\n    \"pushout_weeks\": {\n     \"description\": \"weeks\",\n     \"maximum\": 26,\n     \"minimum\": 1,\n     \"type\": \"integer\"\n    },\n    \"reschedule_open_orders\": {\n     \"description\": \"Withdraw orders stuck at a disrupted primary as the alternative covers them (L2). bool\",\n     \"type\": \"boolean\"\n    },\n    \"safety_weeks\": {\n     \"description\": \"Cover added to a shortfall estimate. weeks\",\n     \"maximum\": 26,\n     \"minimum\": 0,\n     \"type\": \"number\"\n    },\n    \"weekly_budget\": {\n     \"anyOf\": [\n      {\n       \"minimum\": 0,\n       \"type\": \"number\"\n      },\n      {\n       \"type\": \"null\"\n      }\n     ],\n     \"description\": \"Finance agent's cap on premiums; None = unlimited. €/wk\"\n    }\n   },\n   \"type\": \"object\"\n  }\n },\n \"required\": [\n  \"settings\",\n  \"reasoning\"\n ],\n \"type\": \"object\"\n}"
+   },
+   "hash": "4b104ea7183110465cf95a5d953be1d68a70dd76b412e0ff06bc3e919b879e90",
+   "model": null,
+   "recorded_at": null,
+   "raw_answer": null,
+   "parsed": {
+    "settings": {
+     "safety_weeks": 3.0,
+     "max_bid_pct": 45.0
+    },
+    "reasoning": "Example. Supplier A is expected to stop in eight weeks and it is first in the stress test. I would hold a week more cover and be ready to outbid other buyers for backup capacity."
+   },
+   "rejected": null
+  },
+  {
+   "id": "lead-26",
+   "role": "planning_lead",
+   "week": 26,
+   "brief": {
+    "week": 26,
+    "supply_warnings": [
+     {
+      "about": "T2-X",
+      "heard_in_week": 22,
+      "status": "verified",
+      "expected_to_start_in_week": 30,
+      "expected_to_last_weeks": 14.0,
+      "reaches_our_suppliers": [
+       "A"
+      ]
+     }
+    ],
+    "demand_warnings": [
+     {
+      "product": "P2",
+      "customer": "K",
+      "heard_in_week": 26,
+      "from_week": 34,
+      "for_weeks": 12,
+      "expected_factor": 1.7,
+      "status": "verified"
+     }
+    ],
+    "suppliers_stopped_now": [],
+    "stress_test_ranking": [
+     {
+      "target": "A",
+      "loss_if_it_fails": 17574.0
+     },
+     {
+      "target": "mA",
+      "loss_if_it_fails": 17574.0
+     },
+     {
+      "target": "B",
+      "loss_if_it_fails": 10627.0
+     },
+     {
+      "target": "mB",
+      "loss_if_it_fails": 10627.0
+     },
+     {
+      "target": "C",
+      "loss_if_it_fails": 4930.0
+     },
+     {
+      "target": "mC",
+      "loss_if_it_fails": 4930.0
+     },
+     {
+      "target": "D",
+      "loss_if_it_fails": 4761.0
+     },
+     {
+      "target": "mD",
+      "loss_if_it_fails": 4761.0
+     }
+    ],
+    "preparation_already_paid_for": {
+     "budget": 1000.0,
+     "spent": 969.0,
+     "safety_stock_units": {
+      "mA": 490.0,
+      "mB": 398.0,
+      "mD": 237.0
+     },
+     "reserved_backup_units_per_week": [
+      {
+       "supplier": "B",
+       "material": "mA",
+       "units": 61.0
+      }
+     ]
+    },
+    "key_customers": [
+     "K"
+    ],
+    "key_customer_orders_next_weeks": {
+     "weeks": 8,
+     "units_by_product": {
+      "P1": 144.0,
+      "P2": 164.0,
+      "P3": 121.0
+     }
+    },
+    "products": [
+     {
+      "product": "P1",
+      "price": 30.0,
+      "capacity_per_week": 110.0,
+      "expected_orders_per_week_next_12": 62.4,
+      "highest_expected_week": 64.5,
+      "finished_stock": 0.0,
+      "orders_waiting": 0.0
+     },
+     {
+      "product": "P2",
+      "price": 45.0,
+      "capacity_per_week": 46.0,
+      "expected_orders_per_week_next_12": 44.1,
+      "highest_expected_week": 55.5,
+      "finished_stock": 0.0,
+      "orders_waiting": 0.0
+     },
+     {
+      "product": "P3",
+      "price": 60.0,
+      "capacity_per_week": 45.0,
+      "expected_orders_per_week_next_12": 27.1,
+      "highest_expected_week": 29.4,
+      "finished_stock": 0.0,
+      "orders_waiting": 0.0
+     }
+    ],
+    "materials": [
+     {
+      "material": "mA",
+      "stock": 820.0,
+      "usual_need_per_week": 125.0,
+      "weeks_of_stock": 6.6
+     },
+     {
+      "material": "mB",
+      "stock": 707.0,
+      "usual_need_per_week": 100.0,
+      "weeks_of_stock": 7.1
+     },
+     {
+      "material": "mC",
+      "stock": 34.0,
+      "usual_need_per_week": 25.0,
+      "weeks_of_stock": 1.4
+     },
+     {
+      "material": "mD",
+      "stock": 273.0,
+      "usual_need_per_week": 60.0,
+      "weeks_of_stock": 4.6
+     }
+    ],
+    "current_settings": {
+     "overtime": true,
+     "pushout": true,
+     "pullin": true,
+     "expediting": true,
+     "reschedule_open_orders": true,
+     "safety_weeks": 2.0,
+     "max_bid_pct": 30.0,
+     "weekly_budget": null,
+     "alert_threshold": 0.5,
+     "pushout_weeks": 4,
+     "pullin_weeks": 4
+    }
+   },
+   "prompt": {
+    "system": "You are the planning lead of a mid-sized manufacturer. Once, now, you set the strategy the department agents (procurement, production, logistics, sales, finance) will follow in their weekly plans. You choose only from the settings in the schema, and you never write an order quantity: the department agents calculate those. Use only what the brief says the company knows this week. Change a setting only when you can say why; an empty settings object keeps the current plan. Your strategy will be tested in the company's simulator against the current plan before it is used, and dropped if it does worse. Answer with one JSON object that follows the schema, and nothing else.",
+    "user": "BRIEF\n{\n \"current_settings\": {\n  \"alert_threshold\": 0.5,\n  \"expediting\": true,\n  \"max_bid_pct\": 30.0,\n  \"overtime\": true,\n  \"pullin\": true,\n  \"pullin_weeks\": 4,\n  \"pushout\": true,\n  \"pushout_weeks\": 4,\n  \"reschedule_open_orders\": true,\n  \"safety_weeks\": 2.0,\n  \"weekly_budget\": null\n },\n \"demand_warnings\": [\n  {\n   \"customer\": \"K\",\n   \"expected_factor\": 1.7,\n   \"for_weeks\": 12,\n   \"from_week\": 34,\n   \"heard_in_week\": 26,\n   \"product\": \"P2\",\n   \"status\": \"verified\"\n  }\n ],\n \"key_customer_orders_next_weeks\": {\n  \"units_by_product\": {\n   \"P1\": 144.0,\n   \"P2\": 164.0,\n   \"P3\": 121.0\n  },\n  \"weeks\": 8\n },\n \"key_customers\": [\n  \"K\"\n ],\n \"materials\": [\n  {\n   \"material\": \"mA\",\n   \"stock\": 820.0,\n   \"usual_need_per_week\": 125.0,\n   \"weeks_of_stock\": 6.6\n  },\n  {\n   \"material\": \"mB\",\n   \"stock\": 707.0,\n   \"usual_need_per_week\": 100.0,\n   \"weeks_of_stock\": 7.1\n  },\n  {\n   \"material\": \"mC\",\n   \"stock\": 34.0,\n   \"usual_need_per_week\": 25.0,\n   \"weeks_of_stock\": 1.4\n  },\n  {\n   \"material\": \"mD\",\n   \"stock\": 273.0,\n   \"usual_need_per_week\": 60.0,\n   \"weeks_of_stock\": 4.6\n  }\n ],\n \"preparation_already_paid_for\": {\n  \"budget\": 1000.0,\n  \"reserved_backup_units_per_week\": [\n   {\n    \"material\": \"mA\",\n    \"supplier\": \"B\",\n    \"units\": 61.0\n   }\n  ],\n  \"safety_stock_units\": {\n   \"mA\": 490.0,\n   \"mB\": 398.0,\n   \"mD\": 237.0\n  },\n  \"spent\": 969.0\n },\n \"products\": [\n  {\n   \"capacity_per_week\": 110.0,\n   \"expected_orders_per_week_next_12\": 62.4,\n   \"finished_stock\": 0.0,\n   \"highest_expected_week\": 64.5,\n   \"orders_waiting\": 0.0,\n   \"price\": 30.0,\n   \"product\": \"P1\"\n  },\n  {\n   \"capacity_per_week\": 46.0,\n   \"expected_orders_per_week_next_12\": 44.1,\n   \"finished_stock\": 0.0,\n   \"highest_expected_week\": 55.5,\n   \"orders_waiting\": 0.0,\n   \"price\": 45.0,\n   \"product\": \"P2\"\n  },\n  {\n   \"capacity_per_week\": 45.0,\n   \"expected_orders_per_week_next_12\": 27.1,\n   \"finished_stock\": 0.0,\n   \"highest_expected_week\": 29.4,\n   \"orders_waiting\": 0.0,\n   \"price\": 60.0,\n   \"product\": \"P3\"\n  }\n ],\n \"stress_test_ranking\": [\n  {\n   \"loss_if_it_fails\": 17574.0,\n   \"target\": \"A\"\n  },\n  {\n   \"loss_if_it_fails\": 17574.0,\n   \"target\": \"mA\"\n  },\n  {\n   \"loss_if_it_fails\": 10627.0,\n   \"target\": \"B\"\n  },\n  {\n   \"loss_if_it_fails\": 10627.0,\n   \"target\": \"mB\"\n  },\n  {\n   \"loss_if_it_fails\": 4930.0,\n   \"target\": \"C\"\n  },\n  {\n   \"loss_if_it_fails\": 4930.0,\n   \"target\": \"mC\"\n  },\n  {\n   \"loss_if_it_fails\": 4761.0,\n   \"target\": \"D\"\n  },\n  {\n   \"loss_if_it_fails\": 4761.0,\n   \"target\": \"mD\"\n  }\n ],\n \"suppliers_stopped_now\": [],\n \"supply_warnings\": [\n  {\n   \"about\": \"T2-X\",\n   \"expected_to_last_weeks\": 14.0,\n   \"expected_to_start_in_week\": 30,\n   \"heard_in_week\": 22,\n   \"reaches_our_suppliers\": [\n    \"A\"\n   ],\n   \"status\": \"verified\"\n  }\n ],\n \"week\": 26\n}\n\nANSWER SCHEMA\n{\n \"additionalProperties\": false,\n \"properties\": {\n  \"reasoning\": {\n   \"description\": \"Two or three plain sentences.\",\n   \"type\": \"string\"\n  },\n  \"settings\": {\n   \"additionalProperties\": false,\n   \"description\": \"Only the settings you want to change. An empty object keeps the plan.\",\n   \"properties\": {\n    \"alert_threshold\": {\n     \"description\": \"Least signal weight × edge confidence acted on. probability\",\n     \"maximum\": 1,\n     \"minimum\": 0,\n     \"type\": \"number\"\n    },\n    \"expediting\": {\n     \"description\": \"Expedite shipments and in-transit units (L4, L5). bool\",\n     \"type\": \"boolean\"\n    },\n    \"max_bid_pct\": {\n     \"description\": \"Highest premium the supply agent bids. % of c_m\",\n     \"maximum\": 200,\n     \"minimum\": 0,\n     \"type\": \"number\"\n    },\n    \"overtime\": {\n     \"description\": \"Production manager adds overtime when output is capacity-bound and the margin pays (L10). bool\",\n     \"type\": \"boolean\"\n    },\n    \"pullin\": {\n     \"description\": \"Sales manager asks customers to take future orders now when demand ahead exceeds capacity and this week is spare (L8). bool\",\n     \"type\": \"boolean\"\n    },\n    \"pullin_weeks\": {\n     \"description\": \"weeks\",\n     \"maximum\": 13,\n     \"minimum\": 1,\n     \"type\": \"integer\"\n    },\n    \"pushout\": {\n     \"description\": \"Sales manager offers customers a later date for orders the week cannot serve (L6). bool\",\n     \"type\": \"boolean\"\n    },\n    \"pushout_weeks\": {\n     \"description\": \"weeks\",\n     \"maximum\": 26,\n     \"minimum\": 1,\n     \"type\": \"integer\"\n    },\n    \"reschedule_open_orders\": {\n     \"description\": \"Withdraw orders stuck at a disrupted primary as the alternative covers them (L2). bool\",\n     \"type\": \"boolean\"\n    },\n    \"safety_weeks\": {\n     \"description\": \"Cover added to a shortfall estimate. weeks\",\n     \"maximum\": 26,\n     \"minimum\": 0,\n     \"type\": \"number\"\n    },\n    \"weekly_budget\": {\n     \"anyOf\": [\n      {\n       \"minimum\": 0,\n       \"type\": \"number\"\n      },\n      {\n       \"type\": \"null\"\n      }\n     ],\n     \"description\": \"Finance agent's cap on premiums; None = unlimited. €/wk\"\n    }\n   },\n   \"type\": \"object\"\n  }\n },\n \"required\": [\n  \"settings\",\n  \"reasoning\"\n ],\n \"type\": \"object\"\n}"
+   },
+   "hash": "269d889ae6aa6b3ab9417a268bff052c3be594863bf7eea377efebe5b7ee690f",
+   "model": null,
+   "recorded_at": null,
+   "raw_answer": null,
+   "parsed": {
+    "settings": {
+     "safety_weeks": 4.0,
+     "pushout_weeks": 3
+    },
+    "reasoning": "Example. The key customer will now order much more of P2 while Supplier A is down. I would hold more cover and ask smaller customers for a shorter delay."
+   },
+   "rejected": null
+  }
+ ]
+}

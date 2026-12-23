@@ -5,8 +5,8 @@
 > **GENERATED** — one page per table the data contract covers. Edit the sidecars in
 > `supabase/contract/`, not these pages.
 
-77 of 94 tables are covered,
-1026 columns in all. A table that is not here is listed
+78 of 95 tables are covered,
+1033 columns in all. A table that is not here is listed
 with its reason in [`scripts/data-contract/coverage.yaml`](../../../scripts/data-contract/coverage.yaml);
 `npm run contract:check` fails on a table that is in neither.
 
@@ -68,6 +68,7 @@ with its reason in [`scripts/data-contract/coverage.yaml`](../../../scripts/data
 | [`recovery_playbooks`](recovery_playbooks.md) | 4 | `engine` | 9 | One named recovery strategy a scenario can apply after a disruption — the levers, their order and their parameters. A system playbook (`is_system`, `project_id` NULL) ships with the product; a project playbook belongs to one project. |
 | [`risk_data`](risk_data.md) | reference | `reference-data` | 9 | One country's current risk class, as one named publisher graded it in one named edition. NOT project-scoped: two projects sourcing from the same country see the same row, which is the point — a per-project copy drifts. |
 | [`role_capabilities`](role_capabilities.md) | G | `platform` | 5 | One grant or denial, for one role and one capability. The OUTERMOST layer: what a role gets before any org, project or user says otherwise. |
+| [`run_decision_traces`](run_decision_traces.md) | 5 | `engine` | 7 | One week of one INSPECTION run's decision trace: every policy decision the engine recorded that week, in the order it recorded them — among them each message the coordinating agents (P-X.2) sent, recorded as `msg_<performative>`. Written ONLY for an inspection run (exactly one replication, engine trace raised to full debug), because the engine keeps no trace otherwise; every other run has no rows here. Tier 5 — a RESULT of one run, input to nothing; a row is superseded by re-running, never edited. |
 | [`run_item_series`](run_item_series.md) | 5 | `engine` | 7 | One item's weekly series from one INSPECTION run: a material or a product of the project, and a map of named weekly arrays for it (on-hand, in-transit and orders for a material; demand, production, fulfillment, backlog and lost units for a product). Written ONLY for an inspection run — exactly one replication, user-chosen seed, engine trace raised to full debug — because per-item evidence at multi-replication scale is deliberately not exposed; every other run has no rows here. Tier 5 — a RESULT of one run, input to nothing; a row is superseded by re-running, never edited. |
 | [`run_replications`](run_replications.md) | 5 | `engine` | 12 | One replication of one simulation run: the seed it used, the KPI row the engine computed for it, and its weekly series. A run has as many rows here as it has replications, and `rep_index` orders them. Tier 5 — a RESULT, derived from a tier-2 dataset by a named engine version, never an input to anything. Nothing downstream reads it except the result surfaces; a row is superseded by re-running, never edited. |
 | [`run_series_orphans`](run_series_orphans.md) | 5 | `engine` | 4 | One series object in the `run-results` bucket whose run no longer exists, waiting to be removed. A deleted run queues its object here instead of deleting a storage row with SQL — which would orphan the stored file, and which hosted Supabase refuses — and the next series sweep hands the path to the worker, which removes it through the Storage API. |
@@ -92,4 +93,4 @@ with its reason in [`scripts/data-contract/coverage.yaml`](../../../scripts/data
 
 ---
 
-*Generated from data contract `752fcdfff539`, engine `0.8.3`.*
+*Generated from data contract `45e60a47f532`, engine `0.8.3`.*

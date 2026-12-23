@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { resultsHeader, type ResultsHeader } from "@/lib/sim/runStatus";
 import { gateNotice } from "@/lib/sim/gateNotice";
+import { AgentConversation } from "./AgentConversation";
 import { KpiStatTable } from "./KpiStatTable";
 import { ConvergencePlot, InventoryOverTime, CapacityOverTime, ReplicationSeedExplorer } from "./lazyCharts";
 import type { CapacityBinding } from "./CapacityOverTime";
@@ -36,6 +37,11 @@ interface Props {
   skin?: boolean;
   /** The project's name, for the inventory explorer's workbook. */
   projectName?: string | null;
+  /** Run the scenario again with the full trace, for the agents' conversation
+   *  (one replication, inspection). Omitted where the page cannot dispatch. */
+  onTraceRun?: () => void;
+  /** Why that is not offered, said in its place. */
+  traceRunNote?: string | null;
 }
 
 interface RunMeta {
@@ -74,6 +80,8 @@ export function ResultsDashboard({
   credibility,
   skin = false,
   projectName,
+  onTraceRun,
+  traceRunNote,
 }: Props) {
   if (!run) {
     return (
@@ -186,6 +194,18 @@ export function ResultsDashboard({
       />
       <KpiStatTable reps={reps} primaryKpi={primaryKpi} codeVersion={codeVersion} stoppingRule={meta?.stopping_rule} />
       </>)}
+      {/* G23 WP X2.3b — the coordinating agents' conversation. Shown only on a run
+          the agents took part in (its replications carry P-X.2's `cp_plans`), so an
+          ordinary run gains no empty panel; the trace itself exists only for an
+          inspection run, and the panel says so and offers one. */}
+      {reps.some((r) => r.kpis != null && "cp_plans" in r.kpis) && (
+        <AgentConversation
+          runId={run.id}
+          repCountTarget={run.rep_count_target}
+          onTraceRun={onTraceRun}
+          traceRunNote={traceRunNote}
+        />
+      )}
       {/* `UtilizationHeatmap` WAS HERE AND IS REMOVED — §4 D113.
           It read a per-node `utilization` series from each replication and NO
           ENGINE WRITES ONE: `extra_series` carries exactly the four

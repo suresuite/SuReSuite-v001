@@ -172,6 +172,16 @@
       "reason": "Empty means unlimited (a valid modeling choice) \u2014 but partial-magnitude supplier disruptions need a finite capacity to throttle, else they degrade to full outages."
     }
   ],
+  "demand_shock": {
+    "duration_weeks_max": 104,
+    "duration_weeks_min": 1,
+    "factor_max": 5.0,
+    "factor_min": 0.0,
+    "shock_cap": 10,
+    "start_week_min": 0,
+    "stored_at": "recovery_overrides.demand_shocks",
+    "weeks": "absolute engine weeks (warm-up included), or days on the event rule"
+  },
   "disruption": {
     "duration_weeks_max": 52,
     "duration_weeks_min": 1,
@@ -3823,6 +3833,927 @@
       "status": "planned",
       "strategy_class": "meta",
       "summary": "Firms execute SEQUENCED responses \u2014 detect \u2192 expedite \u2192 backup \u2192 overtime \u2014 gated by triggers and budget. Composes enabled policies; replaces flat recovery lists. Hook: PH-20 (evaluation) + delegated."
+    },
+    {
+      "catalog_ref": "P-X.2",
+      "constraint_targeted": "response_time",
+      "data_requirements": [
+        {
+          "condition": null,
+          "empty_means": null,
+          "fallback": null,
+          "fallback_spec": [],
+          "field": "products.sell_price",
+          "level": "recommended",
+          "reason": "Agents value an action by the product margin it protects (price \u2212 BOM cost); a missing price makes every premium look unprofitable."
+        },
+        {
+          "condition": null,
+          "empty_means": null,
+          "fallback": null,
+          "fallback_spec": [],
+          "field": "inbound_logistics.unit_price",
+          "level": "recommended",
+          "reason": "The alternative-source premium is the price difference to the primary."
+        }
+      ],
+      "hooks": [
+        {
+          "phase": "PH-10",
+          "priority": 60,
+          "reads": [
+            "demand",
+            "demand_rows",
+            "forecast",
+            "state.backlog",
+            "state.fg_on_hand",
+            "state.on_hand"
+          ],
+          "resolution": "Sales manager (roster v2): customers accept push-outs and pull-ins; the realized orders move, conserved, through the world's reschedule.",
+          "writes": [
+            "demand",
+            "demand_rows",
+            "state.cost_ledger"
+          ]
+        },
+        {
+          "phase": "PH-40",
+          "priority": 45,
+          "reads": [
+            "demand",
+            "state.backlog",
+            "state.fg_on_hand",
+            "state.on_hand"
+          ],
+          "resolution": "Production manager's overtime, after short_term_capacity (40) and before the default plan (50); defers to P-P.5 when present.",
+          "writes": [
+            "overtime_capacity"
+          ]
+        },
+        {
+          "phase": "PH-70",
+          "priority": 65,
+          "reads": [
+            "inventory_levels",
+            "material_demand"
+          ],
+          "resolution": "Act 1 preparedness buffers on top of inventory_control (50) and safety_stock (60).",
+          "writes": [
+            "inventory_levels",
+            "state.cost_ledger"
+          ]
+        },
+        {
+          "phase": "PH-20",
+          "priority": 70,
+          "reads": [
+            "firm_knowledge",
+            "forecast",
+            "state.backlog",
+            "state.on_hand",
+            "state.pipeline",
+            "state.queue"
+          ],
+          "resolution": null,
+          "writes": []
+        },
+        {
+          "phase": "PH-40",
+          "priority": 70,
+          "reads": [
+            "demand",
+            "production_plan",
+            "state.on_hand"
+          ],
+          "resolution": "Re-sequences the plan so scarce materials go to the highest-margin products first; defers to material_allocation (priority 60) when present.",
+          "writes": [
+            "production_plan"
+          ]
+        },
+        {
+          "phase": "PH-80",
+          "priority": 70,
+          "reads": [
+            "firm_knowledge",
+            "purchase_orders",
+            "state.on_hand",
+            "state.pipeline",
+            "state.queue"
+          ],
+          "resolution": "Adds supplier-confirmed alternative and buffer orders on top of the orders released by inventory_control (50) and sourcing policies (55\u201360).",
+          "writes": [
+            "purchase_orders",
+            "state.cost_ledger",
+            "state.queue"
+          ]
+        },
+        {
+          "phase": "PH-90",
+          "priority": 15,
+          "reads": [
+            "state.queue"
+          ],
+          "resolution": null,
+          "writes": []
+        },
+        {
+          "phase": "PH-90",
+          "priority": 25,
+          "reads": [
+            "state.queue"
+          ],
+          "resolution": null,
+          "writes": [
+            "state.cost_ledger"
+          ]
+        },
+        {
+          "phase": "PH-90",
+          "priority": 45,
+          "reads": [
+            "firm_knowledge",
+            "state.backlog",
+            "state.on_hand",
+            "state.pipeline"
+          ],
+          "resolution": "Pulls in-transit units forward after shipping (20) and after expedited_shipments (40), before landing (90).",
+          "writes": [
+            "state.cost_ledger",
+            "state.pipeline"
+          ]
+        }
+      ],
+      "id": "coordinated_planning",
+      "milestone": null,
+      "params_schema": {
+        "$defs": {
+          "CompetingBuyer": {
+            "additionalProperties": false,
+            "description": "Another manufacturer that seeks a supplier's spare capacity (world-side).",
+            "properties": {
+              "extra_units_per_week": {
+                "exclusiveMinimum": 0,
+                "title": "Extra Units Per Week",
+                "type": "number",
+                "unit": "units/wk"
+              },
+              "max_premium_pct": {
+                "default": 10.0,
+                "maximum": 200,
+                "minimum": 0,
+                "notes": "Its bid over list price.",
+                "title": "Max Premium Pct",
+                "type": "number",
+                "unit": "% of c_m"
+              },
+              "supplier_id": {
+                "minLength": 1,
+                "title": "Supplier Id",
+                "type": "string",
+                "unit": "id"
+              },
+              "surge_with": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "notes": "Seeks capacity only while THIS supplier is down (its own source); None = every week.",
+                "title": "Surge With",
+                "unit": "id"
+              }
+            },
+            "required": [
+              "supplier_id",
+              "extra_units_per_week"
+            ],
+            "title": "CompetingBuyer",
+            "type": "object"
+          },
+          "DemandSignal": {
+            "additionalProperties": false,
+            "description": "An external DEMAND signal (a market report, a customer's warning): what\nthe firm hears about a coming change in orders. Information only \u2014 the\nchange itself, if any, is a scenario demand shock (\u00a711.3).",
+            "properties": {
+              "customer_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "notes": "None = every customer of the product.",
+                "title": "Customer Id",
+                "unit": "id"
+              },
+              "duration_weeks": {
+                "maximum": 104,
+                "minimum": 1,
+                "title": "Duration Weeks",
+                "type": "integer",
+                "unit": "weeks"
+              },
+              "factor_estimate": {
+                "maximum": 5,
+                "minimum": 0,
+                "notes": "1.4 = a 40 % surge expected.",
+                "title": "Factor Estimate",
+                "type": "number",
+                "unit": "ratio"
+              },
+              "product_id": {
+                "minLength": 1,
+                "title": "Product Id",
+                "type": "string",
+                "unit": "id"
+              },
+              "sensed_week": {
+                "minimum": 0,
+                "title": "Sensed Week",
+                "type": "integer",
+                "unit": "week"
+              },
+              "start_week": {
+                "minimum": 0,
+                "notes": "Week the change is expected to start.",
+                "title": "Start Week",
+                "type": "integer",
+                "unit": "week"
+              },
+              "status": {
+                "default": "verified",
+                "enum": [
+                  "verified",
+                  "corroborated",
+                  "provisional"
+                ],
+                "notes": "Weights 1.0 / 0.6 / 0.3.",
+                "title": "Status",
+                "type": "string",
+                "unit": "enum"
+              }
+            },
+            "required": [
+              "product_id",
+              "sensed_week",
+              "start_week",
+              "duration_weeks",
+              "factor_estimate"
+            ],
+            "title": "DemandSignal",
+            "type": "object"
+          },
+          "ExposureEdge": {
+            "additionalProperties": false,
+            "description": "One deep-tier map edge (the Network Cartographer's ``network_map_diff``, B8).",
+            "properties": {
+              "confidence": {
+                "default": "verified",
+                "enum": [
+                  "verified",
+                  "provisional"
+                ],
+                "notes": "Weights 1.0 / 0.5.",
+                "title": "Confidence",
+                "type": "string",
+                "unit": "enum"
+              },
+              "supplier_id": {
+                "minLength": 1,
+                "notes": "The project's tier-1 supplier the upstream entity supplies.",
+                "title": "Supplier Id",
+                "type": "string",
+                "unit": "id"
+              },
+              "upstream_id": {
+                "minLength": 1,
+                "title": "Upstream Id",
+                "type": "string",
+                "unit": "id"
+              }
+            },
+            "required": [
+              "upstream_id",
+              "supplier_id"
+            ],
+            "title": "ExposureEdge",
+            "type": "object"
+          },
+          "RiskSignal": {
+            "additionalProperties": false,
+            "description": "An external disruption signal (the Disruption Sentinel's ``risk_alert``,\nB9): information only. The physical disruption, if any, is a scenario event.",
+            "properties": {
+              "duration_estimate_weeks": {
+                "default": 8.0,
+                "exclusiveMinimum": 0,
+                "maximum": 104,
+                "notes": "Expected outage length at the exposed tier-1 supplier.",
+                "title": "Duration Estimate Weeks",
+                "type": "number",
+                "unit": "weeks"
+              },
+              "event_type": {
+                "default": "outage",
+                "notes": "Sentinel vocabulary.",
+                "title": "Event Type",
+                "type": "string",
+                "unit": "label"
+              },
+              "onset_delay_weeks": {
+                "default": 0.0,
+                "maximum": 52,
+                "minimum": 0,
+                "notes": "Expected weeks from sensing until the tier-1 supplier stops (propagation through the deep tier).",
+                "title": "Onset Delay Weeks",
+                "type": "number",
+                "unit": "weeks"
+              },
+              "sensed_week": {
+                "minimum": 0,
+                "notes": "Week the signal reaches the firm.",
+                "title": "Sensed Week",
+                "type": "integer",
+                "unit": "week"
+              },
+              "status": {
+                "default": "verified",
+                "enum": [
+                  "verified",
+                  "corroborated",
+                  "provisional"
+                ],
+                "notes": "Corroboration (ai-agents.md \u00a718.3): weights 1.0 / 0.6 / 0.3.",
+                "title": "Status",
+                "type": "string",
+                "unit": "enum"
+              },
+              "target_id": {
+                "minLength": 1,
+                "notes": "A tier-1 supplier id, or a deep-tier entity the exposure map names.",
+                "title": "Target Id",
+                "type": "string",
+                "unit": "id"
+              },
+              "ttl_weeks": {
+                "anyOf": [
+                  {
+                    "maximum": 104,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "notes": "How long the signal stays active; None = duration + 4.",
+                "title": "Ttl Weeks",
+                "unit": "weeks"
+              }
+            },
+            "required": [
+              "target_id",
+              "sensed_week"
+            ],
+            "title": "RiskSignal",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "alert_threshold": {
+            "default": 0.5,
+            "maximum": 1,
+            "minimum": 0,
+            "notes": "Least signal weight \u00d7 edge confidence acted on.",
+            "scope": "G",
+            "title": "Alert Threshold",
+            "type": "number",
+            "unit": "probability"
+          },
+          "competing_buyers": {
+            "items": {
+              "$ref": "#/$defs/CompetingBuyer"
+            },
+            "notes": "WORLD assumption: other buyers of spare capacity.",
+            "scope": "S",
+            "title": "Competing Buyers",
+            "type": "array",
+            "unit": "list"
+          },
+          "confirmation_fee_pct": {
+            "default": 1.0,
+            "maximum": 20,
+            "minimum": 0,
+            "scope": "G",
+            "title": "Confirmation Fee Pct",
+            "type": "number",
+            "unit": "% of revenue"
+          },
+          "confirmation_horizon_weeks": {
+            "default": 8,
+            "maximum": 26,
+            "minimum": 1,
+            "scope": "G",
+            "title": "Confirmation Horizon Weeks",
+            "type": "integer",
+            "unit": "weeks"
+          },
+          "customer_flex_sd": {
+            "default": 0.15,
+            "maximum": 0.5,
+            "minimum": 0,
+            "notes": "WORLD assumption: spread across customers.",
+            "scope": "S",
+            "title": "Customer Flex Sd",
+            "type": "number",
+            "unit": "share"
+          },
+          "customer_pullin_flex_mean": {
+            "default": 0.3,
+            "maximum": 1,
+            "minimum": 0,
+            "notes": "WORLD assumption: mean share of a future order a customer takes early.",
+            "scope": "S",
+            "title": "Customer Pullin Flex Mean",
+            "type": "number",
+            "unit": "share"
+          },
+          "customer_pushout_flex_mean": {
+            "default": 0.5,
+            "maximum": 1,
+            "minimum": 0,
+            "notes": "WORLD assumption: mean share of an order a customer lets move later.",
+            "scope": "S",
+            "title": "Customer Pushout Flex Mean",
+            "type": "number",
+            "unit": "share"
+          },
+          "cycle_weeks": {
+            "default": 1,
+            "maximum": 13,
+            "minimum": 1,
+            "notes": "Planning cadence. IBP: 4.",
+            "scope": "G",
+            "title": "Cycle Weeks",
+            "type": "integer",
+            "unit": "weeks"
+          },
+          "demand_signals": {
+            "items": {
+              "$ref": "#/$defs/DemandSignal"
+            },
+            "notes": "External demand signals.",
+            "scope": "S",
+            "title": "Demand Signals",
+            "type": "array",
+            "unit": "list"
+          },
+          "early_confirmation": {
+            "default": false,
+            "notes": "Key customers are paid to confirm their orders ahead; the firm plans from them (L9).",
+            "scope": "G",
+            "title": "Early Confirmation",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "eta_calibration": {
+            "default": true,
+            "notes": "The risk agent learns how far each supplier's ETA understates the truth.",
+            "scope": "G",
+            "title": "Eta Calibration",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "eta_prior_inflation": {
+            "default": 1.0,
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "notes": "Prior: true duration / first reported ETA.",
+            "scope": "G",
+            "title": "Eta Prior Inflation",
+            "type": "number",
+            "unit": "ratio"
+          },
+          "expedite_lead_time_weeks": {
+            "default": 4,
+            "maximum": 26,
+            "minimum": 1,
+            "notes": "Lead time of an expedited shipment.",
+            "scope": "G",
+            "title": "Expedite Lead Time Weeks",
+            "type": "integer",
+            "unit": "weeks"
+          },
+          "expedite_premium_pct": {
+            "default": 25.0,
+            "maximum": 200,
+            "minimum": 0,
+            "scope": "G",
+            "title": "Expedite Premium Pct",
+            "type": "number",
+            "unit": "% of c_m"
+          },
+          "expediting": {
+            "default": true,
+            "notes": "Expedite shipments and in-transit units (L4, L5).",
+            "scope": "G",
+            "title": "Expediting",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "exposure_map": {
+            "items": {
+              "$ref": "#/$defs/ExposureEdge"
+            },
+            "notes": "Deep-tier map (Network Cartographer, B8).",
+            "scope": "S",
+            "title": "Exposure Map",
+            "type": "array",
+            "unit": "list"
+          },
+          "first_plan_week": {
+            "default": 0,
+            "maximum": 52,
+            "minimum": 0,
+            "notes": "Phase of the planning cycle.",
+            "scope": "G",
+            "title": "First Plan Week",
+            "type": "integer",
+            "unit": "week"
+          },
+          "key_customers": {
+            "items": {
+              "type": "string"
+            },
+            "notes": "Customer ids treated as key accounts.",
+            "scope": "S",
+            "title": "Key Customers",
+            "type": "array",
+            "unit": "list"
+          },
+          "kit_allocation": {
+            "default": true,
+            "notes": "Scarce materials to the highest-margin products first (L6).",
+            "scope": "G",
+            "title": "Kit Allocation",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "managers": {
+            "default": false,
+            "notes": "Roster v2: procurement, production, logistics, sales and network-analyst managers speak in their own names (v1 names otherwise).",
+            "scope": "G",
+            "title": "Managers",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "max_bid_pct": {
+            "default": 30.0,
+            "maximum": 200,
+            "minimum": 0,
+            "notes": "Highest premium the supply agent bids.",
+            "scope": "G",
+            "title": "Max Bid Pct",
+            "type": "number",
+            "unit": "% of c_m"
+          },
+          "max_rounds": {
+            "default": 3,
+            "maximum": 5,
+            "minimum": 1,
+            "notes": "Conflict-resolution rounds per cycle (mas).",
+            "scope": "G",
+            "title": "Max Rounds",
+            "type": "integer",
+            "unit": "count"
+          },
+          "mode": {
+            "default": "mas",
+            "enum": [
+              "mas",
+              "central"
+            ],
+            "notes": "mas = orchestrated agents with protocols; central = one planner, one pass, public data only (IBP baseline).",
+            "scope": "G",
+            "title": "Mode",
+            "type": "string",
+            "unit": "enum"
+          },
+          "negotiation": {
+            "default": true,
+            "notes": "Contract Net with supplier agents for spare capacity, bidding against competing buyers.",
+            "scope": "G",
+            "title": "Negotiation",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "nexus_scores": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "notes": "Supplier or material id \u2192 nexus score (\u0394 lost sales, the platform's nexus battery).",
+            "scope": "S",
+            "title": "Nexus Scores",
+            "type": "object",
+            "unit": "map"
+          },
+          "overtime": {
+            "default": false,
+            "notes": "Production manager adds overtime when output is capacity-bound and the margin pays (L10).",
+            "scope": "G",
+            "title": "Overtime",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "overtime_factor": {
+            "default": 1.25,
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "scope": "G",
+            "title": "Overtime Factor",
+            "type": "number",
+            "unit": "\u00d7 capacity"
+          },
+          "overtime_premium_pct": {
+            "default": 15.0,
+            "maximum": 200,
+            "minimum": 0,
+            "notes": "Premium per overtime unit (P-P.5's convention).",
+            "scope": "G",
+            "title": "Overtime Premium Pct",
+            "type": "number",
+            "unit": "% of price"
+          },
+          "plan_latency_weeks": {
+            "default": 1,
+            "maximum": 13,
+            "minimum": 0,
+            "notes": "Weeks from forming a plan to its first week in force. IBP: 4.",
+            "scope": "G",
+            "title": "Plan Latency Weeks",
+            "type": "integer",
+            "unit": "weeks"
+          },
+          "prep_budget": {
+            "default": 0.0,
+            "minimum": 0,
+            "notes": "Preparedness budget to the end of the horizon.",
+            "scope": "G",
+            "title": "Prep Budget",
+            "type": "number",
+            "unit": "\u20ac"
+          },
+          "prep_buffer_weeks": {
+            "default": 4.0,
+            "maximum": 26,
+            "minimum": 0,
+            "notes": "Cover a funded buffer adds.",
+            "scope": "G",
+            "title": "Prep Buffer Weeks",
+            "type": "number",
+            "unit": "weeks"
+          },
+          "prep_ranking": {
+            "default": "none",
+            "enum": [
+              "none",
+              "nexus",
+              "volume"
+            ],
+            "notes": "Act 1: how the preparedness budget is divided \u2014 nexus scores or spend volume.",
+            "scope": "G",
+            "title": "Prep Ranking",
+            "type": "string",
+            "unit": "enum"
+          },
+          "prep_reserve_share": {
+            "default": 0.5,
+            "maximum": 2,
+            "minimum": 0,
+            "notes": "Capacity a funded reservation holds.",
+            "scope": "G",
+            "title": "Prep Reserve Share",
+            "type": "number",
+            "unit": "\u00d7 weekly need"
+          },
+          "prep_week": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "notes": "When preparedness is decided; None = the warm-up's end.",
+            "scope": "G",
+            "title": "Prep Week",
+            "unit": "week"
+          },
+          "pullin": {
+            "default": false,
+            "notes": "Sales manager asks customers to take future orders now when demand ahead exceeds capacity and this week is spare (L8).",
+            "scope": "G",
+            "title": "Pullin",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "pullin_discount_pct": {
+            "default": 3.0,
+            "maximum": 100,
+            "minimum": 0,
+            "scope": "G",
+            "title": "Pullin Discount Pct",
+            "type": "number",
+            "unit": "% of price"
+          },
+          "pullin_weeks": {
+            "default": 4,
+            "maximum": 13,
+            "minimum": 1,
+            "scope": "G",
+            "title": "Pullin Weeks",
+            "type": "integer",
+            "unit": "weeks"
+          },
+          "pushout": {
+            "default": false,
+            "notes": "Sales manager offers customers a later date for orders the week cannot serve (L6).",
+            "scope": "G",
+            "title": "Pushout",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "pushout_discount_pct": {
+            "default": 5.0,
+            "maximum": 100,
+            "minimum": 0,
+            "notes": "Compensation per pushed-out unit.",
+            "scope": "G",
+            "title": "Pushout Discount Pct",
+            "type": "number",
+            "unit": "% of price"
+          },
+          "pushout_weeks": {
+            "default": 4,
+            "maximum": 26,
+            "minimum": 1,
+            "scope": "G",
+            "title": "Pushout Weeks",
+            "type": "integer",
+            "unit": "weeks"
+          },
+          "rehearsal": {
+            "default": false,
+            "notes": "S&OP lead plays candidate plans forward in a belief copy of the simulation and commits the best (\u00a711.5).",
+            "scope": "G",
+            "title": "Rehearsal",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "rehearsal_horizon_weeks": {
+            "default": 10,
+            "maximum": 26,
+            "minimum": 2,
+            "scope": "G",
+            "title": "Rehearsal Horizon Weeks",
+            "type": "integer",
+            "unit": "weeks"
+          },
+          "reschedule_open_orders": {
+            "default": true,
+            "notes": "Withdraw orders stuck at a disrupted primary as the alternative covers them (L2).",
+            "scope": "G",
+            "title": "Reschedule Open Orders",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "reserve_fee_pct": {
+            "default": 5.0,
+            "maximum": 100,
+            "minimum": 0,
+            "scope": "G",
+            "title": "Reserve Fee Pct",
+            "type": "number",
+            "unit": "% of c_m per unit\u00b7week"
+          },
+          "risk_sensing": {
+            "default": true,
+            "notes": "Act on external risk signals via the exposure map.",
+            "scope": "G",
+            "title": "Risk Sensing",
+            "type": "boolean",
+            "unit": "bool"
+          },
+          "risk_signals": {
+            "items": {
+              "$ref": "#/$defs/RiskSignal"
+            },
+            "notes": "External signals (Disruption Sentinel, B9).",
+            "scope": "S",
+            "title": "Risk Signals",
+            "type": "array",
+            "unit": "list"
+          },
+          "safety_weeks": {
+            "default": 2.0,
+            "maximum": 26,
+            "minimum": 0,
+            "notes": "Cover added to a shortfall estimate.",
+            "scope": "G",
+            "title": "Safety Weeks",
+            "type": "number",
+            "unit": "weeks"
+          },
+          "supplier_eta_bias_mean": {
+            "default": 0.2,
+            "maximum": 0.9,
+            "minimum": 0,
+            "notes": "WORLD assumption \u2014 hold equal across compared arms: mean share by which suppliers' ETAs understate the remaining outage.",
+            "scope": "S",
+            "title": "Supplier Eta Bias Mean",
+            "type": "number",
+            "unit": "share"
+          },
+          "supplier_eta_bias_sd": {
+            "default": 0.1,
+            "maximum": 0.5,
+            "minimum": 0,
+            "notes": "WORLD assumption: spread of that bias.",
+            "scope": "S",
+            "title": "Supplier Eta Bias Sd",
+            "type": "number",
+            "unit": "share"
+          },
+          "supplier_eta_noise_sd": {
+            "default": 0.5,
+            "maximum": 10,
+            "minimum": 0,
+            "notes": "WORLD assumption: weekly report noise.",
+            "scope": "S",
+            "title": "Supplier Eta Noise Sd",
+            "type": "number",
+            "unit": "weeks"
+          },
+          "weekly_budget": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "notes": "Finance agent's cap on premiums; None = unlimited.",
+            "scope": "G",
+            "title": "Weekly Budget",
+            "unit": "\u20ac/wk"
+          }
+        },
+        "title": "CoordinatedPlanningParams",
+        "type": "object"
+      },
+      "rationale_codes": {
+        "alt_confirmed": "An alternative source confirmed units within its spare capacity.",
+        "alt_refused": "An alternative source refused units it had no spare capacity for.",
+        "buffer_confirmed": "A still-shipping source confirmed a buffer order raised by a risk alert.",
+        "buffer_refused": "A source refused a buffer order (no spare capacity, or already down).",
+        "expedited_in_transit": "In-transit units were pulled forward at a premium.",
+        "expedited_shipment": "This week's shipment on a long-lead link was expedited.",
+        "kit_priority_applied": "Scarce materials went to the highest-margin products first.",
+        "msg_accept": "Agent message: accept.",
+        "msg_cfp": "Agent message: cfp.",
+        "msg_confirm": "Agent message: confirm.",
+        "msg_inform": "Agent message: inform.",
+        "msg_propose": "Agent message: propose.",
+        "msg_refuse": "Agent message: refuse.",
+        "msg_reject": "Agent message: reject.",
+        "msg_request": "Agent message: request.",
+        "orders_pulled_in": "Customers took future orders early, using this week's spare output.",
+        "orders_pushed_out": "Customers accepted a later date for orders the week could not serve.",
+        "overtime_granted": "The production manager added overtime capacity for the week.",
+        "plan_formed": "A planning cycle ran and produced the plan named in the decision.",
+        "plan_rehearsed": "The S&OP lead played candidate plans forward in the twin and committed the best.",
+        "prep_funded": "Act 1: the preparedness budget funded buffers and reserved capacity in ranking order.",
+        "reserved_capacity_used": "Reserved capacity at an alternative source was called before any rival bid.",
+        "stuck_orders_withdrawn": "Orders waiting at a disrupted primary were withdrawn as the alternative covered them."
+      },
+      "requires_predeployment": false,
+      "stage": "cross",
+      "status": "implemented",
+      "strategy_class": "meta",
+      "summary": "Multi-agent coordinated planning: orchestrator, risk, mapping, supply, fulfillment and finance agents replan every cycle, negotiate spare capacity with supplier agents against competing buyers, calibrate optimistic supplier ETAs and act on deep-tier risk signals. mode=central runs the same levers as one planner on public data (the IBP baseline)."
     }
   ],
   "policy_bundle_keys": [

@@ -1,0 +1,4 @@
+customer_id,name,priority_weight
+K,Key customer K,3
+R1,Customer R1,1
+R2,Customer R2,1

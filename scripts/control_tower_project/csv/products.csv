@@ -1,0 +1,4 @@
+product_id,name,sell_price,production_capacity,fulfillment_mode,demand_mean,demand_cv
+P1,Product 1,30,110,mto,60,0.15
+P2,Product 2,45,46,mto,40,0.15
+P3,Product 3,60,45,mto,25,0.15

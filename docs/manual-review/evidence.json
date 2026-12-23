@@ -6,7 +6,7 @@
       "path": "src/components/UploadWizard.tsx",
       "symbols": "UploadWizard, IngestRunPanel",
       "manual_page": "uploading-data",
-      "sha256": "ad6cb9f29d5a90d710f5f55fcf2cda5bf9297922677df01fe1794f7a1799437e"
+      "sha256": "bb1f156fb3486992da17a149003193bf5a22c8fe55380f1d1bd3f38df3e56264"
     },
     {
       "path": "supabase/functions/_shared/ingestValidate.ts",
@@ -36,13 +36,13 @@
       "path": "scsim/scsim/io/project_map.py",
       "symbols": "_build_settings, _map_policies, from_project_data",
       "manual_page": "how-policies-work",
-      "sha256": "056267ab0c0d99eb29c64dab32c1d1d615d4f57285cc2fd62cdc7b3c1812ebed"
+      "sha256": "29899e72884f433cc82b221091906cd5102d68731fc95b61f978af75960c7107"
     },
     {
       "path": "sim-worker/sim_worker/local.py",
       "symbols": "run_from_snapshots",
       "manual_page": "your-first-project",
-      "sha256": "92a2eb64f6da22eb4beb85e023ada2c7fcb30a7989ff1f06cb37d4cef030e19c"
+      "sha256": "1de86c1290dcf2ac7e362f7a9d3303de3838e89310e60f8ef638e9821a29c779"
     },
     {
       "path": "scsim/scsim/kpi/compute.py",
@@ -54,7 +54,7 @@
       "path": "src/lib/sim/kpiDisplay.ts",
       "symbols": "KPI_DISPLAY",
       "manual_page": "reading-your-results",
-      "sha256": "8215e43ee220797ea0e6092461761a5793c2e7f86664ca978cb77b9919fc109f"
+      "sha256": "3c66b48b0e877ad6f008829f860b22d5586360b893c6e96822b378fd9de96da2"
     },
     {
       "path": "src/lib/sim/comparability.ts",

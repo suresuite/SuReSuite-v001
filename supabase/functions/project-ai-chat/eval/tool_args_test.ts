@@ -639,12 +639,21 @@ const GATED = [
   "get_policy_catalog",
   "get_policy_config",
   "get_run_results",
+  "get_agent_conversation",
   "get_stress_results",
   "get_validation_status",
   "get_parameter_estimates",
   "get_network_evidence",
   "get_risk_alerts",
 ];
+
+/** What a gated read is called with here. Every one but these takes no
+ * required argument, so {} reaches its handler; a read with a required
+ * argument is sent a well-formed one, or the argument check (which runs
+ * before any handler) would answer in the gate's place and hide it. */
+const GATED_ARGS: Record<string, Record<string, unknown>> = {
+  get_agent_conversation: { run_id: "dddddddd-0000-4000-8000-000000000001" },
+};
 
 function* flagGrid(): Generator<Record<string, string>> {
   const ids = [null, ...AGENT_PRECEDENCE, AGENT_PRECEDENCE.join(",")];
@@ -683,7 +692,7 @@ Deno.test("TA-17 each gated read refuses exactly when no surface can call it - n
       const routerOn = state.AGENT_ROUTER_ENABLED === "true";
       for (const tool of GATED) {
         const { ctx, touched } = watchedCtx();
-        const env = await inFlags(state, () => executeTool(tool, {}, ctx));
+        const env = await inFlags(state, () => executeTool(tool, GATED_ARGS[tool] ?? {}, ctx));
         const refused = env.meta.note === "tool_disabled";
         const where = `${tool} under ${JSON.stringify(state)}`;
         if (refused) {
@@ -716,7 +725,7 @@ Deno.test("TA-17b with no surface on, each gated read's refusal names a flag of 
   await quietly(async () => {
     for (const tool of GATED) {
       const { ctx } = watchedCtx();
-      const env = await inFlags({ MODELER_SKILLS: "none" }, () => executeTool(tool, {}, ctx));
+      const env = await inFlags({ MODELER_SKILLS: "none" }, () => executeTool(tool, GATED_ARGS[tool] ?? {}, ctx));
       assertEquals(env.meta.note, "tool_disabled", tool);
       const text = String(env.data);
       if (on.persona.includes(tool)) assertStringIncludes(text, "COVERAGE_TOOLS_ENABLED=true", tool);

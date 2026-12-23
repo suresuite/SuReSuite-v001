@@ -185,6 +185,30 @@ def disruption_rule() -> dict[str, Any]:
     }
 
 
+def demand_shock_rule() -> dict[str, Any]:
+    """What ``project_map._map_demand_shocks`` keeps (multi-agent-coordination.md
+    §11.3): the cap from the mapper, the bounds from the engine's own model. The
+    Lab's demand-change editor reads this instead of restating them."""
+    from scsim.entities.disruption import DemandShock
+
+    def bound(field: str, kind: str) -> Any:
+        for m in DemandShock.model_fields[field].metadata:
+            if hasattr(m, kind):
+                return getattr(m, kind)
+        return None
+
+    return {
+        "shock_cap": pm.DEMAND_SHOCK_CAP,
+        "start_week_min": bound("start_week", "ge"),
+        "duration_weeks_min": bound("duration_weeks", "ge"),
+        "duration_weeks_max": bound("duration_weeks", "le"),
+        "factor_min": bound("factor", "ge"),
+        "factor_max": bound("factor", "le"),
+        "stored_at": "recovery_overrides.demand_shocks",
+        "weeks": "absolute engine weeks (warm-up included), or days on the event rule",
+    }
+
+
 def build_registry() -> dict[str, Any]:
     policies = []
     for entry in catalog():
@@ -242,6 +266,7 @@ def build_registry() -> dict[str, Any]:
         "run_window": run_window_rule(),
         "backorder": backorder_rule(),
         "disruption": disruption_rule(),
+        "demand_shock": demand_shock_rule(),
         # PLAN.md §27 WP 17.2 — the nexus battery's ONE shared scenario (§27.2
         # rule 1): the card, the store's key and the manual read it from here.
         "nexus_scenario": {**NEXUS_SCENARIO, "hash": nexus_scenario_hash()},

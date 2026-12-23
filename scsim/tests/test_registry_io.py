@@ -43,6 +43,7 @@ EXPECTED_CATALOG = {
     "P-C.6": ("implemented", "customer"),
     "P-P.10": ("planned", "plant"),
     "P-X.1": ("planned", "cross"),
+    "P-X.2": ("implemented", "cross"),  # multi-agent coordinated planning (0.8.3 amendment)
 }
 
 
@@ -57,7 +58,7 @@ def test_full_part_iv_catalog_registered():
 def test_registry_payload_complete():
     reg = build_registry()
     assert reg["engine_version"]
-    assert len(reg["policies"]) == 23
+    assert len(reg["policies"]) == 24
     for pol in reg["policies"]:
         assert pol["params_schema"].get("properties") is not None or \
             pol["params_schema"].get("type") == "object"

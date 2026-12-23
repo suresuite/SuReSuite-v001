@@ -331,7 +331,7 @@
       "note": "invalid_args",
       "kind": "text",
       "row_count": 0,
-      "data": "draft_risk_alert was not run: the required argument \"event_type\" is missing. Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
+      "data": "draft_risk_alert was not run: the required argument \"event_type\" is missing. Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string); plan_with_agents (boolean). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -352,7 +352,7 @@
       "note": "invalid_args",
       "kind": "text",
       "row_count": 0,
-      "data": "draft_risk_alert was not run: the required argument \"subject_name\" is missing. Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
+      "data": "draft_risk_alert was not run: the required argument \"subject_name\" is missing. Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string); plan_with_agents (boolean). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -371,7 +371,7 @@
       "note": "invalid_args",
       "kind": "text",
       "row_count": 0,
-      "data": "draft_risk_alert was not run: the required argument \"evidence_ids\" is missing. Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
+      "data": "draft_risk_alert was not run: the required argument \"evidence_ids\" is missing. Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string); plan_with_agents (boolean). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -394,7 +394,7 @@
       "note": "invalid_args",
       "kind": "text",
       "row_count": 0,
-      "data": "draft_risk_alert was not run: \"horizon_days\" must be a number, not the string \"ninety\". Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
+      "data": "draft_risk_alert was not run: \"horizon_days\" must be a number, not the string \"ninety\". Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string); plan_with_agents (boolean). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -417,7 +417,7 @@
       "note": "invalid_args",
       "kind": "text",
       "row_count": 0,
-      "data": "draft_risk_alert was not run: \"replications\" must be a number, not the string \"many\". Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
+      "data": "draft_risk_alert was not run: \"replications\" must be a number, not the string \"many\". Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string); plan_with_agents (boolean). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -443,7 +443,7 @@
       "note": "invalid_args",
       "kind": "text",
       "row_count": 0,
-      "data": "draft_risk_alert was not run: \"impact\" is not an argument of this tool. Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
+      "data": "draft_risk_alert was not run: \"impact\" is not an argument of this tool. Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string); plan_with_agents (boolean). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -466,7 +466,7 @@
       "note": "invalid_args",
       "kind": "text",
       "row_count": 0,
-      "data": "draft_risk_alert was not run: \"title\" must be a string, not the number 42. Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
+      "data": "draft_risk_alert was not run: \"title\" must be a string, not the number 42. Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string); plan_with_agents (boolean). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",
@@ -794,7 +794,7 @@
       "note": "invalid_args",
       "kind": "text",
       "row_count": 0,
-      "data": "draft_risk_alert was not run: \"event_type\" must be one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage, not the string \"meteor\". Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
+      "data": "draft_risk_alert was not run: \"event_type\" must be one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage, not the string \"meteor\". Its arguments are: event_type (string, required; one of fire, explosion, flood, earthquake, storm, insolvency, sanction, cyber, strike, outage); subject_name (string, required); lei (string); evidence_ids (array, required); horizon_days (number); replications (number); title (string); why (string); plan_with_agents (boolean). Call draft_risk_alert again with the arguments corrected; nothing was read or changed.",
       "after": [
        {
         "table": "proposals",

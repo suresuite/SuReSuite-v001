@@ -878,7 +878,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "policy-catalog": {
-    "minutes": 5,
+    "minutes": 6,
     "sections": [
       {
         "id": "how-to-read-this",
@@ -902,7 +902,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "stage-cross",
-        "title": "Cross-cutting — 1"
+        "title": "Cross-cutting — 2"
       },
       {
         "id": "related",
@@ -1731,7 +1731,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "engine-versions": {
-    "minutes": 23,
+    "minutes": 27,
     "sections": [
       {
         "id": "how-to-read",
@@ -2028,7 +2028,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "all-tables": {
-    "minutes": 222,
+    "minutes": 224,
     "sections": [
       {
         "id": "how-to-read-this",
@@ -2257,6 +2257,10 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       {
         "id": "role_capabilities",
         "title": "role_capabilities"
+      },
+      {
+        "id": "run_decision_traces",
+        "title": "run_decision_traces"
       },
       {
         "id": "run_item_series",

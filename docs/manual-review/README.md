@@ -20,6 +20,30 @@ One evidence hash moved: `_shared/dispatch.ts`. `dispatchExperimentRun` gained `
 
 One evidence hash moved: `UploadWizard.tsx`. The change is that a failed `ingest-file` call now shows the server's own reason and HTTP status instead of the fixed sentence "Edge Function returned a non-2xx status code" (`src/lib/ingest/edgeError.ts`, also used by `useIngestRun`). It was read against `uploading-data`, which already tells readers that an upload error, a validation failure and a permission denial need different fixes and to capture the exact message; the page needed no change, and the new behaviour is what makes that advice workable. Not refreshed: every other hash, which still matches.
 
+## Refresh 2026-12-22 (blueprint G23, docs/demo/plan.md WP D3)
+
+One evidence hash moved: `UploadWizard.tsx`. The landing call (the file, the dataset, the project and the uploader sent to `ingest-file` with `mode=land`) moved out of the component into `src/lib/ingest/landFile.ts`, so the demo's "Replay this quarter" lands its files through the same function; the wizard calls `landFile` with the same arguments and shows the same messages. `useIngestRun` calls the same module for re-compare and promote. Read against `uploading-data`: the page describes choosing a file, the staged review and the promotion, and none of that changed for a reader. No manual text changed. Not refreshed: every other hash, which still matches.
+
+## Refresh 2026-12-22 (blueprint G23, multi-agent-coordination.md §11 X3.8)
+
+One evidence hash moved: `scsim/scsim/io/project_map.py`. `from_project_data` now reads a scenario's demand changes (`recovery.demand_shocks`) into `Scenario.demand_shocks` through `_map_demand_shocks`. It skips, with a warning, an unknown product or a customer that does not buy it, converts days to weeks by the scenario-event rule, and keeps at most ten. Read against `how-policies-work`: the page describes stages, field resolution and lead-time rounding, and none of them changed. A demand change is part of the scenario's world, not a policy, and a scenario without one maps exactly as before. No manual text changed. Not refreshed: every other hash, which still matches.
+
+## Refresh 2026-12-21 (blueprint G23, multi-agent-coordination.md §11 X3.7)
+
+Two evidence hashes moved. `scsim/scsim/io/project_map.py`: `_map_coordination` reads three more inputs of the coordinating agents' roster v2 (`key_customers`, `demand_signals`, `nexus_scores`), validating each customer and product against the project and skipping an unknown one with a warning, and refuses three more world assumptions (customer push-out and pull-in flexibility). Read against `how-policies-work`: the page describes stages, field resolution and lead-time rounding, none of which changed, and a project that sets no `coordination` maps exactly as before. `src/lib/sim/kpiDisplay.ts`: `KPI_DISPLAY` gained ten "Agents ·" labels for the roster-v2 counters, which appear only on a run where a new lever is on. Read against `reading-your-results`: the KPI summary still follows the measures the engine returned, with labels and directions from the catalog, and no existing label, format or direction changed. No manual text changed. Not refreshed: every other hash, which still matches.
+
+## Refresh 2026-12-21 (blueprint G23, multi-agent-coordination.md §10 X2.3b)
+
+One evidence hash moved: `sim-worker/sim_worker/local.py`. `run_from_snapshots` returns one more key, `decision_trace` — an inspection run's decision trace grouped by week, `None` on every other run — which the Fly worker now keeps in `run_decision_traces`. Read against `your-first-project`: the page says the frozen-input pipeline runs the tutorial's protocol locally and that its output records the engine version, KPIs and conversion notes; all three are unchanged, the tutorial's run has several replications and so carries no trace, and no number the page shows moved. No manual text changed. Not refreshed: every other hash, which still matches.
+
+## Refresh 2026-12-21 (blueprint G23, multi-agent-coordination.md §10 X2.3)
+
+One evidence hash moved: `src/lib/sim/kpiDisplay.ts`. `KPI_DISPLAY` gained twelve labels, all prefixed "Agents ·", for the `cp_*` counters the coordinating agents (P-X.2) emit — rows that appear only on a run where the agents were switched on. Read against `reading-your-results`: the page says the KPI summary's rows follow the measures the engine actually returned and that labels and directions come from the KPI catalog; both remain true (the counters' direction is mostly "none", because an activity count is neither good nor bad on its own), and no existing label, format or direction changed. No manual text changed. Not refreshed: every other hash, which still matches.
+
+## Refresh 2026-12-21 (blueprint G23, multi-agent-coordination.md §10 X2.1–X2.2)
+
+One evidence hash moved: `scsim/scsim/io/project_map.py`. `_map_policies` gained `_map_coordination`: a scenario's recovery playbook may carry `coordination` (the coordinating agents' settings, risk signals and exposure map), validated against P-X.2's own model, and while it is on the backup supplier policy is not added beside the agents, with a mapping warning saying so. Read against `how-policies-work`: the page describes stages, field resolution and lead-time rounding, none of which changed, and no surface offers `coordination` yet (X2.3), so no claim is affected and no manual text changed. A project that sets no `coordination` maps exactly as before. Not refreshed: every other hash, which still matches.
+
 ## What changed
 
 - **Starting:** four reader paths now lead to an outcome. The analyst tutorial supplies seven synthetic CSVs, a precise experiment protocol, expected checkpoints, failure recovery and locally executed results.

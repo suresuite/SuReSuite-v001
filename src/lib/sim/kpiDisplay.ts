@@ -104,6 +104,37 @@ export const KPI_DISPLAY: KpiDisplay[] = [
   { key: "ttr_weeks", label: "Time to recover (weeks)", format: fixed(1), higherIsBetter: false },
   { key: "tts_weeks", label: "Time to survive (weeks)", format: fixed(1), higherIsBetter: true },
   { key: "pre_disruption_fill_rate", label: "Fill rate before the disruption", format: pct2, higherIsBetter: true },
+  // ── present only on a run with the coordinating agents on (P-X.2) ─────────
+  // `p_x2_coordinated_planning.py::kpi_contribution`. Activity counts over the
+  // analysis window, so `higherIsBetter` is null: more messages or more plans is
+  // neither good nor bad on its own — the service and cost rows above say that.
+  // `COORDINATION_KPI_KEYS` (coordination.ts) is this group, and its test pins it
+  // to the plugin's source so a counter added there fails here.
+  { key: "cp_plans", label: "Agents · plans issued", format: units, higherIsBetter: null },
+  { key: "cp_messages", label: "Agents · messages exchanged", format: units, higherIsBetter: null },
+  { key: "cp_alerts_raised", label: "Agents · risk alerts raised", format: units, higherIsBetter: null },
+  { key: "cp_alt_confirmed", label: "Agents · rerouted units confirmed", format: units, higherIsBetter: null },
+  { key: "cp_alt_refused", label: "Agents · rerouted units refused", format: units, higherIsBetter: false },
+  { key: "cp_buffer_confirmed", label: "Agents · buffer units confirmed", format: units, higherIsBetter: null },
+  { key: "cp_withdrawn", label: "Agents · units lost to rival buyers", format: units, higherIsBetter: false },
+  { key: "cp_expedited", label: "Agents · units expedited", format: units, higherIsBetter: null },
+  { key: "cp_actions_rejected", label: "Agents · actions rejected by finance", format: units, higherIsBetter: null },
+  { key: "cp_kit_repairs", label: "Agents · orders dropped (kit already blocked)", format: units, higherIsBetter: null },
+  { key: "cp_eta_abs_error_weeks", label: "Agents · outage-length belief error (weeks)", format: fixed(2), higherIsBetter: false,
+    whenAbsent: "no supplier was seen disrupted, so the risk agent had no outage length to estimate" },
+  { key: "cp_signals_shifted", label: "Agents · signals moved to the warm-up's end", format: units, higherIsBetter: null },
+  // Roster v2 — the control tower (multi-agent-coordination.md §11); present only when a v2 lever is on.
+  { key: "cp_pushed_out", label: "Agents · units pushed out with customers", format: units, higherIsBetter: null },
+  { key: "cp_pulled_in", label: "Agents · units pulled in with customers", format: units, higherIsBetter: null },
+  { key: "cp_confirmed", label: "Agents · key-account units confirmed early", format: units, higherIsBetter: null },
+  { key: "cp_overtime", label: "Agents · overtime units produced", format: units, higherIsBetter: null },
+  { key: "cp_reserved_used", label: "Agents · reserved capacity drawn (units)", format: units, higherIsBetter: null },
+  { key: "cp_key_fill_rate", label: "Agents · key-account fill rate", format: pct2, higherIsBetter: true,
+    whenAbsent: "no key account is named, or fulfilment does not run per customer row" },
+  { key: "cp_prep_spend_estimate", label: "Agents · preparedness committed", format: money, higherIsBetter: null },
+  { key: "cp_prep_actions", label: "Agents · preparedness actions funded", format: units, higherIsBetter: null },
+  { key: "cp_rehearsals", label: "Agents · plans rehearsed in the twin", format: units, higherIsBetter: null },
+  { key: "cp_rehearsal_switches", label: "Agents · plans changed by a rehearsal", format: units, higherIsBetter: null },
   // ── the LEGACY engine (`sim-worker/sim_worker/kpi.py`), frozen and still live ──
   // A stored run from it must still render. `utilization` is the legacy name for
   // `capacity_utilization` and `ttr_days` for `ttr_weeks` — D21's shape, kept

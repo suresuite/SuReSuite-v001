@@ -869,7 +869,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "engine",
-        "detail": "NOT CONSUMED YET — shown disabled against milestone P-T.1/P-T.3/P-T.4 · M7 (edge split)",
+        "detail": "declared policy parameter (`params_schema`) — the registry export is the single source for policy schemas (§6.2)",
         "evidence": null
       }
     ],
@@ -3343,6 +3343,116 @@ export const RUN_KPIS: RunKpis = {
       "emitted": true
     },
     {
+      "key": "cp_plans",
+      "label": "Agents · plans issued",
+      "emitted": false
+    },
+    {
+      "key": "cp_messages",
+      "label": "Agents · messages exchanged",
+      "emitted": false
+    },
+    {
+      "key": "cp_alerts_raised",
+      "label": "Agents · risk alerts raised",
+      "emitted": false
+    },
+    {
+      "key": "cp_alt_confirmed",
+      "label": "Agents · rerouted units confirmed",
+      "emitted": false
+    },
+    {
+      "key": "cp_alt_refused",
+      "label": "Agents · rerouted units refused",
+      "emitted": false
+    },
+    {
+      "key": "cp_buffer_confirmed",
+      "label": "Agents · buffer units confirmed",
+      "emitted": false
+    },
+    {
+      "key": "cp_withdrawn",
+      "label": "Agents · units lost to rival buyers",
+      "emitted": false
+    },
+    {
+      "key": "cp_expedited",
+      "label": "Agents · units expedited",
+      "emitted": false
+    },
+    {
+      "key": "cp_actions_rejected",
+      "label": "Agents · actions rejected by finance",
+      "emitted": false
+    },
+    {
+      "key": "cp_kit_repairs",
+      "label": "Agents · orders dropped (kit already blocked)",
+      "emitted": false
+    },
+    {
+      "key": "cp_eta_abs_error_weeks",
+      "label": "Agents · outage-length belief error (weeks)",
+      "emitted": false
+    },
+    {
+      "key": "cp_signals_shifted",
+      "label": "Agents · signals moved to the warm-up's end",
+      "emitted": false
+    },
+    {
+      "key": "cp_pushed_out",
+      "label": "Agents · units pushed out with customers",
+      "emitted": false
+    },
+    {
+      "key": "cp_pulled_in",
+      "label": "Agents · units pulled in with customers",
+      "emitted": false
+    },
+    {
+      "key": "cp_confirmed",
+      "label": "Agents · key-account units confirmed early",
+      "emitted": false
+    },
+    {
+      "key": "cp_overtime",
+      "label": "Agents · overtime units produced",
+      "emitted": false
+    },
+    {
+      "key": "cp_reserved_used",
+      "label": "Agents · reserved capacity drawn (units)",
+      "emitted": false
+    },
+    {
+      "key": "cp_key_fill_rate",
+      "label": "Agents · key-account fill rate",
+      "emitted": false
+    },
+    {
+      "key": "cp_prep_spend_estimate",
+      "label": "Agents · preparedness committed",
+      "emitted": false
+    },
+    {
+      "key": "cp_prep_actions",
+      "label": "Agents · preparedness actions funded",
+      "emitted": false
+    },
+    {
+      "key": "cp_rehearsals",
+      "label": "Agents · plans rehearsed in the twin",
+      "emitted": false
+    },
+    {
+      "key": "cp_rehearsal_switches",
+      "label": "Agents · plans changed by a rehearsal",
+      "emitted": false
+    },
+    {
       "key": "fill_rate_beta",
       "label": "Fill rate (β)",
       "emitted": false
@@ -3729,7 +3839,7 @@ export const RECOVERY_LEVERS: RecoveryLevers = {
       "key": "dual_source_activate",
       "label": "Backup supplier",
       "description": "While a supplier is disrupted, reroute its materials' orders to another qualified supplier (P-S.1)",
-      "plugin": "backup_supplier",
+      "plugin": null,
       "inGrid": true,
       "params": [
         {
@@ -4329,8 +4439,8 @@ export type ProjectDeletion = {
 };
 
 export const PROJECT_DELETION: ProjectDeletion = {
-  "projectScoped": 55,
-  "cascade": 44,
+  "projectScoped": 56,
+  "cascade": 45,
   "detached": [
     "chat_threads",
     "user_files"
@@ -4437,7 +4547,7 @@ export type ReadExposure = {
 };
 
 export const READ_EXPOSURE: ReadExposure = {
-  "described": 77,
+  "described": 78,
   "open": [
     {
       "table": "analysis_kinds",

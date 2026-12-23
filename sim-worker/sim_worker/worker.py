@@ -66,7 +66,7 @@ class CancelWatch:
 # Non-scalar KPI keys that must never be broadcast as a KPI delta.
 _NON_BROADCAST_KEYS = {
     "replications", "mapping_warnings", "feasibility_warnings", "scsim_notes", "run_id",
-    "item_series", "capacity_binding", "stopping_rule",
+    "item_series", "capacity_binding", "stopping_rule", "decision_trace",
 }
 
 
@@ -548,6 +548,22 @@ class SimWorker:
                                                      "logs) — inspection run aborted",
                                 }, ACTIVE)
                                 raise RuntimeError("run_item_series upsert failed")
+                        # The decision trace rides the same inspection run
+                        # (G23 WP X2.3b) and fails it the same way: a trace the
+                        # conversation view would read as "none" must not be
+                        # reported green after it failed to land.
+                        trace = kpis.get("decision_trace") or {}
+                        if trace.get("weeks"):
+                            trace_ok = await self._write_decision_trace(
+                                run_id, cmd.project_id, trace)
+                            if not trace_ok:
+                                await self._transition(run_id, {
+                                    "status": "failed",
+                                    "error_message": "decision trace failed to persist "
+                                                     "(run_decision_traces upsert; see worker "
+                                                     "logs) — inspection run aborted",
+                                }, ACTIVE)
+                                raise RuntimeError("run_decision_traces upsert failed")
                         if not await self._transition(
                                 run_id,
                                 {**build_run_update(kpis, int(kpis.get("n_reps", n_reps))), **series_patch},
@@ -785,6 +801,45 @@ class SimWorker:
                     return False
             except Exception:
                 log.exception("failed to upsert item series for run %s", run_id)
+                return False
+        return True
+
+    async def _write_decision_trace(
+        self, run_id: str, project_id: str, trace: dict[str, Any]
+    ) -> bool:
+        """Idempotently UPSERT the run's decision trace on (run_id, week) — one
+        row per week, the records in emission order (G23 WP X2.3b). Chunked by
+        week, since one week of a large inspection run can hold thousands of
+        records. `run_records_dropped` repeats the run's count on every row."""
+        weeks = trace.get("weeks") or []
+        if not weeks:
+            return True
+        dropped = int(trace.get("dropped") or 0)
+        payload = [{
+            "run_id": run_id, "project_id": project_id, "week": int(w["week"]),
+            "records": w.get("records") or [], "run_records_dropped": dropped,
+        } for w in weeks if w.get("records")]
+        for i in range(0, len(payload), 20):
+            chunk = payload[i:i + 20]
+            try:
+                resp = await self._http.post(
+                    f"{self._supabase_url}/rest/v1/run_decision_traces",
+                    params={"on_conflict": "run_id,week"},
+                    headers={
+                        "apikey": self._service_role_key,
+                        "Authorization": f"Bearer {self._service_role_key}",
+                        "Content-Type": "application/json",
+                        "Prefer": "resolution=merge-duplicates,return=minimal",
+                    },
+                    json=chunk,
+                    timeout=30.0,
+                )
+                if resp.status_code >= 300:
+                    log.warning("decision-trace upsert failed %s %s",
+                                resp.status_code, resp.text[:200])
+                    return False
+            except Exception:
+                log.exception("failed to upsert the decision trace for run %s", run_id)
                 return False
         return True
 

@@ -23,8 +23,10 @@ import math
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, Optional
 
+from pydantic import ValidationError
+
 from scsim.entities.config import SimulationSettings
-from scsim.entities.disruption import DisruptionEvent
+from scsim.entities.disruption import DemandShock, DisruptionEvent
 from scsim.entities.enums import (
     DemandModel,
     EffectType,
@@ -3031,9 +3033,66 @@ def from_project_data(data: ProjectData) -> MappingResult:
     for prod in products:
         tally.value("products.sell_price", prod.id, prod.unit_price)
         tally.value("products.production_capacity", prod.id, prod.production_capacity)
+    demand_shocks = _map_demand_shocks(
+        ((data.policies.get("default") or {}).get("recovery") or {}).get("demand_shocks"),
+        row_keys, prod_ids, w)
     scenario = Scenario(name=sc.name or "scenario", network=network,
-                        settings=settings, events=events, policies=policies)
+                        settings=settings, events=events, policies=policies,
+                        demand_shocks=demand_shocks)
     return MappingResult(scenario=scenario, warnings=w, resolved=tally.by_entity)
+
+
+# Demand shocks (multi-agent-coordination.md §11.3) — a change in what customers
+# order: a product, optionally one customer, a window and a factor. They are part
+# of the WORLD, so they apply whether or not recovery or the agents are on. A
+# scenario stores them in `recovery_overrides.demand_shocks` because that is the
+# JSON a run carries whole (the dispatcher resolves it into the run's envelope and
+# the scenario row is the run spec); weeks are absolute engine weeks, like a risk
+# signal's, or days on the event rule.
+DEMAND_SHOCK_CAP = 10
+
+
+def _map_demand_shocks(
+    raw: Any, row_keys: frozenset[str], prod_ids: set[str], w: list[MappingWarning],
+) -> list[DemandShock]:
+    if not isinstance(raw, list) or not raw:
+        return []
+    out: list[DemandShock] = []
+    for i, entry in enumerate(raw[:DEMAND_SHOCK_CAP]):
+        ent = f"scenario:demand_shocks[{i}]"
+        if not isinstance(entry, dict):
+            w.append(MappingWarning("warn", ent, "demand_shocks", "not an object — skipped"))
+            continue
+        prod = _strip_kind(entry.get("product_id"))
+        cust = _strip_kind(entry.get("customer_id")) or None
+        if prod not in prod_ids:
+            w.append(MappingWarning("warn", ent, "product_id",
+                                    f"no product named {prod!r} in this project — shock skipped"))
+            continue
+        if cust is not None and f"{cust}::{prod}" not in row_keys:
+            w.append(MappingWarning("warn", ent, "customer_id",
+                                    f"{cust!r} does not buy {prod!r} in this project — shock skipped"))
+            continue
+        try:
+            start = _weeks_from(entry, "start_week", "start_day", None)
+            dur = _weeks_from(entry, "duration_weeks", "duration_days", None)
+            if start is None or dur is None:
+                raise ValueError("a start and a duration are required")
+            out.append(DemandShock(product_id=prod, customer_id=cust,
+                                   start_week=int(round(start)),
+                                   duration_weeks=max(1, int(round(dur))),
+                                   factor=float(entry.get("factor", 1.0))))
+        except (TypeError, ValueError, ValidationError) as e:
+            why = e.errors()[0].get("msg", "invalid") if isinstance(e, ValidationError) else str(e)
+            w.append(MappingWarning("warn", ent, "demand_shocks", f"{why} — shock skipped"))
+    if len(raw) > DEMAND_SHOCK_CAP:
+        w.append(MappingWarning("warn", "scenario", "demand_shocks",
+                                f"{len(raw) - DEMAND_SHOCK_CAP} demand shocks beyond the "
+                                f"{DEMAND_SHOCK_CAP}-shock cap dropped"))
+    if out:
+        w.append(MappingWarning("info", "scenario", "demand_shocks",
+                                f"{len(out)} demand shock(s) applied to the drawn demand"))
+    return out
 
 
 # ── The run window — ONE author, exported (audit 2026-09-22, F-02) ─────────────
@@ -3366,6 +3425,202 @@ def _build_customers(
             f"project's customers but not {len(defaulted)} other(s), which keep "
             f"the engine defaults "
             f"(segment=default, priority_weight=1.0): {defaulted[:5]}"))
+    return out
+
+
+# P-X.2 coordinated planning (blueprint G23; docs/design/multi-agent-coordination.md
+# §10 X2.1–X2.2). `recovery.coordination` carries the planner's settings and its two
+# inputs: `risk_signals` (what the Disruption Sentinel sensed) and `exposure_map` (what
+# the Network Cartographer mapped). Days convert to weeks on the same rule as a
+# scenario event's, so a "day 1" signal and a "day 1" event land on one week.
+_COORD_WORLD_KEYS = ("supplier_eta_bias_mean", "supplier_eta_bias_sd", "supplier_eta_noise_sd",
+                     "competing_buyers", "customer_pushout_flex_mean", "customer_pullin_flex_mean",
+                     "customer_flex_sd")
+# Roster v2 (§11) adds three inputs: the key accounts, demand signals (a customer's
+# forecast of a surge) and the nexus ranking Act 1 funds in.
+_COORD_INPUT_KEYS = ("risk_signals", "exposure_map", "key_customers", "demand_signals",
+                     "nexus_scores")
+_COORD_META_KEYS = ("enabled", "provenance")
+
+
+def _strip_kind(raw: Any) -> str:
+    s = str(raw or "").strip()
+    return s.rsplit(":", 1)[1] if ":" in s else s
+
+
+def _weeks_from(entry: dict, weeks_key: str, days_key: str,
+                default_weeks: Optional[float]) -> Optional[float]:
+    """`weeks_key` as given, else `days_key` / 7 — the event rule (`start_week` /
+    `start_day`, `duration_weeks` / `duration_days`)."""
+    if entry.get(weeks_key) not in (None, ""):
+        return float(entry[weeks_key])
+    if entry.get(days_key) not in (None, ""):
+        return float(entry[days_key]) / 7.0
+    return default_weeks
+
+
+def _map_coordination(
+    recovery: dict, sup_ids: set[str], w: list[MappingWarning],
+    row_keys: frozenset[str] = frozenset(), prod_ids: Optional[set[str]] = None,
+) -> Optional[dict]:
+    """`recovery.coordination` → P-X.2 params, or None when it is off.
+
+    Validated against P-X.2's own models (the registry is the schema): a field the
+    model refuses is dropped with its reason, never guessed at. A signal or edge
+    that cannot be read is skipped and said; an edge to a supplier this project
+    does not have is skipped (P-X.2 would refuse the run).
+    """
+    raw = recovery.get("coordination")
+    if not isinstance(raw, dict) or raw.get("enabled") is not True:
+        return None
+    if recovery.get("enabled", True) is False:
+        w.append(MappingWarning(
+            "info", "policy:coordinated_planning", "enabled",
+            "recovery is switched off, so the coordinating agents are off too"))
+        return None
+    from pydantic import ValidationError
+    from scsim.policies.coordination.p_x2_coordinated_planning import (
+        CoordinatedPlanningParams, ExposureEdge, RiskSignal,
+    )
+    ent = "policy:coordinated_planning"
+    known = set(CoordinatedPlanningParams.model_fields)
+    params: dict[str, Any] = {}
+    for k, v in raw.items():
+        if k in _COORD_META_KEYS or k in _COORD_INPUT_KEYS:
+            continue
+        if k in _COORD_WORLD_KEYS:
+            w.append(MappingWarning(
+                "warn", ent, k, "a world assumption of the study harness, not a project setting "
+                "— ignored"))
+            continue
+        if k not in known:
+            w.append(MappingWarning("warn", ent, k, "not a coordinated_planning setting — ignored"))
+            continue
+        params[k] = v
+    # Each setting alone against the model, so one bad value drops only itself.
+    for k in list(params):
+        try:
+            CoordinatedPlanningParams.model_validate({k: params[k]})
+        except ValidationError as e:
+            msg = e.errors()[0].get("msg", "invalid")
+            w.append(MappingWarning("warn", ent, k, f"{params[k]!r}: {msg} — the default is used"))
+            del params[k]
+
+    signals: list[dict] = []
+    for i, entry in enumerate(raw.get("risk_signals") or []):
+        e_ent = f"scenario:coordination.risk_signals[{i}]"
+        if not isinstance(entry, dict):
+            w.append(MappingWarning("warn", e_ent, "risk_signals", "not an object — skipped"))
+            continue
+        try:
+            sensed = _weeks_from(entry, "sensed_week", "sensed_day", 0.0)
+            dur = _weeks_from(entry, "duration_weeks", "duration_days", None)
+            onset = _weeks_from(entry, "onset_delay_weeks", "onset_delay_days", 0.0)
+            sig: dict[str, Any] = {
+                "target_id": _strip_kind(entry.get("target_id", entry.get("target"))),
+                "sensed_week": int(round(sensed or 0.0)),
+                "onset_delay_weeks": float(onset or 0.0),
+            }
+            if dur is not None:
+                sig["duration_estimate_weeks"] = max(1.0, float(dur))
+            for k in ("status", "ttl_weeks", "event_type"):
+                if entry.get(k) not in (None, ""):
+                    sig[k] = entry[k]
+            signals.append(RiskSignal.model_validate(sig).model_dump())
+        except (TypeError, ValueError, ValidationError) as e:
+            why = e.errors()[0].get("msg", "invalid") if isinstance(e, ValidationError) else str(e)
+            w.append(MappingWarning("warn", e_ent, "risk_signals", f"{why} — skipped"))
+
+    edges: list[dict] = []
+    for i, entry in enumerate(raw.get("exposure_map") or []):
+        e_ent = f"scenario:coordination.exposure_map[{i}]"
+        if not isinstance(entry, dict):
+            w.append(MappingWarning("warn", e_ent, "exposure_map", "not an object — skipped"))
+            continue
+        sup = _strip_kind(entry.get("supplier_id"))
+        if sup not in sup_ids:
+            w.append(MappingWarning(
+                "warn", e_ent, "supplier_id",
+                f"no supplier named {sup!r} in this project's data — edge skipped"))
+            continue
+        edge = {"upstream_id": str(entry.get("upstream_id") or "").strip(), "supplier_id": sup}
+        if entry.get("confidence") not in (None, ""):
+            edge["confidence"] = entry["confidence"]
+        try:
+            edges.append(ExposureEdge.model_validate(edge).model_dump())
+        except ValidationError as e:
+            w.append(MappingWarning("warn", e_ent, "exposure_map",
+                                    f"{e.errors()[0].get('msg', 'invalid')} — skipped"))
+
+    if signals:
+        params["risk_signals"] = signals
+    if edges:
+        params["exposure_map"] = edges
+    params.update(_map_coordination_v2(raw, row_keys, prod_ids, w))
+    w.append(MappingWarning(
+        "info", ent, "enabled",
+        f"coordinating agents on ({params.get('mode', 'mas')}): {len(signals)} risk signal(s), "
+        f"{len(edges)} exposure edge(s)"))
+    return params
+
+
+def _map_coordination_v2(
+    raw: dict, row_keys: frozenset[str], prod_ids: Optional[set[str]], w: list[MappingWarning],
+) -> dict[str, Any]:
+    """The roster-v2 inputs (§11). A customer or product the project does not have
+    is skipped and said — P-X.2 would refuse the run."""
+    from pydantic import ValidationError
+    from scsim.policies.coordination.p_x2_coordinated_planning import DemandSignal
+    cust_ids = {k.split("::", 1)[0] for k in row_keys}
+    out: dict[str, Any] = {}
+    keys: list[str] = []
+    for i, c in enumerate(raw.get("key_customers") or []):
+        cid = _strip_kind(c)
+        if cid in cust_ids:
+            keys.append(cid)
+        else:
+            w.append(MappingWarning("warn", f"scenario:coordination.key_customers[{i}]",
+                                    "key_customers", f"no customer named {cid!r} buys in this "
+                                    "project — skipped"))
+    if keys:
+        out["key_customers"] = sorted(set(keys))
+    dsigs: list[dict] = []
+    for i, entry in enumerate(raw.get("demand_signals") or []):
+        e_ent = f"scenario:coordination.demand_signals[{i}]"
+        if not isinstance(entry, dict):
+            w.append(MappingWarning("warn", e_ent, "demand_signals", "not an object — skipped"))
+            continue
+        prod = _strip_kind(entry.get("product_id"))
+        cust = _strip_kind(entry.get("customer_id")) or None
+        if prod_ids is not None and prod not in prod_ids:
+            w.append(MappingWarning("warn", e_ent, "product_id",
+                                    f"no product named {prod!r} in this project — skipped"))
+            continue
+        if cust is not None and f"{cust}::{prod}" not in row_keys:
+            w.append(MappingWarning("warn", e_ent, "customer_id",
+                                    f"{cust!r} does not buy {prod!r} in this project — skipped"))
+            continue
+        try:
+            sig = {k: entry[k] for k in ("sensed_week", "start_week", "duration_weeks",
+                                         "factor_estimate", "status") if entry.get(k) not in (None, "")}
+            dsigs.append(DemandSignal.model_validate(
+                dict(sig, product_id=prod, customer_id=cust)).model_dump())
+        except ValidationError as e:
+            w.append(MappingWarning("warn", e_ent, "demand_signals",
+                                    f"{e.errors()[0].get('msg', 'invalid')} — skipped"))
+    if dsigs:
+        out["demand_signals"] = dsigs
+    ns = raw.get("nexus_scores")
+    if isinstance(ns, dict):
+        scores: dict[str, float] = {}
+        for k, v in ns.items():
+            try:
+                scores[_strip_kind(k)] = max(0.0, float(v))
+            except (TypeError, ValueError):
+                w.append(MappingWarning("warn", "scenario:coordination.nexus_scores", str(k),
+                                        f"{v!r} is not a number — skipped"))
+        if scores:
+            out["nexus_scores"] = scores
     return out
 
 
@@ -3743,8 +3998,19 @@ def _map_policies(
             w.append(MappingWarning("warn", "policy:recovery", key, f"{v!r} is not a number — ignored"))
             return None
 
-    if strategy in ("primary_backup", "dual_sourcing", "multi") \
-            or "dual_source_activate" in responses:
+    sup_ids = set().union(*sups_by_mat.values()) if sups_by_mat else set()
+    coordination = _map_coordination(recovery, sup_ids, w, row_keys=row_keys, prod_ids=prod_ids)
+    if coordination is not None:
+        out["coordinated_planning"] = coordination
+    wants_backup = strategy in ("primary_backup", "dual_sourcing", "multi") \
+        or "dual_source_activate" in responses
+    if wants_backup and coordination is not None:
+        # P-X.2 sources alternatives itself and refuses to run beside P-S.1.
+        w.append(MappingWarning(
+            "warn", "policy:backup_supplier", "backup_supplier",
+            "the coordinating agents source alternative suppliers themselves — the backup "
+            "supplier policy is not added, so the same orders are not rerouted twice"))
+    elif wants_backup:
         out["backup_supplier"] = {}
         # Blank = each backup lane's own lead time; a number overrides every backup's.
         blt = _rec_num("backup_lead_time_weeks", 1, 26, " wk") \

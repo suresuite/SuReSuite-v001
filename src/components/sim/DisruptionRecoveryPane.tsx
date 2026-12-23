@@ -20,6 +20,10 @@ import {
 } from "@/lib/sim/recovery";
 import { BackupSupplierPanel } from "./BackupSupplierPanel";
 import { SafetyStockPanel } from "./SafetyStockPanel";
+import { CoordinationPanel } from "./CoordinationPanel";
+import { DemandShockEditor } from "./DemandShockEditor";
+import { demandRows, keepWorld, readShocks, withoutWorld, type DemandShock } from "@/lib/sim/demandShocks";
+import { warmupWeek } from "@/lib/sim/coordination";
 import type { Scenario } from "@/hooks/useScenarios";
 import { useRecoveryPlaybooks, type RecoveryPlaybook } from "@/hooks/useRecoveryPlaybooks";
 import { useGlobalProject } from "@/hooks/useGlobalProject";
@@ -40,6 +44,13 @@ interface Props {
   /** The project's inbound lanes (raw), for the backup suppliers a disrupted
    *  supplier's materials already have. */
   inboundLanes?: InboundLane[];
+  /** The project's supplier rows (id + name), for the agents' map import. */
+  suppliers?: { supplier_id: string; name: string | null }[];
+  /** The project's outbound lanes (raw): the customer × product rows a demand
+   *  change, a key account or a demand signal can name. */
+  outboundLanes?: Record<string, unknown>[];
+  /** Create the agents' comparison ladder from this scenario (the Lab owns the rows). */
+  onBuildLadder?: () => Promise<void>;
   /**
    * Which card to render. `"all"` is both and is what desktop mounts, so the
    * desktop pane is unchanged. The phone tree renders the schedule as the
@@ -210,6 +221,9 @@ export function DisruptionRecoveryPane({
   supplierIds,
   uncapacitated,
   inboundLanes,
+  suppliers,
+  outboundLanes,
+  onBuildLadder,
 }: Props) {
   const { globalSelectedProjectId: projectId } = useGlobalProject();
   const { playbooks, create: createPlaybook, update: updatePlaybook, remove: removePlaybook } =
@@ -228,8 +242,8 @@ export function DisruptionRecoveryPane({
   const modified = useMemo(() => {
     if (!selectedPlaybook) return false;
     return !shallowEqualConfig(
-      (selectedPlaybook.config ?? {}) as Record<string, unknown>,
-      overrides,
+      withoutWorld((selectedPlaybook.config ?? {}) as Record<string, unknown>),
+      withoutWorld(overrides),
     );
   }, [selectedPlaybook, overrides]);
 
@@ -249,7 +263,7 @@ export function DisruptionRecoveryPane({
     (overrides.response as string[]) ?? effective.response ?? [],
   );
 
-  const overriddenFields = Object.entries(overrides).filter(
+  const overriddenFields = Object.entries(withoutWorld(overrides)).filter(
     ([, v]) => v !== undefined && v !== null,
   ).length;
 
@@ -260,7 +274,8 @@ export function DisruptionRecoveryPane({
     }
     onSave({
       recovery_playbook_id: pb.id,
-      recovery_overrides: { ...(pb.config ?? {}) } as Record<string, unknown>,
+      // A playbook replaces the recovery levers, never the scenario's demand.
+      recovery_overrides: keepWorld(overrides, (pb.config ?? {}) as Record<string, unknown>),
     });
   };
 
@@ -269,7 +284,7 @@ export function DisruptionRecoveryPane({
       const created = await createPlaybook({
         name,
         description,
-        config: { ...overrides } as Record<string, unknown>,
+        config: withoutWorld(overrides),
       });
       onSave({ recovery_playbook_id: created.id });
       toast.success(`Saved playbook "${name}"`);
@@ -282,7 +297,7 @@ export function DisruptionRecoveryPane({
     if (!selectedPlaybook) return;
     try {
       await updatePlaybook(selectedPlaybook.id, {
-        config: { ...overrides } as Record<string, unknown>,
+        config: withoutWorld(overrides),
       });
       toast.success(`Updated "${selectedPlaybook.name}"`);
     } catch (e) {
@@ -292,7 +307,7 @@ export function DisruptionRecoveryPane({
 
   const handleReset = () => {
     if (!selectedPlaybook) return;
-    onSave({ recovery_overrides: { ...(selectedPlaybook.config ?? {}) } as Record<string, unknown> });
+    onSave({ recovery_overrides: keepWorld(overrides, (selectedPlaybook.config ?? {}) as Record<string, unknown>) });
   };
 
   const handleDelete = async (id: string) => {
@@ -323,6 +338,11 @@ export function DisruptionRecoveryPane({
     : effective.safety_stock_windows ?? []) as SafetyStockWindow[];
 
   const show = (s: Props["sections"]) => sections === "all" || sections === s;
+  const rows = useMemo(() => demandRows(outboundLanes ?? []), [outboundLanes]);
+  const tw = warmupWeek({ days: scenario.warmup_days, mode: scenario.warmup_mode, horizonDays: scenario.horizon_days });
+  const shocks = readShocks(overrides);
+  const setShocks = (next: DemandShock[]) =>
+    onSave({ recovery_overrides: { ...overrides, demand_shocks: next.length ? next : null } });
 
   return (
     <div className="flex flex-col gap-4">
@@ -341,6 +361,9 @@ export function DisruptionRecoveryPane({
             supplierIds={supplierIds}
             uncapacitated={uncapacitated}
           />
+          <div className="mt-4 border-t border-border/60 pt-3">
+            <DemandShockEditor value={shocks} onChange={setShocks} rows={rows} warmupWeek={tw} />
+          </div>
         </CardContent>
       </Card>
       ) : null}
@@ -493,6 +516,21 @@ export function DisruptionRecoveryPane({
                 );
               })}
           </div>
+
+          {/* P-X.2 — the coordinating agents, beside the single-lever responses */}
+          <CoordinationPanel
+            value={effective.coordination}
+            onChange={(next) => patchOverride("coordination", next)}
+            projectId={projectId}
+            supplierIds={supplierIds ?? []}
+            suppliers={suppliers ?? (supplierIds ?? []).map((id) => ({ supplier_id: id, name: null }))}
+            responses={[...activeResponses]}
+            recoveryEnabled={effective.enabled}
+            warmup={{ days: scenario.warmup_days, mode: scenario.warmup_mode, horizonDays: scenario.horizon_days }}
+            demandRows={rows}
+            shocks={shocks}
+            onBuildLadder={onBuildLadder}
+          />
         </CardContent>
       </Card>
       ) : null}

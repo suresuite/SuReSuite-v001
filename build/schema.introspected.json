@@ -1,15 +1,15 @@
 {
   "$generator": "scripts/data-contract/introspect.mjs",
   "$doc": "EFFECTIVE schema replayed from supabase/migrations/*.sql in filename order. Generated — do not edit; `npm run contract:introspect -- --check` fails on drift.",
-  "migrations_found": 417,
-  "migrations_applied": 409,
+  "migrations_found": 418,
+  "migrations_applied": 410,
   "first_migration": "20250815000000_approved_users_base.sql",
-  "last_migration": "20261121000001_local_inference_provider.sql",
+  "last_migration": "20261221000001_run_decision_traces.sql",
   "counts": {
-    "tables": 94,
+    "tables": 95,
     "views": 8,
     "enums": 4,
-    "functions": 437,
+    "functions": 438,
     "shadowed_definitions": 4,
     "phantom_tables": 0,
     "unparsed_statements": 0,
@@ -18532,6 +18532,192 @@
       ]
     },
     {
+      "name": "run_decision_traces",
+      "schema": "public",
+      "created_by": "20261221000001_run_decision_traces.sql",
+      "columns": [
+        {
+          "name": "id",
+          "quoted": false,
+          "type": "uuid",
+          "type_raw": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()",
+          "primary_key": true,
+          "unique": false,
+          "references": null,
+          "added_by": "20261221000001_run_decision_traces.sql"
+        },
+        {
+          "name": "run_id",
+          "quoted": false,
+          "type": "uuid",
+          "type_raw": "uuid",
+          "nullable": false,
+          "default": null,
+          "primary_key": false,
+          "unique": false,
+          "references": {
+            "schema": "public",
+            "table": "simulation_runs",
+            "columns": [
+              "id"
+            ],
+            "on_delete": "CASCADE"
+          },
+          "added_by": "20261221000001_run_decision_traces.sql"
+        },
+        {
+          "name": "project_id",
+          "quoted": false,
+          "type": "uuid",
+          "type_raw": "uuid",
+          "nullable": false,
+          "default": null,
+          "primary_key": false,
+          "unique": false,
+          "references": {
+            "schema": "public",
+            "table": "projects",
+            "columns": [
+              "id"
+            ],
+            "on_delete": "CASCADE"
+          },
+          "added_by": "20261221000001_run_decision_traces.sql"
+        },
+        {
+          "name": "week",
+          "quoted": false,
+          "type": "integer",
+          "type_raw": "integer",
+          "nullable": false,
+          "default": null,
+          "primary_key": false,
+          "unique": false,
+          "references": null,
+          "added_by": "20261221000001_run_decision_traces.sql"
+        },
+        {
+          "name": "records",
+          "quoted": false,
+          "type": "jsonb",
+          "type_raw": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "primary_key": false,
+          "unique": false,
+          "references": null,
+          "added_by": "20261221000001_run_decision_traces.sql"
+        },
+        {
+          "name": "run_records_dropped",
+          "quoted": false,
+          "type": "integer",
+          "type_raw": "integer",
+          "nullable": false,
+          "default": "0",
+          "primary_key": false,
+          "unique": false,
+          "references": null,
+          "added_by": "20261221000001_run_decision_traces.sql"
+        },
+        {
+          "name": "created_at",
+          "quoted": false,
+          "type": "timestamp with time zone",
+          "type_raw": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "primary_key": false,
+          "unique": false,
+          "references": null,
+          "added_by": "20261221000001_run_decision_traces.sql"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "run_decision_traces_pkey",
+          "kind": "PRIMARY KEY",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "implicit": true,
+          "added_by": "20261221000001_run_decision_traces.sql"
+        },
+        {
+          "name": "run_decision_traces_week_check",
+          "kind": "CHECK",
+          "columns": [
+            "week"
+          ],
+          "definition": "CHECK (week >= 0)",
+          "implicit": true,
+          "added_by": "20261221000001_run_decision_traces.sql"
+        },
+        {
+          "name": "run_decision_traces_records_check",
+          "kind": "CHECK",
+          "columns": [
+            "records"
+          ],
+          "definition": "CHECK (jsonb_typeof(records) = 'array')",
+          "implicit": true,
+          "added_by": "20261221000001_run_decision_traces.sql"
+        },
+        {
+          "name": "run_decision_traces_run_records_dropped_check",
+          "kind": "CHECK",
+          "columns": [
+            "run_records_dropped"
+          ],
+          "definition": "CHECK (run_records_dropped >= 0)",
+          "implicit": true,
+          "added_by": "20261221000001_run_decision_traces.sql"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "run_decision_traces_run_week_uq",
+          "unique": true,
+          "columns": [
+            "run_id",
+            "week"
+          ],
+          "nulls_not_distinct": false,
+          "predicate": null,
+          "partial": false,
+          "added_by": "20261221000001_run_decision_traces.sql"
+        }
+      ],
+      "rls": {
+        "enabled": true,
+        "forced": false,
+        "policies": [],
+        "determinate": true
+      },
+      "replica_identity": null,
+      "comment": null,
+      "natural_key_unique": [
+        {
+          "source": "column PRIMARY KEY",
+          "columns": [
+            "id"
+          ],
+          "name": "run_decision_traces_pkey"
+        },
+        {
+          "source": "UNIQUE index",
+          "columns": [
+            "run_id",
+            "week"
+          ],
+          "name": "run_decision_traces_run_week_uq"
+        }
+      ]
+    },
+    {
       "name": "run_item_series",
       "schema": "public",
       "created_by": "20260720000001_run_item_series.sql",
@@ -29974,6 +30160,19 @@
       "defined_by": "20261002000005_personal_keys_for_every_user.sql"
     },
     {
+      "name": "run_decision_trace",
+      "signature": "run_decision_trace(uuid, uuid)",
+      "args": [
+        "p_user_id uuid",
+        "p_run_id uuid"
+      ],
+      "returns": "jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path",
+      "security_definer": true,
+      "volatility": "STABLE",
+      "comment": "WP X2.3b (G23) — one run's decision trace (every policy decision of an inspection ",
+      "defined_by": "20261221000001_run_decision_traces.sql"
+    },
+    {
       "name": "run_series_retention",
       "signature": "run_series_retention(uuid)",
       "args": [
@@ -30447,7 +30646,7 @@
       "security_definer": true,
       "volatility": null,
       "comment": null,
-      "defined_by": "20261001000014_series_sweep_via_storage_api.sql"
+      "defined_by": "20261221000001_run_decision_traces.sql"
     },
     {
       "name": "switch_my_organization",

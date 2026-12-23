@@ -77,6 +77,9 @@ import { useRowBudget, useStatBudget } from "@/hooks/useViewport";
 import { ScenarioSetupForm } from "./ScenarioSetupForm";
 import { DisruptionScheduleEditor } from "./DisruptionScheduleEditor";
 import { DisruptionRecoveryPane } from "./DisruptionRecoveryPane";
+import { DemandShockEditor } from "./DemandShockEditor";
+import { demandRows, readShocks } from "@/lib/sim/demandShocks";
+import { warmupWeek } from "@/lib/sim/coordination";
 import { PreRunValidationPanel } from "./PreRunValidationPanel";
 import { MappingWarningsCard } from "./RunProgressPanel";
 import { ResultsDashboard } from "./ResultsDashboard";
@@ -194,6 +197,8 @@ export interface MobileSimulationLabProps {
   supplierIds: string[];
   /** The project's inbound lanes, for the Backup supplier panel. */
   inboundLanes?: InboundLane[];
+  /** Outbound lanes (raw): the rows a demand change or a key account can name. */
+  outboundLanes?: Record<string, unknown>[];
   latestRun: SimulationRun | null;
   reps: Replication[];
   runVersionLabel: string | null;
@@ -265,6 +270,7 @@ export function MobileSimulationLab(props: MobileSimulationLabProps) {
     findingsSource,
     supplierIds,
     inboundLanes,
+    outboundLanes,
     latestRun,
     reps,
     runVersionLabel,
@@ -1050,6 +1056,19 @@ export function MobileSimulationLab(props: MobileSimulationLabProps) {
                   warmup={{ days: selected.warmup_days, mode: selected.warmup_mode, horizonDays: selected.horizon_days }}
                   supplierIds={supplierIds}
                 />
+                <div className="mt-4 border-t border-border/60 pt-3">
+                  <DemandShockEditor
+                    value={readShocks(selected.recovery_overrides as Record<string, unknown> | null)}
+                    onChange={(next) => onSaveScenario({
+                      recovery_overrides: {
+                        ...((selected.recovery_overrides ?? {}) as Record<string, unknown>),
+                        demand_shocks: next.length ? next : null,
+                      },
+                    })}
+                    rows={demandRows(outboundLanes ?? [])}
+                    warmupWeek={warmupWeek({ days: selected.warmup_days, mode: selected.warmup_mode, horizonDays: selected.horizon_days })}
+                  />
+                </div>
               </ReadOnlyFrame>
             </div>
           </MobileSheet>
@@ -1064,6 +1083,7 @@ export function MobileSimulationLab(props: MobileSimulationLabProps) {
                   onSave={onSaveScenario}
                   supplierIds={supplierIds}
                   inboundLanes={inboundLanes}
+                  outboundLanes={outboundLanes}
                 />
               </ReadOnlyFrame>
             </div>

@@ -443,7 +443,7 @@ Deno.test("CLOSED_LOOP_ENABLED off ⇒ the v1 tool surface, the v1 prompt, and N
   try {
     assertEquals(
       experimentToolDeclarations().map((d) => d.name),
-      ["get_run_results", "get_validation_status", "get_policy_config", "draft_experiment_spec"],
+      ["get_run_results", "get_agent_conversation", "get_validation_status", "get_policy_config", "draft_experiment_spec"],
       "the §5.4 v1 surface unchanged",
     );
     const fixture = await loadFixture("cl-01-cache-hit");
@@ -467,7 +467,7 @@ Deno.test("CLOSED_LOOP_ENABLED on ⇒ the §20.4 verbatim prompt supersedes §5.
   withClosedLoop(async () => {
     assertEquals(
       experimentToolDeclarations().map((d) => d.name),
-      ["find_completed_run", "get_run_results", "get_validation_status", "get_policy_config", "draft_experiment_spec"],
+      ["find_completed_run", "get_run_results", "get_agent_conversation", "get_validation_status", "get_policy_config", "draft_experiment_spec"],
       "the closed-loop set carries the cache-first read always (§20.2)",
     );
     const fixture = await loadFixture("cl-01-cache-hit");

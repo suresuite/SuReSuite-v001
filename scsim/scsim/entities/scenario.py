@@ -21,7 +21,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from scsim.entities.config import SimulationSettings
-from scsim.entities.disruption import DisruptionEvent
+from scsim.entities.disruption import DemandShock, DisruptionEvent
 from scsim.entities.network import Network
 
 BUILT_IN_POLICY_IDS = ("inventory_control", "unmet_demand_handling")
@@ -40,6 +40,11 @@ class Scenario(BaseModel):
     policies: dict[str, dict[str, Any]] = Field(
         default_factory=dict,
         json_schema_extra={"notes": "policy_id → params; validated against the registry."},
+    )
+    demand_shocks: list[DemandShock] = Field(
+        default_factory=list, max_length=10,
+        json_schema_extra={"notes": "World demand changes (surges, drops) applied to the "
+                                    "drawn schedule; multi-agent-coordination.md §11.3."},
     )
 
     @property

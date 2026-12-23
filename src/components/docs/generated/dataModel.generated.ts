@@ -25,14 +25,14 @@ export type UndescribedGroup = {
 };
 
 /** The contract version these figures came from. §6.4: a version, never a date. */
-export const CONTRACT_VERSION = "752fcdfff539";
+export const CONTRACT_VERSION = "45e60a47f532";
 export const ENGINE_VERSION = "0.8.3";
-export const LAST_MIGRATION = "20261121000001_local_inference_provider.sql";
+export const LAST_MIGRATION = "20261221000001_run_decision_traces.sql";
 
 export const COUNTS = {
-  "tablesInSchema": 94,
-  "tablesDescribed": 77,
-  "columnsDescribed": 1026,
+  "tablesInSchema": 95,
+  "tablesDescribed": 78,
+  "columnsDescribed": 1033,
   "tablesUndescribed": 17
 } as const;
 
@@ -346,6 +346,12 @@ export const TIERS: GlanceTier[] = [
         "table": "experiments",
         "grain": "One designed experiment over a project: a name, a design (full factorial or Latin hypercube), the factors and levels it varies, and the `scenarios` it cloned — one per design row — to run. A design a person authors, grouping runs that were MADE to be compared. UNREACHABLE TODAY: the only screen that writes or reads it, `ExperimentDesigner.tsx`, is mounted by no route (§4 D115), so although `useExperiments` reads and writes the table, no page a user can open reaches that code.",
         "columns": 10,
+        "owner": "engine"
+      },
+      {
+        "table": "run_decision_traces",
+        "grain": "One week of one INSPECTION run's decision trace: every policy decision the engine recorded that week, in the order it recorded them — among them each message the coordinating agents (P-X.2) sent, recorded as `msg_<performative>`. Written ONLY for an inspection run (exactly one replication, engine trace raised to full debug), because the engine keeps no trace otherwise; every other run has no rows here. Tier 5 — a RESULT of one run, input to nothing; a row is superseded by re-running, never edited.",
+        "columns": 7,
         "owner": "engine"
       },
       {

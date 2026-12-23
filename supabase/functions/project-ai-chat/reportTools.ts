@@ -26,6 +26,7 @@
 // refuses agent_disabled and Phase 2 behavior is untouched (§9).
 
 import {
+  executeTool,
   registerToolHandler,
   toolDeclarations,
   type ToolContext,
@@ -44,10 +45,16 @@ import {
   proposalEnvelope,
 } from "./draftTools.ts";
 import { getRunResultsDeclaration } from "./vvTools.ts";
+import { getAgentConversationDeclaration } from "./traceTools.ts";
 import { REPLICATIONS_MAX } from "./experimentTools.ts";
 import { fmt, intervalText, loadRepKpis, mean, pairedDelta } from "./skills/common.ts";
 import type { BriefArm, DecisionBriefData } from "../_shared/decisionBrief.ts";
 import {
+  ESCALATION_AGENT,
+  ESCALATION_OPTION_MAX_CHARS,
+  ESCALATION_OPTIONS_MAX,
+  ESCALATION_OPTIONS_MIN,
+  escalationWeek,
   loadCompletedRun,
   REPORT_FORMATS,
   REPORT_TEMPLATE_IDS,
@@ -112,7 +119,17 @@ export const draftDecisionReportDeclaration: ToolDeclaration = {
         enum: [...REPORT_FORMATS],
         description: "Requested document format. 'pdf' and 'both' also ship the XLSX data pack backing the numbers.",
       },
-      run_id: { type: "string", description: "run-results: the completed run to report." },
+      run_id: { type: "string", description: "run-results / run-brief / escalation: the completed run to report." },
+      week: {
+        type: "number",
+        description: "escalation (required): the week of the run in which finance refused. run-brief (optional): only this week's conversation.",
+      },
+      options: {
+        type: "array",
+        description:
+          "escalation (required): the 2 or 3 options the director chooses between, each one plain sentence saying what would be done and what it costs or risks. Never a fourth.",
+        items: { type: "string" },
+      },
       baseline_run_id: {
         type: "string",
         description: "run-comparison (required) / disruption-brief (optional): the completed baseline run.",
@@ -125,7 +142,7 @@ export const draftDecisionReportDeclaration: ToolDeclaration = {
       narrative_md: {
         type: "string",
         description:
-          "AI-drafted commentary (max 8000 chars). Required for disruption-brief. Renders under an explicit 'AI-drafted commentary' heading.",
+          "AI-drafted commentary (max 8000 chars). Required for disruption-brief and escalation. Renders under an explicit 'AI-drafted commentary' heading. In an escalation it is the recommendation, and it must cite the refused messages by their ref in square brackets, e.g. [w10#12], taken from get_agent_conversation rows of that run.",
       },
       citations: {
         type: "array",
@@ -152,6 +169,9 @@ export const draftDecisionReportDeclaration: ToolDeclaration = {
 export function reportToolDeclarations(): ReadonlyArray<ToolDeclaration> {
   return [
     getRunResultsDeclaration,
+    // An escalation cites the refused messages by ref, so the agent must be
+    // able to read them (docs/demo/storyline.md section 5b).
+    getAgentConversationDeclaration,
     getDataCompletenessDeclaration,
     toolDeclarations[1], // get_supplier_risk (existing read tool)
     toolDeclarations[3], // get_material_risk (existing read tool)
@@ -343,7 +363,7 @@ async function draftDecisionReport(
   for (const k of Object.keys(args)) {
     if (![
       "template_id", "title", "format", "run_id", "baseline_run_id",
-      "scenario_run_id", "top_n", "narrative_md", "citations",
+      "scenario_run_id", "top_n", "narrative_md", "citations", "week", "options",
     ].includes(k)) {
       return failureEnvelope(tool, "invalid_params", `unknown parameter "${k}"`);
     }
@@ -412,6 +432,82 @@ async function draftDecisionReport(
     }
   }
 
+  // week / options belong to the two templates that read a run's conversation.
+  if (args.week !== undefined && !["run-brief", "escalation"].includes(templateId)) {
+    return failureEnvelope(tool, "invalid_params", `template "${templateId}" takes no week`);
+  }
+  if (args.options !== undefined && templateId !== "escalation") {
+    return failureEnvelope(tool, "invalid_params", `template "${templateId}" takes no options`);
+  }
+  if (args.week !== undefined && escalationWeek(args.week) < 0) {
+    return failureEnvelope(tool, "invalid_params", "week must be a whole week number of the run, 0 or more");
+  }
+
+  // Escalation (docs/demo/storyline.md §5b): a person is asked to decide only
+  // when the finance agent's rules really refused something, between two or
+  // three options, on messages the run really holds.
+  let escalationOptions: string[] = [];
+  let escalationRefused: string[] = [];
+  if (templateId === "escalation") {
+    const raw = args.options;
+    if (!Array.isArray(raw) || raw.some((o) => typeof o !== "string" || !o.trim())) {
+      return failureEnvelope(tool, "invalid_params", "options must be a list of plain sentences");
+    }
+    escalationOptions = raw.map((o) => String(o).trim());
+    if (escalationOptions.length < ESCALATION_OPTIONS_MIN || escalationOptions.length > ESCALATION_OPTIONS_MAX) {
+      return failureEnvelope(
+        tool,
+        "invalid_params",
+        `an escalation offers ${ESCALATION_OPTIONS_MIN} or ${ESCALATION_OPTIONS_MAX} options, not ${escalationOptions.length}`,
+      );
+    }
+    const long = escalationOptions.find((o) => o.length > ESCALATION_OPTION_MAX_CHARS);
+    if (long) {
+      return failureEnvelope(tool, "too_large", `an option exceeds ${overCap(`${ESCALATION_OPTION_MAX_CHARS} chars`, long.length)} — one sentence each`);
+    }
+    const week = escalationWeek(args.week);
+    const env = await executeTool("get_agent_conversation", {
+      run_id: String(args.run_id), week, agent: ESCALATION_AGENT, limit: 60,
+    }, ctx);
+    if (env.kind !== "table") {
+      // No trace, no finance message that week, or the read is off: the tool's
+      // own sentence says which, and there is nothing to escalate.
+      return failureEnvelope(tool, "dependency_missing", `nothing to escalate from week ${week}: ${String(env.data)}`);
+    }
+    const data = env.data as { columns: string[]; rows: unknown[][] };
+    const col = (name: string) => data.columns.indexOf(name);
+    escalationRefused = data.rows
+      .filter((r) => String(r[col("from")]) === ESCALATION_AGENT && /^(reject|refuse):/.test(String(r[col("what")])))
+      .map((r) => String(r[col("ref")]));
+    if (escalationRefused.length === 0) {
+      return failureEnvelope(
+        tool,
+        "dependency_missing",
+        `nothing to escalate: the finance agent refused nothing in week ${week} of run ${String(args.run_id)} ` +
+          `(it sent or received ${data.rows.length} recorded message(s) that week, none a refusal)`,
+      );
+    }
+    const text = `${typeof args.narrative_md === "string" ? args.narrative_md : ""}\n${escalationOptions.join("\n")}`;
+    const cited = [...new Set([...text.matchAll(/\[(w\d+#\d+)\]/g)].map((m) => m[1]))];
+    if (!cited.some((ref) => escalationRefused.includes(ref))) {
+      return failureEnvelope(
+        tool,
+        "not_grounded",
+        `the recommendation must cite the refusal it is about, by its ref in square brackets: one of ${escalationRefused.map((r) => `[${r}]`).join(", ")}`,
+      );
+    }
+    const known = new Set(data.rows.map((r) => String(r[col("ref")])));
+    for (const ref of cited) {
+      if (known.has(ref)) continue;
+      const wk = Number(ref.slice(1).split("#")[0]);
+      const other = await executeTool("get_agent_conversation", { run_id: String(args.run_id), week: wk, limit: 60 }, ctx);
+      const rows = other.kind === "table" ? (other.data as { rows: unknown[][] }).rows : [];
+      if (!rows.some((r) => String(r[0]) === ref)) {
+        return failureEnvelope(tool, "not_grounded", `the recommendation cites [${ref}], which is not a recorded message of run ${String(args.run_id)}`);
+      }
+    }
+  }
+
   // Narrative (§4.3): citation-mandatory; disruption-brief demands it.
   const narrative = typeof args.narrative_md === "string" ? args.narrative_md.trim() : "";
   if (template.narrativeRequired && !narrative) {
@@ -475,8 +571,10 @@ async function draftDecisionReport(
   if (narrative) {
     sections.push({
       kind: "narrative",
-      title: "AI-drafted commentary",
-      narrative_md: narrative,
+      title: templateId === "escalation" ? "AI-drafted recommendation" : "AI-drafted commentary",
+      narrative_md: templateId === "escalation"
+        ? `${narrative}\n\n**Options for the director**\n\n${escalationOptions.map((o, i) => `${i + 1}. ${o}`).join("\n")}`
+        : narrative,
       citations: narrativeCitations,
     });
   }
@@ -496,6 +594,10 @@ async function draftDecisionReport(
     sections,
     // card display (deterministic, computed here — never by the model):
     evidence_runs: requiredRuns.map((r) => r.run_id).filter(Boolean),
+    // An escalation's choice, as data a card can show without parsing prose.
+    ...(templateId === "escalation"
+      ? { escalation: { week: escalationWeek(args.week), refused_refs: escalationRefused, recommendation: narrative, options: escalationOptions } }
+      : {}),
   };
   if (canonicalJson(payload).length > MAX_PAYLOAD_BYTES) {
     return failureEnvelope(tool, "too_large", "The report spec exceeds the 256 KB payload limit — narrow the ask.");

@@ -1,11 +1,16 @@
 // M8 Explain a result (ai-agents.md §26.3). "Why did fill rate drop at
 // week 24?" — answered from what the run RECORDED: its disruption schedule
 // (stamped at dispatch), its warm-up, and its KPIs against the matching
-// no-disruption baseline run. Decision traces (B5, facet 11) would say WHICH
-// policy decision caused it; they are not recorded yet, so the answer is
-// labelled a timeline explanation and never a causal one.
+// no-disruption baseline run. WHICH decision was taken is in the run's
+// decision traces, which an inspection run (one replication, computed on the
+// server) records: when the run has one with coordinating-agent records, the
+// skill reads them with get_agent_conversation and lists them, each with its
+// citable ref; when it has none, it says the true reason. Either way the
+// timeline part stays labelled a timeline explanation, never a causal one -
+// this skill writes no sentence about why an agent decided anything.
 
 import { pyRound } from "../whatIf.ts";
+import { agentConversationState } from "../traceTools.ts";
 import {
   callTool,
   dbOf,
@@ -172,14 +177,38 @@ export const explainSkill: Skill = {
       ? `Run ${run.id.slice(0, 8)} (${kind}) simulated ${events.map((e) => `${e.target} ${e.effect}, weeks ${e.start}–${e.end}`).join("; ")}` +
         `${warm !== null ? `, measured from week ${warm}` : ""}.`
       : `Run ${run.id.slice(0, 8)} (${kind}) has no disruption.`;
+    // What the run's coordinating agents said and did, when the run recorded
+    // it - and the true reason when it did not.
+    const parts: SkillResult["parts"] = [];
+    const state = await agentConversationState(ctx, run, m.week);
+    let traces: string;
+    if (state.reason) {
+      traces = `Which policy decision caused each change needs the run's decision traces, and none can be read for this run: ${state.reason}.`;
+    } else if (state.inWeek === 0) {
+      traces = `The run's decision traces hold ${state.rows} messages and outcomes of its coordinating agents, none of them in week ${m.week}.`;
+    } else {
+      const env = await callTool(calls, ctx, "get_agent_conversation", { run_id: run.id, ...(m.week !== null ? { week: m.week } : {}) });
+      const data = env.kind === "table" ? env.data as { columns: string[]; rows: unknown[][] } : null;
+      if (data && data.rows.length > 0) {
+        parts.push({ kind: "table", data: { columns: data.columns, rows: data.rows } });
+        const first = String(data.rows[0][0]);
+        const last = String(data.rows[data.rows.length - 1][0]);
+        traces = `The run's decision traces record what its coordinating agents said and did${m.week !== null ? ` in week ${m.week}` : ""}: ` +
+          `${state.inWeek} messages and outcomes${data.rows.length < state.inWeek ? `, the first ${data.rows.length} listed below` : ", listed below"} ` +
+          `(${first === last ? `[${first}]` : `[${first}] to [${last}]`}). These agents follow fixed rules. ` +
+          `Ask about one week, one agent or one act to narrow the list.`;
+      } else {
+        traces = "Which policy decision caused each change needs the run's decision traces, and they could not be read just now.";
+      }
+    }
     return {
       reply: [
         timeline,
         place,
         impact ? `Across the run: ${impact} (descriptive; run ${baseline!.id.slice(0, 8)} is the baseline).` : "",
-        "This is a timeline explanation from what the run recorded; which policy decision caused each change needs decision traces, which aren't recorded yet. The week-by-week chart is in the Simulation Lab's results.",
+        `This is a timeline explanation from what the run recorded. ${traces} The week-by-week chart is in the Simulation Lab's results.`,
       ].filter(Boolean).join(" "),
-      parts: [],
+      parts,
       calls,
       outcome: m.week !== null ? "placed" : "timeline",
     };

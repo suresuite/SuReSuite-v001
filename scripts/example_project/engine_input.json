@@ -301,7 +301,8 @@
      "C2::P2": 2.0
     }
    }
-  }
+  },
+  "demand_shocks": []
  },
  "fields": {
   "suppliers": {

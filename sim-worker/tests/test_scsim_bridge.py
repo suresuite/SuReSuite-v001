@@ -226,6 +226,78 @@ def test_multi_rep_run_never_emits_item_series():
     assert not out2.get("item_series")
 
 
+def test_decision_trace_rows_group_by_week_and_null_non_finite():
+    """G23 WP X2.3b: the engine's trace export becomes run_decision_traces rows —
+    weeks ascending, emission order kept inside a week, NaN made null."""
+    import json
+
+    from sim_worker.scsim_bridge import decision_trace_rows
+
+    assert decision_trace_rows(None) is None
+    assert decision_trace_rows({"records": "x"}) is None
+    rows = decision_trace_rows({"records": [
+        {"week": 5, "rationale": "b", "inputs": {"x": float("nan")}},
+        {"week": 3, "rationale": "a", "decision": {"v": [1.0, float("inf")]}},
+        {"week": 5, "rationale": "c"},
+    ], "dropped": 2, "max_records": 50000})
+    assert [w["week"] for w in rows["weeks"]] == [3, 5]
+    assert [r["rationale"] for r in rows["weeks"][1]["records"]] == ["b", "c"]
+    assert rows["weeks"][1]["records"][0]["inputs"] == {"x": None}
+    assert rows["weeks"][0]["records"][0]["decision"] == {"v": [1.0, None]}
+    assert rows["dropped"] == 2 and rows["record_count"] == 3
+    json.dumps(rows, allow_nan=False)
+    assert decision_trace_rows({"records": [], "dropped": 0}) == {
+        "weeks": [], "dropped": 0, "record_count": 0}
+
+
+def test_inspection_run_with_agents_returns_their_messages():
+    """An inspection run of a scenario with the coordinating agents on carries
+    their conversation; a multi-replication run carries no trace at all."""
+    import json
+
+    from sim_worker.datamap import build_project_data
+    from sim_worker.scsim_bridge import compute_run_from_project
+
+    def data(reps: int):
+        return build_project_data(
+            suppliers=[{"supplier_id": "S1", "name": "S1", "capacity_per_week": 400},
+                       {"supplier_id": "S2", "name": "S2", "capacity_per_week": 600}],
+            materials=[{"material_id": "M1", "cost": 4.0, "initial_on_hand": 200}],
+            products=[{"product_id": "P1", "sell_price": 25.0, "production_capacity": 900,
+                       "demand_mean": 300, "demand_cv": 0.2}],
+            inbound=[{"supplier_id": "S1", "material_id": "M1", "unit_price": 4.0, "lead_time": 2},
+                     {"supplier_id": "S2", "material_id": "M1", "unit_price": 4.4, "lead_time": 3}],
+            bom=[{"product_id": "P1", "material_id": "M1", "consumption_rate": 1.0}],
+            outbound=[{"product_id": "P1", "customer_id": "C1", "unit_price": 25.0,
+                       "volume": 300, "time_unit": "week"}],
+            policies={"default": {"inventory": {"type": "min_max"},
+                                  "recovery": {"enabled": True, "response": [],
+                                               "coordination": {"enabled": True}}}},
+            scenario={"horizon_days": 364, "seed": 7, "replications": reps, "crn": True,
+                      "inspection": True, "warmup_mode": "manual", "warmup_days": 28,
+                      "disruption_schedule": [{"target": "supplier:S1", "start_day": 70,
+                                               "duration_days": 84, "magnitude_pct": 100}]},
+            project_model="make_to_stock",
+        )
+
+    out = compute_run_from_project(data(1))
+    trace = out.get("decision_trace")
+    assert trace and trace["weeks"], "an inspection run must carry its decision trace"
+    records = [r for w in trace["weeks"] for r in w["records"]]
+    assert trace["record_count"] == len(records)
+    assert all(r["week"] == w["week"] for w in trace["weeks"] for r in w["records"])
+    msgs = [r for r in records if r["policy"] == "coordinated_planning"
+            and r["rationale"].startswith("msg_")]
+    assert msgs, "the agents exchanged no messages"
+    assert {"receiver", "subject", "round"} <= set(msgs[0]["inputs"])
+    # The record shape `src/lib/sim/decisionTrace.ts::normalizeTrace` reads.
+    assert all(set(r) == {"week", "policy", "catalog_ref", "node_kind", "node", "rationale",
+                          "inputs", "decision"} for r in records)
+    json.dumps(trace, allow_nan=False)
+
+    assert not compute_run_from_project(data(2)).get("decision_trace")
+
+
 def test_ring_truncations_reach_the_mapping_warnings_list():
     """Audit F-36: a lead time the engine bounded is said where the run panel
     reads (`mapping_warnings`), not on a second list nothing renders."""

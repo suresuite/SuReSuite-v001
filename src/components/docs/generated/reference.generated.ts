@@ -92,7 +92,7 @@ export type RefTable = {
   columns: RefColumn[];
 };
 
-export const REFERENCE_COLUMN_COUNT = 1026;
+export const REFERENCE_COLUMN_COUNT = 1033;
 
 export const REFERENCE_TABLES: RefTable[] = [
   {
@@ -12093,7 +12093,7 @@ export const REFERENCE_TABLES: RefTable[] = [
       {
         "page": "DataManager.tsx",
         "via": "rpc delete_project_dataset",
-        "evidence": "src/pages/DataManager.tsx:736"
+        "evidence": "src/pages/DataManager.tsx:732"
       },
       {
         "page": "ProjectPolicies.tsx",
@@ -21110,6 +21110,241 @@ export const REFERENCE_TABLES: RefTable[] = [
         "required": false,
         "validate": null,
         "meaning": "When it was last changed. Server-stamped.",
+        "primaryKey": false,
+        "unique": false,
+        "references": null,
+        "substitutions": [],
+        "engineChain": null,
+        "engineLevel": null,
+        "blank": null,
+        "engineField": null,
+        "engineMissingDefault": null,
+        "engineTransform": null,
+        "unitColumn": null,
+        "normalizeAtPromotion": null,
+        "quantityGrain": "metadata",
+        "computedBy": null
+      }
+    ]
+  },
+  {
+    "table": "run_decision_traces",
+    "tier": "5",
+    "tierName": "results — pinned to dataset + policy + engine version",
+    "owner": "engine",
+    "grain": "One week of one INSPECTION run's decision trace: every policy decision the engine recorded that week, in the order it recorded them — among them each message the coordinating agents (P-X.2) sent, recorded as `msg_<performative>`. Written ONLY for an inspection run (exactly one replication, engine trace raised to full debug), because the engine keeps no trace otherwise; every other run has no rows here. Tier 5 — a RESULT of one run, input to nothing; a row is superseded by re-running, never edited.",
+    "naturalKey": [
+      "id",
+      "run_id",
+      "week"
+    ],
+    "naturalKeyIntended": [
+      "run_id",
+      "week"
+    ],
+    "checks": [
+      {
+        "name": "run_decision_traces_week_check",
+        "definition": "CHECK (week >= 0)"
+      },
+      {
+        "name": "run_decision_traces_records_check",
+        "definition": "CHECK (jsonb_typeof(records) = 'array')"
+      },
+      {
+        "name": "run_decision_traces_run_records_dropped_check",
+        "definition": "CHECK (run_records_dropped >= 0)"
+      }
+    ],
+    "ingestDataset": null,
+    "surfaces": [
+      {
+        "page": "SimulationLab.tsx",
+        "via": "component AgentConversation (mounted by ResultsDashboard) → rpc run_decision_trace (one run's trace, every week)",
+        "evidence": "src/lib/sim/decisionTrace.ts:53"
+      }
+    ],
+    "governance": {
+      "read": null,
+      "write": null,
+      "minProjectRole": "viewer",
+      "audited": false,
+      "rlsEnabled": true
+    },
+    "rls": {
+      "enabled": true,
+      "determinate": true,
+      "policies": 0,
+      "unrestricted": 0
+    },
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "nullable": false,
+        "unit": null,
+        "csvHeader": null,
+        "required": false,
+        "validate": null,
+        "meaning": "Surrogate key. The row's identity is `natural_key_intended`; nothing reads or joins on this.",
+        "primaryKey": true,
+        "unique": false,
+        "references": null,
+        "substitutions": [],
+        "engineChain": null,
+        "engineLevel": null,
+        "blank": null,
+        "engineField": null,
+        "engineMissingDefault": null,
+        "engineTransform": null,
+        "unitColumn": null,
+        "normalizeAtPromotion": null,
+        "quantityGrain": "identifier",
+        "computedBy": null
+      },
+      {
+        "name": "run_id",
+        "type": "uuid",
+        "nullable": false,
+        "unit": null,
+        "csvHeader": null,
+        "required": false,
+        "validate": null,
+        "meaning": "The `simulation_runs` row this trace belongs to. ON DELETE CASCADE — the trace of a run that no longer exists is not evidence. Half of the natural key, and what the one read filters on.",
+        "primaryKey": false,
+        "unique": false,
+        "references": {
+          "schema": "public",
+          "table": "simulation_runs",
+          "columns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        },
+        "substitutions": [],
+        "engineChain": null,
+        "engineLevel": null,
+        "blank": null,
+        "engineField": null,
+        "engineMissingDefault": null,
+        "engineTransform": null,
+        "unitColumn": null,
+        "normalizeAtPromotion": null,
+        "quantityGrain": "identifier",
+        "computedBy": null
+      },
+      {
+        "name": "project_id",
+        "type": "uuid",
+        "nullable": false,
+        "unit": null,
+        "csvHeader": null,
+        "required": false,
+        "validate": null,
+        "meaning": "The owning project, denormalized from the run so a project's rows can be reached without the join. ON DELETE CASCADE.",
+        "primaryKey": false,
+        "unique": false,
+        "references": {
+          "schema": "public",
+          "table": "projects",
+          "columns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        },
+        "substitutions": [],
+        "engineChain": null,
+        "engineLevel": null,
+        "blank": null,
+        "engineField": null,
+        "engineMissingDefault": null,
+        "engineTransform": null,
+        "unitColumn": null,
+        "normalizeAtPromotion": null,
+        "quantityGrain": "identifier",
+        "computedBy": null
+      },
+      {
+        "name": "week",
+        "type": "integer",
+        "nullable": false,
+        "unit": "week",
+        "csvHeader": null,
+        "required": false,
+        "validate": null,
+        "meaning": "The engine's absolute week (0-based tick, warm-up included) the records were made in — the same week an event's start and a risk signal's sensed week are stated in. Half of the natural key.",
+        "primaryKey": false,
+        "unique": false,
+        "references": null,
+        "substitutions": [],
+        "engineChain": null,
+        "engineLevel": null,
+        "blank": null,
+        "engineField": "scsim_bridge.py::compute_run_from_project -> decision_trace.weeks[].week",
+        "engineMissingDefault": null,
+        "engineTransform": "the records of ScenarioResult.decision_trace grouped on their own `week`",
+        "unitColumn": null,
+        "normalizeAtPromotion": null,
+        "quantityGrain": "identifier",
+        "computedBy": null
+      },
+      {
+        "name": "records",
+        "type": "jsonb",
+        "nullable": false,
+        "unit": null,
+        "csvHeader": null,
+        "required": false,
+        "validate": null,
+        "meaning": "That week's decision-trace records, in emission order. Each is one policy decision as `scsim/scsim/core/decisions.py::DecisionLog.record` writes it — the policy, the entity it acted on, a rationale code from that policy's declared closed vocabulary (published in the registry export), the values the rule read and what it did. A coordinating agent's message is a record whose rationale is `msg_<performative>`, whose node is the sender and whose inputs name the receiver, the subject and the negotiation round.",
+        "primaryKey": false,
+        "unique": false,
+        "references": null,
+        "substitutions": [],
+        "engineChain": null,
+        "engineLevel": null,
+        "blank": null,
+        "engineField": "scsim_bridge.py::compute_run_from_project -> decision_trace.weeks[].records",
+        "engineMissingDefault": null,
+        "engineTransform": "the engine's records unchanged except that a non-finite number becomes null",
+        "unitColumn": null,
+        "normalizeAtPromotion": null,
+        "quantityGrain": "level",
+        "computedBy": null
+      },
+      {
+        "name": "run_records_dropped",
+        "type": "integer",
+        "nullable": false,
+        "unit": "count",
+        "csvHeader": null,
+        "required": false,
+        "validate": null,
+        "meaning": "How many records the engine counted but did not keep for the whole RUN, because it caps a run at `MAX_RECORDS`. The same value on every row of a run, so a reader holding any page knows the trace is partial. 0 = complete.",
+        "primaryKey": false,
+        "unique": false,
+        "references": null,
+        "substitutions": [],
+        "engineChain": null,
+        "engineLevel": null,
+        "blank": null,
+        "engineField": "scsim_bridge.py::compute_run_from_project -> decision_trace.dropped",
+        "engineMissingDefault": "0",
+        "engineTransform": "ScenarioResult.decision_trace['dropped']",
+        "unitColumn": null,
+        "normalizeAtPromotion": null,
+        "quantityGrain": "level",
+        "computedBy": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "unit": null,
+        "csvHeader": null,
+        "required": false,
+        "validate": null,
+        "meaning": "When the row was first inserted. An upsert of the same key does not re-stamp it.",
         "primaryKey": false,
         "unique": false,
         "references": null,

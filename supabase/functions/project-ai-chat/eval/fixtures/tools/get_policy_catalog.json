@@ -79,15 +79,10 @@
     "TC-3": {
       "calls": [
         {
-          "label": "an empty project gets the engine's catalog unchanged (the catalog is not project data), no invented row",
+          "label": "an empty project gets the engine's catalog unchanged (the catalog is not project data), no invented row. No valid filter matches nothing since P-X.2 became the first implemented cross-cutting policy (engine 0.8.3 amendment, G23): every stage × status pair has an entry, so the stated-empty call was dropped; the handler keeps that branch",
           "args": { "stage": "transport" },
           "state": "empty",
           "expect": { "kind": "table", "row_count": 4 }
-        },
-        {
-          "label": "a filter that matches nothing is stated as such",
-          "args": { "stage": "cross", "status": "implemented" },
-          "expect": { "stated_empty": true, "note": "empty", "data": "No catalog entries match that filter." }
         }
       ]
     },
@@ -99,7 +94,7 @@
         {
           "label": "another project's policy rows never reach the catalog",
           "args": {},
-          "expect": { "row_count": 23 }
+          "expect": { "row_count": 24 }
         }
       ]
     },
@@ -107,12 +102,12 @@
       "n/a": "The tool needs no capability, page right or agent beyond read access to the project, and index.ts checks that (checkpoint 1, the ai_chat feature) before any ToolContext exists; the handler reads no ctx field at all, so there is no denied path inside the tool to call."
     },
     "TC-7": {
-      "n/a": "No cap: the handler returns every registry entry the filter keeps (23 with no filter), so there is no truncation to state."
+      "n/a": "No cap: the handler returns every registry entry the filter keeps (24 with no filter), so there is no truncation to state."
     },
     "TC-8": {
       "n/a": "No user-authored text reaches it: every cell comes from _shared/registry.generated.json, generated from the engine registry; the handler reads no supplier, material, scenario or playbook name from the project."
     },
-    "TC-9": { "calls": [{ "label": "two calls on one state", "args": {}, "expect": { "row_count": 23 } }] },
+    "TC-9": { "calls": [{ "label": "two calls on one state", "args": {}, "expect": { "row_count": 24 } }] },
     "TC-10": {
       "flag": "COVERAGE_TOOLS_ENABLED",
       "off": null,
