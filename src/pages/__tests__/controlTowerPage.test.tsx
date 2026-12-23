@@ -19,8 +19,8 @@ import ControlTower from "../ControlTower";
 import { arm, headline, pct, signedMoney, study, type ArmKey } from "@/lib/sim/demoStory";
 import { CHAPTERS } from "@/lib/sim/storyChapters";
 import { recordedTrace } from "@/lib/sim/demoStoryTrace";
-import { STEP_NAMES, customerFill, moments, scoreSoFar, weeksFile } from "@/lib/sim/towerReplay";
-import { LATE, TOWER_STEPS, networkState, towerStep } from "@/lib/sim/towerSteps";
+import { STEP_NAMES, customerFill, moments, scoreSoFar, weekState, weeksFile } from "@/lib/sim/towerReplay";
+import { TOWER_STEPS, stepExchange, stepFacts, towerStep } from "@/lib/sim/towerSteps";
 import { STORY_WEEKS } from "@/components/demo/story/storyTheme";
 
 const render = (url: string) => renderToStaticMarkup(
@@ -67,7 +67,7 @@ describe("the Control Tower page", () => {
   });
 
   it("writes nothing: no database call and no form on the page", () => {
-    for (const f of ["src/pages/ControlTower.tsx", "src/components/tower/GuidedStory.tsx", "src/components/tower/NetworkSchematic.tsx", "src/lib/sim/towerReplay.ts"]) {
+    for (const f of ["src/pages/ControlTower.tsx", "src/components/tower/GuidedStory.tsx", "src/components/tower/AgentExchange.tsx", "src/lib/sim/towerReplay.ts"]) {
       const src = readFileSync(f, "utf8");
       expect(src).not.toMatch(/supabase|\.rpc\(|fetch\(/);
     }
@@ -89,7 +89,7 @@ describe("the text budget (design document, question 5), on every step", () => {
     const from = page.indexOf("data-screen=");
     return page.slice(from)
       .replace(/<svg[\s\S]*?<\/svg>/g, " ")
-      .replace(/<div[^>]*data-testid="schematic-list"[\s\S]*?<\/ul><\/div>/g, " ")
+      .replace(/<div[^>]*data-testid="exchange-list"[\s\S]*?<\/(ol|p)><\/div>/g, " ")
       .replace(/<p[^>]*data-provenance[^>]*>[\s\S]*?<\/p>/g, " ");
   };
   it("at most 90 words on a screen before a click, pictures and small print apart", () => {
@@ -161,31 +161,48 @@ describe("the guided story (WP CT5)", () => {
     for (const st of TOWER_STEPS) expect(render(`/control-tower?step=${st.id}`)).toContain(st.id === "result" ? 'data-screen="result"' : `data-step="${st.id}"`);
     expect(html).toContain('data-step="problem"');
   });
-  it("the problem is drawn under the usual plan and every other step with the agents", () => {
-    expect(html).toContain("Usual plan</span>");
-    expect(render("/control-tower?step=respond")).toMatch(/data-testid="plan-tag"[^>]*>With the agents/);
-  });
   it("a headline's numbers are the study's", () => {
     const e = study.events;
     expect(towerStep("problem").headline).toContain(`${e.outage.weeks} weeks`);
     expect(towerStep("recover").headline).toContain(`${((e.surge.factor - 1) * 100).toFixed(0)} %`);
     expect(towerStep("nonsense").id).toBe("problem");
   });
-  it("the network of a week is the study's: who is stopped, who waits, what is ordered", () => {
+  it("every line of a step's picture is a recorded message, between parties the picture shows", () => {
+    const said = new Set(recordedTrace.weeks.flatMap((w) => w.records.map((r) => `${w.week}|${r.node}|${String(r.inputs.receiver)}|${r.rationale}`)));
+    for (const st of TOWER_STEPS) {
+      const x = stepExchange(st.id, recordedTrace);
+      const lanes = new Set(x.lanes.map((l) => l.id));
+      for (const l of x.lines) {
+        expect(said.has(`${l.message.week}|${l.from}|${l.to}|msg_${l.message.performative}`), `${st.id} ${l.n}`).toBe(true);
+        expect(lanes.has(l.from) && lanes.has(l.to), `${st.id} ${l.n}`).toBe(true);
+        expect(words(l.text).length, l.text).toBeLessThanOrEqual(8);
+        expect(l.text).not.toMatch(/undefined|NaN/);
+      }
+      if (st.acts.length) expect(x.lines.length, st.id).toBeGreaterThanOrEqual(3);
+      expect(x.lines.length, st.id).toBeLessThanOrEqual(4);
+    }
+  });
+  it("the usual plan has parties and no messages, and its picture says so", () => {
+    expect(stepExchange("problem", recordedTrace).lines).toHaveLength(0);
+    expect(html).toContain("No messages. Every order follows a fixed rule.");
+    expect(html).toContain("Usual plan: nobody talks");
+  });
+  it("a line's numbers are the message's own", () => {
+    const x = stepExchange("respond", recordedTrace);
+    const book = x.lines.find((l) => l.message.performative === "accept" && l.message.subject === "spare_capacity")!;
+    expect(book.text).toContain(`${Number(book.message.content.units).toFixed(0)} units`);
+    expect(book.text).toContain(`+${Number(book.message.content.bid_pct).toFixed(0)} %`);
+    expect(x.lines[0].refusal).toBe(true);
+  });
+  it("a step's effect is the study's: both plans in the same week", () => {
     const e = study.events;
-    const mid = e.surge.from_week + 4;
-    const usual = networkState("static", mid, recordedTrace);
-    const tower = networkState("tower", mid, recordedTrace);
-    expect(usual.suppliers.find((x) => x.id === e.outage.supplier)!.status).toBe("stopped");
-    expect(tower.suppliers.find((x) => x.id === e.outage.supplier)!.status).toBe("stopped");
-    for (const c of usual.customers) { expect(c.delivered).toBeCloseTo(customerFill("static", c.id, mid), 6); expect(c.late).toBe(c.delivered < LATE); }
-    expect(usual.customers.every((c) => c.late)).toBe(true);
-    expect(tower.customers.some((c) => c.late)).toBe(false);
-    const calm = networkState("tower", e.supply_warning.week - 2, recordedTrace);
-    expect(calm.suppliers.find((x) => x.id === e.rival.supplier)!.status).toBe("booked");
-    expect(calm.suppliers.find((x) => x.id === e.outage.supplier)!.status).toBe("running");
-    // No backup is booked under the usual plan.
-    expect(networkState("static", e.supply_warning.week - 2, recordedTrace).suppliers.every((x) => x.status === "running")).toBe(true);
+    const f = stepFacts("recover", recordedTrace);
+    const wk = e.surge.from_week + 4;
+    expect(f.effects[0].value).toBe(`${(weekState("static", wk).fill * 100).toFixed(0)} %`);
+    expect(f.effects[1].value).toBe(`${(weekState("tower", wk).fill * 100).toFixed(0)} %`);
+    expect(stepFacts("problem", recordedTrace).effects[1].value)
+      .toBe(String(study.ladder.find((a) => a.key === "static")!.weekly.fill.filter((v) => v < 0.05).length));
+    expect(stepFacts("sense", recordedTrace).effects[0].value).toBe(`${e.outage.from_week - e.supply_warning.week} weeks`);
   });
   it("every step with decisions quotes the recorded run", () => {
     for (const id of ["prepare", "sense", "respond", "recover"]) expect(render(`/control-tower?step=${id}`), id).toContain("data-decision=");

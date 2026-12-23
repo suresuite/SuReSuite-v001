@@ -67,6 +67,17 @@ The author judged CT4 no better: too much on one screen, pictures that do not ex
 
 Removed with the replay: the play button, the week slider and "Compare with" on the picture. The ladder stays under "Compare step by step" on the result.
 
+## CT6: each step shows the agents, in the product's own design language
+
+The author's verdict on CT5: the right track, but not clear enough, and the picture was not in the design system. The aim set: a visitor sees the multi-agent idea within five seconds of each step, and knows who the agents are and how they reach a better decision.
+
+- **Every step reads in the same three parts**, left to right: 1 What happens, 2 The agents talk, 3 They decide. The grammar never changes, so the second screen is read faster than the first.
+- **The picture is the agents' exchange** (`AgentExchange.tsx`): one lane per party (suppliers, our agents, customers), one numbered arrow per recorded message, at most four. A refusal is red and dashed. On a phone it is a numbered list. This replaces the network schematic of CT5, which showed the supply chain and left the agents invisible.
+- **The problem uses the same picture with no arrows**: "Usual plan: nobody talks". The contrast with the next screens is the concept.
+- **Every line is a recorded message** of run 4 of 12, shortened by `shortLine`; a test holds each line to a record in the trace and to eight words.
+- **Part 3** is the decision in the run's own sentence (it opens the conversation) and the effect: both plans in the same week, or what the step bought.
+- **Design system**: the app's canvas, white cards, hairlines, one 4 px radius, ink for the agents, grey for the usual plan, brand red for trouble only, the app's header and 11 px micro-labels. The blue accent, the dark navy bar and the hard-coded surface colours of CT5 are gone.
+
 Deferred, and why:
 - **The video brief, the video script and storyline §8** still name the story screen. The author asked to leave the video until 25 December. The video's start address redirects to the story view, which keeps its sections and its recorder handle; that it still records has not been tried.
 - **The Lab's own screenshots** in `demo-screenshots/` are kept until CT3 changes the panel they show.

@@ -3,11 +3,17 @@
 // reads it from the study; every picture is one week of one plan.
 
 import { study, type ArmKey } from "@/lib/sim/demoStory";
-import type { Act, DecisionTrace } from "@/lib/sim/decisionTrace";
+import { PERFORMATIVE_LABELS, agentConversation, agentLabel, plainValue, type Act, type AgentMessage, type DecisionTrace } from "@/lib/sim/decisionTrace";
+import { euros, units } from "@/lib/sim/conversationText";
+import { formatMoney } from "@/lib/sim/money";
 import { CHAPTERS, type ChapterId } from "@/lib/sim/storyChapters";
-import { backupUnits, customerFill, moments, weeksFile, ORDER_WEEKS } from "@/lib/sim/towerReplay";
+import { weekState } from "@/lib/sim/towerReplay";
 
 const e = study.events;
+/** The week the recorded run funds its preparation: the first week the study counts. */
+const PREPARE_WEEK = study.measured_weeks.from;
+/** The week of the recorded run in which a customer agrees to wait. */
+const RECOVER_WEEK = 37;
 
 export interface TowerStep {
   id: ChapterId;
@@ -31,12 +37,12 @@ const TEXT: Record<ChapterId, Omit<TowerStep, "id" | "label">> = {
     answer: "The usual plan has no answer.",
   },
   prepare: {
-    week: e.supply_warning.week - 2, arm: "tower", acts: ["prepare"],
+    week: PREPARE_WEEK, arm: "tower", acts: ["prepare"],
     headline: "Weeks before any trouble,",
     answer: `the agents book backup capacity at Supplier ${e.rival.supplier}.`,
   },
   sense: {
-    week: e.demand_forecast.week + 2, arm: "tower", acts: ["sense"],
+    week: e.supply_warning.week, arm: "tower", acts: ["sense"],
     headline: "A warning arrives.",
     answer: `The agents trace it to Supplier ${e.outage.supplier} and stock up.`,
   },
@@ -59,45 +65,156 @@ export function towerStep(id: string | null): TowerStep {
   return TOWER_STEPS.find((s) => s.id === id) ?? TOWER_STEPS[0];
 }
 
-export type SupplierStatus = "stopped" | "backup" | "booked" | "warned" | "running";
-
-export interface SupplierNode { id: string; status: SupplierStatus; unitsPerWeek: number }
-export interface CustomerNode { id: string; key: boolean; delivered: number; late: boolean; orderingMore: boolean }
-export interface NetworkState { suppliers: SupplierNode[]; customers: CustomerNode[] }
-
-/** A customer counts as waiting in a week below this share of its orders. */
+/** A week counts as short below this share of its orders. */
 export const LATE = 0.95;
 
-const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+// ── the agents' exchange ────────────────────────────────────────────────────
+// What makes a step a multi-agent step: who speaks to whom, in what order, and
+// what comes of it. Every line is one recorded message of the recorded run.
 
-/** The network in one week under one plan: each supplier's state and each customer's deliveries. */
-export function networkState(arm: ArmKey, week: number, trace: DecisionTrace): NetworkState {
-  const series = weeksFile.arms.find((a) => a.key === arm)!;
-  const agents = arm === "tower";
-  const booked = agents ? moments(trace).find((m) => m.act === "prepare")?.week ?? Infinity : Infinity;
-  const down = week >= e.outage.from_week && week <= e.outage.to_week;
-  const surge = week >= e.surge.from_week && week <= e.surge.to_week;
-  return {
-    suppliers: study.network.suppliers.map((s) => {
-      const units = mean(series.supplier_ordered_units[s.id].slice(Math.max(0, week - ORDER_WEEKS + 1), week + 1));
-      let status: SupplierStatus = "running";
-      if (s.id === e.outage.supplier && down) status = "stopped";
-      else if (s.id === e.outage.supplier && agents && week >= e.supply_warning.week && week < e.outage.from_week) status = "warned";
-      else if (s.id === e.rival.supplier && agents && down && backupUnits(trace, week) > 0) status = "backup";
-      else if (s.id === e.rival.supplier && agents && week >= booked) status = "booked";
-      return { id: s.id, status, unitsPerWeek: units };
-    }),
-    customers: study.network.customers.map((c) => {
-      const delivered = customerFill(arm, c.id, week);
-      return { id: c.id, key: !!c.key, delivered, late: delivered < LATE, orderingMore: !!c.key && surge };
-    }),
-  };
+interface Pick { week: number; sender: string; receiver: string; subject: string; performative: string; where?: (c: Record<string, unknown>) => boolean }
+
+const PICKS: Record<ChapterId, Pick[]> = {
+  problem: [],
+  prepare: [
+    { week: PREPARE_WEEK, sender: "network_analyst", receiver: "orchestrator", subject: "prep_ranking", performative: "inform" },
+    { week: PREPARE_WEEK, sender: "finance", receiver: "procurement", subject: "prep", performative: "accept", where: (c) => c.action === "reserve" },
+    { week: PREPARE_WEEK, sender: "finance", receiver: "procurement", subject: "prep", performative: "reject" },
+  ],
+  sense: [
+    { week: e.supply_warning.week, sender: "network_analyst", receiver: "risk", subject: "exposure", performative: "inform" },
+    { week: e.supply_warning.week, sender: "risk", receiver: "orchestrator", subject: "assessment", performative: "inform" },
+    { week: e.supply_warning.week, sender: "orchestrator", receiver: "procurement", subject: "proposal", performative: "request" },
+    { week: e.supply_warning.week, sender: "procurement", receiver: `supplier:${e.rival.supplier}`, subject: "spare_capacity", performative: "accept" },
+  ],
+  respond: [
+    { week: e.outage.from_week, sender: `supplier:${e.outage.supplier}`, receiver: "procurement", subject: "spare_capacity", performative: "propose" },
+    { week: e.outage.from_week, sender: `supplier:${e.rival.supplier}`, receiver: "procurement", subject: "spare_capacity", performative: "propose" },
+    { week: e.outage.from_week, sender: "procurement", receiver: `supplier:${e.rival.supplier}`, subject: "spare_capacity", performative: "accept" },
+    { week: e.outage.from_week, sender: "finance", receiver: "orchestrator", subject: "approval", performative: "accept" },
+  ],
+  recover: [
+    { week: RECOVER_WEEK, sender: "sales", receiver: "customer:R1", subject: "pushout", performative: "cfp" },
+    { week: RECOVER_WEEK, sender: "customer:R1", receiver: "sales", subject: "pushout", performative: "accept" },
+    { week: RECOVER_WEEK, sender: "production", receiver: "finance", subject: "overtime", performative: "request" },
+  ],
+  result: [],
+};
+
+/** The lanes of a step's picture, left to right: suppliers, our agents, customers. */
+const LANES: Record<ChapterId, string[]> = {
+  problem: [`supplier:${e.outage.supplier}`, `supplier:${e.rival.supplier}`, "procurement", "finance", "orchestrator"],
+  prepare: ["network_analyst", "orchestrator", "procurement", "finance"],
+  sense: [`supplier:${e.rival.supplier}`, "procurement", "orchestrator", "risk", "network_analyst"],
+  respond: [`supplier:${e.outage.supplier}`, `supplier:${e.rival.supplier}`, "procurement", "finance", "orchestrator"],
+  recover: ["production", "finance", "sales", "customer:R1"],
+  result: [],
+};
+
+const n0 = (v: unknown) => Number(v ?? 0);
+
+/** A recorded message in a few words, for the line of a diagram. */
+export function shortLine(m: AgentMessage): string {
+  const c = m.content ?? {};
+  const key = `${m.subject}/${m.performative}`;
+  switch (key) {
+    case "prep_ranking/inform": {
+      const order = plainValue(c.order);
+      return `Part ${Array.isArray(order) ? order[0] : "?"} is the weakest point`;
+    }
+    case "prep/accept":
+      return c.action === "reserve" ? `Approves backup: ${units(c.units)} units a week` : `Approves extra stock of ${c.material}`;
+    case "prep/reject": return `Refuses ${c.material}: over budget`;
+    case "exposure/inform": return `Warning traced to ${n0(c.exposed_suppliers)} of our suppliers`;
+    case "assessment/inform": return `Supplier ${c.supplier} ${c.status === "disrupted" ? "is down" : "is at risk"}`;
+    case "proposal/request": return "Asks for a plan";
+    case "spare_capacity/propose":
+      if (n0(c.spare_units) <= 0) return "No capacity";
+      return `${units(c.spare_units)} units free` + (n0(c.contested_units) > 0 ? `, a rival bids +${n0(c.market_premium_pct).toFixed(0)} %` : "");
+    case "spare_capacity/accept":
+      return `Books ${units(c.units)} units` + (n0(c.bid_pct) > 0 ? ` at +${n0(c.bid_pct).toFixed(0)} %` : "");
+    case "approval/accept": return `Approves ${euros(c.spend)}`;
+    case "pushout/cfp": return `Can ${units(c.units)} units wait ${n0(c.weeks)} weeks?`;
+    case "pushout/accept": return `Yes: deliver in week ${n0(c.to_week)}`;
+    case "overtime/request": return `Asks overtime for ${units(c.extra_units)} units`;
+    default: return `${PERFORMATIVE_LABELS[m.performative] ?? m.performative} ${m.subject.replace(/_/g, " ")}`;
+  }
 }
 
-export const STATUS_WORDS: Record<SupplierStatus, string> = {
-  stopped: "Stopped",
-  backup: "Backup in use",
-  booked: "Backup booked",
-  warned: "Warning",
-  running: "Running",
-};
+export interface ExchangeLine { n: number; from: string; to: string; text: string; refusal: boolean; message: AgentMessage }
+export interface Lane { id: string; label: string; ours: boolean; note: string | null }
+export interface Exchange { lanes: Lane[]; lines: ExchangeLine[] }
+
+/** A lane's state under the picture's week, for parties outside the company. */
+function laneNote(id: string, week: number): string | null {
+  if (id === `supplier:${e.outage.supplier}` && week >= e.outage.from_week && week <= e.outage.to_week) return "Stopped";
+  if (id === `customer:${e.surge.customer}` && week >= e.surge.from_week && week <= e.surge.to_week) return "Ordering more";
+  return null;
+}
+
+/** Who speaks to whom in a step, from the recorded run. A step without agents has lanes and no lines. */
+export function stepExchange(id: ChapterId, trace: DecisionTrace): Exchange {
+  const weeks = agentConversation(trace);
+  const lines: ExchangeLine[] = [];
+  for (const p of PICKS[id]) {
+    const found = weeks.find((w) => w.week === p.week)?.entries.find((x): x is AgentMessage =>
+      x.kind === "message" && x.sender === p.sender && x.receiver === p.receiver && x.subject === p.subject
+      && x.performative === p.performative && (!p.where || p.where(x.content ?? {})));
+    if (!found) continue;
+    const refusal = found.performative === "reject" || found.performative === "refuse"
+      || (found.subject === "spare_capacity" && found.performative === "propose" && n0(found.content?.spare_units) <= 0);
+    lines.push({ n: lines.length + 1, from: found.sender, to: found.receiver, text: shortLine(found), refusal, message: found });
+  }
+  const week = towerStep(id).week ?? e.outage.from_week;
+  const lanes = LANES[id].map((l) => ({
+    id: l, label: agentLabel(l), ours: !l.startsWith("supplier:") && !l.startsWith("customer:"), note: laneNote(l, week),
+  }));
+  return { lanes, lines };
+}
+
+export interface Effect { label: string; value: string; tone: "plain" | "trouble" | "good" }
+export interface StepFacts { signal: string; detail: string; effects: Effect[] }
+
+const whole = (x: number) => `${(x * 100).toFixed(0)} %`;
+
+/** What a step starts from and what it changes, each number read from the study or the recorded run. */
+export function stepFacts(id: ChapterId, trace: DecisionTrace): StepFacts {
+  const vs = (week: number): Effect[] => {
+    const u = weekState("static", week).fill;
+    return [
+      { label: `Usual plan, week ${week}`, value: whole(u), tone: u < LATE ? "trouble" : "plain" },
+      { label: `With the agents, week ${week}`, value: whole(weekState("tower", week).fill), tone: "good" },
+    ];
+  };
+  const stopped = `Weeks ${e.outage.from_week} to ${e.outage.to_week}`;
+  switch (id) {
+    case "problem": {
+      const series = study.ladder.find((a) => a.key === "static")!.weekly.fill;
+      const empty = series.filter((f) => f < 0.05).length;
+      return { signal: `Supplier ${e.outage.supplier} stops`, detail: stopped, effects: [
+        { label: `Delivered in week ${e.surge.from_week + 4}`, value: whole(weekState("static", e.surge.from_week + 4).fill), tone: "trouble" },
+        { label: "Weeks with nothing delivered", value: String(empty), tone: "trouble" },
+      ] };
+    }
+    case "prepare": {
+      const funded = agentConversation(trace).flatMap((w) => w.entries)
+        .find((x) => x.kind === "outcome" && x.rationale === "prep_funded");
+      const spend = funded && funded.kind === "outcome" ? n0(funded.decision.spend_estimate) : 0;
+      return { signal: "A calm week", detail: `The stress test ranks Supplier ${study.nexus.find((x) => x.kind === "supplier")?.target} first`, effects: [
+        { label: "Spent to be ready", value: formatMoney(spend), tone: "plain" },
+        { label: "Budget", value: formatMoney(study.preparedness_budget), tone: "plain" },
+      ] };
+    }
+    case "sense":
+      return { signal: "A warning arrives", detail: `Trouble at ${e.supply_warning.upstream}, a firm upstream`, effects: [
+        { label: "Notice before the stop", value: `${e.outage.from_week - e.supply_warning.week} weeks`, tone: "good" },
+        { label: "Usual plan", value: "No notice", tone: "trouble" },
+      ] };
+    case "respond":
+      return { signal: `Supplier ${e.outage.supplier} stops`, detail: `A rival buyer wants Supplier ${e.rival.supplier} too`, effects: vs(e.outage.from_week + 3) };
+    case "recover":
+      return { signal: `Customer ${e.surge.customer} orders ${((e.surge.factor - 1) * 100).toFixed(0)} % more`, detail: `Supplier ${e.outage.supplier} is still stopped`, effects: vs(e.surge.from_week + 4) };
+    default:
+      return { signal: "", detail: "", effects: [] };
+  }
+}

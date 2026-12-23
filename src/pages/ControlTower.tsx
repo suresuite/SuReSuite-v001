@@ -26,7 +26,7 @@ import { HONEST_LIMIT, headline, pct, signedMoney, study } from "@/lib/sim/demoS
 import { STORY_ACTS } from "@/lib/sim/demoStoryActs";
 import { recordedRun, recordedTrace } from "@/lib/sim/demoStoryTrace";
 import { CHAPTERS, stepAtWeek, type ChapterId } from "@/lib/sim/storyChapters";
-import { ORDER_WEEKS, moments } from "@/lib/sim/towerReplay";
+import { moments } from "@/lib/sim/towerReplay";
 import { lazyChunk } from "@/lib/lazyChunk";
 import ResilienceStory from "./ResilienceStory";
 
@@ -45,8 +45,7 @@ function ChapterStrip({ at, onStep }: { at: ChapterId; onStep: (id: ChapterId) =
           <li key={c.id} className="min-w-0">
             <button type="button" aria-current={c.id === at ? "step" : undefined} data-chapter={c.id} onClick={() => onStep(c.id)}
               className="flex min-h-11 w-full flex-col justify-start gap-1.5 text-left md:min-h-0">
-              <span aria-hidden className={cn("h-1 w-full rounded-sm", n < now ? "bg-foreground" : n === now ? "" : "bg-border")}
-                style={n === now ? { background: STORY_COLORS.agents } : undefined} />
+              <span aria-hidden className={cn("w-full rounded-sm", n === now ? "h-1 bg-foreground" : n < now ? "h-1 bg-[hsl(var(--gray-400))]" : "h-1 bg-[var(--hair-rule)]")} />
               <span className={cn("hidden truncate text-xs md:block", n === now ? "font-semibold text-foreground" : "text-muted-foreground")}>{c.label}</span>
             </button>
           </li>
@@ -64,15 +63,15 @@ function Result({ onOpen, onStep }: { onOpen: (act: Act, week: number) => void; 
   }, []);
   const [open, setOpen] = useState(false);
   return (
-    <section id="result" aria-labelledby="result-title" data-screen="result" className="flex flex-col gap-6">
+    <section id="result" aria-labelledby="result-title" data-screen="result" className="flex flex-col gap-5 rounded-sm border border-[var(--hair-border)] bg-card p-4 md:gap-6 md:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="result-title" className="text-3xl font-semibold tracking-tight md:text-[44px]">
-          The same quarter, <span style={{ color: STORY_COLORS.agents }}>two outcomes.</span>
+        <h2 id="result-title" className="text-xl font-semibold tracking-tight md:text-[26px]">
+          <span className="text-muted-foreground">The same quarter,</span> two outcomes.
         </h2>
-        <Button variant="outline" className="min-h-11 rounded-md" onClick={() => onStep("recover")} data-testid="step-back">Back</Button>
+        <Button variant="outline" className="min-h-11 md:h-9 md:min-h-0" onClick={() => onStep("recover")} data-testid="step-back">Back</Button>
       </div>
       <div className="grid gap-3 md:grid-cols-[1.6fr_1fr_1fr]">
-        <div className="flex flex-col gap-1 rounded-lg p-4 text-white md:p-6" style={{ background: STORY_COLORS.agents }}>
+        <div className="flex flex-col gap-1 rounded-sm bg-foreground p-4 text-background md:p-6">
           <span className="text-sm opacity-90">Orders delivered on time</span>
           <span className="whitespace-nowrap text-3xl font-semibold tabular-nums tracking-tight md:text-5xl" data-testid="before-after">
             <span className="opacity-60">{pct(headline.usual.fill)}</span>
@@ -80,23 +79,23 @@ function Result({ onOpen, onStep }: { onOpen: (act: Act, week: number) => void; 
             <span>{pct(headline.tower.fill)}</span>
           </span>
         </div>
-        <div className="flex flex-col justify-end gap-1 rounded-lg border border-border p-4 md:p-6">
+        <div className="flex flex-col justify-end gap-1 rounded-sm border border-[var(--hair-border)] p-4 md:p-6">
           <span className="text-3xl font-semibold tabular-nums tracking-tight">{signedMoney(headline.gain.mean)}</span>
           <span className="text-sm text-muted-foreground">net revenue, after every cost</span>
         </div>
-        <div className="flex flex-col justify-end gap-1 rounded-lg border border-border p-4 md:p-6">
+        <div className="flex flex-col justify-end gap-1 rounded-sm border border-[var(--hair-border)] p-4 md:p-6">
           <span className="text-3xl font-semibold tabular-nums tracking-tight">{pct(headline.tower.keyFill)}</span>
           <span className="text-sm text-muted-foreground">{"of the key customer\u2019s orders"}</span>
         </div>
       </div>
       <div className="flex flex-col gap-2">
         <h3 className="text-base font-semibold">Three decisions that mattered</h3>
-        <ol className="flex flex-col divide-y divide-border rounded-lg border border-border">
+        <ol className="flex flex-col divide-y divide-[var(--hair-divider)] rounded-sm border border-[var(--hair-border)]">
           {three.map((m) => (
             <li key={`${m.week}-${m.label}`}>
               <button type="button" data-decision={m.act} onClick={() => onOpen(m.act, m.week)}
                 className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted/50">
-                <span className="w-20 shrink-0 rounded-sm px-2 py-0.5 text-center text-[11px] font-semibold uppercase tracking-wider text-white" style={{ background: STORY_COLORS.agents }}>
+                <span className="w-20 shrink-0 rounded-sm border border-foreground px-2 py-0.5 text-center text-[11px] font-semibold uppercase tracking-wide">
                   {STORY_ACTS.find((x) => x.act === m.act)?.title}
                 </span>
                 <span className="w-16 shrink-0 tabular-nums text-muted-foreground">{`Week ${m.week}`}</span>
@@ -141,8 +140,8 @@ function Quarter() {
       {step.id === "result" ? <Result onOpen={openAt} onStep={onStep} /> : <GuidedStory step={step} onStep={onStep} onOpen={openAt} />}
       <p className="text-xs leading-relaxed text-muted-foreground" data-provenance>
         Replayed from the study, not a live run: averages of {study.replications} runs, seed {study.seed}, engine{" "}
-        {study.engine_version}. The decisions are run {recordedRun.replication} of {recordedRun.ofReplications}.
-        Units per week are those ordered, averaged over {ORDER_WEEKS} weeks. {HONEST_LIMIT}
+        {study.engine_version}. The decisions are run {recordedRun.replication} of {recordedRun.ofReplications}.{" "}
+        {HONEST_LIMIT}
       </p>
       <Dialog open={open !== null} onOpenChange={(o) => { if (!o) setOpen(null); }}>
         <DialogContent className="max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-3xl overflow-y-auto p-4 md:p-6">
@@ -176,28 +175,28 @@ function Body() {
   }, []);
   const tabs: [View, string][] = [["quarter", "The story"], ["company", "Your company"], ["story", "How it works"]];
   return (
-    <div className="min-h-dvh bg-background text-foreground" data-testid="control-tower">
-      <header className="bg-[#0f1b2d] text-white">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 md:px-8">
-          <h1 className="text-base font-semibold tracking-tight text-white md:text-lg">SC Resilience Control Tower</h1>
+    <div className="min-h-dvh bg-[hsl(var(--surface-sunken))] text-foreground" data-testid="control-tower">
+      <header className="border-b border-header-border bg-header-background">
+        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2 md:px-8 md:py-2.5">
+          <h1 className="text-[length:var(--fs-page-title)] font-semibold leading-tight md:text-[15px]">SC Resilience Control Tower</h1>
           <div className="flex items-center gap-1">
             <div role="tablist" aria-label="View" className="flex gap-1">
               {tabs.map(([k, label]) => (
                 <button key={k} type="button" role="tab" aria-selected={view === k} data-view={k}
                   onClick={() => setQ(k === "quarter" ? {} : { view: k }, { replace: true })}
-                  className={cn("min-h-11 whitespace-nowrap rounded-md px-3 text-sm md:min-h-9",
-                    view === k ? "bg-white/15 font-medium" : "text-white/60 hover:text-white")}>
+                  className={cn("min-h-11 whitespace-nowrap rounded-sm px-3 text-[13px] md:h-8 md:min-h-0",
+                    view === k ? "bg-foreground font-medium text-background" : "text-muted-foreground hover:text-foreground")}>
                   {label}
                 </button>
               ))}
             </div>
             {user && !demo && (
-              <Button asChild size="sm" variant="secondary" className="ml-2 hidden rounded-md md:inline-flex">
+              <Button asChild size="sm" variant="outline" className="ml-2 hidden h-11 md:inline-flex md:h-8">
                 <Link to="/simulation-lab">Open the Lab</Link>
               </Button>
             )}
             {!user && (
-              <Button asChild size="sm" variant="secondary" className="ml-2 hidden rounded-md md:inline-flex">
+              <Button asChild size="sm" variant="outline" className="ml-2 hidden h-11 md:inline-flex md:h-8">
                 <Link to="/auth">Sign in</Link>
               </Button>
             )}
@@ -205,7 +204,7 @@ function Body() {
         </div>
       </header>
       {view === "quarter" ? (
-        <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-6 px-4 py-5 md:px-8 md:py-6"><Quarter /></main>
+        <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-4 px-4 py-4 md:px-8 md:py-5"><Quarter /></main>
       ) : view === "company" ? (
         <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-6 px-4 py-6 md:px-8">
           <section data-screen="company" aria-labelledby="company-title" className="flex flex-col gap-4">
