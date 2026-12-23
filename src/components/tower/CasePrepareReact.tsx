@@ -42,8 +42,8 @@ function Deliveries() {
       <rect x={x(e.outage.from_week)} y={Y} width={x(e.outage.to_week + 1) - x(e.outage.from_week)} height={H} fill={STORY_COLORS.trouble} opacity={0.07} />
       <text x={x(e.outage.from_week + 4)} y={y(0.5) + 4} fontSize={10.5} fontWeight={600} className="fill-[var(--brand-red)]">{`SUPPLIER ${e.outage.supplier} STOPPED`}</text>
       <path d={line("static")} fill="none" stroke={STORY_COLORS.trouble} strokeWidth={2} strokeDasharray="4 4" />
-      <path d={line("tower")} fill="none" className="stroke-foreground" strokeWidth={2.5} />
-      <text x={x(38)} y={y(1) + 18} fontSize={12} fontWeight={600} className="fill-foreground">With the agents</text>
+      <path d={line("tower")} fill="none" stroke={STORY_COLORS.agents} strokeWidth={2.5} />
+      <text x={x(38)} y={y(1) + 18} fontSize={12} fontWeight={600} fill={STORY_COLORS.agents}>With the agents</text>
       <text x={x(38)} y={y(0) - 8} fontSize={12} fontWeight={600} className="fill-[var(--brand-red)]">Usual plan</text>
       {[26, 30, 34, 38, 42, 46, 50].map((w) => (
         <text key={w} x={x(w)} y={Y + H + 16} textAnchor="middle" fontSize={10.5} className="fill-muted-foreground">{w}</text>
@@ -104,7 +104,7 @@ export default function CasePrepareReact({ onAgent, changed }: { onAgent: (id: s
   const num = (k: keyof Scenario) => (ev: React.ChangeEvent<HTMLInputElement>) => setSc({ ...sc, [k]: Number(ev.target.value) });
   return (
     <div className="flex flex-col gap-4" data-screen="case" data-case="prepare-react">
-      <section aria-labelledby="case-title" data-testid="top-band" className="flex flex-col gap-4 rounded-sm border border-[var(--hair-border)] bg-card p-4 md:flex-row md:items-end md:justify-between md:p-6">
+      <section aria-labelledby="case-title" data-testid="top-band" className="flex flex-col gap-4 rounded-md border border-[var(--hair-border)] bg-card p-4 shadow-[var(--shadow-xs)] md:flex-row md:items-end md:justify-between md:p-6">
         <div className="flex flex-col gap-1.5">
           <Micro>Use case 1 {"\u00b7"} Prepare and react</Micro>
           <div className="max-w-[40rem] text-xl font-semibold leading-snug tracking-tight md:text-[26px]">
@@ -117,7 +117,7 @@ export default function CasePrepareReact({ onAgent, changed }: { onAgent: (id: s
           <span className="whitespace-nowrap text-3xl font-semibold tabular-nums tracking-tight md:text-[40px] md:leading-none" data-testid="case-number">
             <span className="text-[var(--brand-red)]">{pct(PREPARE_REACT.usual)}</span>
             <span className="mx-2 text-muted-foreground" aria-label="becomes">{"\u2192"}</span>
-            {pct(PREPARE_REACT.agents)}
+            <span style={{ color: STORY_COLORS.agents }}>{pct(PREPARE_REACT.agents)}</span>
           </span>
         </div>
       </section>
@@ -168,7 +168,7 @@ export default function CasePrepareReact({ onAgent, changed }: { onAgent: (id: s
                   <li key={p.part} className="grid grid-cols-[1.25rem_3rem_1fr_auto] items-center gap-2 text-[13px]" data-part={p.part} data-funded={ok}>
                     <span className="tabular-nums text-muted-foreground">{p.rank}</span>
                     <span className="font-semibold">{p.part}</span>
-                    <span className="h-2.5 rounded-[2px] bg-[hsl(var(--surface-sunken))]"><span className="block h-full rounded-[2px]" style={{ width: `${(p.loss / maxLoss) * 100}%`, background: ok ? "hsl(var(--foreground))" : "hsl(var(--gray-400))" }} /></span>
+                    <span className="h-2.5 rounded-[2px] bg-[hsl(var(--surface-sunken))]"><span className="block h-full rounded-[2px]" style={{ width: `${(p.loss / maxLoss) * 100}%`, background: ok ? STORY_COLORS.agents : "hsl(var(--gray-300))" }} /></span>
                     <span className={ok ? "tabular-nums" : "font-semibold text-[var(--brand-red)]"}>{ok ? formatMoney(mine.filter((i) => i.funded).reduce((a, i) => a + i.cost, 0)) : "Refused"}</span>
                   </li>
                 );
@@ -178,8 +178,8 @@ export default function CasePrepareReact({ onAgent, changed }: { onAgent: (id: s
             <div className="flex flex-col gap-1">
               <div className="flex h-7 gap-0.5" role="img" aria-label={`${formatMoney(spent)} of ${formatMoney(study.preparedness_budget)} spent`} data-testid="budget-bar">
                 {funded.map((i) => (
-                  <span key={`${i.part}-${i.action}`} title={`${prepWords(i)} ${formatMoney(i.cost)}`} className="flex items-center overflow-hidden rounded-[2px] bg-foreground px-1.5 text-[11px] font-medium text-background"
-                    style={{ width: `${(i.cost / study.preparedness_budget) * 100}%` }}><span className="truncate">{prepWords(i)}</span></span>
+                  <span key={`${i.part}-${i.action}`} title={`${prepWords(i)} ${formatMoney(i.cost)}`} className="flex items-center overflow-hidden rounded-[2px] px-1.5 text-[11px] font-medium text-white"
+                    style={{ background: STORY_COLORS.agents, width: `${(i.cost / study.preparedness_budget) * 100}%` }}><span className="truncate">{prepWords(i)}</span></span>
                 ))}
                 <span className="flex-1 rounded-[2px] border border-[var(--hair-rule)]" />
               </div>
@@ -204,7 +204,7 @@ export default function CasePrepareReact({ onAgent, changed }: { onAgent: (id: s
         </ul>
         {booked && <span className="text-xs text-muted-foreground">{`In the recorded run the agents booked ${Number(booked.message.content.units).toFixed(0)} units at Supplier ${e.rival.supplier} in week ${booked.message.week}.`}</span>}
         <div className="flex flex-col gap-2 md:flex-row">
-          <Button asChild className="min-h-11 md:h-9 md:min-h-0"><Link to="/control-tower?view=company" data-action="adopt">Adopt for next cycle</Link></Button>
+          <Button asChild style={{ background: STORY_COLORS.agents }} className="min-h-11 text-white md:h-9 md:min-h-0"><Link to="/control-tower?view=company" data-action="adopt">Adopt for next cycle</Link></Button>
           <Button variant="outline" className="min-h-11 md:h-9 md:min-h-0" onClick={() => setDraft(message)} data-action="message"><Mail className="mr-1.5 h-4 w-4" aria-hidden />Draft a message</Button>
           <Button variant="outline" className="min-h-11 md:h-9 md:min-h-0" onClick={report} data-action="report"><FileText className="mr-1.5 h-4 w-4" aria-hidden />Stakeholder report</Button>
         </div>

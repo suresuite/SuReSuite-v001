@@ -383,3 +383,26 @@ and the rules stay if it scores worse; prompt and answer are recorded and runs
 replay the recording. **No model has been recorded yet**: the stored answers
 are hand-written examples (`llm_strategist.fixture` is true), so the page
 describes the design and shows no AI answer as a result.
+
+### WP CT12: colour and pictures
+
+The author found CT11 boring. The page keeps the app's type and spacing and
+adds the one accent the story already uses for "with the agents"
+(`STORY_COLORS.agents`, the validated chart blue), red for trouble, grey for
+the usual plan.
+
+- **Hero.** One statement, the headline figure in blue, and a picture of the
+  demo network in the outage: the stopped supplier in red, the booked backup
+  and the flows to customers in blue, the seven agents in the factory.
+- **Figures.** Each tile has its change as a chip and a small picture: the
+  weekly deliveries of both plans, or two bars on one scale.
+- **Decisions.** Stages are numbered steps on a line, each with its agents as
+  named chips; the outcome sits in a panel with a small picture from the
+  study's events.
+- **Agents.** Icon tiles in the accent; the Planning lead is the filled card.
+- **Trust.** A five-step strip (data, agents propose, simulator tests, finance
+  approves, logged) above the four tables.
+- Use case 1 takes the same accent for the agents' side of every picture.
+
+Every picture is drawn from the study's series or events; none is decoration
+with invented values.

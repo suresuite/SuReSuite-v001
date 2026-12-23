@@ -3,6 +3,7 @@ import { Download, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { study } from "@/lib/sim/demoStory";
+import { STORY_COLORS } from "@/components/demo/story/storyTheme";
 import { recordedRun } from "@/lib/sim/demoStoryTrace";
 import { partyFace } from "@/lib/sim/towerAgents";
 import type { LogLine } from "@/lib/sim/towerCases";
@@ -14,9 +15,9 @@ export const Micro = ({ children, className }: { children: ReactNode; className?
 /** One numbered block of a use case: the same five, in the same order, on every page. */
 export function Block({ n, title, aside, children, id }: { n: number; title: string; aside?: ReactNode; children: ReactNode; id: string }) {
   return (
-    <section data-block={id} aria-labelledby={`block-${id}`} className="flex flex-col gap-4 rounded-sm border border-[var(--hair-border)] bg-card p-4 md:p-6">
+    <section data-block={id} aria-labelledby={`block-${id}`} className="flex flex-col gap-4 rounded-md border border-[var(--hair-border)] bg-card p-4 shadow-[var(--shadow-xs)] md:p-6">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-[11px] font-bold tabular-nums text-background" aria-hidden>{n}</span>
+        <span className="flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold tabular-nums text-white" style={{ background: STORY_COLORS.agents }} aria-hidden>{n}</span>
         <h3 id={`block-${id}`} className="text-sm font-semibold">{title}</h3>
         {aside && <span className="ml-auto text-xs text-muted-foreground">{aside}</span>}
       </div>
@@ -53,7 +54,7 @@ export function RunBar({ stale, log, onRan }: { stale: boolean; log: LogLine[]; 
             <div key={k} className="flex min-w-0 flex-col"><dt><Micro>{k}</Micro></dt><dd className="text-[13px]">{v}</dd></div>
           ))}
         </dl>
-        <Button className="min-h-11 md:h-9 md:min-h-0" data-testid="run" onClick={() => { setOpen(true); onRan?.(); }}>
+        <Button style={{ background: STORY_COLORS.agents }} className="min-h-11 text-white md:h-9 md:min-h-0" data-testid="run" onClick={() => { setOpen(true); onRan?.(); }}>
           <Play className="mr-1.5 h-4 w-4" aria-hidden />Replay run
         </Button>
       </div>

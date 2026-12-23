@@ -254,7 +254,7 @@ describe("the cockpit overview", () => {
       }
     }
     // a case that is not built is not a link and says so
-    expect(all(/href="\/control-tower\?case=([a-z-]+)"/g, over)).toEqual(TOWER_CASES.filter((c) => c.built).map((c) => c.id));
+    expect([...new Set(all(/href="\/control-tower\?case=([a-z-]+)"/g, over))]).toEqual(TOWER_CASES.filter((c) => c.built).map((c) => c.id));
     expect(text.match(/In progress/g)?.length ?? 0).toBe(TOWER_CASES.filter((c) => !c.built).length);
   });
   it("shows the whole team, every agent a button", () => {
@@ -276,10 +276,11 @@ describe("the cockpit overview", () => {
     const order = all(/data-section="([a-z]+)"/g, over);
     expect(order).toEqual(["cases", "team", "trust", "replay"]);
     const part = (n: string, next: string | null) => words(over.slice(over.indexOf(`data-section="${n}"`), next ? over.indexOf(`data-section="${next}"`) : undefined)).length;
-    // three decisions, eight stages, one sentence each
-    expect(part("cases", "team")).toBeLessThanOrEqual(240);
+    // three decisions, eight stages: one sentence and the agents' names each
+    expect(part("cases", "team")).toBeLessThanOrEqual(270);
     expect(part("team", "trust")).toBeLessThanOrEqual(60);
-    expect(part("trust", "replay")).toBeLessThanOrEqual(190);
+    // five pipeline steps and four tables of five rows
+    expect(part("trust", "replay")).toBeLessThanOrEqual(220);
   });
 });
 
@@ -313,7 +314,7 @@ describe("use case 1, prepare and react", () => {
   });
   it("answers in the top band: the situation, what the agents do, one number", () => {
     const band = page.slice(page.indexOf('data-testid="top-band"'), page.indexOf('data-block="scenario"'));
-    expect(words(band).length).toBeLessThanOrEqual(40);
+    expect(words(band).length).toBeLessThanOrEqual(45);
     expect(plain(band)).toContain(`Supplier ${study.events.outage.supplier} stops for ${study.events.outage.weeks} weeks`);
     expect(plain(band)).toContain(pct(headline.usual.fill));
     expect(plain(band)).toContain(pct(headline.tower.fill));
