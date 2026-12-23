@@ -11,6 +11,7 @@ import { PREPARE_REACT, RECORDED_SCENARIO, prepItems, prepSpend, prepWords, runL
 import { stepExchange, towerStep } from "@/lib/sim/towerSteps";
 import { STORY_COLORS } from "@/components/demo/story/storyTheme";
 import { AgentRow } from "./AgentRow";
+import { PrepareReactProject } from "./ProjectEvidence";
 import { EveryMessage } from "./EveryMessage";
 import { LiveGate } from "./LiveGate";
 import { Info, Block, Micro, RunBar } from "./CaseParts";
@@ -201,6 +202,7 @@ export default function CasePrepareReact({ onAgent, changed, settings }: { onAge
             </dl>
           </div>
         </div>
+        <PrepareReactProject />
       </Block>
 
       <Block n={5} id="actions" title="Recommendation and actions">

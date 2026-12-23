@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
 import PlanningSystems from "@/components/tower/PlanningSystems";
+import { PlanProject, PrepareReactProject, SenseProject } from "@/components/tower/ProjectEvidence";
 import { agentLabel } from "@/lib/sim/decisionTrace";
 import { CYCLE_COLUMNS, LONGEST, cycleRow, demo, demoHeadline, gainOverIbp, paper, pct1 } from "@/lib/sim/planningSystems";
 import study from "../../../../docs/research/control-tower.json";
@@ -98,5 +99,42 @@ describe("the agents' names follow the paper", () => {
     expect(agentLabel("sales")).toBe("Fulfillment agent");
     expect(agentLabel("supply")).toBe("Supply agent");
     expect(agentLabel("fulfillment")).toBe("Fulfillment agent");
+  });
+});
+
+// WP CT28: each use case on the demo project's own data. These blocks sit outside the use-case
+// pages' text ratchets (as the message list does), so they carry their own budget here.
+describe("the use cases on the project's data", () => {
+  const words = (h: string) => h.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
+  const blocks = { prepare: renderToStaticMarkup(createElement(PrepareReactProject)), sense: renderToStaticMarkup(createElement(SenseProject)), plan: renderToStaticMarkup(createElement(PlanProject)) };
+  it("render from the study file, with no empty value and at most 110 words each", () => {
+    for (const h of Object.values(blocks)) {
+      expect(h).toContain('data-testid="project-evidence"');
+      expect(h).not.toMatch(/NaN|undefined|null/);
+      expect(words(h)).toBeLessThanOrEqual(110);
+    }
+  });
+  it("use case 1: preparing and reacting both pay, and together they pay most", () => {
+    const [a, b] = demo.policies;
+    const c = (p: typeof a, k: string) => p.cycles.find((x) => x.key === k)!.cells["S-MCU"][LONGEST];
+    expect(c(a, "mas_weekly").fill).toBeGreaterThan(c(a, "mrp").fill);
+    expect(c(b, "mrp").fill).toBeGreaterThan(c(a, "mrp").fill);
+    expect(c(b, "mas_weekly").fill).toBe(Math.max(...[a, b].flatMap((p) => ["mrp", "ibp_monthly", "mas_weekly"].map((k) => c(p, k).fill))));
+    expect(blocks.prepare.match(/data-cell=/g)).toHaveLength(6);
+  });
+  it("use case 2: a warning longer than the lead time removes the loss; the tier-2 firm is the project's own", () => {
+    for (const c of demo.sensing.cases) {
+      const last = c.notices[c.notices.length - 1];
+      expect(last.notice_weeks).toBeGreaterThan(c.lead_time_weeks);
+      expect(last.fill).toBeGreaterThan(0.995);
+      expect(last.lost_sales).toBeLessThan(c.notices[0].lost_sales);
+    }
+    expect(demo.sensing.shared_upstream.feeds.length).toBeGreaterThan(1);
+    expect(blocks.sense).toContain(demo.sensing.shared_upstream.country);
+  });
+  it("use case 3: in a calm quarter the stock policy changes the stock held, not the deliveries", () => {
+    const [a, b] = demo.policies;
+    expect(a.calm.fill).toBe(b.calm.fill);
+    expect(b.calm.stock).toBeGreaterThan(a.calm.stock);
   });
 });

@@ -7,6 +7,7 @@ import { PLAN, PLAN_WORDS, planTests, recordedNumber, runLog } from "@/lib/sim/t
 import { pickedExchange } from "@/lib/sim/towerSteps";
 import { cn } from "@/lib/utils";
 import { AgentRow } from "./AgentRow";
+import { PlanProject } from "./ProjectEvidence";
 import { EveryMessage } from "./EveryMessage";
 import { LiveGate } from "./LiveGate";
 import { Actions, Block, Chip, FIELD, Field, Figure, Info, Micro, Phase, RunBar, TopBand } from "./CaseParts";
@@ -124,6 +125,7 @@ export default function CasePlan({ onAgent, changed, settings }: { onAgent: (id:
             <Figure label={`Demand surge only: ${pct(PLAN.demandOnly.static.mean)} becomes`} value={pct(PLAN.demandOnly.control_tower.mean)} strong />
           </dl>
         </div>
+        <PlanProject />
       </Block>
 
       <Block n={5} id="actions" title="Recommendation and actions">

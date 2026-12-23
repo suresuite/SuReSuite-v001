@@ -50,41 +50,83 @@ CASES = [("S-MCU", "Main source, with an alternative"), ("S-MCU2", "Second sourc
          ("S-SENS", "Single source"), ("S-PCB", "Single source, long lead time")]
 
 
-def run(tables, policy, coordination, supplier=None, start=0, duration=0):
-    schedule = [] if supplier is None else [{"target": supplier, "target_type": "node", "start_day": start * 7,
-                                             "duration_days": duration * 7, "magnitude_pct": 100}]
+KPIS = ("fill_rate", "lost_sales_value", "cost_of_resilience", "avg_on_hand_value", "revenue")
+# Use case 2: how early a warning has to come. The outage is the same; only the notice changes.
+WARNINGS = [0, 4, 8, 12]
+# A tier-2 firm of the project's own deep-tier graph that feeds two of our suppliers.
+SHARED_UPSTREAM = "Aurelia Wafer Foundry"
+_TABLES = None
+
+
+def _tables():
+    global _TABLES
+    if _TABLES is None:
+        ds = json.loads(DATASET.read_text())
+        _TABLES = {k: ds[k] for k in TABLES}
+    return _TABLES
+
+
+def run(task):
+    """One run. `task` = (policy defaults, coordination, [supplier ids], start week, duration weeks, want)."""
+    policy, coordination, suppliers, start, duration, want = task
+    schedule = [{"target": s, "target_type": "node", "start_day": start * 7, "duration_days": duration * 7,
+                 "magnitude_pct": 100} for s in suppliers]
     scenario = {"horizon_days": HORIZON_WEEKS * 7, "replications": REPS, "seed": SEED, "crn": True,
                 "warmup_mode": "auto", "disruption_schedule": schedule}
     if coordination:
         scenario["recovery_overrides"] = {"coordination": coordination}
-    out = run_from_snapshots({"schema_version": 2, "inputs": tables},
+    out = run_from_snapshots({"schema_version": 2, "inputs": _tables()},
                              {"schema_version": 2, "defaults": policy, "overrides": []}, scenario,
                              project_model="Make-To-Order")
-    return out
+    k = out["run_update"]["aggregate_kpis"]
+    warmup = int(out["run_update"]["warmup_detected_at"])
+    res = {"engine": out["engine_version"], "warmup": warmup, "kpis": {a: float(k[a]) for a in KPIS}}
+    for col in want:
+        res[col] = weekly(out, warmup, col)
+    return res
 
 
-def fill(out):
-    return round(float(out["run_update"]["aggregate_kpis"]["fill_rate"]), 4)
-
-
-def weekly(out, warmup):
-    """Mean fill rate per week over the replications, for the weeks after the warm-up."""
+def weekly(out, warmup, col="fill_rate"):
+    """Mean of one weekly column over the replications, for the weeks after the warm-up."""
     s = out["series"]
     by = {}
-    for w, f in zip(s["week"], s["fill_rate"]):
+    for w, f in zip(s["week"], s[col]):
         if f is not None and f == f:
             by.setdefault(int(w), []).append(float(f))
-    return [round(sum(by[w]) / len(by[w]), 4) if w in by else None for w in range(warmup, HORIZON_WEEKS)]
+    nd = 4 if col == "fill_rate" else 0
+    return [round(sum(by[w]) / len(by[w]), nd) if w in by else None for w in range(warmup, HORIZON_WEEKS)]
+
+
+def mean(xs, nd=4):
+    return round(sum(xs) / len(xs), nd)
+
+
+def warned(supplier_ids, lead):
+    c = {"enabled": True, "mode": "mas"}
+    if lead:
+        c["risk_signals"] = [{"target_id": "T2", "sensed_week": CHART_START - lead, "status": "verified",
+                              "duration_weeks": DURATIONS[-1], "onset_delay_weeks": lead}]
+        c["exposure_map"] = [{"upstream_id": "T2", "supplier_id": s, "confidence": "verified"} for s in supplier_ids]
+    return c
 
 
 def build():
+    from concurrent.futures import ProcessPoolExecutor
     ds = json.loads(DATASET.read_text())
-    tables = {k: ds[k] for k in TABLES}
     suppliers = {s["supplier_id"]: s for s in ds["suppliers"]}
+    by_name = {s["name"]: s["supplier_id"] for s in ds["suppliers"]}
     lanes = {}
     for r in ds["inbound"]:
         lanes.setdefault(r["material_id"], []).append(r)
     names = {m["material_id"]: m["name"] for m in ds["materials"]}
+    firms = {n["uid"]: n for n in ds["network_nodes"]}
+    firm_uid = {n["name"]: n["uid"] for n in ds["network_nodes"]}
+
+    def upstream(sid):
+        u = firm_uid[suppliers[sid]["name"]]
+        return [{"name": firms[e["dst_uid"]]["name"], "country": firms[e["dst_uid"]]["country"],
+                 "industry": firms[e["dst_uid"]]["industry"], "share_pct": e["relative_revenue_percentage"]}
+                for e in ds["network_edges"] if e["src_uid"] == u and e["direction"] == "suppliers"]
 
     def describe(sid, title):
         mine = [r for r in ds["inbound"] if r["supplier_id"] == sid]
@@ -92,53 +134,91 @@ def build():
         share = round(100 * mine[0]["volume"] / sum(o["volume"] for o in lanes[mine[0]["material_id"]]))
         return {"id": sid, "name": suppliers[sid]["name"], "title": title,
                 "materials": f"{names[mine[0]['material_id']]}, {share} % of it, lead time {mine[0]['lead_time']} weeks",
-                "alternative": ", ".join(others) or "none"}
+                "lead_time_weeks": mine[0]["lead_time"], "alternative": ", ".join(others) or "none", "upstream": upstream(sid)}
 
-    engine, warmup, policies = None, None, []
-    for pkey, plabel, policy in POLICIES:
-        rows, charts, bau_weekly = [], {sid: {} for sid, _ in CASES}, {}
-        for skey, slabel, coordination in SYSTEMS:
-            base = run(tables, policy, coordination)
-            engine = base["engine_version"]
-            warmup = int(base["run_update"]["warmup_detected_at"])
-            row = {"key": skey, "label": slabel, "none": fill(base)}
-            per_supplier = {}
+    shared_fed = sorted(by_name[firms[e["src_uid"]]["name"]] for e in ds["network_edges"]
+                        if e["dst_uid"] == firm_uid[SHARED_UPSTREAM] and firms[e["src_uid"]]["name"] in by_name)
+    sense_cases = [("S-MCU", ["S-MCU"]), ("S-SENS", ["S-SENS"]), ("S-PCB", ["S-PCB"]), ("T2-SHARED", shared_fed)]
+
+    # Every run of the study, keyed, then computed in parallel. The order of the keys fixes the output.
+    tasks = {}
+    for pkey, _, policy in POLICIES:
+        for skey, _, coordination in SYSTEMS:
+            tasks[(pkey, skey, None, 0, 0)] = (policy, coordination, [], 0, 0, ("fill_rate", "on_hand_value"))
             for d in DURATIONS:
-                vals = []
                 for sid, _ in CASES:
                     for t0 in STARTS:
-                        out = run(tables, policy, coordination, sid, t0, d)
-                        vals.append(fill(out))
-                        per_supplier.setdefault(sid, {}).setdefault(d, []).append(fill(out))
-                        if d == DURATIONS[-1] and t0 == CHART_START:
-                            charts[sid][skey] = weekly(out, warmup)
-                row[str(d)] = round(sum(vals) / len(vals), 4)
-            row["by_supplier"] = {sid: {str(d): round(sum(v) / len(v), 4) for d, v in ds_.items()} for sid, ds_ in per_supplier.items()}
-            bau_weekly[skey] = weekly(base, warmup)
+                        want = ("fill_rate",) if d == DURATIONS[-1] and t0 == CHART_START else ()
+                        tasks[(pkey, skey, sid, t0, d)] = (policy, coordination, [sid], t0, d, want)
+    for cid, sids in sense_cases:
+        for lead in WARNINGS:
+            tasks[("sense", cid, lead)] = (POLICIES[0][2], warned(sids, lead), sids, CHART_START, DURATIONS[-1], ("fill_rate",))
+    keys = list(tasks)
+    with ProcessPoolExecutor() as pool:
+        done = dict(zip(keys, pool.map(run, [tasks[k] for k in keys], chunksize=4)))
+    first = done[keys[0]]
+    engine, warmup = first["engine"], first["warmup"]
+
+    def cell(pkey, skey, sid, d):
+        """One supplier case and outage length: the KPIs, averaged over the start weeks."""
+        rs = [done[(pkey, skey, sid, t0, d)]["kpis"] for t0 in STARTS]
+        return {"fill": mean([r["fill_rate"] for r in rs]), "lost_sales": mean([r["lost_sales_value"] for r in rs], 0),
+                "cost": mean([r["cost_of_resilience"] for r in rs], 0), "stock": mean([r["avg_on_hand_value"] for r in rs], 0)}
+
+    policies = []
+    for pkey, plabel, policy in POLICIES:
+        rows = []
+        for skey, slabel, _ in SYSTEMS:
+            base = done[(pkey, skey, None, 0, 0)]
+            row = {"key": skey, "label": slabel, "none": round(base["kpis"]["fill_rate"], 4)}
+            for d in DURATIONS:
+                row[str(d)] = mean([round(done[(pkey, skey, sid, t0, d)]["kpis"]["fill_rate"], 4) for sid, _ in CASES for t0 in STARTS])
+            row["by_supplier"] = {sid: {str(d): cell(pkey, skey, sid, d)["fill"] for d in DURATIONS} for sid, _ in CASES}
+            row["cells"] = {sid: {str(d): cell(pkey, skey, sid, d) for d in DURATIONS} for sid, _ in CASES}
             rows.append(row)
         by = {r["key"]: r for r in rows}
+        calm = done[(pkey, "mas_weekly", None, 0, 0)]
         policies.append({
             "key": pkey, "label": plabel, "defaults": policy, "cycles": rows,
             "business_as_usual": {"mean": {k: by[v]["none"] for k, v in CHART.items()},
-                                  "weekly": {k: bau_weekly[v] for k, v in CHART.items()}},
+                                  "weekly": {k: done[(pkey, v, None, 0, 0)]["fill_rate"] for k, v in CHART.items()}},
+            "calm": {"fill": round(calm["kpis"]["fill_rate"], 4), "stock": round(calm["kpis"]["avg_on_hand_value"]),
+                     "revenue": round(calm["kpis"]["revenue"]), "stock_weekly": calm["on_hand_value"]},
             "disruptions": [{"supplier": sid, "from_week": CHART_START, "to_week": CHART_START + DURATIONS[-1] - 1,
                              "mean": {k: by[v]["by_supplier"][sid][str(DURATIONS[-1])] for k, v in CHART.items()},
-                             "weekly": {k: charts[sid][v] for k, v in CHART.items()}} for sid, _ in CASES],
+                             "weekly": {k: done[(pkey, v, sid, CHART_START, DURATIONS[-1])]["fill_rate"] for k, v in CHART.items()}}
+                            for sid, _ in CASES],
         })
-    runs = len(POLICIES) * len(SYSTEMS) * (1 + len(DURATIONS) * len(CASES) * len(STARTS))
+
+    def sense(cid, sids):
+        rows = []
+        for lead in WARNINGS:
+            r = done[("sense", cid, lead)]
+            rows.append({"notice_weeks": lead, "fill": round(r["kpis"]["fill_rate"], 4), "lost_sales": round(r["kpis"]["lost_sales_value"]),
+                         "cost": round(r["kpis"]["cost_of_resilience"]), "weekly": r["fill_rate"]})
+        return {"id": cid, "suppliers": sids, "lead_time_weeks": max(next(r["lead_time"] for r in ds["inbound"] if r["supplier_id"] == s) for s in sids),
+                "name": SHARED_UPSTREAM if cid == "T2-SHARED" else suppliers[cid]["name"], "tier": 2 if cid == "T2-SHARED" else 1, "notices": rows}
+
+    up = firms[firm_uid[SHARED_UPSTREAM]]
     return {
         "generated_by": "scripts/planning_systems/study_demo_project.py",
         "project": ds["project"]["name"], "dataset": "scripts/demo_project/dataset.json",
         "engine": engine, "measure": "fill rate: units delivered on time over units ordered (one product, so equal to the value fill rate)",
         "design": {"horizon_weeks": HORIZON_WEEKS, "warmup_weeks": warmup, "replications": REPS, "seed": SEED,
-                   "durations": DURATIONS, "starts": STARTS, "runs": runs, "outage": "the supplier ships nothing"},
+                   "durations": DURATIONS, "starts": STARTS, "runs": len(keys), "outage": "the supplier ships nothing",
+                   "outage_from_week": CHART_START},
         "systems": [{"key": k, "label": l, "coordination": c} for k, l, c in SYSTEMS],
         "suppliers": [describe(sid, title) for sid, title in CASES],
         "weeks": list(range(warmup, HORIZON_WEEKS)),
         "policies": policies,
+        "sensing": {"policy": POLICIES[0][0], "system": "mas_weekly", "outage_weeks": DURATIONS[-1], "warnings": WARNINGS,
+                    "shared_upstream": {"name": up["name"], "country": up["country"], "industry": up["industry"],
+                                        "feeds": [suppliers[s]["name"] for s in shared_fed]},
+                    "cases": [sense(cid, sids) for cid, sids in sense_cases]},
         "limits": ["The demo project's demand has no customer schedule changes, so without a disruption all planning systems deliver the same.",
                    "The agents here are the platform's rule-based agents with every extra capability at its default; the paper's agents are a separate implementation.",
-                   "One supplier stops at a time, and it ships nothing for the whole outage."],
+                   "One supplier stops at a time, and it ships nothing for the whole outage. The tier-2 case stops the two suppliers it feeds together.",
+                   "A warning is a verified signal with the right outage length; a real warning can be wrong or late."],
     }
 
 

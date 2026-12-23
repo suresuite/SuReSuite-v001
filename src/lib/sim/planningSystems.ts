@@ -65,15 +65,19 @@ export const MAX_ROUNDS = 3;
 // ── the same question on the demo project, with the platform's own engine ──────────
 // docs/research/planning-systems-demo.json, built by scripts/planning_systems/study_demo_project.py
 // through the run path the Simulation Lab uses. Two policy versions, the ones the demo project holds.
-export interface DemoSupplier extends PaperSupplier { name: string }
+export interface DemoSupplier extends PaperSupplier { name: string; lead_time_weeks: number; upstream: { name: string; country: string; industry: string; share_pct: number }[] }
+export interface DemoCell { fill: number; lost_sales: number; cost: number; stock: number }
 export interface DemoPolicy {
-  key: string; label: string; cycles: (CycleRow & { by_supplier: Record<string, Record<string, number>> })[];
+  key: string; label: string; cycles: (CycleRow & { by_supplier: Record<string, Record<string, number>>; cells: Record<string, Record<string, DemoCell>> })[];
+  calm: { fill: number; stock: number; revenue: number; stock_weekly: (number | null)[] };
   business_as_usual: { mean: Record<SystemKey, number>; weekly: Weekly };
   disruptions: DisruptionCase[];
 }
 export const demo = rawDemo as unknown as {
   project: string; dataset: string; engine: string; measure: string;
-  design: { horizon_weeks: number; warmup_weeks: number; replications: number; seed: number; durations: number[]; starts: number[]; runs: number };
+  design: { horizon_weeks: number; warmup_weeks: number; replications: number; seed: number; durations: number[]; starts: number[]; runs: number; outage_from_week: number };
+  sensing: { outage_weeks: number; warnings: number[]; shared_upstream: { name: string; country: string; industry: string; feeds: string[] };
+    cases: { id: string; name: string; tier: number; suppliers: string[]; lead_time_weeks: number; notices: { notice_weeks: number; fill: number; lost_sales: number; cost: number; weekly: (number | null)[] }[] }[] };
   suppliers: DemoSupplier[]; weeks: number[]; policies: DemoPolicy[]; limits: string[];
 };
 export const demoPolicy = (key: string) => demo.policies.find((p) => p.key === key) ?? demo.policies[0];

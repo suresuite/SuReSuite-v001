@@ -645,3 +645,25 @@ click away as the reference.
   "Paper · INCOM 2027" shows the paper's stored results.
 - **In the live project.** `scripts/seed_demo_runs.mjs` gains the same scenarios (see
   its header); it needs the owner's API key, so the owner runs it.
+
+### WP CT28 — every use case on the project's own data
+
+Each use case keeps its five blocks and gains one block of real data at the end of
+"Result", read from the same study file as WP CT27 (now 408 runs, about two minutes on
+four cores).
+
+- **Use case 1 · Prepare and react.** A matrix: prepare (the project's two policy
+  versions, with the stock each holds) against react (MRP, monthly IBP, weekly agents),
+  for any of the four supplier cases and any outage length. Each cell is the fill rate
+  and the lost sales. Preparing and reacting both pay; together they pay most.
+- **Use case 2 · Sense, assess, monitor.** The same 16-week outage with no warning and
+  with 4, 8 and 12 weeks' notice, for three suppliers and for one tier-2 firm of the
+  project's deep-tier graph (Aurelia Wafer Foundry, which feeds both microcontroller
+  sources and the sensor supplier). A warning pays once it is longer than the lead
+  time; a shorter one does not, and the page shows that too.
+- **Use case 3 · Plan a normal week.** In a calm quarter the two policy versions deliver
+  the same and differ in the stock they hold; the table shows what the extra stock buys
+  at each outage length.
+
+The older figures in blocks 1 to 5 still come from the control-tower study on its
+invented network; moving that study onto the demo project is the remaining step.

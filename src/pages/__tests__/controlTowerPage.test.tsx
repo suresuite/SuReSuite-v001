@@ -415,7 +415,7 @@ describe("use case 2, sense, assess, monitor", () => {
   });
   it("keeps the text short", () => {
     // A ratchet set when the page was built (406): every message is counted three times (screen reader, desktop, phone list).
-    expect(words(page.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<section[^>]*data-testid="every-message"[\s\S]*?<\/section>/g, " ")).length).toBeLessThanOrEqual(420); // +9 with the live step (WP CT21)
+    expect(words(page.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<section[^>]*data-testid="every-message"[\s\S]*?<\/section>/g, " ").replace(/<section[^>]*data-testid="project-evidence"[\s\S]*?<\/section>/g, " ")).length).toBeLessThanOrEqual(420); // +9 with the live step (WP CT21)
   });
 });
 
@@ -459,7 +459,7 @@ describe("use case 3, plan a normal week", () => {
   });
   it("keeps the text short", () => {
     // A ratchet set when the page was built (302).
-    expect(words(page.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<section[^>]*data-testid="every-message"[\s\S]*?<\/section>/g, " ")).length).toBeLessThanOrEqual(315); // +9 with the live step (WP CT21)
+    expect(words(page.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<section[^>]*data-testid="every-message"[\s\S]*?<\/section>/g, " ").replace(/<section[^>]*data-testid="project-evidence"[\s\S]*?<\/section>/g, " ")).length).toBeLessThanOrEqual(315); // +9 with the live step (WP CT21)
   });
 });
 

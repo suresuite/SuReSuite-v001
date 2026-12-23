@@ -7,6 +7,7 @@ import { SENSE, recordedNumber, returnEstimates, runLog, warningPath } from "@/l
 import { pickedExchange } from "@/lib/sim/towerSteps";
 import { cn } from "@/lib/utils";
 import { AgentRow } from "./AgentRow";
+import { SenseProject } from "./ProjectEvidence";
 import { EveryMessage } from "./EveryMessage";
 import { LiveGate } from "./LiveGate";
 import { Actions, Block, FIELD, Field, Figure, Info, Micro, Phase, RunBar, TopBand } from "./CaseParts";
@@ -162,6 +163,7 @@ export default function CaseSense({ onAgent, changed, settings }: { onAgent: (id
               <Info label="a false alarm">{`Orders delivered when both warnings come and nothing happens. A calm quarter gives ${pct(SENSE.calm.control_tower.mean)}.`}</Info></div>
           </dl>
         </div>
+        <SenseProject />
       </Block>
 
       <Block n={5} id="actions" title="Recommendation and actions">
