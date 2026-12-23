@@ -41,8 +41,9 @@ describe("the Replay panel", () => {
 
   it("says that testing plans first changes nothing in a replay, when the published file says so", () => {
     const last = publishedReplay.arms[6];
-    expect(last.net_vs_previous?.identical).toBe(true);
-    expect(render()).toContain("in the replay, testing plans first changes nothing");
+    // The sentence follows the published file: said when the last two plans are identical, and only then.
+    const says = render().includes("in the replay, testing plans first changes nothing");
+    expect(says).toBe(last.net_vs_previous?.identical === true);
   });
 
   it("asks a visitor to sign in, and never offers the button to the read-only demo account", () => {

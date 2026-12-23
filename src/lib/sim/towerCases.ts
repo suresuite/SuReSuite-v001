@@ -2,7 +2,7 @@
 // Every figure is the study's or the recorded run's; a test holds each to it.
 
 import { plainValue } from "@/lib/sim/decisionTrace";
-import { arm, headline, study, world } from "@/lib/sim/demoStory";
+import { arm, firm, headline, named, study, world } from "@/lib/sim/demoStory";
 import { CONTROL_TOWER_PRESET, RESOLVED_SETTINGS } from "@/lib/sim/coordination";
 import { agentConversation, type AgentMessage, type ConversationEntry, type DecisionTrace } from "@/lib/sim/decisionTrace";
 import { messageSentence, outcomeSentence } from "@/lib/sim/conversationText";
@@ -35,7 +35,7 @@ export const TOWER_CASES: TowerCase[] = [
       { name: "Prepare", when: "Before, in a calm week", agents: ["network_analyst", "procurement", "finance"],
         does: "Invest a limited budget in the weakest parts." },
       { name: "React", when: "The week a supplier stops", agents: ["procurement", "finance", "orchestrator"],
-        does: "Switch to the backup the same week." },
+        does: "Use the stock, then buy from the backup." },
     ] },
   { id: "sense", n: 2, name: "Sense, assess, monitor", built: true,
     question: "Trouble two tiers away. Does it reach us?",
@@ -115,7 +115,7 @@ export function prepItems(trace: DecisionTrace): PrepItem[] {
 
 export const prepSpend = (items: PrepItem[]) => items.filter((i) => i.funded).reduce((a, i) => a + i.cost, 0);
 
-export const prepWords = (i: PrepItem) => (i.action === "reserve" ? `${i.part} backup` : `${i.part} stock`);
+export const prepWords = (i: PrepItem) => (i.action === "reserve" ? `${firm(i.part)} backup` : `${firm(i.part)} stock`);
 
 // ── use case 1: what each phase adds ────────────────────────────────────────
 
@@ -137,8 +137,8 @@ export interface LogLine { week: number; from: string; to: string | null; text: 
 export function runLog(trace: DecisionTrace, weeks: (week: number) => boolean): LogLine[] {
   return agentConversation(trace).filter((w) => weeks(w.week)).flatMap((w) => w.entries.map((x: ConversationEntry): LogLine => (
     x.kind === "message"
-      ? { week: w.week, from: x.sender, to: x.receiver, text: messageSentence(x), kind: "message" }
-      : { week: w.week, from: x.node, to: null, text: outcomeSentence(x), kind: "outcome" })));
+      ? { week: w.week, from: x.sender, to: x.receiver, text: named(messageSentence(x)), kind: "message" }
+      : { week: w.week, from: x.node, to: null, text: named(outcomeSentence(x)), kind: "outcome" })));
 }
 
 // ── use case 2: sense, assess, monitor ───────────────────────────────────────
@@ -193,6 +193,8 @@ export const PLAN = {
   /** The calm weeks of the recorded run: before any warning. */
   calmUntil: ev.supply_warning.week - 1,
   calm: world("calm").fill,
+  /** Net revenue of the calm quarter with the agents, against the v1 agents: what the advance stock costs. */
+  calmNet: world("calm").d_net_revenue.mean,
   demandOnly: world("demand only").fill,
 };
 

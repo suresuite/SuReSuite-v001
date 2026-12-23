@@ -5,6 +5,7 @@
 
 import { RESOLVED_SETTINGS, settingMeaning, type ResolvedSetting } from "@/lib/sim/coordination";
 import { agentLabel } from "@/lib/sim/decisionTrace";
+import { firm } from "@/lib/sim/demoStory";
 
 export type AgentIcon = "compass" | "shield" | "network" | "cart" | "factory" | "handshake" | "coins" | "truck" | "building";
 
@@ -57,7 +58,9 @@ export function partyFace(id: string): { label: string; icon: AgentIcon; job: st
   if (id === "execution") return { label: "Weekly execution", icon: "cart", job: "Runs the plan (MRP)", ours: false };
   if (id === "customers:key") return { label: "Key customers", icon: "building", job: "Customer", ours: false };
   const customer = id.startsWith("customer:");
-  return { label: agentLabel(id), icon: customer ? "building" : "truck", job: customer ? "Customer" : "Supplier", ours: false };
+  // A firm of the study's project goes by its own name (Kestrel), any other by its id.
+  const own = id.includes(":") ? id.slice(id.indexOf(":") + 1) : id;
+  return { label: firm(own) !== own ? firm(own) : agentLabel(id), icon: customer ? "building" : "truck", job: customer ? "Customer" : "Supplier", ours: false };
 }
 
 export interface AgentSetting { def: ResolvedSetting; value: unknown; words: string }

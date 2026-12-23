@@ -50,7 +50,7 @@ export function PrepareReactProject() {
   const best = Math.max(...all), worst = Math.min(...all);
   const who = demo.suppliers.find((s) => s.id === sup)!;
   return (
-    <Shell kind="prepare-react" title="Prepare and react, on the project\u2019s data" info={`Outage from about week ${demo.design.outage_from_week}, averaged over three start weeks. ${BASE_INFO}`}>
+    <Shell kind="prepare-react" title="The same outage, by planning system and policy" info={`Outage from about week ${demo.design.outage_from_week}, averaged over three start weeks. ${BASE_INFO}`}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Pick label="Supplier" value={sup} onChange={setSup} attr="data-ev-supplier" options={demo.suppliers.map((s) => ({ id: s.id, label: short(s.name) }))} />
         <Pick label="Outage length" value={weeks} onChange={setWeeks} attr="data-ev-weeks" options={demo.design.durations.map((d) => ({ id: String(d), label: `${d} wk` }))} />
@@ -120,7 +120,7 @@ export function PlanProject() {
   const cols = ["none", ...demo.design.durations.map(String)];
   const extra = b.calm.stock - a.calm.stock;
   return (
-    <Shell kind="plan" title="A normal week, on the project\u2019s data" info={`No disruption: the two policy versions deliver the same and differ only in the stock they hold. The outage columns are the weekly agents, averaged over the four supplier cases and three start weeks. ${BASE_INFO} ${demo.limits[0]}`}>
+    <Shell kind="plan" title="A normal week, by policy version" info={`No disruption: the two policy versions deliver the same and differ only in the stock they hold. The outage columns are the weekly agents, averaged over the four supplier cases and three start weeks. ${BASE_INFO} ${demo.limits[0]}`}>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {[a, b].map((p, i) => (
           <div key={p.key} data-calm={p.key} className="flex flex-col gap-1 rounded-sm border border-[var(--hair-rule)] p-3">

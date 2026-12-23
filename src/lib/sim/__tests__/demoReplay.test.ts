@@ -103,7 +103,7 @@ describe("Replay: preparing the project", () => {
       "list_projects", "create_project",
       ...REPLAY_FILES.flatMap(() => ["ingest-file:land", "ingest-file:apply"]),
       "update_project_completion_status", "combine_project_into_supply_chain", "rebuild_node_list",
-      "save_policy_defaults", "save_policy_defaults", "bulk_upsert_policy_overrides", "snapshot_policy",
+      "save_policy_defaults", "bulk_upsert_policy_overrides", "snapshot_policy",
       ...replayArms().map(() => "scenarios"),
     ]);
     const lands = h.calls.filter((c) => c.name === "ingest-file:land").map((c) => c.args as Record<string, string>);
@@ -128,7 +128,7 @@ describe("Replay: preparing the project", () => {
     expect(prep.scenarios.map((s) => s.key)).toEqual(arms.map((a) => a.key));
     h.scenarios.forEach((row, i) => {
       expect(row).toMatchObject({ project_id: "proj-1", seed: publishedReplay.seed, replications: publishedReplay.replications,
-        horizon_days: 560, warmup_mode: "manual", warmup_days: 70, demand_model: { kind: "normal" } });
+        horizon_days: 560, warmup_mode: "manual", warmup_days: 70, demand_model: { kind: "triangular" } });
       expect((row.recovery_overrides as { coordination: unknown }).coordination).toEqual(arms[i].coordination);
       expect(row).not.toHaveProperty("differences_from_study");
       expect(row).not.toHaveProperty("_about");

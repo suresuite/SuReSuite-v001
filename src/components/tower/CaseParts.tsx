@@ -57,7 +57,7 @@ export function RunBar({ stale, log, onRan }: { stale: boolean; log: LogLine[]; 
   const agents = useMemo(() => [...new Set(log.map((l) => l.from))], [log]);
   const shown = who ? log.filter((l) => l.from === who || l.to === who) : log;
   const facts: [string, string][] = [
-    ["Data", `Demo network: ${study.network.products.length} products, ${study.network.suppliers.length} suppliers, ${study.network.customers.length} customers`],
+    ["Data", `Demo project: ${study.network.suppliers.length} suppliers, ${study.network.materials.length} parts, ${study.network.customers.length} customers`],
     ["Baseline", "Usual plan, no agents"],
     ["Engine", `scsim ${study.engine_version}`],
     ["Runs", `${study.replications}, seed ${study.seed}`],

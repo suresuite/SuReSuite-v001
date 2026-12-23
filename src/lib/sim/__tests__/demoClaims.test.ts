@@ -27,7 +27,7 @@ const sources = loadSources() as Record<string, unknown>;
 const VIDEO_SCRIPT = join(__dirname, "../../../../scripts/demo_video/control_tower/script.md");
 const shots = parseScript(VIDEO_SCRIPT) as Script;
 const texts = (s: Shot) => shotTexts(s) as string[];
-/** The numbers a text states. "Customer R1", "R2" and "P2" are names. */
+/** The numbers a text states. The demo project's names carry no digit; the pattern is kept for ids such as "R1" or "P2". */
 const numbersIn = (text: string) =>
   [...text.replace(/\b(Customer R\d|R\d|P\d)\b/g, "").matchAll(/\d[\d,.]*\d|\d/g)].map((m) => m[0].replace(/[.,]$/, ""));
 
@@ -49,13 +49,13 @@ describe("docs/demo/claims.md", () => {
   });
 
   it("fails when a number differs from its path (the check is not vacuous)", () => {
-    const c = claims.find((x) => x.says === "83,813" && x.id.startsWith("V-E2"))!;
-    expect(c.says).toBe("83,813");
+    const c = claims.find((x) => x.says === "119,896" && x.id.startsWith("V-E2"))!;
+    expect(c.says).toBe("119,896");
     const moved = JSON.parse(JSON.stringify(sources)) as { study: { end_to_end: { vs_static: { net_revenue: { mean: number } } } } };
     moved.study.end_to_end.vs_static.net_revenue.mean += 1;
     expect((checkClaim(moved, c) as { ok: boolean }).ok).toBe(false);
     // …and when the sentence is edited without its row
-    expect((checkClaim(sources, { ...c, sentence: c.sentence.replace("83,813", "84,000") }) as { ok: boolean }).ok).toBe(false);
+    expect((checkClaim(sources, { ...c, sentence: c.sentence.replace("119,896", "120,000") }) as { ok: boolean }).ok).toBe(false);
     // …and when a selector stops matching exactly one element
     expect(() => resolve(sources, { ...c, path: "ladder[key=nobody].fill.mean" })).toThrow(/matches 0/);
   });
@@ -91,12 +91,12 @@ describe("the video's numbers", () => {
 
   it("fails when the script states a number the study does not (the check is not vacuous)", () => {
     const p1 = shots.find((s) => s.id === "P1")!;
-    const moved = { ...p1, voice: p1.voice.replace("73.7", "74.1") };
+    const moved = { ...p1, voice: p1.voice.replace("75.8", "76.1") };
     expect(moved.voice).not.toBe(p1.voice);
-    expect(uncovered([moved], video)).toEqual(["P1 states 74.1"]);
+    expect(uncovered([moved], video)).toEqual(["P1 states 76.1"]);
     // ...and a score in the band is checked as the voice is
     const e1 = shots.find((s) => s.id === "E1")!;
-    expect(uncovered([{ ...e1, score: ["98.8 %", "99.9 %"] }], video)).toEqual(["E1 states 99.9"]);
+    expect(uncovered([{ ...e1, score: ["100.0 %", "99.9 %"] }], video)).toEqual(["E1 states 99.9"]);
   });
 
   it("writes numbers as digits, never as words (scripts/demo_video/README.md)", () => {
@@ -114,7 +114,11 @@ describe("the video's chapters", () => {
     const shown = shots.flatMap((s) => s.score).filter((v) => v !== "-");
     const steps = shown.filter((v, i) => v !== shown[i - 1]);
     const pct = (key: string) => `${(study.ladder.find((l) => l.key === key)!.fill.mean * 100).toFixed(1)} %`;
-    expect(steps).toEqual(["static", "agents_v1", "prepare", "revenue", "tower"].map(pct));
+    // every step from the earlier agents on, in the ladder's order. A step that fills the same orders as the
+    // one above it ("+ Prepare", and testing plans first, in this study) shows as no move of the score.
+    const ladder = ["static", "agents_v1", "prepare", "internal", "revenue", "tower"].map(pct);
+    expect(steps).toEqual(ladder.filter((v, i) => v !== ladder[i - 1]));
+    expect(steps.length).toBeGreaterThan(2);
     // a shot starts at the score the shot before it ended on
     const withScore = shots.filter((s) => s.score.length);
     withScore.slice(1).forEach((s, i) => {
@@ -165,8 +169,8 @@ describe("the paper's figures", () => {
 
   it("print the study's numbers, not typed ones", () => {
     const [ladder, budget] = buildFigures(study) as { svg: string }[];
-    for (const says of ["73.7 %", "99.8 %", "\u20ac334,070", "+\u20ac83,813"]) expect(ladder.svg).toContain(says);
-    for (const says of ["97.3 %", "94.1 %", "+\u20ac10,973"]) expect(budget.svg).toContain(says);
+    for (const says of ["75.8 %", "97.1 %", "\u20ac546,886", "+\u20ac119,896"]) expect(ladder.svg).toContain(says);
+    for (const says of ["92.4 %", "\u20ac5,000", "+\u20ac136"]) expect(budget.svg).toContain(says);
     const moved = JSON.parse(JSON.stringify(study)) as typeof study;
     moved.ladder[6].fill.mean = 0.5;
     expect((buildFigures(moved) as { svg: string }[])[0].svg).toContain("50.0 %");

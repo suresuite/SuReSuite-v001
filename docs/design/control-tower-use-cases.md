@@ -667,3 +667,45 @@ four cores).
 
 The older figures in blocks 1 to 5 still come from the control-tower study on its
 invented network; moving that study onto the demo project is the remaining step.
+
+## WP CT29: the three use cases run on the demo project's data
+
+**What changed.** The control-tower study no longer has a network of its own. `scsim/scripts/study_control_tower.py`
+builds its network from `scripts/demo_project/dataset.json` through the Lab's mapper and reads its policies from
+the policy snapshot the platform builds (`scripts/control_tower_project/platform.json`). Blocks 1 to 5 of every use
+case, the guided story, the replay project, the video script and `docs/demo/claims.md` now state that study.
+
+| Role in the quarter | Before | Now |
+|---|---|---|
+| Supplier that stops (weeks 30 to 45) | Supplier A | Kestrel Microsystems (`S-MCU`), 70 % of the microcontroller |
+| Backup, contested by a rival (200 units a week) | Supplier B | Orrin Semiconductor (`S-MCU2`) |
+| Key account, orders 80 % more (weeks 34 to 45) | Customer K | Assembly customer (`C-ASSEMBLY`) |
+| Firm of the warning | T2-X | T2-X (unchanged; that it feeds Kestrel is the study's assumption) |
+| Preparation budget | 1,000 | 5,000 |
+
+**What the data says, including where the agents do not pay.**
+
+- Orders delivered: usual plan 75.8 %, central weekly 92.2 %, v1 agents 92.4 %, with overtime and early deliveries
+  97.1 %, with customers moving orders 100.0 %. Net revenue +119,896 over the usual plan.
+- **Preparing alone adds no delivery here and costs 3,183.** The stress test ranks the single-sourced small parts
+  (product label, gasket, plastic shell) above the dual-sourced microcontroller, and the budget covers every part,
+  so the ranking decides nothing. The screen shows 92.4 % beside 92.4 %.
+- **In a calm quarter the tower costs 7,338** (advance stock) and delivers the same 100.0 %; a false alarm costs
+  6,883; with a supply outage alone the v1 agents already deliver 100.0 %.
+- The agents do not buy the week Kestrel stops. They stock up on the warning (weeks 22 to 27), run on that stock,
+  and from week 37 book at Orrin what the rival leaves. The "React" picture shows week 37 and says so.
+- No plan is tested in a calm week: the engine tests only when something looks wrong. Use case 3 shows the 31
+  tested weeks (22 to 52) and the 2 in which the plan changed.
+
+**Names.** `control-tower.json` carries `names` (id to name and short name). `firm()` and `named()` in
+`src/lib/sim/demoStory.ts` turn an id or a sentence with ids into the project's names; the tower's pictures,
+logs and drafts use them. A live run of another project keeps its ids.
+
+**Replay project.** `scripts/control_tower_project/` is generated from the demo project's rows; a replay differs
+from the study in the same four declared ways, held by `sim-worker/tests/test_control_tower_project.py`.
+
+**AI answers.** `control-tower-llm-decisions.json` is a labelled example (`"fixture": true`) until a new recording
+on this network lands; every surface that shows it says "example".
+
+**Not done.** `scripts/demo_video/control_tower/shots.mjs` still drives the old shots (old texts, no R5); it is
+updated with the recording of the video. The Sentinel moment's `sentinel.json` keeps its own ids.

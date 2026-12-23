@@ -100,7 +100,7 @@ describe("the act cards show the agents' own recorded words", () => {
     expect(plainValue("['mA', 'mB']")).toEqual(["mA", "mB"]);
     expect(plainValue("{'as_planned': 1.5, 'cautious': 2}")).toEqual({ as_planned: 1.5, cautious: 2 });
     expect(plainValue("plain words")).toBe("plain words");
-    expect(text).toMatch(/ranks what to protect first: mA, /);
+    expect(text).toMatch(/ranks what to protect first: M-LABEL, /);
     const rehearsal = pickEntries(recordedTrace, STORY_ACTS.find((a) => a.act === "rehearse")!)[0].entry;
     expect(rehearsal.kind).toBe("outcome");
     if (rehearsal.kind === "outcome") {

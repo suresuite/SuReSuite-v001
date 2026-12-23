@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { study } from "@/lib/sim/demoStory";
+import { study, firm } from "@/lib/sim/demoStory";
 import { recordedTrace } from "@/lib/sim/demoStoryTrace";
 import { messageSentence, outcomeSentence } from "@/lib/sim/conversationText";
 import { moments, weekState } from "@/lib/sim/towerReplay";
@@ -114,7 +114,7 @@ export default function GuidedStory({ step, onStep, onOpen }: Props) {
           <span className="font-medium uppercase tracking-wide">Orders delivered each week</span>
           <span className="ml-auto flex items-center gap-1.5"><span className="w-4 border-t border-dashed" style={{ borderColor: STORY_COLORS.usual }} aria-hidden />Usual plan</span>
           <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-foreground" aria-hidden />With the agents</span>
-          <span className="flex items-center gap-1.5"><span className="h-2.5 w-4" style={{ background: "#bf233022" }} aria-hidden />{`Supplier ${e.outage.supplier} stopped`}</span>
+          <span className="flex items-center gap-1.5"><span className="h-2.5 w-4" style={{ background: "#bf233022" }} aria-hidden />{`${firm(e.outage.supplier)} stopped`}</span>
         </div>
         <QuarterStrip week={week} />
       </div>

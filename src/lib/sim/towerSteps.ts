@@ -2,7 +2,8 @@
 // (docs/design/control-tower-page.md, CT5). Every word that carries a number
 // reads it from the study; every picture is one week of one plan.
 
-import { study, type ArmKey } from "@/lib/sim/demoStory";
+import { firm, named, study, type ArmKey } from "@/lib/sim/demoStory";
+import { partyFace } from "@/lib/sim/towerAgents";
 import { PERFORMATIVE_LABELS, agentConversation, agentLabel, plainValue, type Act, type AgentMessage, type DecisionTrace } from "@/lib/sim/decisionTrace";
 import { euros, units } from "@/lib/sim/conversationText";
 import { formatMoney } from "@/lib/sim/money";
@@ -12,8 +13,12 @@ import { weekState } from "@/lib/sim/towerReplay";
 const e = study.events;
 /** The week the recorded run funds its preparation: the first week the study counts. */
 const PREPARE_WEEK = study.measured_weeks.from;
+/** The first week of the outage in which the recorded run buys from the backup supplier, against the rival. */
+const RESPOND_WEEK = 37;
 /** The week of the recorded run in which a customer agrees to wait. */
-const RECOVER_WEEK = 37;
+const RECOVER_WEEK = 38;
+/** The customer who agrees to wait that week. */
+const WAITS = "customer:C-SERVICE";
 
 export interface TowerStep {
   id: ChapterId;
@@ -33,27 +38,27 @@ export interface TowerStep {
 const TEXT: Record<ChapterId, Omit<TowerStep, "id" | "label">> = {
   problem: {
     week: e.surge.from_week + 4, arm: "static", acts: [],
-    headline: `Supplier ${e.outage.supplier} stops for ${e.outage.weeks} weeks.`,
+    headline: `${firm(e.outage.supplier)} stops for ${e.outage.weeks} weeks.`,
     answer: "The usual plan has no answer.",
   },
   prepare: {
     week: PREPARE_WEEK, arm: "tower", acts: ["prepare"],
     headline: "Weeks before any trouble,",
-    answer: `the agents book backup capacity at Supplier ${e.rival.supplier}.`,
+    answer: `the agents reserve backup capacity at ${firm(e.rival.supplier)}.`,
   },
   sense: {
     week: e.supply_warning.week, arm: "tower", acts: ["sense"],
     headline: "A warning arrives.",
-    answer: `The agents trace it to Supplier ${e.outage.supplier} and stock up.`,
+    answer: `The agents trace it to ${firm(e.outage.supplier)} and stock up.`,
   },
   respond: {
-    week: e.outage.from_week, arm: "tower", acts: ["respond", "rehearse"],
-    headline: `Supplier ${e.outage.supplier} stops.`,
-    answer: `The agents buy from Supplier ${e.rival.supplier} the same week.`,
+    week: RESPOND_WEEK, arm: "tower", acts: ["respond", "rehearse"],
+    headline: `${firm(e.outage.supplier)} stops.`,
+    answer: `The agents use their stock, then buy from ${firm(e.rival.supplier)}.`,
   },
   recover: {
     week: e.surge.from_week + 4, arm: "tower", acts: ["recover"],
-    headline: `Customer ${e.surge.customer} orders ${((e.surge.factor - 1) * 100).toFixed(0)} % more.`,
+    headline: `${firm(e.surge.customer)} orders ${((e.surge.factor - 1) * 100).toFixed(0)} % more.`,
     answer: "The agents move other orders to make room.",
   },
   result: { week: null, arm: "tower", acts: [], headline: "The same quarter,", answer: "two outcomes." },
@@ -79,7 +84,7 @@ const PICKS: Record<ChapterId, Pick[]> = {
   prepare: [
     { week: PREPARE_WEEK, sender: "network_analyst", receiver: "orchestrator", subject: "prep_ranking", performative: "inform" },
     { week: PREPARE_WEEK, sender: "finance", receiver: "procurement", subject: "prep", performative: "accept", where: (c) => c.action === "reserve" },
-    { week: PREPARE_WEEK, sender: "finance", receiver: "procurement", subject: "prep", performative: "reject" },
+    { week: PREPARE_WEEK, sender: "finance", receiver: "procurement", subject: "prep", performative: "accept", where: (c) => c.action === "buffer" },
   ],
   sense: [
     { week: e.supply_warning.week, sender: "network_analyst", receiver: "risk", subject: "exposure", performative: "inform" },
@@ -88,14 +93,13 @@ const PICKS: Record<ChapterId, Pick[]> = {
     { week: e.supply_warning.week, sender: "procurement", receiver: `supplier:${e.rival.supplier}`, subject: "spare_capacity", performative: "accept" },
   ],
   respond: [
-    { week: e.outage.from_week, sender: `supplier:${e.outage.supplier}`, receiver: "procurement", subject: "spare_capacity", performative: "propose" },
-    { week: e.outage.from_week, sender: `supplier:${e.rival.supplier}`, receiver: "procurement", subject: "spare_capacity", performative: "propose" },
-    { week: e.outage.from_week, sender: "procurement", receiver: `supplier:${e.rival.supplier}`, subject: "spare_capacity", performative: "accept" },
-    { week: e.outage.from_week, sender: "finance", receiver: "orchestrator", subject: "approval", performative: "accept" },
+    { week: RESPOND_WEEK, sender: `supplier:${e.rival.supplier}`, receiver: "procurement", subject: "spare_capacity", performative: "propose" },
+    { week: RESPOND_WEEK, sender: "procurement", receiver: `supplier:${e.rival.supplier}`, subject: "spare_capacity", performative: "accept" },
+    { week: RESPOND_WEEK, sender: "finance", receiver: "orchestrator", subject: "approval", performative: "accept" },
   ],
   recover: [
-    { week: RECOVER_WEEK, sender: "sales", receiver: "customer:R1", subject: "pushout", performative: "cfp" },
-    { week: RECOVER_WEEK, sender: "customer:R1", receiver: "sales", subject: "pushout", performative: "accept" },
+    { week: RECOVER_WEEK, sender: "sales", receiver: WAITS, subject: "pushout", performative: "cfp" },
+    { week: RECOVER_WEEK, sender: WAITS, receiver: "sales", subject: "pushout", performative: "accept" },
     { week: RECOVER_WEEK, sender: "production", receiver: "finance", subject: "overtime", performative: "request" },
   ],
   result: [],
@@ -107,7 +111,7 @@ const LANES: Record<ChapterId, string[]> = {
   prepare: ["network_analyst", "orchestrator", "procurement", "finance"],
   sense: [`supplier:${e.rival.supplier}`, "procurement", "orchestrator", "risk", "network_analyst"],
   respond: [`supplier:${e.outage.supplier}`, `supplier:${e.rival.supplier}`, "procurement", "finance", "orchestrator"],
-  recover: ["production", "finance", "sales", "customer:R1"],
+  recover: ["production", "finance", "sales", WAITS],
   result: [],
 };
 
@@ -127,7 +131,7 @@ export const MECHANISM: Record<ChapterId, string> = {
   problem: "Usual plan: nobody talks",
   prepare: "The agents agree within a budget",
   sense: "The agents pass the warning on",
-  respond: "The agents bid for spare capacity",
+  respond: "The agents book what the rival leaves",
   recover: "The agents ask a customer to wait",
   result: "",
 };
@@ -147,7 +151,7 @@ export function shortLine(m: AgentMessage): string {
       return c.action === "reserve" ? `Approves backup: ${units(c.units)} units a week` : `Approves extra stock of ${c.material}`;
     case "prep/reject": return `Refuses ${c.material}: over budget`;
     case "exposure/inform": return `Warning traced to ${n0(c.exposed_suppliers)} of our suppliers`;
-    case "assessment/inform": return `Supplier ${c.supplier} ${c.status === "disrupted" ? "is down" : "is at risk"}`;
+    case "assessment/inform": return `${firm(String(c.supplier))} ${c.status === "disrupted" ? "is down" : "is at risk"}`;
     case "proposal/request": return "Asks for a plan";
     case "eta/inform": return `Back in ${n0(c.remaining_weeks).toFixed(0)} weeks`;
     case "priorities/inform": return `Build ${c.first} first`;
@@ -169,8 +173,8 @@ export function shortLine(m: AgentMessage): string {
     case "order/confirm": return `Confirms ${units(c.units)} units of ${c.material}`;
     case "order/refuse": return `Cannot supply ${units(c.units)} units of ${c.material}`;
     case "confirmation/inform": return "Confirms its orders early";
-    case "pullin/cfp": return `Can ${units(c.units)} units come ${n0(c.weeks)} weeks early?`;
-    case "pullin/accept": return `Yes: deliver in week ${n0(c.to_week)}`;
+    case "pullin/cfp": return `Can ${units(c.units)} units ship early?`;
+    case "pullin/accept": return `Yes: ${units(c.units)} units from week ${n0(c.from_week)}`;
     default: return `${PERFORMATIVE_LABELS[m.performative] ?? m.performative} ${m.subject.replace(/_/g, " ")}`;
   }
 }
@@ -197,10 +201,10 @@ export function pickedExchange(picks: Pick[], laneIds: string[], trace: Decision
     if (!found) continue;
     const refusal = found.performative === "reject" || found.performative === "refuse"
       || (found.subject === "spare_capacity" && found.performative === "propose" && n0(found.content?.spare_units) <= 0);
-    lines.push({ n: lines.length + 1, from: found.sender, to: found.receiver, text: shortLine(found), refusal, message: found });
+    lines.push({ n: lines.length + 1, from: found.sender, to: found.receiver, text: named(shortLine(found)), refusal, message: found });
   }
   const lanes = laneIds.map((l) => ({
-    id: l, label: agentLabel(l), ours: !l.startsWith("supplier:") && !l.startsWith("customer:"), note: laneNote(l, week), role: ROLES[l] ?? null,
+    id: l, label: partyFace(l).ours ? agentLabel(l) : partyFace(l).label, ours: !l.startsWith("supplier:") && !l.startsWith("customer:"), note: laneNote(l, week), role: ROLES[l] ?? null,
   }));
   return { lanes, lines };
 }
@@ -229,7 +233,7 @@ export function stepFacts(id: ChapterId, trace: DecisionTrace): StepFacts {
     case "problem": {
       const series = study.ladder.find((a) => a.key === "static")!.weekly.fill;
       const empty = series.filter((f) => f < 0.05).length;
-      return { signal: `Supplier ${e.outage.supplier} stops`, detail: stopped, effects: [
+      return { signal: `${firm(e.outage.supplier)} stops`, detail: stopped, effects: [
         { label: `Delivered in week ${e.surge.from_week + 4}`, value: whole(weekState("static", e.surge.from_week + 4).fill), tone: "trouble" },
         { label: "Weeks with nothing delivered", value: String(empty), tone: "trouble" },
       ] };
@@ -238,7 +242,7 @@ export function stepFacts(id: ChapterId, trace: DecisionTrace): StepFacts {
       const funded = agentConversation(trace).flatMap((w) => w.entries)
         .find((x) => x.kind === "outcome" && x.rationale === "prep_funded");
       const spend = funded && funded.kind === "outcome" ? n0(funded.decision.spend_estimate) : 0;
-      return { signal: "A calm week", detail: `The stress test ranks Supplier ${study.nexus.find((x) => x.kind === "supplier")?.target} first`, effects: [
+      return { signal: "A calm week", detail: `The stress test ranks ${firm(study.nexus.find((x) => x.kind === "supplier")?.target)} first`, effects: [
         { label: "Spent to be ready", value: formatMoney(spend), tone: "plain" },
         { label: "Budget", value: formatMoney(study.preparedness_budget), tone: "plain" },
       ] };
@@ -249,9 +253,9 @@ export function stepFacts(id: ChapterId, trace: DecisionTrace): StepFacts {
         { label: "Usual plan", value: "No notice", tone: "trouble" },
       ] };
     case "respond":
-      return { signal: `Supplier ${e.outage.supplier} stops`, detail: `A rival buyer wants Supplier ${e.rival.supplier} too`, effects: vs(e.outage.from_week + 3) };
+      return { signal: `${firm(e.outage.supplier)} stops`, detail: `A rival buyer wants ${firm(e.rival.supplier)} too`, effects: vs(e.outage.from_week + 3) };
     case "recover":
-      return { signal: `Customer ${e.surge.customer} orders ${((e.surge.factor - 1) * 100).toFixed(0)} % more`, detail: `Supplier ${e.outage.supplier} is still stopped`, effects: vs(e.surge.from_week + 4) };
+      return { signal: `${firm(e.surge.customer)} orders ${((e.surge.factor - 1) * 100).toFixed(0)} % more`, detail: `${firm(e.outage.supplier)} is still stopped`, effects: vs(e.surge.from_week + 4) };
     default:
       return { signal: "", detail: "", effects: [] };
   }
@@ -270,12 +274,12 @@ function laneRank(id: string): number {
 export function weekExchange(trace: DecisionTrace, week: number): Exchange {
   const entries = agentConversation(trace).find((w) => w.week === week)?.entries ?? [];
   const lines: ExchangeLine[] = entries.filter((x): x is AgentMessage => x.kind === "message").map((m, i) => ({
-    n: i + 1, from: m.sender, to: m.receiver, text: shortLine(m), message: m,
+    n: i + 1, from: m.sender, to: m.receiver, text: named(shortLine(m)), message: m,
     refusal: m.performative === "reject" || m.performative === "refuse"
       || (m.subject === "spare_capacity" && m.performative === "propose" && n0(m.content?.spare_units) <= 0),
   }));
   const ids = [...new Set(lines.flatMap((l) => [l.from, l.to]))].sort((a, b) => laneRank(a) - laneRank(b) || a.localeCompare(b));
-  const lanes = ids.map((l) => ({ id: l, label: agentLabel(l), ours: !l.startsWith("supplier:") && !l.startsWith("customer"), note: laneNote(l, week), role: ROLES[l] ?? null }));
+  const lanes = ids.map((l) => ({ id: l, label: partyFace(l).ours ? agentLabel(l) : partyFace(l).label, ours: !l.startsWith("supplier:") && !l.startsWith("customer"), note: laneNote(l, week), role: ROLES[l] ?? null }));
   return { lanes, lines };
 }
 

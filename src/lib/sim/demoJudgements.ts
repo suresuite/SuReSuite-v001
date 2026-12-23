@@ -7,6 +7,7 @@
 // judgement carries `example: true`; a surface that shows one must say
 // "example, not a recorded model answer" (EXAMPLE_LABEL) beside it.
 
+import { firm } from "@/lib/sim/demoStory";
 import type { Act } from "@/lib/sim/decisionTrace";
 import { formatMoney } from "@/lib/sim/money";
 import raw from "../../../docs/research/control-tower.json";
@@ -69,7 +70,7 @@ export interface Judgement {
 const storm = strategist.worlds.find((w) => w.key === "perfect storm");
 
 function saidByRisk(a: RiskAnswer): string {
-  const who = a.exposed_suppliers.length ? `Supplier ${a.exposed_suppliers.join(" and Supplier ")}` : "none of our suppliers";
+  const who = a.exposed_suppliers.length ? a.exposed_suppliers.map(firm).join(" and ") : "none of our suppliers";
   return `reads the news and judges it ${a.severity} and ${a.likelihood}: it reaches ${who}, starts in `
     + `${a.onset_weeks} weeks and lasts ${a.duration_weeks_low} to ${a.duration_weeks_high} weeks.`;
 }
