@@ -101,8 +101,10 @@ agents respond.
 
 SuReSuite is a web platform where a data owner, a simulation modeller and supply chain
 staff share one versioned model of a supply chain: suppliers, materials, bills of
-materials, customers, demand and planning policies. Its discrete-event engine computes
-service, cost and inventory, and every build is archived for exact re-runs. The
+materials, customers, demand and planning policies. Its discrete-event engine (Python) computes
+service, cost and inventory, and every build is archived for exact re-runs; the
+browser front end (React) talks to a database and job queue (Supabase) that dispatches
+runs to cloud workers. The
 multi-agent system runs inside this engine (Fig.~\ref{fig:arch}).
 
 \paragraph{The simulated supply chain.} The demonstration network has five suppliers,
@@ -190,10 +192,30 @@ This work is part of euroFMX, funded by the European Union under grant agreement
 
 \clearpage
 \appendix
-\section*{Demonstration setup (page 4, not counted)}
-One table, a power socket and a monitor or projector (HDMI). We bring a laptop
-and a tablet; the demonstration runs offline from recorded data if the venue network
-fails. A short loop of the video plays between visits.
+\section*{Demonstration setup (page 4)}
+\paragraph{What we show.} A live, interactive session on SuReSuite's resilience page.
+A visitor chooses the disruption (which supplier stops, when, for how long), the
+preparation budget and the rival buyer's demand, runs it, and follows the agents'
+messages week by week beside the usual plan. A second visitor can act as the LLM
+advisor and see the simulator check accept or refuse their settings. A session takes
+three to five minutes.
+
+\paragraph{What we need from the organisers.}
+\begin{itemize}
+  \item A table about 1.8\,m wide and two chairs, in a booth or stand about
+        2\,m\,$\times$\,2\,m.
+  \item One poster stand or board for an A0 portrait poster.
+  \item A display screen of at least 40 inches with an HDMI input, to mirror the
+        laptop for people watching.
+  \item Two power outlets (laptop and screen), with a European or universal adapter.
+  \item Wired or Wi-Fi internet access is helpful but not required.
+\end{itemize}
+
+\paragraph{What we bring.} A laptop that runs the demonstration, a tablet so a
+visitor can play it hands-on, the A0 poster, and the video looped on the screen
+between sessions. All runs shown at the booth are recorded beforehand, so the
+demonstration works fully offline; with a network, visitors can also start new runs
+on the cloud workers.
 
 % Student submission only: the supervisor's note, appended and not counted.
 % Comment this line out if the paper is not submitted as a student paper.

@@ -23,14 +23,21 @@ cd docs/research/aamas-2027-demo && latexmk -pdf main.tex
 
 ## Before submission
 
+Dates (AoE): submission **27 Dec 2026**, notification 27 Jan 2027, camera-ready
+11 Feb 2027, demonstrations 5–7 May 2027. One author must attend in person.
+
 - **Template.** The draft uses the stock `acmart` class (`sigconf`). Swap in the official
   AAMAS 2027 kit and change nothing else; the call forbids layout changes.
 - **Video and page links.** `\videourl` and `\demourl` in `main.tex` are placeholders.
-- **Anonymity.** The call says AAMAS reviewing is double-blind; confirm whether the
-  demo track is too. If so, use the class's anonymous option and an unlisted video
-  with no names.
+  The video (at most 5 minutes) should show: the concept and its users, the main
+  features, the agent-based methods, and the system in action.
+- **Names.** Demo papers are not double-blind; names and affiliations stay.
 - **Co-author.** Prof. Ivanov is listed pending his agreement.
-- **Supervisor note.** `supervisor-note.tex` is a DRAFT in Prof. Ivanov's voice for him to edit and sign; its [brackets] are facts only he can confirm. It is appended as page 5 for a student submission; remove the `\input` line in `main.tex` otherwise.
+- **Supervisor endorsement.** `supervisor-note.tex` is a DRAFT in Prof. Ivanov's voice
+  for him to edit and sign; its [brackets] are facts only he can confirm. It is appended
+  after page 4 for a student project; remove the `\input` line in `main.tex` otherwise.
+- **Setup page.** Page 4 lists what we ask of the organisers; check it against what
+  we can bring to Hanoi.
 - **INCOM citation.** `nguyen2027incom` is cited as a manuscript; update it once
   it has a venue status.
 
