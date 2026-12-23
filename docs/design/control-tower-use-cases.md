@@ -431,3 +431,14 @@ agent boxes) and rejected the coloured versions of WP CT11 and CT12. Rule from n
 - **Colour** is the app's existing status language only (`piUi.tsx`): teal for ready and
   gains, amber for pending and not recorded, red for the usual plan, ink table headers.
   No hue per agent or per use case (WP CT13's rule stands).
+
+### WP CT15 — Project Intelligence's visual language
+
+The author pointed at the Project Intelligence page as the reference for colour and
+taste. The tower now uses that page's own atoms (`src/components/intelligence/piUi.tsx`):
+mono upper-case kickers with a count chip for section heads, `MonoChip` for status,
+white agent cards with the icon on a 12 % tinted square in a layer colour, and the
+soft teal / amber / purple bands of the "My files" and "Project memory" panels for the
+baseline, guardrail and generative-AI headers. The black agent boxes and black table
+headers are gone. This replaces WP CT13's "no colour" rule: colour is allowed where
+it is one of that page's tints, and nowhere else.

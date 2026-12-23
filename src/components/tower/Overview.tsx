@@ -8,7 +8,7 @@ import { RESOLVED_SETTINGS, settingMeaning } from "@/lib/sim/coordination";
 import { formatMoney } from "@/lib/sim/money";
 import { TOWER_AGENTS } from "@/lib/sim/towerAgents";
 import { PREPARE_REACT, RECORDED_SETTINGS, TOWER_CASES, type CaseId, type TowerCase } from "@/lib/sim/towerCases";
-import { LAYER, StatusDot, TH } from "@/components/intelligence/piUi";
+import { KX, MonoChip, StatusDot } from "@/components/intelligence/piUi";
 import { AgentBox } from "./AgentRow";
 import { Micro } from "./CaseParts";
 
@@ -17,7 +17,6 @@ const tower = arm("tower");
 const usual = arm("static");
 const CASE_ICON: Record<CaseId, LucideIcon> = { "prepare-react": ShieldCheck, sense: Radar, plan: CalendarClock };
 const OK_TEXT = "text-[#0e7f88]";
-const PENDING = "border-[#e8c48a] bg-[#fdf6ea] text-[#9a6206]";
 const CARD = "rounded-sm border border-[var(--hair-border)] bg-card";
 const pts = (x: number) => `+${(x * 100).toFixed(1)} points`;
 const pm = (st: { mean: number; half_width: number }) => `${pct(st.mean)} \u00b1 ${(st.half_width * 100).toFixed(1)} pts`;
@@ -47,15 +46,15 @@ const BASELINE: { label: string; value: string | null; reason?: string }[] = [
   { label: "Evidence", value: `${pm(tower.fill)} with agents \u00b7 ${pm(usual.fill)} usual plan \u00b7 ${study.generated_by}` },
 ];
 
-const RULES: { title: string; rows: [string, string][] }[] = [
-  { title: "Guardrails on every agent", rows: [
+const RULES: { title: string; tone: React.CSSProperties; rows: [string, string][] }[] = [
+  { title: "Guardrails on every agent", tone: { borderColor: "#f3e2ad", background: "rgba(224,147,11,.06)", color: "#9a6206" }, rows: [
     ["Preparation", setting("prep_budget")],
     ["Price", `${setting("max_bid_pct")}; only a tested plan may raise it`],
     ["Bargaining", `At most ${setting("max_rounds")}`],
     ["Alerts", setting("alert_threshold")],
     ["Plans tested", `${tower.activity?.rehearsals.toFixed(1)} per run in the simulator, ${tower.activity?.plans_switched.toFixed(1)} changed`],
   ] },
-  { title: "Generative AI, kept in bounds", rows: [
+  { title: "Generative AI, kept in bounds", tone: { borderColor: "#ece5fb", background: "rgba(124,58,237,.05)", color: "#7c3aed" }, rows: [
     ["Where", "Risk and Planning lead only"],
     ["May do", `Judge a warning; pick from a menu of ${strategist.menu.length} settings`],
     ["May not", "Set a quantity, a price or an order"],
@@ -85,19 +84,17 @@ function Kpi({ label, usual: u, agents, delta }: { label: string; usual: string;
 function Decision({ c }: { c: TowerCase }) {
   const Icon = CASE_ICON[c.id];
   return (
-    <li data-case-card={c.id} className={cn(CARD, "flex flex-col border-t-2")} style={{ borderTopColor: c.built ? LAYER.process : LAYER.firm }}>
+    <li data-case-card={c.id} className={cn(CARD, "flex flex-col")}>
       <div className="flex flex-col gap-1.5 p-4">
         <span className="flex items-center gap-2"><Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden /><Micro>{`Use case ${c.n}`}</Micro>
-          {c.built
-            ? <span className={cn("ml-auto flex items-center gap-1.5 text-[11px] font-medium", OK_TEXT)}><StatusDot ok />Ready</span>
-            : <span className={cn("ml-auto flex items-center gap-1.5 rounded-sm border px-1.5 py-0.5 text-[11px] font-medium", PENDING)}><StatusDot pending />In progress</span>}</span>
+          <MonoChip color={c.built ? "#0f8a94" : "#9a6206"} className="ml-auto text-[10px] uppercase tracking-[0.12em]">{c.built ? "Ready" : "In progress"}</MonoChip></span>
         <span className="text-lg font-semibold tracking-tight">{c.name}</span>
         <p className="text-[13px] leading-snug text-muted-foreground" data-question>{c.question}</p>
       </div>
       <ol className="flex flex-1 flex-col gap-2.5 border-t border-[var(--hair-divider)] p-4">
         {c.stages.map((st, i) => (
           <li key={st.name} data-stage={st.name} className="flex items-baseline gap-2.5">
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center self-center rounded-full bg-foreground text-[11px] font-semibold text-background" aria-hidden>{i + 1}</span>
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center self-center rounded-sm font-mono text-[10px] font-semibold" style={{ background: "rgba(20,184,196,.12)", color: "#0f8a94" }} aria-hidden>{i + 1}</span>
             <span className="w-16 shrink-0 text-sm font-semibold">{st.name}</span>
             <span className="text-[13px] leading-snug text-muted-foreground">{st.does}</span>
           </li>
@@ -114,7 +111,7 @@ function Decision({ c }: { c: TowerCase }) {
 
 /** The cockpit: the quarter's figures, the three decisions, the team, and what the figures rest on. */
 export default function Overview({ onAgent }: { onAgent: (id: string) => void }) {
-  const H = "text-sm font-semibold";
+  const H = cn(KX, "flex items-center gap-2 text-[11px] text-foreground");
   return (
     <div className="flex flex-col gap-8" data-screen="overview">
       <section aria-labelledby="cockpit" className="flex flex-col gap-3">
@@ -128,13 +125,13 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
       </section>
 
       <section aria-labelledby="cases" data-section="cases" className="flex flex-col gap-3">
-        <h3 id="cases" className={H}>Decisions the agents support</h3>
+        <h3 id="cases" className={H}>Decisions the agents support<MonoChip>{TOWER_CASES.length}</MonoChip></h3>
         <ul className="grid gap-3 md:grid-cols-3">{TOWER_CASES.map((c) => <Decision key={c.id} c={c} />)}</ul>
       </section>
 
       <section aria-labelledby="team" data-section="team" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-          <h3 id="team" className={H}>The agent team</h3>
+          <h3 id="team" className={H}>The agent team<MonoChip>{TOWER_AGENTS.length}</MonoChip></h3>
           <span className="text-xs text-muted-foreground">Click an agent for its rules and settings</span>
         </div>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-7" data-testid="team">
@@ -145,17 +142,17 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
       <section aria-labelledby="trust" data-section="trust" className="flex flex-col gap-3">
         <h3 id="trust" className={H}>Why you can trust the plan</h3>
         <div data-trust data-testid="baseline" className={cn(CARD, "flex flex-col overflow-hidden")}>
-          <div className="flex flex-wrap items-center gap-2 bg-[--brand-ink] px-4 py-2 text-white">
-            <StatusDot pending />
-            <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em]">Simulation baseline</span>
-            <span className="text-xs text-white/70">Study model, not a project{"\u2019"}s Validated Model</span>
+          <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2" style={{ borderColor: "#e2f4f6", background: "rgba(20,184,196,.05)" }}>
+            <StatusDot ok />
+            <span className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[#0f8a94]">Simulation baseline</span>
+            <span className="text-xs text-muted-foreground">Study model, not a project{"\u2019"}s Validated Model</span>
             <Link to="/simulation-lab" className="ml-auto flex min-h-11 items-center gap-1 text-xs font-medium underline-offset-2 hover:underline md:min-h-0">Open the Simulation Lab<ArrowRight className="h-3.5 w-3.5" aria-hidden /></Link>
           </div>
           <dl className="flex flex-col divide-y divide-[var(--hair-divider)]">
             {BASELINE.map((l) => (
               <div key={l.label} className="grid gap-x-4 px-4 py-1.5 md:grid-cols-[13rem_1fr]">
                 <dt className="text-xs text-muted-foreground">{l.label}</dt>
-                <dd className="font-mono text-[12px] leading-relaxed">{l.value ?? <span className="text-[#9a6206]">{l.reason}</span>}</dd>
+                <dd className="font-mono text-[12px] leading-relaxed">{l.value ?? <span className="text-muted-foreground">{l.reason}</span>}</dd>
               </div>
             ))}
           </dl>
@@ -163,7 +160,7 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
         <div className="grid gap-3 md:grid-cols-2">
           {RULES.map((t) => (
             <div key={t.title} data-trust className={cn(CARD, "flex flex-col overflow-hidden")}>
-              <span className={cn(TH, "px-4 py-2 text-[11px]")}>{t.title}</span>
+              <span className="border-b px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.2em]" style={t.tone}>{t.title}</span>
               <dl className="flex flex-col divide-y divide-[var(--hair-divider)]">
                 {t.rows.map(([k, v]) => (
                   <div key={k} className="grid grid-cols-[7rem_1fr] gap-3 px-4 py-1.5 text-[13px]">
@@ -178,7 +175,7 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
 
       <section aria-label="About these figures" data-section="replay" className="flex flex-col gap-2">
         <div data-provenance className={cn(CARD, "flex flex-col gap-2 px-4 py-3 md:flex-row md:items-center md:gap-4")}>
-          <span className="w-fit shrink-0 rounded-[3px] bg-foreground px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-background">Replay</span>
+          <MonoChip color="#9a6206" className="w-fit shrink-0 text-[10px] uppercase tracking-[0.16em]">Replay</MonoChip>
           <p className="text-[13px] font-medium leading-snug">
             Replayed from the study, not a live run.{" "}
             <span className="font-normal text-muted-foreground">A small invented network: the figures show how the agents work, not what a real company saves.</span>
