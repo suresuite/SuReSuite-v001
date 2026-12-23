@@ -51,6 +51,7 @@ export const CHAT_MODEL_CODES: Record<string, string> = {
   'gemini-2.5-flash': 'google/gemini-2.5-flash',
   'gpt-5': 'openai/gpt-5',
   'gpt-5-mini': 'openai/gpt-5-mini',
+  'gpt-5.5': 'openai/gpt-5.5',
   'deepseek-chat': 'deepseek/deepseek-chat',
   // Self-hosted rungs — mirror of providers.ts CHAT_MODEL_CODES. A deployment
   // without LOCAL_MODEL_BASE_URL simply never grants these codes, so they stay

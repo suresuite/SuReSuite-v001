@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowRight, FileText, Mail } from "lucide-react";
-import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -12,6 +11,7 @@ import { PREPARE_REACT, RECORDED_SCENARIO, prepItems, prepSpend, prepWords, runL
 import { stepExchange, towerStep } from "@/lib/sim/towerSteps";
 import { STORY_COLORS } from "@/components/demo/story/storyTheme";
 import { AgentRow } from "./AgentRow";
+import { LiveGate } from "./LiveGate";
 import { Info, Block, Micro, RunBar } from "./CaseParts";
 import { TONE } from "./tone";
 
@@ -53,7 +53,7 @@ function Deliveries() {
   );
 }
 
-export default function CasePrepareReact({ onAgent, changed }: { onAgent: (id: string) => void; changed: boolean }) {
+export default function CasePrepareReact({ onAgent, changed, settings }: { onAgent: (id: string) => void; changed: boolean; settings: Record<string, unknown> }) {
   const [sc, setSc] = useState<Scenario>(RECORDED_SCENARIO);
   const [draft, setDraft] = useState<string | null>(null);
   const prepare = useMemo(() => stepExchange("prepare", recordedTrace), []);
@@ -155,7 +155,10 @@ export default function CasePrepareReact({ onAgent, changed }: { onAgent: (id: s
         </div>
       </Block>
 
-      <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} /></Block>
+      <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} />
+        <LiveGate stops plan={{ settings: { ...settings, prep_budget: sc.budget }, outage: { supplier: sc.supplier, week: sc.week, weeks: sc.weeks } }}
+          writes={[`Stop in week ${sc.week} for ${sc.weeks} weeks`, `Budget ${formatMoney(sc.budget)}`, `${Object.keys(settings).length} agent settings changed`]} />
+      </Block>
 
       <Block n={4} id="result" title="Result" aside={`${signedMoney(PREPARE_REACT.gain)} net revenue over the usual plan`}>
         <div className="grid gap-6 md:grid-cols-2">
@@ -202,7 +205,7 @@ export default function CasePrepareReact({ onAgent, changed }: { onAgent: (id: s
           {recommend.map((r) => <li key={r} className="flex gap-2"><ArrowRight className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{r}</li>)}
         </ul>
         <div className="flex flex-col gap-2 md:flex-row">
-          <Button asChild className="min-h-11 md:h-9 md:min-h-0"><Link to="/control-tower?view=company" data-action="adopt">Adopt for next cycle</Link></Button>
+          <Button asChild className="min-h-11 md:h-9 md:min-h-0"><a href="#own-data" data-action="adopt">Adopt for next cycle</a></Button>
           <Button variant="outline" className="min-h-11 md:h-9 md:min-h-0" onClick={() => setDraft(message)} data-action="message"><Mail className="mr-1.5 h-4 w-4" aria-hidden />Draft a message</Button>
           <Button variant="outline" className="min-h-11 md:h-9 md:min-h-0" onClick={report} data-action="report"><FileText className="mr-1.5 h-4 w-4" aria-hidden />Stakeholder report</Button>
         </div>

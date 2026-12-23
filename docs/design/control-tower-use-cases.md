@@ -517,3 +517,40 @@ and "Your company" / "How it works" in the same look.
 The blue accent, pills and round corners of "Your company" give way to the page's own:
 teal for what is chosen, square corners, white cards on the grey ground. No behaviour
 changed. "How it works" (the long story) keeps its own layout for now.
+
+### WP CT21 — the live step: save the page's inputs to a scenario, run in the Lab
+
+Both pull requests are merged and deployed, so a use case can now leave the replay.
+Each page's Run block ends in "Your own data" (`LiveGate` → `LiveRun`):
+
+- It **saves** to a scenario of the open project, through the Lab's own `update`: the
+  agent settings set on the page into `recovery_overrides.coordination` (control tower
+  on, engine keys only, `towerLive.ts`), and for use case 1 the supplier stop into
+  `disruption_schedule` (whole engine weeks, full outage, at one of the project's own
+  suppliers). Every other override and every other event is kept.
+- It does **not dispatch**. "Run in the Lab" opens the Lab, which holds the one
+  dispatch client with its gates, capacity and reuse prompt (`dispatch.ts`). A second
+  dispatch path on this page would be a fork of that.
+- A visitor sees a sign-in line; the demo session reads and cannot save.
+- "Adopt for next cycle" now leads to this step.
+- The page's own figures stay the replay's and say so; a live run's results are read
+  in the Lab.
+
+Still open: the rules-or-AI choice on an agent card is not saved, because the engine
+has no setting for it yet and no provider is chosen; real generative-AI answers wait
+on that choice and its key.
+
+### WP CT22 — the generative-AI answers are a model's, recorded
+
+The Risk manager's reading of the warning and the Planning lead's two strategy
+choices are now recorded answers of an OpenAI model (the model id is in
+`docs/research/control-tower-llm-decisions.json` and in the study), not the
+hand-made example. They were recorded once by `record-llm-strategist.yml`, through
+`providers.ts`, with the provider key the repository holds; every other run replays
+the recording and calls no model. The pages read the study, so the "example" label
+is gone because the study no longer says it is one.
+
+OpenAI had retired both snapshots the model registry named; a snapshot the account
+serves was added to the registry and the picker, and is now the app's default model
+(owner decision, 2026-12-23). A user whose account carries an explicit model
+allow-list needs the new model granted; everyone else has it.

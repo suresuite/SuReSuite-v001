@@ -19,6 +19,7 @@ import {
 export const CHAT_MODELS = [
   { id: "gpt-5", label: "GPT-5" },
   { id: "gpt-5-mini", label: "GPT-5 mini" },
+  { id: "gpt-5.5", label: "GPT-5.5" },
 ] as const;
 
 // Labels for every model a past turn may name, hidden ones included, so an
@@ -30,7 +31,7 @@ const MODEL_LABELS: Record<string, string> = {
 };
 
 // Mirrors providers.ts DEFAULT_MODEL_ID — keep the two in sync.
-export const DEFAULT_MODEL_ID = "gpt-5";
+export const DEFAULT_MODEL_ID = "gpt-5.5";
 
 export function getStoredModel(): string {
   if (typeof window === "undefined") return DEFAULT_MODEL_ID;

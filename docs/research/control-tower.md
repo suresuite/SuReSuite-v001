@@ -76,28 +76,28 @@ The full control tower against the v1 agents and `static` in four more worlds. A
 | false alarm | Both warnings arrive and nothing happens |
 | calm | No event, no warning |
 
-## An LLM as strategist: does judgement add anything? (EXAMPLE, NOT A RECORDED MODEL ANSWER)
+## An LLM as strategist: does judgement add anything?
 
-> **EXAMPLE, NOT A RECORDED MODEL ANSWER.** No language model has been asked yet. The answers below were written by hand so the whole path (brief, menu, schema, simulator test, paired runs) can be built and checked without a provider key. The numbers in this section are what THOSE example answers produce. They are not a result and must not be quoted as one. A person with a key replaces them with `study_control_tower.py --record-llm`.
+> Recorded answers of `gpt-5.5-2026-04-23`, replayed. No run of this script calls a model; it reads `docs/research/control-tower-llm-decisions.json` and fails when a brief or a prompt has changed since it was answered.
 
 Two agents of the roster judge; the others keep their rules (`docs/demo/storyline.md` §5b). The **risk manager** reads one news article in week 22 and says how likely, how long, and which of our suppliers; its answer becomes the warning the planners act on. The **planning lead** sets the strategy in week 22 and again in week 26, choosing from a menu of existing P-X.2 settings (generated from the policy registry) and never an order quantity. Before a strategy is used it is played forward against the plan in force, in the firm's own belief copy of the run; when it scores worse, the rule-based plan stays. Both are briefed on what the firm knows in replication 4 (the one the conversation shows), and the same answers are applied in all 12 paired replications.
 
 | Moment | Agent | Answer | In its own words |
 |---|---|---|---|
-| Week 22 | Risk manager | severity high, verified, starts in 8 weeks, lasts 10–18 weeks, reaches A | Example. The union and the company both confirm the vote, so this is more than a rumour. The walkout starts in eight weeks and an analyst expects ten to eighteen. Our map shows this firm supplies Supplier A. |
-| Week 22 | Planning lead | `safety_weeks` = 3.0, `max_bid_pct` = 45.0 | Example. Supplier A is expected to stop in eight weeks and it is first in the stress test. I would hold a week more cover and be ready to outbid other buyers for backup capacity. |
-| Week 26 | Planning lead | `safety_weeks` = 4.0, `pushout_weeks` = 3 | Example. The key customer will now order much more of P2 while Supplier A is down. I would hold more cover and ask smaller customers for a shorter delay. |
+| Week 22 | Risk manager | severity medium, verified, starts in 8 weeks, lasts 10–18 weeks, reaches A | Tavora Castings is recorded as T2-X, and the verified supply map shows T2-X supplies our direct supplier A. The strike vote is confirmed by Tavora and the union says the walkout starts in eight weeks. The article gives an expected stoppage range of ten to eighteen weeks. |
+| Week 22 | Planning lead | `safety_weeks` = 4, `max_bid_pct` = 50 | A verified 14-week disruption is expected to reach supplier A, and mA is tied for the highest stress-test loss. Current mA stock and the reserved backup help, but they may not cover the full disruption, so the plan should build a larger buffer and allow higher premiums if supply tightens. |
+| Week 26 | Planning lead | `max_bid_pct` = 50, `pullin_weeks` = 8, `safety_weeks` = 3 | A verified disruption reaches supplier A from week 30 for about 14 weeks, and mA is the highest stress-test exposure, so procurement should be willing to pay more and carry a larger shortfall buffer. The verified P2 demand increase begins in week 34 and P2 is close to capacity, so extending pull-in lets sales smooth some future demand into earlier spare capacity. |
 
 | World | Arm | Fill | K's fill | Lost sales (€) | Net revenue (€) |
 |---|---|---|---|---|---|
 | perfect storm | control tower (rules) | 0.998 ± 0.003 | 0.999 ± 0.002 | 795 ± 1,128 | 334,070 ± 2,029 |
-| perfect storm | + LLM strategist | 0.998 ± 0.003 | 0.999 ± 0.002 | 729 ± 962 | 334,060 ± 2,002 |
+| perfect storm | + LLM strategist | 1.000 ± 0.001 | 1.000 | 137 ± 224 | 334,440 ± 2,179 |
 | false alarm | control tower (rules) | 0.999 ± 0.001 | 1.000 ± 0.000 | 215 ± 300 | 327,369 ± 2,325 |
 | false alarm | + LLM strategist | 0.999 ± 0.001 | 1.000 ± 0.000 | 215 ± 300 | 327,369 ± 2,325 |
 
 | World | Δ fill | Δ K's fill | Δ lost sales (€) | Δ net revenue (€) | Week 22: used / worse, default kept / no difference | Week 26: used / worse, default kept / no difference |
 |---|---|---|---|---|---|---|
-| perfect storm | +0.000 ± 0.001 | +0.000 ± 0.000 | -66 ± 174 | -9 ± 249 | 1 / 11 / 0 of 12 | 4 / 2 / 6 of 12 |
+| perfect storm | +0.002 ± 0.003 | +0.001 ± 0.002 | -658 ± 1,122 | +371 ± 1,075 | 1 / 11 / 0 of 12 | 5 / 7 / 0 of 12 |
 | false alarm | identical | identical | identical | identical | 0 / 12 / 0 of 12 | 0 / 12 / 0 of 12 |
 
 Δ is the paired difference, strategist minus control tower; `*` when its interval excludes zero. The last columns count, per replication, what the simulator's test did with the strategy.
