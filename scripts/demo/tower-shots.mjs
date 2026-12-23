@@ -7,6 +7,7 @@ const base = process.env.TOWER_URL ?? "http://127.0.0.1:4182";
 const full = async (p) => { await p.evaluate(() => window.scrollTo(0, 0)); };
 const shots = [
   ["1-overview", "/control-tower", null],
+  ["1-overview-full", "/control-tower", full, true],
   ["2-prepare-react", "/control-tower?case=prepare-react", null],
   ["2-prepare-react-full", "/control-tower?case=prepare-react", full, true],
   ["3-agent-card", "/control-tower?case=prepare-react", async (p) => { await p.locator('[data-agent="finance"]').first().click(); }],

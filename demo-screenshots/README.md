@@ -16,11 +16,12 @@ These are renders of the real Lab components (`DemandShockEditor`, `Coordination
 
 ## The Control Tower page (G23 WP CT1)
 
-`control-tower/` holds the page `/control-tower` as of WP CT9, at 1440 by 900 (`-desktop`) and on an iPhone 13 (`-phone`). The page is a cockpit with use cases. Everything shown is replayed from the study's files, with no database, and the page says so. Retake them with `node scripts/demo/tower-shots.mjs demo-screenshots/control-tower` against a local server on port 4182.
+`control-tower/` holds the page `/control-tower` as of WP CT10, at 1440 by 900 (`-desktop`) and on an iPhone 13 (`-phone`). The page is a cockpit with use cases. Everything shown is replayed from the study's files, with no database, and the page says so. Retake them with `node scripts/demo/tower-shots.mjs demo-screenshots/control-tower` against a local server on port 4182.
 
 | File | What it shows |
 |---|---|
 | `1-overview-*` | The cockpit: four figures, the three use cases, the agent team |
+| `1-overview-full-*` | The whole overview, with "Why you can trust the plan" |
 | `2-prepare-react-*` | Use case 1, first screen: the answer and the scenario inputs |
 | `2-prepare-react-full-*` | Use case 1, the whole page: the five blocks |
 | `3-agent-card-*` | An agent's card: job, rules, settings |

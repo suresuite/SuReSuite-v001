@@ -344,3 +344,18 @@ log) and `towerAgents.ts` (icon, job, rules, owned settings). Tests in
 Not done in this package: scenario inputs do not start a run; settings are not
 saved; "Your company" is not restyled; the storyline and the video script
 still describe the six-step story.
+
+### WP CT10: agent box, replay strip, "Why you can trust the plan"
+
+After the author's review of CT9.
+
+- The agent box reads top to bottom: icon in its own tile, name, job. On the
+  overview a fourth line says how it decides ("Rules" or "Rules or AI"). On a
+  phone the box stays one row, icon left, so seven agents fit in two columns.
+- The note under the figures is a strip: a "Replay" tag, one sentence on what
+  the figures are, and runs, seed, engine and run as labelled values.
+- A new section under the team, four cards: simulation engine, tools,
+  guardrails, traceable. Each point is a fact of the product (plans tested in
+  scsim on what the company knows that week; quantities computed, not written
+  by a language model; finance's budget rule; bid and round limits; the fixed
+  menu for generative AI; the weekly log; seed and engine version).

@@ -235,6 +235,8 @@ describe("the cockpit overview", () => {
     expect(text).toContain(formatMoney(arm("tower").net_revenue.mean));
     expect(text).toContain("Replayed from the study, not a live run");
     expect(text).toContain("invented");
+    expect(text).toContain(`scsim ${study.engine_version}`);
+    expect(text).toContain(String(study.seed));
   });
   it("offers the three use cases, each with a promise of at most eight words", () => {
     expect(TOWER_CASES.map((c) => c.name)).toEqual(["Prepare and react", "Sense, assess, monitor", "Plan a normal week"]);
@@ -250,9 +252,13 @@ describe("the cockpit overview", () => {
     for (const a of TOWER_AGENTS) expect(over).toContain(`data-agent="${a.id}"`);
   });
   it("keeps to its text budget", () => {
-    const body = over.slice(over.indexOf('data-screen="overview"')).replace(/<p[^>]*data-provenance[^>]*>[\s\S]*?<\/p>/g, " ");
-    // four figures, three cases and seven agents, each a label and a line
-    expect(words(body).length).toBeLessThanOrEqual(160);
+    const whole = over.slice(over.indexOf('data-screen="overview"'));
+    const trust = whole.slice(whole.indexOf('data-section="trust"'));
+    expect((trust.match(/data-trust/g) ?? []).length).toBe(4);
+    expect(words(trust).length).toBeLessThanOrEqual(110);
+    const body = whole.slice(0, whole.indexOf('data-section="trust"')).replace(/<div[^>]*data-provenance[^>]*>[\s\S]*?<\/dl><\/div>/g, " ");
+    // four figures, three cases and seven agents, each a label, a line and how it decides
+    expect(words(body).length).toBeLessThanOrEqual(175);
   });
 });
 
