@@ -1,0 +1,69 @@
+name: Record the control-tower LLM strategist (paid, on request)
+
+# docs/demo/fable-prompt-llm-and-video.md "Record, then replay".
+# `study_control_tower.py --record-llm` asks the platform's default model for the
+# strategist's answers (a handful of calls, through providers.ts) and writes
+# docs/research/control-tower-llm-decisions.json. Normal CI never calls a model;
+# this is the one place a person asks for a recording.
+#
+# SPEND GUARD (owner directive 2026-11-07, ai-agent-model-eval.yml): no merge may
+# spend provider credits. So this runs on a manual dispatch, or on a push of the
+# request file to ONE named working branch. A merge into main cannot fire it.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "a model id the platform knows (empty = the platform default)"
+        required: false
+        default: ""
+  push:
+    branches: [claude/gracious-einstein-t50tui]
+    paths: [.github/record-llm-request]
+
+concurrency:
+  group: record-llm-strategist
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write   # publish the recording to the llm-recording-results branch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.7   # pinned, as in scsim-tests.yml (§4 D165)
+      - name: Install scsim
+        run: pip install "./scsim[dev]"
+      - name: Record
+        id: record
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          MODEL: ${{ inputs.model }}
+        run: |
+          set -o pipefail
+          for k in OPENAI_API_KEY GEMINI_API_KEY DEEPSEEK_API_KEY; do
+            if [ -n "${!k}" ]; then echo "$k: configured"; else echo "$k: absent"; unset "$k"; fi
+          done | tee /tmp/record.log
+          python scsim/scripts/study_control_tower.py --record-llm ${MODEL:+--llm-model "$MODEL"} 2>&1 | tee -a /tmp/record.log
+      - name: Publish to llm-recording-results
+        if: always()
+        run: |
+          mkdir -p /tmp/out && cp -r docs/research /tmp/out/research
+          cp /tmp/record.log /tmp/out/record.log 2>/dev/null || echo "(no log)" > /tmp/out/record.log
+          git config user.name "record-llm-strategist"
+          git config user.email "actions@github.com"
+          git checkout --orphan llm-recording-tmp
+          git rm -rfq . || true
+          rm -rf results && mkdir -p results && cp -r /tmp/out/. results/
+          git add results
+          git commit -qm "LLM strategist recording, run ${{ github.run_id }}: ${{ steps.record.outcome }} (from ${{ github.sha }})"
+          git push -f origin HEAD:llm-recording-results
