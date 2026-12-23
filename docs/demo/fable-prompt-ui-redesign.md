@@ -90,7 +90,47 @@ Look at `demo-screenshots/` and at the running UI:
 - After a run, the user has to dig into the conversation to find what made the
   difference.
 
-### 3.2a The presentation concept the author asked to be explored first
+### 3.2 Ideas proposed earlier (weigh them; keep, change or reject each, with reasons)
+
+- **A goal-first start.** Ask "What is happening?" and offer situation tiles (a supplier
+  is in trouble · a customer wants more · get ready before trouble · an alert came in ·
+  see how it works), each with a short flow of a few questions and a preset for
+  everything else.
+- **Three decisions** for most users (key customer · preparation budget · which acts the
+  agents may use). Everything else goes behind "Fine-tune" or "Advanced", with a one-line
+  summary when closed.
+- **One structure everywhere:** `The problem · 1 Prepare · 2 Sense · 3 Respond ·
+  4 Recover · The result`, used for settings, the conversation, results, the story and
+  the video's chapter tracker.
+- **The result first:** one big before → after number (orders delivered on time), then
+  money saved and whether the key customer was served, then the three decisions that
+  mattered (each opening the conversation at that moment), then "Why?" and "Compare step
+  by step".
+- **Adaptive to data:**
+  - prefill from the project's customers, stress-test ranking and newest Sentinel alert;
+  - a new alert appears as the first option;
+  - a use case the project cannot support yet says what is missing and links to it;
+  - a returning user lands on their last result.
+- **A text budget,** measured. For example: headings of at most 6 words, one helper
+  line of at most 12 words per screen, and buttons of at most 3 words. Everything else
+  goes behind an ⓘ or into the story.
+- **The story for newcomers** inside the page (it replaces the planned separate
+  `/resilience-story` route), from the study's data, with no database and no account
+  needed, and reachable in the visitor demo session.
+- **Units and meanings on every number:** "+25 % capacity with overtime", "Book 50 % of
+  weekly need at the backup supplier", "Test each plan 10 weeks ahead".
+- **One primary button per screen.** Empty states that offer the next step. An ⓘ
+  definition for every supply chain term.
+- **The two kinds of agents shown honestly:**
+  - who reasons with an LLM and who follows fixed rules;
+  - LLM proposals tested in the simulator before use;
+  - a person approves what leaves the system;
+
+  all without robot icons or chat avatars.
+- The Simulation Lab's "Coordinating agents" box **stays** for expert users. The new page
+  and the Lab edit the same scenario fields, and link to each other.
+
+### 3.3 The presentation concept the author asked to be explored first
 
 The author asked for "the most intuitive way to present this work". One concept answers
 that, and it must be one of your two directions in §5. Prototype it, test it against the
@@ -142,46 +182,6 @@ alternative, and keep it only if it wins.
   - the replay is labelled as one replication, or as the average with its seed;
   - the study's network is labelled as small and invented;
   - nothing animates that the engine did not compute.
-
-### 3.2 Ideas proposed earlier (weigh them; keep, change or reject each, with reasons)
-
-- **A goal-first start.** Ask "What is happening?" and offer situation tiles (a supplier
-  is in trouble · a customer wants more · get ready before trouble · an alert came in ·
-  see how it works), each with a short flow of a few questions and a preset for
-  everything else.
-- **Three decisions** for most users (key customer · preparation budget · which acts the
-  agents may use). Everything else goes behind "Fine-tune" or "Advanced", with a one-line
-  summary when closed.
-- **One structure everywhere:** `The problem · 1 Prepare · 2 Sense · 3 Respond ·
-  4 Recover · The result`, used for settings, the conversation, results, the story and
-  the video's chapter tracker.
-- **The result first:** one big before → after number (orders delivered on time), then
-  money saved and whether the key customer was served, then the three decisions that
-  mattered (each opening the conversation at that moment), then "Why?" and "Compare step
-  by step".
-- **Adaptive to data:**
-  - prefill from the project's customers, stress-test ranking and newest Sentinel alert;
-  - a new alert appears as the first option;
-  - a use case the project cannot support yet says what is missing and links to it;
-  - a returning user lands on their last result.
-- **A text budget,** measured. For example: headings of at most 6 words, one helper
-  line of at most 12 words per screen, and buttons of at most 3 words. Everything else
-  goes behind an ⓘ or into the story.
-- **The story for newcomers** inside the page (it replaces the planned separate
-  `/resilience-story` route), from the study's data, with no database and no account
-  needed, and reachable in the visitor demo session.
-- **Units and meanings on every number:** "+25 % capacity with overtime", "Book 50 % of
-  weekly need at the backup supplier", "Test each plan 10 weeks ahead".
-- **One primary button per screen.** Empty states that offer the next step. An ⓘ
-  definition for every supply chain term.
-- **The two kinds of agents shown honestly:**
-  - who reasons with an LLM and who follows fixed rules;
-  - LLM proposals tested in the simulator before use;
-  - a person approves what leaves the system;
-
-  all without robot icons or chat avatars.
-- The Simulation Lab's "Coordinating agents" box **stays** for expert users. The new page
-  and the Lab edit the same scenario fields, and link to each other.
 
 ## 4. Research first
 
@@ -239,9 +239,9 @@ considered, your choice and why:
 12. The name, and its place in the navigation.
 13. What you deliberately do not build.
 
-Explore **at least two clearly different directions**, one of them §3.2a, as quick wireframes (static HTML
-or a development-only route, with real components and story-true data). Pick one and
-explain why.
+Explore **at least two clearly different directions**, one of them §3.3, as quick
+wireframes (static HTML or a development-only route, with real components and
+story-true data). Pick one and explain why.
 
 **Checkpoint.** Commit and push the design document with screenshots of both directions
 (desktop 1440×900 and phone iPhone 13), then write the author a short summary:
