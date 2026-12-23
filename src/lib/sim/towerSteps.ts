@@ -151,7 +151,7 @@ export function shortLine(m: AgentMessage): string {
     case "proposal/request": return "Asks for a plan";
     case "eta/inform": return `Back in ${n0(c.remaining_weeks).toFixed(0)} weeks`;
     case "priorities/inform": return `Build ${c.first} first`;
-    case "proposal/propose": return n0(c.actions) > 0 ? `Proposes ${n0(c.actions).toFixed(0)} purchases` : "No extra buying needed";
+    case "proposal/propose": return n0(c.actions) > 0 ? (n0(c.actions) === 1 ? "Proposes 1 purchase" : `Proposes ${n0(c.actions).toFixed(0)} purchases`) : "No extra buying needed";
     case "approval/inform": return n0(c.spend) > 0 ? `Approves ${euros(c.spend)}` : "Nothing to pay";
     case "spare_capacity/propose":
       if (n0(c.spare_units) <= 0) return "No capacity";
@@ -162,6 +162,15 @@ export function shortLine(m: AgentMessage): string {
     case "pushout/cfp": return `Can ${units(c.units)} units wait ${n0(c.weeks)} weeks?`;
     case "pushout/accept": return `Yes: deliver in week ${n0(c.to_week)}`;
     case "overtime/request": return `Asks overtime for ${units(c.extra_units)} units`;
+    case "assessment/request": return "Asks for the risk picture";
+    case "plan/inform": return "Sends the plan to carry out";
+    case "rehearsal/inform": return `Tests 3 plans, keeps ${String(c.committed ?? "").replace(/_/g, " ")}`;
+    case "spare_capacity/cfp": return `Asks for spare capacity of ${c.material ?? "a part"}`;
+    case "order/confirm": return `Confirms ${units(c.units)} units of ${c.material}`;
+    case "order/refuse": return `Cannot supply ${units(c.units)} units of ${c.material}`;
+    case "confirmation/inform": return "Confirms its orders early";
+    case "pullin/cfp": return `Can ${units(c.units)} units come ${n0(c.weeks)} weeks early?`;
+    case "pullin/accept": return `Yes: deliver in week ${n0(c.to_week)}`;
     default: return `${PERFORMATIVE_LABELS[m.performative] ?? m.performative} ${m.subject.replace(/_/g, " ")}`;
   }
 }
@@ -246,4 +255,31 @@ export function stepFacts(id: ChapterId, trace: DecisionTrace): StepFacts {
     default:
       return { signal: "", detail: "", effects: [] };
   }
+}
+
+/** Left to right in a full picture: suppliers, then our agents in the order work flows, then customers. */
+const ORDER = ["network_analyst", "risk", "orchestrator", "procurement", "finance", "production", "execution", "sales"];
+function laneRank(id: string): number {
+  if (id.startsWith("supplier:")) return -1;
+  if (id.startsWith("customer")) return ORDER.length;
+  const i = ORDER.indexOf(id);
+  return i < 0 ? ORDER.length - 1 : i;
+}
+
+/** Every recorded message of one week, in the order it was sent, with every party that spoke. */
+export function weekExchange(trace: DecisionTrace, week: number): Exchange {
+  const entries = agentConversation(trace).find((w) => w.week === week)?.entries ?? [];
+  const lines: ExchangeLine[] = entries.filter((x): x is AgentMessage => x.kind === "message").map((m, i) => ({
+    n: i + 1, from: m.sender, to: m.receiver, text: shortLine(m), message: m,
+    refusal: m.performative === "reject" || m.performative === "refuse"
+      || (m.subject === "spare_capacity" && m.performative === "propose" && n0(m.content?.spare_units) <= 0),
+  }));
+  const ids = [...new Set(lines.flatMap((l) => [l.from, l.to]))].sort((a, b) => laneRank(a) - laneRank(b) || a.localeCompare(b));
+  const lanes = ids.map((l) => ({ id: l, label: agentLabel(l), ours: !l.startsWith("supplier:") && !l.startsWith("customer"), note: laneNote(l, week), role: ROLES[l] ?? null }));
+  return { lanes, lines };
+}
+
+/** The weeks of the recorded run that hold a message, with how many. */
+export function messageWeeks(trace: DecisionTrace): { week: number; messages: number }[] {
+  return agentConversation(trace).map((w) => ({ week: w.week, messages: w.entries.filter((x) => x.kind === "message").length })).filter((w) => w.messages > 0);
 }

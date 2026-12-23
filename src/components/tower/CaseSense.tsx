@@ -7,6 +7,7 @@ import { SENSE, recordedNumber, returnEstimates, runLog, warningPath } from "@/l
 import { pickedExchange } from "@/lib/sim/towerSteps";
 import { cn } from "@/lib/utils";
 import { AgentRow } from "./AgentRow";
+import { EveryMessage } from "./EveryMessage";
 import { LiveGate } from "./LiveGate";
 import { Actions, Block, FIELD, Field, Figure, Info, Micro, Phase, RunBar, TopBand } from "./CaseParts";
 import { TONE } from "./tone";
@@ -138,6 +139,8 @@ export default function CaseSense({ onAgent, changed, settings }: { onAgent: (id
           <AgentRow lanes={monitor.lanes.map((l) => l.id)} lines={monitor.lines} onAgent={onAgent}
             notes={Object.fromEntries(monitor.lanes.filter((l) => l.note).map((l) => [l.id, l.note!]))} />
         </div>
+        <EveryMessage from={SENSE.warningWeek} to={e.outage.to_week} start={SENSE.warningWeek} onAgent={onAgent}
+          marks={{ [SENSE.warningWeek]: "Warning arrives", [e.outage.from_week]: `Supplier ${e.outage.supplier} stops` }} />
       </Block>
 
       <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} />

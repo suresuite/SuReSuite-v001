@@ -11,6 +11,7 @@ import { PREPARE_REACT, RECORDED_SCENARIO, prepItems, prepSpend, prepWords, runL
 import { stepExchange, towerStep } from "@/lib/sim/towerSteps";
 import { STORY_COLORS } from "@/components/demo/story/storyTheme";
 import { AgentRow } from "./AgentRow";
+import { EveryMessage } from "./EveryMessage";
 import { LiveGate } from "./LiveGate";
 import { Info, Block, Micro, RunBar } from "./CaseParts";
 import { TONE } from "./tone";
@@ -153,6 +154,8 @@ export default function CasePrepareReact({ onAgent, changed, settings }: { onAge
           <AgentRow lanes={react.lanes.map((l) => l.id)} lines={react.lines} onAgent={onAgent}
             notes={Object.fromEntries(react.lanes.filter((l) => l.note).map((l) => [l.id, l.note!]))} />
         </div>
+        <EveryMessage from={10} to={e.outage.to_week} start={e.outage.from_week} onAgent={onAgent}
+          marks={{ [e.supply_warning.week]: "Warning arrives", [e.outage.from_week]: `Supplier ${e.outage.supplier} stops`, [e.surge.from_week]: `Customer ${e.surge.customer} orders more` }} />
       </Block>
 
       <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} />

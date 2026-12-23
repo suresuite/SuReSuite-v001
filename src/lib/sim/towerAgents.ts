@@ -53,6 +53,9 @@ export function towerAgent(id: string): TowerAgent | null {
 export function partyFace(id: string): { label: string; icon: AgentIcon; job: string; ours: boolean } {
   const a = towerAgent(id);
   if (a) return { label: agentLabel(id).replace(/ (manager|agent)$/, ""), icon: a.icon, job: a.job, ours: true };
+  // Two parties of the recorded run that are not one agent: the firm's own order desk, and the key customers as a group.
+  if (id === "execution") return { label: "Order desk", icon: "cart", job: "Places the orders", ours: false };
+  if (id === "customers:key") return { label: "Key customers", icon: "building", job: "Customer", ours: false };
   const customer = id.startsWith("customer:");
   return { label: agentLabel(id), icon: customer ? "building" : "truck", job: customer ? "Customer" : "Supplier", ours: false };
 }
