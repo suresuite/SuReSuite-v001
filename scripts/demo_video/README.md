@@ -1,10 +1,12 @@
 # Demo videos
 
-One folder per video (today: `product_level/` and `process_level/`), each with
+One folder per video (`product_level/`, `process_level/`, `firm_level/`, `policies/`, `simulation_lab/` and `control_tower/`), each with
 
 - `script.md` - the words: title cards, text boxes and the voice-over, shot by shot. **Edit this.**
 - `shots.mjs` - what happens on screen in each shot (the actions). Edit it only to change what is done.
-  A video about another page sets `export const startPage = "Process-Level"` (the sidebar entry it starts from).
+  A video about another page sets `export const startPage = "Process-Level"` (the sidebar entry it starts from). A video that
+  starts on a page of its own, reached by its address, sets `export const startPage = { url: "/resilience-story", ready: "#threat-title" }`;
+  one filmed in another project sets `export const project = "..."` (`DEMO_PROJECT` still overrides it).
 
 What is committed (see `.gitignore`): this README, the helpers (`build.mjs`, `lib.mjs`, `common.mjs`, `scriptfile.mjs`) and, per video, its
 `script.md` and `shots.mjs`. That is everything needed to make the videos again. What is NOT committed: `out/` (every recording and
@@ -30,7 +32,11 @@ node scripts/demo_video/build.mjs product_level assemble --no-script   # only th
 node scripts/demo_video/build.mjs product_level voice            # the voice script, as [Voice 01] ...
 node scripts/demo_video/build.mjs product_level table            # the script as a table (Screen | Box | Voice), to read
 node scripts/demo_video/build.mjs product_level thumbnail        # the cover card as a picture: out/product_level/thumbnail.png
+node scripts/demo_video/build.mjs control_tower srt              # the captions: out/control_tower/control_tower.srt
 ```
+
+`srt` cuts each shot's voice into captions of at most two lines and times them from the recorded clips (`assemble` runs it too, once
+every shot is recorded). Before a recording it times them from the planned lengths in `script.md` and says so; run it again afterwards.
 
 Record as the super user so every shot is captured (the demo account cannot read the Nexus results, so
 shots marked `Needs: signin` are skipped without it). Never put the password in a file:
@@ -71,6 +77,46 @@ re-recording. (Encoding it takes a few minutes.)
 
 `out/<video>/clips/<ID>.mp4` (one per shot) and `out/<video>/<video>.mp4` (assembled). `out/` is not
 committed.
+
+## A video told in chapters (`control_tower/`)
+
+A video that tells a story shows the viewer where they are, all the time. These are rules, in addition to the rules below.
+
+- **The story band** is drawn by the recorder at the top of the screen, on every shot that names a `**Chapter:**`: the chapter
+  tracker on the right (the current chapter filled, the others outlined) with the week under it, and the score on the left (the
+  current value large, with its label). The header of `script.md` names them once: `**Tracker:**` (the chapters, separated by `·`),
+  `**Score label:**` and `**Week label:**` (`{n}` is the week). A shot with no chapter (the opening cards, the closing slide) draws
+  no band.
+- **Per shot:** `**Chapter:**` (one of the tracker's), `**Week:**` (`22`, or `22 -> 28` when the shot moves the week), `**Score:**`
+  (`93.0 % -> 97.3 %`: the band starts at the first value and the shot sets the second with `d.scoreTo(t.score[1])` AT THE MOMENT
+  the result is on screen; `-` means no score yet), `**Goal:**` (the chapter's purpose in one sentence, on the chapter's FIRST shot
+  only; it shows for 3 seconds under the tracker) and `**Length:**` (the planned length in seconds; `list` adds them up and flags a
+  shot planned shorter than its voice).
+- **Every value in the band is a number of the study.** The score and the week are checked like the voice and the boxes are
+  (`docs/demo/claims.md`, `demoClaims.test.ts`): the test fails on a number with no source, on a score that falls or skips a step,
+  and on a tracker that differs from the product's own.
+- **Where the band goes: it takes the place of the page's top bar, and never covers content.** The band is 57 px high. The story
+  screen has a top bar of exactly that height that shows the same tracker, so there the band sits on it and the page keeps its
+  layout. On every other page the recorder moves the page down by 57 px (`html.__reserve` in `lib.mjs`: the body and the bars
+  pinned to the top), so the page's own header stays visible under the band. A box is never placed under the band (`callout`
+  keeps clear of it). The move-down is UNTESTED on the product's pages (it needs a signed-in recording): check the first frame
+  of shots A1, S2, R4 and V2.
+- **An agent is introduced by a badge beside its message, never by an icon:** `**Badge:** Finance | follows fixed rules`, shown with
+  `d.badge(target, t.badges[0], { side })`. The kind is in the product's own words (`KIND_WORDS` in `src/lib/sim/agentKinds.ts`).
+  Put the badge where it covers nothing that is explained: the page margin first.
+- **Two more cards**, drawn by the recorder (`**Layout:**`): `network` (the supply chain picture; `**Label:**` rows name the
+  suppliers, the factory and the customers; the first supplier is the one that stops and the first customer is the key customer,
+  and `d.cardState("broken")` shows the disruption) and `rows` (a title and `**Row:** Name | text` rows: a use case, a quoted report).
+  A `rows` card leaves the band in view. Consecutive cards are shown with `{ keep: true }` and `{ instant: true }`, so the page
+  never flashes between them.
+- **A box that explains two rows goes BESIDE them, not under them** (its arrows would cross the second outline), and a table whose
+  rows are not neighbours is outlined once, as a whole.
+- **A chart under the resting pointer shows its hover tooltip.** Hide it for the recording (`ready` in `control_tower/shots.mjs`).
+- **Numbers shown in the product and numbers of the study are never in one shot.** The story screen shows the study; the product
+  shows the project's own runs.
+- **A text that an LLM did not produce is never shown as an LLM's answer.** While the answers are examples, the screen's own
+  "Example" label is in the frame and the box says it again.
+- **A shot that could not be tried is marked UNTESTED** in its `TO CHECK`, with what has to be true for it to work.
 
 ## Rules for every video
 
@@ -204,6 +250,10 @@ Committed: this folder's scripts (see the top). Not committed: `out/` and the re
    `src/lib/network/firmMap.ts` (tiers and the lite map) and the Disruption dialog's firm lookup. If a video's screen looks different
    from its script, a change in the app is the usual cause: re-record that shot.
 5. **A super user** for the signed-in shots (`DEMO_USER`, `DEMO_PASS` as environment variables: never in a file).
+6. **For `control_tower/` only:** the story screen shots need nothing but the app (a production build served by `vite preview` is
+   enough, no database). Its 4 product shots need the project that "Replay this quarter" creates, and a deployment with the
+   Disruption Sentinel, the Network Cartographer and the Report Builder switched on and `DEMO_SOURCES_ENABLED=true`; the head of its
+   `script.md` lists the steps.
 
 Then `node scripts/demo_video/build.mjs <video> record all` and `assemble`.
 

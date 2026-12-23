@@ -18650,7 +18650,7 @@
           "page": "DataManager.tsx",
           "via": "rpc delete_project_dataset",
           "grain": "table",
-          "evidence": "src/pages/DataManager.tsx:736",
+          "evidence": "src/pages/DataManager.tsx:732",
           "confirmed": true
         },
         {
@@ -45627,5 +45627,5 @@
   },
   "orphans": [],
   "phantom_tables": [],
-  "contract_version": "988b1f938f16"
+  "contract_version": "45e60a47f532"
 }

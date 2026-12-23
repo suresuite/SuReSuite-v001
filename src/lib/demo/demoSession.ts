@@ -28,6 +28,11 @@ export const DEMO_PATHS = [
   "/policies",
   "/simulation-lab",
   "/developer",
+  // The story of one simulated quarter. It is public and reads only committed study
+  // files, so it is listed here to say a visitor may open it, not to unlock it; its
+  // one writing control, "Replay this quarter", refuses the demo account.
+  "/resilience-story",
+  "/control-tower",
 ] as const;
 
 export const DEMO_HOME = DEMO_PATHS[0];

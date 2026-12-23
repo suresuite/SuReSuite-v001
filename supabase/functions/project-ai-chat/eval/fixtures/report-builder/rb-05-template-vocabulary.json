@@ -14,7 +14,7 @@
   },
   "expect": {
     "error_code": "invalid_args",
-    "error_includes": "\"template_id\" must be one of risk-posture, run-results, run-comparison, disruption-brief, data-readiness, data-trust, not the string \"quarterly-magic\"",
+    "error_includes": "\"template_id\" must be one of risk-posture, run-results, run-comparison, disruption-brief, data-readiness, data-trust, run-brief, escalation, not the string \"quarterly-magic\"",
     "proposal_count": 0
   },
   "retired_reason": null

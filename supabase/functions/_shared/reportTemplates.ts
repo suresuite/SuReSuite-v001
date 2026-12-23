@@ -25,6 +25,10 @@ import "../project-ai-chat/draftTools.ts";
 // cannot disagree with the database it cites (WP 6.3).
 import "./trustReportTool.ts";
 import { TRUST_REPORT_SECTION_IDS } from "./trustReportTool.ts";
+// And traceTools registers get_agent_conversation: the run brief and the
+// escalation print what the run's agents said, resolved at render time from the
+// run's own decision trace (docs/demo/storyline.md §5b).
+import "../project-ai-chat/traceTools.ts";
 
 export const REPORT_TEMPLATE_IDS = [
   "risk-posture",
@@ -33,6 +37,8 @@ export const REPORT_TEMPLATE_IDS = [
   "disruption-brief",
   "data-readiness",
   "data-trust",
+  "run-brief",
+  "escalation",
 ] as const;
 
 export type ReportTemplateId = (typeof REPORT_TEMPLATE_IDS)[number];
@@ -65,6 +71,7 @@ export const REPORT_SOURCE_TOOLS: readonly string[] = [
   "get_procurement_spend",
   "get_data_completeness",
   "get_data_trust_report",
+  "get_agent_conversation",
 ];
 
 /** A run id the template demands, with the role name refusals use
@@ -100,6 +107,18 @@ const clampTopN = (v: unknown, fallback = 10): number => {
 };
 
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
+
+/** The escalation's week: a whole number from 0, or -1 (refused at draft). */
+export const escalationWeek = (v: unknown): number =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : -1;
+
+/** An escalation offers a person a choice: no fewer than two options, no more
+ * than three (docs/demo/storyline.md §5b). */
+export const ESCALATION_OPTIONS_MIN = 2;
+export const ESCALATION_OPTIONS_MAX = 3;
+export const ESCALATION_OPTION_MAX_CHARS = 400;
+/** The agent whose refusal an escalation is about. */
+export const ESCALATION_AGENT = "finance";
 
 /**
  * The section titles the DOCUMENT prints. Kept beside the template rather than
@@ -249,6 +268,71 @@ export const REPORT_TEMPLATES: Record<ReportTemplateId, ReportTemplateSpec> = {
         title: TRUST_SECTION_TITLES[section],
         source: { tool: "get_data_trust_report", args: { section } },
       })),
+  },
+  /**
+   * The run brief: one page a director can read (docs/demo/storyline.md §5b).
+   * The run's results, then what its agents said and did, both resolved at
+   * render time. A run with no recorded conversation prints the reason in that
+   * section, never an empty table. The commentary is optional and, when
+   * present, citation-mandatory like every narrative.
+   */
+  "run-brief": {
+    id: "run-brief",
+    label: "Run brief",
+    summary:
+      "a one-page decision brief of ONE completed run: its results, then what its coordinating agents said and did (requires run_id; week narrows the conversation)",
+    requiredArgs: ["run_id"],
+    optionalArgs: ["week"],
+    narrativeRequired: false,
+    requiredRuns: (args) => [{ role: "evidence run", arg: "run_id", run_id: str(args.run_id) }],
+    build: (args) => [
+      {
+        kind: "kpi_grid",
+        title: "What the run achieved",
+        source: { tool: "get_run_results", args: { run_id: str(args.run_id) } },
+      },
+      {
+        kind: "table",
+        title: "What the agents said and did",
+        source: {
+          tool: "get_agent_conversation",
+          args: { run_id: str(args.run_id), ...(escalationWeek(args.week) >= 0 ? { week: escalationWeek(args.week) } : {}), limit: 60 },
+        },
+      },
+    ],
+  },
+  /**
+   * Escalation to the director: when the finance agent's fixed rules refuse an
+   * action, a person decides. The page shows what finance refused that week
+   * (the run's own records), the run's results, and an AI-drafted
+   * recommendation with two or three options. reportTools.ts refuses the draft
+   * when finance refused nothing that week, or when a cited message is not in
+   * the run.
+   */
+  "escalation": {
+    id: "escalation",
+    label: "Escalation to the director",
+    summary:
+      "when the finance agent refused an action in one week of a run: what it refused, and a recommendation with 2-3 options for a person to decide (requires run_id, week, options, narrative_md)",
+    requiredArgs: ["run_id", "week", "options"],
+    optionalArgs: [],
+    narrativeRequired: true,
+    requiredRuns: (args) => [{ role: "evidence run", arg: "run_id", run_id: str(args.run_id) }],
+    build: (args) => [
+      {
+        kind: "table",
+        title: `What finance refused in week ${escalationWeek(args.week)}`,
+        source: {
+          tool: "get_agent_conversation",
+          args: { run_id: str(args.run_id), week: escalationWeek(args.week), agent: ESCALATION_AGENT, limit: 60 },
+        },
+      },
+      {
+        kind: "kpi_grid",
+        title: "What the run achieved",
+        source: { tool: "get_run_results", args: { run_id: str(args.run_id) } },
+      },
+    ],
   },
   "data-readiness": {
     id: "data-readiness",

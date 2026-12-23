@@ -39,6 +39,7 @@ import {
 import { canonicalJson, sha256Hex } from "./telemetry.ts";
 import { deploymentEnabledAgents } from "./router.ts";
 import { cardDrift, modelInForce, type ModelCardLike } from "../_shared/modelRules.ts";
+import { getAgentConversationDeclaration } from "./traceTools.ts";
 import { agentGate, CACHE_CHECK_GATE, offEverySurface, PERSONA_GATE, SKILL_GATE, type SurfaceGate } from "./surfaceGate.ts";
 import {
   AGENT_COMMON,
@@ -145,6 +146,9 @@ export function vvToolDeclarations(): ReadonlyArray<ToolDeclaration> {
   return [
     getValidationStatusDeclaration,
     getRunResultsDeclaration,
+    // The decision-trace read (traceTools.ts): what a run's coordinating
+    // agents said and did, citable row by row.
+    getAgentConversationDeclaration,
     ...(memoryEnabled() ? [getProjectMemoryDeclaration] : []),
     draftModelCardNarrativeDeclaration,
   ];

@@ -27,6 +27,13 @@
 //                         metrics_run_id, metrics_computed_at, hash_is_current }
 //   nexus_stress        { project_id, created_at, result: <the RPC's payload> }
 //   level_hashes        { project_id, scope, hash }  (current_level_hash; none = unknown)
+//   run_decision_trace_records { project_id, run_id, week, seq, policy, catalog_ref,
+//                         node_kind, node, rationale, inputs, decision,
+//                         run_records_dropped }  (run_decision_trace: ONE ROW PER RECORD
+//                         here, where the database keeps one row per week with the
+//                         records in a jsonb array - flat so that suite TC's TC-8 can
+//                         plant text in a single cell. The mirror assembles the weeks
+//                         the RPC returns; `expired` is simulation_runs.series_expired_at.)
 
 import { type BuiltContext, type ContextBuilder, coreContext } from "../tool_contract.ts";
 import { makeAgentRpcs, makeStubDb, type Row } from "../stub_db.ts";
@@ -107,6 +114,34 @@ const scopedContext: ContextBuilder = (input) => {
   rpcs.get_nexus_stress_results = (a) => {
     const row = (tables.nexus_stress ?? []).filter((s) => inProject(s, a.p_project_id)).sort(desc("created_at"))[0];
     return row ? structuredClone(row.result) : { run_id: null };
+  };
+
+  // ── the decision trace (G23 WP X2.3b) ─────────────────────────────────────
+  // The ONE exception to "every mirror filters on the project the tool
+  // passed", and on purpose: the real run_decision_trace takes a run id, not
+  // a project id, and answers for ANY run its reader may read. So this mirror
+  // answers for any run in the tables, the other project's included - which
+  // is what makes TC-5 ask the real question: the tool must check the run's
+  // project itself, before this is ever called. (The reader check,
+  // has_project_access, is the database's and is proved by its rehearsal.)
+  rpcs.run_decision_trace = (a) => {
+    const run = (tables.simulation_runs ?? []).find((r) => String(r.id) === String(a.p_run_id));
+    if (!run) throw new Error(`run_decision_trace: no run ${a.p_run_id}`);
+    const records = (tables.run_decision_trace_records ?? []).filter((r) => String(r.run_id) === String(a.p_run_id));
+    const weeks = [...new Set(records.map((r) => Number(r.week)))].sort((x, y) => x - y);
+    return {
+      run_id: a.p_run_id,
+      weeks: weeks.map((week) => ({
+        week,
+        records: records.filter((r) => Number(r.week) === week)
+          .sort((x, y) => Number(x.seq ?? 0) - Number(y.seq ?? 0))
+          .map(({ policy, catalog_ref, node_kind, node, rationale, inputs, decision }) =>
+            structuredClone({ week, policy, catalog_ref, node_kind, node, rationale, inputs, decision })),
+      })),
+      record_count: records.length,
+      dropped: records.reduce((n, r) => Math.max(n, Number(r.run_records_dropped ?? 0)), 0),
+      expired: run.series_expired_at != null,
+    };
   };
 
   // The core context (project, user, draft attribution) over THIS stub.

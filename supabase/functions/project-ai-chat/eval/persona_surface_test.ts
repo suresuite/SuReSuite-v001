@@ -79,6 +79,7 @@ const COVERAGE = [
   "get_data_completeness",
   "get_validation_status",
   "get_run_results",
+  "get_agent_conversation",
   "get_critical_nodes",
   "get_network_metrics",
   "get_analysis_status",

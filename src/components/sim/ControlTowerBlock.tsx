@@ -65,7 +65,10 @@ export function ControlTowerBlock({ cfg, onChange, rows, shocks, projectId, onBu
           <h4 className="text-[13px] font-medium">Control tower setup</h4>
           <p className="text-xs text-muted-foreground">
             Lets the agents prepare before trouble, hear early about demand changes, work across departments and
-            try each plan in the simulator before using it.
+            try each plan in the simulator before using it.{" "}
+            <a href="/control-tower" className="underline underline-offset-2">
+              See the worked example: one bad quarter
+            </a>
           </p>
         </div>
         <Button type="button" variant={on ? "secondary" : "default"} size="sm" disabled={on} className={btn}

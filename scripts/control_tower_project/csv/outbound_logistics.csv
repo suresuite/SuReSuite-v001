@@ -1,0 +1,8 @@
+customer_id,product_id,volume,time_unit,expected_lead_time,unit_price
+K,P1,18,week,1,30
+R1,P1,24,week,1,30
+R2,P1,18,week,1,30
+K,P2,20,week,1,45
+R1,P2,20,week,1,45
+K,P3,15,week,1,60
+R2,P3,10,week,1,60

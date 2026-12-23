@@ -1,0 +1,218 @@
+{
+  "utterance": "Why did the cost rise in week 31?",
+  "reply": "Run dddddddd (exploratory — followed no Validated Model) simulated A outage, weeks 30–45, measured from week 10. Week 31 is inside the disruption: A outage, weeks 30–45. Supply from it stops or slows, so stock drains and orders backlog until it ends. This is a timeline explanation from what the run recorded. The run's decision traces record what its coordinating agents said and did in week 31: 20 messages and outcomes, listed below ([w31#1] to [w31#20]). These agents follow fixed rules. Ask about one week, one agent or one act to narrow the list. The week-by-week chart is in the Simulation Lab's results.",
+  "table": {
+    "columns": [
+      "ref",
+      "week",
+      "act",
+      "kind",
+      "from",
+      "to",
+      "what",
+      "detail"
+    ],
+    "rows": [
+      [
+        "w31#1",
+        31,
+        "rehearse",
+        "outcome",
+        "orchestrator",
+        "-",
+        "plan_rehearsed",
+        "{\"inputs\":{\"horizon_weeks\":10,\"scores\":\"{'as_planned': 119625.89, 'cautious': 103700.34, 'aggressive': 123129.41}\"},\"decision\":{\"committed\":\"aggressive\"}}"
+      ],
+      [
+        "w31#2",
+        31,
+        "respond",
+        "outcome",
+        "orchestrator",
+        "-",
+        "plan_formed",
+        "{\"inputs\":{\"effective_from\":32,\"effective_to\":33},\"decision\":{\"sourcing\":1,\"expedite_ship\":0,\"expedite_transit\":0}}"
+      ],
+      [
+        "w31#3",
+        31,
+        "rehearse",
+        "message",
+        "orchestrator",
+        "orchestrator",
+        "inform: rehearsal",
+        "{\"inputs\":{\"receiver\":\"orchestrator\",\"subject\":\"rehearsal\",\"round\":0},\"decision\":{\"scores\":\"{'as_planned': 119625.89, 'cautious': 103700.34, 'aggressive': 123129.41}\",\"committed\":\"aggressive\"}}"
+      ],
+      [
+        "w31#4",
+        31,
+        "sense",
+        "message",
+        "orchestrator",
+        "risk",
+        "request: assessment",
+        "{\"inputs\":{\"receiver\":\"risk\",\"subject\":\"assessment\",\"round\":0},\"decision\":{\"week\":31}}"
+      ],
+      [
+        "w31#5",
+        31,
+        "sense",
+        "message",
+        "supplier:A",
+        "risk",
+        "inform: eta",
+        "{\"inputs\":{\"receiver\":\"risk\",\"subject\":\"eta\",\"round\":0},\"decision\":{\"remaining_weeks\":10}}"
+      ],
+      [
+        "w31#6",
+        31,
+        "sense",
+        "message",
+        "network_analyst",
+        "risk",
+        "inform: exposure",
+        "{\"inputs\":{\"receiver\":\"risk\",\"subject\":\"exposure\",\"round\":0},\"decision\":{\"signal\":\"T2-X\",\"exposed_suppliers\":1}}"
+      ],
+      [
+        "w31#7",
+        31,
+        "sense",
+        "message",
+        "risk",
+        "orchestrator",
+        "inform: assessment",
+        "{\"inputs\":{\"receiver\":\"orchestrator\",\"subject\":\"assessment\",\"round\":0},\"decision\":{\"supplier\":\"A\",\"status\":\"disrupted\",\"remaining_weeks\":10,\"probability\":1,\"source\":\"supplier_report\"}}"
+      ],
+      [
+        "w31#8",
+        31,
+        "respond",
+        "message",
+        "production",
+        "orchestrator",
+        "inform: priorities",
+        "{\"inputs\":{\"receiver\":\"orchestrator\",\"subject\":\"priorities\",\"round\":0},\"decision\":{\"first\":\"P3\",\"products\":3}}"
+      ],
+      [
+        "w31#9",
+        31,
+        "respond",
+        "message",
+        "orchestrator",
+        "procurement",
+        "request: proposal",
+        "{\"inputs\":{\"receiver\":\"procurement\",\"subject\":\"proposal\",\"round\":1},\"decision\":{\"round\":1,\"bid_cap_pct\":-1}}"
+      ],
+      [
+        "w31#10",
+        31,
+        "respond",
+        "message",
+        "procurement",
+        "supplier:B",
+        "cfp: spare_capacity",
+        "{\"inputs\":{\"receiver\":\"supplier:B\",\"subject\":\"spare_capacity\",\"round\":1},\"decision\":{\"material\":\"mA\",\"units\":423.364}}"
+      ],
+      [
+        "w31#11",
+        31,
+        "respond",
+        "message",
+        "supplier:B",
+        "procurement",
+        "propose: spare_capacity",
+        "{\"inputs\":{\"receiver\":\"procurement\",\"subject\":\"spare_capacity\",\"round\":1},\"decision\":{\"spare_units\":220,\"contested_units\":120,\"market_premium_pct\":40}}"
+      ],
+      [
+        "w31#12",
+        31,
+        "respond",
+        "message",
+        "procurement",
+        "supplier:B",
+        "accept: spare_capacity",
+        "{\"inputs\":{\"receiver\":\"supplier:B\",\"subject\":\"spare_capacity\",\"round\":1},\"decision\":{\"material\":\"mA\",\"units\":220,\"bid_pct\":41}}"
+      ],
+      [
+        "w31#13",
+        31,
+        "respond",
+        "message",
+        "procurement",
+        "orchestrator",
+        "propose: proposal",
+        "{\"inputs\":{\"receiver\":\"orchestrator\",\"subject\":\"proposal\",\"round\":1},\"decision\":{\"actions\":1}}"
+      ],
+      [
+        "w31#14",
+        31,
+        "respond",
+        "message",
+        "finance",
+        "orchestrator",
+        "accept: approval",
+        "{\"inputs\":{\"receiver\":\"orchestrator\",\"subject\":\"approval\",\"round\":1},\"decision\":{\"approved\":1,\"rejected\":0,\"spend\":429.71}}"
+      ],
+      [
+        "w31#15",
+        31,
+        "respond",
+        "message",
+        "orchestrator",
+        "execution",
+        "inform: plan",
+        "{\"inputs\":{\"receiver\":\"execution\",\"subject\":\"plan\",\"round\":1},\"decision\":{\"effective_from\":32,\"effective_to\":33,\"sourcing\":1,\"expedite\":0}}"
+      ],
+      [
+        "w31#16",
+        31,
+        "respond",
+        "outcome",
+        "mA",
+        "-",
+        "reserved_capacity_used",
+        "{\"inputs\":{\"supplier\":\"B\",\"reserved\":61.308923231},\"decision\":{\"called\":61.308923231}}"
+      ],
+      [
+        "w31#17",
+        31,
+        "respond",
+        "outcome",
+        "mA",
+        "-",
+        "alt_confirmed",
+        "{\"inputs\":{\"supplier\":\"B\",\"requested\":910.668765259,\"bid_pct\":41},\"decision\":{\"confirmed\":220,\"premium_per_unit\":1.015}}"
+      ],
+      [
+        "w31#18",
+        31,
+        "respond",
+        "outcome",
+        "mA",
+        "-",
+        "alt_refused",
+        "{\"inputs\":{\"supplier\":\"B\",\"requested\":910.668765259},\"decision\":{\"refused\":690.668765259}}"
+      ],
+      [
+        "w31#19",
+        31,
+        "respond",
+        "message",
+        "supplier:B",
+        "execution",
+        "confirm: order",
+        "{\"inputs\":{\"receiver\":\"execution\",\"subject\":\"order\",\"round\":0},\"decision\":{\"material\":\"mA\",\"units\":220,\"kind\":\"alt\"}}"
+      ],
+      [
+        "w31#20",
+        31,
+        "respond",
+        "message",
+        "supplier:B",
+        "execution",
+        "refuse: order",
+        "{\"inputs\":{\"receiver\":\"execution\",\"subject\":\"order\",\"round\":0},\"decision\":{\"material\":\"mA\",\"units\":690.669,\"kind\":\"alt\"}}"
+      ]
+    ]
+  }
+}

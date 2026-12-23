@@ -86,7 +86,7 @@ way every time.**
 | Agent | Kind | Why |
 |---|---|---|
 | **Risk manager** | LLM | Reads ambiguous warnings and judges how serious, how likely and how long |
-| **Planning lead** | LLM, at a few moments | Sets the strategy when the situation changes: protect K or margin, prepare now or wait, overtime or push-outs |
+| **Planning lead** | LLM, at a few moments | Sets the strategy when the situation changes, from a fixed menu of 11 settings: which actions are allowed (overtime, moving orders later or earlier, expediting, rescheduling open orders), how many weeks of safety stock to hold, how far to bid above the usual price, the weekly budget, when a warning counts, and how far an order may move. Never a quantity |
 | **Escalation to the director** | LLM | When the rules conflict, writes a recommendation with options for a person to decide |
 | Procurement, production, logistics, sales | Rules | Weekly quantities, bids, lead times, order moves: exact and repeatable |
 | Finance | Rules | Budget arithmetic: approve only what pays back |
@@ -115,8 +115,8 @@ answers "why?" from the agents' recorded conversation.
 |---|---|
 | The rule-based control tower and every number in §4–§7 | **Claimed and measured.** In the study, the warnings are scripted inputs; no LLM produced them. |
 | Sentinel → risk warning, Cartographer → supply map, approved by a person | **Shown live** (built). |
-| The LLM strategist at weeks 22 and 26, tested by the simulator against the rule-based control tower | **Measured if WP D6 lands before the deadline**, and reported whichever way it comes out. If the LLM's strategy is worse, the result is "the simulator caught it". |
-| The chat answering "why?" from the conversation, and the run brief | **Shown if WP D7 lands**; otherwise future work. |
+| The LLM strategist at weeks 22 and 26, tested by the simulator against the rule-based control tower | **Built (WP D6); not recorded yet.** The path runs end to end on hand-made example answers, labelled "example, not a recorded model answer" wherever they appear (`docs/research/control-tower.md`). There is no result to state until a person records a model's answers (`study_control_tower.py --record-llm`); it is then reported whichever way it comes out. If the LLM's strategy is worse, the result is "the simulator caught it". |
+| The chat answering "why?" from the conversation, the run brief, and the escalation to the director | **Built and tested offline (WP D7); no model was called.** "Why?" reads the agents' recorded messages and is reachable under the flags production already sets. The run brief and the escalation are Report Builder documents, and that agent is switched off in production, as are the Sentinel and the Cartographer: the owner decides whether to switch them on before the recording. |
 | An LLM planning lead inside the weekly loop | **Future work** (full paper). |
 
 ## 6. The result

@@ -25,6 +25,7 @@ import {
 import { getDataCompletenessDeclaration } from "./draftTools.ts";
 import { getPolicyCatalogDeclaration, getPolicyConfigDeclaration } from "./configuratorTools.ts";
 import { getRunResultsDeclaration, getValidationStatusDeclaration } from "./vvTools.ts";
+import { getAgentConversationDeclaration } from "./traceTools.ts";
 import { getProjectMemoryDeclaration, memoryEnabled } from "./memory.ts";
 import { networkToolDeclarations } from "./networkTools.ts";
 
@@ -41,6 +42,9 @@ export function personaToolDeclarations(): ReadonlyArray<ToolDeclaration> {
     getDataCompletenessDeclaration,
     getValidationStatusDeclaration,
     getRunResultsDeclaration,
+    // The decision-trace read beside it: what a run's coordinating agents
+    // said and did (traceTools.ts), citable row by row.
+    getAgentConversationDeclaration,
     // §28 A.1: the stored network analyses (critical nodes, centralities,
     // their freshness, counts) — reads of the analysis store, never computed.
     ...networkToolDeclarations,

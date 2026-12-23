@@ -38,6 +38,7 @@ import {
   isAuthoritativeSensingSource,
   registeredSources,
   REGISTRY_VERSION,
+  SOURCE_REGISTRY,
 } from "../../_shared/sourceRegistry.ts";
 import { ApplyFailure } from "../../agent-apply/itemMasterApply.ts";
 import { alertRun, applyRiskAlert, fillRiskAlertImpact } from "../../agent-apply/riskAlertApply.ts";
@@ -205,8 +206,16 @@ function storedProposal(db: StubDb, env: ToolEnvelope): Row {
 
 // ── the Q28 machinery is deterministic and registry-derived ──
 
-Deno.test("Q28 mechanics: wire-agency rows (REGISTRY_VERSION 2), the authoritative rule, the event status function, the deterministic typer", () => {
-  assertEquals(REGISTRY_VERSION, 2, "§10 note 37b: the wire split bumps the registry version");
+Deno.test("Q28 mechanics: wire-agency rows (REGISTRY_VERSION 2), the demonstration rows (3), the authoritative rule, the event status function, the deterministic typer", () => {
+  assertEquals(REGISTRY_VERSION, 3, "§10 note 37b: the wire split was version 2; the demonstration sources are version 3");
+  for (const id of ["demo-report-1", "demo-report-2", "demo-report-3"]) {
+    const entry = getRegisteredSource(id);
+    assert(entry?.demonstration === true, `${id} is a demonstration source`);
+    assertEquals(entry!.trust_grade, "C", "fictional reports are never authoritative");
+    assertEquals(entry!.screening_rule.allowed_domains.length, 0, "pasted only");
+    assertStringIncludes(entry!.label, "Fictional");
+  }
+  assertEquals(SOURCE_REGISTRY.filter((e) => e.demonstration).length, 3, "no real source is marked a demonstration");
   for (const agency of ["reuters-wire", "ap-wire", "afp-wire", "dpa-wire"]) {
     const entry = getRegisteredSource(agency);
     assert(entry, `${agency} is a registered row`);

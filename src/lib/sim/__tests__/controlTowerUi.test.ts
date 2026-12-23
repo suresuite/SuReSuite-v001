@@ -187,7 +187,7 @@ describe("the story by act", () => {
     expect(outcomeSentence(o("alt_confirmed", "material", "mA", { supplier: "B" }, { confirmed: 90 })))
       .toBe("90 units of mA secured from supplier B.");
     expect(outcomeSentence(o("brand_new_code", "material", "mA", {}, { units: 3 }))).toContain("brand new code (mA)");
-    expect(rehearsalScores({ scores: { as_planned: 4120, aggressive: 4410.6 } })).toBe("aggressive 4,411 · as planned 4,120");
+    expect(rehearsalScores({ scores: { as_planned: 4120, aggressive: 4410.6 } })).toBe("aggressive €4,411 · as planned €4,120");
     expect(units(12.6)).toBe("13");
     expect(units(2.34)).toBe("2.3");
   });
@@ -206,10 +206,10 @@ describe("the story by act", () => {
       .toBe("Supplier B can spare 90 units, but other buyers want 30 of them (market price +12 %).");
     expect(messageSentence(m("orchestrator", "orchestrator", "inform", "rehearsal",
       { scores: { as_planned: 1, cautious: 2, aggressive: 3 }, committed: "aggressive" })))
-      .toBe('Orchestrator tries 3 plans in the simulator and goes with "aggressive".');
+      .toBe('Planning lead tries 3 plans in the simulator and goes with "aggressive".');
     // An unknown subject is still shown, with who, whom and its fields.
     expect(messageSentence(m("risk", "orchestrator", "inform", "new_thing", { x: 1 })))
-      .toBe("Risk agent → Orchestrator: new thing (x 1).");
+      .toBe("Risk manager → Planning lead: new thing (x 1).");
   });
 
 });

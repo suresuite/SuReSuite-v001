@@ -220,8 +220,8 @@ export function filterByAgent(weeks: ConversationWeek[], agent: string | null): 
 /** Display names for the roster's own agents (`scsim/agents/roster.py`).
  *  A supplier agent is `supplier:<id>`; anything else shows as it is. */
 const AGENT_LABELS: Record<string, string> = {
-  orchestrator: "Orchestrator",
-  risk: "Risk agent",
+  orchestrator: "Planning lead",
+  risk: "Risk manager",
   mapping: "Mapping agent",
   supply: "Supply agent",
   fulfillment: "Fulfilment agent",
@@ -274,6 +274,24 @@ export const OUTCOME_LABELS: Record<string, string> = {
   reserved_capacity_used: "Reserved capacity drawn",
   plan_rehearsed: "Plan rehearsed in the twin",
 };
+
+/**
+ * The engine keeps every trace field JSON-plain, so a list or a mapping arrives
+ * as Python's own text for it: `"['mA', 'mB']"`, `"{'as_planned': 116492.12}"`
+ * (`scsim/core/decisions.py::_plain`). This reads that text back; anything else,
+ * and anything it cannot read, is returned as it came.
+ */
+export function plainValue(v: unknown): unknown {
+  if (typeof v !== "string") return v;
+  const t = v.trim();
+  if (!(t.startsWith("[") && t.endsWith("]")) && !(t.startsWith("{") && t.endsWith("}"))) return v;
+  try {
+    return JSON.parse(t.replace(/'/g, '"').replace(/\bNone\b/g, "null")
+      .replace(/\bTrue\b/g, "true").replace(/\bFalse\b/g, "false").replace(/\bnan\b/g, "null"));
+  } catch {
+    return v;
+  }
+}
 
 const fmt = (v: unknown): string => {
   if (typeof v === "number") return Number.isInteger(v) ? v.toLocaleString() : v.toFixed(2);

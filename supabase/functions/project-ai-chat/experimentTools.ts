@@ -60,6 +60,7 @@ import {
   getValidationStatusDeclaration,
 } from "./vvTools.ts";
 import { getPolicyConfigDeclaration } from "./configuratorTools.ts";
+import { getAgentConversationDeclaration } from "./traceTools.ts";
 // §30.3-4 (WP D.2): the skills' own model rule, reused by the draft handler —
 // never re-implemented here.
 import { decideRun, parseRunChoice, resolveModelContext } from "./modelContext.ts";
@@ -409,6 +410,8 @@ export function experimentToolDeclarations(): ReadonlyArray<ToolDeclaration> {
     ...(closedLoopEnabled() && planToolEnabled() ? [updateTaskPlanDeclaration] : []),
     ...(closedLoopEnabled() ? [findCompletedRunDeclaration] : []),
     getRunResultsDeclaration,
+    // The decision-trace read (traceTools.ts), beside the run read it extends.
+    getAgentConversationDeclaration,
     getValidationStatusDeclaration,
     getPolicyConfigDeclaration,
     ...(memoryEnabled() ? [getProjectMemoryDeclaration] : []),

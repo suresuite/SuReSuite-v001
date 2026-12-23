@@ -36,11 +36,13 @@ import {
   applyScreeningRule,
   assertRegistered,
   isAuthoritativeSensingSource,
+  isDemonstrationSource,
   registeredSources,
   sourceConfidence,
   UnregisteredSourceError,
   type SourceRegistryEntry,
 } from "../_shared/sourceRegistry.ts";
+import { demonstrationRefusal } from "./demoSources.ts";
 import {
   gateMentions,
   gateTriples,
@@ -416,6 +418,8 @@ async function assessEvent(
     if (e instanceof UnregisteredSourceError) return failure(tool, "invalid_params", e.message);
     throw e;
   }
+  const demoRefusal = demonstrationRefusal(entry);
+  if (demoRefusal) return failure(tool, "invalid_params", demoRefusal);
 
   const url = typeof args.url === "string" && args.url.trim() ? args.url.trim() : null;
   let text = typeof args.text === "string" ? args.text.trim() : "";
@@ -1066,9 +1070,11 @@ async function draftRiskAlert(
     policy_version_id: policyVersionId,
     ...(planWithAgents ? { plan_with_agents: true as const } : {}),
   });
+  // a fictional demonstration report among the sources is said in the title, whoever wrote the title
+  const fictional = tally.sourceIds.some(isDemonstrationSource) ? " (fictional, for demonstration)" : "";
   const title = (typeof args.title === "string" && args.title.trim()
     ? args.title.trim()
-    : `Risk alert: ${eventType} at ${subjectName}`).slice(0, 140);
+    : `Risk alert: ${eventType} at ${subjectName}`).slice(0, 140 - fictional.length) + fictional;
   const nAuth = tally.authoritativeSourceIds.length;
   const summaryFor = (runs: number): string =>
     `${severity} · ${eventType} at "${subjectName}" — verified (${tally.sourceIds.length} source(s)` +
@@ -1225,6 +1231,8 @@ async function draftRiskAlert(
         independent_sources: tally.sourceIds.length,
         authoritative_sources: tally.authoritativeSourceIds.length,
         rule: CORROBORATION_RULE,
+        // any fictional demonstration report among the sources marks the whole alert
+        ...(tally.sourceIds.some(isDemonstrationSource) ? { demonstration: true } : {}),
       },
     },
     matched_entities: exposure.matches,

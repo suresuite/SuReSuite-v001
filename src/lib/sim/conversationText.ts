@@ -11,6 +11,7 @@ import {
   OUTCOME_LABELS,
   agentLabel,
   fieldsLine,
+  plainValue,
   type AgentMessage,
   type AgentOutcome,
 } from "@/lib/sim/decisionTrace";
@@ -28,6 +29,12 @@ export function units(v: unknown): string {
   return r.toLocaleString();
 }
 
+/** "1 unit", "25 units" — a count with its word. */
+export function unitCount(v: unknown): string {
+  const u = units(v);
+  return `${u} ${u === "1" ? "unit" : "units"}`;
+}
+
 export function euros(v: unknown): string {
   const n = num(v);
   return n === null ? "" : formatMoney(n);
@@ -38,8 +45,17 @@ const weeks = (v: unknown) => {
   const n = num(v);
   return n === null ? "" : plural(Math.round(n * 10) / 10, "week");
 };
-const list = (v: unknown): string =>
-  Array.isArray(v) && v.length ? v.slice(0, 5).join(", ") + (v.length > 5 ? ` and ${v.length - 5} more` : "") : "";
+const list = (raw: unknown): string => {
+  const v = plainValue(raw);
+  return Array.isArray(v) && v.length ? v.slice(0, 5).join(", ") + (v.length > 5 ? ` and ${v.length - 5} more` : "") : "";
+};
+/** A supplier's state as the risk manager would say it. */
+const STATUS_WORDS: Record<string, string> = {
+  alerted: "expected to be hit",
+  disrupted: "down",
+  ok: "fine",
+};
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const words = (s: string) => s.replace(/_/g, " ");
 
 /** "Sales manager asks Customer R1 to take 25 units of P2 3 weeks later." */
@@ -52,14 +68,16 @@ export function messageSentence(e: AgentMessage): string {
     case "eta":
       return `${s} expects to be back in ${weeks(c.remaining_weeks) || "an unknown number of weeks"}.`;
     case "exposure":
-      return `${c.signal ?? "A risk"} reaches ${plural(Number(c.exposed_suppliers ?? 0), "of our suppliers", "of our suppliers")}.`;
+      return `${s} traces the warning about ${c.signal ?? "a firm upstream"} to `
+        + `${plural(Number(c.exposed_suppliers ?? 0), "of our suppliers", "of our suppliers")}.`;
     case "assessment": {
-      if (p === "request") return `${s} asks the risk agent for this week's risk picture.`;
+      if (p === "request") return `${s} asks the ${lower(r)} for this week's risk picture.`;
       if (!c.supplier) return `${s} shares this week's risk picture.`;
       const prob = num(c.probability);
       const back = weeks(c.remaining_weeks);
-      return `Supplier ${c.supplier ?? "?"} is ${words(String(c.status ?? "at risk"))}`
-        + (back ? `, back in about ${back}` : "")
+      const status = String(c.status ?? "at risk");
+      return `Supplier ${c.supplier ?? "?"} is ${STATUS_WORDS[status] ?? words(status)}`
+        + (back ? `, back to normal in about ${back}` : "")
         + (prob !== null ? ` (${Math.round(prob * 100)} % sure)` : "") + ".";
     }
     case "priorities":
@@ -70,13 +88,13 @@ export function messageSentence(e: AgentMessage): string {
         const spare = num(c.spare_units);
         const rival = num(c.contested_units) ?? 0;
         const prem = num(c.market_premium_pct) ?? 0;
-        return `${s} can spare ${spare === null || spare < 0 ? "as much as needed" : `${units(spare)} units`}`
+        return `${s} can spare ${spare === null || spare < 0 ? "as much as needed" : `${unitCount(spare)}`}`
           + (rival > 0 ? `, but other buyers want ${units(rival)} of them` : "")
           + (prem > 0 ? ` (market price +${Math.round(prem)} %)` : "") + ".";
       }
       if (p === "accept") {
         const bid = num(c.bid_pct);
-        return `${s} books ${units(c.units)} units of ${c.material} from ${r}`
+        return `${s} books ${unitCount(c.units)} of ${c.material} from ${r}`
           + (bid !== null && bid > 0 ? ` at +${Math.round(bid)} %` : "") + ".";
       }
       break;
@@ -87,7 +105,7 @@ export function messageSentence(e: AgentMessage): string {
         + (num(c.rejected) ? ` and turns down ${plural(Number(c.rejected), "action")}` : "")
         + (num(c.spend) ? `, spending ${euros(c.spend)}` : "") + ".";
     case "proposal":
-      if (p === "request") return `${s} asks the supply agent what to buy.`;
+      if (p === "request") return `${s} asks the ${lower(r)} what to buy.`;
       return `${s} proposes ${plural(Number(c.actions ?? 0), "purchase")}.`;
     case "expedite":
       return `${s} proposes expediting ${plural(Number(c.actions ?? 0), "shipment")}.`;
@@ -97,17 +115,17 @@ export function messageSentence(e: AgentMessage): string {
     case "kit_repair":
       return `${s} drops the rescue of ${c.material}: ${c.reason}.`;
     case "pushout":
-      if (p === "cfp") return `${s} asks ${r} to take ${units(c.units)} units of ${c.product} ${weeks(c.weeks)} later.`;
-      if (p === "refuse") return `${s} says no to waiting for ${units(c.units)} units of ${c.product}.`;
-      if (p === "accept") return `${s} agrees to receive ${units(c.units)} units of ${c.product} in week ${c.to_week}.`;
+      if (p === "cfp") return `${s} asks ${r} to take ${unitCount(c.units)} of ${c.product} ${weeks(c.weeks)} later.`;
+      if (p === "refuse") return `${s} says no to waiting for ${unitCount(c.units)} of ${c.product}.`;
+      if (p === "accept") return `${s} agrees to receive ${unitCount(c.units)} of ${c.product} in week ${c.to_week}.`;
       break;
     case "pullin":
-      if (p === "cfp") return `${s} offers ${r} ${units(c.units)} units of ${c.product} now instead of in week ${c.from_week}.`;
-      if (p === "refuse") return `${s} says no to taking ${units(c.units)} units of ${c.product} early.`;
-      if (p === "accept") return `${s} takes ${units(c.units)} units of ${c.product} early (due in week ${c.from_week}).`;
+      if (p === "cfp") return `${s} offers ${r} ${unitCount(c.units)} of ${c.product} now instead of in week ${c.from_week}.`;
+      if (p === "refuse") return `${s} says no to taking ${unitCount(c.units)} of ${c.product} early.`;
+      if (p === "accept") return `${s} takes ${unitCount(c.units)} of ${c.product} early (due in week ${c.from_week}).`;
       break;
     case "confirmation":
-      return `Key accounts confirm their orders for the next ${weeks(c.weeks_ahead)}: ${units(c.units)} units.`;
+      return `Key customers confirm their orders for the next ${weeks(c.weeks_ahead)}: ${unitCount(c.units)}.`;
     case "overtime":
       return `${s} asks finance for overtime to make ${units(c.extra_units)} more units.`;
     case "prep_ranking":
@@ -119,26 +137,29 @@ export function messageSentence(e: AgentMessage): string {
         return `Finance can't fund ${what} for ${c.material}: ${why}.`;
       }
       return c.action === "reserve"
-        ? `Finance reserves ${units(c.units)} units a week of backup capacity for ${c.material} (${euros(c.cost)}).`
-        : `Finance funds a safety stock of ${units(c.units)} units of ${c.material} (${euros(c.cost)}).`;
+        ? `Finance reserves ${unitCount(c.units)} a week of backup capacity for ${c.material} (${euros(c.cost)}).`
+        : `Finance funds a safety stock of ${unitCount(c.units)} of ${c.material} (${euros(c.cost)}).`;
     case "rehearsal": {
-      const n = c.scores && typeof c.scores === "object" ? Object.keys(c.scores).length : 0;
-      return `${s} tries ${plural(n, "plan")} in the simulator and goes with "${words(String(c.committed ?? "?"))}".`;
+      const sc = plainValue(c.scores);
+      const n = sc && typeof sc === "object" ? Object.keys(sc).length : 0;
+      return `${s} tries ${n ? plural(n, "plan") : "the plans"} in the simulator and goes with "${words(String(c.committed ?? "?"))}".`;
     }
     case "order":
-      if (p === "confirm") return `${s} confirms ${units(c.units)} units of ${c.material}.`;
-      if (p === "refuse") return `${s} can't deliver ${units(c.units)} units of ${c.material}.`;
+      if (p === "confirm") return `${s} confirms ${unitCount(c.units)} of ${c.material}.`;
+      if (p === "refuse") return `${s} can't deliver ${unitCount(c.units)} of ${c.material}.`;
       break;
   }
   const detail = fieldsLine(c);
   return `${s} → ${r}: ${words(e.subject)}${detail ? ` (${detail})` : ""}.`;
 }
 
-/** The scores a rehearsal compared, best first: "aggressive 4,410 · as planned 4,120". */
+/** What each rehearsed plan earned in the test (margin after costs), best first:
+ *  "aggressive €4,410 · as planned €4,120". */
 export function rehearsalScores(c: F): string {
-  const sc = c.scores && typeof c.scores === "object" ? (c.scores as Record<string, number>) : {};
+  const parsed = plainValue(c.scores);
+  const sc = parsed && typeof parsed === "object" ? (parsed as Record<string, number>) : {};
   return Object.entries(sc).sort((a, b) => b[1] - a[1])
-    .map(([k, v]) => `${words(k)} ${Math.round(v).toLocaleString()}`).join(" · ");
+    .map(([k, v]) => `${words(k)} ${formatMoney(v)}`).join(" · ");
 }
 
 /** "25 units of P2 moved to a later date." — what an outcome did. */
@@ -149,25 +170,25 @@ export function outcomeSentence(e: AgentOutcome): string {
     case "plan_formed":
       return `New plan for weeks ${f.effective_from}–${f.effective_to}: ${plural(Number(f.sourcing ?? 0), "purchase")}.`;
     case "alt_confirmed":
-      return `${units(f.confirmed)} units of ${node} secured from supplier ${f.supplier}.`;
+      return `${unitCount(f.confirmed)} of ${node} secured from supplier ${f.supplier}.`;
     case "alt_refused":
-      return `Supplier ${f.supplier} could not supply ${units(f.refused)} units of ${node}.`;
+      return `Supplier ${f.supplier} could not supply ${unitCount(f.refused)} of ${node}.`;
     case "buffer_confirmed":
-      return `Safety stock of ${node} ordered: ${units(f.confirmed)} units from supplier ${f.supplier}.`;
+      return `Safety stock of ${node} ordered: ${unitCount(f.confirmed)} from supplier ${f.supplier}.`;
     case "buffer_refused":
       return `Supplier ${f.supplier} could not supply safety stock of ${node}.`;
     case "stuck_orders_withdrawn":
-      return `${units(f.withdrawn)} units of ${node} cancelled at supplier ${f.primary}, which is down.`;
+      return `${unitCount(f.withdrawn)} of ${node} cancelled at supplier ${f.primary}, which is down.`;
     case "expedited_shipment":
-      return `${units(f.units)} units of ${node} expedited from supplier ${f.supplier}.`;
+      return `${unitCount(f.units)} of ${node} expedited from supplier ${f.supplier}.`;
     case "expedited_in_transit":
-      return `${units(f.units)} units of ${node} already on the way were sped up.`;
+      return `${unitCount(f.units)} of ${node} already on the way were sped up.`;
     case "kit_priority_applied":
       return "Scarce parts went to the products that earn the most.";
     case "orders_pushed_out":
-      return `${units(f.units)} units of customer orders moved to a later date.`;
+      return `${unitCount(f.units)} of customer orders moved to a later date.`;
     case "orders_pulled_in":
-      return `${units(f.units)} units delivered early to customers who agreed.`;
+      return `${unitCount(f.units)} delivered early to customers who agreed.`;
     case "overtime_granted":
       return `Overtime approved for ${plural(Number(f.products ?? 0), "product")}.`;
     case "prep_funded": {
@@ -177,7 +198,7 @@ export function outcomeSentence(e: AgentOutcome): string {
       return `Preparedness plan funded${parts ? `: ${parts}` : ""}${num(f.spend_estimate) ? ` (${euros(f.spend_estimate)})` : ""}.`;
     }
     case "reserved_capacity_used":
-      return `${units(f.called)} units of ${node} drawn from the capacity reserved at supplier ${f.supplier}.`;
+      return `${unitCount(f.called)} of ${node} drawn from the capacity reserved at supplier ${f.supplier}.`;
     case "plan_rehearsed":
       return `Plan "${words(String(f.committed ?? "?"))}" chosen after rehearsing it in the simulator.`;
   }

@@ -42,6 +42,7 @@ import {
 import { Toggle } from '@/components/ui/toggle';
 import ProjectDataViewer from '@/components/ProjectDataViewer';
 import ItemMasterEditor from '@/components/ItemMasterEditor';
+import { createProject } from '@/lib/projects/createProject';
 import { getDefaultSimulationDateRange, formatDateForDatabase, parseDateFromDatabase } from '@/utils/dateHelpers';
 import { ProjectWindowLength } from '@/components/ProjectWindowLength';
 import { projectWindow } from '@/lib/sim/projectWindow';
@@ -285,21 +286,16 @@ const DataManager = ({ isCollapsed, setIsCollapsed }: DataManagerProps) => {
     }
 
     try {
-      const { data, error } = await supabase.rpc('create_project', {
-        p_name: newProjectName.trim(),
-        p_plant: plantName.trim(),
-        p_model: supplyChainModel,
-        p_bom_level: bomLevel,
-        p_user_id: user.id,
-        p_user_email: user.email,
-        p_user_name: user.name,
-        p_simulation_start: formatDateForDatabase(simulationStart),
-        p_simulation_end: formatDateForDatabase(simulationEnd),
-        p_data_type: dataType,
-        p_deep_tier_enabled: deepTierEnabled,
-      });
-
-      if (error) throw error;
+      await createProject({
+        name: newProjectName.trim(),
+        plant: plantName.trim(),
+        model: supplyChainModel,
+        bomLevel,
+        simulationStart: formatDateForDatabase(simulationStart),
+        simulationEnd: formatDateForDatabase(simulationEnd),
+        dataType,
+        deepTierEnabled,
+      }, user);
 
       toast.success(`Project "${newProjectName}" has been created`);
 

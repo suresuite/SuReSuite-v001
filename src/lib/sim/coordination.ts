@@ -15,6 +15,7 @@
 // plugin gains a setting this list does not label, so a new engine setting
 // cannot silently go missing from the panel.
 
+import { formatMoney } from "@/lib/sim/money";
 import registry from "@/lib/policies/registry.generated.json";
 import { paramDefault, paramEnum, paramProp, paramRange } from "@/lib/policies/registryAccess";
 import {
@@ -206,6 +207,73 @@ export const COORDINATION_SETTINGS: CoordinationSettingDef[] = [
   { key: "rehearsal_horizon_weeks", group: "tower", label: "Look ahead", needs: "rehearsal",
     hint: "Weeks each test looks ahead, at least. It looks further if a disruption is expected." },
 ];
+
+// ── the four steps (docs/design/control-tower-page.md, question 6) ───────────
+
+/** The step of the story a lever belongs to: the panel groups by it, as the page does. */
+export type SettingStep = "prepare" | "sense" | "respond" | "recover" | "rehearse";
+
+export const SETTING_STEPS: { id: SettingStep; title: string }[] = [
+  { id: "prepare", title: "1 Prepare" },
+  { id: "sense", title: "2 Sense" },
+  { id: "respond", title: "3 Respond" },
+  { id: "recover", title: "4 Recover" },
+  { id: "rehearse", title: "Test first" },
+];
+
+const LEVER_STEP: Record<string, SettingStep> = {
+  managers: "prepare", prep_ranking: "prepare",
+  risk_sensing: "sense", eta_calibration: "sense", early_confirmation: "sense",
+  negotiation: "respond", expediting: "respond", overtime: "respond",
+  kit_allocation: "respond", reschedule_open_orders: "respond",
+  pushout: "recover", pullin: "recover",
+  rehearsal: "rehearse",
+};
+
+/** The step of a lever, or of the lever a detail belongs to; null for the planning rhythm and the limits. */
+export function settingStep(def: CoordinationSettingDef): SettingStep | null {
+  return LEVER_STEP[def.key] ?? (def.needs ? LEVER_STEP[def.needs] ?? null : null);
+}
+
+const tidy = (n: number) => String(Number(n.toFixed(2)));
+const weeks = (n: number) => `${tidy(n)} ${n === 1 ? "week" : "weeks"}`;
+const share = (n: number) => `${tidy(n * 100)} %`;
+
+/** What a number means, with its unit: no setting is shown as a bare number. */
+const MEANINGS: Record<string, (v: number) => string> = {
+  cycle_weeks: (v) => (v === 1 ? "A new plan every week" : `A new plan every ${weeks(v)}`),
+  plan_latency_weeks: (v) => (v === 0 ? "A plan takes effect at once" : `A plan takes effect ${weeks(v)} later`),
+  first_plan_week: (v) => (v === 0 ? "From the first week" : `From week ${tidy(v)}`),
+  alert_threshold: (v) => `Act at a ${share(v)} chance or more`,
+  safety_weeks: (v) => `${weeks(v)} of extra cover`,
+  weekly_budget: (v) => `${formatMoney(v)} a week at most`,
+  max_bid_pct: (v) => `Pay up to ${tidy(v)} % above the part\u2019s cost`,
+  max_rounds: (v) => `${tidy(v)} ${v === 1 ? "round" : "rounds"} of bidding`,
+  expedite_premium_pct: (v) => `${tidy(v)} % of the part\u2019s cost on top`,
+  expedite_lead_time_weeks: (v) => `Arrives in ${weeks(v)}`,
+  eta_prior_inflation: (v) => (v === 1 ? "A first estimate is taken as given" : `A first estimate is stretched by ${share(v - 1)}`),
+  prep_budget: (v) => (v === 0 ? "Nothing is bought" : `${formatMoney(v)} in total`),
+  prep_week: (v) => `In week ${tidy(v)}`,
+  prep_buffer_weeks: (v) => `${weeks(v)} of demand kept in stock`,
+  prep_reserve_share: (v) => `Book ${share(v)} of weekly need at the backup supplier`,
+  reserve_fee_pct: (v) => `${tidy(v)} % of the part\u2019s cost, each week`,
+  overtime_factor: (v) => `+${share(v - 1)} capacity with overtime`,
+  overtime_premium_pct: (v) => `An overtime unit costs ${tidy(v)} % of its price more`,
+  pushout_weeks: (v) => `Delivered ${weeks(v)} later`,
+  pushout_discount_pct: (v) => `${tidy(v)} % off the price`,
+  pullin_weeks: (v) => `Up to ${weeks(v)} early`,
+  pullin_discount_pct: (v) => `${tidy(v)} % off the price`,
+  confirmation_horizon_weeks: (v) => `Confirmed ${weeks(v)} ahead`,
+  confirmation_fee_pct: (v) => `${tidy(v)} % of the confirmed revenue`,
+  rehearsal_horizon_weeks: (v) => `Test each plan ${weeks(v)} ahead`,
+};
+
+/** A number setting's value in words with its unit; null for a switch, a choice or an empty box. */
+export function settingMeaning(key: string, value: unknown): string | null {
+  const say = MEANINGS[key];
+  if (!say || typeof value !== "number" || !Number.isFinite(value)) return null;
+  return say(value);
+}
 
 export type SettingKind = "enum" | "integer" | "number" | "boolean" | "nullable_number";
 

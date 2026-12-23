@@ -628,7 +628,7 @@ Deno.test("agent turn (bridge 1): scripted provider drives the §16.1 loop to a 
       assert(!system.includes("CONVERSATION SUMMARY"), "agent turns never receive the rolling summary");
       assertEquals(
         firstCall.tools[0].functionDeclarations.map((d) => d.name),
-        ["get_run_results", "get_data_completeness", "get_supplier_risk", "get_material_risk", "draft_decision_report"],
+        ["get_run_results", "get_agent_conversation", "get_data_completeness", "get_supplier_risk", "get_material_risk", "draft_decision_report"],
         "least-privilege tool subset (§16.1)",
       );
     } finally {
@@ -662,6 +662,9 @@ Deno.test("prompt template carries the verbatim §16.1 + AGENT_COMMON blocks; th
   assertEquals([...REPORT_TEMPLATE_IDS], [
     "risk-posture", "run-results", "run-comparison", "disruption-brief", "data-readiness",
     "data-trust",
+    // WP D7: the run brief and the escalation to the director
+    // (docs/demo/storyline.md section 5b; eval/demo_escalation_brief_test.ts).
+    "run-brief", "escalation",
   ]);
   assertEquals(REPORT_TEMPLATES["disruption-brief"].narrativeRequired, true);
   assertEquals(REPORT_TEMPLATES["risk-posture"].requiredRuns({}), []);
@@ -680,7 +683,9 @@ Deno.test("prompt template carries the verbatim §16.1 + AGENT_COMMON blocks; th
   Deno.env.set("AGENT_ENABLED_IDS", "report-builder");
   Deno.env.set("FILE_WORKSPACE_ENABLED", "true");
   try {
-    assertEquals(reportToolDeclarations().length, 5, "no tool beyond the §16.1 surface is declared");
+    // Six since WP D7: get_agent_conversation, a read, joined so an escalation
+    // can cite the refused messages by ref (ai-agents.md section 16.1).
+    assertEquals(reportToolDeclarations().length, 6, "no tool beyond the §16.1 surface is declared");
   } finally {
     Deno.env.delete("AGENT_ENABLED_IDS");
     Deno.env.delete("FILE_WORKSPACE_ENABLED");

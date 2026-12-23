@@ -71,3 +71,5 @@ scripts/demo_video/**/*.mp4
 scripts/demo_video/**/*.webm
 scripts/demo_video/**/auth.json
 scripts/demo_video/**/cursor.json
+
+docs/demo/figures/pdf/
