@@ -48,6 +48,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           MODEL: ${{ inputs.model }}
+          NO_COLOR: "1"
         run: |
           set -o pipefail
           for k in OPENAI_API_KEY GEMINI_API_KEY DEEPSEEK_API_KEY; do
@@ -56,7 +57,22 @@ jobs:
           python scsim/scripts/study_control_tower.py --record-llm ${MODEL:+--llm-model "$MODEL"} 2>&1 | tee -a /tmp/record.log
       - name: Publish to llm-recording-results
         if: always()
+        env:
+          K1: ${{ secrets.OPENAI_API_KEY }}
+          K2: ${{ secrets.GEMINI_API_KEY }}
+          K3: ${{ secrets.DEEPSEEK_API_KEY }}
         run: |
+          # The log leaves the runner, so no key value may be in it, whatever a provider's error echoes.
+          python3 - <<'PY'
+          import os, pathlib
+          p = pathlib.Path("/tmp/record.log")
+          if p.exists():
+              t = p.read_text(errors="replace")
+              for k in ("K1", "K2", "K3"):
+                  v = os.environ.get(k) or ""
+                  if v: t = t.replace(v, "[key removed]")
+              p.write_text(t)
+          PY
           mkdir -p /tmp/out && cp -r docs/research /tmp/out/research
           cp /tmp/record.log /tmp/out/record.log 2>/dev/null || echo "(no log)" > /tmp/out/record.log
           git config user.name "record-llm-strategist"

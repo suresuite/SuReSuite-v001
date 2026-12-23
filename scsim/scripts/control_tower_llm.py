@@ -413,7 +413,7 @@ def _call_model(system: str, user: str, model_id: Optional[str]) -> tuple[str, s
     out = subprocess.run(["deno", "run", "--allow-env", "--allow-net", "--allow-read", str(RECORDER)],
                          input=req, capture_output=True, text=True, timeout=180)
     if out.returncode != 0:
-        raise RuntimeError(f"the recorder failed: {out.stderr.strip()[-600:]}")
+        raise RuntimeError(f"the recorder failed: {out.stderr.strip()[:1500]}")
     ans = json.loads(out.stdout)
     return ans["model"], ans["reply"]
 
