@@ -12,7 +12,8 @@ import { PREPARE_REACT, RECORDED_SCENARIO, prepItems, prepSpend, prepWords, runL
 import { stepExchange, towerStep } from "@/lib/sim/towerSteps";
 import { STORY_COLORS } from "@/components/demo/story/storyTheme";
 import { AgentRow } from "./AgentRow";
-import { Block, Micro, RunBar } from "./CaseParts";
+import { Info, Block, Micro, RunBar } from "./CaseParts";
+import { TONE } from "./tone";
 
 const e = study.events;
 const FIELD = "h-11 rounded-sm border border-[var(--hair-rule)] bg-card px-2 text-sm tabular-nums md:h-8";
@@ -42,7 +43,7 @@ function Deliveries() {
       <rect x={x(e.outage.from_week)} y={Y} width={x(e.outage.to_week + 1) - x(e.outage.from_week)} height={H} fill={STORY_COLORS.trouble} opacity={0.07} />
       <text x={x(e.outage.from_week + 4)} y={y(0.5) + 4} fontSize={10.5} fontWeight={600} className="fill-[var(--brand-red)]">{`SUPPLIER ${e.outage.supplier} STOPPED`}</text>
       <path d={line("static")} fill="none" stroke={STORY_COLORS.trouble} strokeWidth={2} strokeDasharray="4 4" />
-      <path d={line("tower")} fill="none" className="stroke-foreground" strokeWidth={2.5} />
+      <path d={line("tower")} fill="none" stroke={TONE.agents} strokeWidth={2.5} />
       <text x={x(38)} y={y(1) + 18} fontSize={12} fontWeight={600} className="fill-foreground">With the agents</text>
       <text x={x(38)} y={y(0) - 8} fontSize={12} fontWeight={600} className="fill-[var(--brand-red)]">Usual plan</text>
       {[26, 30, 34, 38, 42, 46, 50].map((w) => (
@@ -117,7 +118,7 @@ export default function CasePrepareReact({ onAgent, changed }: { onAgent: (id: s
           <span className="whitespace-nowrap text-3xl font-semibold tabular-nums tracking-tight md:text-[40px] md:leading-none" data-testid="case-number">
             <span className="text-[var(--brand-red)]">{pct(PREPARE_REACT.usual)}</span>
             <span className="mx-2 text-muted-foreground" aria-label="becomes">{"\u2192"}</span>
-            {pct(PREPARE_REACT.agents)}
+            <span style={{ color: TONE.agents }}>{pct(PREPARE_REACT.agents)}</span>
           </span>
         </div>
       </section>
@@ -156,10 +157,10 @@ export default function CasePrepareReact({ onAgent, changed }: { onAgent: (id: s
 
       <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} /></Block>
 
-      <Block n={4} id="result" title="Result" aside="Usual plan against the agents">
+      <Block n={4} id="result" title="Result" aside={`${signedMoney(PREPARE_REACT.gain)} net revenue over the usual plan`}>
         <div className="grid gap-6 md:grid-cols-2">
           <div className="flex flex-col gap-3" data-result="prepare">
-            <Micro>Prepare {"\u00b7"} the budget goes to the weakest points first</Micro>
+            <span className="flex items-center gap-1"><Micro>Prepare {"\u00b7"} weakest parts first</Micro><Info label="the ranking">Bar: what a failure of the part would cost. Right: what the agents spent on it.</Info></span>
             <ol className="flex flex-col gap-2">
               {points.map((p) => {
                 const mine = items.filter((i) => i.part === p.part);
@@ -168,13 +169,12 @@ export default function CasePrepareReact({ onAgent, changed }: { onAgent: (id: s
                   <li key={p.part} className="grid grid-cols-[1.25rem_3rem_1fr_auto] items-center gap-2 text-[13px]" data-part={p.part} data-funded={ok}>
                     <span className="tabular-nums text-muted-foreground">{p.rank}</span>
                     <span className="font-semibold">{p.part}</span>
-                    <span className="h-2.5 rounded-[2px] bg-[hsl(var(--surface-sunken))]"><span className="block h-full rounded-[2px]" style={{ width: `${(p.loss / maxLoss) * 100}%`, background: ok ? "hsl(var(--foreground))" : "hsl(var(--gray-400))" }} /></span>
+                    <span className="h-2.5 rounded-[2px] bg-[hsl(var(--surface-sunken))]"><span className="block h-full rounded-[2px]" style={{ width: `${(p.loss / maxLoss) * 100}%`, background: ok ? TONE.agents : "hsl(var(--gray-400))" }} /></span>
                     <span className={ok ? "tabular-nums" : "font-semibold text-[var(--brand-red)]"}>{ok ? formatMoney(mine.filter((i) => i.funded).reduce((a, i) => a + i.cost, 0)) : "Refused"}</span>
                   </li>
                 );
               })}
             </ol>
-            <span className="text-xs text-muted-foreground">Bar: what a failure of the part would cost. Right: what the agents spent on it.</span>
             <div className="flex flex-col gap-1">
               <div className="flex h-7 gap-0.5" role="img" aria-label={`${formatMoney(spent)} of ${formatMoney(study.preparedness_budget)} spent`} data-testid="budget-bar">
                 {funded.map((i) => (
@@ -187,13 +187,12 @@ export default function CasePrepareReact({ onAgent, changed }: { onAgent: (id: s
             </div>
           </div>
           <div className="flex flex-col gap-3" data-result="react">
-            <Micro>React {"\u00b7"} orders delivered, by week</Micro>
+            <span className="flex items-center gap-1"><Micro>React {"\u00b7"} orders delivered, by week</Micro><Info label="the result">{`The full team reaches ${pct(PREPARE_REACT.agents)}: ${signedMoney(PREPARE_REACT.gain)} net revenue over the usual plan.`}</Info></span>
             <Deliveries />
             <dl className="grid grid-cols-2 gap-4">
               <div className="flex flex-col"><dt><Micro>Reacting alone</Micro></dt><dd className="text-[26px] font-semibold leading-tight tabular-nums">{pct(PREPARE_REACT.reactOnly)}</dd></div>
-              <div className="flex flex-col"><dt><Micro>Preparing first</Micro></dt><dd className="text-[26px] font-semibold leading-tight tabular-nums">{pct(PREPARE_REACT.prepared)}</dd></div>
+              <div className="flex flex-col"><dt><Micro>Preparing first</Micro></dt><dd className="text-[26px] font-semibold leading-tight tabular-nums" style={{ color: TONE.agents }}>{pct(PREPARE_REACT.prepared)}</dd></div>
             </dl>
-            <span className="text-xs text-muted-foreground">{`The full team reaches ${pct(PREPARE_REACT.agents)}: ${signedMoney(PREPARE_REACT.gain)} net revenue over the usual plan.`}</span>
           </div>
         </div>
       </Block>
@@ -202,7 +201,6 @@ export default function CasePrepareReact({ onAgent, changed }: { onAgent: (id: s
         <ul className="flex flex-col gap-1.5 text-sm" data-testid="recommendation">
           {recommend.map((r) => <li key={r} className="flex gap-2"><ArrowRight className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{r}</li>)}
         </ul>
-        {booked && <span className="text-xs text-muted-foreground">{`In the recorded run the agents booked ${Number(booked.message.content.units).toFixed(0)} units at Supplier ${e.rival.supplier} in week ${booked.message.week}.`}</span>}
         <div className="flex flex-col gap-2 md:flex-row">
           <Button asChild className="min-h-11 md:h-9 md:min-h-0"><Link to="/control-tower?view=company" data-action="adopt">Adopt for next cycle</Link></Button>
           <Button variant="outline" className="min-h-11 md:h-9 md:min-h-0" onClick={() => setDraft(message)} data-action="message"><Mail className="mr-1.5 h-4 w-4" aria-hidden />Draft a message</Button>

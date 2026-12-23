@@ -9,7 +9,8 @@ import { formatMoney } from "@/lib/sim/money";
 import { TOWER_AGENTS, partyFace } from "@/lib/sim/towerAgents";
 import { PREPARE_REACT, RECORDED_SETTINGS, TOWER_CASES, type CaseId, type TowerCase } from "@/lib/sim/towerCases";
 import { AgentBox } from "./AgentRow";
-import { Micro } from "./CaseParts";
+import { Chip, Info, Micro } from "./CaseParts";
+import { TONE } from "./tone";
 
 const e = study.events;
 const tower = arm("tower");
@@ -39,21 +40,23 @@ const BASELINE: [string, string][] = [
   ["Evidence", `${pm(tower.fill)} with agents \u00b7 ${pm(usual.fill)} usual plan \u00b7 ${study.generated_by}`],
 ];
 
-const RULES: { title: string; rows: [string, string][] }[] = [
-  { title: "Guardrails on every agent", rows: [
-    ["Preparation", setting("prep_budget")],
-    ["Price", `${setting("max_bid_pct")}; only a tested plan may raise it`],
-    ["Bargaining", `At most ${setting("max_rounds")}`],
-    ["Alerts", setting("alert_threshold")],
-    ["Plans tested", `${tower.activity?.rehearsals.toFixed(1)} per run in the simulator, ${tower.activity?.plans_switched.toFixed(1)} changed`],
-  ] },
-  { title: "Generative AI, kept in bounds", rows: [
-    ["Where", "Risk and Planning lead only"],
-    ["May do", `Judge a warning; pick from a menu of ${strategist.menu.length} settings`],
-    ["May not", "Set a quantity, a price or an order"],
-    ["Checked", "Validated, then tested in the simulator; rules kept if worse"],
-    ["Recorded", "Prompt and answer stored with the run"],
-  ] },
+const RULES: { title: string; tone: string; more: string; rows: [string, string][] }[] = [
+  { title: "Guardrails", tone: TONE.pending,
+    more: `Only a plan tested in the simulator may raise the price limit. Of the plans tested, ${tower.activity?.plans_switched.toFixed(1)} per run changed what the company did.`,
+    rows: [
+      ["Budget", setting("prep_budget")],
+      ["Price", setting("max_bid_pct")],
+      ["Bargaining", setting("max_rounds")],
+      ["Alerts", setting("alert_threshold")],
+      ["Plans tested", `${tower.activity?.rehearsals.toFixed(1)} per run`],
+    ] },
+  { title: "Generative AI", tone: TONE.ai,
+    more: "An answer is checked against a schema, then tested in the simulator; if it does worse than the rules, the rules stay. Prompt and answer are stored with the run. No model is recorded yet, so the page shows no AI answer.",
+    rows: [
+      ["Where", "Risk and Planning lead only"],
+      ["May", `Pick from a menu of ${strategist.menu.length} settings`],
+      ["May not", "Set a quantity, a price or an order"],
+    ] },
 ];
 
 const OUTCOME: Record<CaseId, [string, string]> = {
@@ -68,12 +71,12 @@ function Kpi({ label, usual: u, agents, delta }: { label: string; usual: string;
       <Micro>{label}</Micro>
       <span className="text-[28px] font-semibold leading-tight tabular-nums tracking-tight">{agents}</span>
       <span className="text-xs text-muted-foreground">Usual plan <span className="font-semibold tabular-nums text-[var(--brand-red)]">{u}</span></span>
-      <span className="mt-2 border-t border-[var(--hair-divider)] pt-2 text-xs font-medium tabular-nums">{delta}</span>
+      <span className="mt-2 border-t border-[var(--hair-divider)] pt-2 text-xs font-semibold tabular-nums" style={{ color: TONE.agents }}>{delta}</span>
     </div>
   );
 }
 
-const INK = "#171717", GREY = "#a3a3a3", RED = "#bf2330";
+const INK = TONE.agents, GREY = "#a3a3a3", RED = "#bf2330";
 
 /** One small picture per decision, drawn from the study: ink for the agents, grey for the usual plan, red for trouble. */
 function CasePicture({ id }: { id: CaseId }) {
@@ -121,19 +124,17 @@ function Decision({ c }: { c: TowerCase }) {
     <li data-case-card={c.id} className={cn(CARD, "flex flex-col")}>
       <div className="flex flex-col gap-1.5 p-4">
         <span className="flex items-center gap-2"><Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden /><Micro>{`Use case ${c.n}`}</Micro>
-          {!c.built && <span className="ml-auto rounded-sm border border-[var(--hair-rule)] px-1.5 py-0.5 text-[11px] text-muted-foreground">In progress</span>}</span>
+          <Chip tone={c.built ? TONE.agents : TONE.pending} className="ml-auto">{c.built ? "Ready" : "In progress"}</Chip></span>
         <span className="text-lg font-semibold tracking-tight">{c.name}</span>
         <p className="text-[13px] leading-snug text-muted-foreground" data-question>{c.question}</p>
       </div>
-      <ol className="flex flex-1 flex-col gap-3 border-t border-[var(--hair-divider)] p-4">
-        {c.stages.map((s, i) => (
-          <li key={s.name} data-stage={s.name} className="flex gap-3">
+      <ol className="flex flex-1 flex-col gap-2 border-t border-[var(--hair-divider)] p-4">
+        {c.stages.map((st, i) => (
+          <li key={st.name} data-stage={st.name} className="flex items-center gap-2.5">
             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background" aria-hidden>{i + 1}</span>
-            <span className="flex flex-col gap-0.5">
-              <span className="flex flex-wrap items-baseline gap-x-2"><span className="text-sm font-semibold">{s.name}</span><Micro>{s.when}</Micro></span>
-              <span className="text-[13px] leading-snug">{s.does}</span>
-              <span className="text-xs text-muted-foreground">{s.agents.map((a) => partyFace(a).label).join(" \u00b7 ")}</span>
-            </span>
+            <span className="w-[4.5rem] shrink-0 text-sm font-semibold">{st.name}</span>
+            <span className="flex-1 text-[13px] leading-snug text-muted-foreground">{st.does}</span>
+            <Info label={st.name}><b>{st.when}.</b> {st.agents.map((x) => partyFace(x).label).join(", ")}.</Info>
           </li>
         ))}
       </ol>
@@ -181,7 +182,7 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
         <h3 id="trust" className={H}>Why you can trust the plan</h3>
         <div data-trust data-testid="baseline" className={cn(CARD, "flex flex-col")}>
           <div className="flex flex-wrap items-center gap-2 border-b border-[var(--hair-divider)] bg-[#fafafa] px-4 py-2">
-            <span className="h-2 w-2 rounded-full bg-foreground" aria-hidden />
+            <span className="h-2 w-2 rounded-full" style={{ background: TONE.agents }} aria-hidden />
             <span className="text-[13px] font-semibold">Simulation baseline</span>
             <Link to="/simulation-lab" className="ml-auto flex min-h-11 items-center gap-1 text-xs font-medium underline-offset-2 hover:underline md:min-h-0">Open the Simulation Lab<ArrowRight className="h-3.5 w-3.5" aria-hidden /></Link>
           </div>
@@ -196,7 +197,7 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
         <div className="grid gap-3 md:grid-cols-2">
           {RULES.map((t) => (
             <div key={t.title} data-trust className={cn(CARD, "flex flex-col")}>
-              <span className="border-b border-[var(--hair-divider)] bg-[#fafafa] px-4 py-2 text-[13px] font-semibold">{t.title}</span>
+              <span className="flex items-center gap-2 border-b border-[var(--hair-divider)] bg-[#fafafa] px-4 py-2 text-[13px] font-semibold"><span className="h-2 w-2 rounded-full" style={{ background: t.tone }} aria-hidden />{t.title}<Info label={t.title}>{t.more}</Info></span>
               <dl className="flex flex-col divide-y divide-[var(--hair-divider)]">
                 {t.rows.map(([k, v]) => (
                   <div key={k} className="grid grid-cols-[7rem_1fr] gap-3 px-4 py-1.5 text-[13px]">
@@ -211,11 +212,8 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
 
       <section aria-label="About these figures" data-section="replay" className="flex flex-col gap-2">
         <div data-provenance className={cn(CARD, "flex flex-col gap-2 px-4 py-3 md:flex-row md:items-center md:gap-4")}>
-          <span className="w-fit shrink-0 rounded-[3px] bg-foreground px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-background">Replay</span>
-          <p className="text-[13px] font-medium leading-snug">
-            Replayed from the study, not a live run.{" "}
-            <span className="font-normal text-muted-foreground">A small invented network: the figures show how the agents work, not what a real company saves.</span>
-          </p>
+          <Chip tone={TONE.pending} className="shrink-0">Replay</Chip>
+          <p className="flex items-center gap-1 text-[13px] font-medium leading-snug">Replayed from the study, not a live run. An invented network.<Info label="the replay">The figures show how the agents work, not what a real company saves.</Info></p>
           <dl className="flex shrink-0 flex-wrap gap-x-5 gap-y-1 md:ml-auto">
             {([["Runs", `${study.replications} averaged`], ["Seed", String(study.seed)], ["Engine", `scsim ${study.engine_version}`], ["Decisions", `run ${recordedRun.replication} of ${recordedRun.ofReplications}`]] as const).map(([k, v]) => (
               <div key={k} className="flex flex-col"><dt><Micro>{k}</Micro></dt><dd className="text-[13px] tabular-nums">{v}</dd></div>

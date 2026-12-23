@@ -476,3 +476,13 @@ live run (needs the merge and a signed-in project); recorded generative-AI answe
 
 Open decision for CT20: the weekly-against-monthly figures are the paper's unless a
 monthly-cycle run on the demo network is added; the page will say whose they are.
+
+### WP CT18 — highlight colour for what matters, (i) for the rest
+
+On the monochrome base, three highlight colours from Project Intelligence's palette,
+each with one meaning (`TONE` in `tone.ts`): teal for the agents and their
+results, amber for what waits (in progress, replay), purple for what an AI may do. Red
+stays for trouble. Text is cut again: stage timing and agents, the ranking legend, the
+result sentence, the replay detail and the guardrail and AI small print moved behind
+an (i) (`Info`, a click popover so it works by touch). Two facts stay visible on
+purpose: that the network is invented, and the net-revenue gain.

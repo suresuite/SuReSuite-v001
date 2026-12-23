@@ -18,7 +18,7 @@ export function AgentBox({ id, note, onOpen, mind, className }: { id: string; no
       <span className="flex min-w-0 flex-col text-left">
         <span className="truncate text-[13px] font-semibold leading-tight">{f.label}</span>
         <span className={cn("truncate text-[11.5px] leading-snug", note ? "font-semibold text-[var(--brand-red)]" : f.ours ? "opacity-70" : "text-muted-foreground")}>{note ?? f.job}</span>
-        {mind && <span className="mt-2 hidden w-fit rounded-[3px] border border-background/30 px-1.5 py-px text-[10.5px] font-medium uppercase tracking-wide opacity-80 md:block">{mind}</span>}
+        {mind && <span className={cn("mt-2 hidden w-fit rounded-sm px-1.5 py-0.5 text-[11px] font-semibold md:block", mind === "Rules" ? "border border-background/25 opacity-70" : "bg-[#7c3aed] text-white")}>{mind}</span>}
       </span>
     </>
   );

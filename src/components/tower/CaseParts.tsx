@@ -1,5 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Download, Play } from "lucide-react";
+import { Download, Info as InfoIcon, Play } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { tint } from "@/components/intelligence/piUi";
+import { TONE } from "./tone";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { study } from "@/lib/sim/demoStory";
@@ -10,6 +13,26 @@ import type { LogLine } from "@/lib/sim/towerCases";
 export const Micro = ({ children, className }: { children: ReactNode; className?: string }) => (
   <span className={cn("text-[11px] font-medium uppercase tracking-wide text-muted-foreground", className)}>{children}</span>
 );
+
+/** A small label on a tint of its colour, for the few things worth marking. */
+export function Chip({ tone, children, className }: { tone: string; children: ReactNode; className?: string }) {
+  return <span className={cn("w-fit rounded-sm px-1.5 py-0.5 text-[11px] font-semibold", className)} style={{ background: tint(tone, 0.14), color: tone }}>{children}</span>;
+}
+
+/** An (i): the explanation a reader may want and most do not need. Opens on click, so it works by touch. */
+export function Info({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" data-info={label} aria-label={`About: ${label}`}
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground md:h-5 md:w-5">
+          <InfoIcon className="h-3.5 w-3.5" aria-hidden />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72 rounded-sm p-3 text-[13px] leading-snug">{children}</PopoverContent>
+    </Popover>
+  );
+}
 
 /** One numbered block of a use case: the same five, in the same order, on every page. */
 export function Block({ n, title, aside, children, id }: { n: number; title: string; aside?: ReactNode; children: ReactNode; id: string }) {
@@ -57,9 +80,9 @@ export function RunBar({ stale, log, onRan }: { stale: boolean; log: LogLine[]; 
           <Play className="mr-1.5 h-4 w-4" aria-hidden />Replay run
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground" data-provenance>
-        Replayed from the study, not a live run: averages of {study.replications} runs; the log is run {recordedRun.replication} of {recordedRun.ofReplications}.
-        {" "}A live run on your own data needs a signed-in project.
+      <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-provenance>
+        <Chip tone={TONE.pending}>Replay</Chip>Replayed from the study, not a live run.
+        <Info label="the replay">Averages of {study.replications} runs; the log is run {recordedRun.replication} of {recordedRun.ofReplications}. A live run on your own data needs a signed-in project.</Info>
       </p>
       {stale && (
         <p role="status" data-testid="stale" className="rounded-sm border border-[var(--brand-red)] px-3 py-2 text-[13px] text-[var(--brand-red)]">
