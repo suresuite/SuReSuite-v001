@@ -50,3 +50,13 @@ export const MAS_STEPS = [
   { when: "Week t", what: "Joint planning", note: "Orchestrator, Supply and Fulfillment agents" },
   { when: "Week t + 1", what: "Plan effective", note: "for week t + 1" },
 ];
+
+/** One planning week of the multi-agent system, in the paper's message order (its Fig. 2). */
+export const WEEKLY_LOOP = [
+  { n: 1, from: "Weekly execution", to: "All agents", what: "Data", note: "stock, orders, supplier reports" },
+  { n: 2, from: "Fulfillment agent", to: "Orchestrator agent", what: "Orders at risk", note: "with priorities" },
+  { n: 3, from: "Orchestrator agent", to: "Supply agent", what: "Priorities", note: "what to protect first" },
+  { n: 4, from: "Supply agent", to: "Orchestrator agent", what: "Proposal", note: "alternative supplier, expedite, extra stock" },
+  { n: 5, from: "Orchestrator agent", to: "Approval", what: "Approval", note: "extra cost only where the margin protected is higher" },
+];
+export const MAX_ROUNDS = 3;

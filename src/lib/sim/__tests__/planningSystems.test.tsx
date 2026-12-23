@@ -56,6 +56,13 @@ describe("the comparison on the overview", () => {
   });
 });
 
+describe("one planning week", () => {
+  it("is the paper's message order, five steps, with its limits one click away", () => {
+    expect(html.match(/data-loop-step/g)).toHaveLength(5);
+    for (const w of ["Orders at risk", "Priorities", "Proposal", "Approval"]) expect(html).toContain(w);
+  });
+});
+
 describe("the agents' names follow the paper", () => {
   it("has an orchestrator, a supply and a fulfillment agent", () => {
     expect(agentLabel("orchestrator")).toBe("Orchestrator agent");

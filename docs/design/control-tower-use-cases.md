@@ -613,6 +613,8 @@ than the paper (more use cases, a risk agent, generative AI) and says where it d
 - **Two studies on one page.** The paper's study (Willems chain 10) comes first; the
   control-tower study on the demo network follows under "Beyond the paper".
 
-Still to do against the paper: the weekly loop drawn as its Fig. 2 inside each use case,
-the use cases re-cut to its four supplier cases, and the agent cards listing the paper's
+- **One planning week.** The paper's message order (its Fig. 2) as five numbered steps,
+  with the three-round limit and the paper's stated limits behind an (i).
+
+Still to do against the paper: the use cases re-cut to its four supplier cases, and the agent cards listing the paper's
 rules and tools.

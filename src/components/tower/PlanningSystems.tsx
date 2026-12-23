@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { FROZEN_CELL } from "@/components/shared/frozenCell";
-import { CYCLE_COLUMNS, IBP_STEPS, MAS_STEPS, SYSTEM_KEYS, cycleRow, gainOverIbp, paper, pct1, type SystemKey, type Weekly } from "@/lib/sim/planningSystems";
+import { CYCLE_COLUMNS, IBP_STEPS, MAS_STEPS, MAX_ROUNDS, SYSTEM_KEYS, WEEKLY_LOOP, cycleRow, gainOverIbp, paper, pct1, type SystemKey, type Weekly } from "@/lib/sim/planningSystems";
 import { Chip, Info, Micro } from "./CaseParts";
 import { TONE } from "./tone";
 
@@ -95,6 +95,25 @@ export default function PlanningSystems() {
       <div className={cn(CARD, "grid grid-cols-1 gap-5 p-4 md:grid-cols-2 md:p-5")}>
         <Steps title="Traditional IBP" steps={IBP_STEPS} signal="A disruption signal waits for the next cycle" />
         <Steps title="Multi-agent system" steps={MAS_STEPS} tone={TONE.agents} signal="A disruption signal is used the same week" />
+      </div>
+
+      <div className={cn(CARD, "flex flex-col gap-3 p-4")} data-testid="weekly-loop">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Micro>One planning week of the agents</Micro>
+          <span className="flex items-center gap-1 text-[12px] text-muted-foreground">{`At most ${MAX_ROUNDS} rounds, then the plan is in force next week`}<Info label="the limits">{paper.limits.join(" ")}</Info></span>
+        </div>
+        <ol className="grid grid-cols-1 gap-2 md:grid-cols-5">
+          {WEEKLY_LOOP.map((m) => (
+            <li key={m.n} className="flex flex-col gap-1 rounded-sm border border-[var(--hair-rule)] p-3" data-loop-step={m.n}>
+              <span className="flex items-center gap-2">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white" style={{ background: TONE.agents }}>{m.n}</span>
+                <span className="text-[13px] font-semibold">{m.what}</span>
+              </span>
+              <span className="text-[12px]">{`${m.from} \u2192 ${m.to}`}</span>
+              <span className="text-[11.5px] text-muted-foreground">{m.note}</span>
+            </li>
+          ))}
+        </ol>
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
