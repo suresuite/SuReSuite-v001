@@ -18,6 +18,8 @@ import { ConversationView } from "@/components/sim/AgentConversation";
 import GuidedStory from "@/components/tower/GuidedStory";
 import Overview from "@/components/tower/Overview";
 import CasePrepareReact from "@/components/tower/CasePrepareReact";
+import CaseSense from "@/components/tower/CaseSense";
+import CasePlan from "@/components/tower/CasePlan";
 import { AgentCard, type Draft } from "@/components/tower/AgentCard";
 import { RECORDED_SETTINGS, towerCase } from "@/lib/sim/towerCases";
 import { towerStep } from "@/lib/sim/towerSteps";
@@ -182,7 +184,7 @@ function Tower() {
           <Link to="/control-tower" className="flex min-h-11 items-center gap-1 self-start text-[13px] text-muted-foreground hover:text-foreground md:min-h-0" data-testid="to-overview">
             <ArrowLeft className="h-4 w-4" aria-hidden />Overview
           </Link>
-          <CasePrepareReact onAgent={setAgent} changed={changed} />
+          {uc.id === "sense" ? <CaseSense onAgent={setAgent} changed={changed} /> : uc.id === "plan" ? <CasePlan onAgent={setAgent} changed={changed} /> : <CasePrepareReact onAgent={setAgent} changed={changed} />}
         </>
       ) : <Overview onAgent={setAgent} />}
       <AgentCard agent={agent} onClose={() => setAgent(null)} recorded={RECORDED_SETTINGS} draft={draft} onDraft={setDraft}

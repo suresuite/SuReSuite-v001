@@ -13,6 +13,9 @@ const shots = [
   ["3-agent-card", "/control-tower?case=prepare-react", async (p) => { await p.locator('[data-agent="finance"]').first().click(); }],
   ["4-run-log", "/control-tower?case=prepare-react", async (p) => { await p.getByTestId("run").click(); await p.getByTestId("run-bar").scrollIntoViewIfNeeded(); }],
   ["5-draft-message", "/control-tower?case=prepare-react", async (p) => { await p.locator('[data-action="message"]').click(); }],
+  ["6-sense-full", "/control-tower?case=sense", full, true],
+  ["7-plan-full", "/control-tower?case=plan", full, true],
+  ["8-info", "/control-tower", async (p) => { await p.locator('[data-info="Guardrails"]').click(); }],
   ["9-how-it-works", "/control-tower?view=story", null],
 ];
 const b = await chromium.launch();

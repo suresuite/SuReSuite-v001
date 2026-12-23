@@ -72,7 +72,7 @@ export const LATE = 0.95;
 // What makes a step a multi-agent step: who speaks to whom, in what order, and
 // what comes of it. Every line is one recorded message of the recorded run.
 
-interface Pick { week: number; sender: string; receiver: string; subject: string; performative: string; where?: (c: Record<string, unknown>) => boolean }
+export interface Pick { week: number; sender: string; receiver: string; subject: string; performative: string; where?: (c: Record<string, unknown>) => boolean }
 
 const PICKS: Record<ChapterId, Pick[]> = {
   problem: [],
@@ -149,6 +149,10 @@ export function shortLine(m: AgentMessage): string {
     case "exposure/inform": return `Warning traced to ${n0(c.exposed_suppliers)} of our suppliers`;
     case "assessment/inform": return `Supplier ${c.supplier} ${c.status === "disrupted" ? "is down" : "is at risk"}`;
     case "proposal/request": return "Asks for a plan";
+    case "eta/inform": return `Back in ${n0(c.remaining_weeks).toFixed(0)} weeks`;
+    case "priorities/inform": return `Build ${c.first} first`;
+    case "proposal/propose": return n0(c.actions) > 0 ? `Proposes ${n0(c.actions).toFixed(0)} purchases` : "No extra buying needed";
+    case "approval/inform": return n0(c.spend) > 0 ? `Approves ${euros(c.spend)}` : "Nothing to pay";
     case "spare_capacity/propose":
       if (n0(c.spare_units) <= 0) return "No capacity";
       return `${units(c.spare_units)} units free` + (n0(c.contested_units) > 0 ? `, a rival bids +${n0(c.market_premium_pct).toFixed(0)} %` : "");
@@ -173,11 +177,11 @@ function laneNote(id: string, week: number): string | null {
   return null;
 }
 
-/** Who speaks to whom in a step, from the recorded run. A step without agents has lanes and no lines. */
-export function stepExchange(id: ChapterId, trace: DecisionTrace): Exchange {
+/** Recorded messages picked out of the run, in order, between the given parties. */
+export function pickedExchange(picks: Pick[], laneIds: string[], trace: DecisionTrace, week: number): Exchange {
   const weeks = agentConversation(trace);
   const lines: ExchangeLine[] = [];
-  for (const p of PICKS[id]) {
+  for (const p of picks) {
     const found = weeks.find((w) => w.week === p.week)?.entries.find((x): x is AgentMessage =>
       x.kind === "message" && x.sender === p.sender && x.receiver === p.receiver && x.subject === p.subject
       && x.performative === p.performative && (!p.where || p.where(x.content ?? {})));
@@ -186,11 +190,15 @@ export function stepExchange(id: ChapterId, trace: DecisionTrace): Exchange {
       || (found.subject === "spare_capacity" && found.performative === "propose" && n0(found.content?.spare_units) <= 0);
     lines.push({ n: lines.length + 1, from: found.sender, to: found.receiver, text: shortLine(found), refusal, message: found });
   }
-  const week = towerStep(id).week ?? e.outage.from_week;
-  const lanes = LANES[id].map((l) => ({
+  const lanes = laneIds.map((l) => ({
     id: l, label: agentLabel(l), ours: !l.startsWith("supplier:") && !l.startsWith("customer:"), note: laneNote(l, week), role: ROLES[l] ?? null,
   }));
   return { lanes, lines };
+}
+
+/** Who speaks to whom in a step, from the recorded run. A step without agents has lanes and no lines. */
+export function stepExchange(id: ChapterId, trace: DecisionTrace): Exchange {
+  return pickedExchange(PICKS[id], LANES[id], trace, towerStep(id).week ?? e.outage.from_week);
 }
 
 export interface Effect { label: string; value: string; tone: "plain" | "trouble" | "good" }

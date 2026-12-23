@@ -1,5 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Download, Info as InfoIcon, Play } from "lucide-react";
+import { ArrowRight, Download, FileText, Info as InfoIcon, Mail, Play } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { tint } from "@/components/intelligence/piUi";
 import { TONE } from "./tone";
@@ -116,5 +119,82 @@ export function RunBar({ stale, log, onRan }: { stale: boolean; log: LogLine[]; 
         </ol>
       )}
     </div>
+  );
+}
+
+export const FIELD = "h-11 rounded-sm border border-[var(--hair-rule)] bg-card px-2 text-sm tabular-nums md:h-8";
+
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return <label className="flex min-w-0 flex-col gap-1"><Micro>{label}</Micro>{children}</label>;
+}
+
+/** The top of a use case: what happens, what the agents do, and the one number. */
+export function TopBand({ n, name, problem, answer, label, before, after }: { n: number; name: string; problem: string; answer: string; label: string; before: string; after: string }) {
+  return (
+    <section aria-labelledby="case-title" data-testid="top-band" className="flex flex-col gap-4 rounded-sm border border-[var(--hair-border)] bg-card p-4 md:flex-row md:items-end md:justify-between md:p-6">
+      <div className="flex flex-col gap-1.5">
+        <Micro>{`Use case ${n} \u00b7 ${name}`}</Micro>
+        <div className="max-w-[40rem] text-xl font-semibold leading-snug tracking-tight md:text-[26px]">
+          <h2 id="case-title" className="inline text-[length:inherit] font-semibold text-muted-foreground">{problem}</h2>{" "}
+          <p className="inline text-foreground">{answer}</p>
+        </div>
+      </div>
+      <div className="flex shrink-0 flex-col md:items-end">
+        <Micro>{label}</Micro>
+        <span className="whitespace-nowrap text-3xl font-semibold tabular-nums tracking-tight md:text-[40px] md:leading-none" data-testid="case-number">
+          <span className="text-[var(--brand-red)]">{before}</span>
+          <span className="mx-2 text-muted-foreground" aria-label="becomes">{"\u2192"}</span>
+          <span style={{ color: TONE.agents }}>{after}</span>
+        </span>
+      </div>
+    </section>
+  );
+}
+
+/** A big figure with its label, for a result. */
+export function Figure({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className="flex flex-col"><dt><Micro>{label}</Micro></dt>
+      <dd className="text-[26px] font-semibold leading-tight tabular-nums" style={strong ? { color: TONE.agents } : undefined}>{value}</dd></div>
+  );
+}
+
+/** What to do next: the recommendation, then adopt, message, report. Nothing is sent from here. */
+export function Actions({ recommend, message, reportName, report }: { recommend: string[]; message: string; reportName: string; report: string }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const save = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([report], { type: "text/markdown" }));
+    a.download = reportName;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  const B = "min-h-11 md:h-9 md:min-h-0";
+  return (
+    <>
+      <ul className="flex flex-col gap-1.5 text-sm" data-testid="recommendation">
+        {recommend.map((r) => <li key={r} className="flex gap-2"><ArrowRight className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{r}</li>)}
+      </ul>
+      <div className="flex flex-col gap-2 md:flex-row">
+        <Button asChild className={B}><Link to="/control-tower?view=company" data-action="adopt">Adopt for next cycle</Link></Button>
+        <Button variant="outline" className={B} onClick={() => setDraft(message)} data-action="message"><Mail className="mr-1.5 h-4 w-4" aria-hidden />Draft a message</Button>
+        <Button variant="outline" className={B} onClick={save} data-action="report"><FileText className="mr-1.5 h-4 w-4" aria-hidden />Stakeholder report</Button>
+      </div>
+      <Dialog open={draft !== null} onOpenChange={(o) => { if (!o) setDraft(null); }}>
+        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-2xl p-4 md:p-6">
+          <DialogHeader><DialogTitle>Draft message</DialogTitle><DialogDescription>Edit and copy. Nothing is sent from here.</DialogDescription></DialogHeader>
+          <Textarea value={draft ?? ""} onChange={(ev) => setDraft(ev.target.value)} rows={12} className="text-sm" aria-label="Message" />
+          <Button className={cn(B, "self-end")} onClick={() => { void navigator.clipboard?.writeText(draft ?? ""); }}>Copy</Button>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/** A heading for one phase of how the agents work. */
+export function Phase({ name, when, ask }: { name: string; when: string; ask: string }) {
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-3"><span className="text-sm font-semibold">{name}</span><Micro>{when}</Micro>
+      <span className="text-[13px] text-muted-foreground">{ask}</span></div>
   );
 }

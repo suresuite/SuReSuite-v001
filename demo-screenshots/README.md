@@ -16,7 +16,7 @@ These are renders of the real Lab components (`DemandShockEditor`, `Coordination
 
 ## The Control Tower page (G23 WP CT1)
 
-`control-tower/` holds the page `/control-tower` as of WP CT18, at 1440 by 900 (`-desktop`) and on an iPhone 13 (`-phone`). The page is a cockpit with use cases. Everything shown is replayed from the study's files, with no database, and the page says so. Retake them with `node scripts/demo/tower-shots.mjs demo-screenshots/control-tower` against a local server on port 4182.
+`control-tower/` holds the page `/control-tower` as of WP CT19, at 1440 by 900 (`-desktop`) and on an iPhone 13 (`-phone`). The page is a cockpit with use cases. Everything shown is replayed from the study's files, with no database, and the page says so. Retake them with `node scripts/demo/tower-shots.mjs demo-screenshots/control-tower` against a local server on port 4182.
 
 | File | What it shows |
 |---|---|
@@ -27,5 +27,8 @@ These are renders of the real Lab components (`DemandShockEditor`, `Coordination
 | `3-agent-card-*` | An agent's card: job, rules, settings |
 | `4-run-log-*` | The Run block with the recorded log open |
 | `5-draft-message-*` | The drafted message to a stakeholder |
+| `6-sense-full-*` | Use case 2, Sense, assess, monitor: the whole page |
+| `7-plan-full-*` | Use case 3, Plan a normal week: the whole page |
+| `8-info-*` | An (i) explanation open on the overview |
 | `9-how-it-works-*` | The "How it works" view |
 | `10-your-company-*` | "Your company" with sample values (taken at CT6) |

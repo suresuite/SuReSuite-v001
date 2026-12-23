@@ -2,12 +2,12 @@ import { ArrowRight, CalendarClock, Radar, ShieldCheck, type LucideIcon } from "
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { arm, headline, pct, signedMoney, study } from "@/lib/sim/demoStory";
-import { recordedRun } from "@/lib/sim/demoStoryTrace";
+import { recordedRun, recordedTrace } from "@/lib/sim/demoStoryTrace";
 import { strategist } from "@/lib/sim/demoJudgements";
 import { RESOLVED_SETTINGS, settingMeaning } from "@/lib/sim/coordination";
 import { formatMoney } from "@/lib/sim/money";
 import { TOWER_AGENTS, partyFace } from "@/lib/sim/towerAgents";
-import { PREPARE_REACT, RECORDED_SETTINGS, TOWER_CASES, type CaseId, type TowerCase } from "@/lib/sim/towerCases";
+import { PLAN, PREPARE_REACT, RECORDED_SETTINGS, TOWER_CASES, planTests, type CaseId, type TowerCase } from "@/lib/sim/towerCases";
 import { AgentBox } from "./AgentRow";
 import { Chip, Info, Micro } from "./CaseParts";
 import { TONE } from "./tone";
@@ -62,7 +62,7 @@ const RULES: { title: string; tone: string; more: string; rows: [string, string]
 const OUTCOME: Record<CaseId, [string, string]> = {
   "prepare-react": [`${pct(PREPARE_REACT.usual)} \u2192 ${pct(PREPARE_REACT.agents)}`, "orders delivered"],
   sense: [`${e.outage.from_week - e.supply_warning.week} weeks`, "of notice before the stop"],
-  plan: ["Every week", "a new plan, on this week\u2019s data"],
+  plan: [`${pct(PLAN.calm.static.mean)} \u2192 ${pct(PLAN.calm.control_tower.mean)}`, "orders delivered, calm quarter"],
 };
 
 function Kpi({ label, usual: u, agents, delta }: { label: string; usual: string; agents: string; delta: string }) {
@@ -107,12 +107,13 @@ function CasePicture({ id }: { id: CaseId }) {
       </svg>
     );
   }
+  const calm = planTests(recordedTrace).filter((t) => t.week <= PLAN.calmUntil);
+  const bw = 236 / calm.length;
   return (
-    <svg viewBox="0 0 240 56" className="h-auto w-full" role="img" aria-label="Twelve weeks: the agents plan in every week, a monthly cycle in three of them">
-      <text x={0} y={18} fontSize={9.5} fontWeight={600} fill={INK}>Agents</text>
-      {Array.from({ length: 12 }, (_, i) => <rect key={i} x={50 + i * 15.6} y={8} width={12} height={12} rx={2} fill={INK} />)}
-      <text x={0} y={44} fontSize={9.5} fontWeight={600} fill="#737373">Monthly</text>
-      {Array.from({ length: 12 }, (_, i) => <rect key={i} x={50 + i * 15.6} y={34} width={12} height={12} rx={2} fill={i % 4 === 0 ? GREY : "#e5e5e5"} />)}
+    <svg viewBox="0 0 240 56" className="h-auto w-full" role="img"
+      aria-label={`Plan tests in ${calm.length} calm weeks: the agents changed the plan in ${calm.filter((t) => t.kept !== "as_planned").length}.`}>
+      {calm.map((t, i) => <rect key={t.week} x={2 + i * bw + 3} y={6} width={bw - 6} height={26} rx={2} fill={t.kept !== "as_planned" ? INK : "#e5e5e5"} />)}
+      <text x={2} y={48} fontSize={9.5} fontWeight={600} fill={INK}>{`Plan changed in ${calm.filter((t) => t.kept !== "as_planned").length} of ${calm.length} calm weeks`}</text>
     </svg>
   );
 }

@@ -222,7 +222,7 @@ describe("the guided story (WP CT5)", () => {
 // ── WP CT9: the cockpit and use case 1 (docs/design/control-tower-use-cases.md) ──
 import { TOWER_AGENTS, agentSettings } from "@/lib/sim/towerAgents";
 import { RESOLVED_SETTINGS } from "@/lib/sim/coordination";
-import { PREPARE_REACT, RECORDED_SCENARIO, TOWER_CASES, prepItems, prepSpend, runLog, sameScenario, weakPoints } from "@/lib/sim/towerCases";
+import { PREPARE_REACT, RECORDED_SCENARIO, TOWER_CASES, prepItems, prepSpend, runLog, sameScenario, weakPoints, PLAN, SENSE, planTests, recordedNumber, returnEstimates, warningPath } from "@/lib/sim/towerCases";
 import { formatMoney } from "@/lib/sim/money";
 import { strategist } from "@/lib/sim/demoJudgements";
 
@@ -371,5 +371,94 @@ describe("use case 1, prepare and react", () => {
     expect(all(/data-action="([a-z]+)"/g, page)).toEqual(["adopt", "message", "report"]);
     const actions = page.slice(page.indexOf('data-block="actions"'));
     for (const b of all(/<(?:button|a)[^>]*data-action[^>]*>([\s\S]*?)<\/(?:button|a)>/g, actions)) expect(words(b).length).toBeLessThanOrEqual(4);
+  });
+});
+
+describe("use case 2, sense, assess, monitor", () => {
+  const page = render("/control-tower?case=sense");
+  const text = plain(page);
+  const ev = study.events;
+  it("has the five blocks in order and the same three actions", () => {
+    expect(all(/data-block="([a-z]+)"/g, page)).toEqual(["scenario", "agents", "run", "result", "actions"]);
+    expect(all(/data-action="([a-z]+)"/g, page)).toEqual(["adopt", "message", "report"]);
+  });
+  it("answers in the top band with the study's notice", () => {
+    const band = page.slice(page.indexOf('data-testid="top-band"'), page.indexOf('data-block="scenario"'));
+    expect(words(band).length).toBeLessThanOrEqual(45);
+    expect(SENSE.notice).toBe(ev.outage.from_week - ev.supply_warning.week);
+    expect(plain(band)).toContain(`${SENSE.notice} weeks`);
+  });
+  it("traces the warning along the study's own network", () => {
+    const path = warningPath();
+    expect(path.upstream).toBe(ev.supply_warning.upstream);
+    expect(path.supplier).toBe(ev.supply_warning.supplier);
+    expect(path.parts).toEqual(study.network.supply.filter((x) => x.supplier === path.supplier).map((x) => x.material));
+    for (const p of path.products) expect(study.network.bom.some((b) => b.product === p && path.parts.includes(b.material))).toBe(true);
+    expect(page).toContain('data-testid="warning-path"');
+  });
+  it("draws Risk's weekly estimate from the recorded run, one per week from the warning to the end of the stop", () => {
+    const est = returnEstimates(recordedTrace);
+    expect(est.map((p) => p.week)).toEqual(Array.from({ length: ev.outage.to_week - ev.supply_warning.week + 1 }, (_, i) => ev.supply_warning.week + i));
+    expect(est[0].status).toBe("alerted");
+    expect(est.find((p) => p.week === ev.outage.from_week + 1)?.status).toBe("disrupted");
+    expect(SENSE.backWeek).toBe(ev.outage.to_week + 1);
+    expect(page).toContain('data-testid="return-chart"');
+  });
+  it("starts from the recorded inputs, so nothing is stale, and says it is a replay", () => {
+    expect(page).not.toContain('data-testid="stale"');
+    expect(page).toContain(`value="${recordedNumber("alert_threshold") * 100}"`);
+    expect(text).toContain("Replayed from the study, not a live run");
+    expect(text).not.toContain("NaN");
+  });
+  it("shows the false alarm from the study's own world", () => {
+    expect(text).toContain(pct(study.worlds.find((w) => w.key === "false alarm")!.fill.control_tower.mean));
+  });
+  it("keeps the text short", () => {
+    // A ratchet set when the page was built (406): every message is counted three times (screen reader, desktop, phone list).
+    expect(words(page.replace(/<svg[\s\S]*?<\/svg>/g, " ")).length).toBeLessThanOrEqual(410);
+  });
+});
+
+describe("use case 3, plan a normal week", () => {
+  const page = render("/control-tower?case=plan");
+  const text = plain(page);
+  const calm = planTests(recordedTrace).filter((t) => t.week <= PLAN.calmUntil);
+  it("has the five blocks in order and the same three actions", () => {
+    expect(all(/data-block="([a-z]+)"/g, page)).toEqual(["scenario", "agents", "run", "result", "actions"]);
+    expect(all(/data-action="([a-z]+)"/g, page)).toEqual(["adopt", "message", "report"]);
+  });
+  it("takes its headline from the study's calm world", () => {
+    const w = study.worlds.find((x) => x.key === "calm")!;
+    const band = page.slice(page.indexOf('data-testid="top-band"'), page.indexOf('data-block="scenario"'));
+    expect(words(band).length).toBeLessThanOrEqual(45);
+    expect(plain(band)).toContain(pct(w.fill.static.mean));
+    expect(plain(band)).toContain(pct(w.fill.control_tower.mean));
+    expect(text).toContain(pct(study.worlds.find((x) => x.key === "demand only")!.fill.control_tower.mean));
+  });
+  it("reads every plan test from the recorded run: three plans, the kept one never worse than the standing plan", () => {
+    expect(calm.length).toBeGreaterThan(0);
+    expect(PLAN.calmUntil).toBe(study.events.supply_warning.week - 1);
+    for (const t of calm) {
+      expect(Object.keys(t.scores).sort()).toEqual(["aggressive", "as_planned", "cautious"]);
+      expect(t.gain).toBeGreaterThanOrEqual(0);
+      expect(t.scores[t.kept]).toBe(Math.max(...Object.values(t.scores)));
+    }
+    const switched = calm.filter((t) => t.kept !== "as_planned").length;
+    expect(text).toContain(`The plan changed in ${switched} of ${calm.length} calm weeks`);
+    expect(page.match(/data-switched="true"/g)?.length ?? 0).toBe(switched);
+  });
+  it("shows one tested week with the plan it kept", () => {
+    expect(page.match(/data-kept="true"/g)?.length).toBe(1);
+    expect(page.match(/data-plan="/g)?.length).toBe(3);
+  });
+  it("uses the look-ahead the recorded run used", () => {
+    const horizon = recordedTrace.weeks.flatMap((w) => w.records).find((r) => r.rationale === "plan_rehearsed")?.inputs.horizon_weeks;
+    expect(recordedNumber("rehearsal_horizon_weeks")).toBe(horizon);
+    expect(page).not.toContain('data-testid="stale"');
+    expect(text).not.toContain("NaN");
+  });
+  it("keeps the text short", () => {
+    // A ratchet set when the page was built (302).
+    expect(words(page.replace(/<svg[\s\S]*?<\/svg>/g, " ")).length).toBeLessThanOrEqual(305);
   });
 });

@@ -486,3 +486,28 @@ stays for trouble. Text is cut again: stage timing and agents, the ranking legen
 result sentence, the replay detail and the guardrail and AI small print moved behind
 an (i) (`Info`, a click popover so it works by touch). Two facts stay visible on
 purpose: that the network is invented, and the net-revenue gain.
+
+### WP CT19 — use cases 2 and 3 built, each with its own pictures
+
+Both pages keep the five blocks of use case 1 (scenario, how the agents work, run,
+result, recommendation and actions) and share its parts (`TopBand`, `Phase`, `Figure`,
+`Actions` in `CaseParts.tsx`). Every figure is the study's or the recorded run's.
+
+- **Use case 2, Sense, assess, monitor** (`CaseSense.tsx`). The warning's path through
+  the study's network (firm two tiers up, supplier, part, products); the recorded
+  messages of the warning week and of the first week of the stop; Risk's weekly
+  estimate of the return week against the week the supplier was really back; the
+  study's "false alarm" world for what a wrong warning costs in deliveries.
+- **Use case 3, Plan a normal week** (`CasePlan.tsx`). The recorded messages of one
+  calm week; the three plans the Planning lead tested that week and the one it kept;
+  for every calm week, what the best other plan earns over the standing plan and
+  whether the agents switched. Headline from the study's "calm" world, with the
+  "demand only" world beside it.
+
+Decision taken for use case 3 (the open point of §15): no figure of the paper is
+shown. The study has no monthly-cycle run, and the page says so behind its (i); the
+overview card's weekly-against-monthly picture, which was an illustration and not a
+result, is replaced by the recorded plan tests.
+
+§15 now stands at: CT18 and the two pages done; next the phone pass of every screen
+and "Your company" / "How it works" in the same look.
