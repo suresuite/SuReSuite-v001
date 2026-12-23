@@ -31,7 +31,7 @@ const MODEL_LABELS: Record<string, string> = {
 };
 
 // Mirrors providers.ts DEFAULT_MODEL_ID — keep the two in sync.
-export const DEFAULT_MODEL_ID = "gpt-5";
+export const DEFAULT_MODEL_ID = "gpt-5.5";
 
 export function getStoredModel(): string {
   if (typeof window === "undefined") return DEFAULT_MODEL_ID;

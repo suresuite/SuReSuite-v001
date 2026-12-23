@@ -551,5 +551,6 @@ the recording and calls no model. The pages read the study, so the "example" lab
 is gone because the study no longer says it is one.
 
 OpenAI had retired both snapshots the model registry named; a snapshot the account
-serves was added to the registry and the picker. The app's default model is
-unchanged and still names a retired snapshot: that is an open product decision.
+serves was added to the registry and the picker, and is now the app's default model
+(owner decision, 2026-12-23). A user whose account carries an explicit model
+allow-list needs the new model granted; everyone else has it.

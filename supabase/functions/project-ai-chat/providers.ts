@@ -85,7 +85,7 @@ export function resolveLocalSpec(model: ModelSpec): ModelSpec {
  * deployment actually has quota for: an unfunded default fails EVERY
  * model-less turn (chat, the §7.7 coverage judge, cartographer estimates)
  * with the provider's own rate-limit error, not a SuReSuite one. */
-export const DEFAULT_MODEL_ID = "gpt-5";
+export const DEFAULT_MODEL_ID = "gpt-5.5";
 
 export function resolveModel(id: string | undefined | null): ModelSpec {
   if (id && MODEL_REGISTRY[id]) return MODEL_REGISTRY[id];
