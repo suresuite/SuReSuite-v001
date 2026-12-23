@@ -1,14 +1,14 @@
 import { ArrowRight, CalendarClock, Radar, ShieldCheck, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { ARM_WORDS, arm, headline, pct, signedMoney, study } from "@/lib/sim/demoStory";
+import { arm, headline, pct, signedMoney, study } from "@/lib/sim/demoStory";
 import { recordedRun } from "@/lib/sim/demoStoryTrace";
 import { strategist } from "@/lib/sim/demoJudgements";
 import { RESOLVED_SETTINGS, settingMeaning } from "@/lib/sim/coordination";
 import { formatMoney } from "@/lib/sim/money";
-import { TOWER_AGENTS, partyFace } from "@/lib/sim/towerAgents";
+import { TOWER_AGENTS } from "@/lib/sim/towerAgents";
 import { PREPARE_REACT, RECORDED_SETTINGS, TOWER_CASES, type CaseId, type TowerCase } from "@/lib/sim/towerCases";
-import { protocolText } from "@/lib/versions/versionLabels";
+import { LAYER, StatusDot, TH } from "@/components/intelligence/piUi";
 import { AgentBox } from "./AgentRow";
 import { Micro } from "./CaseParts";
 
@@ -16,6 +16,8 @@ const e = study.events;
 const tower = arm("tower");
 const usual = arm("static");
 const CASE_ICON: Record<CaseId, LucideIcon> = { "prepare-react": ShieldCheck, sense: Radar, plan: CalendarClock };
+const OK_TEXT = "text-[#0e7f88]";
+const PENDING = "border-[#e8c48a] bg-[#fdf6ea] text-[#9a6206]";
 const CARD = "rounded-sm border border-[var(--hair-border)] bg-card";
 const pts = (x: number) => `+${(x * 100).toFixed(1)} points`;
 const pm = (st: { mean: number; half_width: number }) => `${pct(st.mean)} \u00b1 ${(st.half_width * 100).toFixed(1)} pts`;
@@ -26,18 +28,23 @@ const setting = (key: string): string => {
 };
 
 /**
- * The simulation baseline in the Simulation Lab's own form (ValidatedModelSummary):
- * one line per part of the model, each a value of the study, in the Lab's words.
+ * The simulation baseline, line for line as the Simulation Lab states a Validated
+ * Model (`validatedModelLines`). A line the study cannot fill says why instead of
+ * showing a value: the study builds its network in code, so no project versions exist.
  */
-const BASELINE: [string, string][] = [
-  ["Data (simulation inputs)", `Demonstration network \u00b7 ${study.network.products.length} products \u00b7 ${study.network.materials.length} parts \u00b7 ${study.network.suppliers.length} suppliers \u00b7 ${study.network.customers.length} customers`],
-  ["Baseline policy", `${ARM_WORDS.static.name} (study arm \u201c${usual.label}\u201d) \u00b7 no agents`],
-  ["Scenario", `Supplier ${e.outage.supplier} stops wk ${e.outage.from_week}\u2013${e.outage.to_week} \u00b7 rival buys ${e.rival.units_per_week}/wk at ${e.rival.supplier} \u00b7 demand \u00d7${e.surge.factor} wk ${e.surge.from_week}\u2013${e.surge.to_week}`],
-  ["Protocol", protocolText({ replications: study.replications, horizon_weeks: study.horizon_weeks, warmup_week: study.measured_weeks.from })],
-  ["Engine", `scsim-${study.engine_version}`],
-  ["Seed", `${study.seed} \u00b7 the same draws for every plan`],
-  ["Evidence", `${pm(tower.fill)} with agents \u00b7 ${pm(usual.fill)} baseline \u00b7 net revenue ${signedMoney(headline.gain.mean)} \u00b1 ${formatMoney(headline.gain.half_width)}`],
-  ["Source", study.generated_by],
+const NO_PROJECT = "not recorded \u2014 the study builds its network in code, not from a project";
+const window_ = study.measured_weeks.to - study.measured_weeks.from + 1;
+const BASELINE: { label: string; value: string | null; reason?: string }[] = [
+  { label: "Data (simulation inputs)", value: null, reason: NO_PROJECT },
+  { label: "Snapshot", value: null, reason: NO_PROJECT },
+  { label: "Policy", value: null, reason: NO_PROJECT },
+  { label: "Engine", value: `scsim-${study.engine_version}` },
+  { label: "Run", value: `${study.replications} replications \u00b7 root seed ${study.seed} \u00b7 CRN on` },
+  { label: "Steady state from", value: `week ${study.measured_weeks.from}` },
+  { label: "Horizon", value: `${study.horizon_weeks} weeks` },
+  { label: "Analysis window", value: `${window_} weeks` },
+  { label: "Validated", value: null, reason: "not validated in Run & Validate \u2014 a study run, not a project model" },
+  { label: "Evidence", value: `${pm(tower.fill)} with agents \u00b7 ${pm(usual.fill)} usual plan \u00b7 ${study.generated_by}` },
 ];
 
 const RULES: { title: string; rows: [string, string][] }[] = [
@@ -69,7 +76,7 @@ function Kpi({ label, usual: u, agents, delta }: { label: string; usual: string;
       <Micro>{label}</Micro>
       <span className="text-[28px] font-semibold leading-tight tabular-nums tracking-tight">{agents}</span>
       <span className="text-xs text-muted-foreground">Usual plan <span className="font-semibold tabular-nums text-[var(--brand-red)]">{u}</span></span>
-      <span className="mt-2 border-t border-[var(--hair-divider)] pt-2 text-xs font-medium tabular-nums">{delta}</span>
+      <span className={cn("mt-2 flex items-center gap-1.5 border-t border-[var(--hair-divider)] pt-2 text-xs font-semibold tabular-nums", OK_TEXT)}><StatusDot ok />{delta}</span>
     </div>
   );
 }
@@ -78,22 +85,21 @@ function Kpi({ label, usual: u, agents, delta }: { label: string; usual: string;
 function Decision({ c }: { c: TowerCase }) {
   const Icon = CASE_ICON[c.id];
   return (
-    <li data-case-card={c.id} className={cn(CARD, "flex flex-col")}>
+    <li data-case-card={c.id} className={cn(CARD, "flex flex-col border-t-2")} style={{ borderTopColor: c.built ? LAYER.process : LAYER.firm }}>
       <div className="flex flex-col gap-1.5 p-4">
         <span className="flex items-center gap-2"><Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden /><Micro>{`Use case ${c.n}`}</Micro>
-          {!c.built && <span className="ml-auto rounded-sm border border-[var(--hair-rule)] px-1.5 py-0.5 text-[11px] text-muted-foreground">In progress</span>}</span>
+          {c.built
+            ? <span className={cn("ml-auto flex items-center gap-1.5 text-[11px] font-medium", OK_TEXT)}><StatusDot ok />Ready</span>
+            : <span className={cn("ml-auto flex items-center gap-1.5 rounded-sm border px-1.5 py-0.5 text-[11px] font-medium", PENDING)}><StatusDot pending />In progress</span>}</span>
         <span className="text-lg font-semibold tracking-tight">{c.name}</span>
         <p className="text-[13px] leading-snug text-muted-foreground" data-question>{c.question}</p>
       </div>
-      <ol className="flex flex-1 flex-col gap-3 border-t border-[var(--hair-divider)] p-4">
-        {c.stages.map((s, i) => (
-          <li key={s.name} data-stage={s.name} className="flex gap-3">
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background" aria-hidden>{i + 1}</span>
-            <span className="flex flex-col gap-0.5">
-              <span className="flex flex-wrap items-baseline gap-x-2"><span className="text-sm font-semibold">{s.name}</span><Micro>{s.when}</Micro></span>
-              <span className="text-[13px] leading-snug">{s.does}</span>
-              <span className="text-xs text-muted-foreground">{s.agents.map((a) => partyFace(a).label).join(" \u00b7 ")}</span>
-            </span>
+      <ol className="flex flex-1 flex-col gap-2.5 border-t border-[var(--hair-divider)] p-4">
+        {c.stages.map((st, i) => (
+          <li key={st.name} data-stage={st.name} className="flex items-baseline gap-2.5">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center self-center rounded-full bg-foreground text-[11px] font-semibold text-background" aria-hidden>{i + 1}</span>
+            <span className="w-16 shrink-0 text-sm font-semibold">{st.name}</span>
+            <span className="text-[13px] leading-snug text-muted-foreground">{st.does}</span>
           </li>
         ))}
       </ol>
@@ -138,24 +144,26 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
 
       <section aria-labelledby="trust" data-section="trust" className="flex flex-col gap-3">
         <h3 id="trust" className={H}>Why you can trust the plan</h3>
-        <div data-trust data-testid="baseline" className={cn(CARD, "flex flex-col")}>
-          <div className="flex flex-wrap items-center gap-2 border-b border-[var(--hair-divider)] bg-[#fafafa] px-4 py-2">
-            <span className="h-2 w-2 rounded-full bg-foreground" aria-hidden />
-            <span className="text-[13px] font-semibold">Simulation baseline</span>
+        <div data-trust data-testid="baseline" className={cn(CARD, "flex flex-col overflow-hidden")}>
+          <div className="flex flex-wrap items-center gap-2 bg-[--brand-ink] px-4 py-2 text-white">
+            <StatusDot pending />
+            <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em]">Simulation baseline</span>
+            <span className="text-xs text-white/70">Study model, not a project{"\u2019"}s Validated Model</span>
             <Link to="/simulation-lab" className="ml-auto flex min-h-11 items-center gap-1 text-xs font-medium underline-offset-2 hover:underline md:min-h-0">Open the Simulation Lab<ArrowRight className="h-3.5 w-3.5" aria-hidden /></Link>
           </div>
           <dl className="flex flex-col divide-y divide-[var(--hair-divider)]">
-            {BASELINE.map(([k, v]) => (
-              <div key={k} className="grid gap-x-4 px-4 py-1.5 md:grid-cols-[13rem_1fr]">
-                <dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-mono text-[12px] leading-relaxed">{v}</dd>
+            {BASELINE.map((l) => (
+              <div key={l.label} className="grid gap-x-4 px-4 py-1.5 md:grid-cols-[13rem_1fr]">
+                <dt className="text-xs text-muted-foreground">{l.label}</dt>
+                <dd className="font-mono text-[12px] leading-relaxed">{l.value ?? <span className="text-[#9a6206]">{l.reason}</span>}</dd>
               </div>
             ))}
           </dl>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           {RULES.map((t) => (
-            <div key={t.title} data-trust className={cn(CARD, "flex flex-col")}>
-              <span className="border-b border-[var(--hair-divider)] bg-[#fafafa] px-4 py-2 text-[13px] font-semibold">{t.title}</span>
+            <div key={t.title} data-trust className={cn(CARD, "flex flex-col overflow-hidden")}>
+              <span className={cn(TH, "px-4 py-2 text-[11px]")}>{t.title}</span>
               <dl className="flex flex-col divide-y divide-[var(--hair-divider)]">
                 {t.rows.map(([k, v]) => (
                   <div key={k} className="grid grid-cols-[7rem_1fr] gap-3 px-4 py-1.5 text-[13px]">

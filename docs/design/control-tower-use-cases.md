@@ -420,3 +420,14 @@ agent boxes) and rejected the coloured versions of WP CT11 and CT12. Rule from n
   protocol, engine, seed, evidence, source) plus the guardrail and generative-AI
   tables; the replay strip moved to the end.
 - Each KPI tile has one line of detail under it, from the study.
+
+### WP CT14 — the Lab's baseline lines, short decision cards, the app's status colours
+
+- **Simulation baseline** now carries the Simulation Lab's own lines (`validatedModelLines`):
+  Data, Snapshot, Policy, Engine, Run, Steady state from, Horizon, Analysis window,
+  Validated, Evidence. The study builds its network in code, so the three version lines
+  and "Validated" say "not recorded" with the reason instead of an invented value.
+- **Decision cards**: a question of at most 11 words and one line of at most 8 words per stage.
+- **Colour** is the app's existing status language only (`piUi.tsx`): teal for ready and
+  gains, amber for pending and not recorded, red for the usual plan, ink table headers.
+  No hue per agent or per use case (WP CT13's rule stands).

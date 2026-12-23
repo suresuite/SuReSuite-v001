@@ -29,32 +29,32 @@ export interface TowerCase {
 
 export const TOWER_CASES: TowerCase[] = [
   { id: "prepare-react", n: 1, name: "Prepare and react", built: true,
-    question: "A supplier may stop. Where do we invest, and what do we do when it happens?",
+    question: "A supplier may stop. Where to invest, and what to do?",
     stages: [
       { name: "Prepare", when: "Before, in a calm week", agents: ["network_analyst", "procurement", "finance"],
-        does: "Rank the weakest parts. Spend a limited budget on extra stock and a backup supplier." },
+        does: "Invest a limited budget in the weakest parts." },
       { name: "React", when: "The week a supplier stops", agents: ["procurement", "finance", "orchestrator"],
-        does: "Buy from the backup supplier, approve the cost, replan the same week." },
+        does: "Switch to the backup the same week." },
     ] },
   { id: "sense", n: 2, name: "Sense, assess, monitor", built: false,
-    question: "Something is wrong two tiers away. Does it reach us, and how bad is it?",
+    question: "Trouble two tiers away. Does it reach us?",
     stages: [
       { name: "Sense", when: "A warning arrives", agents: ["network_analyst"],
-        does: "Trace the warning through the network to our own suppliers." },
+        does: "Trace a warning to our suppliers." },
       { name: "Assess", when: "The same week", agents: ["risk"],
-        does: "Judge how likely, how soon and how long. Alert above a set chance." },
+        does: "Estimate how likely and how soon." },
       { name: "Monitor", when: "Every week after", agents: ["risk", "orchestrator"],
-        does: "Re-estimate from each supplier report until it is over." },
+        does: "Re-estimate every week." },
     ] },
   { id: "plan", n: 3, name: "Plan a normal week", built: false,
-    question: "No disruption. Can the plan follow demand every week instead of every month?",
+    question: "No disruption. Can the plan follow demand weekly?",
     stages: [
       { name: "Collect", when: "Every week", agents: ["sales", "production", "procurement"],
-        does: "Each agent reports demand, capacity and supply as of this week." },
+        does: "Each agent reports this week\u2019s data." },
       { name: "Test", when: "The same day", agents: ["orchestrator"],
-        does: "Try candidate plans in the simulator and keep the best." },
+        does: "Try plans in the simulator." },
       { name: "Approve", when: "Before it takes effect", agents: ["finance"],
-        does: "Accept an extra cost only where the margin it protects is higher." },
+        does: "Finance checks cost against margin." },
     ] },
 ];
 
