@@ -2,24 +2,60 @@
 // Every figure is the study's or the recorded run's; a test holds each to it.
 
 import { arm, headline, study } from "@/lib/sim/demoStory";
+import { CONTROL_TOWER_PRESET } from "@/lib/sim/coordination";
 import { agentConversation, type AgentMessage, type ConversationEntry, type DecisionTrace } from "@/lib/sim/decisionTrace";
 import { messageSentence, outcomeSentence } from "@/lib/sim/conversationText";
 
 export type CaseId = "prepare-react" | "sense" | "plan";
 
+export interface CaseStage {
+  name: string;
+  /** When it happens, in a few words. */
+  when: string;
+  /** What the agents do, one short sentence. */
+  does: string;
+  agents: string[];
+}
+
 export interface TowerCase {
   id: CaseId;
   n: number;
   name: string;
-  /** At most eight words. */
-  promise: string;
+  /** The decision, as the planner would ask it. */
+  question: string;
+  stages: CaseStage[];
   built: boolean;
 }
 
 export const TOWER_CASES: TowerCase[] = [
-  { id: "prepare-react", n: 1, name: "Prepare and react", promise: "Invest a small budget, respond the same week", built: true },
-  { id: "sense", n: 2, name: "Sense, assess, monitor", promise: "See trouble two tiers away, weeks ahead", built: false },
-  { id: "plan", n: 3, name: "Plan a normal week", promise: "A new plan every week, not every month", built: false },
+  { id: "prepare-react", n: 1, name: "Prepare and react", built: true,
+    question: "A supplier may stop. Where do we invest, and what do we do when it happens?",
+    stages: [
+      { name: "Prepare", when: "Before, in a calm week", agents: ["network_analyst", "procurement", "finance"],
+        does: "Rank the weakest parts. Spend a limited budget on extra stock and a backup supplier." },
+      { name: "React", when: "The week a supplier stops", agents: ["procurement", "finance", "orchestrator"],
+        does: "Buy from the backup supplier, approve the cost, replan the same week." },
+    ] },
+  { id: "sense", n: 2, name: "Sense, assess, monitor", built: false,
+    question: "Something is wrong two tiers away. Does it reach us, and how bad is it?",
+    stages: [
+      { name: "Sense", when: "A warning arrives", agents: ["network_analyst"],
+        does: "Trace the warning through the network to our own suppliers." },
+      { name: "Assess", when: "The same week", agents: ["risk"],
+        does: "Judge how likely, how soon and how long. Alert above a set chance." },
+      { name: "Monitor", when: "Every week after", agents: ["risk", "orchestrator"],
+        does: "Re-estimate from each supplier report until it is over." },
+    ] },
+  { id: "plan", n: 3, name: "Plan a normal week", built: false,
+    question: "No disruption. Can the plan follow demand every week instead of every month?",
+    stages: [
+      { name: "Collect", when: "Every week", agents: ["sales", "production", "procurement"],
+        does: "Each agent reports demand, capacity and supply as of this week." },
+      { name: "Test", when: "The same day", agents: ["orchestrator"],
+        does: "Try candidate plans in the simulator and keep the best." },
+      { name: "Approve", when: "Before it takes effect", agents: ["finance"],
+        does: "Accept an extra cost only where the margin it protects is higher." },
+    ] },
 ];
 
 export function towerCase(id: string | null): TowerCase | null {
@@ -40,6 +76,9 @@ export type Scenario = typeof RECORDED_SCENARIO;
 
 export const sameScenario = (a: Scenario, b: Scenario = RECORDED_SCENARIO) =>
   a.supplier === b.supplier && a.week === b.week && a.weeks === b.weeks && a.budget === b.budget && a.rivalUnits === b.rivalUnits;
+
+/** What the recorded run set, beyond the engine's defaults: the agent cards start from it. */
+export const RECORDED_SETTINGS: Record<string, unknown> = { ...CONTROL_TOWER_PRESET, prep_budget: study.preparedness_budget };
 
 // ── use case 1: prepare ─────────────────────────────────────────────────────
 

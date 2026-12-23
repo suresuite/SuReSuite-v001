@@ -224,6 +224,7 @@ import { TOWER_AGENTS, agentSettings } from "@/lib/sim/towerAgents";
 import { RESOLVED_SETTINGS } from "@/lib/sim/coordination";
 import { PREPARE_REACT, RECORDED_SCENARIO, TOWER_CASES, prepItems, prepSpend, runLog, sameScenario, weakPoints } from "@/lib/sim/towerCases";
 import { formatMoney } from "@/lib/sim/money";
+import { strategist } from "@/lib/sim/demoJudgements";
 
 describe("the cockpit overview", () => {
   const over = render("/control-tower");
@@ -238,11 +239,19 @@ describe("the cockpit overview", () => {
     expect(text).toContain(`scsim ${study.engine_version}`);
     expect(text).toContain(String(study.seed));
   });
-  it("offers the three use cases, each with a promise of at most eight words", () => {
+  it("says for each decision the question, what the agents do in each stage, and what it gives", () => {
     expect(TOWER_CASES.map((c) => c.name)).toEqual(["Prepare and react", "Sense, assess, monitor", "Plan a normal week"]);
+    expect(TOWER_CASES[0].stages.map((s) => s.name)).toEqual(["Prepare", "React"]);
     for (const c of TOWER_CASES) {
       expect(over).toContain(`data-case-card="${c.id}"`);
-      expect(c.promise.split(" ").length).toBeLessThanOrEqual(8);
+      expect(text).toContain(c.question);
+      expect(c.question.split(" ").length).toBeLessThanOrEqual(16);
+      for (const st of c.stages) {
+        expect(text).toContain(st.does);
+        expect(st.does.split(" ").length).toBeLessThanOrEqual(18);
+        expect(st.agents.length).toBeGreaterThan(0);
+        for (const a of st.agents) expect(TOWER_AGENTS.some((x) => x.id === a)).toBe(true);
+      }
     }
     // a case that is not built is not a link and says so
     expect(all(/href="\/control-tower\?case=([a-z-]+)"/g, over)).toEqual(TOWER_CASES.filter((c) => c.built).map((c) => c.id));
@@ -251,14 +260,26 @@ describe("the cockpit overview", () => {
   it("shows the whole team, every agent a button", () => {
     for (const a of TOWER_AGENTS) expect(over).toContain(`data-agent="${a.id}"`);
   });
-  it("keeps to its text budget", () => {
-    const whole = over.slice(over.indexOf('data-screen="overview"'));
-    const trust = whole.slice(whole.indexOf('data-section="trust"'));
-    expect((trust.match(/data-trust/g) ?? []).length).toBe(4);
-    expect(words(trust).length).toBeLessThanOrEqual(110);
-    const body = whole.slice(0, whole.indexOf('data-section="trust"')).replace(/<div[^>]*data-provenance[^>]*>[\s\S]*?<\/dl><\/div>/g, " ");
-    // four figures, three cases and seven agents, each a label, a line and how it decides
-    expect(words(body).length).toBeLessThanOrEqual(175);
+  it("states the baseline and the simulation's technical facts from the study", () => {
+    const trust = plain(over.slice(over.indexOf('data-section="trust"'), over.indexOf('data-section="replay"')));
+    expect((over.match(/data-trust/g) ?? []).length).toBe(4);
+    expect(trust).toContain(`scsim ${study.engine_version}`);
+    expect(trust).toContain(`${study.replications} paired runs per plan, seed ${study.seed}`);
+    expect(trust).toContain(`${study.horizon_weeks} weeks, weeks ${study.measured_weeks.from}\u2013${study.measured_weeks.to} measured`);
+    expect(trust).toContain(`${pct(arm("tower").fill.mean)} \u00b1 ${(arm("tower").fill.half_width * 100).toFixed(1)} points`);
+    expect(trust).toContain(`${signedMoney(headline.gain.mean)} \u00b1 ${formatMoney(headline.gain.half_width)}`);
+    expect(headline.gain.significant).toBe(true);
+    expect(trust).toContain(`${formatMoney(study.preparedness_budget)} in total`);
+    expect(trust).toContain(`menu of ${strategist.menu.length} settings`);
+  });
+  it("puts the replay note last, and keeps each part short", () => {
+    const order = all(/data-section="([a-z]+)"/g, over);
+    expect(order).toEqual(["cases", "team", "trust", "replay"]);
+    const part = (n: string, next: string | null) => words(over.slice(over.indexOf(`data-section="${n}"`), next ? over.indexOf(`data-section="${next}"`) : undefined)).length;
+    // three decisions, eight stages, one sentence each
+    expect(part("cases", "team")).toBeLessThanOrEqual(240);
+    expect(part("team", "trust")).toBeLessThanOrEqual(60);
+    expect(part("trust", "replay")).toBeLessThanOrEqual(190);
   });
 });
 

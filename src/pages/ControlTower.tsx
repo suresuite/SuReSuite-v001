@@ -19,8 +19,7 @@ import GuidedStory from "@/components/tower/GuidedStory";
 import Overview from "@/components/tower/Overview";
 import CasePrepareReact from "@/components/tower/CasePrepareReact";
 import { AgentCard, type Draft } from "@/components/tower/AgentCard";
-import { CONTROL_TOWER_PRESET } from "@/lib/sim/coordination";
-import { towerCase } from "@/lib/sim/towerCases";
+import { RECORDED_SETTINGS, towerCase } from "@/lib/sim/towerCases";
 import { towerStep } from "@/lib/sim/towerSteps";
 import { ResultLadder } from "@/components/demo/story/StoryCharts";
 import { STORY_COLORS } from "@/components/demo/story/storyTheme";
@@ -167,9 +166,6 @@ function Quarter() {
     </>
   );
 }
-
-/** What the recorded run set, beyond the engine's defaults: the agent cards start from it. */
-const RECORDED_SETTINGS: Draft = { ...CONTROL_TOWER_PRESET, prep_budget: study.preparedness_budget };
 
 /** The cockpit and its use cases. The agent card is shared: an agent is the same wherever it is clicked. */
 function Tower() {

@@ -4,28 +4,36 @@ import type { ExchangeLine } from "@/lib/sim/towerSteps";
 import { AGENT_ICONS } from "./agentIcons";
 
 /**
- * One party as a box, read top to bottom: icon, name, job. Ours are solid and
- * open their card; outside parties are outlined. `mind` adds how it decides.
+ * One party as a light card, read top to bottom: icon, name, job. Ours carry
+ * an ink rule on top and open their card; outside parties sit on the canvas.
+ * `mind` adds how it decides.
  */
 export function AgentBox({ id, note, onOpen, mind, className }: { id: string; note?: string | null; onOpen?: (id: string) => void; mind?: string; className?: string }) {
   const f = partyFace(id);
   const Icon = AGENT_ICONS[f.icon];
+  const ai = !!mind && /AI/.test(mind);
   const body = (
     <>
-      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-sm", f.ours ? "bg-background/15" : "bg-[hsl(var(--surface-sunken))]")} aria-hidden>
-        <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+      <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full border",
+        note ? "border-[var(--brand-red)] text-[var(--brand-red)]" : f.ours ? "border-foreground bg-card" : "border-[var(--hair-rule)] bg-card text-muted-foreground")} aria-hidden>
+        <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} />
       </span>
       <span className="flex min-w-0 flex-col text-left">
         <span className="truncate text-[13px] font-semibold leading-tight">{f.label}</span>
-        <span className={cn("truncate text-[11.5px] leading-snug", note ? "font-semibold text-[var(--brand-red)]" : f.ours ? "opacity-70" : "text-muted-foreground")}>{note ?? f.job}</span>
-        {mind && <span className="mt-2 hidden w-fit rounded-[3px] border border-background/30 px-1.5 py-px text-[10.5px] font-medium uppercase tracking-wide opacity-80 md:block">{mind}</span>}
+        <span className={cn("truncate text-[11.5px] leading-snug", note ? "font-semibold text-[var(--brand-red)]" : "text-muted-foreground")}>{note ?? f.job}</span>
+        {mind && (
+          <span className="mt-2 hidden items-center gap-1.5 text-[10.5px] font-medium uppercase tracking-wide text-muted-foreground md:flex">
+            <span className={cn("h-1.5 w-1.5 rounded-full", ai ? "bg-foreground" : "border border-foreground")} aria-hidden />{mind}
+          </span>
+        )}
       </span>
     </>
   );
-  const box = cn("flex min-h-11 w-full items-center gap-2.5 rounded-sm p-2.5 md:flex-col md:items-start md:gap-2 md:p-3",
-    f.ours ? "bg-foreground text-background" : cn("border bg-card", note ? "border-[var(--brand-red)]" : "border-[var(--hair-rule)]"), className);
+  const box = cn("flex min-h-11 w-full items-center gap-2.5 rounded-sm border p-2.5 md:flex-col md:items-start md:gap-2.5 md:p-3",
+    f.ours ? "border-[var(--hair-border)] bg-card shadow-[inset_0_2px_0_0_hsl(var(--foreground))]"
+      : cn("bg-transparent", note ? "border-[var(--brand-red)] bg-card" : "border-dashed border-[var(--hair-rule)]"), className);
   return f.ours && onOpen
-    ? <button type="button" data-agent={id} onClick={() => onOpen(id)} className={cn(box, "transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2")} aria-label={`${f.label}: rules and settings`}>{body}</button>
+    ? <button type="button" data-agent={id} onClick={() => onOpen(id)} className={cn(box, "transition-shadow hover:shadow-[inset_0_2px_0_0_hsl(var(--foreground)),var(--shadow-md)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2")} aria-label={`${f.label}: rules and settings`}>{body}</button>
     : <div data-party={id} className={box}>{body}</div>;
 }
 
@@ -47,7 +55,7 @@ export function AgentRow({ lanes, lines, notes = {}, onAgent }: Props) {
   return (
     <div className="flex flex-col gap-2" data-testid="agent-row">
       <div className="grid grid-cols-2 gap-2 md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ "--n": n } as React.CSSProperties}>
-        {lanes.map((id) => <AgentBox key={id} id={id} note={notes[id]} onOpen={onAgent} />)}
+        {lanes.map((id) => <AgentBox key={id} id={id} note={notes[id]} onOpen={onAgent} className="md:flex-row md:items-center" />)}
       </div>
       <ol className="relative hidden flex-col md:flex" aria-label="Messages, in order">
         {/* a lifeline under every party */}

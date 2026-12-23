@@ -359,3 +359,27 @@ After the author's review of CT9.
   scsim on what the company knows that week; quantities computed, not written
   by a language model; finance's budget rule; bid and round limits; the fixed
   menu for generative AI; the weekly log; seed and engine version).
+
+### WP CT11: the overview after the author's second review
+
+- **Decisions.** Each use case is a full-width row read left to right: the
+  planner's question, then one box per stage (name, when, what the agents do,
+  which agents), then what it gives. "Prepare and react" now says what Prepare
+  is and what React is. This replaces the three narrow cards of CT9.
+- **Agents.** Light cards instead of ink boxes: a round outlined icon, name,
+  job, and a dot for how it decides (filled where generative AI is an option).
+  Ours carry an ink rule on top; suppliers and customers are dashed outlines.
+- **Why you can trust the plan.** Four tables of checkable values, read from
+  the study and the engine's registry: the simulation baseline (engine and
+  version, baseline, network, horizon, runs and seed), the measured result
+  with its half-widths, the guardrails with their values, and what generative
+  AI may and may not do.
+- **Replay note.** Moved to the foot of the page as small print.
+
+Generative AI as built today: only the Risk manager and the Planning lead can
+use it; the Planning lead picks from a menu of settings and never sets a
+quantity; an answer is validated against a schema and tested in the simulator,
+and the rules stay if it scores worse; prompt and answer are recorded and runs
+replay the recording. **No model has been recorded yet**: the stored answers
+are hand-written examples (`llm_strategist.fixture` is true), so the page
+describes the design and shows no AI answer as a result.
