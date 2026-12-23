@@ -11,6 +11,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 
 import { CoordinationPanel } from "../CoordinationPanel";
+import { RESOLVED_SETTINGS, SETTING_STEPS, settingMeaning, settingStep, withControlTower } from "@/lib/sim/coordination";
 
 type Props = Parameters<typeof CoordinationPanel>[0];
 const base: Props = {
@@ -50,7 +51,7 @@ describe("CoordinationPanel", () => {
     for (const label of ["Who plans", "Plan every", "Ask other suppliers for capacity", "Weekly spending limit", "More settings"]) {
       expect(html).toContain(label);
     }
-    expect(html).toContain("1 changed");
+    expect(html).toContain("1 setting changed");
     expect(html).toContain("from Disruption Sentinel");
     // Sensed on day 1 with a fixed warm-up of week 15: the move is said.
     expect(html).toContain("moved to week 15");
@@ -96,5 +97,40 @@ describe("CoordinationPanel — the control tower (WP X3.8)", () => {
     expect(html).toContain("nobody has told the agents");
     expect(html).toContain("Create the comparison scenarios");
     expect(html).toContain("+ move customer orders");
+  });
+});
+
+describe("CoordinationPanel in line with the Control Tower page (WP CT3)", () => {
+  const html = render({ value: withControlTower({ enabled: true }) });
+  it("groups the levers by the story's steps, each with a one-line count", () => {
+    const at = SETTING_STEPS.map((s) => html.indexOf(`data-step="${s.id}"`));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(html).toMatch(/1 Prepare<span[^>]*>2 of 2 on/);
+    expect(html).toMatch(/Test first<span[^>]*>1 of 1 on/);
+  });
+  it("places every lever and every detail in a step, so none is lost in the regrouping", () => {
+    for (const s of RESOLVED_SETTINGS.filter((x) => x.group === "capabilities" || x.group === "tower")) {
+      expect(settingStep(s), s.key).not.toBeNull();
+    }
+    for (const s of RESOLVED_SETTINGS.filter((x) => x.kind === "boolean")) expect(html, s.key).toContain(`aria-label="${s.label.replace(/'/g, "&#x27;")}"`);
+  });
+  it("says every number with its unit", () => {
+    for (const s of RESOLVED_SETTINGS.filter((x) => x.kind === "integer" || x.kind === "number")) {
+      const said = settingMeaning(s.key, s.default);
+      expect(said, s.key).toBeTruthy();
+      expect(said!, s.key).toMatch(/[A-Za-z%\u20ac$\u00a3]/);
+    }
+    expect(settingMeaning("overtime_factor", 1.25)).toBe("+25 % capacity with overtime");
+    expect(settingMeaning("prep_reserve_share", 0.5)).toBe("Book 50 % of weekly need at the backup supplier");
+    expect(settingMeaning("rehearsal_horizon_weeks", 10)).toBe("Test each plan 10 weeks ahead");
+    expect(settingMeaning("reserve_fee_pct", 5)).toBe("5 % of the part\u2019s cost, each week");
+    expect(html).toContain('data-meaning="overtime_factor"');
+    expect(settingMeaning("overtime", true)).toBeNull();
+  });
+  it("links to the page and keeps the catalogue code out of the heading", () => {
+    expect(html).toContain('href="/control-tower"');
+    expect(html).toContain('href="/control-tower?view=company"');
+    expect(html).not.toMatch(/>P-X\.2</);
   });
 });

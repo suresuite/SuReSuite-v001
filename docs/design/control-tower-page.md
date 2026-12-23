@@ -29,6 +29,18 @@ Not in CT2, and why:
 - **A user's own finished run in the replay picture.** It needs the run's weekly series in the study file's shape.
 - **Fine-tune on the page.** The link opens the Lab's panel, which CT3 brings in line.
 
+## What CT3 built
+
+The Lab's own agents panel (`CoordinationPanel.tsx`), brought in line with the page. Nothing was removed.
+
+- **One structure.** The levers are grouped `1 Prepare · 2 Sense · 3 Respond · 4 Recover · Test first`, each heading with a count ("3 of 3 on"). The planning rhythm and the limits stay under "More settings".
+- **Every number with its unit.** Under each number box the panel says what the value means: "+25 % capacity with overtime", "Book 50 % of weekly need at the backup supplier", "5 % of the part's cost, each week", "Test each plan 10 weeks ahead". One function, `settingMeaning` in `coordination.ts`, and a test that no number setting lacks one.
+- **Shorter.** The numbers behind a lever sit in a "Fine-tune" line per step that states them in words and opens to the boxes. With everything on, the panel at 900 px wide went from 2,791 px to 1,961 px tall.
+- **Words.** The catalogue code is out of the heading ("8 settings changed" stays). The map reads "is upstream of supplier" in place of "supplies".
+- **One system.** The panel links to the page ("See one quarter played", "Three decisions only"); the page links to the Lab ("Fine-tune", "Run in Lab"). Both write the same fields.
+
+Not in CT3: the conversation's and the results dashboard's own layouts are unchanged, and the control-tower block's buttons were left as they are (one is primary).
+
 Deferred, and why:
 - **The video brief, the video script and storyline §8** still name the story screen. The author asked to leave the video until 25 December. The video's start address redirects to the story view, which keeps its sections and its recorder handle; that it still records has not been tried.
 - **The Lab's own screenshots** in `demo-screenshots/` are kept until CT3 changes the panel they show.

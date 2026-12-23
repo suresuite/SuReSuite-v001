@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { FIELD_BOX, FIELD_H } from "./DisruptionFields";
 import {
+  SETTING_STEPS, settingMeaning, settingStep,
   EDGE_CONFIDENCES,
   RESOLVED_SETTINGS,
   SIGNAL_STATUSES,
@@ -124,16 +125,20 @@ export function CoordinationPanel({
         <div className="flex min-w-0 flex-col gap-1">
           <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
             <Users className="h-4 w-4 text-muted-foreground" />
-            Coordinating agents
-            <span className="text-xs font-normal text-muted-foreground">P-X.2</span>
+            <span title="Policy P-X.2 in the catalogue">Coordinating agents</span>
             {cfg.enabled && changed.length > 0 && (
-              <span className="text-xs font-normal text-muted-foreground">· {changed.length} changed</span>
+              <span className="text-xs font-normal text-muted-foreground">
+                {changed.length === 1 ? "1 setting changed" : `${changed.length} settings changed`}
+              </span>
             )}
           </span>
           <span className="text-xs text-muted-foreground">
             A team of software agents plans together each week: buying, production, sales and finance, plus one
             agent for each supplier. They look for spare capacity, stock up before trouble they have been warned
-            about, and check whether suppliers keep their promises.
+            about, and check whether suppliers keep their promises.{" "}
+            <a href="/control-tower" className="underline underline-offset-2">See one quarter played</a>
+            {" \u00b7 "}
+            <a href="/control-tower?view=company" className="underline underline-offset-2">Three decisions only</a>
           </span>
         </div>
         <Switch
@@ -198,8 +203,38 @@ function SettingsBlock({ cfg, onChange }: { cfg: CoordinationConfig; onChange: (
   );
   return (
     <div className="flex flex-col gap-5">
-      {group("capabilities")}
-      {group("tower")}
+      {SETTING_STEPS.map((step) => {
+        const levers = RESOLVED_SETTINGS.filter((s) => settingStep(s) === step.id && !s.needs);
+        const on = levers.filter((s) => leverOn(cfg, s.key)).length;
+        return (
+          <div key={step.id} className="flex flex-col gap-3" data-step={step.id}>
+            <h4 className="flex items-baseline gap-2 text-[13px] font-medium">
+              {step.title}
+              <span className="text-xs font-normal text-muted-foreground">{`${on} of ${levers.length} on`}</span>
+            </h4>
+            <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
+              {levers.map((s) => <SettingField key={s.key} s={s} cfg={cfg} onChange={onChange} />)}
+            </div>
+            {(() => {
+              // The numbers behind a lever that is on: one line each when closed, the boxes when opened.
+              const details = RESOLVED_SETTINGS.filter((s) => settingStep(s) === step.id && s.needs && leverOn(cfg, s.needs));
+              if (details.length === 0) return null;
+              const said = details.map((s) => settingMeaning(s.key, settingValue(cfg, s))).filter(Boolean);
+              return (
+                <details className="rounded-md border border-border/60 px-3 py-2" data-step-details={step.id}>
+                  <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 text-xs md:min-h-0">
+                    <span className="font-medium">Fine-tune</span>
+                    <span className="text-muted-foreground">{said.join(" \u00b7 ")}</span>
+                  </summary>
+                  <div className="grid grid-cols-1 gap-x-6 gap-y-4 pt-3 md:grid-cols-2">
+                    {details.map((s) => <SettingField key={s.key} s={s} cfg={cfg} onChange={onChange} />)}
+                  </div>
+                </details>
+              );
+            })()}
+          </div>
+        );
+      })}
       <details className="group rounded-md border border-border/60 px-3 py-2">
         <summary className="flex min-h-11 cursor-pointer items-center text-[13px] font-medium md:min-h-0">
           More settings
@@ -284,6 +319,9 @@ function SettingField({
         onCommit={commit}
         ariaLabel={s.label}
       />
+      {settingMeaning(s.key, current) && (
+        <span className="text-xs font-medium tabular-nums" data-meaning={s.key}>{settingMeaning(s.key, current)}</span>
+      )}
       <span className="text-xs text-muted-foreground">{s.hint}</span>
     </div>
   );
@@ -590,7 +628,7 @@ function ExposureBlock({
           <div key={`${e.upstream_id}|${e.supplier_id}|${i}`}
             className="flex flex-wrap items-center gap-2 rounded-md border border-border/70 px-3 py-2 text-[13px]">
             <span className="font-medium">{e.upstream_id}</span>
-            <span className="text-muted-foreground">supplies</span>
+            <span className="text-muted-foreground">is upstream of supplier</span>
             <span className="font-medium">{e.supplier_id}</span>
             {typeof prov.source === "string" && (
               <span className="text-xs text-muted-foreground">from {sourceName(prov.source)}</span>

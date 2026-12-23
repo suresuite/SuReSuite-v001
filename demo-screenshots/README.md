@@ -6,7 +6,7 @@ These are renders of the real Lab components (`DemandShockEditor`, `Coordination
 |---|---|
 | `1-demand-changes.png` | A scenario's demand changes, each summarised as a sentence, with the change entered as a percentage |
 | `2a-agents-panel-before.png` | The agents panel before the preset: each department's switch with a plain one-line explanation |
-| `2b-agents-panel-everything-on.png` | After "Turn everything on" and loading the stress-test ranking; detail settings appear under each switch |
+| `2b-agents-panel-everything-on.png` | The agents panel with everything on, as of WP CT3: grouped by the four steps, each number said with its unit, details behind "Fine-tune" |
 | `2c-control-tower-inputs.png` | The control-tower setup: key customers, what to protect first, customer warnings, the comparison steps |
 | `3a-conversation-prepare-week.png` | The conversation as sentences: the preparation week |
 | `3b-conversation-sense.png` | Only the Sense stage: risk picture, exposure, supplier promise and the calibrated view |
