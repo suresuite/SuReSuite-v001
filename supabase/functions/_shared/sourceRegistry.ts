@@ -20,7 +20,7 @@
 // TypeScript — no Deno.*, no clients — so the deterministic eval tier
 // drives it byte-identically offline.
 
-export const REGISTRY_VERSION = 2;
+export const REGISTRY_VERSION = 3;
 
 /** §18.5 roles. `role` is a role SET per entry (§10 note 36b): §18.5's own
  * table assigns multiple roles to one source (GDELT: extraction + sensing).
@@ -74,6 +74,10 @@ export interface SourceRegistryEntry {
   trust_grade: TrustGrade;
   screening_rule: ScreeningRule;
   terms_note: string;
+  /** A source for made-up reports written for a demonstration. A tool reads
+   * it only where the deployment allows demonstrations, and everything built
+   * on it says "fictional" where a person reads it. */
+  demonstration?: true;
 }
 
 const PASTE_ONLY: Omit<ScreeningRule, "note"> = {
@@ -204,6 +208,23 @@ export const SOURCE_REGISTRY: readonly SourceRegistryEntry[] = [
       note: "Curated wire (single agency): user-pasted article excerpts only; live RSS fetch is not wired in v1 (licensing).",
     },
     terms_note: "Excerpt-level quotation by the user; bulk/live ingestion requires a wire license.",
+  })),
+  // REGISTRY_VERSION 3: three sources for FICTIONAL reports written for a
+  // demonstration (docs/demo/news-article.md). Before these, a made-up report
+  // could only be filed under a real agency's feed. Three rows, because one
+  // source_id counts once toward the 3-source threshold. Never authoritative.
+  ...([1, 2, 3] as const).map((n): SourceRegistryEntry => ({
+    source_id: `demo-report-${n}`,
+    label: `Fictional report, for demonstration (${n} of 3)`,
+    role: ["extraction", "sensing"],
+    access: "pasted text",
+    trust_grade: "C",
+    screening_rule: {
+      ...PASTE_ONLY,
+      note: "Fictional text written for a demonstration: pasted only, never fetched, and labelled fictional wherever it is shown.",
+    },
+    terms_note: "Invented text. It describes no real company or event.",
+    demonstration: true,
   })),
   {
     source_id: "gdacs",
@@ -414,6 +435,11 @@ export function assertRegistered(sourceId: string, role: SourceRole): SourceRegi
     throw new UnregisteredSourceError(String(sourceId ?? ""), role);
   }
   return entry;
+}
+
+/** True for a source that holds fictional reports written for a demonstration. */
+export function isDemonstrationSource(sourceId: string): boolean {
+  return getRegisteredSource(sourceId)?.demonstration === true;
 }
 
 /** Deterministic evidence confidence (§10 note 36e) — never LLM-scored. */

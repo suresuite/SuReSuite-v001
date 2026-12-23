@@ -1,24 +1,35 @@
 // WP D5 (docs/demo/plan.md) — a number the video or the paper states is a claim, and a
 // claim has an owner: a path into one of the three committed result files. This fails
-// when the value at a path is not what the sentence says, when the video says a number
+// when the value at a path is not what the sentence says, when the video says or shows a number
 // no row covers, and when a paper figure no longer matches the study it is drawn from.
 import { describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CLAIMS_PATH, checkClaim, loadSources, parseClaims, resolve } from "../../../../scripts/demo/claims.mjs";
-import { SCRIPT_PATH, parseScript } from "../../../../scripts/demo/script.mjs";
+import { parseScript, shotTexts } from "../../../../scripts/demo_video/scriptfile.mjs";
 import { ARM_NAMES, FIGURES_DIR, actSpans, buildFigures } from "../../../../scripts/demo/paper-figures.mjs";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
 import { ARM_WORDS, study } from "@/lib/sim/demoStory";
 import { STORY_ACTS } from "@/lib/sim/demoStoryActs";
+import { CHAPTER_LINE } from "@/lib/sim/storyChapters";
+import { KIND_WORDS } from "@/lib/sim/agentKinds";
 
 interface Claim { id: string; sentence: string; says: string; source: string; path: string; as: string }
-interface Beat { n: number; voice: string }
+interface Shot {
+  id: string; voice: string; voiceSec: number; length: number | null; chapter: string | null; goal: string | null;
+  week: string[]; score: string[]; badges: { name: string; kind: string }[]; boxes: { title: string; text: string }[];
+}
+type Script = Shot[] & { meta: { tracker: string[]; scoreLabel: string } };
 
 const claims = parseClaims(readFileSync(CLAIMS_PATH, "utf8")) as Claim[];
 const sources = loadSources() as Record<string, unknown>;
-const beats = parseScript(readFileSync(SCRIPT_PATH, "utf8")) as Beat[];
+const VIDEO_SCRIPT = join(__dirname, "../../../../scripts/demo_video/control_tower/script.md");
+const shots = parseScript(VIDEO_SCRIPT) as Script;
+const texts = (s: Shot) => shotTexts(s) as string[];
+/** The numbers a text states. "Customer R1", "R2" and "P2" are names. */
+const numbersIn = (text: string) =>
+  [...text.replace(/\b(Customer R\d|R\d|P\d)\b/g, "").matchAll(/\d[\d,.]*\d|\d/g)].map((m) => m[0].replace(/[.,]$/, ""));
 
 describe("docs/demo/claims.md", () => {
   it("has rows for the video, the paper and the replay, with unique ids", () => {
@@ -27,7 +38,7 @@ describe("docs/demo/claims.md", () => {
     expect(claims.filter((c) => c.id.startsWith("R")).length).toBeGreaterThan(2);
     expect(new Set(claims.map((c) => c.id)).size).toBe(claims.length);
     // every table row of the three sections parsed: none was skipped for its shape
-    const rows = readFileSync(CLAIMS_PATH, "utf8").split("\n").filter((l) => /^\| [VPR]\d/.test(l));
+    const rows = readFileSync(CLAIMS_PATH, "utf8").split("\n").filter((l) => /^\| (V-|[PR]\d)/.test(l));
     expect(rows.length).toBe(claims.length);
   });
 
@@ -38,7 +49,7 @@ describe("docs/demo/claims.md", () => {
   });
 
   it("fails when a number differs from its path (the check is not vacuous)", () => {
-    const c = claims.find((x) => x.id === "V8.6")!;
+    const c = claims.find((x) => x.says === "83,813" && x.id.startsWith("V-E2"))!;
     expect(c.says).toBe("83,813");
     const moved = JSON.parse(JSON.stringify(sources)) as { study: { end_to_end: { vs_static: { net_revenue: { mean: number } } } } };
     moved.study.end_to_end.vs_static.net_revenue.mean += 1;
@@ -51,31 +62,88 @@ describe("docs/demo/claims.md", () => {
 });
 
 describe("the video's numbers", () => {
-  const video = claims.filter((c) => c.id.startsWith("V"));
-  const beatOf = (c: Claim) => Number(c.id.slice(1).split(".")[0]);
+  const video = claims.filter((c) => c.id.startsWith("V-"));
+  const shotOf = (c: Claim) => c.id.slice(2).split(".")[0];
+  /** What is wrong with the numbers of these shots, given these claims: nothing, when the video matches the study. */
+  const uncovered = (list: Shot[], rows: Claim[]) => {
+    const bad: string[] = [];
+    for (const s of list) {
+      const mine = rows.filter((c) => shotOf(c) === s.id);
+      for (const tok of new Set(texts(s).flatMap(numbersIn))) {
+        if (!mine.some((c) => numbersIn(c.says).includes(tok))) bad.push(`${s.id} states ${tok}`);
+      }
+    }
+    return bad;
+  };
 
   it("quotes the script word for word", () => {
     for (const c of video) {
-      const beat = beats.find((b) => b.n === beatOf(c))!;
-      expect(beat.voice, `${c.id} is not a sentence of beat ${beat.n}`).toContain(c.sentence);
+      const shot = shots.find((s) => s.id === shotOf(c));
+      expect(shot, `${c.id} names a shot the script does not have`).toBeDefined();
+      const lines = texts(shot!).flatMap((t) => t.split("\n"));
+      expect(lines.some((l) => l.includes(c.sentence)), `${c.id} is not a line of shot ${shot!.id}: ${c.sentence}`).toBe(true);
     }
   });
 
-  it("leaves no number in the voice-over without a claim", () => {
-    // digits, and the number words a count is spoken as ("a quarter of", not "the coming
-    // quarter"); "step two" and "all four
-    // steps" name the story's structure and are not measurements
-    const WORDS = /\b(two|three|four|five|six|seven|eight|nine|ten|twelve|sixteen|eighty|a quarter(?= of))\b/gi;
-    for (const b of beats) {
-      const mine = video.filter((c) => beatOf(c) === b.n);
-      const spoken = b.voice.replace(/\b[Ss]tep (one|two|three|four)\b/g, "").replace(/all four steps/g, "");
-      const numbers = [...spoken.matchAll(/\d[\d,.]*\d|\d/g)].map((m) => m[0].replace(/[.,]$/, ""));
-      const words = [...spoken.matchAll(WORDS)].map((m) => m[0].toLowerCase());
-      for (const tok of [...numbers, ...words]) {
-        const covered = mine.some((c) => c.says.includes(tok) && c.sentence.includes(tok));
-        expect(covered, `beat ${b.n} says "${tok}" and no claim covers it`).toBe(true);
-      }
+  it("leaves no number in a voice, a box, a card or the band without a claim", () => {
+    expect(uncovered(shots, video)).toEqual([]);
+  });
+
+  it("fails when the script states a number the study does not (the check is not vacuous)", () => {
+    const p1 = shots.find((s) => s.id === "P1")!;
+    const moved = { ...p1, voice: p1.voice.replace("73.7", "74.1") };
+    expect(moved.voice).not.toBe(p1.voice);
+    expect(uncovered([moved], video)).toEqual(["P1 states 74.1"]);
+    // ...and a score in the band is checked as the voice is
+    const e1 = shots.find((s) => s.id === "E1")!;
+    expect(uncovered([{ ...e1, score: ["98.8 %", "99.9 %"] }], video)).toEqual(["E1 states 99.9"]);
+  });
+
+  it("writes numbers as digits, never as words (scripts/demo_video/README.md)", () => {
+    const WORDS = /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|sixteen|eighty)\b/i;
+    for (const s of shots) for (const t of texts(s)) expect(WORDS.test(t), `${s.id}: "${t}"`).toBe(false);
+  });
+});
+
+describe("the video's chapters", () => {
+  it("names the chapters as the story screen's tracker does", () => {
+    expect(shots.meta.tracker.join(" \u00b7 ")).toBe(CHAPTER_LINE);
+  });
+
+  it("shows the score as the study's ladder, in order, and never lets it fall", () => {
+    const shown = shots.flatMap((s) => s.score).filter((v) => v !== "-");
+    const steps = shown.filter((v, i) => v !== shown[i - 1]);
+    const pct = (key: string) => `${(study.ladder.find((l) => l.key === key)!.fill.mean * 100).toFixed(1)} %`;
+    expect(steps).toEqual(["static", "agents_v1", "prepare", "revenue", "tower"].map(pct));
+    // a shot starts at the score the shot before it ended on
+    const withScore = shots.filter((s) => s.score.length);
+    withScore.slice(1).forEach((s, i) => {
+      const before = withScore[i].score.at(-1)!;
+      if (s.id !== "A1") expect(s.score[0], `${s.id} starts at another score than ${withScore[i].id} ended on`).toBe(before);
+    });
+  });
+
+  it("gives every chapter one goal line, at its first shot, and every shot inside a chapter a place in the tracker", () => {
+    const inChapters = shots.filter((s) => s.chapter);
+    for (const s of inChapters) expect(shots.meta.tracker).toContain(s.chapter);
+    for (const chapter of shots.meta.tracker) {
+      const mine = inChapters.filter((s) => s.chapter === chapter);
+      expect(mine.length, chapter).toBeGreaterThan(0);
+      expect(mine[0].goal, `${chapter} has no goal line on ${mine[0].id}`).toBeTruthy();
+      expect(mine.slice(1).filter((s) => s.goal).map((s) => s.id)).toEqual([]);
     }
+  });
+
+  it("says an agent's kind in the words the product uses", () => {
+    const kinds = new Set(Object.values(KIND_WORDS));
+    for (const s of shots) for (const b of s.badges) expect(kinds.has(b.kind), `${s.id}: ${b.kind}`).toBe(true);
+  });
+
+  it("runs 3:50 to 4:00, and no shot is shorter than its voice", () => {
+    const total = shots.reduce((a, s) => a + (s.length ?? 0), 0);
+    expect(total).toBeGreaterThanOrEqual(230);
+    expect(total).toBeLessThanOrEqual(240);
+    for (const s of shots) expect(s.length!, `${s.id}: voice ${s.voiceSec.toFixed(1)} s`).toBeGreaterThanOrEqual(s.voiceSec);
   });
 });
 

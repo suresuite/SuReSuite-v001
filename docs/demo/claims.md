@@ -1,10 +1,10 @@
 # Claims: every number the video and the paper state
 
-One row per number. `Source` is one of three committed files; `Path` is where in that
+One row per number. `Source` is one of five committed files; `Path` is where in that
 file the number is; `As` is how the stored value becomes the words in the sentence.
 `src/lib/sim/__tests__/demoClaims.test.ts` resolves every row and fails if the value at
-a path is not what the sentence says, if a sentence of the video is not in
-`video-script.md` word for word, or if the video says a number that has no row here.
+a path is not what the sentence says, if a sentence of the video is not in the video's
+`script.md` word for word, or if the video says or shows a number that has no row here.
 
 ```bash
 node scripts/demo/claims.mjs            # every claim, with the value found
@@ -16,6 +16,8 @@ node scripts/demo/claims.mjs --check    # only what does not match
 | study | `docs/research/control-tower.json` | `scsim/scripts/study_control_tower.py` (12 paired runs per plan) |
 | trace | `docs/research/control-tower-trace.json` | the same script: one recorded run, every message and decision |
 | replay | `docs/research/control-tower-replay.json` | `scripts/control_tower_project/replay.py` (the platform's data path) |
+| llm | `docs/research/control-tower-llm-decisions.json` | the same study script with `--record-llm`; until then hand-written examples, marked `"fixture": true` |
+| sentinel | `scripts/demo/review-harness/data/sentinel.json` | `eval/demo_sentinel_moment_test.ts` with `DEMO_REVIEW_DUMP`: the alert filed from the 3 fictional reports |
 
 Reading a path: `ladder[key=tower].fill.mean` is the `fill.mean` of the one element of
 `ladder` whose `key` is `tower`; a selector that matches no element, or two, fails.
@@ -25,71 +27,105 @@ Reading a path: `ladder[key=tower].fill.mean` is the `fill.mean` of the one elem
 that check instead of print: `above(x)`, `at_least(x)`, `if(value)`.
 
 When the study is run again and a number moves, the test names the row; change the
-sentence in `video-script.md` (and here), run `npm run demo:captions`, and record again.
+sentence in `scripts/demo_video/control_tower/script.md` (and here), and record that shot again.
 
-## The video (`video-script.md`)
+## The video (`scripts/demo_video/control_tower/script.md`)
 
-`V<beat>.<n>`. A number said in two beats has a row in each.
+`V-<shot>.<n>`. A row quotes one line of the shot: its voice, a box, a card, the week or
+the score in the band. A number shown in two shots has a row in each. The names
+"Customer R1", "R2" and "P2" are names, not numbers.
+
+The rows whose source is `llm` quote the example answers (no language model has been
+recorded yet; the file is marked `"fixture": true` and the shots say "example"). When
+the answers are recorded, those rows are checked against the recording and fail if the
+script still shows the example's numbers.
 
 | # | Sentence | Says | Source | Path | As |
 |---|---|---|---|---|---|
-| V1.1 | It makes three products from parts it buys from five suppliers, and it sells to three customers. | three | study | `network.products` | `count > words` |
-| V1.2 | It makes three products from parts it buys from five suppliers, and it sells to three customers. | five | study | `network.suppliers` | `count > words` |
-| V1.3 | It makes three products from parts it buys from five suppliers, and it sells to three customers. | three | study | `network.customers` | `count > words` |
-| V1.4 | In the coming quarter its main supplier will stop for sixteen weeks, and K will order eighty percent more. | sixteen | study | `events.outage.weeks` | `words` |
-| V1.5 | In the coming quarter its main supplier will stop for sixteen weeks, and K will order eighty percent more. | eighty | study | `events.surge.factor` | `minus1 > x100 > round > words` |
-| V2.1 | With its usual plan, the company fills 73.7 percent of its orders. | 73.7 | study | `ladder[key=static].fill.mean` | `x100 > 1dp` |
-| V2.2 | More than a quarter of what customers asked for never arrives. | a quarter | study | `ladder[key=static].fill.mean` | `one_minus > above(0.25)` |
-| V2.3 | It loses 89,378 euros of sales. | 89,378 | study | `ladder[key=static].lost_sales.mean` | `int` |
-| V2.4 | And customer K, the most important one, gets only 72.3 percent of its orders. | 72.3 | study | `ladder[key=static].key_fill_observed.mean` | `x100 > 1dp` |
-| V3.1 | The stress test answers: part mA and Supplier A. | mA | study | `nexus[rank=1].target` | `text` |
-| V3.2 | The stress test answers: part mA and Supplier A. | Supplier A | study | `nexus[rank=2].target` | `prefix(Supplier)` |
-| V3.3 | Losing either one costs 17,574 euros, more than anything else. | 17,574 | study | `nexus[target=mA].average_loss` | `int` |
-| V3.4 | Losing either one costs 17,574 euros, more than anything else. | 17,574 | study | `nexus[target=A].average_loss` | `int` |
-| V3.5 | Losing either one costs 17,574 euros, more than anything else. | more than anything else | study | `nexus[target=A].average_loss - nexus[rank=3].average_loss` | `above(0)` |
-| V3.6 | So finance spends a budget of 1,000 euros there first, not on the biggest spend. | 1,000 | study | `preparedness_budget` | `int` |
-| V3.7 | That alone adds 13,849 euros of net revenue. | 13,849 | study | `ladder[key=prepare].d_net_revenue.mean` | `int` |
-| V3.8 | That alone adds 13,849 euros of net revenue. | adds | study | `ladder[key=prepare].d_net_revenue.significant` | `if(true)` |
-| V4.1 | In week 22 a warning arrives: trouble at a firm further up the chain. | 22 | study | `events.supply_warning.week` | `text` |
-| V4.2 | The risk manager traces it to Supplier A, eight weeks before A stops. | Supplier A | trace | `weeks[week=22].records[node=risk,rationale=msg_inform].decision.supplier` | `prefix(Supplier)` |
-| V4.3 | The risk manager traces it to Supplier A, eight weeks before A stops. | eight | study | `events.outage.from_week - events.supply_warning.week` | `words` |
-| V4.4 | In week 26, customer K says it will order much more. | 26 | study | `events.demand_forecast.week` | `text` |
-| V4.5 | Sales hears it eight weeks early, because K confirms its orders ahead. | eight | study | `events.demand_forecast.weeks_ahead` | `words` |
-| V5.1 | In week 30, Supplier A stops. | 30 | study | `events.outage.from_week` | `text` |
-| V5.2 | Supplier B can spare 220 units, but a rival buyer wants 120 of them. | 220 | trace | `weeks[week=30].records[node=supplier:B,rationale=msg_propose].decision.spare_units` | `text` |
-| V5.3 | Supplier B can spare 220 units, but a rival buyer wants 120 of them. | 120 | trace | `weeks[week=30].records[node=supplier:B,rationale=msg_propose].decision.contested_units` | `text` |
-| V5.4 | Supplier B can spare 220 units, but a rival buyer wants 120 of them. | 120 | study | `events.rival.units_per_week` | `text` |
-| V5.5 | Procurement offers a 41 percent premium, just above the market, and Supplier B confirms 100 units, on top of the 61 a week reserved in advance. | 41 | trace | `weeks[week=30].records[node=procurement,rationale=msg_accept].decision.bid_pct` | `text` |
-| V5.6 | Procurement offers a 41 percent premium, just above the market, and Supplier B confirms 100 units, on top of the 61 a week reserved in advance. | just above the market | trace | `weeks[week=30].records[node=procurement,rationale=msg_accept].decision.bid_pct - weeks[week=30].records[node=supplier:B,rationale=msg_propose].decision.market_premium_pct` | `above(0)` |
-| V5.7 | Procurement offers a 41 percent premium, just above the market, and Supplier B confirms 100 units, on top of the 61 a week reserved in advance. | 100 | trace | `weeks[week=30].records[node=supplier:B,rationale=msg_confirm].decision.units` | `text` |
-| V5.8 | Procurement offers a 41 percent premium, just above the market, and Supplier B confirms 100 units, on top of the 61 a week reserved in advance. | 61 | trace | `weeks[week=30].records[rationale=reserved_capacity_used].decision.called` | `round > text` |
-| V5.9 | Finance approves only what pays back: here, 924 euros. | 924 | trace | `weeks[week=30].records[node=finance,rationale=msg_accept].decision.spend` | `int` |
-| V5.10 | Production asks for overtime, and gets it. | gets it | trace | `weeks[week=33].records[rationale=overtime_granted].decision.products` | `at_least(1)` |
-| V5.11 | Finance also says no: earlier, it refused safety stock for part mC, because the budget was used up. | mC | trace | `weeks[week=10].records[node=finance,rationale=msg_reject,decision/action=buffer].decision.material` | `text` |
-| V6.1 | So sales asks a smaller customer, R1, to take 12 units four weeks later. | 12 | trace | `weeks[week=37].records[node=sales,rationale=msg_cfp].decision.units` | `round > text` |
-| V6.2 | So sales asks a smaller customer, R1, to take 12 units four weeks later. | four | trace | `weeks[week=37].records[node=sales,rationale=msg_cfp].decision.weeks` | `words` |
-| V6.3 | R1 agrees: week 41 instead of week 37. | 41 | trace | `weeks[week=37].records[node=customer:R1,rationale=msg_accept].decision.to_week` | `text` |
-| V6.4 | R1 agrees: week 41 instead of week 37. | 37 | trace | `weeks[week=37].records[node=customer:R1,rationale=msg_accept].week` | `text` |
-| V6.5 | With all four steps, 98.8 percent of orders are filled. | 98.8 | study | `ladder[key=revenue].fill.mean` | `x100 > 1dp` |
-| V7.1 | The planning lead tries the plan and two alternatives in a copy of the simulator. | two | trace | `weeks[week=30].records[rationale=plan_rehearsed].inputs.scores` | `scores > count > minus1 > words` |
-| V7.2 | In week 30 the bolder plan scores 119,163 euros against 116,492, so the agents switch. | 119,163 | trace | `weeks[week=30].records[rationale=plan_rehearsed].inputs.scores` | `scores > field(aggressive) > int` |
-| V7.3 | In week 30 the bolder plan scores 119,163 euros against 116,492, so the agents switch. | 116,492 | trace | `weeks[week=30].records[rationale=plan_rehearsed].inputs.scores` | `scores > field(as_planned) > int` |
-| V7.4 | In week 30 the bolder plan scores 119,163 euros against 116,492, so the agents switch. | switch | trace | `weeks[week=30].records[rationale=plan_rehearsed].decision.committed` | `if(aggressive)` |
-| V7.5 | That happens about five times per run. | five | study | `ladder[key=tower].activity.plans_switched` | `round > words` |
-| V7.6 | In week 30 the bolder plan scores 119,163 euros against 116,492, so the agents switch. | 30 | trace | `weeks[week=30].records[rationale=plan_rehearsed].week` | `text` |
-| V8.1 | The usual plan fills 73.7 percent. | 73.7 | study | `ladder[key=static].fill.mean` | `x100 > 1dp` |
-| V8.2 | One central planner, 86.7. | 86.7 | study | `ladder[key=central].fill.mean` | `x100 > 1dp` |
-| V8.3 | The earlier agents, 93. | 93 | study | `ladder[key=agents_v1].fill.mean` | `x100 > round > text` |
-| V8.4 | With all four steps and the rule, 99.8 percent, and customer K gets 99.9. | 99.8 | study | `ladder[key=tower].fill.mean` | `x100 > 1dp` |
-| V8.5 | With all four steps and the rule, 99.8 percent, and customer K gets 99.9. | 99.9 | study | `ladder[key=tower].key_fill.mean` | `x100 > 1dp` |
-| V8.6 | After paying for every buffer, fee, premium and discount, that is 83,813 euros more net revenue: plus 33 percent. | 83,813 | study | `end_to_end.vs_static.net_revenue.mean` | `int` |
-| V8.7 | After paying for every buffer, fee, premium and discount, that is 83,813 euros more net revenue: plus 33 percent. | 33 | study | `end_to_end.vs_static.net_revenue.mean / ladder[key=static].net_revenue.mean` | `x100 > round > text` |
-| V9.1 | No: the same 1,000 euros, aimed by the stress test, earns 10,973 euros more. | 1,000 | study | `budgets[budget=1000].budget` | `int` |
-| V9.2 | No: the same 1,000 euros, aimed by the stress test, earns 10,973 euros more. | 10,973 | study | `budgets[budget=1000].d_net_revenue.mean` | `int` |
-| V9.3 | In a false alarm, preparing costs nothing. | nothing | study | `worlds[key=false alarm].d_net_revenue.mean` | `at_least(0)` |
+| V-O2.1 | stops for 16 weeks | 16 | study | `events.outage.weeks` | `text` |
+| V-O2.2 | orders 80 % more | 80 | study | `events.surge.factor` | `minus1 > x100 > round > text` |
+| V-O3.1 | This company faces a bad quarter. Its main supplier stops for 16 weeks, and its key customer orders 80 % more. | 16 | study | `events.outage.weeks` | `text` |
+| V-O3.2 | This company faces a bad quarter. Its main supplier stops for 16 weeks, and its key customer orders 80 % more. | 80 | study | `events.surge.factor` | `minus1 > x100 > round > text` |
+| V-O4.1 | Without help, a quarter of its orders are lost. | a quarter | study | `ladder[key=static].fill.mean` | `one_minus > above(0.25)` |
+| V-P1.1 | Fill rate is the share of orders delivered on time. With its usual plan, this company delivers 73.7 % of them. | 73.7 | study | `ladder[key=static].fill.mean` | `x100 > 1dp` |
+| V-P1.2 | **Week 22** and **week 26**: warnings arrive. | 22 | study | `events.supply_warning.week` | `text` |
+| V-P1.3 | **Week 22** and **week 26**: warnings arrive. | 26 | study | `events.demand_forecast.week` | `text` |
+| V-P1.4 | **Week 30**: Supplier A stops for 16 weeks. | 30 | study | `events.outage.from_week` | `text` |
+| V-P1.5 | **Week 30**: Supplier A stops for 16 weeks. | 16 | study | `events.outage.weeks` | `text` |
+| V-P1.6 | **Week 34**: customer K orders 80 % more. | 34 | study | `events.surge.from_week` | `text` |
+| V-P1.7 | **Week 34**: customer K orders 80 % more. | 80 | study | `events.surge.factor` | `minus1 > x100 > round > text` |
+| V-P2.1 | Orders it cannot deliver are lost sales: 89,378 euros. And the key customer, the one it can least afford to disappoint, is left short. | 89,378 | study | `ladder[key=static].lost_sales.mean` | `int` |
+| V-P2.2 | 73.7 % | 73.7 | study | `ladder[key=static].fill.mean` | `x100 > 1dp` |
+| V-P2.3 | Customer K, the key customer, gets **72.3 %** of its orders. | 72.3 | study | `ladder[key=static].key_fill_observed.mean` | `x100 > 1dp` |
+| V-P2.4 | Weeks 30 to 45 | 30 | study | `events.outage.from_week` | `text` |
+| V-P2.5 | Weeks 30 to 45 | 45 | study | `events.outage.to_week` | `text` |
+| V-A1.1 | Before anything happens, the simulator removes each supplier in turn and measures the loss. Losing Supplier A costs most: 17,574 euros per outage. | 17,574 | study | `nexus[target=A].average_loss` | `int` |
+| V-A1.2 | 10 | 10 | trace | `weeks[week=10].records[node=finance,rationale=prep_funded].week` | `text` |
+| V-A1.3 | 93.0 % | 93.0 | study | `ladder[key=agents_v1].fill.mean` | `x100 > 1dp` |
+| V-A1.4 | **A** and **mA**: €17,574 per outage, more than any other. | more than any other | study | `nexus[target=A].average_loss - nexus[rank=3].average_loss` | `above(0)` |
+| V-A2.1 | Safety stock is extra parts kept in reserve. The finance agent has 1,000 euros for it, and spends them where the loss is highest, not on the biggest spend. | 1,000 | study | `preparedness_budget` | `int` |
+| V-A2.2 | 10 | 10 | trace | `weeks[week=10].records[node=finance,rationale=prep_funded].week` | `text` |
+| V-A2.3 | 93.0 % | 93.0 | study | `ladder[key=agents_v1].fill.mean` | `x100 > 1dp` |
+| V-A2.4 | 97.3 % | 97.3 | study | `ladder[key=prepare].fill.mean` | `x100 > 1dp` |
+| V-A2.5 | Finance reserves 61 units a week of backup capacity for **mA**. | 61 | trace | `weeks[week=10].records[node=finance,rationale=msg_accept,decision/action=reserve].decision.units` | `round > text` |
+| V-A2.6 | It refuses safety stock for **mC**: the budget of €1,000 is used up. | mC | trace | `weeks[week=10].records[node=finance,rationale=msg_reject,decision/action=buffer].decision.material` | `text` |
+| V-S1.1 | Week 22. News reports say a strike is coming at a firm that supplies Supplier A: a disruption in the making. | 22 | study | `events.supply_warning.week` | `text` |
+| V-S1.2 | 97.3 % | 97.3 | study | `ladder[key=prepare].fill.mean` | `x100 > 1dp` |
+| V-S1.3 | Workers at Tavora Castings voted to strike. The union says the walkout begins in 8 weeks. | 8 | study | `events.outage.from_week - events.supply_warning.week` | `text` |
+| V-S2.1 | 22 | 22 | study | `events.supply_warning.week` | `text` |
+| V-S2.2 | 97.3 % | 97.3 | study | `ladder[key=prepare].fill.mean` | `x100 > 1dp` |
+| V-S2.3 | 3 reports agree, so the strike counts as verified. | 3 | sentinel | `alert.payload.event.sources` | `count > text` |
+| V-S2B.1 | 22 | 22 | llm | `entries[id=risk-22].week` | `text` |
+| V-S2B.2 | 97.3 % | 97.3 | study | `ladder[key=prepare].fill.mean` | `x100 > 1dp` |
+| V-S2B.3 | It reaches Supplier A, starts in 8 weeks and lasts 10 to 18 weeks. | 8 | llm | `entries[id=risk-22].parsed.onset_weeks` | `text` |
+| V-S2B.4 | It reaches Supplier A, starts in 8 weeks and lasts 10 to 18 weeks. | 10 | llm | `entries[id=risk-22].parsed.duration_weeks_low` | `text` |
+| V-S2B.5 | It reaches Supplier A, starts in 8 weeks and lasts 10 to 18 weeks. | 18 | llm | `entries[id=risk-22].parsed.duration_weeks_high` | `text` |
+| V-S3.1 | In week 26 the key customer warns of bigger orders, 8 weeks ahead, and confirms them: the plan uses real orders, not a forecast. | 26 | study | `events.demand_forecast.week` | `text` |
+| V-S3.2 | In week 26 the key customer warns of bigger orders, 8 weeks ahead, and confirms them: the plan uses real orders, not a forecast. | 8 | study | `events.demand_forecast.weeks_ahead` | `text` |
+| V-S3.3 | 22 | 22 | study | `events.supply_warning.week` | `text` |
+| V-S3.4 | 28 | 28 | trace | `weeks[week=28].records[node=customers:key,rationale=msg_inform].week` | `text` |
+| V-S3.5 | 97.3 % | 97.3 | study | `ladder[key=prepare].fill.mean` | `x100 > 1dp` |
+| V-R1.1 | 22 | 22 | llm | `entries[id=lead-22].week` | `text` |
+| V-R1.2 | 97.3 % | 97.3 | study | `ladder[key=prepare].fill.mean` | `x100 > 1dp` |
+| V-R1.3 | The strategy scored less than the plan in force, so the rules' plan stayed. | scored less | study | `llm_strategist.worlds[key=perfect storm].briefed_replication_test.22.plan_in_force_score - llm_strategist.worlds[key=perfect storm].briefed_replication_test.22.strategy_score` | `above(0)` |
+| V-R2.1 | Week 30: Supplier A stops. Procurement bids for Supplier B's spare capacity, before a rival buyer takes it. | 30 | study | `events.outage.from_week` | `text` |
+| V-R2.2 | 22 | 22 | study | `events.supply_warning.week` | `text` |
+| V-R2.3 | 97.3 % | 97.3 | study | `ladder[key=prepare].fill.mean` | `x100 > 1dp` |
+| V-R2.4 | Supplier B can spare 220 units, and other buyers want 120 of them. | 220 | trace | `weeks[week=30].records[node=supplier:B,rationale=msg_propose].decision.spare_units` | `text` |
+| V-R2.5 | Supplier B can spare 220 units, and other buyers want 120 of them. | 120 | trace | `weeks[week=30].records[node=supplier:B,rationale=msg_propose].decision.contested_units` | `text` |
+| V-R2.6 | Procurement bids for all 220 at **+41 %**, just above the market price. | 41 | trace | `weeks[week=30].records[node=procurement,rationale=msg_accept].decision.bid_pct` | `text` |
+| V-R2.7 | Procurement bids for all 220 at **+41 %**, just above the market price. | just above the market price | trace | `weeks[week=30].records[node=procurement,rationale=msg_accept].decision.bid_pct - weeks[week=30].records[node=supplier:B,rationale=msg_propose].decision.market_premium_pct` | `above(0)` |
+| V-R3.1 | 30 | 30 | trace | `weeks[week=30].records[node=finance,rationale=msg_accept].week` | `text` |
+| V-R3.2 | 97.3 % | 97.3 | study | `ladder[key=prepare].fill.mean` | `x100 > 1dp` |
+| V-R3.3 | Yes, week 30: 1 action, **€924**. | 1 | trace | `weeks[week=30].records[node=finance,rationale=msg_accept].decision.approved` | `text` |
+| V-R3.4 | Yes, week 30: 1 action, **€924**. | 924 | trace | `weeks[week=30].records[node=finance,rationale=msg_accept].decision.spend` | `int` |
+| V-R3.5 | No, week 10: safety stock for **mC**, the budget was used up. | 10 | trace | `weeks[week=10].records[node=finance,rationale=msg_reject,decision/action=buffer].week` | `text` |
+| V-R4.1 | 31 | 31 | trace | `weeks[week=31].week` | `text` |
+| V-R4.2 | 97.3 % | 97.3 | study | `ladder[key=prepare].fill.mean` | `x100 > 1dp` |
+| V-V1.1 | When there is not enough for everyone, a smaller customer agrees to wait 4 weeks, so the key customer is served first. | 4 | trace | `weeks[week=37].records[node=sales,rationale=msg_cfp].decision.weeks` | `text` |
+| V-V1.2 | 30 | 30 | study | `events.outage.from_week` | `text` |
+| V-V1.3 | 37 | 37 | trace | `weeks[week=37].records[node=customer:R1,rationale=msg_accept].week` | `text` |
+| V-V1.4 | 97.3 % | 97.3 | study | `ladder[key=prepare].fill.mean` | `x100 > 1dp` |
+| V-V1.5 | 98.8 % | 98.8 | study | `ladder[key=revenue].fill.mean` | `x100 > 1dp` |
+| V-V1.6 | Customer R1 agrees to take 12 units of P2 4 weeks later: week 41, not week 37. | 12 | trace | `weeks[week=37].records[node=sales,rationale=msg_cfp].decision.units` | `round > text` |
+| V-V1.7 | Customer R1 agrees to take 12 units of P2 4 weeks later: week 41, not week 37. | 41 | trace | `weeks[week=37].records[node=customer:R1,rationale=msg_accept].decision.to_week` | `text` |
+| V-V2.1 | Finance refused a reserve in week 10. For such a conflict an LLM drafts the options, and a person decides. | 10 | trace | `weeks[week=10].records[node=finance,rationale=msg_reject,decision/action=reserve].week` | `text` |
+| V-V2.2 | 98.8 % | 98.8 | study | `ladder[key=revenue].fill.mean` | `x100 > 1dp` |
+| V-E1.1 | Step by step: agents that only react deliver 93.0 %. Preparing lifts it to 97.3 %, moving orders with customers to 98.8 %, and testing each plan first to 99.8 %. | 93.0 | study | `ladder[key=agents_v1].fill.mean` | `x100 > 1dp` |
+| V-E1.2 | Step by step: agents that only react deliver 93.0 %. Preparing lifts it to 97.3 %, moving orders with customers to 98.8 %, and testing each plan first to 99.8 %. | 97.3 | study | `ladder[key=prepare].fill.mean` | `x100 > 1dp` |
+| V-E1.3 | Step by step: agents that only react deliver 93.0 %. Preparing lifts it to 97.3 %, moving orders with customers to 98.8 %, and testing each plan first to 99.8 %. | 98.8 | study | `ladder[key=revenue].fill.mean` | `x100 > 1dp` |
+| V-E1.4 | Step by step: agents that only react deliver 93.0 %. Preparing lifts it to 97.3 %, moving orders with customers to 98.8 %, and testing each plan first to 99.8 %. | 99.8 | study | `ladder[key=tower].fill.mean` | `x100 > 1dp` |
+| V-E2.1 | After every cost, that is 83,813 euros more than the usual plan. The LLM strategist's result is not recorded yet. | 83,813 | study | `end_to_end.vs_static.net_revenue.mean` | `int` |
+| V-E2.2 | 99.8 % | 99.8 | study | `ladder[key=tower].fill.mean` | `x100 > 1dp` |
+| V-E3.1 | 99.8 % | 99.8 | study | `ladder[key=tower].fill.mean` | `x100 > 1dp` |
+| V-E3.2 | The same €1,000, aimed by the stress test, earns more. | 1,000 | study | `budgets[budget=1000].budget` | `int` |
+| V-E3.3 | The same €1,000, aimed by the stress test, earns more. | earns more | study | `budgets[budget=1000].d_net_revenue.mean` | `above(0)` |
+| V-E3.4 | If the warning is wrong, preparing costs nothing. | costs nothing | study | `worlds[key=false alarm].d_net_revenue.mean` | `at_least(0)` |
 
-Beat 10 states no number. "Step one" to "step four", "all four steps" and "one rule"
-name the story's own structure (`storyline.md` §5), not a measurement.
+The score in the band stays at the value of the last step the video has shown, so the
+Respond shots show 97.3 %: the video does not state the step "+ Overtime" (97.8 %) as a
+score. Shot R4's answer and shot V2's options are written at recording time by the
+product and are not in this table; their `TO CHECK` notes say what to read on screen.
 
 ## The paper
 

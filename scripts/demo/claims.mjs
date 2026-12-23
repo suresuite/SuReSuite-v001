@@ -6,7 +6,7 @@
 //   node scripts/demo/claims.mjs --check    exit 1 if a claim's number is not its path's
 //
 // A claim is one table row: | id | sentence | says | source | path | as |
-//   source  study | trace | replay   (the three committed JSON files below)
+//   source  study | trace | replay | llm | sentinel   (the committed JSON files below)
 //   path    a.b[key=value].c — a selector must match exactly one element; or two
 //           paths joined by " - " or " / "
 //   as      how the value becomes the words in `says`: steps joined by " > "
@@ -20,6 +20,10 @@ export const SOURCES = {
   study: "docs/research/control-tower.json",
   trace: "docs/research/control-tower-trace.json",
   replay: "docs/research/control-tower-replay.json",
+  // the LLM agents' recorded answers (examples until a model is recorded: the file says `"fixture": true`)
+  llm: "docs/research/control-tower-llm-decisions.json",
+  // the alert the Disruption Sentinel files from the three fictional reports (eval/demo_sentinel_moment_test.ts)
+  sentinel: "scripts/demo/review-harness/data/sentinel.json",
 };
 
 const WORDS = { 2: "two", 3: "three", 4: "four", 5: "five", 8: "eight", 12: "twelve", 16: "sixteen", 80: "eighty" };
@@ -54,7 +58,7 @@ const ARG_STEPS = {
 export function parseClaims(md) {
   const claims = [];
   for (const row of md.split("\n")) {
-    const m = /^\| ([VPR]\d+\.\d+) \| (.+) \| (.+) \| (study|trace|replay) \| `(.+)` \| `(.+)` \|$/.exec(row.trim());
+    const m = /^\| (V-[A-Z]\d[A-Z]?\.\d+|[PR]\d+\.\d+) \| (.+) \| (.+) \| (study|trace|replay|llm|sentinel) \| `(.+)` \| `(.+)` \|$/.exec(row.trim());
     if (m) claims.push({ id: m[1], sentence: m[2].trim(), says: m[3].trim(), source: m[4], path: m[5], as: m[6] });
   }
   return claims;

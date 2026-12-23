@@ -8,6 +8,8 @@
 //   node scripts/demo_video/build.mjs <video> voice                write the voice script, as [Voice 01] ...
 //   node scripts/demo_video/build.mjs <video> table                write the script as a table (Screen | Box | Voice) to read
 //   node scripts/demo_video/build.mjs <video> thumbnail            save the cover card as out/<video>/thumbnail.png
+//   node scripts/demo_video/build.mjs <video> srt                  write the captions, out/<video>/<video>.srt, from the voices
+//                                                                  and timing.csv (before a recording: from the planned lengths)
 //
 // <video> is a folder next to this file (today: product_level) holding script.md and shots.mjs.
 //
@@ -26,7 +28,7 @@ import { parseScript } from "./scriptfile.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const [video, cmd = "list", ...rest] = process.argv.slice(2);
 if (!video) {
-  console.error("usage: build.mjs <video> list | record <ids|all> | assemble | voice | table | thumbnail");
+  console.error("usage: build.mjs <video> list | record <ids|all> | assemble | voice | table | thumbnail | srt");
   process.exit(2);
 }
 const base = process.env.DEMO_URL ?? "http://127.0.0.1:8080";
@@ -50,16 +52,23 @@ function durationOf(file) {
 const mmss = (s) => { const t = Math.round(s); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
 
 function list() {
-  let total = 0, voice = 0;
-  console.log("id    needs     voice   clip      title");
+  let total = 0, voice = 0, planned = 0, late = 0;
+  const plan = script.some((s) => s.length != null); // a video whose shots state their planned length
+  console.log(`id    needs     voice  ${plan ? "plan   " : ""}clip      title`);
   for (const s of script) {
     const clip = join(clips, `${s.id}.mp4`);
-    const have = existsSync(clip) ? mmss(durationOf(clip)) : "-";
-    total += existsSync(clip) ? durationOf(clip) : 0;
+    const len = existsSync(clip) ? durationOf(clip) : 0;
+    const have = len ? mmss(len) : "-";
+    total += len;
     voice += s.voiceSec;
-    console.log(`${s.id.padEnd(5)} ${(s.needs.join(",") || "-").padEnd(9)} ${String(Math.round(s.voiceSec)).padStart(3)} s   ${have.padEnd(8)}  ${s.title}`);
+    planned += s.length ?? 0;
+    // a recording may be longer than its voice, never shorter
+    const short = (len && len < s.voiceSec) || (s.length != null && s.length < s.voiceSec);
+    if (short) late += 1;
+    console.log(`${s.id.padEnd(5)} ${(s.needs.join(",") || "-").padEnd(9)} ${String(Math.round(s.voiceSec)).padStart(3)} s  ${plan ? `${String(s.length ?? "-").padStart(3)} s  ` : ""}${have.padEnd(8)}  ${s.title}${short ? "   << shorter than its voice" : ""}`);
   }
-  console.log(`\nvoice ${mmss(voice)} (${script.reduce((a, s) => a + s.words, 0)} words) · recorded ${mmss(total)}`);
+  console.log(`\nvoice ${mmss(voice)} (${script.reduce((a, s) => a + s.words, 0)} words)${plan ? ` · planned ${mmss(planned)}` : ""} · recorded ${mmss(total)}`);
+  if (late) console.log(`${late} shot(s) shorter than their voice: lengthen them`);
 }
 
 function requireFfmpeg() {
@@ -88,7 +97,7 @@ async function record(ids) {
     process.exit(1);
   }
   const { ensureAuth, openDemo } = lib;
-  const { shots, startPage } = await import(`./${video}/shots.mjs`);
+  const { shots, startPage, project } = await import(`./${video}/shots.mjs`);
   // `record all --except P13` records every shot but those named after --except
   const cut = ids.indexOf("--except");
   const skip = new Set(cut < 0 ? [] : ids.slice(cut + 1));
@@ -101,7 +110,7 @@ async function record(ids) {
   const cursorFile = join(out, "cursor.json");
   const cursors = existsSync(cursorFile) ? JSON.parse(readFileSync(cursorFile, "utf8")) : {};
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const auth = await ensureAuth({ base, statePath });
+  const auth = await ensureAuth({ base, statePath, project });
   if (!auth) console.log("not signed in (set DEMO_USER and DEMO_PASS to record the shots that need it)");
   for (const id of want) {
     const t = byId.get(id);
@@ -116,9 +125,13 @@ async function record(ids) {
     const prev = script[script.findIndex((x) => x.id === id) - 1];
     const startAt = prev ? cursors[prev.id]?.end ?? null : null;
     try {
-      if (shot.setup) await shot.setup(d);
+      if (shot.setup) await shot.setup(d, t);
+      // a shot inside a chapter carries the story band: the tracker, the week and the score (drawn after the set-up,
+      // which may load a page); the chapter's goal line shows for its first 3 seconds
+      await d.story(t.chapter ? { chapters: script.meta.tracker, chapter: t.chapter, week: t.week[0] ?? null, weekLabel: script.meta.weekLabel, score: t.score[0] && t.score[0] !== "-" ? t.score[0] : null, scoreLabel: script.meta.scoreLabel } : null);
       if (startAt) await d.setPointer(startAt.x, startAt.y); // after the set-up, which moves the pointer around
       d.markStart();
+      if (t.goal) await d.goal(t.goal);
       const startedAt = d.getPointer();
       await shot.run(d, t);
       cursors[id] = { start: startedAt, end: d.getPointer() };
@@ -157,15 +170,16 @@ function assemble() {
   ffmpeg(["-f", "concat", "-safe", "0", "-i", listFile, "-c:v", "libx264", "-crf", "20", "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart", final]);
   // a timing sheet: where each shot starts, how long it runs, and how long its voice-over takes
   let at = 0;
-  const rows = ["shot,start,length_s,voice_s,voice_words,title"];
+  const rows = ["shot,start,length_s,voice_s,voice_words,planned_s,title"];
   for (const s of present) {
     const len = durationOf(join(clips, `${s.id}.mp4`));
-    rows.push(`${s.id},${mmss(at)},${len.toFixed(1)},${s.voiceSec.toFixed(1)},${s.words},"${s.title}"`);
+    rows.push(`${s.id},${mmss(at)},${len.toFixed(1)},${s.voiceSec.toFixed(1)},${s.words},${s.length ?? ""},"${s.title}"`);
     at += len;
   }
   writeFileSync(join(out, "timing.csv"), rows.join("\n") + "\n");
   console.log(`${final}  (${present.length} of ${script.length} shots, ${mmss(at)})`);
   voice();
+  if (missing.length === 0) srt();
   // `assemble --no-script` leaves the on-screen-script video alone (and skips its slow encode)
   if (rest.includes("--no-script")) console.log(`${video}_script.mp4 left as it was (--no-script)`);
   else guide(present, final);
@@ -293,6 +307,51 @@ async function thumbnail() {
   }
 }
 
+/**
+ * The captions as an .srt file, for viewers who watch muted. Each shot's voice is cut into short pieces (as the
+ * on-screen script is) and spread over the shot. The times come from the recorded clips; before anything is recorded
+ * they come from the planned lengths in script.md, and the command says so.
+ */
+function srt() {
+  const have = (s) => existsSync(join(clips, `${s.id}.mp4`));
+  const recorded = script.every(have);
+  if (!recorded && script.some((s) => s.length == null)) {
+    console.error("not every shot is recorded, and script.md gives no **Length:** to plan from: record first");
+    process.exit(1);
+  }
+  const stamp = (t) => {
+    const ms = Math.round(t * 1000), p = (n, w = 2) => String(n).padStart(w, "0");
+    return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`;
+  };
+  // one caption is at most two lines of about 42 characters
+  const two = (x) => {
+    if (x.length <= 42) return x;
+    const mid = x.length / 2, cuts = [...x.matchAll(/\s+/g)].map((m) => m.index).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+    return cuts.length ? `${x.slice(0, cuts[0])}\n${x.slice(cuts[0]).trim()}` : x;
+  };
+  let at = 0, n = 0;
+  const cues = [];
+  for (const s of script) {
+    const len = recorded ? durationOf(join(clips, `${s.id}.mp4`)) : s.length;
+    if (s.voice) {
+      const parts = pieces(s.voice, 84);
+      const total = parts.reduce((a, x) => a + x.length, 0);
+      // the voice starts 0.3 s into the shot and runs at its own pace; a shot longer than its voice ends in silence
+      const span = Math.min(Math.max(1, len - 0.6), s.voiceSec + 0.8);
+      let t = at + 0.3;
+      for (const x of parts) {
+        const d = (span * x.length) / total;
+        cues.push(`${++n}\n${stamp(t)} --> ${stamp(t + d)}\n${two(x)}\n`);
+        t += d;
+      }
+    }
+    at += len;
+  }
+  const file = join(out, `${video}.srt`);
+  writeFileSync(file, cues.join("\n"));
+  console.log(`${file}  (${n} captions over ${mmss(at)}, ${recorded ? "timed from the recorded clips" : "timed from the PLANNED lengths: run it again after recording"})`);
+}
+
 function voice() {
   const lines = [];
   script.filter((s) => s.voice).forEach((s, i) => lines.push(`[Voice ${String(i + 1).padStart(2, "0")}]\n${s.voice}\n`));
@@ -306,4 +365,5 @@ else if (cmd === "assemble") assemble();
 else if (cmd === "voice") voice();
 else if (cmd === "table") table();
 else if (cmd === "thumbnail") await thumbnail();
+else if (cmd === "srt") srt();
 else { console.error(`unknown command ${cmd}`); process.exit(2); }

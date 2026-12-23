@@ -1,7 +1,8 @@
 // The chapter tracker: where the viewer is in the story (docs/demo/storyline.md §8).
 // The story screen and the video draw the same six chapters, in this order, with
-// these words; `scripts/demo_video/lib.mjs` holds its own copy for the recording
-// and `storyChapters.test.ts` fails when the two differ.
+// these words; the video's copy is the `**Tracker:**` line of
+// `scripts/demo_video/control_tower/script.md`, and `demoClaims.test.ts` fails when
+// the two differ.
 
 import { STORY_ACTS } from "@/lib/sim/demoStoryActs";
 

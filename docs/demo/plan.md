@@ -284,3 +284,68 @@ table already says what is "shown if it lands".
 - The Sentinel, the Cartographer and the Report Builder are off in production, so their paths are tested offline only.
 
 **Open**: the twelve decisions in `docs/demo/review-pack.md` section 4. Phase 3 (the video) has not started and waits for the author's reply.
+
+### 8.6 Phase 3: the video (2026-12-23)
+
+The author's reply to the review pack was "Accept recommendations": all 12 of its section 4.
+
+**What the 12 decisions became**
+
+| # | Decision | Done |
+|---|---|---|
+| 1 | Record on the study's network, through "Replay this quarter" | `shots.mjs` names the project; study numbers (the story screen) and replay numbers (the product) are never in one shot |
+| 2 | No AI voice | none; `voice_script.txt` is the text to read |
+| 3 | The author records the LLM answers | **open**: no model is named and nothing is recorded. Shots S2B and R1 film the screen's "Example" label and say it again in their boxes; E2 says "not recorded yet" |
+| 4 | The Sentinel, the Cartographer and the Report Builder on for the recording | the author's to set on the deployment; `script.md` lists it |
+| 5 | Say who raises the alert and who judges it | S2 "The Sentinel agent drafts an alert, and a person approves it", S2B "The risk manager ... judges how serious this is and how long it lasts" |
+| 6 | A registered "fictional, for demonstration" source | `demo-report-1..3` (registry version 3), refused unless the deployment sets `DEMO_SOURCES_ENABLED`; the alert's title and card say fictional. **Not as asked in one respect**: it is switched per deployment, not per project, because a project has no "fictional" marker and adding one is a migration |
+| 7 | The week-31 rehearsal leak | **open**, after the video; the limit stays stated |
+| 8 | The escalation stays in Recover and says week 10 | V2's voice and box say week 10 |
+| 9 | Reword the planning lead's cell in storyline §5b | done: the 11 settings of the menu |
+| 10 | Keep the judgements beside the rule-based run | kept |
+| 11 | Delete the old recorder | `scripts/demo/record-demo.mjs`, `script.mjs`, `video-script.md`, `video-captions.srt`, `stills/`, `demoVideoScript.test.ts` and the two npm scripts are gone |
+| 12 | Delete the review screenshots | gone; `review-pack.md` keeps the table and the command that retakes them |
+
+**Built**
+
+- `scripts/demo_video/control_tower/script.md` (22 shots, 425 words of voice, 238 s planned) and `shots.mjs`.
+- In the pipeline (`lib.mjs`, `build.mjs`, `scriptfile.mjs`): the story band (chapter tracker, week, score), the
+  goal line, agent badges, the `network` and `rows` cards, planned lengths in `list`, a video that starts at an
+  address, a video's own project, and the `srt` command. The README has the rules ("A video told in chapters"),
+  including where the band goes and why.
+- `docs/demo/claims.md`: 79 video rows (141 in all) against the new script; `demoClaims.test.ts` is the numbers
+  test, and also holds the tracker to the product's, the score to the study's ladder, one goal per chapter, the
+  badge words to the product's, digits and not number words, and 3:50 to 4:00 with no shot shorter than its voice.
+
+**Verified, and how**
+
+- **Recorded here, on a local production build with no database: 18 of 22 shots**, 3:12, each within 0.4 s of its
+  planned length (`timing.csv`) and none shorter than its voice. Frames of every one were read back after the
+  last change: band, goal line, score changes, badges, boxes, outlines.
+- *Cold-viewer test of the first 30 seconds* (4 cards, no software): a supply chain is drawn and named; supplier,
+  key customer and the factory are labelled; the problem is stated with its two numbers (16 weeks, 80 % more) and
+  the outcome (a quarter of orders lost). Software first appears at 0:31.
+- *Where-are-we test*: every shot from 0:31 to the closing slide carries the tracker and, from the first result,
+  the score; the acts carry the week. Each chapter's first shot shows its goal for 3 seconds.
+- *Numbers test*: `demoClaims.test.ts`, 155 checks, with two mutations that must fail.
+- *Rules*: `build.mjs control_tower list` and `table` run clean (no warning: no em dash, every chapter in the
+  tracker, no length under its voice).
+- `npx vitest run`: 2,964 passed. Chat suite (Deno): 1,722 passed. `cd scsim && pytest -q`: 688 passed; the
+  study's `--check` passes. `npm run lint` and `npm run contract:check` are at their documented baselines
+  (`MapView.tsx:781`, eslint 410 problems / 294 errors, R12 at `MapView.tsx:355`).
+
+**Not verified, because it cannot be here**
+
+- **Shots A1, S2, R4 and V2 are UNTESTED.** They need the signed-in product, the database and, for S2 and V2, a
+  language model. Their selectors were read from the page source, not tried. So is the band on a product page
+  (the page is moved down by the band's height).
+- The on-screen-script version of the video (`control_tower_script.mp4`) was not rendered.
+- The captions (`control_tower.srt`) are timed from the planned lengths until all 22 shots exist.
+
+**Open**
+
+1. The author records A1, S2, R4, V2 (the steps are at the head of `script.md`), then `assemble`.
+2. A model is named and `--record-llm` is run; then S2B, R1 and E2 change their words (and the `llm` rows of
+   `claims.md` are checked against the recording by themselves).
+3. The week-31 rehearsal leak (decision 7).
+4. A per-project "fictional" marker, if the per-deployment switch is not enough (decision 6).

@@ -46,6 +46,9 @@ function alertFacts(p: Record<string, unknown>): ProposalFacts {
       label: "How sure",
       value: `${EVENT_STATUS[status] ?? status}${n ? ` (${n} independent ${n === "1" ? "source" : "sources"})` : ""}`,
     });
+    if (corroboration.demonstration === true) {
+      lines.push({ label: "Fictional", value: "The reports behind this alert were written for a demonstration. They describe no real event." });
+    }
   }
   const matched = list(p.matched_entities).map(rec);
   if (matched.length > 0) {

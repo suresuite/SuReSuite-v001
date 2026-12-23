@@ -111,8 +111,9 @@ export default function ResilienceStory() {
     return () => { document.title = previous; };
   }, []);
 
-  // The recorder (scripts/demo/record-demo.mjs) drives the same controls a
-  // visitor has; this handle only spares it from clicking through 36 weeks.
+  // The video's set-up (scripts/demo_video/control_tower/shots.mjs) puts the story
+  // at a week with this handle before a shot starts; inside a shot the recorder
+  // clicks the same controls a visitor has.
   useEffect(() => {
     const w = window as unknown as { __demoStory?: unknown };
     w.__demoStory = { seek: pb.seek, play: pb.play, pause: pb.pause, showAll: pb.showAll, openSetup: () => setSetupOpen(true) };

@@ -33,6 +33,7 @@ import {
   UnregisteredSourceError,
   type SourceRegistryEntry,
 } from "../_shared/sourceRegistry.ts";
+import { demonstrationRefusal } from "./demoSources.ts";
 import {
   candidateLeiRecords,
   canonicalTripleKey,
@@ -702,6 +703,8 @@ async function ingestNetworkEvidence(
     if (e instanceof UnregisteredSourceError) return failure(tool, "invalid_params", e.message);
     throw e;
   }
+  const demoRefusal = demonstrationRefusal(entry);
+  if (demoRefusal) return failure(tool, "invalid_params", demoRefusal);
 
   const url = typeof args.url === "string" && args.url.trim() ? args.url.trim() : null;
   let text = typeof args.text === "string" ? args.text.trim() : "";

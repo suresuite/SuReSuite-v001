@@ -72,7 +72,4 @@ scripts/demo_video/**/*.webm
 scripts/demo_video/**/auth.json
 scripts/demo_video/**/cursor.json
 
-# The four-minute demo video (scripts/demo/record-demo.mjs): the script, recorder, captions and stills are tracked;
-# the recordings are not. See docs/demo/README.md.
-demo-video/
 docs/demo/figures/pdf/

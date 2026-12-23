@@ -80,6 +80,7 @@ Deno.test("demo, the Sentinel moment: three fictional reports -> a verified stri
   };
   Deno.env.set("AGENT_ENABLED_IDS", "disruption-sentinel,experiment-designer");
   Deno.env.set("AGENT_EXPERIMENT_TYPES", "single,comparison");
+  Deno.env.set("DEMO_SOURCES_ENABLED", "true");
   try {
     // 1. Sense: each report is assessed; the typer is a keyword rule, not a model.
     let rows: unknown[][] = [];
@@ -120,6 +121,11 @@ Deno.test("demo, the Sentinel moment: three fictional reports -> a verified stri
     assertEquals(String(alert.status), "proposed", "a card waiting for a person");
     assertEquals(db.tables.simulation_runs.length, 0, "no run before the approval");
     const payload = alert.payload as Record<string, unknown>;
+    // Made-up reports are filed under the demonstration sources, never under a
+    // real agency's feed, and the card says so in its title and its payload.
+    for (const doc of fixture.docs) assertEquals(getRegisteredSource(doc.source_id)?.demonstration, true, doc.source_id);
+    assertStringIncludes(String(alert.title), "(fictional, for demonstration)");
+    assertEquals(((payload.event as Record<string, unknown>).corroboration as Record<string, unknown>).demonstration, true);
     const deep = ((payload.matched_entities ?? []) as Array<Record<string, unknown>>)
       .find((m) => String(m.kind) === "deep_tier_supplier");
     assert(deep, "the match through the map is on the card");
@@ -167,6 +173,7 @@ Deno.test("demo, the Sentinel moment: three fictional reports -> a verified stri
   } finally {
     Deno.env.delete("AGENT_ENABLED_IDS");
     Deno.env.delete("AGENT_EXPERIMENT_TYPES");
+    Deno.env.delete("DEMO_SOURCES_ENABLED");
   }
 });
 
@@ -181,6 +188,7 @@ Deno.test("demo, the Sentinel moment: one report alone files no alert", async ()
   };
   Deno.env.set("AGENT_ENABLED_IDS", "disruption-sentinel,experiment-designer");
   Deno.env.set("AGENT_EXPERIMENT_TYPES", "single,comparison");
+  Deno.env.set("DEMO_SOURCES_ENABLED", "true");
   try {
     const doc = fixture.docs[0];
     const queue = [JSON.stringify({ entities: fixture.extraction.entities }), JSON.stringify({ triples: [] })];
@@ -195,5 +203,30 @@ Deno.test("demo, the Sentinel moment: one report alone files no alert", async ()
   } finally {
     Deno.env.delete("AGENT_ENABLED_IDS");
     Deno.env.delete("AGENT_EXPERIMENT_TYPES");
+    Deno.env.delete("DEMO_SOURCES_ENABLED");
+  }
+});
+
+Deno.test("demo, the Sentinel moment: a fictional report is refused where demonstrations are off", async () => {
+  const fixture = await loadFixture();
+  const tables = structuredClone(fixture.project_snapshot) as Record<string, Row[]>;
+  const db = makeStubDb(tables, makeAgentRpcs(tables));
+  const ctx: ToolContext = {
+    projectId: PROJECT, userId: USER, supabase: db as unknown as ToolContext["supabase"],
+    draft: { userEmail: "a@example.com", threadId: "33333333-3333-4333-8333-333333333333", modelCode: "gemini-2.5-flash",
+      providerCode: "gemini", canProposals: true, utterance: fixture.utterance },
+  };
+  Deno.env.set("AGENT_ENABLED_IDS", "disruption-sentinel,experiment-designer,network-cartographer");
+  Deno.env.delete("DEMO_SOURCES_ENABLED");
+  try {
+    const before = db.tables.external_evidence.length;
+    const doc = fixture.docs[0];
+    ctx.extract = () => { throw new Error("the text must not be read"); };
+    const env = await executeTool("assess_event", { source_id: doc.source_id, text: await block(doc.block), title: doc.title }, ctx);
+    assertEquals(env.kind, "text");
+    assertStringIncludes(String(env.data), "demonstrations are not enabled");
+    assertEquals(db.tables.external_evidence.length, before, "nothing stored");
+  } finally {
+    Deno.env.delete("AGENT_ENABLED_IDS");
   }
 });

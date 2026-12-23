@@ -11,6 +11,11 @@
 > news event only when three independent sources report it (or one official register).
 > The two short reports further down are the other two, as fictional as the first. The
 > end-to-end test `eval/demo_sentinel_moment_test.ts` reads all three from this file.
+>
+> The three reports are given to the software as the registered demonstration sources
+> `demo-report-1`, `demo-report-2` and `demo-report-3`, never as a real news agency. A
+> deployment accepts those sources only with `DEMO_SOURCES_ENABLED=true`, and an alert
+> drafted from them is titled "(fictional, for demonstration)".
 
 <!-- article:start -->
 **Strike to halt Tavora Castings from next quarter, union says**

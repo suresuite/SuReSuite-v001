@@ -31,12 +31,15 @@ describe("proposalFacts", () => {
     expect(f.lines).toEqual([
       { label: "Event", value: "strike at Tavora Castings" },
       { label: "How sure", value: "verified (3 independent sources)" },
+      { label: "Fictional", value: "The reports behind this alert were written for a demonstration. They describe no real event." },
       { label: "Reaches us at", value: "Supplier A, through the approved supplier map" },
       { label: "Warning for the agents", value: "Tavora Castings: expected to last 14 days, starting 0 days after it is sensed" },
     ]);
     expect(f.onApprove).toContain("Approving runs 2 simulations to compare: Current policies, and Coordinating agents (P-X.2).");
     // A feed's name is never printed as the publisher of a report.
     expect(JSON.stringify(f)).not.toMatch(/-wire|gdelt/);
+    // The made-up reports sit under the demonstration sources, and the title says so.
+    expect(sentinel.alert.title).toContain("(fictional, for demonstration)");
   });
 
   it("an escalation: the refusal with its refs, the drafted recommendation under its own heading, and the options", () => {
