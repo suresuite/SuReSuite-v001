@@ -26,7 +26,7 @@ import { STORY_WEEKS } from "@/components/demo/story/storyTheme";
 const render = (url: string) => renderToStaticMarkup(
   createElement(MemoryRouter, { initialEntries: [url] },
     createElement(ControlTower, { isCollapsed: false, setIsCollapsed: () => undefined })));
-const html = render("/control-tower");
+const html = render("/control-tower?step=problem");
 const plain = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 const words = (s: string) => plain(s).split(" ").filter((w) => /[A-Za-z0-9]/.test(w));
 /** One screen's own HTML, without its pictures and its small print. */
@@ -216,5 +216,126 @@ describe("the guided story (WP CT5)", () => {
   });
   it("every step with decisions quotes the recorded run", () => {
     for (const id of ["prepare", "sense", "respond", "recover"]) expect(render(`/control-tower?step=${id}`), id).toContain("data-decision=");
+  });
+});
+
+// ── WP CT9: the cockpit and use case 1 (docs/design/control-tower-use-cases.md) ──
+import { TOWER_AGENTS, agentSettings } from "@/lib/sim/towerAgents";
+import { RESOLVED_SETTINGS } from "@/lib/sim/coordination";
+import { PREPARE_REACT, RECORDED_SCENARIO, TOWER_CASES, prepItems, prepSpend, runLog, sameScenario, weakPoints } from "@/lib/sim/towerCases";
+import { formatMoney } from "@/lib/sim/money";
+
+describe("the cockpit overview", () => {
+  const over = render("/control-tower");
+  const text = plain(over);
+  it("opens on the overview with the study's figures and says it is a replay", () => {
+    expect(over).toContain('data-screen="overview"');
+    expect(text).toContain(pct(headline.tower.fill));
+    expect(text).toContain(pct(headline.usual.fill));
+    expect(text).toContain(formatMoney(arm("tower").net_revenue.mean));
+    expect(text).toContain("Replayed from the study, not a live run");
+    expect(text).toContain("invented");
+  });
+  it("offers the three use cases, each with a promise of at most eight words", () => {
+    expect(TOWER_CASES.map((c) => c.name)).toEqual(["Prepare and react", "Sense, assess, monitor", "Plan a normal week"]);
+    for (const c of TOWER_CASES) {
+      expect(over).toContain(`data-case-card="${c.id}"`);
+      expect(c.promise.split(" ").length).toBeLessThanOrEqual(8);
+    }
+    // a case that is not built is not a link and says so
+    expect(all(/href="\/control-tower\?case=([a-z-]+)"/g, over)).toEqual(TOWER_CASES.filter((c) => c.built).map((c) => c.id));
+    expect(text.match(/In progress/g)?.length ?? 0).toBe(TOWER_CASES.filter((c) => !c.built).length);
+  });
+  it("shows the whole team, every agent a button", () => {
+    for (const a of TOWER_AGENTS) expect(over).toContain(`data-agent="${a.id}"`);
+  });
+  it("keeps to its text budget", () => {
+    const body = over.slice(over.indexOf('data-screen="overview"')).replace(/<p[^>]*data-provenance[^>]*>[\s\S]*?<\/p>/g, " ");
+    // four figures, three cases and seven agents, each a label and a line
+    expect(words(body).length).toBeLessThanOrEqual(160);
+  });
+});
+
+describe("the agent cards", () => {
+  it("name only settings the engine has, and jobs of three words", () => {
+    for (const a of TOWER_AGENTS) {
+      expect(a.job.split(" ").length).toBeLessThanOrEqual(3);
+      expect(a.rules.length).toBeGreaterThan(0);
+      expect(agentSettings(a).map((s) => s.def.key)).toEqual(a.settings);
+      for (const k of a.settings) expect(RESOLVED_SETTINGS.some((s) => s.key === k)).toBe(true);
+    }
+    // no setting is owned twice
+    const keys = TOWER_AGENTS.flatMap((a) => a.settings);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+  it("offer generative AI only where the product has it", () => {
+    expect(TOWER_AGENTS.filter((a) => a.judgement).map((a) => a.id).sort()).toEqual(["orchestrator", "risk"]);
+  });
+  it("say a value in words, with the run's value over the default", () => {
+    const finance = TOWER_AGENTS.find((a) => a.id === "finance")!;
+    const s = agentSettings(finance, { prep_budget: study.preparedness_budget }).find((x) => x.def.key === "prep_budget")!;
+    expect(s.words).toBe(`${formatMoney(study.preparedness_budget)} in total`);
+  });
+});
+
+describe("use case 1, prepare and react", () => {
+  const page = render("/control-tower?case=prepare-react");
+  const text = plain(page);
+  it("has the five blocks in order", () => {
+    expect(all(/data-block="([a-z]+)"/g, page)).toEqual(["scenario", "agents", "run", "result", "actions"]);
+  });
+  it("answers in the top band: the situation, what the agents do, one number", () => {
+    const band = page.slice(page.indexOf('data-testid="top-band"'), page.indexOf('data-block="scenario"'));
+    expect(words(band).length).toBeLessThanOrEqual(40);
+    expect(plain(band)).toContain(`Supplier ${study.events.outage.supplier} stops for ${study.events.outage.weeks} weeks`);
+    expect(plain(band)).toContain(pct(headline.usual.fill));
+    expect(plain(band)).toContain(pct(headline.tower.fill));
+  });
+  it("starts from the recorded scenario, so nothing is stale", () => {
+    expect(sameScenario(RECORDED_SCENARIO)).toBe(true);
+    expect(sameScenario({ ...RECORDED_SCENARIO, week: 12 })).toBe(false);
+    expect(page).not.toContain('data-testid="stale"');
+    expect(page).toContain(`value="${study.events.outage.from_week}"`);
+  });
+  it("shows the preparation the run recorded, to the euro", () => {
+    const items = prepItems(recordedTrace);
+    const funded = recordedTrace.weeks.flatMap((w) => w.records).find((r) => r.rationale === "prep_funded");
+    expect(prepSpend(items)).toBeCloseTo(Number(funded?.decision.spend_estimate), 1);
+    expect(prepSpend(items)).toBeLessThanOrEqual(study.preparedness_budget);
+    expect(text).toContain(`${formatMoney(prepSpend(items))} spent`);
+    expect(items.some((i) => !i.funded && /budget/.test(i.reason ?? ""))).toBe(true);
+    expect(text).toContain("Refused");
+  });
+  it("ranks the parts as the agents did", () => {
+    const pts = weakPoints(recordedTrace);
+    expect(pts[0].part).toBe(study.nexus.find((x) => x.kind === "material")!.target);
+    expect(all(/data-part="([A-Za-z]+)"/g, page)).toEqual(pts.map((p) => p.part));
+  });
+  it("says what each phase adds, from the study's arms", () => {
+    expect(PREPARE_REACT.reactOnly).toBe(arm("agents_v1").fill.mean);
+    expect(PREPARE_REACT.prepared).toBe(arm("prepare").fill.mean);
+    expect(text).toContain(pct(PREPARE_REACT.reactOnly));
+    expect(text).toContain(pct(PREPARE_REACT.prepared));
+    expect(text).toContain(signedMoney(headline.gain.mean));
+  });
+  it("names the data, the baseline and the engine, and labels the run a replay", () => {
+    const run = plain(page.slice(page.indexOf('data-block="run"'), page.indexOf('data-block="result"')));
+    expect(run).toContain(`scsim ${study.engine_version}`);
+    expect(run).toContain(`seed ${study.seed}`);
+    expect(run).toContain("Usual plan, no agents");
+    expect(run).toContain("Replayed from the study, not a live run");
+    expect(run).toContain("Replay run");
+    expect(run).not.toMatch(/\bLive run\b|Run simulation/);
+  });
+  it("logs only recorded lines", () => {
+    const log = runLog(recordedTrace, (w) => w === 10 || w === 30);
+    expect(log.length).toBeGreaterThan(10);
+    expect(new Set(log.map((l) => l.week))).toEqual(new Set([10, 30]));
+    for (const l of log) expect(l.text.length).toBeGreaterThan(0);
+  });
+  it("ends on a recommendation and three actions that send nothing", () => {
+    expect(all(/data-action="([a-z]+)"/g, page)).toEqual(["adopt", "message", "report"]);
+    const actions = page.slice(page.indexOf('data-block="actions"'));
+    for (const b of all(/<(?:button|a)[^>]*data-action[^>]*>([\s\S]*?)<\/(?:button|a)>/g, actions)) expect(words(b).length).toBeLessThanOrEqual(4);
   });
 });

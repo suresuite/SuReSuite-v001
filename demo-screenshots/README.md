@@ -16,17 +16,15 @@ These are renders of the real Lab components (`DemandShockEditor`, `Coordination
 
 ## The Control Tower page (G23 WP CT1)
 
-`control-tower/` holds the page `/control-tower` as of WP CT6, at 1440 by 900 (`-desktop`) and on an iPhone 13 (`-phone`). The page is a guided story, one step a screen. Everything shown is replayed from the study's files, with no database, and the page says so. Retake them with `node scripts/demo/tower-shots.mjs demo-screenshots/control-tower` against a local server on port 4182.
+`control-tower/` holds the page `/control-tower` as of WP CT9, at 1440 by 900 (`-desktop`) and on an iPhone 13 (`-phone`). The page is a cockpit with use cases. Everything shown is replayed from the study's files, with no database, and the page says so. Retake them with `node scripts/demo/tower-shots.mjs demo-screenshots/control-tower` against a local server on port 4182.
 
 | File | What it shows |
 |---|---|
-| `1-the-problem-*` | The problem: the usual plan, where nobody talks |
-| `2-prepare-*` | Step 1: backup capacity booked |
-| `3-sense-*` | Step 2: the warning traced to Supplier A |
-| `4-respond-*` | Step 3: Supplier A stops, the agents buy from Supplier B |
-| `5-recover-*` | Step 4: the key customer orders more |
-| `6-result-*` | The result |
-| `7-result-steps-*` | The result with "Compare step by step" open |
-| `8-conversation-*` | The recorded conversation behind a decision |
+| `1-overview-*` | The cockpit: four figures, the three use cases, the agent team |
+| `2-prepare-react-*` | Use case 1, first screen: the answer and the scenario inputs |
+| `2-prepare-react-full-*` | Use case 1, the whole page: the five blocks |
+| `3-agent-card-*` | An agent's card: job, rules, settings |
+| `4-run-log-*` | The Run block with the recorded log open |
+| `5-draft-message-*` | The drafted message to a stakeholder |
 | `9-how-it-works-*` | The "How it works" view |
-| `10-your-company-*` | "Your company" with sample values (taken before the header of CT6) |
+| `10-your-company-*` | "Your company" with sample values (taken at CT6) |

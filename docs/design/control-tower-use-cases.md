@@ -306,3 +306,41 @@ the gates.
 - Which LLM provider and model the project uses for the judgement agents.
 - Whether "Adopt for the next cycle" writes the project's default settings or
   a named scenario.
+
+## 14. Built so far
+
+### WP CT9: the overview, the agent card and use case 1 (replayed)
+
+Build steps 1 and 2.
+
+- `/control-tower` opens on the cockpit: four figures (agents large, usual plan
+  beneath), the three use-case cards, and the team of seven as buttons. Use
+  cases 2 and 3 are marked "In progress" and are not links.
+- `?case=prepare-react` is use case 1 with the five blocks. The picture of the
+  agents is the horizontal row the author liked, now in HTML with one icon per
+  agent: solid boxes are ours and open the agent card; outlined boxes are
+  suppliers. Both phases use it, joined by "20 weeks later".
+- The agent card (a side sheet) shows the job, the rules, and the engine's own
+  settings with each value in words. Settings can be edited and the two
+  LLM-capable agents offer "Fixed rules" or "Generative AI". **Neither is saved
+  or run yet** (step 5): a change turns on the notice that the figures shown
+  are still the recorded ones.
+- The Run block names data, baseline, engine and runs. Its button says
+  "Replay run", never "Run": no live run exists on this page yet. The log is the
+  recorded run's lines for the preparation week and the first weeks of the
+  outage, with an agent filter and a JSON download.
+- The three actions are drafts: "Adopt for next cycle" opens "Your company",
+  "Draft a message" opens an editable text with Copy, "Stakeholder report"
+  downloads a Markdown file that carries engine, seed and run. Nothing is sent
+  or written.
+- The six-step story of CT6 stays reachable at `?step=` ("The quarter, step by
+  step"); it is no longer the default view.
+
+Data: `towerCases.ts` (cases, the recorded scenario, weak points in the
+agents' own ranking, funded and refused preparation, what each phase adds, the
+log) and `towerAgents.ts` (icon, job, rules, owned settings). Tests in
+`controlTowerPage.test.tsx` hold each figure to the study or the trace.
+
+Not done in this package: scenario inputs do not start a run; settings are not
+saved; "Your company" is not restyled; the storyline and the video script
+still describe the six-step story.

@@ -7,7 +7,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,7 +16,12 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { ConversationView } from "@/components/sim/AgentConversation";
 import GuidedStory from "@/components/tower/GuidedStory";
-import { TOWER_STEPS, towerStep } from "@/lib/sim/towerSteps";
+import Overview from "@/components/tower/Overview";
+import CasePrepareReact from "@/components/tower/CasePrepareReact";
+import { AgentCard, type Draft } from "@/components/tower/AgentCard";
+import { CONTROL_TOWER_PRESET } from "@/lib/sim/coordination";
+import { towerCase } from "@/lib/sim/towerCases";
+import { towerStep } from "@/lib/sim/towerSteps";
 import { ResultLadder } from "@/components/demo/story/StoryCharts";
 import { STORY_COLORS } from "@/components/demo/story/storyTheme";
 import { ACT_LABELS, type Act } from "@/lib/sim/decisionTrace";
@@ -124,7 +129,7 @@ function Quarter() {
   const step = towerStep(q.get("step"));
   const [open, setOpen] = useState<{ act: Act; week: number } | null>(null);
   const onStep = useCallback((id: ChapterId) => {
-    setQ(id === TOWER_STEPS[0].id ? {} : { step: id }, { replace: true });
+    setQ({ step: id }, { replace: true });
     window.scrollTo?.({ top: 0 });
   }, [setQ]);
   // The recorder's handle, as on the story (scripts/demo_video): it goes where a visitor clicks.
@@ -163,6 +168,33 @@ function Quarter() {
   );
 }
 
+/** What the recorded run set, beyond the engine's defaults: the agent cards start from it. */
+const RECORDED_SETTINGS: Draft = { ...CONTROL_TOWER_PRESET, prep_budget: study.preparedness_budget };
+
+/** The cockpit and its use cases. The agent card is shared: an agent is the same wherever it is clicked. */
+function Tower() {
+  const [q] = useSearchParams();
+  const uc = towerCase(q.get("case"));
+  const [agent, setAgent] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft>({});
+  const [minds, setMinds] = useState<Record<string, "rules" | "judgement">>({});
+  const changed = Object.keys(draft).length > 0 || Object.values(minds).some((m) => m === "judgement");
+  return (
+    <>
+      {uc?.built ? (
+        <>
+          <Link to="/control-tower" className="flex min-h-11 items-center gap-1 self-start text-[13px] text-muted-foreground hover:text-foreground md:min-h-0" data-testid="to-overview">
+            <ArrowLeft className="h-4 w-4" aria-hidden />Overview
+          </Link>
+          <CasePrepareReact onAgent={setAgent} changed={changed} />
+        </>
+      ) : <Overview onAgent={setAgent} />}
+      <AgentCard agent={agent} onClose={() => setAgent(null)} recorded={RECORDED_SETTINGS} draft={draft} onDraft={setDraft}
+        minds={minds} onMind={(a, k) => setMinds({ ...minds, [a]: k })} />
+    </>
+  );
+}
+
 function Body() {
   const [q, setQ] = useSearchParams();
   const asked = q.get("view");
@@ -173,7 +205,7 @@ function Body() {
     document.title = "Control Tower \u00b7 SuReSuite";
     return () => { document.title = previous; };
   }, []);
-  const tabs: [View, string][] = [["quarter", "The story"], ["company", "Your company"], ["story", "How it works"]];
+  const tabs: [View, string][] = [["quarter", "Overview"], ["company", "Your company"], ["story", "How it works"]];
   return (
     <div className="min-h-dvh bg-[hsl(var(--surface-sunken))] text-foreground" data-testid="control-tower">
       <header className="border-b border-header-border bg-header-background">
@@ -204,7 +236,7 @@ function Body() {
         </div>
       </header>
       {view === "quarter" ? (
-        <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-4 px-4 py-4 md:px-8 md:py-5"><Quarter /></main>
+        <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-4 px-4 py-4 md:px-8 md:py-5">{q.get("step") ? <Quarter /> : <Tower />}</main>
       ) : view === "company" ? (
         <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-6 px-4 py-6 md:px-8">
           <section data-screen="company" aria-labelledby="company-title" className="flex flex-col gap-4">
