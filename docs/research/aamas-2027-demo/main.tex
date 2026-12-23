@@ -10,10 +10,11 @@
 \pagestyle{plain}
 
 \usepackage{booktabs}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,calc}
+\input{figures/ss-style}
 \providecommand{\euro}{\texteuro}
-\usepackage{xcolor}
-\definecolor{tower}{HTML}{0C6F75}
-\definecolor{llm}{HTML}{6A4CE2}
 \input{numbers}
 
 \newcommand{\videourl}{\url{https://youtu.be/XXXXXXXX}}   % TODO: the video
@@ -45,11 +46,11 @@ reason behind it. \textbf{Video:} \videourl.
 \end{abstract}
 
 \begin{teaserfigure}
-  \includegraphics[width=\textwidth]{figures/fig-storm.pdf}
+  \input{figures/fig-storm}
   \caption{The same storm, two outcomes. Supplier~A stops for \OutWeeks\ weeks and
   key customer~K orders \SurgeFactor$\times$ its usual volume. With the usual plan
   (dashed) deliveries collapse; one central planner re-planning weekly recovers half.
-  The department agents (teal) see the warning in week~\WarnWeek, eight weeks
+  The department agents (blue) see the warning in week~\WarnWeek, eight weeks
   ahead, and keep deliveries near 100\%. Weekly means over \Reps\ replications;
   the numbered actions are read from one replication's decision trace.}
   \Description{Line chart of the share of orders delivered on time per week. The usual
@@ -92,10 +93,10 @@ answers~\cite{nguyen2027incom} from answering questions to acting on them.
 \section{The System}
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\columnwidth]{figures/fig-architecture.pdf}
-  \caption{Think slow, act fast. Rule-based department agents (teal) plan every week
-  through FIPA-style messages; LLM strategists (violet) act at two moments, and a
-  simulator gate keeps a proposal only if it beats the default.}
+  \resizebox{\columnwidth}{!}{\input{figures/fig-architecture}}
+  \caption{Think slow, act fast. Grey cards are LLM agents, white cards deterministic code, black a person. The
+  department agents plan every week through messages; the LLM strategists act at two
+  moments, and the simulator gate (blue) keeps a proposal only if it beats the default.}
   \Description{Three layers: LLM strategists on top, eight department agents in the
   middle joined by a message bus, the simulated world below.}
   \label{fig:arch}

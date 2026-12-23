@@ -1,0 +1,63 @@
+% House figure style, shared with our IFAC INCOM 2027 paper ("Beyond Large Language
+% Models"), so the two papers read as one body of work. Copied verbatim from its
+% preamble; additions for this paper are below the marked line.
+% Needs: tikz (via pgfplots), arrows.meta, xcolor.
+\definecolor{ssInk}{HTML}{171717}
+\definecolor{ssMute}{HTML}{6B6B6B}
+\definecolor{ssHair}{HTML}{D4D4D4}
+\definecolor{ssBand}{HTML}{F5F5F5}
+\definecolor{ssAI}{HTML}{DEDEDE}
+\definecolor{ssAccent}{HTML}{2563EB}
+\definecolor{ssRed}{HTML}{DC2626}
+\tikzset{
+  ss/.style={x=1cm,y=1cm,font=\sffamily\footnotesize,text=ssInk,
+             line cap=round,line join=round},
+  card/.style={rounded corners=1.6pt,inner sep=3pt,align=center,anchor=south west,
+               outer sep=0pt},
+  ai/.style={card,fill=ssAI},
+  code/.style={card,fill=white,draw=ssInk,line width=0.5pt},
+  person/.style={card,fill=ssInk,text=white},
+  ask/.style={card,fill=white,draw=ssHair,line width=0.5pt,rounded corners=7pt},
+  planned/.style={dashed,dash pattern=on 2.4pt off 1.6pt},
+  used/.style={draw=ssAccent,line width=1pt},
+  band/.style={fill=ssBand,rounded corners=3pt},
+  flow/.style={-{Stealth[length=4.4pt,width=3.6pt]},line width=0.6pt,draw=ssInk,
+               rounded corners=2pt,shorten >=1.2pt,shorten <=1.2pt},
+  both/.style={flow,{Stealth[length=4.4pt,width=3.6pt]}-{Stealth[length=4.4pt,width=3.6pt]}},
+  stop/.style={flow,draw=ssRed},
+  risk/.style={flow,draw=ssRed,line width=0.8pt,dash pattern=on 3pt off 2pt},
+  rbdg/.style={bdg,fill=ssRed},
+  rhead/.style={head,text=ssRed},
+  frame/.style={draw=ssInk,line width=0.6pt,rounded corners=4pt},
+  tab/.style={font=\sffamily\scriptsize\bfseries,text=ssInk,fill=white,inner xsep=5pt,inner ysep=1pt,anchor=west},
+  rlab/.style={lab,text=ssRed},
+  lab/.style={font=\sffamily\scriptsize,text=ssMute,inner sep=1.6pt},
+  head/.style={font=\sffamily\scriptsize\bfseries,text=ssMute,anchor=north west,inner sep=0pt},
+  bdg/.style={font=\sffamily\tiny\bfseries,text=white,fill=ssAccent,rounded corners=1.4pt,
+              inner xsep=2.4pt,inner ysep=1.6pt,anchor=center},
+}
+% \ssbox{style}{name}{x}{y}{width}{height}{text}: a box by its lower-left corner, in cm.
+\newcommand{\ssbox}[7]{\node[#1,minimum width=#5cm,minimum height=#6cm,
+  text width=\dimexpr#5cm-7pt\relax] (#2) at (#3,#4) {#7};}
+\newcommand{\sst}[1]{\textbf{#1}}                       % a box's title
+\newcommand{\sss}[1]{{\scriptsize #1}}                  % its one-line note
+\newcommand{\sshead}[1]{\MakeUppercase{#1}}
+% ---- additions for the AAMAS demo paper ------------------------------------
+\definecolor{ssGrey}{HTML}{A3A3A3}   % a second context line (central planner)
+\definecolor{ssStorm}{HTML}{FDECEC}  % ssRed at 9%: the outage, an event tint
+\tikzset{
+  world/.style={card,fill=white,draw=ssHair,line width=0.5pt},   % the simulated world
+  onl/.style={lab,fill=white,inner sep=1.4pt},
+  onb/.style={lab,fill=ssBand,inner sep=1.4pt},
+}
+\pgfplotsset{
+  ssaxis/.style={
+    scale only axis, axis line style={draw=ssMute,line width=0.4pt},
+    axis x line*=bottom, axis y line*=left,
+    tick style={draw=ssMute,line width=0.4pt}, major tick length=2pt,
+    tick label style={font=\sffamily\scriptsize,text=ssMute},
+    label style={font=\sffamily\scriptsize,text=ssMute},
+    ymajorgrids, grid style={draw=ssHair,line width=0.3pt},
+    clip=false,
+  },
+}

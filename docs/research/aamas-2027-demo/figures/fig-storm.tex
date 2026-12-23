@@ -1,0 +1,57 @@
+% Fig. 1, the same storm, two outcomes. Data: storm.dat and the \Dec* macros in
+% numbers.tex, both written by make_figures.py from the study. Do not type values here.
+\newcommand{\ssact}[3]{\fill[band] ([xshift=0.8pt]axis cs:#1,112) rectangle ([xshift=-0.8pt]axis cs:#2,126)
+  node[pos=0.5,font=\sffamily\scriptsize\bfseries,text=ssInk] {\sshead{#3}};}
+\newcommand{\ssmark}[3]{\node[bdg,font=\sffamily\scriptsize\bfseries,minimum width=9pt] at (axis cs:#1,#2) {#3};}
+\newcommand{\ssitem}[5]{%
+  \node[bdg,font=\sffamily\scriptsize\bfseries,minimum width=9pt] at (0.16,-0.2-0.86*#1) {#1};
+  \node[anchor=north west,inner sep=0pt,font=\sffamily\scriptsize\bfseries] at (0.45,-0.08-0.86*#1)
+    {Week #2\ \textperiodcentered\ #3};
+  \node[anchor=north west,inner sep=0pt,text width=5.3cm,font=\sffamily\scriptsize,execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000},
+        text=ssMute,align=left] at (0.45,-0.39-0.86*#1) {#4};}
+\begin{tikzpicture}[ss]
+  \begin{axis}[ssaxis, name=plot, width=10.35cm, height=3.35cm,
+      xmin=7.5, xmax=58.5, ymin=0, ymax=104,
+      xtick={10,15,...,55}, ytick={0,25,50,75,100},
+      yticklabels={0,25,50,75,100\%},
+      xlabel={week}, xlabel style={yshift=3pt},
+      ylabel={orders delivered on time}, ylabel style={yshift=-4pt}]
+    % the outage and the demand surge
+    \fill[ssStorm] (axis cs:\OutFrom-0.5,0) rectangle (axis cs:\OutTo+0.5,104);
+    \node[lab,text=ssRed,align=center] at (axis cs:40,37) {Supplier A stops\\weeks \OutFrom--\OutTo};
+    \draw[ssRed,line width=0.5pt,{Bar[width=3pt]}-{Bar[width=3pt]}]
+      (axis cs:\SurgeFrom-0.4,15) -- (axis cs:\SurgeTo+0.4,15)
+      node[rlab,midway,above] {K orders $\times$\SurgeFactor};
+    % the three plans: blue is the Control Tower, greys are context
+    \addplot[ssGrey,line width=0.6pt] table[x=week,y=central] {figures/storm.dat};
+    \addplot[ssMute,line width=0.8pt,planned] table[x=week,y=static] {figures/storm.dat};
+    \addplot[ssAccent,line width=1.4pt] table[x=week,y=tower] {figures/storm.dat};
+    \node[font=\sffamily\scriptsize\bfseries,text=ssAccent] at (axis cs:38,90) {Control Tower};
+    \node[lab] at (axis cs:41,70) {one central planner};
+    \node[lab] at (axis cs:40,5.5) {usual plan};
+    % the two early signals
+    \draw[flow,line width=0.45pt] (axis cs:\WarnWeek,84) -- (axis cs:\WarnWeek,97.5)
+      node[lab,text=ssInk,pos=0,anchor=east,yshift=2pt] {warning};
+    \draw[flow,line width=0.45pt] (axis cs:\ForecastWeek,84) -- (axis cs:\ForecastWeek,97.5)
+      node[lab,text=ssInk,pos=0,anchor=west,yshift=2pt] {forecast};
+    % the act strip
+    \ssact{7.5}{\WarnWeek-0.5}{1 Prepare}
+    \ssact{\WarnWeek-0.5}{\OutFrom-0.5}{2 Sense}
+    \ssact{\OutFrom-0.5}{\OutTo+0.5}{3 Respond}
+    \ssact{\OutTo+0.5}{58.5}{4 Recover}
+    % the numbered moments, read from the decision trace
+    \ssmark{\DecAWeek}{\DecAY}{1}
+    \ssmark{\DecBWeek}{\DecBY}{2}
+    \ssmark{\DecCWeek}{\DecCY}{3}
+    \ssmark{\DecDWeek}{\DecDY}{4}
+  \end{axis}
+  % what the agents did
+  \begin{scope}[shift={($(plot.north east)+(0.75,0.62)$)}]
+    \node[head,text=ssInk] at (0,0) {\sshead{What the agents did}};
+    \node[lab,anchor=north west,inner sep=0pt] at (0,-0.36) {one replication, read from its decision trace};
+    \ssitem{1}{\DecAWeek}{\DecAAct}{\DecAText}{}
+    \ssitem{2}{\DecBWeek}{\DecBAct}{\DecBText}{}
+    \ssitem{3}{\DecCWeek}{\DecCAct}{\DecCText}{}
+    \ssitem{4}{\DecDWeek}{\DecDAct}{\DecDText}{}
+  \end{scope}
+\end{tikzpicture}

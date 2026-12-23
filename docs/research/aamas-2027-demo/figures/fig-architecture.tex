@@ -1,0 +1,47 @@
+% Fig. 2, think slow, act fast, in the house style of the INCOM paper: grey cards
+% are an AI model, white cards with an ink border are deterministic code, black is
+% a person, blue marks the check every LLM proposal must pass, red is a refusal.
+\begin{tikzpicture}[ss]
+  % ---- Layer 1: think slow
+  \fill[band] (0.1,6.1) rectangle (10.8,8.55);
+  \node[head,text=ssInk] at (0.3,8.38) {\sshead{Layer 1 \textperiodcentered\ Think slow}};
+  \node[lab,anchor=north west,inner sep=0pt] at (0.3,8.0) {LLM strategists, at weeks \WarnWeek\ and \ForecastWeek};
+  \ssbox{ai}{risk}{0.3}{6.35}{2.45}{1.05}{\sst{Risk manager}\\ \sss{how bad, how soon?}}
+  \ssbox{ai}{lead1}{3.25}{6.35}{2.45}{1.05}{\sst{Planning lead}\\ \sss{which settings?}}
+  \ssbox{code,used}{gate}{6.75}{6.35}{3.85}{1.05}{\sst{Simulator gate}\\ \sss{tests each proposal in the twin}}
+  \draw[flow] (risk.east) -- (lead1.west) node[lab,midway,above] {};
+  \draw[flow] ([yshift=5pt]lead1.east) -- ([yshift=5pt]gate.west) node[lab,midway,above] {proposal};
+  \draw[stop] ([yshift=-5pt]gate.west) -- ([yshift=-5pt]lead1.east) node[rlab,midway,below] {worse};
+  \node[bdg] at (gate.north east) {gate};
+
+  % ---- Layer 2: act fast
+  \fill[band] (0.1,2.85) rectangle (10.8,5.55);
+  \node[head,text=ssInk] at (0.3,5.38) {\sshead{Layer 2 \textperiodcentered\ Act fast}};
+  \node[lab,anchor=north west,inner sep=0pt] at (0.3,5.0) {rule-based department agents, every week};
+  \foreach \n/\t [count=\i from 0] in {risk2/Risk, net/{Network\\analyst}, fin/Finance, proc/{Procure-\\ment},
+                                       prod/{Produc-\\tion}, lead/{Planning\\lead}, log/{Logis-\\tics}, sal/Sales} {
+    \ssbox{code}{\n}{0.3+1.3*\i}{3.75}{1.2}{0.85}{\sst{\t}}
+    \draw[ssInk,line width=0.5pt] (0.9+1.3*\i,3.75) -- (0.9+1.3*\i,3.38);
+  }
+  \draw[ssInk,line width=0.5pt] (0.9,3.38) -- (10.0,3.38);
+  \node[lab,anchor=north west,inner sep=0pt] at (0.3,3.25) {FIPA-style messages};
+  % the planning lead and the gate: weekly rehearsal up, approved settings down
+  \draw[both,planned] (7.15,4.6) -- (7.15,6.35) node[onb,pos=0.32,anchor=east,xshift=-1pt] {rehearse};
+  \draw[flow] (7.75,6.35) -- (7.75,4.6) node[onb,pos=0.68,anchor=west,xshift=1pt] {approved};
+
+  % ---- the world
+  \fill[band] (0.1,0.1) rectangle (10.8,2.3);
+  \node[head,text=ssInk] at (0.3,2.13) {\sshead{The world}};
+  \node[lab,anchor=north west,inner sep=0pt] at (0.3,1.75) {a discrete-event simulator};
+  \ssbox{world}{riv}{0.3}{0.35}{1.45}{0.85}{\sst{Rival}\\ \sss{buyer}}
+  \ssbox{world}{sup}{2.1}{0.35}{1.6}{0.85}{\sst{Suppliers}\\ \sss{A--E}}
+  \ssbox{world}{plant}{4.05}{0.35}{1.35}{0.85}{\sst{Plant}}
+  \ssbox{world}{cus}{5.75}{0.35}{1.75}{0.85}{\sst{Customers}\\ \sss{K, R1, R2}}
+  \draw[flow,draw=ssMute] (riv.east) -- (sup.west);
+  \draw[flow,draw=ssMute] (sup.east) -- (plant.west);
+  \draw[flow,draw=ssMute] (plant.east) -- (cus.west);
+  \draw[flow] (4.45,1.2) -- (4.45,3.38) node[onl,pos=0.5,anchor=east] {signals};
+  \draw[flow] (5.0,3.38) -- (5.0,1.2) node[onl,pos=0.5,anchor=west] {actions};
+  \ssbox{person}{plan}{8.0}{0.35}{2.6}{0.85}{\sst{Planner}\\ \sss{reads every decision}}
+  \draw[flow,planned] (9.3,3.38) -- (9.3,1.2) node[onl,pos=0.5] {trace};
+\end{tikzpicture}

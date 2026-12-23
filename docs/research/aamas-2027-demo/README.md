@@ -8,8 +8,10 @@
 | File | What it is |
 |---|---|
 | `main.tex`, `refs.bib` | The paper. Pages 1–2 the system, page 3 references, page 4 setup, as the call asks. |
-| `make_figures.py` | Writes both figures, `numbers.tex` and `table-ladder.tex` from the published study (`docs/research/control-tower.json` and its decision trace). **No number in the paper is typed by hand.** |
-| `numbers.tex`, `table-ladder.tex`, `figures/` | Generated. Re-run the script; do not edit. |
+| `figures/ss-style.tex` | The house figure style, copied verbatim from our INCOM 2027 paper so the two papers read as one body of work; additions sit below a marked line. |
+| `figures/fig-storm.tex`, `figures/fig-architecture.tex` | The two figures, in TikZ/pgfplots. They hold no data. |
+| `make_figures.py` | Writes `numbers.tex`, `table-ladder.tex` and `figures/storm.dat` from the published study (`docs/research/control-tower.json` and its decision trace). **No number in the paper or its figures is typed by hand.** |
+| `numbers.tex`, `table-ladder.tex`, `figures/storm.dat` | Generated. Re-run the script; do not edit. |
 | `aamas2027-demo-draft.pdf` | The compiled draft, for reading. |
 
 Build:
@@ -34,17 +36,22 @@ cd docs/research/aamas-2027-demo && latexmk -pdf main.tex
 
 ## How the figures were designed
 
+Both figures use the INCOM paper's visual language, with the same meaning for each
+mark: **grey card = an AI model, white card with an ink border = deterministic code,
+black card = a person, blue = the check every proposal must pass, red = a refusal or
+a disruption**, light bands for layers, uppercase small-caps headers, blue badges.
+
 - **Fig. 1, the teaser** answers the one question a visitor has: what happens to
-  deliveries when the storm hits, with and without the agents. One accent colour (teal)
-  for the Control Tower and greys for the two baselines; the usual plan is also dashed,
-  and every line is labelled where it sits alone, so nothing depends on colour. The act
-  strip on top tells the story in four words; the numbered circles tie four moments on
-  the line to the decisions in the side panel. The moments are read from the decision
-  trace, and the script stops if a re-run moves them.
-- **Fig. 2, the architecture** has three layers read top to bottom: think slow (violet,
-  LLM), act fast (teal, rules), the world (grey). The only paths into the world go
-  through the rule-based team, and the only path from an LLM to the team goes through
-  the simulator gate: that is the argument of the paper, drawn.
-- The palette (teal `#0c6f75`, violet `#6a4ce2`, grey `#8f8f8f`) was checked with
-  the dataviz palette validator for colour-vision separation and contrast; the figures
-  use Libertinus Sans, the companion of the paper's Libertine.
+  deliveries when the storm hits, with and without the agents. Blue is the Control
+  Tower; the two baselines are grey, and the usual plan is also dashed. Every line is
+  labelled where it sits alone, so nothing depends on colour. The act strip on top
+  tells the story in four words; the blue badges tie four moments on the line to the
+  decisions in the side panel. The moments are read from the decision trace, and the
+  script stops if a re-run moves them.
+- **Fig. 2, the architecture** has three layers read top to bottom: think slow (grey
+  LLM cards), act fast (white rule-based cards), the world. The only paths into the
+  world go through the rule-based team, and the only path from an LLM to the team goes
+  through the blue simulator gate: that is the argument of the paper, drawn.
+- The line palette (blue `#2563EB`, greys `#6B6B6B` and `#A3A3A3`, red `#DC2626`)
+  was checked with the dataviz palette validator for colour-vision separation and
+  contrast. The light grey sits below 3:1 contrast, so it carries a direct label.
