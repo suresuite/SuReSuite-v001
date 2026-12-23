@@ -12,13 +12,14 @@
 | `figures/fig-storm.tex`, `figures/fig-architecture.tex` | The two figures, in TikZ/pgfplots. They hold no data. |
 | `make_figures.py` | Writes `numbers.tex`, `table-ladder.tex` and `figures/storm.dat` from the published study (`docs/research/control-tower.json` and its decision trace). **No number in the paper or its figures is typed by hand.** |
 | `numbers.tex`, `table-ladder.tex`, `figures/storm.dat` | Generated. Re-run the script; do not edit. |
+| `latexmkrc`, `kit-standin/` | Build path and the local stand-ins for the official kit (see below). |
 | `aamas2027-demo-draft.pdf` | The compiled draft, for reading. |
 
 Build:
 
 ```bash
 python3 docs/research/aamas-2027-demo/make_figures.py
-cd docs/research/aamas-2027-demo && latexmk -pdf main.tex
+cd docs/research/aamas-2027-demo && latexmk main.tex   # latexmkrc sets the search path
 ```
 
 ## Before submission
@@ -26,8 +27,14 @@ cd docs/research/aamas-2027-demo && latexmk -pdf main.tex
 Dates (AoE): submission **27 Dec 2026**, notification 27 Jan 2027, camera-ready
 11 Feb 2027, demonstrations 5–7 May 2027. One author must attend in person.
 
-- **Template.** The draft uses the stock `acmart` class (`sigconf`). Swap in the official
-  AAMAS 2027 kit and change nothing else; the call forbids layout changes.
+- **Template.** `main.tex` follows the official AAMAS 2027 template (`aamas` class,
+  `sigconf`, the IFAAMAS copyright block, `\submissionType{Demonstration Track}`,
+  `\balance`). The kit's own files are not in this repository: `kit-standin/` holds a
+  local stand-in `aamas.cls` (acmart plus the two things it lacks) and a placeholder
+  `by.png`, only so the draft compiles here. **Put the kit's `aamas.cls` and `by.png`
+  next to `main.tex` before the final build**; `latexmkrc` searches this folder first,
+  so they replace the stand-ins with no other change.
+- **OpenReview ID.** `\acmSubmissionID` is a placeholder until the paper is registered.
 - **Video and page links.** `\videourl` and `\demourl` in `main.tex` are placeholders.
   The video (at most 5 minutes) should show: the concept and its users, the main
   features, the agent-based methods, and the system in action.
