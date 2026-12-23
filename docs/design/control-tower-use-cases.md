@@ -554,3 +554,5 @@ OpenAI had retired both snapshots the model registry named; a snapshot the accou
 serves was added to the registry and the picker, and is now the app's default model
 (owner decision, 2026-12-23). A user whose account carries an explicit model
 allow-list needs the new model granted; everyone else has it.
+
+WP CT21 and WP CT22 reached main in pull request 465 (2026-12-23).
