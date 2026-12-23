@@ -4,13 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { arm, pct, signedMoney, study } from "@/lib/sim/demoStory";
+import { arm, pct, signedMoney, study, firm } from "@/lib/sim/demoStory";
 import { recordedRun, recordedTrace } from "@/lib/sim/demoStoryTrace";
 import { formatMoney } from "@/lib/sim/money";
 import { PREPARE_REACT, RECORDED_SCENARIO, prepItems, prepSpend, prepWords, runLog, sameScenario, weakPoints, type Scenario } from "@/lib/sim/towerCases";
 import { stepExchange, towerStep } from "@/lib/sim/towerSteps";
 import { STORY_COLORS } from "@/components/demo/story/storyTheme";
 import { AgentRow } from "./AgentRow";
+import { PrepareReactProject } from "./ProjectEvidence";
 import { EveryMessage } from "./EveryMessage";
 import { LiveGate } from "./LiveGate";
 import { Info, Block, Micro, RunBar } from "./CaseParts";
@@ -34,7 +35,7 @@ function Deliveries() {
   };
   return (
     <svg viewBox={`0 0 ${W} ${H + 30}`} className="h-auto w-full" role="img" data-testid="deliveries"
-      aria-label={`Orders delivered each week, weeks ${from} to ${to}: the usual plan falls to zero while Supplier ${e.outage.supplier} is stopped; with the agents deliveries hold.`}>
+      aria-label={`Orders delivered each week, weeks ${from} to ${to}: the usual plan falls to zero while ${firm(e.outage.supplier)} is stopped; with the agents deliveries hold.`}>
       {[0, 0.5, 1].map((g) => (
         <g key={g}>
           <line x1={X} x2={W - 6} y1={y(g)} y2={y(g)} className="stroke-[var(--hair-divider)]" />
@@ -42,7 +43,7 @@ function Deliveries() {
         </g>
       ))}
       <rect x={x(e.outage.from_week)} y={Y} width={x(e.outage.to_week + 1) - x(e.outage.from_week)} height={H} fill={STORY_COLORS.trouble} opacity={0.07} />
-      <text x={x(e.outage.from_week + 4)} y={y(0.5) + 4} fontSize={10.5} fontWeight={600} className="fill-[var(--brand-red)]">{`SUPPLIER ${e.outage.supplier} STOPPED`}</text>
+      <text x={x(e.outage.from_week + 4)} y={y(0.5) + 4} fontSize={10.5} fontWeight={600} className="fill-[var(--brand-red)]">{`${firm(e.outage.supplier).toUpperCase()} STOPPED`}</text>
       <path d={line("static")} fill="none" stroke={STORY_COLORS.trouble} strokeWidth={2} strokeDasharray="4 4" />
       <path d={line("tower")} fill="none" stroke={TONE.agents} strokeWidth={2.5} />
       <text x={x(38)} y={y(1) + 18} fontSize={12} fontWeight={600} className="fill-foreground">With the agents</text>
@@ -71,31 +72,31 @@ export default function CasePrepareReact({ onAgent, changed, settings }: { onAge
   const maxLoss = Math.max(...points.map((p) => p.loss));
   const booked = react.lines.find((l) => l.message.performative === "accept" && l.message.subject === "spare_capacity");
   const recommend = [
-    backup ? `Keep the backup booking at Supplier ${e.rival.supplier}: ${backup.units.toFixed(0)} units a week of ${backup.part}, ${formatMoney(backup.cost)}.` : "",
-    `Hold the extra stock of ${[...new Set(funded.filter((i) => i.action === "buffer").map((i) => i.part))].join(", ")}.`,
-    refused.length ? `${refused.join(", ")} stayed unfunded. Review the ${formatMoney(sc.budget)} budget before the next cycle.` : "",
+    backup ? `Keep the backup booking at ${firm(e.rival.supplier)}: ${backup.units.toFixed(0)} units a week of ${firm(backup.part).toLowerCase()}, ${formatMoney(backup.cost)}.` : "",
+    `Hold the extra stock of ${[...new Set(funded.filter((i) => i.action === "buffer").map((i) => firm(i.part).toLowerCase()))].join(", ")}.`,
+    refused.length ? `${refused.map(firm).join(", ")} stayed unfunded. Review the ${formatMoney(sc.budget)} budget before the next cycle.` : "",
   ].filter(Boolean);
   const message = [
-    `Subject: Supplier ${e.outage.supplier} outage plan`,
+    `Subject: ${firm(e.outage.supplier)} outage plan`,
     "",
-    `If Supplier ${e.outage.supplier} stops in week ${e.outage.from_week} for ${e.outage.weeks} weeks, the simulated quarter delivers ${pct(PREPARE_REACT.agents)} of orders with the planning agents and ${pct(PREPARE_REACT.usual)} without.`,
+    `If ${firm(e.outage.supplier)} stops in week ${e.outage.from_week} for ${e.outage.weeks} weeks, the simulated quarter delivers ${pct(PREPARE_REACT.agents)} of orders with the planning agents and ${pct(PREPARE_REACT.usual)} without.`,
     "",
     "Proposed:",
     ...recommend.map((r) => `- ${r}`),
     "",
-    `Basis: ${study.replications} simulated runs on a small demonstration network (scsim ${study.engine_version}, seed ${study.seed}). It shows how the agents work, not what a real company saves.`,
+    `Basis: ${study.replications} simulated runs on the demo project\u2019s data (scsim ${study.engine_version}, seed ${study.seed}). It shows how the agents work, not what a real company saves.`,
   ].join("\n");
   const report = () => {
     const md = [
       "# Prepare and react: run report", "",
-      `- Scenario: Supplier ${e.outage.supplier} stops in week ${e.outage.from_week} for ${e.outage.weeks} weeks; preparation budget ${formatMoney(study.preparedness_budget)}.`,
+      `- Scenario: ${firm(e.outage.supplier)} stops in week ${e.outage.from_week} for ${e.outage.weeks} weeks; preparation budget ${formatMoney(study.preparedness_budget)}.`,
       `- Orders delivered: usual plan ${pct(PREPARE_REACT.usual)}, with the agents ${pct(PREPARE_REACT.agents)}.`,
       `- Net revenue: ${signedMoney(PREPARE_REACT.gain)} against the usual plan.`,
       `- Reacting alone ${pct(PREPARE_REACT.reactOnly)}; preparing first ${pct(PREPARE_REACT.prepared)}.`,
       `- Spent to prepare: ${formatMoney(spent)}.`, "",
       "## Recommendation", ...recommend.map((r) => `- ${r}`), "",
       "## Reproducibility",
-      `Engine scsim ${study.engine_version}, seed ${study.seed}, ${study.replications} runs; decisions from run ${recordedRun.replication} of ${recordedRun.ofReplications}. Replayed from the study, not a live run. A small invented network.`,
+      `Engine scsim ${study.engine_version}, seed ${study.seed}, ${study.replications} runs; decisions from run ${recordedRun.replication} of ${recordedRun.ofReplications}. Replayed from the study, not a live run. The demo project\u2019s data.`,
     ].join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
@@ -110,8 +111,8 @@ export default function CasePrepareReact({ onAgent, changed, settings }: { onAge
         <div className="flex flex-col gap-1.5">
           <Micro>Use case 1 {"\u00b7"} Prepare and react</Micro>
           <div className="max-w-[40rem] text-xl font-semibold leading-snug tracking-tight md:text-[26px]">
-            <h2 id="case-title" className="inline text-[length:inherit] font-semibold text-muted-foreground">{`Supplier ${e.outage.supplier} stops for ${e.outage.weeks} weeks.`}</h2>{" "}
-            <p className="inline text-foreground">The agents prepared for it and respond the same week.</p>
+            <h2 id="case-title" className="inline text-[length:inherit] font-semibold text-muted-foreground">{`${firm(e.outage.supplier)} stops for ${e.outage.weeks} weeks.`}</h2>{" "}
+            <p className="inline text-foreground">The agents stock up on the warning, then buy from the backup.</p>
           </div>
         </div>
         <div className="flex shrink-0 flex-col md:items-end">
@@ -124,11 +125,11 @@ export default function CasePrepareReact({ onAgent, changed, settings }: { onAge
         </div>
       </section>
 
-      <Block n={1} id="scenario" title="Scenario" aside="Demo network">
+      <Block n={1} id="scenario" title="Scenario" aside="Demo project">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
           <Field label="Supplier that stops">
             <select className={FIELD} value={sc.supplier} onChange={(ev) => setSc({ ...sc, supplier: ev.target.value })} data-input="supplier">
-              {study.network.suppliers.map((s) => <option key={s.id} value={s.id}>{`Supplier ${s.id}`}</option>)}
+              {study.network.suppliers.map((s) => <option key={s.id} value={s.id}>{`${firm(s.id)}`}</option>)}
             </select>
           </Field>
           <Field label="Stops in week"><Input type="number" className={FIELD} min={1} max={study.horizon_weeks} value={sc.week} onChange={num("week")} data-input="week" /></Field>
@@ -146,16 +147,16 @@ export default function CasePrepareReact({ onAgent, changed, settings }: { onAge
         </div>
         <div className="flex items-center gap-3 text-muted-foreground" aria-hidden>
           <span className="h-px flex-1 bg-[var(--hair-divider)]" /><ArrowDown className="h-4 w-4" />
-          <Micro>{`${e.outage.from_week - prepWeek} weeks later`}</Micro><span className="h-px flex-1 bg-[var(--hair-divider)]" />
+          <Micro>{`${(towerStep("respond").week ?? 0) - prepWeek} weeks later`}</Micro><span className="h-px flex-1 bg-[var(--hair-divider)]" />
         </div>
         <div className="flex flex-col gap-3" data-phase="react">
-          <div className="flex flex-wrap items-baseline gap-x-3"><span className="text-sm font-semibold">React</span><Micro>{`Week ${e.outage.from_week} \u00b7 Supplier ${e.outage.supplier} stops`}</Micro>
+          <div className="flex flex-wrap items-baseline gap-x-3"><span className="text-sm font-semibold">React</span><Micro>{`Week ${towerStep("respond").week} \u00b7 ${firm(e.outage.supplier)} stopped since week ${e.outage.from_week}`}</Micro>
             <span className="text-[13px] text-muted-foreground">What do we do now?</span></div>
           <AgentRow lanes={react.lanes.map((l) => l.id)} lines={react.lines} onAgent={onAgent}
             notes={Object.fromEntries(react.lanes.filter((l) => l.note).map((l) => [l.id, l.note!]))} />
         </div>
         <EveryMessage from={10} to={e.outage.to_week} start={e.outage.from_week} onAgent={onAgent}
-          marks={{ [e.supply_warning.week]: "Warning arrives", [e.outage.from_week]: `Supplier ${e.outage.supplier} stops`, [e.surge.from_week]: `Customer ${e.surge.customer} orders more` }} />
+          marks={{ [e.supply_warning.week]: "Warning arrives", [e.outage.from_week]: `${firm(e.outage.supplier)} stops`, [e.surge.from_week]: `${firm(e.surge.customer)} orders more` }} />
       </Block>
 
       <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} />
@@ -164,17 +165,17 @@ export default function CasePrepareReact({ onAgent, changed, settings }: { onAge
       </Block>
 
       <Block n={4} id="result" title="Result" aside={`${signedMoney(PREPARE_REACT.gain)} net revenue over the usual plan`}>
-        <div className="grid gap-6 md:grid-cols-2">
-          <div className="flex flex-col gap-3" data-result="prepare">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-3" data-result="prepare">
             <span className="flex items-center gap-1"><Micro>Prepare {"\u00b7"} weakest parts first</Micro><Info label="the ranking">Bar: what a failure of the part would cost. Right: what the agents spent on it.</Info></span>
             <ol className="flex flex-col gap-2">
               {points.map((p) => {
                 const mine = items.filter((i) => i.part === p.part);
                 const ok = mine.some((i) => i.funded);
                 return (
-                  <li key={p.part} className="grid grid-cols-[1.25rem_3rem_1fr_auto] items-center gap-2 text-[13px]" data-part={p.part} data-funded={ok}>
+                  <li key={p.part} className="grid grid-cols-[1.25rem_7.5rem_minmax(0,1fr)_auto] items-center gap-2 text-[13px]" data-part={p.part} data-funded={ok}>
                     <span className="tabular-nums text-muted-foreground">{p.rank}</span>
-                    <span className="font-semibold">{p.part}</span>
+                    <span className="truncate font-semibold" title={firm(p.part)}>{firm(p.part)}</span>
                     <span className="h-2.5 rounded-[2px] bg-[hsl(var(--surface-sunken))]"><span className="block h-full rounded-[2px]" style={{ width: `${(p.loss / maxLoss) * 100}%`, background: ok ? TONE.agents : "hsl(var(--gray-400))" }} /></span>
                     <span className={ok ? "tabular-nums" : "font-semibold text-[var(--brand-red)]"}>{ok ? formatMoney(mine.filter((i) => i.funded).reduce((a, i) => a + i.cost, 0)) : "Refused"}</span>
                   </li>
@@ -184,15 +185,15 @@ export default function CasePrepareReact({ onAgent, changed, settings }: { onAge
             <div className="flex flex-col gap-1">
               <div className="flex h-7 gap-0.5" role="img" aria-label={`${formatMoney(spent)} of ${formatMoney(study.preparedness_budget)} spent`} data-testid="budget-bar">
                 {funded.map((i) => (
-                  <span key={`${i.part}-${i.action}`} title={`${prepWords(i)} ${formatMoney(i.cost)}`} className="flex items-center overflow-hidden rounded-[2px] bg-foreground px-1.5 text-[11px] font-medium text-background"
-                    style={{ width: `${(i.cost / study.preparedness_budget) * 100}%` }}><span className="truncate">{prepWords(i)}</span></span>
+                  <span key={`${i.part}-${i.action}`} title={`${prepWords(i)} ${formatMoney(i.cost)}`} className="flex min-w-0 items-center overflow-hidden rounded-[2px] bg-foreground text-[11px] font-medium text-background"
+                    style={{ width: `${(i.cost / study.preparedness_budget) * 100}%` }}><span className="truncate px-1">{i.cost / study.preparedness_budget > 0.12 ? prepWords(i) : ""}</span></span>
                 ))}
                 <span className="flex-1 rounded-[2px] border border-[var(--hair-rule)]" />
               </div>
               <div className="flex justify-between text-xs"><span className="font-semibold tabular-nums">{`${formatMoney(spent)} spent`}</span><span className="text-muted-foreground">{`Budget ${formatMoney(study.preparedness_budget)}`}</span></div>
             </div>
           </div>
-          <div className="flex flex-col gap-3" data-result="react">
+          <div className="flex min-w-0 flex-col gap-3" data-result="react">
             <span className="flex items-center gap-1"><Micro>React {"\u00b7"} orders delivered, by week</Micro><Info label="the result">{`The full team reaches ${pct(PREPARE_REACT.agents)}: ${signedMoney(PREPARE_REACT.gain)} net revenue over the usual plan.`}</Info></span>
             <Deliveries />
             <dl className="grid grid-cols-2 gap-4">
@@ -201,6 +202,7 @@ export default function CasePrepareReact({ onAgent, changed, settings }: { onAge
             </dl>
           </div>
         </div>
+        <PrepareReactProject />
       </Block>
 
       <Block n={5} id="actions" title="Recommendation and actions">

@@ -64,7 +64,7 @@ describe("the story screen", () => {
   });
 
   it("uses no engine jargon on screen", () => {
-    for (const word of ["P-X.2", "FIPA", "CFP", "nexus", "performative", "Orchestrator", "orchestrator", "roster", "twin"]) {
+    for (const word of ["P-X.2", "FIPA", "CFP", "nexus", "performative", "roster", "twin"] /* "Orchestrator" left the list: it is the agent's name in the paper */) {
       expect(text, word).not.toContain(word);
     }
     expect(text).not.toMatch(/\b[a-z]+_[a-z_]+\b/);
@@ -100,7 +100,7 @@ describe("the act cards show the agents' own recorded words", () => {
     expect(plainValue("['mA', 'mB']")).toEqual(["mA", "mB"]);
     expect(plainValue("{'as_planned': 1.5, 'cautious': 2}")).toEqual({ as_planned: 1.5, cautious: 2 });
     expect(plainValue("plain words")).toBe("plain words");
-    expect(text).toMatch(/ranks what to protect first: mA, /);
+    expect(text).toMatch(/ranks what to protect first: M-LABEL, /);
     const rehearsal = pickEntries(recordedTrace, STORY_ACTS.find((a) => a.act === "rehearse")!)[0].entry;
     expect(rehearsal.kind).toBe("outcome");
     if (rehearsal.kind === "outcome") {

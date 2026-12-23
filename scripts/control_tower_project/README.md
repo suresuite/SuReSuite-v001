@@ -1,13 +1,17 @@
 # Control-tower demo project
 
 The network of the control-tower study (`docs/research/control-tower.md`) as a platform
-project: 3 products, 5 suppliers, 3 customers. Entirely invented. The "Replay this
+project. Since WP CT29 that network IS the demo project (`scripts/demo_project/dataset.json`:
+one control unit, 11 suppliers, 10 parts, 2 customers; an invented company), so the study,
+the Lab's demo runs and a replay all read the same rows. The "Replay this
 quarter" button on `/resilience-story` creates it in the signed-in person's account,
 loads it through the normal upload (`ingest-file`: land, then promote) and runs the
 lab's seven ladder arms through the normal dispatch.
 
-Nothing here is authored twice: the network, the events and the agents' settings are
-read from `scsim/scripts/study_control_tower.py`.
+Nothing here is authored twice: the rows are the demo project's, and the events, the
+customers' priority and the agents' settings are read from
+`scsim/scripts/study_control_tower.py`. The study in turn reads its policies from
+`platform.json`, so it runs under the policy values a project run uses.
 
 | File | What it is | Written by |
 |---|---|---|

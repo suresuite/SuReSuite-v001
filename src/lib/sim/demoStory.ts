@@ -58,6 +58,9 @@ export interface Study {
     customers: { id: string; key: boolean }[];
     sales: { customer: string; product: string; share: number }[];
   };
+  /** The project the study runs on, and what each of its ids is called. */
+  project: string;
+  names: Record<string, { name: string; short: string }>;
   supplier_a_capacity: number[];
   nexus: { rank: number; target: string; kind: string; average_loss: number }[];
   ladder: LadderArm[];
@@ -80,6 +83,17 @@ export interface Study {
 }
 
 export const study = raw as unknown as Study;
+
+/** What an id of the study's project is called in a sentence: "Kestrel" for S-MCU. An unknown id stays as it is. */
+export function firm(id: string): string {
+  return study.names[id]?.short ?? id;
+}
+const IDS = Object.keys(study.names).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+const NAMED = new RegExp(`(?:(?:Supplier|Customer|[Pp]art|[Pp]roduct|[Mm]aterial) )?(?<![A-Za-z0-9-])(${IDS.join("|")})(?![A-Za-z0-9-])`, "g");
+/** A sentence with every id of the project replaced by its name: "Supplier S-MCU is down" becomes "Kestrel is down". */
+export function named(text: string): string {
+  return text.replace(NAMED, (_m, id: string) => firm(id));
+}
 
 const byKey = new Map(study.ladder.map((a) => [a.key, a]));
 export function arm(key: ArmKey): LadderArm {

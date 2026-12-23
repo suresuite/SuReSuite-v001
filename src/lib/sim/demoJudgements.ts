@@ -7,6 +7,7 @@
 // judgement carries `example: true`; a surface that shows one must say
 // "example, not a recorded model answer" (EXAMPLE_LABEL) beside it.
 
+import { firm } from "@/lib/sim/demoStory";
 import type { Act } from "@/lib/sim/decisionTrace";
 import { formatMoney } from "@/lib/sim/money";
 import raw from "../../../docs/research/control-tower.json";
@@ -55,7 +56,7 @@ export interface Judgement {
   id: string;
   week: number;
   act: Act;
-  agent: "Risk manager" | "Planning lead";
+  agent: "Risk agent" | "Orchestrator agent";
   /** What the agent decided, in one sentence. */
   said: string;
   /** Its own reasoning, as recorded. */
@@ -69,7 +70,7 @@ export interface Judgement {
 const storm = strategist.worlds.find((w) => w.key === "perfect storm");
 
 function saidByRisk(a: RiskAnswer): string {
-  const who = a.exposed_suppliers.length ? `Supplier ${a.exposed_suppliers.join(" and Supplier ")}` : "none of our suppliers";
+  const who = a.exposed_suppliers.length ? a.exposed_suppliers.map(firm).join(" and ") : "none of our suppliers";
   return `reads the news and judges it ${a.severity} and ${a.likelihood}: it reaches ${who}, starts in `
     + `${a.onset_weeks} weeks and lasts ${a.duration_weeks_low} to ${a.duration_weeks_high} weeks.`;
 }
@@ -103,7 +104,7 @@ export const JUDGEMENTS: Judgement[] = strategist.decisions.map((d) => ({
   id: d.id,
   week: d.week,
   act: d.role === "risk_manager" ? "sense" : "respond",
-  agent: d.role === "risk_manager" ? "Risk manager" : "Planning lead",
+  agent: d.role === "risk_manager" ? "Risk agent" : "Orchestrator agent",
   said: d.answer === null ? "gave an answer that was not usable."
     : d.role === "risk_manager" ? saidByRisk(d.answer as RiskAnswer) : saidByLead(d.answer as LeadAnswer),
   reasoning: d.answer?.reasoning ?? "",

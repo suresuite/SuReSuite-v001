@@ -1,6 +1,12 @@
 supplier_id,name,capacity_per_week,reliability_score
-A,Supplier A,160,1
-B,Supplier B,220,1
-C,Supplier C,120,1
-D,Supplier D,200,1
-E,Supplier E,90,1
+S-PCB,Lumora Circuit Works,900,0.97
+S-MCU,Kestrel Microsystems,500,0.98
+S-MCU2,Orrin Semiconductor,300,0.94
+S-PASSIVE,Vantor Passive Components,1200,0.93
+S-CONN,Tessaro Connectors,800,0.95
+S-HARNESS,Halong Cable Systems,600,0.92
+S-SENS,Dorado Sensor Tech,400,0.96
+S-PLASTIC,Brannock Polymers,500,0.97
+S-SEAL,Moravia Rubber Seals,400,0.98
+S-FAST,Eisenau Fasteners,4000,0.99
+S-PRINT,Neckar Label Print,500,0.99

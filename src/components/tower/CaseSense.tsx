@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { pct, study } from "@/lib/sim/demoStory";
+import { pct, study, firm } from "@/lib/sim/demoStory";
 import { recordedRun, recordedTrace } from "@/lib/sim/demoStoryTrace";
 import { SENSE, recordedNumber, returnEstimates, runLog, warningPath } from "@/lib/sim/towerCases";
 import { pickedExchange } from "@/lib/sim/towerSteps";
 import { cn } from "@/lib/utils";
 import { AgentRow } from "./AgentRow";
+import { SenseProject } from "./ProjectEvidence";
 import { EveryMessage } from "./EveryMessage";
 import { LiveGate } from "./LiveGate";
 import { Actions, Block, FIELD, Field, Figure, Info, Micro, Phase, RunBar, TopBand } from "./CaseParts";
@@ -19,23 +20,26 @@ const MONITOR_WEEK = SENSE.stopWeek + 1;
 
 /** The warning's way to us: from the firm two tiers up to the products that need its part. */
 function WarningPath() {
-  const Node = ({ k, name, hit, tone, wide }: { k: string; name: string; hit: boolean; tone?: string; wide?: boolean }) => (
-    <span className={cn("flex min-w-0 flex-col", wide ? "md:w-32 md:flex-none" : "flex-1")} data-node={name}><span className="flex h-full flex-col rounded-sm border px-3 py-2"
-      style={hit ? { borderColor: tone ?? RED, color: tone ?? RED } : { borderColor: "var(--hair-rule)", opacity: 0.45 }}>
-      <Micro className={cn("truncate", hit && "text-current")}>{k}</Micro><span className="text-sm font-semibold">{name}</span>
-    </span></span>
+  // Only the path is drawn: with eleven suppliers and ten parts, the others are a count beside the one that is hit.
+  const Node = ({ k, name, of }: { k: string; name: string; of?: string }) => (
+    <span className="flex min-w-0 flex-1 flex-col rounded-sm border px-3 py-2" style={{ borderColor: RED }} data-node={name}>
+      <Micro className="truncate">{k}</Micro>
+      <span className="truncate text-sm font-semibold" style={{ color: RED }}>{name}</span>
+      {of && <span className="truncate text-xs text-muted-foreground">{of}</span>}
+    </span>
   );
-  const Arrow = () => <ArrowRight className="hidden h-4 w-4 shrink-0 text-muted-foreground md:block" aria-hidden />;
+  const Arrow = () => <ArrowRight className="hidden h-4 w-4 shrink-0 self-center text-muted-foreground md:block" aria-hidden />;
+  const n = study.network;
   return (
     <div className="flex flex-col gap-2 md:flex-row md:items-stretch md:gap-3" data-testid="warning-path" role="img"
-      aria-label={`The warning about ${path.upstream} reaches Supplier ${path.supplier}, part ${path.parts.join(", ")} and ${path.products.length} of ${path.allProducts.length} products.`}>
-      <Node k="Two tiers up" name={path.upstream} hit wide />
+      aria-label={`The warning about ${path.upstream} reaches ${firm(path.supplier)}, ${path.parts.map(firm).join(", ")} and ${path.products.length} of ${path.allProducts.length} products.`}>
+      <Node k="Two tiers up" name={path.upstream} of="The firm in the news" />
       <Arrow />
-      <div className="flex flex-1 gap-1.5">{study.network.suppliers.map((s) => <Node key={s.id} k="Supplier" name={s.id} hit={s.id === path.supplier} />)}</div>
+      <Node k="Supplier" name={firm(path.supplier)} of={`1 of ${n.suppliers.length} suppliers`} />
       <Arrow />
-      <div className="flex flex-1 gap-1.5">{study.network.materials.map((m) => <Node key={m.id} k="Part" name={m.id} hit={path.parts.includes(m.id)} />)}</div>
+      <Node k="Part" name={path.parts.map(firm).join(", ")} of={`${path.parts.length} of ${n.materials.length} parts`} />
       <Arrow />
-      <div className="flex flex-1 gap-1.5">{path.allProducts.map((p) => <Node key={p} k="Product" name={p} hit={path.products.includes(p)} />)}</div>
+      <Node k="Product" name={path.products.map(firm).join(", ")} of={`${path.products.length} of ${path.allProducts.length} products`} />
     </div>
   );
 }
@@ -49,7 +53,7 @@ function ReturnChart() {
   const d = est.map((p, i) => `${i ? "L" : "M"}${x(p.week).toFixed(1)},${y(p.back).toFixed(1)}`).join(" ");
   return (
     <svg viewBox={`0 0 ${W} ${H + 30}`} className="h-auto w-full" role="img" data-testid="return-chart"
-      aria-label={`The week Risk expects Supplier ${e.outage.supplier} back, estimated each week from ${from} to ${to}. It was back in week ${SENSE.backWeek}.`}>
+      aria-label={`The week Risk expects ${firm(e.outage.supplier)} back, estimated each week from ${from} to ${to}. It was back in week ${SENSE.backWeek}.`}>
       {[40, 44, 48].map((g) => (
         <g key={g}>
           <line x1={X} x2={W - 8} y1={y(g)} y2={y(g)} className="stroke-[var(--hair-divider)]" />
@@ -57,7 +61,7 @@ function ReturnChart() {
         </g>
       ))}
       <rect x={x(SENSE.stopWeek)} y={Y} width={x(to) - x(SENSE.stopWeek)} height={H} fill={RED} opacity={0.06} />
-      <text x={x(SENSE.stopWeek) + 6} y={Y + 14} fontSize={10.5} fontWeight={600} fill={RED}>{`SUPPLIER ${e.outage.supplier} STOPPED`}</text>
+      <text x={x(SENSE.stopWeek) + 6} y={Y + 14} fontSize={10.5} fontWeight={600} fill={RED}>{`${firm(e.outage.supplier).toUpperCase()} STOPPED`}</text>
       <line x1={X} x2={W - 8} y1={y(SENSE.backWeek)} y2={y(SENSE.backWeek)} stroke="#171717" strokeWidth={1.5} strokeDasharray="4 4" />
       <text x={X + 4} y={y(SENSE.backWeek) - 6} fontSize={11} fontWeight={600} className="fill-foreground">{`Really back: week ${SENSE.backWeek}`}</text>
       <path d={d} fill="none" stroke={TONE.agents} strokeWidth={2.5} />
@@ -93,26 +97,26 @@ export default function CaseSense({ onAgent, changed, settings }: { onAgent: (id
   const num = (k: keyof typeof sc) => (ev: React.ChangeEvent<HTMLInputElement>) => setSc({ ...sc, [k]: Number(ev.target.value) });
   const recommend = [
     `Keep risk sensing on: it gave ${SENSE.notice} weeks of notice.`,
-    booked ? `Book backup capacity on an alert: ${Number(booked.message.content.units).toFixed(0)} units at Supplier ${e.rival.supplier} in week ${SENSE.warningWeek}.` : "",
+    booked ? `Book backup capacity on an alert: ${Number(booked.message.content.units).toFixed(0)} units at ${firm(e.rival.supplier)} in week ${SENSE.warningWeek}.` : "",
     `Ask a stopped supplier for its return date every week.`,
   ].filter(Boolean);
-  const basis = `Basis: ${study.replications} simulated runs on a small demonstration network (scsim ${study.engine_version}, seed ${study.seed}). It shows how the agents work, not what a real company saves.`;
-  const message = [`Subject: Early warning on Supplier ${path.supplier}`, "",
-    `A warning about ${path.upstream}, two tiers up, reaches Supplier ${path.supplier}, part ${path.parts.join(", ")} and ${path.products.length} of ${path.allProducts.length} products. In the simulated quarter the agents knew ${SENSE.notice} weeks before the stop.`,
+  const basis = `Basis: ${study.replications} simulated runs on the demo project\u2019s data (scsim ${study.engine_version}, seed ${study.seed}). It shows how the agents work, not what a real company saves.`;
+  const message = [`Subject: Early warning on ${firm(path.supplier)}`, "",
+    `A warning about ${path.upstream}, two tiers up, reaches ${firm(path.supplier)}, the ${path.parts.map(firm).join(", ").toLowerCase()} and ${path.products.length} of ${path.allProducts.length} products. In the simulated quarter the agents knew ${SENSE.notice} weeks before the stop.`,
     "", "Proposed:", ...recommend.map((r) => `- ${r}`), "", basis].join("\n");
   const report = ["# Sense, assess, monitor: run report", "",
-    `- Warning in week ${SENSE.warningWeek} about ${path.upstream}; Supplier ${path.supplier} stops in week ${SENSE.stopWeek}.`,
+    `- Warning in week ${SENSE.warningWeek} about ${path.upstream}; ${firm(path.supplier)} stops in week ${SENSE.stopWeek}.`,
     `- Notice: ${SENSE.notice} weeks. The usual plan has none.`,
     `- First estimate of the return: week ${first.back.toFixed(0)}. Really back: week ${SENSE.backWeek}.`,
     `- A warning with nothing behind it: ${pct(SENSE.falseAlarm.control_tower.mean)} of orders delivered (calm quarter ${pct(SENSE.calm.control_tower.mean)}).`, "",
     "## Recommendation", ...recommend.map((r) => `- ${r}`), "", "## Reproducibility",
-    `Engine scsim ${study.engine_version}, seed ${study.seed}, ${study.replications} runs; decisions from run ${recordedRun.replication} of ${recordedRun.ofReplications}. Replayed from the study, not a live run. A small invented network.`].join("\n");
+    `Engine scsim ${study.engine_version}, seed ${study.seed}, ${study.replications} runs; decisions from run ${recordedRun.replication} of ${recordedRun.ofReplications}. Replayed from the study, not a live run. The demo project\u2019s data.`].join("\n");
   return (
     <div className="flex flex-col gap-4" data-screen="case" data-case="sense">
-      <TopBand n={2} name="Sense, assess, monitor" problem="A firm two tiers away is in trouble." answer={`The agents know ${SENSE.notice} weeks before Supplier ${path.supplier} stops.`}
+      <TopBand n={2} name="Sense, assess, monitor" problem="A firm two tiers away is in trouble." answer={`The agents know ${SENSE.notice} weeks before ${firm(path.supplier)} stops.`}
         label="Notice before the stop" before="None" after={`${SENSE.notice} weeks`} />
 
-      <Block n={1} id="scenario" title="Scenario" aside="Demo network">
+      <Block n={1} id="scenario" title="Scenario" aside="Demo project">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Field label="Warning about"><select className={FIELD} defaultValue={path.upstream} data-input="upstream"><option>{path.upstream}</option></select></Field>
           <Field label="Warning arrives in week"><Input type="number" className={FIELD} min={1} max={study.horizon_weeks} value={sc.week} onChange={num("week")} data-input="week" /></Field>
@@ -140,7 +144,7 @@ export default function CaseSense({ onAgent, changed, settings }: { onAgent: (id
             notes={Object.fromEntries(monitor.lanes.filter((l) => l.note).map((l) => [l.id, l.note!]))} />
         </div>
         <EveryMessage from={SENSE.warningWeek} to={e.outage.to_week} start={SENSE.warningWeek} onAgent={onAgent}
-          marks={{ [SENSE.warningWeek]: "Warning arrives", [e.outage.from_week]: `Supplier ${e.outage.supplier} stops` }} />
+          marks={{ [SENSE.warningWeek]: "Warning arrives", [e.outage.from_week]: `${firm(e.outage.supplier)} stops` }} />
       </Block>
 
       <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} />
@@ -162,6 +166,7 @@ export default function CaseSense({ onAgent, changed, settings }: { onAgent: (id
               <Info label="a false alarm">{`Orders delivered when both warnings come and nothing happens. A calm quarter gives ${pct(SENSE.calm.control_tower.mean)}.`}</Info></div>
           </dl>
         </div>
+        <SenseProject />
       </Block>
 
       <Block n={5} id="actions" title="Recommendation and actions">

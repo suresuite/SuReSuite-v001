@@ -9,7 +9,7 @@
 import {
   agentConversation, entryAct, type Act, type ConversationEntry, type DecisionTrace,
 } from "@/lib/sim/decisionTrace";
-import { about, arm, budget, pct, signedMoney, study } from "@/lib/sim/demoStory";
+import { about, arm, budget, pct, signedMoney, study, firm } from "@/lib/sim/demoStory";
 
 export interface EntryPick {
   /** The first week to look in; the first match on or after it is shown. */
@@ -47,7 +47,7 @@ export const STORY_ACTS: StoryAct[] = [
     when: `Week ${firstPlanningWeek}, before any warning`,
     weeks: { from: firstPlanningWeek, to: e.supply_warning.week - 1 },
     sentence: `The network analyst asks the simulator what the company cannot afford to lose. `
-      + `The answer is part ${study.nexus[0].target} and Supplier ${study.nexus[1].target}, so finance spends the `
+      + `The answer is the ${firm(study.nexus[0].target).toLowerCase()} from ${firm(study.nexus[1].target)}, so finance spends the `
       + `preparation budget there first.`,
     bought: {
       value: signedMoney(prepared.d_net_revenue!.mean),
@@ -56,19 +56,19 @@ export const STORY_ACTS: StoryAct[] = [
     picks: [
       { fromWeek: firstPlanningWeek, kind: "message", what: "prep_ranking" },
       { fromWeek: firstPlanningWeek, kind: "message", what: "prep", performative: "accept", where: { action: "reserve" } },
-      { fromWeek: firstPlanningWeek, kind: "message", what: "prep", performative: "reject" },
+      { fromWeek: firstPlanningWeek, kind: "message", what: "prep", performative: "accept", where: { action: "buffer" } },
     ],
   },
   {
     act: "sense", number: 2, title: "Sense",
     when: `Weeks ${e.supply_warning.week} and ${e.demand_forecast.week}`,
     weeks: { from: e.supply_warning.week, to: e.outage.from_week - 1 },
-    sentence: `The risk manager links a warning about a firm further up the chain to Supplier ${e.supply_warning.supplier}. `
-      + `Sales hears about ${e.surge.customer}\u2019s bigger orders ${e.demand_forecast.weeks_ahead} weeks early, `
-      + `because ${e.surge.customer} confirms its orders ahead.`,
+    sentence: `The risk manager links a warning about a firm further up the chain to ${firm(e.supply_warning.supplier)}. `
+      + `Sales hears about the ${firm(e.surge.customer).toLowerCase()}\u2019s bigger orders ${e.demand_forecast.weeks_ahead} weeks early, `
+      + `because it confirms its orders ahead.`,
     bought: {
       value: `${e.outage.from_week - e.supply_warning.week} weeks`,
-      label: `of warning before Supplier ${e.outage.supplier} stops; the next two steps use them`,
+      label: `of warning before ${firm(e.outage.supplier)} stops; the next two steps use them`,
     },
     picks: [
       { fromWeek: e.supply_warning.week, kind: "message", what: "exposure" },
@@ -80,7 +80,7 @@ export const STORY_ACTS: StoryAct[] = [
     act: "respond", number: 3, title: "Respond",
     when: `Weeks ${e.supply_warning.week}\u2013${e.outage.to_week}`,
     weeks: { from: e.outage.from_week, to: e.surge.from_week + 2 },
-    sentence: `Procurement bids for spare capacity at Supplier ${e.rival.supplier} before the rival buyer takes it. `
+    sentence: `Procurement books the spare capacity at ${firm(e.rival.supplier)} that a rival buyer leaves. `
       + `Production asks for overtime. Finance approves only what pays back.`,
     bought: {
       value: pct(arm("internal").fill.mean),
@@ -97,7 +97,7 @@ export const STORY_ACTS: StoryAct[] = [
     when: `Weeks ${e.outage.from_week}\u2013${e.outage.to_week}`,
     weeks: { from: e.surge.from_week + 3, to: e.outage.to_week },
     sentence: `Sales asks the smaller customers to take part of an order later, or earlier, `
-      + `so that ${e.surge.customer}, the key customer, is served first.`,
+      + `so that the ${firm(e.surge.customer).toLowerCase()}, the key customer, is served first.`,
     bought: {
       value: pct(arm("revenue").fill.mean),
       label: "of orders filled once customers agree to move dates",

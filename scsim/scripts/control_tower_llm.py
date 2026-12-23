@@ -379,20 +379,20 @@ class Strategist:
 FIXTURE_ANSWERS = {
     "risk-22": {
         "severity": "high", "likelihood": "verified", "onset_weeks": 8,
-        "duration_weeks_low": 10, "duration_weeks_high": 18, "exposed_suppliers": ["A"],
+        "duration_weeks_low": 10, "duration_weeks_high": 18, "exposed_suppliers": ["S-MCU"],
         "reasoning": "Example. The union and the company both confirm the vote, so this is more than a "
                      "rumour. The walkout starts in eight weeks and an analyst expects ten to eighteen. "
-                     "Our map shows this firm supplies Supplier A.",
+                     "Our map shows this firm supplies S-MCU.",
     },
     "lead-22": {
         "settings": {"safety_weeks": 3.0, "max_bid_pct": 45.0},
-        "reasoning": "Example. Supplier A is expected to stop in eight weeks and it is first in the stress "
+        "reasoning": "Example. S-MCU is expected to stop in eight weeks and it is first in the stress "
                      "test. I would hold a week more cover and be ready to outbid other buyers for backup "
                      "capacity.",
     },
     "lead-26": {
         "settings": {"safety_weeks": 4.0, "pushout_weeks": 3},
-        "reasoning": "Example. The key customer will now order much more of P2 while Supplier A is down. "
+        "reasoning": "Example. The key customer will now order much more while S-MCU is down. "
                      "I would hold more cover and ask smaller customers for a shorter delay.",
     },
 }

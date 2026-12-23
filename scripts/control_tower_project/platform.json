@@ -27,11 +27,11 @@
         "reorder_point": 50,
         "order_up_to": 200,
         "rop_q_quantity": 0,
-        "coverage_weeks": 3,
+        "coverage_weeks": 8,
         "max_stock": 500,
         "min_stock": 0,
         "safety_stock_method": "fixed_days",
-        "safety_stock_days": 0,
+        "safety_stock_days": 7,
         "service_level_target": 0.95,
         "review_period_days": 1,
         "abc_class": "B",
@@ -130,7 +130,7 @@
     "overrides": [
       {
         "scope": "node",
-        "target_key": "K::P2",
+        "target_key": "C-ASSEMBLY::P-CONTROL",
         "family": "fulfillment",
         "patch": {
           "backorder_allowed": false
@@ -146,17 +146,29 @@
         "mode": "mas",
         "managers": true,
         "prep_ranking": "nexus",
-        "prep_budget": 1000,
+        "prep_budget": 5000,
         "nexus_scores": {
-          "mA": 17574.399502,
-          "A": 17574.399502,
-          "mB": 10627.146024,
-          "B": 10627.146024,
-          "mC": 4929.717375,
-          "C": 4929.717375,
-          "mD": 4761.090982,
-          "D": 4761.090982,
-          "E": 0
+          "M-LABEL": 16426.522538,
+          "S-PRINT": 16426.522538,
+          "M-SEAL": 15865.969097,
+          "M-SHELL": 15865.969097,
+          "S-PLASTIC": 15865.969097,
+          "S-SEAL": 15865.969097,
+          "M-SCREW": 15376.860337,
+          "S-FAST": 15376.860337,
+          "M-CONNECTOR": 10824.593164,
+          "S-CONN": 10824.593164,
+          "M-MCU": 8626.055986,
+          "S-MCU": 8626.055986,
+          "M-CAP": 6770.068836,
+          "M-HARNESS": 6770.068836,
+          "M-SENSOR": 6770.068836,
+          "S-HARNESS": 6770.068836,
+          "S-PASSIVE": 6770.068836,
+          "S-SENS": 6770.068836,
+          "M-PCB": 3733.306796,
+          "S-PCB": 3733.306796,
+          "S-MCU2": 0
         },
         "overtime": true,
         "pushout": true,
@@ -165,7 +177,7 @@
         "rehearsal": true,
         "enabled": false,
         "key_customers": [
-          "K"
+          "C-ASSEMBLY"
         ],
         "risk_signals": [
           {
@@ -179,14 +191,14 @@
         "exposure_map": [
           {
             "upstream_id": "T2-X",
-            "supplier_id": "A",
+            "supplier_id": "S-MCU",
             "confidence": "verified"
           }
         ],
         "demand_signals": [
           {
-            "product_id": "P2",
-            "customer_id": "K",
+            "product_id": "P-CONTROL",
+            "customer_id": "C-ASSEMBLY",
             "sensed_week": 26,
             "start_week": 34,
             "duration_weeks": 12,
@@ -201,19 +213,31 @@
       "coordination": {
         "mode": "central",
         "nexus_scores": {
-          "mA": 17574.399502,
-          "A": 17574.399502,
-          "mB": 10627.146024,
-          "B": 10627.146024,
-          "mC": 4929.717375,
-          "C": 4929.717375,
-          "mD": 4761.090982,
-          "D": 4761.090982,
-          "E": 0
+          "M-LABEL": 16426.522538,
+          "S-PRINT": 16426.522538,
+          "M-SEAL": 15865.969097,
+          "M-SHELL": 15865.969097,
+          "S-PLASTIC": 15865.969097,
+          "S-SEAL": 15865.969097,
+          "M-SCREW": 15376.860337,
+          "S-FAST": 15376.860337,
+          "M-CONNECTOR": 10824.593164,
+          "S-CONN": 10824.593164,
+          "M-MCU": 8626.055986,
+          "S-MCU": 8626.055986,
+          "M-CAP": 6770.068836,
+          "M-HARNESS": 6770.068836,
+          "M-SENSOR": 6770.068836,
+          "S-HARNESS": 6770.068836,
+          "S-PASSIVE": 6770.068836,
+          "S-SENS": 6770.068836,
+          "M-PCB": 3733.306796,
+          "S-PCB": 3733.306796,
+          "S-MCU2": 0
         },
         "enabled": true,
         "key_customers": [
-          "K"
+          "C-ASSEMBLY"
         ],
         "risk_signals": [
           {
@@ -227,14 +251,14 @@
         "exposure_map": [
           {
             "upstream_id": "T2-X",
-            "supplier_id": "A",
+            "supplier_id": "S-MCU",
             "confidence": "verified"
           }
         ],
         "demand_signals": [
           {
-            "product_id": "P2",
-            "customer_id": "K",
+            "product_id": "P-CONTROL",
+            "customer_id": "C-ASSEMBLY",
             "sensed_week": 26,
             "start_week": 34,
             "duration_weeks": 12,
@@ -251,19 +275,31 @@
       "suffix": "agents",
       "coordination": {
         "nexus_scores": {
-          "mA": 17574.399502,
-          "A": 17574.399502,
-          "mB": 10627.146024,
-          "B": 10627.146024,
-          "mC": 4929.717375,
-          "C": 4929.717375,
-          "mD": 4761.090982,
-          "D": 4761.090982,
-          "E": 0
+          "M-LABEL": 16426.522538,
+          "S-PRINT": 16426.522538,
+          "M-SEAL": 15865.969097,
+          "M-SHELL": 15865.969097,
+          "S-PLASTIC": 15865.969097,
+          "S-SEAL": 15865.969097,
+          "M-SCREW": 15376.860337,
+          "S-FAST": 15376.860337,
+          "M-CONNECTOR": 10824.593164,
+          "S-CONN": 10824.593164,
+          "M-MCU": 8626.055986,
+          "S-MCU": 8626.055986,
+          "M-CAP": 6770.068836,
+          "M-HARNESS": 6770.068836,
+          "M-SENSOR": 6770.068836,
+          "S-HARNESS": 6770.068836,
+          "S-PASSIVE": 6770.068836,
+          "S-SENS": 6770.068836,
+          "M-PCB": 3733.306796,
+          "S-PCB": 3733.306796,
+          "S-MCU2": 0
         },
         "enabled": true,
         "key_customers": [
-          "K"
+          "C-ASSEMBLY"
         ],
         "risk_signals": [
           {
@@ -277,14 +313,14 @@
         "exposure_map": [
           {
             "upstream_id": "T2-X",
-            "supplier_id": "A",
+            "supplier_id": "S-MCU",
             "confidence": "verified"
           }
         ],
         "demand_signals": [
           {
-            "product_id": "P2",
-            "customer_id": "K",
+            "product_id": "P-CONTROL",
+            "customer_id": "C-ASSEMBLY",
             "sensed_week": 26,
             "start_week": 34,
             "duration_weeks": 12,
@@ -298,19 +334,31 @@
       "suffix": "+ prepare in advance",
       "coordination": {
         "nexus_scores": {
-          "mA": 17574.399502,
-          "A": 17574.399502,
-          "mB": 10627.146024,
-          "B": 10627.146024,
-          "mC": 4929.717375,
-          "C": 4929.717375,
-          "mD": 4761.090982,
-          "D": 4761.090982,
-          "E": 0
+          "M-LABEL": 16426.522538,
+          "S-PRINT": 16426.522538,
+          "M-SEAL": 15865.969097,
+          "M-SHELL": 15865.969097,
+          "S-PLASTIC": 15865.969097,
+          "S-SEAL": 15865.969097,
+          "M-SCREW": 15376.860337,
+          "S-FAST": 15376.860337,
+          "M-CONNECTOR": 10824.593164,
+          "S-CONN": 10824.593164,
+          "M-MCU": 8626.055986,
+          "S-MCU": 8626.055986,
+          "M-CAP": 6770.068836,
+          "M-HARNESS": 6770.068836,
+          "M-SENSOR": 6770.068836,
+          "S-HARNESS": 6770.068836,
+          "S-PASSIVE": 6770.068836,
+          "S-SENS": 6770.068836,
+          "M-PCB": 3733.306796,
+          "S-PCB": 3733.306796,
+          "S-MCU2": 0
         },
         "enabled": true,
         "key_customers": [
-          "K"
+          "C-ASSEMBLY"
         ],
         "risk_signals": [
           {
@@ -324,14 +372,14 @@
         "exposure_map": [
           {
             "upstream_id": "T2-X",
-            "supplier_id": "A",
+            "supplier_id": "S-MCU",
             "confidence": "verified"
           }
         ],
         "demand_signals": [
           {
-            "product_id": "P2",
-            "customer_id": "K",
+            "product_id": "P-CONTROL",
+            "customer_id": "C-ASSEMBLY",
             "sensed_week": 26,
             "start_week": 34,
             "duration_weeks": 12,
@@ -340,7 +388,7 @@
         ],
         "managers": true,
         "prep_ranking": "nexus",
-        "prep_budget": 1000
+        "prep_budget": 5000
       }
     },
     {
@@ -348,19 +396,31 @@
       "suffix": "+ overtime",
       "coordination": {
         "nexus_scores": {
-          "mA": 17574.399502,
-          "A": 17574.399502,
-          "mB": 10627.146024,
-          "B": 10627.146024,
-          "mC": 4929.717375,
-          "C": 4929.717375,
-          "mD": 4761.090982,
-          "D": 4761.090982,
-          "E": 0
+          "M-LABEL": 16426.522538,
+          "S-PRINT": 16426.522538,
+          "M-SEAL": 15865.969097,
+          "M-SHELL": 15865.969097,
+          "S-PLASTIC": 15865.969097,
+          "S-SEAL": 15865.969097,
+          "M-SCREW": 15376.860337,
+          "S-FAST": 15376.860337,
+          "M-CONNECTOR": 10824.593164,
+          "S-CONN": 10824.593164,
+          "M-MCU": 8626.055986,
+          "S-MCU": 8626.055986,
+          "M-CAP": 6770.068836,
+          "M-HARNESS": 6770.068836,
+          "M-SENSOR": 6770.068836,
+          "S-HARNESS": 6770.068836,
+          "S-PASSIVE": 6770.068836,
+          "S-SENS": 6770.068836,
+          "M-PCB": 3733.306796,
+          "S-PCB": 3733.306796,
+          "S-MCU2": 0
         },
         "enabled": true,
         "key_customers": [
-          "K"
+          "C-ASSEMBLY"
         ],
         "risk_signals": [
           {
@@ -374,14 +434,14 @@
         "exposure_map": [
           {
             "upstream_id": "T2-X",
-            "supplier_id": "A",
+            "supplier_id": "S-MCU",
             "confidence": "verified"
           }
         ],
         "demand_signals": [
           {
-            "product_id": "P2",
-            "customer_id": "K",
+            "product_id": "P-CONTROL",
+            "customer_id": "C-ASSEMBLY",
             "sensed_week": 26,
             "start_week": 34,
             "duration_weeks": 12,
@@ -390,7 +450,7 @@
         ],
         "managers": true,
         "prep_ranking": "nexus",
-        "prep_budget": 1000,
+        "prep_budget": 5000,
         "overtime": true
       }
     },
@@ -399,19 +459,31 @@
       "suffix": "+ move customer orders",
       "coordination": {
         "nexus_scores": {
-          "mA": 17574.399502,
-          "A": 17574.399502,
-          "mB": 10627.146024,
-          "B": 10627.146024,
-          "mC": 4929.717375,
-          "C": 4929.717375,
-          "mD": 4761.090982,
-          "D": 4761.090982,
-          "E": 0
+          "M-LABEL": 16426.522538,
+          "S-PRINT": 16426.522538,
+          "M-SEAL": 15865.969097,
+          "M-SHELL": 15865.969097,
+          "S-PLASTIC": 15865.969097,
+          "S-SEAL": 15865.969097,
+          "M-SCREW": 15376.860337,
+          "S-FAST": 15376.860337,
+          "M-CONNECTOR": 10824.593164,
+          "S-CONN": 10824.593164,
+          "M-MCU": 8626.055986,
+          "S-MCU": 8626.055986,
+          "M-CAP": 6770.068836,
+          "M-HARNESS": 6770.068836,
+          "M-SENSOR": 6770.068836,
+          "S-HARNESS": 6770.068836,
+          "S-PASSIVE": 6770.068836,
+          "S-SENS": 6770.068836,
+          "M-PCB": 3733.306796,
+          "S-PCB": 3733.306796,
+          "S-MCU2": 0
         },
         "enabled": true,
         "key_customers": [
-          "K"
+          "C-ASSEMBLY"
         ],
         "risk_signals": [
           {
@@ -425,14 +497,14 @@
         "exposure_map": [
           {
             "upstream_id": "T2-X",
-            "supplier_id": "A",
+            "supplier_id": "S-MCU",
             "confidence": "verified"
           }
         ],
         "demand_signals": [
           {
-            "product_id": "P2",
-            "customer_id": "K",
+            "product_id": "P-CONTROL",
+            "customer_id": "C-ASSEMBLY",
             "sensed_week": 26,
             "start_week": 34,
             "duration_weeks": 12,
@@ -441,7 +513,7 @@
         ],
         "managers": true,
         "prep_ranking": "nexus",
-        "prep_budget": 1000,
+        "prep_budget": 5000,
         "overtime": true,
         "pushout": true,
         "pullin": true,
@@ -453,19 +525,31 @@
       "suffix": "+ test plans first",
       "coordination": {
         "nexus_scores": {
-          "mA": 17574.399502,
-          "A": 17574.399502,
-          "mB": 10627.146024,
-          "B": 10627.146024,
-          "mC": 4929.717375,
-          "C": 4929.717375,
-          "mD": 4761.090982,
-          "D": 4761.090982,
-          "E": 0
+          "M-LABEL": 16426.522538,
+          "S-PRINT": 16426.522538,
+          "M-SEAL": 15865.969097,
+          "M-SHELL": 15865.969097,
+          "S-PLASTIC": 15865.969097,
+          "S-SEAL": 15865.969097,
+          "M-SCREW": 15376.860337,
+          "S-FAST": 15376.860337,
+          "M-CONNECTOR": 10824.593164,
+          "S-CONN": 10824.593164,
+          "M-MCU": 8626.055986,
+          "S-MCU": 8626.055986,
+          "M-CAP": 6770.068836,
+          "M-HARNESS": 6770.068836,
+          "M-SENSOR": 6770.068836,
+          "S-HARNESS": 6770.068836,
+          "S-PASSIVE": 6770.068836,
+          "S-SENS": 6770.068836,
+          "M-PCB": 3733.306796,
+          "S-PCB": 3733.306796,
+          "S-MCU2": 0
         },
         "enabled": true,
         "key_customers": [
-          "K"
+          "C-ASSEMBLY"
         ],
         "risk_signals": [
           {
@@ -479,14 +563,14 @@
         "exposure_map": [
           {
             "upstream_id": "T2-X",
-            "supplier_id": "A",
+            "supplier_id": "S-MCU",
             "confidence": "verified"
           }
         ],
         "demand_signals": [
           {
-            "product_id": "P2",
-            "customer_id": "K",
+            "product_id": "P-CONTROL",
+            "customer_id": "C-ASSEMBLY",
             "sensed_week": 26,
             "start_week": 34,
             "duration_weeks": 12,
@@ -495,7 +579,7 @@
         ],
         "managers": true,
         "prep_ranking": "nexus",
-        "prep_budget": 1000,
+        "prep_budget": 5000,
         "overtime": true,
         "pushout": true,
         "pullin": true,

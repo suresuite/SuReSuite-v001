@@ -1,7 +1,8 @@
+import PlanningSystems from "./PlanningSystems";
 import { ArrowRight, CalendarClock, Radar, ShieldCheck, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { arm, headline, pct, signedMoney, study } from "@/lib/sim/demoStory";
+import { arm, headline, pct, signedMoney, study, firm } from "@/lib/sim/demoStory";
 import { recordedRun, recordedTrace } from "@/lib/sim/demoStoryTrace";
 import { strategist } from "@/lib/sim/demoJudgements";
 import { RESOLVED_SETTINGS, settingMeaning } from "@/lib/sim/coordination";
@@ -53,7 +54,7 @@ const RULES: { title: string; tone: string; more: string; rows: [string, string]
   { title: "Generative AI", tone: TONE.ai,
     more: "An answer is checked against a schema, then tested in the simulator; if it does worse than the rules, the rules stay. Prompt and answer are stored with the run. No model is recorded yet, so the page shows no AI answer.",
     rows: [
-      ["Where", "Risk and Planning lead only"],
+      ["Where", "Risk and Orchestrator agent only"],
       ["May", `Pick from a menu of ${strategist.menu.length} settings`],
       ["May not", "Set a quantity, a price or an order"],
     ] },
@@ -87,11 +88,11 @@ function CasePicture({ id }: { id: CaseId }) {
     const path = (f: number[]) => Array.from({ length: to - from + 1 }, (_, i) => `${i ? "L" : "M"}${x(from + i).toFixed(1)},${y(f[from + i]).toFixed(1)}`).join(" ");
     return (
       <svg viewBox={`0 0 ${w} ${h}`} className="h-auto w-full" role="img"
-        aria-label={`Orders delivered by week. Supplier ${e.outage.supplier} is stopped in weeks ${e.outage.from_week} to ${e.outage.to_week}: the usual plan falls to zero, the agents keep delivering.`}>
+        aria-label={`Orders delivered by week. ${firm(e.outage.supplier)} is stopped in weeks ${e.outage.from_week} to ${e.outage.to_week}: the usual plan falls to zero, the agents keep delivering.`}>
         <rect x={x(e.outage.from_week)} y={0} width={x(e.outage.to_week + 1) - x(e.outage.from_week)} height={base} fill={RED} opacity={0.08} />
         <path d={path(usual.weekly.fill)} fill="none" stroke={GREY} strokeWidth={1.5} strokeDasharray="3 3" />
         <path d={path(tower.weekly.fill)} fill="none" stroke={INK} strokeWidth={2} />
-        <text x={x(e.outage.from_week)} y={h - 1} fontSize={8.5} fill={RED}>{`Supplier ${e.outage.supplier} stopped, wk ${e.outage.from_week}\u2013${e.outage.to_week}`}</text>
+        <text x={x(e.outage.from_week)} y={h - 1} fontSize={8.5} fill={RED}>{`${firm(e.outage.supplier)} stopped, wk ${e.outage.from_week}\u2013${e.outage.to_week}`}</text>
       </svg>
     );
   }
@@ -154,7 +155,9 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
   const H = "text-sm font-semibold";
   return (
     <div className="flex flex-col gap-8" data-screen="overview">
+      <PlanningSystems />
       <section aria-labelledby="cockpit" className="flex flex-col gap-3">
+        <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{"Beyond the paper \u00b7 the resilience control tower, on the same demo project"}</span>
         <h2 id="cockpit" className="text-xl font-semibold tracking-tight md:text-[26px]"><span className="text-muted-foreground">One quarter, one supplier outage.</span> A team of agents plans it.</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Kpi label="Orders delivered" agents={pct(headline.tower.fill)} usual={pct(headline.usual.fill)} delta={pts(headline.fillGain.mean)} />
@@ -214,7 +217,7 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
       <section aria-label="About these figures" data-section="replay" className="flex flex-col gap-2">
         <div data-provenance className={cn(CARD, "flex flex-col gap-2 px-4 py-3 md:flex-row md:items-center md:gap-4")}>
           <Chip tone={TONE.pending} className="shrink-0">Replay</Chip>
-          <p className="flex items-center gap-1 text-[13px] font-medium leading-snug">Replayed from the study, not a live run. An invented network.<Info label="the replay">The figures show how the agents work, not what a real company saves.</Info></p>
+          <p className="flex items-center gap-1 text-[13px] font-medium leading-snug">Replayed from the study, not a live run. The demo project: an invented company.<Info label="the replay">The figures show how the agents work, not what a real company saves.</Info></p>
           <dl className="flex shrink-0 flex-wrap gap-x-5 gap-y-1 md:ml-auto">
             {([["Runs", `${study.replications} averaged`], ["Seed", String(study.seed)], ["Engine", `scsim ${study.engine_version}`], ["Decisions", `run ${recordedRun.replication} of ${recordedRun.ofReplications}`]] as const).map(([k, v]) => (
               <div key={k} className="flex flex-col"><dt><Micro>{k}</Micro></dt><dd className="text-[13px] tabular-nums">{v}</dd></div>

@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageLayout } from "@/components/shared";
-import { useIsMobile } from "@/hooks/use-is-mobile";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { HDR_OUTLINE_BUTTON } from "@/components/shared/headerControls";
 import { cn } from "@/lib/utils";
@@ -209,27 +208,12 @@ function Body() {
     document.title = "Control Tower \u00b7 SuReSuite";
     return () => { document.title = previous; };
   }, []);
-  const tabs: [View, string][] = [["quarter", "Overview"], ["company", "Your company"], ["story", "How it works"]];
-  const phone = useIsMobile();
-  const tabRow = (
-    <div role="tablist" aria-label="View" className="flex items-center gap-0.5 rounded-[5px] border border-border bg-background p-[3px] md:h-9">
-      {tabs.map(([k, label]) => (
-        <button key={k} type="button" role="tab" aria-selected={view === k} data-view={k}
-          onClick={() => setQ(k === "quarter" ? {} : { view: k }, { replace: true })}
-          className={cn("whitespace-nowrap rounded-[3px] px-2.5 text-[12px] font-medium md:h-7",
-            view === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
-          {label}
-        </button>
-      ))}
-    </div>
-  );
   return (
     <div className="min-h-dvh bg-[hsl(var(--surface-sunken))] text-foreground" data-testid="control-tower">
-      {/* The product's own header, as on every other page: title, then page controls, the project select, the primary link. */}
+      {/* The product's own header, as on every other page: title, the project select, the primary link. The page has no view switch (owner decision): the two older views stay reachable by address only. */}
       <div className="px-[clamp(0.75rem,4vw,1.125rem)] pt-4 md:px-12 md:pt-6 [&>div]:mb-0">
         <PageHeader title="SC Resilience Control Tower" rightContent={
           <>
-            {!phone && tabRow}
             {user && !demo && <Suspense fallback={null}><HeaderProject /></Suspense>}
             {user && !demo && (
               <Button asChild variant="outline" className={cn("hidden h-11 md:inline-flex", HDR_OUTLINE_BUTTON)}>
@@ -244,8 +228,6 @@ function Body() {
           </>
         } />
       </div>
-      {/* On a phone the header keeps the title and the project; the views get their own row. */}
-      {phone && <div className="flex px-[clamp(0.75rem,4vw,1.125rem)] pt-3 [&>div]:w-full [&_button]:min-h-11 [&_button]:flex-1">{tabRow}</div>}
       {view === "quarter" ? (
         <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-4 px-4 py-4 md:px-8 md:py-5">{q.get("step") ? <Quarter /> : <Tower />}</main>
       ) : view === "company" ? (

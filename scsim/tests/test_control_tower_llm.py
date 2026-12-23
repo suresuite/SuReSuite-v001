@@ -26,8 +26,8 @@ import study_control_tower as S  # noqa: E402
 from scsim.core.phases import PhaseId  # noqa: E402
 from scsim.policies.coordination.p_x2_coordinated_planning import CoordinatedPlanningParams  # noqa: E402
 
-SCORES = {"A": 17_574.4, "mA": 17_574.4, "B": 10_627.1, "mB": 10_627.1,
-          "C": 4_929.7, "mC": 4_929.7, "D": 4_761.1, "mD": 4_761.1}
+SCORES = {"S-PRINT": 16_426.5, "M-LABEL": 16_426.5, "S-PLASTIC": 15_866.0, "M-SHELL": 15_866.0,
+          "S-SEAL": 15_866.0, "M-SEAL": 15_866.0, "S-MCU": 4_900.0, "M-MCU": 4_900.0}
 EMPTY = {"entries": []}
 
 
@@ -156,17 +156,17 @@ def test_a_fenced_answer_inside_the_schema_is_read():
 def test_a_risk_answer_outside_the_schema_is_rejected(patch, why):
     a = dict(L.FIXTURE_ANSWERS["risk-22"], **patch)
     with pytest.raises(ValueError, match=why):
-        L.parse_risk(json.dumps(a), ["A", "B", "C", "D", "E"])
+        L.parse_risk(json.dumps(a), ["S-MCU", "S-MCU2", "S-PCB", "S-SENS", "S-CONN"])
 
 
 def test_the_judgement_becomes_the_two_inputs_the_engine_already_reads():
     sig, edges = L.signals_from(L.FIXTURE_ANSWERS["risk-22"], S)
     assert sig == [{"target_id": "T2-X", "sensed_week": 22, "status": "verified",
                     "duration_estimate_weeks": 14.0, "onset_delay_weeks": 8}]
-    assert edges == [{"upstream_id": "T2-X", "supplier_id": "A", "confidence": "verified"}]
+    assert edges == [{"upstream_id": "T2-X", "supplier_id": "S-MCU", "confidence": "verified"}]
     # an edge the supply map does not hold is the model's own guess: provisional
-    guess = dict(L.FIXTURE_ANSWERS["risk-22"], exposed_suppliers=["A", "C"])
-    assert L.signals_from(guess, S)[1][1] == {"upstream_id": "T2-X", "supplier_id": "C", "confidence": "provisional"}
+    guess = dict(L.FIXTURE_ANSWERS["risk-22"], exposed_suppliers=["S-MCU", "S-PCB"])
+    assert L.signals_from(guess, S)[1][1] == {"upstream_id": "T2-X", "supplier_id": "S-PCB", "confidence": "provisional"}
 
 
 def test_with_no_answer_the_arm_is_the_rule_based_control_tower_exactly():
