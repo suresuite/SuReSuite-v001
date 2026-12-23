@@ -511,3 +511,9 @@ result, is replaced by the recorded plan tests.
 
 §15 now stands at: CT18 and the two pages done; next the phone pass of every screen
 and "Your company" / "How it works" in the same look.
+
+### WP CT20 — "Your company" in the same look
+
+The blue accent, pills and round corners of "Your company" give way to the page's own:
+teal for what is chosen, square corners, white cards on the grey ground. No behaviour
+changed. "How it works" (the long story) keeps its own layout for now.

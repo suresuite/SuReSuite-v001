@@ -8,7 +8,7 @@ import { useGlobalProject } from "@/hooks/useGlobalProject";
 import { useItemMasters } from "@/hooks/useItemMasters";
 import { useScenarios, type Scenario } from "@/hooks/useScenarios";
 import { MONEY_SYMBOL, formatMoney } from "@/lib/sim/money";
-import { STORY_COLORS } from "@/components/demo/story/storyTheme";
+import { TONE } from "./tone";
 import {
   BRIEF_ACTS, SITUATIONS, actsFor, applyBrief, companyState, customersBySize, fineTuned, readBrief,
   type Brief, type BriefAct, type CompanyState, type Situation,
@@ -53,7 +53,7 @@ export function YourCompanyView(p: ViewProps) {
   if (p.state.kind !== "ready") {
     const m = MISSING[p.state.kind];
     return (
-      <div className="flex flex-col items-start gap-3 rounded-lg border border-border p-4" data-state={p.state.kind}>
+      <div className="flex flex-col items-start gap-3 rounded-sm border border-[var(--hair-border)] bg-card p-4" data-state={p.state.kind}>
         <p className="text-sm">{m.line}</p>
         <Button asChild className="min-h-11"><Link to={m.to}>{m.go}</Link></Button>
       </div>
@@ -71,9 +71,9 @@ export function YourCompanyView(p: ViewProps) {
             {SITUATIONS.map((s) => (
               <button key={s.id} type="button" disabled={off} aria-pressed={p.situation === s.id} data-situation={s.id}
                 onClick={() => p.onSituation(s.id)}
-                className={cn("min-h-11 rounded-lg border-2 px-3 py-2 text-left text-sm disabled:opacity-60",
+                className={cn("min-h-11 rounded-sm border-2 px-3 py-2 text-left text-sm disabled:opacity-60",
                   p.situation === s.id ? "font-semibold" : "border-border text-muted-foreground hover:text-foreground")}
-                style={p.situation === s.id ? { borderColor: STORY_COLORS.agents, background: "#257de00f" } : undefined}>
+                style={p.situation === s.id ? { borderColor: TONE.agents, background: "#0f8a940f" } : undefined}>
                 {s.label}
               </button>
             ))}
@@ -108,9 +108,9 @@ export function YourCompanyView(p: ViewProps) {
             {BRIEF_ACTS.map((a) => (
               <button key={a.id} type="button" disabled={off} aria-pressed={p.brief.acts[a.id]} data-act={a.id}
                 onClick={() => toggle(a.id)}
-                className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 px-3.5 text-sm disabled:opacity-60",
+                className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-sm border-2 px-3.5 text-sm disabled:opacity-60",
                   p.brief.acts[a.id] ? "border-transparent font-medium text-white" : "border-border text-muted-foreground")}
-                style={p.brief.acts[a.id] ? { background: STORY_COLORS.agents } : undefined}>
+                style={p.brief.acts[a.id] ? { background: TONE.agents } : undefined}>
                 <Check className={cn("h-4 w-4", !p.brief.acts[a.id] && "hidden")} aria-hidden />{a.label}
               </button>
             ))}
@@ -118,7 +118,7 @@ export function YourCompanyView(p: ViewProps) {
         </Step>
       </div>
 
-      <aside className="flex h-fit flex-col gap-4 rounded-lg border-2 p-4 md:sticky md:top-4" style={{ borderColor: STORY_COLORS.agents }} aria-label="Your plan">
+      <aside className="flex h-fit flex-col gap-4 rounded-sm border-2 bg-card p-4 md:sticky md:top-4" style={{ borderColor: TONE.agents }} aria-label="Your plan">
         <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Your plan</span>
         <dl className="flex flex-col gap-3 text-sm">
           <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Protect</dt><dd className="text-lg font-semibold">{key || "No one"}</dd></div>
@@ -146,7 +146,7 @@ export function YourCompanyView(p: ViewProps) {
 /** One numbered decision: the number leads the eye down the page. */
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
-    <fieldset className="flex gap-3 rounded-lg border border-border p-4 md:gap-4 md:p-5">
+    <fieldset className="flex gap-3 rounded-sm border border-[var(--hair-border)] bg-card p-4 md:gap-4 md:p-5">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-semibold text-background" aria-hidden>{n}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <legend className="float-left pt-1 text-base font-semibold">{title}</legend>

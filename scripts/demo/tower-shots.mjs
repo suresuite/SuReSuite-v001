@@ -16,6 +16,7 @@ const shots = [
   ["6-sense-full", "/control-tower?case=sense", full, true],
   ["7-plan-full", "/control-tower?case=plan", full, true],
   ["8-info", "/control-tower", async (p) => { await p.locator('[data-info="Guardrails"]').click(); }],
+  ["10-your-company", "/control-tower?view=company", null],
   ["9-how-it-works", "/control-tower?view=story", null],
 ];
 const b = await chromium.launch();
