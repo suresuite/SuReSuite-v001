@@ -65,7 +65,9 @@ pages_without_project_data:
                              # nothing itself: the pages it sends a visitor to do their own reads.
   - ControlTower.tsx         # /control-tower; the planning agents' page. It replays one simulated quarter
                              # from docs/research/control-tower*.json and makes no database call of its
-                             # own (controlTowerPage.test.tsx holds that); its story view is the page below
+                             # own (controlTowerPage.test.tsx holds that). Its "Your company" view reads
+                             # and saves a scenario through the Lab's own hooks (useScenarios,
+                             # useItemMasters); its story view is the page below
   - ResilienceStory.tsx      # /resilience-story; the story of one simulated quarter, every number from
                              # docs/research/control-tower*.json. Its Replay panel creates a project and
                              # dispatches runs through the shared calls (createProject.ts, landFile.ts,

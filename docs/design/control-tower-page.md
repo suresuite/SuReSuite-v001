@@ -16,6 +16,19 @@ The author accepted the six recommendations below on 23 December. The two direct
 
 Changed from the wireframe: the score counts the quarter so far instead of one week; every customer has its own line; a supplier's line is the average of four weeks of orders, because orders come in batches; on a phone the decisions are a list under the picture.
 
+## What CT2 built
+
+- **"Your company"**, the page's second view (`src/components/tower/YourCompany.tsx`): what is happening (three tiles), the scenario, and the three decisions: key customer, preparation budget, and which steps the agents may take. One primary button, "Save the plan".
+- **The same fields as the Lab** (`src/lib/sim/towerBrief.ts`): the decisions are read and written only through `coordination.ts`. A test holds "every step on" equal to the Lab's "Turn everything on", and that everything else a scenario stores is kept.
+- **Prefill**: with no key customer stored, the customer that orders most is offered; it is saved only on "Save".
+- **A screen for every state**: signed out, no project, loading, no scenario, no customers, ready, demo session (reads, cannot save), agents off, save failed. Each missing-data state is one line and one link to where it is fixed.
+
+Not in CT2, and why:
+- **Running from the page.** "Run in Lab" links to the Lab, which owns dispatch. Dispatching from here could not be tried without the database, so it is not offered.
+- **The alert tile and prefill from the stress test or a Sentinel alert.** They read stores this session cannot reach to check; the Lab's panel still loads the stress test's ranking.
+- **A user's own finished run in the replay picture.** It needs the run's weekly series in the study file's shape.
+- **Fine-tune on the page.** The link opens the Lab's panel, which CT3 brings in line.
+
 Deferred, and why:
 - **The video brief, the video script and storyline §8** still name the story screen. The author asked to leave the video until 25 December. The video's start address redirects to the story view, which keeps its sections and its recorder handle; that it still records has not been tried.
 - **The Lab's own screenshots** in `demo-screenshots/` are kept until CT3 changes the panel they show.

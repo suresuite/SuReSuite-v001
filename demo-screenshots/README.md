@@ -29,5 +29,6 @@ These are renders of the real Lab components (`DemandShockEditor`, `Coordination
 | `7-result` | The result, with "Compare step by step" open |
 | `8-conversation` | A decision opened in the recorded conversation |
 | `9-how-it-works` | The story view |
+| `10-your-company` | "Your company": three decisions, drawn with sample values and no database; nothing in it is a result |
 
 The files above this section show the Lab's own agents panel, which is unchanged.

@@ -5,7 +5,7 @@
 // nothing else, so it works with no account and no database. A signed-in user
 // gets the app's own frame around it.
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,9 +27,13 @@ import { STORY_ACTS } from "@/lib/sim/demoStoryActs";
 import { recordedRun, recordedTrace } from "@/lib/sim/demoStoryTrace";
 import { CHAPTERS, stepAtWeek, firstWeekOf, type ChapterId } from "@/lib/sim/storyChapters";
 import { ORDER_WEEKS, moments } from "@/lib/sim/towerReplay";
+import { lazyChunk } from "@/lib/lazyChunk";
 import ResilienceStory from "./ResilienceStory";
 
-type View = "quarter" | "story";
+// Only "Your company" reads a project, so only it loads the hooks that do.
+const YourCompany = lazyChunk(() => import("@/components/tower/YourCompany"));
+
+type View = "quarter" | "company" | "story";
 
 /** Where we are: the six chapters, the current one marked. Also the video's tracker. */
 function ChapterStrip({ at, week, onStep }: { at: ChapterId; week: number | null; onStep: (id: ChapterId) => void }) {
@@ -167,14 +171,15 @@ function Quarter() {
 
 function Body() {
   const [q, setQ] = useSearchParams();
-  const view: View = q.get("view") === "story" ? "story" : "quarter";
+  const asked = q.get("view");
+  const view: View = asked === "story" ? "story" : asked === "company" ? "company" : "quarter";
   const { user, demo } = useAuth();
   useEffect(() => {
     const previous = document.title;
     document.title = "Control Tower \u00b7 SuReSuite";
     return () => { document.title = previous; };
   }, []);
-  const tabs: [View, string][] = [["quarter", "The quarter"], ["story", "How it works"]];
+  const tabs: [View, string][] = [["quarter", "The quarter"], ["company", "Your company"], ["story", "How it works"]];
   return (
     <div className="min-h-dvh bg-background text-foreground" data-testid="control-tower">
       <header className="border-b border-border">
@@ -185,7 +190,7 @@ function Body() {
               {tabs.map(([k, label]) => (
                 <button key={k} type="button" role="tab" aria-selected={view === k} data-view={k}
                   onClick={() => setQ(k === "quarter" ? {} : { view: k }, { replace: true })}
-                  className={cn("min-h-11 rounded-md px-3 text-sm md:min-h-9",
+                  className={cn("min-h-11 whitespace-nowrap rounded-md px-3 text-sm md:min-h-9",
                     view === k ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground")}>
                   {label}
                 </button>
@@ -197,7 +202,7 @@ function Body() {
               </Button>
             )}
             {!user && (
-              <Button asChild size="sm" variant="outline" className="ml-2 min-h-11 md:min-h-9">
+              <Button asChild size="sm" variant="outline" className="ml-2 hidden md:inline-flex">
                 <Link to="/auth">Sign in</Link>
               </Button>
             )}
@@ -206,6 +211,16 @@ function Body() {
       </header>
       {view === "quarter" ? (
         <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-8 px-4 py-6 md:px-8"><Quarter /></main>
+      ) : view === "company" ? (
+        <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-6 px-4 py-6 md:px-8">
+          <section data-screen="company" aria-labelledby="company-title" className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <h2 id="company-title" className="text-xl font-semibold tracking-tight md:text-2xl">Your company</h2>
+              <p className="text-sm text-muted-foreground">Three decisions. Everything else is preset.</p>
+            </div>
+            <Suspense fallback={<p className="text-sm text-muted-foreground">{"Loading\u2026"}</p>}><YourCompany /></Suspense>
+          </section>
+        </main>
       ) : (
         <ResilienceStory embedded />
       )}
