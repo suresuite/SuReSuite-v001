@@ -57,6 +57,16 @@ export function scoreSoFar(key: ArmKey, week: number): { fill: number; notDelive
   return { fill: w.fill_so_far[week], notDelivered: w.not_delivered_so_far[week] };
 }
 
+/** What is happening in a week, in one short sentence, from the study's own events. */
+export function nowLine(week: number | null): string {
+  if (week === null) return "The whole quarter";
+  if (week < e.supply_warning.week) return "Calm weeks. The agents get ready.";
+  if (week < e.outage.from_week) return `A warning: Supplier ${e.outage.supplier} may stop.`;
+  if (week > e.outage.to_week) return `Supplier ${e.outage.supplier} is back.`;
+  if (week >= e.surge.from_week) return `Supplier ${e.outage.supplier} is stopped. Customer ${e.surge.customer} orders more.`;
+  return `Supplier ${e.outage.supplier} has stopped.`;
+}
+
 /** Short names for the steps of "What did each ability add?" (buttons: three words at most). */
 export const STEP_NAMES: Record<ArmKey, string> = {
   static: "Usual plan",

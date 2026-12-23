@@ -41,6 +41,18 @@ The Lab's own agents panel (`CoordinationPanel.tsx`), brought in line with the p
 
 Not in CT3: the conversation's and the results dashboard's own layouts are unchanged, and the control-tower block's buttons were left as they are (one is primary).
 
+## CT4: the screens redrawn for the eye
+
+The author's reading of CT1 to CT3: hard to read, hard to find a detail, nothing guides the eye, dull. The cause was a flat page: nine rows of equal weight, two near-identical pictures, and a score counted since week 10 that read 98.9 % against 100.0 % in the worst week. What changed:
+
+- **One focal picture.** A chart of the orders delivered each week under both plans, with the outage drawn behind it. The usual plan falls from 100 % to 0 % for fourteen weeks and the agents' line stays level, which the cumulative score hid. The chart is also the control: drag it to move through the quarter.
+- **A headline for the week.** A large play button, the week, and one sentence from the study's events ("Supplier A is stopped. Customer K orders more.").
+- **Where we are** is a stepper with a connecting line: done, current, to come.
+- **Two cards, each with its own number.** The number is this week's deliveries while playing, the whole quarter otherwise; the agents' card carries the accent. Each customer shows its share delivered.
+- **Decisions are numbered.** The same number on the chart, on the map and in the list under the agents' picture; text labels no longer sit on top of the nodes. They appear as the quarter plays.
+- **The result** opens on one filled block for the headline number; each decision row carries its step.
+- **Your company** is three numbered cards and a "Your plan" summary that holds the one primary button.
+
 Deferred, and why:
 - **The video brief, the video script and storyline §8** still name the story screen. The author asked to leave the video until 25 December. The video's start address redirects to the story view, which keeps its sections and its recorder handle; that it still records has not been tried.
 - **The Lab's own screenshots** in `demo-screenshots/` are kept until CT3 changes the panel they show.

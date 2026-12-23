@@ -13,7 +13,7 @@ const shots = [
   ["5-week-50-end", "/control-tower", seek(50)],
   ["6-step-earlier-agents", "/control-tower", async (p) => { await p.getByRole("button", { name: "Earlier agents" }).click(); }],
   ["7-result", "/control-tower", async (p) => { await p.locator("#result").scrollIntoViewIfNeeded(); await p.getByTestId("compare-steps").click(); await p.locator("#result").evaluate((el) => el.scrollIntoView()); }],
-  ["8-conversation", "/control-tower", async (p) => { await p.locator('[data-decision="respond"]').click(); }],
+  ["8-conversation", "/control-tower", async (p) => { await p.locator('#result [data-decision="respond"]').click(); }],
   ["9-how-it-works", "/control-tower?view=story", null],
 ];
 const b = await chromium.launch();

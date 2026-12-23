@@ -19,7 +19,7 @@ import ControlTower from "../ControlTower";
 import { arm, headline, pct, signedMoney, study, type ArmKey } from "@/lib/sim/demoStory";
 import { CHAPTERS } from "@/lib/sim/storyChapters";
 import { recordedTrace } from "@/lib/sim/demoStoryTrace";
-import { STEP_NAMES, customerFill, moments, scoreSoFar, weeksFile } from "@/lib/sim/towerReplay";
+import { STEP_NAMES, customerFill, moments, nowLine, scoreSoFar, weeksFile } from "@/lib/sim/towerReplay";
 import { STORY_WEEKS } from "@/components/demo/story/storyTheme";
 
 const render = (url: string) => renderToStaticMarkup(
@@ -143,5 +143,23 @@ describe("the week-by-week file agrees with the study (one source)", () => {
       expect(week, m.label).toBeDefined();
       expect(m.entry.week).toBe(m.week);
     }
+  });
+});
+
+describe("the redrawn quarter (WP CT4)", () => {
+  it("has one chart, one headline and both plans' numbers", () => {
+    expect(html).toContain('data-testid="quarter-chart"');
+    expect(html).toContain('data-testid="now-line"');
+    expect(html).toContain('data-score="usual"');
+    expect(html).toContain('data-score="agents"');
+  });
+  it("the headline of a week follows the study's own events, in at most eight words", () => {
+    const e = study.events;
+    expect(nowLine(e.supply_warning.week - 1)).toMatch(/Calm/);
+    expect(nowLine(e.supply_warning.week)).toContain(`Supplier ${e.outage.supplier} may stop`);
+    expect(nowLine(e.outage.from_week)).toContain("has stopped");
+    expect(nowLine(e.surge.from_week)).toContain(`Customer ${e.surge.customer} orders more`);
+    expect(nowLine(e.outage.to_week + 1)).toContain("is back");
+    for (let w = STORY_WEEKS.from; w <= STORY_WEEKS.to; w += 1) expect(words(nowLine(w)).length, String(w)).toBeLessThanOrEqual(8);
   });
 });
