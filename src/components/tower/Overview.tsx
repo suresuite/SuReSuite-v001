@@ -1,3 +1,4 @@
+import PlanningSystems from "./PlanningSystems";
 import { ArrowRight, CalendarClock, Radar, ShieldCheck, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -53,7 +54,7 @@ const RULES: { title: string; tone: string; more: string; rows: [string, string]
   { title: "Generative AI", tone: TONE.ai,
     more: "An answer is checked against a schema, then tested in the simulator; if it does worse than the rules, the rules stay. Prompt and answer are stored with the run. No model is recorded yet, so the page shows no AI answer.",
     rows: [
-      ["Where", "Risk and Planning lead only"],
+      ["Where", "Risk and Orchestrator agent only"],
       ["May", `Pick from a menu of ${strategist.menu.length} settings`],
       ["May not", "Set a quantity, a price or an order"],
     ] },
@@ -154,7 +155,9 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
   const H = "text-sm font-semibold";
   return (
     <div className="flex flex-col gap-8" data-screen="overview">
+      <PlanningSystems />
       <section aria-labelledby="cockpit" className="flex flex-col gap-3">
+        <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{"Beyond the paper \u00b7 the resilience control tower, on a demo network"}</span>
         <h2 id="cockpit" className="text-xl font-semibold tracking-tight md:text-[26px]"><span className="text-muted-foreground">One quarter, one supplier outage.</span> A team of agents plans it.</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Kpi label="Orders delivered" agents={pct(headline.tower.fill)} usual={pct(headline.usual.fill)} delta={pts(headline.fillGain.mean)} />

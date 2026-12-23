@@ -55,7 +55,7 @@ export interface Judgement {
   id: string;
   week: number;
   act: Act;
-  agent: "Risk manager" | "Planning lead";
+  agent: "Risk agent" | "Orchestrator agent";
   /** What the agent decided, in one sentence. */
   said: string;
   /** Its own reasoning, as recorded. */
@@ -103,7 +103,7 @@ export const JUDGEMENTS: Judgement[] = strategist.decisions.map((d) => ({
   id: d.id,
   week: d.week,
   act: d.role === "risk_manager" ? "sense" : "respond",
-  agent: d.role === "risk_manager" ? "Risk manager" : "Planning lead",
+  agent: d.role === "risk_manager" ? "Risk agent" : "Orchestrator agent",
   said: d.answer === null ? "gave an answer that was not usable."
     : d.role === "risk_manager" ? saidByRisk(d.answer as RiskAnswer) : saidByLead(d.answer as LeadAnswer),
   reasoning: d.answer?.reasoning ?? "",

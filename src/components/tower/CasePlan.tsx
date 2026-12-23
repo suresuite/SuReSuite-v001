@@ -90,7 +90,7 @@ export default function CasePlan({ onAgent, changed, settings }: { onAgent: (id:
         </div>
         <div className="flex flex-col gap-3" data-phase="test">
           <span className="flex items-center gap-1"><Phase name="Test" when="The same week" ask="Which plan earns the most?" />
-            <Info label="the test">{`The Planning lead runs each plan in the simulator for the next ${HORIZON} weeks and compares net revenue. It sees what the company believes, never the real future.`}</Info></span>
+            <Info label="the test">{`The Orchestrator agent runs each plan in the simulator for the next ${HORIZON} weeks and compares net revenue. It sees what the company believes, never the real future.`}</Info></span>
           <ul className="grid gap-2 md:grid-cols-3" data-testid="plan-test">
             {Object.entries(shown.scores).map(([k, v]) => (
               <li key={k} data-plan={k} data-kept={k === shown.kept}

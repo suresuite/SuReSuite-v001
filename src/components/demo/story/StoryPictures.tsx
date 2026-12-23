@@ -132,8 +132,8 @@ export function QuarterTimeline({ week }: { week: number | null }) {
 
 /** Who talks to whom, in three rows: the outside world on either side of the company. */
 export function RosterDiagram() {
-  const departments = ["Procurement manager", "Production manager", "Logistics manager", "Sales manager", "Finance controller"];
-  const advisers = ["Risk manager", "Network analyst"];
+  const departments = ["Supply agent", "Production agent", "Logistics agent", "Fulfillment agent", "Approval agent"];
+  const advisers = ["Risk agent", "Network agent"];
   const box = "rounded border border-border bg-background px-2 py-1.5 text-center text-xs";
   return (
     <div className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-[1fr_2fr_1fr]"
@@ -146,7 +146,7 @@ export function RosterDiagram() {
       </div>
       <div className="flex flex-col gap-1.5 rounded border border-foreground p-2">
         <p className="text-[11px] text-muted-foreground">Inside the company: one plan a week</p>
-        <div className={cn(box, "border-foreground font-medium")}>Planning lead: agrees the plan and tests it in the simulator</div>
+        <div className={cn(box, "border-foreground font-medium")}>Orchestrator agent: agrees the plan and tests it in the simulator</div>
         <div className="grid grid-cols-2 gap-1.5 md:grid-cols-5">
           {departments.map((d) => <div key={d} className={box}>{d}</div>)}
         </div>

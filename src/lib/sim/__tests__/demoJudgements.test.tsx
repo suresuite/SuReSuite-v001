@@ -58,7 +58,7 @@ describe("two kinds of agents", () => {
 describe("the thinking moments", () => {
   it("are the recording's three answers, at the study's two weeks", () => {
     expect(JUDGEMENTS.map((j) => [j.id, j.week, j.agent])).toEqual([
-      ["risk-22", 22, "Risk manager"], ["lead-22", 22, "Planning lead"], ["lead-26", 26, "Planning lead"],
+      ["risk-22", 22, "Risk agent"], ["lead-22", 22, "Orchestrator agent"], ["lead-26", 26, "Orchestrator agent"],
     ]);
     expect(strategist.moments).toEqual([study.events.supply_warning.week, study.events.demand_forecast.week]);
     for (const j of JUDGEMENTS) {
@@ -75,7 +75,7 @@ describe("the thinking moments", () => {
 
   it("a strategy says what the simulator's test did with it; the warning says what checked it", () => {
     const storm = strategist.worlds.find((w) => w.key === "perfect storm")!;
-    for (const j of JUDGEMENTS.filter((x) => x.agent === "Planning lead")) {
+    for (const j of JUDGEMENTS.filter((x) => x.agent === "Orchestrator agent")) {
       const t = storm.briefed_replication_test[String(j.week)];
       const all = storm.simulator_test[String(j.week)];
       expect(j.check).toContain("Tested in the simulator before use");
@@ -88,7 +88,7 @@ describe("the thinking moments", () => {
   it("an example is never shown as a model's answer", () => {
     expect(strategist.fixture).toBe(recording.fixture);
     const row = plain(renderToStaticMarkup(createElement("ol", null, createElement(JudgementRow, { j: JUDGEMENTS[1] }))));
-    expect(row).toContain("Planning lead judgement");
+    expect(row).toContain("Orchestrator agent judgement");
     if (strategist.fixture) {
       expect(strategist.model).toBeNull();
       expect(JUDGEMENTS.every((j) => j.example && j.model === null)).toBe(true);
@@ -112,7 +112,7 @@ describe("the thinking moments", () => {
     expect(w22.split(" judgement ").length - 1).toBe(2);
     expect(w22).toContain("Every other entry is an agent that follows fixed rules.");
     expect(view(26).split(" judgement ").length - 1).toBe(1);
-    expect(view(30)).not.toContain("Planning lead judgement");
+    expect(view(30)).not.toContain("Orchestrator agent judgement");
     const without = plain(renderToStaticMarkup(createElement(ConversationView, {
       trace: recordedTrace, status: "ready", repCountTarget: 1, initialWeek: 22,
     })));

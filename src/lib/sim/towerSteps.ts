@@ -113,13 +113,13 @@ const LANES: Record<ChapterId, string[]> = {
 
 /** What each of our agents is for, in three words (multi-agent-coordination.md, roster v2). */
 export const ROLES: Record<string, string> = {
-  orchestrator: "Forms the plan",
+  orchestrator: "Coordinates the plan",
   risk: "Watches for trouble",
   network_analyst: "Knows the network",
-  procurement: "Buys the parts",
+  procurement: "Plans the materials",
   production: "Runs the factory",
-  sales: "Talks to customers",
-  finance: "Guards the budget",
+  sales: "Manages customer orders",
+  finance: "Approves the spend",
 };
 
 /** How the agents reach the decision in each step: the mechanism, in a few words. */

@@ -219,20 +219,22 @@ export function filterByAgent(weeks: ConversationWeek[], agent: string | null): 
 
 /** Display names for the roster's own agents (`scsim/agents/roster.py`).
  *  A supplier agent is `supplier:<id>`; anything else shows as it is. */
+// Names follow the paper (Nguyen & Ivanov, INCOM 2027): an orchestrator agent, a supply agent, a fulfillment
+// agent and an approval step. The agents the paper does not have keep the same "… agent" form.
 const AGENT_LABELS: Record<string, string> = {
-  orchestrator: "Planning lead",
-  risk: "Risk manager",
+  orchestrator: "Orchestrator agent",
+  risk: "Risk agent",
   mapping: "Mapping agent",
   supply: "Supply agent",
-  fulfillment: "Fulfilment agent",
-  finance: "Finance agent",
+  fulfillment: "Fulfillment agent",
+  finance: "Approval agent",
   central_planner: "Central planner",
   // Roster v2 — the control tower (multi-agent-coordination.md §11.2).
-  procurement: "Procurement manager",
-  production: "Production manager",
-  logistics: "Logistics manager",
-  sales: "Sales manager",
-  network_analyst: "Network analyst",
+  procurement: "Supply agent",
+  production: "Production agent",
+  logistics: "Logistics agent",
+  sales: "Fulfillment agent",
+  network_analyst: "Network agent",
 };
 
 export function agentLabel(name: string): string {

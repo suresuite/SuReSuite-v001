@@ -85,8 +85,8 @@ way every time.**
 
 | Agent | Kind | Why |
 |---|---|---|
-| **Risk manager** | LLM | Reads ambiguous warnings and judges how serious, how likely and how long |
-| **Planning lead** | LLM, at a few moments | Sets the strategy when the situation changes, from a fixed menu of 11 settings: which actions are allowed (overtime, moving orders later or earlier, expediting, rescheduling open orders), how many weeks of safety stock to hold, how far to bid above the usual price, the weekly budget, when a warning counts, and how far an order may move. Never a quantity |
+| **Risk agent** | LLM | Reads ambiguous warnings and judges how serious, how likely and how long |
+| **Orchestrator agent** | LLM, at a few moments | Sets the strategy when the situation changes, from a fixed menu of 11 settings: which actions are allowed (overtime, moving orders later or earlier, expediting, rescheduling open orders), how many weeks of safety stock to hold, how far to bid above the usual price, the weekly budget, when a warning counts, and how far an order may move. Never a quantity |
 | **Escalation to the director** | LLM | When the rules conflict, writes a recommendation with options for a person to decide |
 | Procurement, production, logistics, sales | Rules | Weekly quantities, bids, lead times, order moves: exact and repeatable |
 | Finance | Rules | Budget arithmetic: approve only what pays back |

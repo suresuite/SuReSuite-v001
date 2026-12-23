@@ -589,3 +589,30 @@ The Overview / Your company / How it works switch is removed (owner decision,
 2026-12-23). The header is title, project select and the Lab link. The two older
 views are still served at `?view=company` (linked from the Lab's agent panel) and
 `?view=story` (two old addresses redirect to it); the page itself no longer links to them.
+
+### WP CT26 — the paper is the frame: names, the three planning systems, its results
+
+Reference: Nguyen & Ivanov, "Coordinating Supply Chain Planning: From Sequential to
+Orchestrated Multi-Agent Planning" (IFAC INCOM 2027). Where the application and the
+paper disagree, the paper decides (owner instruction). The application goes further
+than the paper (more use cases, a risk agent, generative AI) and says where it does.
+
+- **Names.** Orchestrator agent, Supply agent, Fulfillment agent, Approval agent, as in
+  the paper; the agents the paper does not have take the same form (Risk agent, Network
+  agent, Production agent). The firm's order execution is "Weekly execution". This is
+  the display map only (`decisionTrace.ts`); the engine's ids are unchanged.
+- **The comparison.** The overview opens with the paper's question, "Monthly planning
+  or weekly agents?": MRP, monthly IBP and the weekly multi-agent system, the two
+  planning processes step by step (the paper's Fig. 1), the weekly value fill rate
+  without disruption and for a 16-week disruption at suppliers A, B, C and Q, and the
+  paper's Table 2 with the gain over monthly IBP.
+- **Source.** `docs/research/planning-systems.json`, built by
+  `scripts/planning_systems/build.py` from the stored results of the paper's own
+  repository; the file names the repository and commit. Nothing is simulated here, and
+  a test holds the page to the paper's printed figures.
+- **Two studies on one page.** The paper's study (Willems chain 10) comes first; the
+  control-tower study on the demo network follows under "Beyond the paper".
+
+Still to do against the paper: the weekly loop drawn as its Fig. 2 inside each use case,
+the use cases re-cut to its four supplier cases, and the agent cards listing the paper's
+rules and tools.

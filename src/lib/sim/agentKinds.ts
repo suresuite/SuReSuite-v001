@@ -20,9 +20,9 @@ export const KIND_WORDS: Record<AgentKind, string> = {
 export interface AgentKindRow { agents: string; kind: AgentKind; when: string; why: string }
 
 export const AGENT_KINDS: AgentKindRow[] = [
-  { agents: "Risk manager", kind: "judgement", when: "when a warning arrives",
+  { agents: "Risk agent", kind: "judgement", when: "when a warning arrives",
     why: "Reads an unclear warning and judges how serious, how likely and how long." },
-  { agents: "Planning lead", kind: "judgement", when: "at a few moments",
+  { agents: "Orchestrator agent", kind: "judgement", when: "at a few moments",
     why: "Sets the strategy when the situation changes, from a fixed menu of settings. Never a quantity." },
   { agents: "Escalation to the director", kind: "judgement", when: "when the rules conflict",
     why: "Writes a recommendation with options for a person to decide." },

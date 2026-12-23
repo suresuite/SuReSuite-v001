@@ -21,7 +21,7 @@ describe("ConversationView", () => {
     const html = render({ trace: normalizeTrace(RAW, "r1"), repCountTarget: 1 });
     expect(html).toContain("3 messages and 1 decision over");
     expect(html).toContain("Week 12 · 1 message");
-    expect(html).toContain("<span class=\"font-medium\">Risk manager</span> shares this week");
+    expect(html).toContain("<span class=\"font-medium\">Risk agent</span> shares this week");
     expect(html).toContain("2 decisions of other policies");
   });
 
