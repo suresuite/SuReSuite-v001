@@ -539,3 +539,17 @@ Each page's Run block ends in "Your own data" (`LiveGate` → `LiveRun`):
 Still open: the rules-or-AI choice on an agent card is not saved, because the engine
 has no setting for it yet and no provider is chosen; real generative-AI answers wait
 on that choice and its key.
+
+### WP CT22 — the generative-AI answers are a model's, recorded
+
+The Risk manager's reading of the warning and the Planning lead's two strategy
+choices are now recorded answers of an OpenAI model (the model id is in
+`docs/research/control-tower-llm-decisions.json` and in the study), not the
+hand-made example. They were recorded once by `record-llm-strategist.yml`, through
+`providers.ts`, with the provider key the repository holds; every other run replays
+the recording and calls no model. The pages read the study, so the "example" label
+is gone because the study no longer says it is one.
+
+OpenAI had retired both snapshots the model registry named; a snapshot the account
+serves was added to the registry and the picker. The app's default model is
+unchanged and still names a retired snapshot: that is an open product decision.
