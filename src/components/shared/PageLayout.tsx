@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import PasswordExpiryBanner from '@/components/PasswordExpiryBanner';
+import { HeaderNoticeContext } from './headerNotice';
 import { DemoBanner } from '@/components/demo/DemoBanner';
 import {
   MobileTabBar,
@@ -45,6 +46,8 @@ const MOBILE_CHROME_ONLY_LANDSCAPE_PX = MOBILE_TABBAR_H_LANDSCAPE + MOBILE_TABBA
 
 export function PageLayout({ children, isCollapsed, setIsCollapsed }: PageLayoutProps) {
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  // A page header claims the account notice (password expiry) and shows it under itself.
+  const [headerHasNotice, setHeaderHasNotice] = React.useState(false);
   const isMobile = useIsMobile();
   const { pathname } = useLocation();
   // D3-a: the bar hides if and only if the screen was pushed onto a stack
@@ -118,8 +121,8 @@ export function PageLayout({ children, isCollapsed, setIsCollapsed }: PageLayout
         }
       >
         <DemoBanner />
-        <PasswordExpiryBanner />
-        {children}
+        {!headerHasNotice && <PasswordExpiryBanner />}
+        <HeaderNoticeContext.Provider value={setHeaderHasNotice}>{children}</HeaderNoticeContext.Provider>
       </div>
       <Footer isCollapsed={isCollapsed} hasNavBar />
       {/* v3 §1.3: the bar is a root-only fixture, present for a whole screen

@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useContext, useLayoutEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PAGE_GUTTER_BLEED, PAGE_GUTTER_SKIN_BLEED } from './PageBody';
 import { HDR_ICON_BUTTON } from './headerControls';
 import { useCompactChrome } from '@/hooks/useViewport';
+import PasswordExpiryBanner from '@/components/PasswordExpiryBanner';
+import { HeaderNoticeContext } from './headerNotice';
 
 // The app header, published as three class constants.
 //
@@ -134,6 +136,12 @@ export function PageHeader({
   skin = false,
 }: PageHeaderProps) {
   const compactChrome = useCompactChrome();
+  // The account notice sits under this header, so the layout does not also show it on top.
+  const claimNotice = useContext(HeaderNoticeContext);
+  useLayoutEffect(() => {
+    claimNotice?.(true);
+    return () => claimNotice?.(false);
+  }, [claimNotice]);
 
   return (
     <div
@@ -238,6 +246,7 @@ export function PageHeader({
           {rightContent}
         </div>
       </div>
+      <PasswordExpiryBanner />
     </div>
   );
 }

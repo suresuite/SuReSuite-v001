@@ -7,6 +7,7 @@ import { PLAN, PLAN_WORDS, planTests, recordedNumber, runLog } from "@/lib/sim/t
 import { pickedExchange } from "@/lib/sim/towerSteps";
 import { cn } from "@/lib/utils";
 import { AgentRow } from "./AgentRow";
+import { EveryMessage } from "./EveryMessage";
 import { LiveGate } from "./LiveGate";
 import { Actions, Block, Chip, FIELD, Field, Figure, Info, Micro, Phase, RunBar, TopBand } from "./CaseParts";
 import { TONE } from "./tone";
@@ -102,6 +103,7 @@ export default function CasePlan({ onAgent, changed, settings }: { onAgent: (id:
             ))}
           </ul>
         </div>
+        <EveryMessage from={10} to={PLAN.calmUntil} start={shown.week} onAgent={onAgent} />
       </Block>
 
       <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} />

@@ -556,3 +556,29 @@ serves was added to the registry and the picker, and is now the app's default mo
 allow-list needs the new model granted; everyone else has it.
 
 WP CT21 and WP CT22 reached main in pull request 465 (2026-12-23).
+
+### WP CT23 — every message, week by week
+
+The phases of a use case show the few messages that decide (about a dozen in all).
+The recorded run holds 566 messages between 14 parties, so most of what the agents
+say to each other was not on screen: sales and the customers, production and
+finance, the order desk and the suppliers.
+
+Each use case's "How the agents work" block now ends in **Every message**: a strip
+of the weeks (bar height = messages that week, the events marked), and for the
+chosen week every recorded message in the order it was sent, between every party
+that spoke (`weekExchange`, `messageWeeks`). Nothing is picked or summarised; the
+lines are the run's records in plain words, and a test fails if a message kind
+shows its code instead of words.
+
+### WP CT24 — the product's own header, and a lean account notice
+
+The Control Tower drew its own header bar. It now wears `<PageHeader>` like every
+other page: title, the view switch, the project select (`HDR_PROJECT_SELECT`, for a
+signed-in user) and "Open the Lab". On a phone the view switch moves to its own row
+so the title and the project keep the bar.
+
+The password-expiry notice was a full alert above every header. It is now one lean
+amber line with a small pulsing light, directly **under** the header, on every page
+that has a `<PageHeader>`; `PageLayout` shows it at the top only where a page has
+no such header (`HeaderNoticeContext`).

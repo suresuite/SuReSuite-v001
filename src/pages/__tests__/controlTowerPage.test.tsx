@@ -415,7 +415,7 @@ describe("use case 2, sense, assess, monitor", () => {
   });
   it("keeps the text short", () => {
     // A ratchet set when the page was built (406): every message is counted three times (screen reader, desktop, phone list).
-    expect(words(page.replace(/<svg[\s\S]*?<\/svg>/g, " ")).length).toBeLessThanOrEqual(420); // +9 with the live step (WP CT21)
+    expect(words(page.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<section[^>]*data-testid="every-message"[\s\S]*?<\/section>/g, " ")).length).toBeLessThanOrEqual(420); // +9 with the live step (WP CT21)
   });
 });
 
@@ -459,6 +459,36 @@ describe("use case 3, plan a normal week", () => {
   });
   it("keeps the text short", () => {
     // A ratchet set when the page was built (302).
-    expect(words(page.replace(/<svg[\s\S]*?<\/svg>/g, " ")).length).toBeLessThanOrEqual(315); // +9 with the live step (WP CT21)
+    expect(words(page.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<section[^>]*data-testid="every-message"[\s\S]*?<\/section>/g, " ")).length).toBeLessThanOrEqual(315); // +9 with the live step (WP CT21)
+  });
+});
+
+describe("every message of the recorded run", () => {
+  it("shows every message of a week, in order, with every party that spoke", async () => {
+    const { messageWeeks, weekExchange } = await import("@/lib/sim/towerSteps");
+    const { recordedTrace } = await import("@/lib/sim/demoStoryTrace");
+    const { agentConversation } = await import("@/lib/sim/decisionTrace");
+    const weeks = messageWeeks(recordedTrace);
+    const all = agentConversation(recordedTrace).flatMap((w) => w.entries).filter((x) => x.kind === "message").length;
+    expect(weeks.reduce((s, w) => s + w.messages, 0)).toBe(all);
+    expect(all).toBeGreaterThan(500);
+    for (const w of weeks) {
+      const ex = weekExchange(recordedTrace, w.week);
+      expect(ex.lines).toHaveLength(w.messages);
+      const ids = new Set(ex.lanes.map((l) => l.id));
+      for (const l of ex.lines) {
+        expect(ids.has(l.from) && ids.has(l.to), `week ${w.week}`).toBe(true);
+        expect(l.text, `week ${w.week}`).not.toMatch(/undefined|NaN/);
+      }
+    }
+  });
+  it("names every kind of message in plain words, not by its code", async () => {
+    const { messageWeeks, weekExchange } = await import("@/lib/sim/towerSteps");
+    const { recordedTrace } = await import("@/lib/sim/demoStoryTrace");
+    const codes = new Set<string>();
+    for (const w of messageWeeks(recordedTrace)) for (const l of weekExchange(recordedTrace, w.week).lines) {
+      if (/_|\bcfp\b/.test(l.text)) codes.add(`${l.message.subject}/${l.message.performative}: ${l.text}`);
+    }
+    expect([...codes]).toEqual([]);
   });
 });
