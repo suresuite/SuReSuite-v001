@@ -6,6 +6,11 @@
 //   npm run build && node scripts/demo/review-shots.mjs
 //
 // Writes docs/demo/review/<name>-desktop.png and <name>-phone.png.
+//
+// Shots 01 to 08 are the story screen from the production build. Shots 09 to
+// 13 are the agents' settings panel and the chat cards, drawn by
+// scripts/demo/review-harness from recorded data: the product's own
+// components, with no database behind them.
 
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -59,6 +64,19 @@ async function serve() {
   throw new Error("the preview server did not start: run `npm run build` first");
 }
 
+const CARDS = [
+  ["09-agent-settings", "settings"],
+  ["10-sentinel-alert", "sentinel"],
+  ["11-why", "why"],
+  ["12-escalation", "escalation"],
+  ["13-run-brief", "brief"],
+];
+const HARNESS_PORT = 4182;
+const HARNESS = `http://127.0.0.1:${HARNESS_PORT}`;
+const { createServer } = await import(resolve(ROOT, "node_modules/vite/dist/node/index.js"));
+const harness = await createServer({ configFile: resolve(ROOT, "scripts/demo/review-harness/vite.config.mjs"), server: { port: HARNESS_PORT }, logLevel: "error" });
+await harness.listen();
+
 const server = await serve();
 const refused = new Set();
 try {
@@ -86,10 +104,20 @@ try {
       if (shot.after) await shot.after(page);
       console.log(`${shot.name}-${kind}.png`);
     }
+    // The chat cards and the settings panel, from recorded data (review-harness).
+    const card = await context.newPage();
+    for (const [name, screen] of CARDS) {
+      await card.goto(`${HARNESS}/?screen=${screen}`);
+      await card.locator("#screen > *").first().waitFor();
+      await card.waitForTimeout(400);
+      await card.screenshot({ path: resolve(OUT, `${name}-${kind}.png`), fullPage: true });
+      console.log(`${name}-${kind}.png`);
+    }
     await context.close();
   }
   await browser.close();
 } finally {
   server.kill();
+  await harness.close();
 }
 if (refused.size) console.log(`refused (not local): ${[...refused].join(", ")}`);

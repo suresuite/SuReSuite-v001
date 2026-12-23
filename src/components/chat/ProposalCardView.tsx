@@ -38,6 +38,7 @@ import { DARK_HAIRLINES } from "@/lib/chat/partStyles";
 import { FROZEN_CELL, FROZEN_CELL_ON_TINT } from '@/components/shared';
 import { SpecPlan } from "./parts/SpecPlan";
 import type { SpecSummary } from "@/lib/chat/experimentSpecCard";
+import type { ProposalFacts } from "@/lib/chat/proposalFacts";
 
 export interface ProposalRow {
   table?: string;
@@ -73,6 +74,10 @@ export interface Proposal {
    * `specSummary` in lib/chat/experimentSpecCard.ts). When present, `rows`
    * and `citations` go behind the one disclosure. */
   spec?: SpecSummary;
+  /** Alerts and reports only: what the card says about them, read from the
+   * stored payload (`proposalFacts`). When present and there are no rows, the
+   * empty value table is not drawn. */
+  facts?: ProposalFacts;
 }
 
 /** What the reviewer decided on the card, sent with the apply request. */
@@ -148,8 +153,39 @@ export function ProposalCardView({
   // The spec in full: the value table and the citations. On an experiment
   // spec this is the ONE disclosure's content; on any other card it is the
   // card's body, as it has always been.
+  const facts = proposal.facts;
   const detail = (
     <>
+      {facts && (
+        <div className="mt-2 text-[13px] leading-[1.45] text-foreground">
+          <dl className="grid grid-cols-1 gap-x-3 gap-y-1 md:grid-cols-[11rem_1fr]">
+            {facts.lines.map((l) => (
+              <React.Fragment key={l.label}>
+                <dt className="text-muted-foreground">{l.label}</dt>
+                <dd>{l.value}</dd>
+              </React.Fragment>
+            ))}
+          </dl>
+          {facts.text && (
+            <div className="mt-2">
+              <div className="text-[12px] font-semibold text-muted-foreground">{facts.text.heading}</div>
+              <p className="mt-0.5 whitespace-pre-line">{facts.text.body}</p>
+            </div>
+          )}
+          {facts.options && (
+            <div className="mt-2">
+              <div className="text-[12px] font-semibold text-muted-foreground">Options for the director</div>
+              <ol className="mt-0.5 list-decimal space-y-0.5 pl-5">
+                {facts.options.map((o) => (
+                  <li key={o}>{o}</li>
+                ))}
+              </ol>
+            </div>
+          )}
+          {facts.onApprove && <p className="mt-2 text-[12px] text-muted-foreground">{facts.onApprove}</p>}
+        </div>
+      )}
+      {(!facts || proposal.rows.length > 0) && (
       <div className="mt-2 overflow-x-auto">
         {/* A spec's rows are sentences: in a narrow card the table keeps a
             readable width and scrolls under its frozen first column instead
@@ -185,6 +221,7 @@ export function ProposalCardView({
           </tbody>
         </table>
       </div>
+      )}
 
       {Boolean(proposal.citations?.length) && (
         <div className="mt-1.5 font-mono text-[11px] text-muted-foreground">

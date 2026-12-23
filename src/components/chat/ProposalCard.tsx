@@ -1,3 +1,4 @@
+import { proposalFacts } from "@/lib/chat/proposalFacts";
 import { useEffect, useRef, useState } from "react";
 import { Lightbulb, Loader2 } from "lucide-react";
 import {
@@ -133,6 +134,7 @@ export function ProposalCard({ proposalId, onSuggestUtterance, skin = false }: P
   };
 
   const isSpec = proposal.artifact_type === EXPERIMENT_SPEC;
+  const facts = proposalFacts(proposal.artifact_type, proposal.payload);
   const gate = isSpec ? specGate(proposal.payload) : null;
   const view: ProposalView = {
     id: proposal.id,
@@ -151,6 +153,8 @@ export function ProposalCard({ proposalId, onSuggestUtterance, skin = false }: P
     // §30.6: an experiment spec shows its short form; the rows above go
     // behind the card's one disclosure.
     ...(isSpec ? { spec: specSummary(proposal.payload) } : {}),
+    // An alert or a report has no rows: the card describes it from the payload.
+    ...(facts ? { facts } : {}),
   };
 
   return (

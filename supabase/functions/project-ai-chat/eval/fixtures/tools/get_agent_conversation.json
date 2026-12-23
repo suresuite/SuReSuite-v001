@@ -999,7 +999,7 @@
             "note": "tool_disabled",
             "kind": "text",
             "row_count": 0,
-            "data": "get_agent_conversation is switched off in this deployment: no surface that may call it is on. It is available only with COVERAGE_TOOLS_ENABLED=true (every persona turn); or AGENT_ENABLED_IDS naming vv-analyst (that agent's turn); or AGENT_ENABLED_IDS naming experiment-designer (that agent's turn); or MODELER_SKILLS not set to off (the skills that run it in code). Tell the user this read is not available here; do not call it again."
+            "data": "get_agent_conversation is switched off in this deployment: no surface that may call it is on. It is available only with COVERAGE_TOOLS_ENABLED=true (every persona turn); or AGENT_ENABLED_IDS naming vv-analyst (that agent's turn); or AGENT_ENABLED_IDS naming experiment-designer (that agent's turn); or AGENT_ENABLED_IDS naming report-builder (that agent's turn); or MODELER_SKILLS not set to off (the skills that run it in code). Tell the user this read is not available here; do not call it again."
           }
         },
         {

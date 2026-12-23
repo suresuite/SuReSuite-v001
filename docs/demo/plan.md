@@ -253,3 +253,34 @@ table already says what is "shown if it lands".
    study's (four declared differences), so a shot must not mix the two.
 7. **An AI voice?** *Recommended:* no, as for the earlier videos.
 8. **The older recorder** (`scripts/demo/record-demo.mjs`): *Recommended:* remove it when phase 3 lands.
+
+### 8.5 Status at the review gate (2026-12-23)
+
+**Built**
+
+| Part | What | Where |
+|---|---|---|
+| D6 | The LLM strategist arm: brief, menu from the registry, record and replay, the simulator's test | `scsim/scripts/control_tower_llm.py`, `study_control_tower.py`, `docs/research/control-tower-llm-decisions.json` (a fixture, labelled) |
+| D7.1 | The Sentinel moment, end to end, from three fictional reports | `eval/demo_sentinel_moment_test.ts`, `docs/demo/news-article.md` |
+| D7.2 | "Why?": the `get_agent_conversation` chat tool, and the explain skill using it | `project-ai-chat/traceTools.ts`, `skills/explain.ts` |
+| D7.3, D7.4 | The escalation and the run brief, as two Report Builder templates | `_shared/reportTemplates.ts`, `project-ai-chat/reportTools.ts` |
+| D7.5 | On screen: the "reasons with an LLM" mark, the reasoning and the simulator's test; a proposal card that describes an alert or a report | `AgentConversation.tsx`, `src/lib/chat/proposalFacts.ts`, `ProposalCardView.tsx` |
+| Phase 2 | The review pack, with screenshots from a local build and a harness | `docs/demo/review-pack.md`, `scripts/demo/review-shots.mjs`, `scripts/demo/review-harness/` |
+
+**Verified, and how**
+
+- `cd scsim && pytest -q`: 688 passed. The study's `--check` passes; the rule-based arms are byte-identical.
+- The chat's offline suite (Deno): 1,721 passed, 0 failed (1,691 before D7).
+- `npx vitest run`: 2,942 of 2,942 in 249 files.
+- `npm run lint`: check:docs, typecheck (15 held) and notebooks pass; `audit:ui` and eslint are at their documented baselines (`MapView.tsx:781`; 410 problems, 294 errors).
+- `npm run contract:check`: one failure, the documented R12 at `MapView.tsx:355`. R17 passes.
+- The bundle audit is clean.
+- Screens: 26 screenshots read back after the last change.
+
+**Not verified, because it cannot be here**
+
+- No model was called: this session has no key and cannot reach a provider.
+- Nothing ran against the live database, and no edge function was deployed from this branch.
+- The Sentinel, the Cartographer and the Report Builder are off in production, so their paths are tested offline only.
+
+**Open**: the twelve decisions in `docs/demo/review-pack.md` section 4. Phase 3 (the video) has not started and waits for the author's reply.

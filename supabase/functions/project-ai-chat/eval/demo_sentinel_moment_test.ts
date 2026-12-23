@@ -9,6 +9,7 @@
 // Sentinel's own suite. The three report texts are read from
 // docs/demo/news-article.md, so the demo's article and this test cannot differ.
 
+import { reviewDump } from "./harness/review_dump.ts";
 import { assert, assertEquals, assertStringIncludes } from "./harness/asserts.ts";
 import { makeAgentRpcs, makeStubDb, type Row, type StubDb } from "./harness/stub_db.ts";
 import { executeTool, type ToolContext, type ToolEnvelope } from "../tools.ts";
@@ -20,8 +21,17 @@ import { applyRiskAlert } from "../../agent-apply/riskAlertApply.ts";
 const PROJECT = "11111111-1111-4111-8111-111111111111";
 const USER = "22222222-2222-4222-8222-222222222222";
 
-// deno-lint-ignore no-explicit-any
-type Fixture = Record<string, any>;
+interface Fixture {
+  utterance: string;
+  // A table snapshot, or {reuse, patch} before loadFixture merges it.
+  project_snapshot: Record<string, unknown> & { reuse: string; patch: Record<string, unknown> };
+  docs: Array<{ block: string; source_id: string; title: string }>;
+  extraction: { entities: unknown; triples: unknown };
+  expect: {
+    event_type: string; status: string; independent_sources: number; matches_include: string;
+    risk_signal_target: string; exposure_edge: string[]; duration_days: number; disruption_target: string;
+  };
+}
 
 async function readJson(name: string): Promise<Fixture> {
   return JSON.parse(await Deno.readTextFile(new URL(`./fixtures/disruption-sentinel/${name}.json`, import.meta.url)));
@@ -141,6 +151,8 @@ Deno.test("demo, the Sentinel moment: three fictional reports -> a verified stri
     assertEquals((coord.exposure_map as Array<Record<string, unknown>>).map((e) => String(e.supplier_id)), ["A"]);
     const scenario = (spec.payload as Record<string, unknown>).new_scenario as { disruption_schedule: Array<Record<string, unknown>> };
     assertEquals(String(scenario.disruption_schedule[0].target), fixture.expect.disruption_target, "both arms face the same event, at Supplier A");
+
+    await reviewDump("sentinel", { assessed: { columns, rows }, alert: structuredClone(alert), experiment: structuredClone(spec) });
 
     // 5. Approve: only now do the two arms dispatch, through the one path.
     alert.status = "approved";

@@ -44,6 +44,7 @@ import {
 } from "./tools.ts";
 import { agentGate, offEverySurface, PERSONA_GATE, SKILL_GATE, type SurfaceGate } from "./surfaceGate.ts";
 import { cutListNote } from "./draftTools.ts";
+import type { Db } from "./skills/common.ts";
 
 export const AGENT_CONVERSATION_TOOL = "get_agent_conversation";
 
@@ -263,15 +264,14 @@ export const getAgentConversationDeclaration: ToolDeclaration = {
 
 // ── the handler ─────────────────────────────────────────────────────────────
 
-// deno-lint-ignore no-explicit-any
-type Db = { from(table: string): any; rpc(fn: string, args?: Record<string, unknown>): any };
 const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Every gate that puts the tool on a surface (surfaceGate.ts): the persona's
- * coverage reads, the two routed agents that declare it, and the explain
- * skill, which runs it in code. */
+ * coverage reads, the two routed agents that declare it, the Report Builder
+ * (which reads the rows to cite them in an escalation, and whose run brief and
+ * escalation print them at render time), and the explain skill, which runs it in code. */
 const AGENT_CONVERSATION_GATES: ReadonlyArray<SurfaceGate> = [
-  PERSONA_GATE, agentGate("vv-analyst"), agentGate("experiment-designer"), SKILL_GATE,
+  PERSONA_GATE, agentGate("vv-analyst"), agentGate("experiment-designer"), agentGate("report-builder"), SKILL_GATE,
 ];
 
 const text = (data: string, note: "error" | "empty"): ToolEnvelope => ({
