@@ -20,7 +20,7 @@ import { arm, headline, pct, signedMoney, study, type ArmKey } from "@/lib/sim/d
 import { CHAPTERS } from "@/lib/sim/storyChapters";
 import { recordedTrace } from "@/lib/sim/demoStoryTrace";
 import { STEP_NAMES, customerFill, moments, scoreSoFar, weekState, weeksFile } from "@/lib/sim/towerReplay";
-import { TOWER_STEPS, stepExchange, stepFacts, towerStep } from "@/lib/sim/towerSteps";
+import { MECHANISM, TOWER_STEPS, stepExchange, stepFacts, towerStep } from "@/lib/sim/towerSteps";
 import { STORY_WEEKS } from "@/components/demo/story/storyTheme";
 
 const render = (url: string) => renderToStaticMarkup(
@@ -186,6 +186,16 @@ describe("the guided story (WP CT5)", () => {
     expect(stepExchange("problem", recordedTrace).lines).toHaveLength(0);
     expect(html).toContain("No messages. Every order follows a fixed rule.");
     expect(html).toContain("Usual plan: nobody talks");
+  });
+  it("every one of our agents in a picture says what it is for, and every step names its mechanism", () => {
+    for (const st of TOWER_STEPS.filter((x) => x.acts.length)) {
+      for (const l of stepExchange(st.id, recordedTrace).lanes.filter((x) => x.ours)) {
+        expect(l.role, `${st.id} ${l.id}`).toBeTruthy();
+        expect(words(l.role!).length).toBeLessThanOrEqual(3);
+      }
+      expect(words(MECHANISM[st.id]).length, st.id).toBeLessThanOrEqual(7);
+      expect(render(`/control-tower?step=${st.id}`)).toContain(MECHANISM[st.id]);
+    }
   });
   it("a line's numbers are the message's own", () => {
     const x = stepExchange("respond", recordedTrace);

@@ -1,17 +1,17 @@
 import { cn } from "@/lib/utils";
 import type { Exchange } from "@/lib/sim/towerSteps";
 
-const W = 720;
+const W = 640;
 const TOP = 30;
-const BOX_H = 46;
-const ROW0 = 124;
-const ROW = 60;
+const BOX_H = 62;
+const ROW0 = 134;
+const ROW = 50;
 const MIN_ROWS = 3;
 
 /** A long name on two lines, so it stays inside its box. */
-const two = (label: string, single: boolean): string[] => {
+const two = (label: string, wide: boolean): string[] => {
   const at = label.indexOf(" ");
-  return single || label.length < 16 || at < 0 ? [label] : [label.slice(0, at), label.slice(at + 1)];
+  return wide || label.length < 16 || at < 0 ? [label] : [label.slice(0, at), label.slice(at + 1)];
 };
 
 /**
@@ -23,11 +23,11 @@ export function AgentExchange({ exchange, empty }: { exchange: Exchange; empty: 
   const { lanes, lines } = exchange;
   const n = lanes.length;
   const laneW = W / n;
-  const boxW = Math.min(138, laneW - 10);
+  const boxW = Math.min(140, laneW - 8);
   const x = (id: string) => (lanes.findIndex((l) => l.id === id) + 0.5) * laneW;
-  const rows = Math.max(MIN_ROWS, lines.length);
-  const H = ROW0 + (rows - 1) * ROW + 22;
   const quiet = lines.length === 0;
+  const rows = quiet ? 2 : Math.max(MIN_ROWS, lines.length);
+  const H = ROW0 + (rows - 1) * ROW + 22;
   const ours = lanes.map((l, i) => (l.ours ? i : -1)).filter((i) => i >= 0);
   const outside = lanes.map((l, i) => (!l.ours ? i : -1)).filter((i) => i >= 0);
   const said = lines.map((l) => `${l.n}. ${lanes.find((a) => a.id === l.from)?.label} to ${lanes.find((a) => a.id === l.to)?.label}: ${l.text}.`).join(" ");
@@ -57,16 +57,29 @@ export function AgentExchange({ exchange, empty }: { exchange: Exchange; empty: 
               <rect x={cx - boxW / 2 + 0.5} y={TOP + 0.5} width={boxW - 1} height={BOX_H - 1} rx={4}
                 className={cn(dark ? "fill-foreground stroke-foreground" : "fill-card", !dark && (l.note ? "stroke-[var(--brand-red)]" : "stroke-[var(--hair-rule)]"))}
                 strokeWidth={1} strokeDasharray={quiet && l.ours ? "4 4" : undefined} />
-              {two(l.label, !!l.note).map((t, k, all) => (
-                <text key={t} x={cx} y={TOP + (l.note ? 20 : all.length > 1 ? 20 + k * 15 : 28)} textAnchor="middle" fontSize={12.5} fontWeight={600}
-                  className={dark ? "fill-background" : quiet && l.ours ? "fill-muted-foreground" : "fill-foreground"}>{t}</text>
-              ))}
-              {l.note && <text x={cx} y={TOP + 36} textAnchor="middle" fontSize={11} fontWeight={600} className="fill-[var(--brand-red)]">{l.note}</text>}
+              {(() => {
+                const name = two(l.label, laneW > 150);
+                const sub = l.note ?? (quiet ? null : l.role);
+                const lines = name.length + (sub ? 1 : 0);
+                const y0 = TOP + BOX_H / 2 - (lines - 1) * 7.5 + 4.5;
+                return (
+                  <>
+                    {name.map((t, k) => (
+                      <text key={t} x={cx} y={y0 + k * 15} textAnchor="middle" fontSize={12.5} fontWeight={600}
+                        className={dark ? "fill-background" : quiet && l.ours ? "fill-muted-foreground" : "fill-foreground"}>{t}</text>
+                    ))}
+                    {sub && (
+                      <text x={cx} y={y0 + name.length * 15} textAnchor="middle" fontSize={10.5} fontWeight={l.note ? 600 : 400}
+                        className={l.note ? "fill-[var(--brand-red)]" : "fill-background"} opacity={l.note ? 1 : 0.7}>{sub}</text>
+                    )}
+                  </>
+                );
+              })()}
             </g>
           );
         })}
         {quiet && (
-          <text x={W / 2} y={ROW0 + ROW} textAnchor="middle" fontSize={15} fontWeight={600} className="fill-foreground"
+          <text x={W / 2} y={ROW0 + ROW / 2} textAnchor="middle" fontSize={15} fontWeight={600} className="fill-foreground"
             style={{ paintOrder: "stroke", stroke: "hsl(var(--card))", strokeWidth: 10 }}>{empty}</text>
         )}
         {lines.map((l, i) => {
@@ -74,15 +87,16 @@ export function AgentExchange({ exchange, empty }: { exchange: Exchange; empty: 
           const a = x(l.from);
           const b = x(l.to);
           const dir = b > a ? 1 : -1;
-          const half = (l.text.length * 6.6) / 2 + 4;
+          const half = (l.text.length * 6.9) / 2 + 4;
           const mid = Math.min(Math.max((a + b) / 2, half), W - half);
           return (
-            <g key={l.n} data-line={l.n} className={l.refusal ? "text-[var(--brand-red)]" : "text-foreground"}>
+            <g key={l.n} data-line={l.n} style={{ animationDelay: `${250 + i * 500}ms` }}
+              className={cn("motion-safe:animate-in motion-safe:fade-in motion-safe:fill-mode-both motion-safe:duration-500", l.refusal ? "text-[var(--brand-red)]" : "text-foreground")}>
               <line x1={a + dir * 11} x2={b - dir * 9} y1={y} y2={y} stroke="currentColor" strokeWidth={1.75} strokeDasharray={l.refusal ? "4 4" : undefined} />
               <path d={`M${b - dir * 2} ${y} l${-dir * 9} -5 v10 z`} fill="currentColor" />
               <circle cx={a} cy={y} r={11} fill="currentColor" />
               <text x={a} y={y + 4} textAnchor="middle" fontSize={11.5} fontWeight={700} className="fill-background">{l.n}</text>
-              <text x={mid} y={y - 17} textAnchor="middle" fontSize={12.5} fontWeight={500} fill="currentColor"
+              <text x={mid} y={y - 17} textAnchor="middle" fontSize={13} fontWeight={500} fill="currentColor"
                 style={{ paintOrder: "stroke", stroke: "hsl(var(--card))", strokeWidth: 6 }}>{l.text}</text>
             </g>
           );

@@ -39,7 +39,7 @@ type View = "quarter" | "company" | "story";
 function ChapterStrip({ at, onStep }: { at: ChapterId; onStep: (id: ChapterId) => void }) {
   const now = CHAPTERS.findIndex((c) => c.id === at);
   return (
-    <nav aria-label="Where you are in the quarter" data-testid="chapter-strip">
+    <nav aria-label="Where you are in the quarter" data-testid="chapter-strip" className="-mb-7 md:mb-0">
       <ol className="grid grid-cols-6 gap-1 md:gap-1.5">
         {CHAPTERS.map((c, n) => (
           <li key={c.id} className="min-w-0">

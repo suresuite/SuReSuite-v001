@@ -78,6 +78,13 @@ The author's verdict on CT5: the right track, but not clear enough, and the pict
 - **Part 3** is the decision in the run's own sentence (it opens the conversation) and the effect: both plans in the same week, or what the step bought.
 - **Design system**: the app's canvas, white cards, hairlines, one 4 px radius, ink for the agents, grey for the usual plan, brand red for trouble only, the app's header and 11 px micro-labels. The blue accent, the dark navy bar and the hard-coded surface colours of CT5 are gone.
 
+### CT6, second pass
+
+- **Two parts, not three.** "What happens" repeated the headline, so it went; its detail is one line under the headline. The picture took the width, and its text is a third larger.
+- **Every agent says what it is for** in three words under its name (Guards the budget, Buys the parts, Watches for trouble). The picture now shows why several agents are needed: each has its own job.
+- **Each step names its mechanism** as the title of the picture: agree within a budget, pass the warning on, bid for spare capacity, ask a customer to wait.
+- **The messages appear in order**, half a second apart, then the decision. With reduced motion everything is shown at once.
+
 Deferred, and why:
 - **The video brief, the video script and storyline §8** still name the story screen. The author asked to leave the video until 25 December. The video's start address redirects to the story view, which keeps its sections and its recorder handle; that it still records has not been tried.
 - **The Lab's own screenshots** in `demo-screenshots/` are kept until CT3 changes the panel they show.

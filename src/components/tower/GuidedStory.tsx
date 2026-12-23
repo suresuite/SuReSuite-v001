@@ -6,7 +6,7 @@ import { study } from "@/lib/sim/demoStory";
 import { recordedTrace } from "@/lib/sim/demoStoryTrace";
 import { messageSentence, outcomeSentence } from "@/lib/sim/conversationText";
 import { moments, weekState } from "@/lib/sim/towerReplay";
-import { TOWER_STEPS, stepExchange, stepFacts, type TowerStep } from "@/lib/sim/towerSteps";
+import { MECHANISM, TOWER_STEPS, stepExchange, stepFacts, type TowerStep } from "@/lib/sim/towerSteps";
 import type { Act } from "@/lib/sim/decisionTrace";
 import { STORY_COLORS, STORY_WEEKS } from "@/components/demo/story/storyTheme";
 import { AgentExchange } from "./AgentExchange";
@@ -80,24 +80,19 @@ export default function GuidedStory({ step, onStep, onOpen }: Props) {
           <h2 id="step-title" className="inline text-[length:inherit] font-semibold text-muted-foreground">{step.headline}</h2>{" "}
           <p className="inline text-foreground" data-testid="step-answer" style={agents ? undefined : { color: STORY_COLORS.trouble }}>{step.answer}</p>
         </div>
+        <span className="text-[13px] text-muted-foreground" data-testid="step-detail">{facts.detail}</span>
       </div>
 
       <div className="flex flex-col gap-5 border-t border-[var(--hair-divider)] pt-5 md:flex-row md:gap-4">
-        <Part n={1} title="What happens" className="md:w-[168px] md:shrink-0">
-          <div className="flex flex-col gap-1">
-            <span className="text-base font-semibold leading-snug">{facts.signal}</span>
-            <span className="text-[13px] leading-snug text-muted-foreground">{facts.detail}</span>
-          </div>
+        <Part n={1} title={MECHANISM[step.id]} className="md:flex-1">
+          <AgentExchange key={step.id} exchange={exchange} empty="No messages. Every order follows a fixed rule." />
         </Part>
         <Then />
-        <Part n={2} title={agents ? "The agents talk" : "Usual plan: nobody talks"} className="md:flex-1">
-          <AgentExchange exchange={exchange} empty="No messages. Every order follows a fixed rule." />
-        </Part>
-        <Then />
-        <Part n={3} title={agents ? "They decide" : "Nothing changes"} className="md:w-[232px] md:shrink-0">
+        <Part n={2} title={agents ? "They decide" : "Nothing changes"} className="md:w-[248px] md:shrink-0">
           {decision && (
-            <button type="button" data-decision={decision.act} onClick={() => onOpen(decision.act, decision.week)}
-              className="group flex min-h-11 flex-col gap-1.5 rounded-sm bg-foreground p-3 text-left text-background">
+            <button key={step.id} type="button" data-decision={decision.act} onClick={() => onOpen(decision.act, decision.week)}
+              style={{ animationDelay: `${250 + exchange.lines.length * 500}ms` }}
+              className="group flex min-h-11 flex-col gap-1.5 rounded-sm bg-foreground p-3 text-left text-background motion-safe:animate-in motion-safe:fade-in motion-safe:fill-mode-both motion-safe:duration-500">
               <span className="text-sm font-medium leading-snug">{decision.text}</span>
               <span className="flex items-center gap-1 text-[11px] opacity-70 group-hover:opacity-100">Conversation<ArrowRight className="h-3 w-3" aria-hidden /></span>
             </button>

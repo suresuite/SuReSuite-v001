@@ -111,6 +111,27 @@ const LANES: Record<ChapterId, string[]> = {
   result: [],
 };
 
+/** What each of our agents is for, in three words (multi-agent-coordination.md, roster v2). */
+export const ROLES: Record<string, string> = {
+  orchestrator: "Forms the plan",
+  risk: "Watches for trouble",
+  network_analyst: "Knows the network",
+  procurement: "Buys the parts",
+  production: "Runs the factory",
+  sales: "Talks to customers",
+  finance: "Guards the budget",
+};
+
+/** How the agents reach the decision in each step: the mechanism, in a few words. */
+export const MECHANISM: Record<ChapterId, string> = {
+  problem: "Usual plan: nobody talks",
+  prepare: "The agents agree within a budget",
+  sense: "The agents pass the warning on",
+  respond: "The agents bid for spare capacity",
+  recover: "The agents ask a customer to wait",
+  result: "",
+};
+
 const n0 = (v: unknown) => Number(v ?? 0);
 
 /** A recorded message in a few words, for the line of a diagram. */
@@ -142,7 +163,7 @@ export function shortLine(m: AgentMessage): string {
 }
 
 export interface ExchangeLine { n: number; from: string; to: string; text: string; refusal: boolean; message: AgentMessage }
-export interface Lane { id: string; label: string; ours: boolean; note: string | null }
+export interface Lane { id: string; label: string; ours: boolean; note: string | null; role: string | null }
 export interface Exchange { lanes: Lane[]; lines: ExchangeLine[] }
 
 /** A lane's state under the picture's week, for parties outside the company. */
@@ -167,7 +188,7 @@ export function stepExchange(id: ChapterId, trace: DecisionTrace): Exchange {
   }
   const week = towerStep(id).week ?? e.outage.from_week;
   const lanes = LANES[id].map((l) => ({
-    id: l, label: agentLabel(l), ours: !l.startsWith("supplier:") && !l.startsWith("customer:"), note: laneNote(l, week),
+    id: l, label: agentLabel(l), ours: !l.startsWith("supplier:") && !l.startsWith("customer:"), note: laneNote(l, week), role: ROLES[l] ?? null,
   }));
   return { lanes, lines };
 }

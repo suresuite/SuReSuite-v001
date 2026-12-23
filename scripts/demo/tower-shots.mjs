@@ -17,7 +17,7 @@ const shots = [
 ];
 const b = await chromium.launch();
 for (const [kind, opt] of [["desktop", { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }], ["phone", { ...devices["iPhone 13"] }]]) {
-  const ctx = await b.newContext(opt);
+  const ctx = await b.newContext({ ...opt, reducedMotion: "reduce" });
   for (const [name, path, act] of shots) {
     const p = await ctx.newPage();
     await p.route(/supabase\.co/, (r) => r.abort());
