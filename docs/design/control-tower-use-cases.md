@@ -1,0 +1,308 @@
+# SC Resilience Control Tower: use cases and design plan
+
+Status: AUTHORED. Plan, not yet built. It replaces the six-step guided story of
+`control-tower-page.md` (CT5 to CT7) once the author accepts it. The storyline
+(`docs/demo/storyline.md`) and the video script follow this plan when it is built.
+
+Serves: Phase D / G23 / §5.5 P-X.2 of `next-gen-platform-design.md`.
+
+## 1. What the page is for
+
+A planner or a manager opens the page and must see, in five seconds, what a
+team of agents does for the supply chain and whether it is worth a closer look.
+The reader knows what a multi-agent system is. The page shows how this one
+works, lets the reader change its rules, runs it on the project's data, and
+ends in a recommendation the reader can act on.
+
+Three use cases, each a decision the company really faces:
+
+1. **Prepare and react.** A limited budget is invested before any trouble.
+   When a supplier stops, the agents know what to do.
+2. **Sense, assess, monitor.** A warning from deep in the network is traced,
+   sized and watched until it is over.
+3. **Plan a normal week.** With no trouble at all, the agents plan every week
+   on the latest data, where the usual process plans once a month.
+
+## 2. The five-second rule
+
+Every screen has a top band that answers three things without scrolling or
+clicking: the situation (grey), what the agents do (ink), and one number. The
+rest of the screen is for the reader who decides to stay. Nothing in the top
+band needs a legend.
+
+## 3. Page map
+
+```
+/control-tower                     Overview (the cockpit)
+/control-tower?case=prepare-react  Use case 1
+/control-tower?case=sense          Use case 2
+/control-tower?case=plan           Use case 3
+```
+
+"Your company" and "How it works" stay as they are until the use cases are
+accepted, then take the same look.
+
+## 4. Overview page
+
+Three bands, top to bottom.
+
+**A. Cockpit KPIs.** Four tiles, each the usual plan against the agents:
+orders delivered, net revenue, cost of resilience, open risks (suppliers
+warned or stopped this week). One line under the tiles names the project, the
+dataset version, the engine version, and whether the figures are a live run or
+a replay.
+
+**B. Use cases.** Three cards side by side (stacked on a phone). Each card:
+an icon, the name, a promise of at most eight words, a small picture, one
+number, and "Open". A card is a link; the whole card is the target.
+
+| Card | Promise | Small picture | Number |
+|---|---|---|---|
+| Prepare and react | Invest a small budget, respond the same week | Budget bar and a delivery line holding through an outage | Orders delivered, usual plan against agents |
+| Sense, assess, monitor | See trouble two tiers away, weeks ahead | Signal path with the warned supplier marked | Weeks of notice |
+| Plan a normal week | A new plan every week, not every month | Monthly ladder beside a weekly loop | Fill rate, monthly against weekly |
+
+**C. The agent team.** One row of the agents, each an icon, a name and a
+three-word job. Clicking an agent opens its card (§6). The row is the same
+component the use cases use.
+
+## 5. Use-case page: the common frame
+
+Every use case has the same blocks in the same places, numbered, so the reader
+learns the layout once.
+
+```
+[ Top band: situation · what the agents do · one number ]
+
+(1) Scenario      what happens, on this project      (inputs)
+(2) The agents    who talks to whom, and their rules (click an agent)
+(3) Run           data, baseline, engine, Run, log
+(4) Result        the use case's own picture
+(5) Recommendation and actions
+```
+
+**(1) Scenario.** The inputs that describe the situation, taken from the
+project: its suppliers, materials and customers fill the pickers. Defaults come
+from the project's stress test where one exists. The inputs differ per use
+case (§7 to §9).
+
+**(2) The agents.** A horizontal row: outside parties (suppliers, customers)
+with a hairline border, our agents solid, each with its icon and job. Numbered
+messages run between them in order. Only the agents this use case needs are
+shown; the others are one click away ("All agents"). This block comes before
+any result: the mechanism first.
+
+**(3) Run.** One bar: dataset version, baseline, engine version, number of
+runs, and the Run button. Run uses the scenario of (1) and the agent settings
+of (2). While it runs: progress by week. After it: the log, week by week, who
+said what to whom and what was decided, with a filter by agent and a download.
+A replay is labelled "Replayed from the study, not a live run" on the bar
+itself.
+
+**(4) Result.** The use case's own picture (§7 to §9), always the baseline
+against the agents, with the numbers of this run.
+
+**(5) Recommendation and actions.** Two or three lines in plain words: what to
+do, why, what it costs. Three actions:
+
+- **Adopt for the next cycle**: saves the agent settings and the scenario as
+  the project's coordination settings for the next planning cycle.
+- **Draft a message**: a short message to the people the recommendation
+  touches (a supplier, a customer, finance), to copy. Nothing is sent.
+- **Stakeholder report**: a one-page report of the run, with its
+  reproducibility record, to download.
+
+## 6. The agent card
+
+Opens from any agent box, as a side panel (a full-screen sheet on a phone).
+
+- **Job**: one sentence.
+- **Rules**: what the agent does, as three to five plain sentences, each tied
+  to the setting that governs it.
+- **Settings**: the parameters of those rules as fields, with units and the
+  allowed range. They are the existing coordination settings
+  (`src/lib/sim/coordination.ts`), grouped by the agent that owns them. A
+  changed value is marked until the next run.
+- **How it decides**: a switch between "follows fixed rules" and "reasons
+  with an LLM", shown only for the agents where the product supports it (Risk
+  manager, Planning lead, escalation: `agentKinds.ts`). The card says what the
+  LLM may and may not decide (a strategy from a fixed menu, never a quantity)
+  and which provider the project has configured. LLM work goes through
+  `providers.ts` and `agent-apply` only.
+- **In this run**: the agent's last messages, linking into the log.
+
+Agents, icons and settings (icons from the app's existing line-icon set):
+
+| Agent | Icon | Job | Main settings |
+|---|---|---|---|
+| Planning lead | compass | Forms the plan | How often a plan is made, rounds to resolve conflicts, rules or LLM |
+| Risk manager | shield | Watches for trouble | How likely a risk must be before reacting, stretch of a first recovery estimate, rules or LLM |
+| Network analyst | network | Knows the network | Exposure map, ranking basis |
+| Procurement | cart | Buys the parts | Most to pay above cost, rounds of bidding, weeks of safety stock, share booked as backup |
+| Production | factory | Runs the factory | Overtime allowed, overtime capacity and cost |
+| Sales | handshake | Talks to customers | Ask customers to wait, weeks later, discount, early confirmation |
+| Finance | coins | Guards the budget | Preparation budget, spending cap per plan |
+| Supplier, Customer | truck, building | The outside world | Read-only: capacity, lead time, flexibility |
+
+## 7. Use case 1: Prepare and react
+
+**Top band.** "Supplier <S> stops in week <W>. The budget was spent where it
+matters, and the agents respond the same week." Number: orders delivered,
+usual plan against agents.
+
+**(1) Scenario inputs** (the user's, from the project):
+
+- which supplier stops (picker of the project's suppliers; default: the
+  stress test's first-ranked supplier),
+- the week it stops and for how many weeks,
+- the preparation budget,
+- optional: a rival buyer at the backup supplier (units a week).
+
+**(2) The agents, in two phases side by side**, joined by an arrow that says
+how many weeks lie between them.
+
+*Prepare (a calm week).* The question: where does a limited budget do the most
+good?
+Network analyst (ranks the weak points) → Procurement (asks for stock and
+backup capacity) → Finance (approves in order until the budget is spent,
+refuses the rest) → backup supplier (holds the capacity).
+
+*React (the week the supplier stops).* The question: what do we do now?
+Stopped supplier (no capacity) → backup supplier (spare units, the rival's
+bid) → Procurement (books, up to its price limit) → Finance (approves the
+spend) → Planning lead (sets the plan).
+
+**(4) Result.**
+
+- *Prepare*: the weak points ranked by what their failure would cost, beside
+  the budget bar: funded items fill it in order, refused items stand outside
+  it in red with the reason.
+- *React*: the chain with the stopped supplier marked and the order flow
+  moving to the backup; below it, orders delivered each week through the
+  outage, usual plan against agents.
+- One line on what each phase adds: reacting alone, then preparing first.
+
+**(5) Recommendation.** For example: keep the backup booking at the backup
+supplier, hold the stock of the first-ranked part, review the budget if the
+refused items matter. Actions as in §5.
+
+## 8. Use case 2: Sense, assess, monitor
+
+**Top band.** "A warning two tiers away, <N> weeks before the stop. The agents
+trace it, size it and keep watching." Number: weeks of notice, against none.
+
+**(1) Scenario inputs:**
+
+- the signal: which upstream firm or supplier, the week it is heard, how sure
+  (the existing risk-signal fields),
+- the expected outage (weeks) and when it starts,
+- the exposure map (which supplier buys from which upstream firm), read from
+  the project, editable.
+
+**(2) The agents.** Network analyst (traces the signal to our suppliers) →
+Risk manager (how serious, how likely, how long) → Planning lead (asks for a
+plan) → Procurement (stocks up, books backup).
+Then, every week until it is over: supplier report → Risk manager
+(re-estimates) → Planning lead.
+
+**(4) Result.** Three aligned strips over the same weeks:
+
+- *Sense*: the path of the signal through the tiers to our plant and the
+  customers it touches.
+- *Assess*: the estimate of weeks left, week by week, with the source of each
+  estimate (signal, then supplier report).
+- *Monitor*: a status band (calm, warned, stopped, recovered) for the agents,
+  and beneath it the usual plan, which learns only when the supplier stops.
+
+**(5) Recommendation.** For example: stock up on the exposed part now, book
+the backup, ask the supplier for a weekly report; which customers to warn.
+
+## 9. Use case 3: Plan a normal week
+
+The idea is the paper's (Nguyen and Ivanov, INCOM 2027): the same planning
+model and data, planned by a monthly sequential review (IBP) or by agents
+every week. The gain comes from acting earlier on newer data.
+
+**Top band.** "No trouble this week. The agents still replan it, on this
+week's data." Number: fill rate, monthly planning against weekly agents.
+
+**(1) Scenario inputs:**
+
+- the planning cycle to compare against (monthly by default),
+- the weeks to look at,
+- how much customers change their schedules (from the project where known).
+
+**(2) The agents.** The weekly round as a loop:
+Planning lead (reads this week's data) → Fulfilment side (forecast, orders at
+risk, priorities) → Supply side (capacity check, order early, reschedule) →
+conflicts resolved in at most three rounds → approval (an extra cost only
+where the margin it protects is higher) → plan in force next week.
+In this product the fulfilment side is Sales and Production, the supply side
+is Procurement, approval is Finance.
+
+**(4) Result.**
+
+- Two ladders side by side, as in the paper's Fig. 1: the monthly review
+  (demand review, supply review, reconciliation, executive review, plan in
+  force four weeks later) and the weekly round (plan in force next week), each
+  marked with the age of the data it plans on.
+- One block per week: a plan made, and a mark where the agents also moved an
+  order, ordered early or added overtime.
+- Fill rate per week: plain MRP, monthly planning, weekly agents.
+
+**(5) Recommendation.** For example: which levers the weekly round used and
+would keep (order early at one supplier, a customer push-out), and what a
+planner should still review and approve.
+
+## 10. Look and feel
+
+- **Grouping.** One white card per numbered block. Inside a card: a small
+  uppercase label, then the content. Related things share a card; unrelated
+  things never do.
+- **Spacing.** A 24 px grid between cards, 16 px inside. One headline size,
+  one number size (the StatCard value), one label style.
+- **Icons.** One line icon per agent, the same everywhere, 16 px beside the
+  name. No avatars, no robots, no emoji.
+- **Colour.** The app's own: ink, grey, hairlines, and red only for trouble
+  and refusals.
+- **Motion.** Messages appear in order once; with reduced motion, all at once.
+- **Phone.** One column: top band, then the blocks in order; the agent row
+  becomes a numbered list; the agent card is a full-screen sheet.
+
+## 11. Data and honesty
+
+- **A run is real or it is labelled.** Signed in, with the agents pull request
+  merged, Run dispatches through `create_simulation_run` on the project's data
+  and the page shows that run. Otherwise the page replays the recorded study
+  and says so on the run bar.
+- **Changed inputs need a real run.** A replay shows the study's own scenario
+  and settings. When the user changes the supplier, the week or a rule, the
+  page says the figures shown are still the recorded ones until a run is made.
+  It never redraws a result the engine did not compute.
+- **Numbers from one source**, each with a test, as today.
+- **Use case 3's comparison** needs a monthly-cycle run on the same network.
+  Until it exists on the demo network, the page cites the paper's figures as
+  the paper's, with its network named.
+
+## 12. Build order
+
+1. Overview page, the agent row with icons, the agent card (read-only rules
+   and settings).
+2. Use case 1 complete, on replayed data: scenario inputs, both phases, run
+   bar and log, result, recommendation with the three actions as drafts.
+3. Use case 2.
+4. Use case 3, with the monthly-cycle study run.
+5. Editable settings saved to the scenario; rules or LLM switch; live Run.
+6. "Your company" and the Lab panel in the same look; storyline and video
+   script rewritten to the three use cases.
+
+Each step ends with screenshots (desktop and phone), the text-budget test, and
+the gates.
+
+## 13. Open points
+
+- Whether the engine can run a monthly planning cycle on the demo network as
+  it stands, or needs engine work (which would mean an engine version bump).
+- Which LLM provider and model the project uses for the judgement agents.
+- Whether "Adopt for the next cycle" writes the project's default settings or
+  a named scenario.
