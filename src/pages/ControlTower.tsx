@@ -184,7 +184,7 @@ function Tower() {
           <Link to="/control-tower" className="flex min-h-11 items-center gap-1 self-start text-[13px] text-muted-foreground hover:text-foreground md:min-h-0" data-testid="to-overview">
             <ArrowLeft className="h-4 w-4" aria-hidden />Overview
           </Link>
-          {uc.id === "sense" ? <CaseSense onAgent={setAgent} changed={changed} /> : uc.id === "plan" ? <CasePlan onAgent={setAgent} changed={changed} /> : <CasePrepareReact onAgent={setAgent} changed={changed} />}
+          {uc.id === "sense" ? <CaseSense onAgent={setAgent} changed={changed} settings={draft} /> : uc.id === "plan" ? <CasePlan onAgent={setAgent} changed={changed} settings={draft} /> : <CasePrepareReact onAgent={setAgent} changed={changed} settings={draft} />}
         </>
       ) : <Overview onAgent={setAgent} />}
       <AgentCard agent={agent} onClose={() => setAgent(null)} recorded={RECORDED_SETTINGS} draft={draft} onDraft={setDraft}

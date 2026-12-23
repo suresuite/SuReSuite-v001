@@ -1,6 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowRight, Download, FileText, Info as InfoIcon, Mail, Play } from "lucide-react";
-import { Link } from "react-router-dom";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -176,7 +175,7 @@ export function Actions({ recommend, message, reportName, report }: { recommend:
         {recommend.map((r) => <li key={r} className="flex gap-2"><ArrowRight className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{r}</li>)}
       </ul>
       <div className="flex flex-col gap-2 md:flex-row">
-        <Button asChild className={B}><Link to="/control-tower?view=company" data-action="adopt">Adopt for next cycle</Link></Button>
+        <Button asChild className={B}><a href="#own-data" data-action="adopt">Adopt for next cycle</a></Button>
         <Button variant="outline" className={B} onClick={() => setDraft(message)} data-action="message"><Mail className="mr-1.5 h-4 w-4" aria-hidden />Draft a message</Button>
         <Button variant="outline" className={B} onClick={save} data-action="report"><FileText className="mr-1.5 h-4 w-4" aria-hidden />Stakeholder report</Button>
       </div>

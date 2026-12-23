@@ -7,6 +7,7 @@ import { PLAN, PLAN_WORDS, planTests, recordedNumber, runLog } from "@/lib/sim/t
 import { pickedExchange } from "@/lib/sim/towerSteps";
 import { cn } from "@/lib/utils";
 import { AgentRow } from "./AgentRow";
+import { LiveGate } from "./LiveGate";
 import { Actions, Block, Chip, FIELD, Field, Figure, Info, Micro, Phase, RunBar, TopBand } from "./CaseParts";
 import { TONE } from "./tone";
 
@@ -40,7 +41,7 @@ function TestChart() {
   );
 }
 
-export default function CasePlan({ onAgent, changed }: { onAgent: (id: string) => void; changed: boolean }) {
+export default function CasePlan({ onAgent, changed, settings }: { onAgent: (id: string) => void; changed: boolean; settings: Record<string, unknown> }) {
   const recorded = { cycle: recordedNumber("cycle_weeks"), horizon: HORIZON };
   const [sc, setSc] = useState(recorded);
   const week = useMemo(() => pickedExchange([
@@ -103,7 +104,10 @@ export default function CasePlan({ onAgent, changed }: { onAgent: (id: string) =
         </div>
       </Block>
 
-      <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} /></Block>
+      <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} />
+        <LiveGate stops={false} plan={{ settings: { ...settings, rehearsal: true, cycle_weeks: sc.cycle, rehearsal_horizon_weeks: sc.horizon } }}
+          writes={[sc.cycle === 1 ? "A plan every week" : `A plan every ${sc.cycle} weeks`, `Look ahead ${sc.horizon} weeks`, `${Object.keys(settings).length} agent settings changed`]} />
+      </Block>
 
       <Block n={4} id="result" title="Result" aside={`The plan changed in ${switched} of ${tests.length} calm weeks`}>
         <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">

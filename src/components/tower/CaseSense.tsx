@@ -7,6 +7,7 @@ import { SENSE, recordedNumber, returnEstimates, runLog, warningPath } from "@/l
 import { pickedExchange } from "@/lib/sim/towerSteps";
 import { cn } from "@/lib/utils";
 import { AgentRow } from "./AgentRow";
+import { LiveGate } from "./LiveGate";
 import { Actions, Block, FIELD, Field, Figure, Info, Micro, Phase, RunBar, TopBand } from "./CaseParts";
 import { TONE } from "./tone";
 
@@ -68,7 +69,7 @@ function ReturnChart() {
   );
 }
 
-export default function CaseSense({ onAgent, changed }: { onAgent: (id: string) => void; changed: boolean }) {
+export default function CaseSense({ onAgent, changed, settings }: { onAgent: (id: string) => void; changed: boolean; settings: Record<string, unknown> }) {
   const recorded = { week: SENSE.warningWeek, stop: SENSE.stopWeek, threshold: recordedNumber("alert_threshold") * 100 };
   const [sc, setSc] = useState(recorded);
   const sense = useMemo(() => pickedExchange([
@@ -139,7 +140,10 @@ export default function CaseSense({ onAgent, changed }: { onAgent: (id: string) 
         </div>
       </Block>
 
-      <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} /></Block>
+      <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} />
+        <LiveGate stops={false} plan={{ settings: { ...settings, risk_sensing: true, alert_threshold: sc.threshold / 100 } }}
+          writes={[`Alert at ${sc.threshold} % or more`, `${Object.keys(settings).length} agent settings changed`]} />
+      </Block>
 
       <Block n={4} id="result" title="Result" aside={`${SENSE.notice} weeks to prepare, none in the usual plan`}>
         <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
