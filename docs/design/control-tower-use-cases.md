@@ -570,3 +570,15 @@ chosen week every recorded message in the order it was sent, between every party
 that spoke (`weekExchange`, `messageWeeks`). Nothing is picked or summarised; the
 lines are the run's records in plain words, and a test fails if a message kind
 shows its code instead of words.
+
+### WP CT24 — the product's own header, and a lean account notice
+
+The Control Tower drew its own header bar. It now wears `<PageHeader>` like every
+other page: title, the view switch, the project select (`HDR_PROJECT_SELECT`, for a
+signed-in user) and "Open the Lab". On a phone the view switch moves to its own row
+so the title and the project keep the bar.
+
+The password-expiry notice was a full alert above every header. It is now one lean
+amber line with a small pulsing light, directly **under** the header, on every page
+that has a `<PageHeader>`; `PageLayout` shows it at the top only where a page has
+no such header (`HeaderNoticeContext`).

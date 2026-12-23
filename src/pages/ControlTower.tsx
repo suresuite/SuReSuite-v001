@@ -12,6 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageLayout } from "@/components/shared";
+import { useIsMobile } from "@/hooks/use-is-mobile";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { HDR_OUTLINE_BUTTON } from "@/components/shared/headerControls";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { ConversationView } from "@/components/sim/AgentConversation";
@@ -42,6 +45,9 @@ const YourCompany = lazyChunk(() => import("@/components/tower/YourCompany"));
 type View = "quarter" | "company" | "story";
 
 /** Where we are: the six steps as a progress rail, the current one marked. Also the video's tracker. */
+// Only a signed-in user has projects, so only then load the hooks that read them.
+const HeaderProject = lazyChunk(() => import("@/components/tower/HeaderProject"));
+
 function ChapterStrip({ at, onStep }: { at: ChapterId; onStep: (id: ChapterId) => void }) {
   const now = CHAPTERS.findIndex((c) => c.id === at);
   return (
@@ -204,35 +210,42 @@ function Body() {
     return () => { document.title = previous; };
   }, []);
   const tabs: [View, string][] = [["quarter", "Overview"], ["company", "Your company"], ["story", "How it works"]];
+  const phone = useIsMobile();
+  const tabRow = (
+    <div role="tablist" aria-label="View" className="flex items-center gap-0.5 rounded-[5px] border border-border bg-background p-[3px] md:h-9">
+      {tabs.map(([k, label]) => (
+        <button key={k} type="button" role="tab" aria-selected={view === k} data-view={k}
+          onClick={() => setQ(k === "quarter" ? {} : { view: k }, { replace: true })}
+          className={cn("whitespace-nowrap rounded-[3px] px-2.5 text-[12px] font-medium md:h-7",
+            view === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <div className="min-h-dvh bg-[hsl(var(--surface-sunken))] text-foreground" data-testid="control-tower">
-      <header className="border-b border-header-border bg-header-background">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2 md:px-8 md:py-2.5">
-          <h1 className="text-[length:var(--fs-page-title)] font-semibold leading-tight md:text-[15px]">SC Resilience Control Tower</h1>
-          <div className="flex items-center gap-1">
-            <div role="tablist" aria-label="View" className="flex gap-1">
-              {tabs.map(([k, label]) => (
-                <button key={k} type="button" role="tab" aria-selected={view === k} data-view={k}
-                  onClick={() => setQ(k === "quarter" ? {} : { view: k }, { replace: true })}
-                  className={cn("min-h-11 whitespace-nowrap rounded-sm px-3 text-[13px] md:h-8 md:min-h-0",
-                    view === k ? "bg-foreground font-medium text-background" : "text-muted-foreground hover:text-foreground")}>
-                  {label}
-                </button>
-              ))}
-            </div>
+      {/* The product's own header, as on every other page: title, then page controls, the project select, the primary link. */}
+      <div className="px-[clamp(0.75rem,4vw,1.125rem)] pt-4 md:px-12 md:pt-6 [&>div]:mb-0">
+        <PageHeader title="SC Resilience Control Tower" rightContent={
+          <>
+            {!phone && tabRow}
+            {user && !demo && <Suspense fallback={null}><HeaderProject /></Suspense>}
             {user && !demo && (
-              <Button asChild size="sm" variant="outline" className="ml-2 hidden h-11 md:inline-flex md:h-8">
+              <Button asChild variant="outline" className={cn("hidden h-11 md:inline-flex", HDR_OUTLINE_BUTTON)}>
                 <Link to="/simulation-lab">Open the Lab</Link>
               </Button>
             )}
             {!user && (
-              <Button asChild size="sm" variant="outline" className="ml-2 hidden h-11 md:inline-flex md:h-8">
+              <Button asChild variant="outline" className={cn("hidden h-11 md:inline-flex", HDR_OUTLINE_BUTTON)}>
                 <Link to="/auth">Sign in</Link>
               </Button>
             )}
-          </div>
-        </div>
-      </header>
+          </>
+        } />
+      </div>
+      {/* On a phone the header keeps the title and the project; the views get their own row. */}
+      {phone && <div className="flex px-[clamp(0.75rem,4vw,1.125rem)] pt-3 [&>div]:w-full [&_button]:min-h-11 [&_button]:flex-1">{tabRow}</div>}
       {view === "quarter" ? (
         <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-4 px-4 py-4 md:px-8 md:py-5">{q.get("step") ? <Quarter /> : <Tower />}</main>
       ) : view === "company" ? (
