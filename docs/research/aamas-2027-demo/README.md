@@ -30,7 +30,7 @@ cd docs/research/aamas-2027-demo && latexmk -pdf main.tex
   demo track is too. If so, use the class's anonymous option and an unlisted video
   with no names.
 - **Co-author.** Prof. Ivanov is listed pending his agreement.
-- **Supervisor note.** Only if submitted as a student paper: one page, appended, not counted.
+- **Supervisor note.** `supervisor-note.tex` is a DRAFT in Prof. Ivanov's voice for him to edit and sign; its [brackets] are facts only he can confirm. It is appended as page 5 for a student submission; remove the `\input` line in `main.tex` otherwise.
 - **INCOM citation.** `nguyen2027incom` is cited as a manuscript; update it once
   it has a venue status.
 
