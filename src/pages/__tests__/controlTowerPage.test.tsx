@@ -19,7 +19,8 @@ import ControlTower from "../ControlTower";
 import { arm, headline, pct, signedMoney, study, type ArmKey } from "@/lib/sim/demoStory";
 import { CHAPTERS } from "@/lib/sim/storyChapters";
 import { recordedTrace } from "@/lib/sim/demoStoryTrace";
-import { STEP_NAMES, customerFill, moments, nowLine, scoreSoFar, weeksFile } from "@/lib/sim/towerReplay";
+import { STEP_NAMES, customerFill, moments, scoreSoFar, weeksFile } from "@/lib/sim/towerReplay";
+import { LATE, TOWER_STEPS, networkState, towerStep } from "@/lib/sim/towerSteps";
 import { STORY_WEEKS } from "@/components/demo/story/storyTheme";
 
 const render = (url: string) => renderToStaticMarkup(
@@ -40,8 +41,8 @@ const all = (re: RegExp, s: string) => [...s.matchAll(re)].map((m) => m[1]);
 
 describe("the Control Tower page", () => {
   it("opens with no account and no project, on the study's numbers", () => {
-    const text = plain(html);
-    expect(text).toContain("SC Resilience Control Tower");
+    expect(plain(html)).toContain("SC Resilience Control Tower");
+    const text = plain(render("/control-tower?step=result"));
     expect(text).toContain(pct(headline.usual.fill));
     expect(text).toContain(pct(headline.tower.fill));
     expect(text).toContain(signedMoney(headline.gain.mean));
@@ -66,7 +67,7 @@ describe("the Control Tower page", () => {
   });
 
   it("writes nothing: no database call and no form on the page", () => {
-    for (const f of ["src/pages/ControlTower.tsx", "src/components/tower/TwinReplay.tsx", "src/lib/sim/towerReplay.ts"]) {
+    for (const f of ["src/pages/ControlTower.tsx", "src/components/tower/GuidedStory.tsx", "src/components/tower/NetworkSchematic.tsx", "src/lib/sim/towerReplay.ts"]) {
       const src = readFileSync(f, "utf8");
       expect(src).not.toMatch(/supabase|\.rpc\(|fetch\(/);
     }
@@ -81,35 +82,43 @@ describe("the Control Tower page", () => {
   });
 });
 
-describe("the text budget (design document, question 5)", () => {
-  const SCREENS = ["quarter", "result"];
+describe("the text budget (design document, question 5), on every step", () => {
+  const pages = TOWER_STEPS.map((st) => ({ id: st.id, html: render(`/control-tower?step=${st.id}`) }));
+  /** A step's own screen, without its pictures and its small print. */
+  const body = (page: string) => {
+    const from = page.indexOf("data-screen=");
+    return page.slice(from)
+      .replace(/<svg[\s\S]*?<\/svg>/g, " ")
+      .replace(/<div[^>]*data-testid="schematic-list"[\s\S]*?<\/ul><\/div>/g, " ")
+      .replace(/<p[^>]*data-provenance[^>]*>[\s\S]*?<\/p>/g, " ");
+  };
   it("at most 90 words on a screen before a click, pictures and small print apart", () => {
-    for (const s of SCREENS) expect(words(screen(s)).length, s).toBeLessThanOrEqual(90);
+    for (const pg of pages) expect(words(body(pg.html)).length, pg.id).toBeLessThanOrEqual(90);
   });
   it("headings of at most 6 words", () => {
-    for (const s of SCREENS) for (const h of all(/<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/g, screen(s))) {
-      expect(words(h).length, h).toBeLessThanOrEqual(6);
+    for (const pg of pages) for (const h of all(/<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/g, body(pg.html))) {
+      expect(words(h).length, `${pg.id}: ${plain(h)}`).toBeLessThanOrEqual(6);
     }
   });
   it("buttons of at most 3 words (a row that quotes a recorded message is not a button label)", () => {
-    for (const s of SCREENS) {
-      const body = screen(s).replace(/<button[^>]*data-decision[\s\S]*?<\/button>/g, " ");
-      for (const b of all(/<button[^>]*>([\s\S]*?)<\/button>/g, body)) expect(words(b).length, plain(b)).toBeLessThanOrEqual(4);
-      for (const b of all(/<button[^>]*>([\s\S]*?)<\/button>/g, body).filter((x) => !/Compare step by step/.test(x))) {
+    for (const pg of pages) {
+      const b0 = body(pg.html).replace(/<button[^>]*data-decision[\s\S]*?<\/button>/g, " ");
+      for (const b of all(/<button[^>]*>([\s\S]*?)<\/button>/g, b0)) expect(words(b).length, plain(b)).toBeLessThanOrEqual(4);
+      for (const b of all(/<button[^>]*>([\s\S]*?)<\/button>/g, b0).filter((x) => !/Compare step by step/.test(x))) {
         expect(words(b).length, plain(b)).toBeLessThanOrEqual(3);
       }
     }
   });
-  it("one helper line of at most 12 words", () => {
-    const helper = all(/<p class="text-sm text-muted-foreground">([\s\S]*?)<\/p>/g, screen("quarter"));
-    expect(helper).toHaveLength(1);
-    expect(words(helper[0]).length).toBeLessThanOrEqual(12);
+  it("one answer line of at most 12 words", () => {
+    for (const st of TOWER_STEPS) expect(words(st.answer).length, st.id).toBeLessThanOrEqual(12);
+    for (const pg of pages.filter((x) => x.id !== "result")) expect(all(/data-testid="(step-answer)"/g, pg.html), pg.id).toHaveLength(1);
   });
-  it("one primary button on the first screen", () => {
-    const primary = all(/<button[^>]*class="([^"]*)"/g, screen("quarter")).filter((c) => /bg-primary/.test(c));
-    // "Play the quarter", the plan now on the right, and (phone only) the copy now shown.
-    expect(html).toContain('data-testid="play-quarter"');
-    expect(primary.length).toBeLessThanOrEqual(3);
+  it("one primary button on a step: the way forward", () => {
+    for (const pg of pages) {
+      const primary = all(/<button[^>]*class="([^"]*)"/g, body(pg.html)).filter((c) => /bg-primary/.test(c));
+      expect(primary.length, pg.id).toBeLessThanOrEqual(1);
+      if (pg.id !== "result") expect(pg.html, pg.id).toContain('data-testid="step-next"');
+    }
   });
 });
 
@@ -146,20 +155,39 @@ describe("the week-by-week file agrees with the study (one source)", () => {
   });
 });
 
-describe("the redrawn quarter (WP CT4)", () => {
-  it("has one chart, one headline and both plans' numbers", () => {
-    expect(html).toContain('data-testid="quarter-chart"');
-    expect(html).toContain('data-testid="now-line"');
-    expect(html).toContain('data-score="usual"');
-    expect(html).toContain('data-score="agents"');
+describe("the guided story (WP CT5)", () => {
+  it("one step a screen, in the storyline's order, each with its own address", () => {
+    expect(TOWER_STEPS.map((x) => x.id)).toEqual(CHAPTERS.map((c) => c.id));
+    for (const st of TOWER_STEPS) expect(render(`/control-tower?step=${st.id}`)).toContain(st.id === "result" ? 'data-screen="result"' : `data-step="${st.id}"`);
+    expect(html).toContain('data-step="problem"');
   });
-  it("the headline of a week follows the study's own events, in at most eight words", () => {
+  it("the problem is drawn under the usual plan and every other step with the agents", () => {
+    expect(html).toContain("Usual plan</span>");
+    expect(render("/control-tower?step=respond")).toMatch(/data-testid="plan-tag"[^>]*>With the agents/);
+  });
+  it("a headline's numbers are the study's", () => {
     const e = study.events;
-    expect(nowLine(e.supply_warning.week - 1)).toMatch(/Calm/);
-    expect(nowLine(e.supply_warning.week)).toContain(`Supplier ${e.outage.supplier} may stop`);
-    expect(nowLine(e.outage.from_week)).toContain("has stopped");
-    expect(nowLine(e.surge.from_week)).toContain(`Customer ${e.surge.customer} orders more`);
-    expect(nowLine(e.outage.to_week + 1)).toContain("is back");
-    for (let w = STORY_WEEKS.from; w <= STORY_WEEKS.to; w += 1) expect(words(nowLine(w)).length, String(w)).toBeLessThanOrEqual(8);
+    expect(towerStep("problem").headline).toContain(`${e.outage.weeks} weeks`);
+    expect(towerStep("recover").headline).toContain(`${((e.surge.factor - 1) * 100).toFixed(0)} %`);
+    expect(towerStep("nonsense").id).toBe("problem");
+  });
+  it("the network of a week is the study's: who is stopped, who waits, what is ordered", () => {
+    const e = study.events;
+    const mid = e.surge.from_week + 4;
+    const usual = networkState("static", mid, recordedTrace);
+    const tower = networkState("tower", mid, recordedTrace);
+    expect(usual.suppliers.find((x) => x.id === e.outage.supplier)!.status).toBe("stopped");
+    expect(tower.suppliers.find((x) => x.id === e.outage.supplier)!.status).toBe("stopped");
+    for (const c of usual.customers) { expect(c.delivered).toBeCloseTo(customerFill("static", c.id, mid), 6); expect(c.late).toBe(c.delivered < LATE); }
+    expect(usual.customers.every((c) => c.late)).toBe(true);
+    expect(tower.customers.some((c) => c.late)).toBe(false);
+    const calm = networkState("tower", e.supply_warning.week - 2, recordedTrace);
+    expect(calm.suppliers.find((x) => x.id === e.rival.supplier)!.status).toBe("booked");
+    expect(calm.suppliers.find((x) => x.id === e.outage.supplier)!.status).toBe("running");
+    // No backup is booked under the usual plan.
+    expect(networkState("static", e.supply_warning.week - 2, recordedTrace).suppliers.every((x) => x.status === "running")).toBe(true);
+  });
+  it("every step with decisions quotes the recorded run", () => {
+    for (const id of ["prepare", "sense", "respond", "recover"]) expect(render(`/control-tower?step=${id}`), id).toContain("data-decision=");
   });
 });

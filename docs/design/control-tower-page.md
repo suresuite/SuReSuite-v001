@@ -53,6 +53,20 @@ The author's reading of CT1 to CT3: hard to read, hard to find a detail, nothing
 - **The result** opens on one filled block for the headline number; each decision row carries its step.
 - **Your company** is three numbered cards and a "Your plan" summary that holds the one primary button.
 
+## CT5: a guided story, drawn as an industrial application
+
+The author judged CT4 no better: too much on one screen, pictures that do not explain, a plain look, no path to follow. Three mock-ups of one step were drawn; the author chose the scene ("option A") and asked for a professional, industrial design. CT5 replaces the replay screen of CT1 and CT4.
+
+- **One step a screen.** The problem, 1 Prepare, 2 Sense, 3 Respond, 4 Recover, the result. Each has its own address (`?step=`), a progress rail on top, and one primary button: Next.
+- **One message.** A headline of at most six words says what happens; the line after it, in the accent, says what is done. Both read their numbers from the study (`towerSteps.ts`).
+- **The network as a process schematic** (`NetworkSchematic.tsx`): a status card per supplier and customer with a status bar and word (Stopped, Warning, Backup booked, Backup in use, Running, No orders), units ordered a week, share delivered; right-angled flow lines whose weight is what they carry. On a phone the same week is a status list.
+- **The problem is drawn under the usual plan; every other step with the agents.** The panel says which.
+- **Recorded decisions** of the step, in the recorded run's own words, each opening the conversation.
+- **Where the step sits**: a thin strip of both plans' weekly deliveries with the outage shaded and a marker at this week.
+- **Look**: a dark bar, 4 px radii, uppercase micro-labels, tabular numbers, one accent.
+
+Removed with the replay: the play button, the week slider and "Compare with" on the picture. The ladder stays under "Compare step by step" on the result.
+
 Deferred, and why:
 - **The video brief, the video script and storyline §8** still name the story screen. The author asked to leave the video until 25 December. The video's start address redirects to the story view, which keeps its sections and its recorder handle; that it still records has not been tried.
 - **The Lab's own screenshots** in `demo-screenshots/` are kept until CT3 changes the panel they show.

@@ -16,19 +16,17 @@ These are renders of the real Lab components (`DemandShockEditor`, `Coordination
 
 ## The Control Tower page (G23 WP CT1)
 
-`control-tower/` holds the page `/control-tower` in every state it has today, at 1440 by 900 (`-desktop`) and on an iPhone 13 (`-phone`). They are taken from a production build with no database: everything shown is replayed from the study's files, and the page says so. Retake them with `node scripts/demo/tower-shots.mjs demo-screenshots/control-tower` against a local server on port 4182.
+`control-tower/` holds the page `/control-tower` as of WP CT5, at 1440 by 900 (`-desktop`) and on an iPhone 13 (`-phone`). The page is a guided story, one step a screen. Everything shown is replayed from the study's files, with no database, and the page says so. Retake them with `node scripts/demo/tower-shots.mjs demo-screenshots/control-tower` against a local server on port 4182.
 
-| File | Shows |
+| File | What it shows |
 |---|---|
-| `1-quarter-start` | The first screen: the whole quarter, both plans, one button |
-| `2-week-22-sense` | The first warning, traced to Supplier A |
-| `3-week-31-respond` | Supplier A stopped; capacity won at Supplier B |
-| `4-week-38-recover` | The key customer orders more; the usual plan delivers nothing |
-| `5-week-50-end` | After the trouble |
-| `6-step-earlier-agents` | "What did each ability add?" with another plan on the right |
-| `7-result` | The result, with "Compare step by step" open |
-| `8-conversation` | A decision opened in the recorded conversation |
-| `9-how-it-works` | The story view |
-| `10-your-company` | "Your company": three decisions, drawn with sample values and no database; nothing in it is a result |
-
-The files above this section show the Lab's own agents panel, which is unchanged.
+| `1-the-problem-*` | The problem, under the usual plan, week 38 |
+| `2-prepare-*` | Step 1: backup capacity booked |
+| `3-sense-*` | Step 2: the warning traced to Supplier A |
+| `4-respond-*` | Step 3: Supplier A stops, the agents buy from Supplier B |
+| `5-recover-*` | Step 4: the key customer orders more |
+| `6-result-*` | The result |
+| `7-result-steps-*` | The result with "Compare step by step" open |
+| `8-conversation-*` | The recorded conversation behind a decision |
+| `9-how-it-works-*` | The "How it works" view |
+| `10-your-company-*` | "Your company" with sample values (taken before the dark header of CT5) |

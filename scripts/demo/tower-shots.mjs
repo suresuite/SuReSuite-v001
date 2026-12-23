@@ -4,16 +4,15 @@
 import { chromium, devices } from "playwright";
 const out = process.argv[2] ?? "demo-screenshots";
 const base = process.env.TOWER_URL ?? "http://127.0.0.1:4182";
-const seek = (w) => async (p) => { await p.evaluate((x) => window.__controlTower.seek(x), w); };
 const shots = [
-  ["1-quarter-start", "/control-tower", null],
-  ["2-week-22-sense", "/control-tower", seek(22)],
-  ["3-week-31-respond", "/control-tower", seek(31)],
-  ["4-week-38-recover", "/control-tower", seek(38)],
-  ["5-week-50-end", "/control-tower", seek(50)],
-  ["6-step-earlier-agents", "/control-tower", async (p) => { await p.getByRole("button", { name: "Earlier agents" }).click(); }],
-  ["7-result", "/control-tower", async (p) => { await p.locator("#result").scrollIntoViewIfNeeded(); await p.getByTestId("compare-steps").click(); await p.locator("#result").evaluate((el) => el.scrollIntoView()); }],
-  ["8-conversation", "/control-tower", async (p) => { await p.locator('#result [data-decision="respond"]').click(); }],
+  ["1-the-problem", "/control-tower", null],
+  ["2-prepare", "/control-tower?step=prepare", null],
+  ["3-sense", "/control-tower?step=sense", null],
+  ["4-respond", "/control-tower?step=respond", null],
+  ["5-recover", "/control-tower?step=recover", null],
+  ["6-result", "/control-tower?step=result", null],
+  ["7-result-steps", "/control-tower?step=result", async (p) => { await p.getByTestId("compare-steps").click(); await p.getByTestId("compare-steps").scrollIntoViewIfNeeded(); }],
+  ["8-conversation", "/control-tower?step=respond", async (p) => { await p.locator("[data-decision]").first().click(); }],
   ["9-how-it-works", "/control-tower?view=story", null],
 ];
 const b = await chromium.launch();
