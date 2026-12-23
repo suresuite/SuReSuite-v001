@@ -112,7 +112,7 @@ def write_table() -> None:
         "prepare": "\\quad + Prepare (nexus budget)",
         "internal": "\\quad + Internal levers",
         "revenue": "\\quad + Customer negotiation",
-        "tower": "\\quad + Rehearsal = \\textbf{Control Tower}",
+        "tower": "\\quad + Rehearsal = \\textbf{SuReSuite agents}",
     }
     rows = []
     for a in STUDY["ladder"]:
@@ -126,7 +126,7 @@ def write_table() -> None:
     storm = next(w for w in STUDY["llm_strategist"]["worlds"] if w["key"] == "perfect storm")["llm_strategist"]
     rows.append("\\midrule")
     rows.append(
-        f"\\quad + LLM strategists (recorded) & {pct(storm['fill']['mean'])}\\,$\\pm$\\,"
+        f"\\quad + LLM advisors (recorded) & {pct(storm['fill']['mean'])}\\,$\\pm$\\,"
         f"{pct(storm['fill']['half_width'])} & {pct(storm['key_fill']['mean'])} & "
         f"{storm['net_revenue']['mean'] / 1000:.1f} \\\\"
     )

@@ -1,47 +1,59 @@
-% Fig. 2, think slow, act fast, in the house style of the INCOM paper: grey cards
-% are an AI model, white cards with an ink border are deterministic code, black is
-% a person, blue marks the check every LLM proposal must pass, red is a refusal.
+% Fig. 2, the SuReSuite platform, in the house style of the INCOM paper: grey cards
+% are an AI model, white cards with an ink border are deterministic code, black is a
+% person, blue marks the check every LLM proposal must pass, red is a refusal.
 \begin{tikzpicture}[ss]
-  % ---- Layer 1: think slow
-  \fill[band] (0.1,6.1) rectangle (10.8,8.55);
-  \node[head,text=ssInk] at (0.3,8.38) {\sshead{Layer 1 \textperiodcentered\ Think slow}};
-  \node[lab,anchor=north west,inner sep=0pt] at (0.3,8.0) {LLM strategists, at weeks \WarnWeek\ and \ForecastWeek};
-  \ssbox{ai}{risk}{0.3}{6.35}{2.45}{1.05}{\sst{Risk manager}\\ \sss{how bad, how soon?}}
-  \ssbox{ai}{lead1}{3.25}{6.35}{2.45}{1.05}{\sst{Planning lead}\\ \sss{which settings?}}
-  \ssbox{code,used}{gate}{6.75}{6.35}{3.85}{1.05}{\sst{Simulator gate}\\ \sss{tests each proposal in the twin}}
-  \draw[flow] (risk.east) -- (lead1.west) node[lab,midway,above] {};
+  % ---- the user, outside the platform
+  \fill[band] (0.1,10.05) rectangle (10.8,11.35);
+  \node[head,text=ssInk] at (0.3,11.15) {\sshead{User}};
+  \node[lab,anchor=north west,inner sep=0pt] at (0.3,10.77) {supply chain planner};
+  \ssbox{person}{plan}{3.6}{10.25}{7.0}{0.9}{\sst{Planner}\\ \sss{sets the disruption and budget, reads every decision}}
+  \draw[flow] (5.6,10.25) -- (5.6,9.65) node[lab,midway,left] {scenario};
+  \draw[flow] (8.6,9.65) -- (8.6,10.25) node[lab,midway,right] {decisions and reasons};
+
+  % ---- the platform
+  \draw[frame] (0.0,0.0) rectangle (10.9,9.65);
+
+  % Layer 1: optional LLM advisors
+  \fill[band] (0.1,6.85) rectangle (10.8,9.25);
+  \node[head,text=ssInk] at (0.3,9.08) {\sshead{LLM advisors}};
+  \node[lab,anchor=north west,inner sep=0pt] at (0.3,8.7) {optional; weeks \WarnWeek\ and \ForecastWeek};
+  \ssbox{ai}{risk}{0.3}{7.1}{2.45}{1.05}{\sst{Risk advisor}\\ \sss{how bad, how soon?}}
+  \ssbox{ai}{lead1}{3.25}{7.1}{2.45}{1.05}{\sst{Planning advisor}\\ \sss{which settings?}}
+  \ssbox{code,used}{gate}{6.75}{7.1}{3.85}{1.05}{\sst{Simulator check}\\ \sss{keeps a proposal only if better}}
+  \draw[flow] (risk.east) -- (lead1.west);
   \draw[flow] ([yshift=5pt]lead1.east) -- ([yshift=5pt]gate.west) node[lab,midway,above] {proposal};
   \draw[stop] ([yshift=-5pt]gate.west) -- ([yshift=-5pt]lead1.east) node[rlab,midway,below] {worse};
-  \node[bdg] at (gate.north east) {gate};
 
-  % ---- Layer 2: act fast
-  \fill[band] (0.1,2.85) rectangle (10.8,5.55);
-  \node[head,text=ssInk] at (0.3,5.38) {\sshead{Layer 2 \textperiodcentered\ Act fast}};
-  \node[lab,anchor=north west,inner sep=0pt] at (0.3,5.0) {rule-based department agents, every week};
+  % Layer 2: the agent team
+  \fill[band] (0.1,3.6) rectangle (10.8,6.3);
+  \node[head,text=ssInk] at (0.3,6.13) {\sshead{Agent team}};
+  \node[lab,anchor=north west,inner sep=0pt] at (0.3,5.75) {rule-based, every week};
   \foreach \n/\t [count=\i from 0] in {risk2/Risk, net/{Network\\analyst}, fin/Finance, proc/{Procure-\\ment},
                                        prod/{Produc-\\tion}, lead/{Planning\\lead}, log/{Logis-\\tics}, sal/Sales} {
-    \ssbox{code}{\n}{0.3+1.3*\i}{3.75}{1.2}{0.85}{\sst{\t}}
-    \draw[ssInk,line width=0.5pt] (0.9+1.3*\i,3.75) -- (0.9+1.3*\i,3.38);
+    \ssbox{code}{\n}{0.3+1.3*\i}{4.5}{1.2}{0.85}{\sst{\t}}
+    \draw[ssInk,line width=0.5pt] (0.9+1.3*\i,4.5) -- (0.9+1.3*\i,4.13);
   }
-  \draw[ssInk,line width=0.5pt] (0.9,3.38) -- (10.0,3.38);
-  \node[lab,anchor=north west,inner sep=0pt] at (0.3,3.25) {FIPA-style messages};
-  % the planning lead and the gate: weekly rehearsal up, approved settings down
-  \draw[both,planned] (7.15,4.6) -- (7.15,6.35) node[onb,pos=0.32,anchor=east,xshift=-1pt] {rehearse};
-  \draw[flow] (7.75,6.35) -- (7.75,4.6) node[onb,pos=0.68,anchor=west,xshift=1pt] {approved};
+  \draw[ssInk,line width=0.5pt] (0.9,4.13) -- (10.0,4.13);
+  \node[lab,anchor=north west,inner sep=0pt] at (0.3,4.0) {FIPA-style messages};
+  % the planning lead and the simulator: weekly rehearsal, approved settings
+  \draw[both,planned] (7.15,5.35) -- (7.15,7.1) node[onb,pos=0.32,anchor=east,xshift=-1pt] {rehearse};
+  \draw[flow] (7.75,7.1) -- (7.75,5.35) node[onb,pos=0.68,anchor=west,xshift=1pt] {approved};
 
-  % ---- the world
-  \fill[band] (0.1,0.1) rectangle (10.8,2.3);
-  \node[head,text=ssInk] at (0.3,2.13) {\sshead{The world}};
-  \node[lab,anchor=north west,inner sep=0pt] at (0.3,1.75) {a discrete-event simulator};
-  \ssbox{world}{riv}{0.3}{0.35}{1.45}{0.85}{\sst{Rival}\\ \sss{buyer}}
-  \ssbox{world}{sup}{2.1}{0.35}{1.6}{0.85}{\sst{Suppliers}\\ \sss{A--E}}
-  \ssbox{world}{plant}{4.05}{0.35}{1.35}{0.85}{\sst{Plant}}
-  \ssbox{world}{cus}{5.75}{0.35}{1.75}{0.85}{\sst{Customers}\\ \sss{K, R1, R2}}
+  % Layer 3: the simulated supply chain
+  \fill[band] (0.1,0.4) rectangle (10.8,3.05);
+  \node[head,text=ssInk] at (0.3,2.88) {\sshead{Simulation engine}};
+  \node[lab,anchor=north west,inner sep=0pt] at (0.3,2.5) {the firm's supply chain};
+  \ssbox{world}{riv}{0.3}{0.65}{1.45}{0.85}{\sst{Rival}\\ \sss{buyer}}
+  \ssbox{world}{sup}{2.1}{0.65}{1.6}{0.85}{\sst{Suppliers}\\ \sss{A--E}}
+  \ssbox{world}{plant}{4.05}{0.65}{1.35}{0.85}{\sst{Plant}}
+  \ssbox{world}{cus}{5.75}{0.65}{1.75}{0.85}{\sst{Customers}\\ \sss{K, R1, R2}}
+  \ssbox{world}{data}{8.0}{0.65}{2.6}{0.85}{\sst{Project data}\\ \sss{versioned, shared}}
   \draw[flow,draw=ssMute] (riv.east) -- (sup.west);
   \draw[flow,draw=ssMute] (sup.east) -- (plant.west);
   \draw[flow,draw=ssMute] (plant.east) -- (cus.west);
-  \draw[flow] (4.45,1.2) -- (4.45,3.38) node[onl,pos=0.5,anchor=east] {signals};
-  \draw[flow] (5.0,3.38) -- (5.0,1.2) node[onl,pos=0.5,anchor=west] {actions};
-  \ssbox{person}{plan}{8.0}{0.35}{2.6}{0.85}{\sst{Planner}\\ \sss{reads every decision}}
-  \draw[flow,planned] (9.3,3.38) -- (9.3,1.2) node[onl,pos=0.5] {trace};
+  \draw[flow] (4.45,1.5) -- (4.45,4.13) node[onl,pos=0.5,anchor=east] {signals};
+  \draw[flow] (5.0,4.13) -- (5.0,1.5) node[onl,pos=0.5,anchor=west] {actions};
+
+  \node[anchor=east,fill=ssInk,text=white,rounded corners=1.6pt,inner xsep=6pt,inner ysep=3pt,
+        font=\sffamily\scriptsize\bfseries] at (10.6,0.0) {\sshead{SuReSuite platform}};
 \end{tikzpicture}

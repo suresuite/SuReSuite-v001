@@ -1,7 +1,7 @@
 # AAMAS 2027 demonstration paper (draft)
 
-> AUTHORED. The draft of the AAMAS 2027 demonstration paper on the SC Resilience
-> Control Tower (P-X.2). Due 27 December 2026 (AoE) on OpenReview, with a video of at
+> AUTHORED. The draft of the AAMAS 2027 demonstration paper, *SuReSuite: A Supply Chain
+> Resilience Platform Empowered by Multi-Agent Systems* (the P-X.2 agent team). Due 27 December 2026 (AoE) on OpenReview, with a video of at
 > most 5 minutes whose link goes on page 1. The storyline it follows is
 > `docs/demo/storyline.md`.
 
@@ -42,16 +42,17 @@ black card = a person, blue = the check every proposal must pass, red = a refusa
 a disruption**, light bands for layers, uppercase small-caps headers, blue badges.
 
 - **Fig. 1, the teaser** answers the one question a visitor has: what happens to
-  deliveries when the storm hits, with and without the agents. Blue is the Control
-  Tower; the two baselines are grey, and the usual plan is also dashed. Every line is
+  deliveries when the storm hits, with and without the agents. Blue is the SuReSuite
+  agents; the two baselines are grey, and the usual plan is also dashed. Every line is
   labelled where it sits alone, so nothing depends on colour. The act strip on top
   tells the story in four words; the blue badges tie four moments on the line to the
   decisions in the side panel. The moments are read from the decision trace, and the
   script stops if a re-run moves them.
-- **Fig. 2, the architecture** has three layers read top to bottom: think slow (grey
-  LLM cards), act fast (white rule-based cards), the world. The only paths into the
-  world go through the rule-based team, and the only path from an LLM to the team goes
-  through the blue simulator gate: that is the argument of the paper, drawn.
+- **Fig. 2, the platform** is SuReSuite itself: the planner above it, and inside the
+  platform frame three bands read top to bottom: optional LLM advisors (grey), the
+  rule-based agent team (white), the simulation engine. The only path into the
+  simulated supply chain is through the agent team, and the only path from an LLM to
+  the team is through the blue simulator check.
 - The line palette (blue `#2563EB`, greys `#6B6B6B` and `#A3A3A3`, red `#DC2626`)
   was checked with the dataviz palette validator for colour-vision separation and
   contrast. The light grey sits below 3:1 contrast, so it carries a direct label.
