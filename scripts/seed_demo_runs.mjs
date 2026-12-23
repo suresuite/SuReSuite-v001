@@ -10,7 +10,8 @@
 //   → save policy version A ("Baseline policies") from the project's current policies
 //   → set safety stock to 28 days, save version B, and put the policies back as they were
 //   → create the scenarios (a normal year; a 6-week outage of the microcontroller's main
-//     supplier; a 3-week plant shutdown), reusing any that exist by name
+//     supplier; a 3-week plant shutdown; and the paper's four planning systems under one
+//     16-week outage), reusing any that exist by name
 //   → run each scenario under each policy version, one at a time, and wait for it
 //
 // Idempotent: policy versions are content-addressed, scenarios are found by name, and
@@ -71,6 +72,23 @@ const SCENARIOS = [
     description: "The plant makes nothing for three weeks from week 20.",
     events: [outage("plant", 140, 21)],
   },
+  // The paper's question on this project (docs/design/control-tower-use-cases.md, WP CT27):
+  // the same 16-week outage of the main microcontroller supplier from week 32, planned
+  // four ways. The planning system is the Lab's own scenario field, and the frame is the
+  // one scripts/planning_systems/study_demo_project.py uses, so the Lab's runs and the
+  // Control Tower's figures are the same computation.
+  ...[
+    ["MRP alone", null],
+    ["IBP, monthly cycle", { enabled: true, mode: "central", cycle_weeks: 4, plan_latency_weeks: 4 }],
+    ["IBP, weekly cycle", { enabled: true, mode: "central" }],
+    ["Agents, weekly cycle", { enabled: true, mode: "mas" }],
+  ].map(([system, coordination]) => ({
+    name: `Planning systems \u00b7 ${system}`,
+    description: `Kestrel Microsystems ships nothing for 16 weeks from week 32. Planning: ${system}.`,
+    events: [outage(MAIN_MCU_SUPPLIER, 224, 112)],
+    frame: { horizon_days: 924, replications: 10, seed: 2027, crn: true },
+    recovery_overrides: coordination ? { coordination } : {},
+  })),
 ];
 const POLICY_LABELS = { A: "Baseline policies", B: "Safety stock 28 days" };
 
@@ -163,7 +181,8 @@ async function main() {
     let sc = existing.find((x) => x.name === s.name);
     if (!sc) {
       const created = await api("POST", `/projects/${pid}/scenarios`, {
-        name: s.name, description: s.description, ...FRAME, disruption_schedule: s.events,
+        name: s.name, description: s.description, ...(s.frame ?? FRAME), disruption_schedule: s.events,
+        ...(s.recovery_overrides ? { recovery_overrides: s.recovery_overrides } : {}),
       });
       sc = { id: created.id, name: s.name };
       console.log(`  created scenario "${s.name}"`);

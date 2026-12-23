@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { FROZEN_CELL } from "@/components/shared/frozenCell";
-import { CYCLE_COLUMNS, IBP_STEPS, MAS_STEPS, MAX_ROUNDS, SYSTEM_KEYS, WEEKLY_LOOP, cycleRow, gainOverIbp, paper, pct1, type SystemKey, type Weekly } from "@/lib/sim/planningSystems";
+import { CYCLE_COLUMNS, IBP_STEPS, LONGEST, MAS_STEPS, MAX_ROUNDS, SYSTEM_KEYS, WEEKLY_LOOP, cycleRow, demo, demoHeadline, demoPolicy, paper, pct1, type SystemKey, type Weekly } from "@/lib/sim/planningSystems";
 import { Chip, Info, Micro } from "./CaseParts";
 import { TONE } from "./tone";
 
@@ -11,16 +11,16 @@ const INK: Record<SystemKey, string> = { MAS: TONE.agents, IBP: "#18181b", MRP: 
 const NAME: Record<SystemKey, string> = { MRP: "MRP alone", IBP: "IBP, monthly", MAS: "Multi-agent, weekly" };
 
 /** Value fill rate per week for the three systems, labelled at the line ends. */
-function Lines({ weekly, mean, lo, hi, band, label }: { weekly: Weekly; mean: Record<SystemKey, number>; lo: number; hi: number; band?: [number, number]; label: string }) {
+function Lines({ weeks, weekly, mean, lo, hi, band, label }: { weeks: number[]; weekly: Weekly; mean: Record<SystemKey, number>; lo: number; hi: number; band?: [number, number]; label: string }) {
   const W = 560, H = 200, X = 34, R = 78, Y = 10, B = 24;
-  const weeks = paper.weeks;
   const x = (w: number) => X + ((w - weeks[0]) / (weeks[weeks.length - 1] - weeks[0])) * (W - X - R);
   const y = (v: number) => Y + (1 - (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * (H - Y - B);
   const ticks = [lo, (lo + hi) / 2, hi];
   const last = (k: SystemKey) => { const s = weekly[k]; for (let i = s.length - 1; i >= 0; i--) if (s[i] != null) return { i, v: s[i] as number }; return { i: 0, v: lo }; };
-  // Spread the end labels so they never sit on each other.
-  const ends = SYSTEM_KEYS.map((k) => ({ k, ...last(k), ty: y(last(k).v) })).sort((a, b) => a.ty - b.ty);
-  for (let i = 1; i < ends.length; i++) if (ends[i].ty - ends[i - 1].ty < 13) ends[i].ty = ends[i - 1].ty + 13;
+  // End labels: highest mean on top, spread so they never sit on each other.
+  const ends = SYSTEM_KEYS.map((k) => ({ k, ty: y(last(k).v) })).sort((p, q) => mean[q.k] - mean[p.k]);
+  ends[0].ty = Math.min(...ends.map((e) => e.ty));
+  for (let i = 1; i < ends.length; i++) ends[i].ty = Math.max(ends[i].ty, ends[i - 1].ty + 13);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={label} data-testid="systems-chart">
       {band && <rect x={x(band[0])} y={Y} width={x(band[1]) - x(band[0])} height={H - Y - B} fill="var(--brand-red)" opacity={0.08} />}
@@ -30,7 +30,7 @@ function Lines({ weekly, mean, lo, hi, band, label }: { weekly: Weekly; mean: Re
           <text x={X - 6} y={y(t) + 3.5} textAnchor="end" fontSize={10.5} fill="hsl(var(--muted-foreground))">{`${(t * 100).toFixed(0)}`}</text>
         </g>
       ))}
-      {[weeks[0], 48, 68, 88, 108, weeks[weeks.length - 1]].map((w) => (
+      {[weeks[0], 30, 50, 70, 90, 110, weeks[weeks.length - 1]].map((w) => (
         <text key={w} x={x(w)} y={H - 7} textAnchor="middle" fontSize={10.5} fill="hsl(var(--muted-foreground))">{w}</text>
       ))}
       {SYSTEM_KEYS.map((k) => {
@@ -64,30 +64,82 @@ function Steps({ title, steps, tone, signal }: { title: string; steps: { when: s
   );
 }
 
-/** The paper's comparison: three planning systems, the same supply chain, the same tools. */
-export default function PlanningSystems() {
-  const [sup, setSup] = useState(paper.disruptions[0].supplier);
-  const bau = paper.business_as_usual;
-  const d = paper.disruptions.find((x) => x.supplier === sup)!;
-  const who = paper.suppliers.find((s) => s.id === sup)!;
-  const gains = gainOverIbp();
-  const rows = ["mrp", "ibp_monthly", "ibp_weekly", "mas_weekly"].map(cycleRow);
+/** Fill rate per supplier case for the longest outage: one row a case, one bar a system. */
+function Cases({ rows }: { rows: { id: string; title: string; mean: Record<SystemKey, number> }[] }) {
   return (
-    <section id="systems" aria-labelledby="systems-title" className="flex flex-col gap-3" data-testid="planning-systems">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <ul className="flex flex-col gap-3" data-testid="supplier-cases">
+      {rows.map((r) => (
+        <li key={r.id} className="flex flex-col gap-1" data-case={r.id}>
+          <span className="text-[12px] font-medium">{r.title}</span>
+          {SYSTEM_KEYS.slice().reverse().map((k) => (
+            <span key={k} className="flex items-center gap-2 text-[11.5px] tabular-nums">
+              <span className="w-8 shrink-0 text-muted-foreground">{k}</span>
+              <span className="h-2 flex-1 rounded-sm bg-[var(--hair-divider)]"><span className="block h-2 rounded-sm" style={{ width: `${r.mean[k] * 100}%`, background: INK[k] }} /></span>
+              <span className="w-12 shrink-0 text-right font-semibold" style={{ color: INK[k] }}>{(r.mean[k] * 100).toFixed(1)}</span>
+            </span>
+          ))}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const SEG = "h-11 rounded-sm border px-3 text-[12.5px] font-medium md:h-8";
+function Switch<T extends string>({ label, value, options, onChange, attr }: { label: string; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; attr: string }) {
+  return (
+    <div role="tablist" aria-label={label} className="flex flex-wrap gap-1">
+      {options.map((o) => (
+        <button key={o.id} type="button" role="tab" aria-selected={o.id === value} {...{ [attr]: o.id }} onClick={() => onChange(o.id)}
+          className={cn(SEG, o.id === value ? "border-foreground bg-foreground text-background" : "border-[var(--hair-rule)] bg-card text-muted-foreground hover:text-foreground")}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Monthly planning or weekly agents: on the demo project with our engine, and in the paper. */
+export default function PlanningSystems() {
+  const [source, setSource] = useState<"project" | "paper">("project");
+  const [policyKey, setPolicyKey] = useState(demo.policies[0].key);
+  const [sup, setSup] = useState("");
+  const own = source === "project";
+  const pol = demoPolicy(policyKey);
+  const suppliers = own ? demo.suppliers : paper.suppliers;
+  const cases = own ? pol.disruptions : paper.disruptions;
+  const d = cases.find((x) => x.supplier === sup) ?? cases[0];
+  const who = suppliers.find((s) => s.id === d.supplier)!;
+  const weeks = own ? demo.weeks : paper.weeks;
+  const rows = own ? pol.cycles : ["mrp", "ibp_monthly", "ibp_weekly", "mas_weekly"].map(cycleRow);
+  const cell = (key: string, c: string) => Number(rows.find((r) => r.key === key)![c]);
+  const head = (k: SystemKey) => (own ? demoHeadline(pol, k) : paper.business_as_usual.mean[k]);
+  const headNote = own ? `fill rate, ${LONGEST}-week supplier outage` : "value fill rate, no disruption";
+  const info = own
+    ? `${demo.project}: ${demo.design.runs} runs of ${demo.design.replications} replications on engine ${demo.engine}, ${demo.design.horizon_weeks} weeks, seed ${demo.design.seed}. Outages of ${demo.design.durations.join(", ")} weeks starting in week ${demo.design.starts.join(", ")}, at four suppliers. Measure: ${demo.measure}. ${demo.limits.join(" ")}`
+    : `${paper.design.data}. ${paper.design.replications} replications, ${paper.design.measured_weeks} measured weeks after a ${paper.design.warmup_weeks}-week warm-up, ${paper.design.runs_per_system} disruption runs per system. Measure: ${paper.measure}. ${paper.limits.join(" ")}`;
+  return (
+    <section id="systems" aria-labelledby="systems-title" className="flex flex-col gap-3" data-testid="planning-systems" data-source={source}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="systems-title" className="text-[15px] font-semibold">Monthly planning or weekly agents?</h2>
-        <span className="flex items-center gap-1 text-[12px] text-muted-foreground">
-          {`${paper.paper.authors} ${paper.paper.venue}`}
-          <Info label="the study">{`${paper.design.data}. ${paper.design.replications} replications, ${paper.design.measured_weeks} measured weeks after a ${paper.design.warmup_weeks}-week warm-up, ${paper.design.runs_per_system} disruption runs per system. Measure: ${paper.measure}. The three systems share one planning model, the same tools and the same data; they differ in when they act.`}</Info>
-        </span>
+        <Switch label="Source" value={source} onChange={(v) => { setSource(v); setSup(""); }} attr="data-source-tab"
+          options={[{ id: "project", label: "Demo project \u00b7 our engine" }, { id: "paper", label: "Paper \u00b7 INCOM 2027" }]} />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {own ? (
+          <span className="flex flex-wrap items-center gap-2">
+            <Micro>Policies</Micro>
+            <Switch label="Policy version" value={policyKey} onChange={setPolicyKey} attr="data-policy" options={demo.policies.map((p) => ({ id: p.key, label: p.label }))} />
+          </span>
+        ) : <span className="text-[12px] text-muted-foreground">{`${paper.paper.authors} ${paper.paper.venue} \u00b7 a separate study on its own data`}</span>}
+        <span className="flex items-center gap-1 text-[12px] text-muted-foreground">{own ? `Computed by engine ${demo.engine}` : "The paper\u2019s stored results"}<Info label="the study">{info}</Info></span>
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {SYSTEM_KEYS.map((k) => (
           <div key={k} className={cn(CARD, "flex flex-col gap-1 p-4")} data-system-tile={k} style={k === "MAS" ? { borderColor: TONE.agents } : undefined}>
             <Micro>{NAME[k]}</Micro>
-            <span className="text-[26px] font-semibold leading-none tabular-nums" style={{ color: k === "MAS" ? TONE.agents : undefined }}>{pct1(bau.mean[k])}</span>
-            <span className="text-[12px] text-muted-foreground">value fill rate, no disruption</span>
+            <span className="text-[26px] font-semibold leading-none tabular-nums" style={{ color: k === "MAS" ? TONE.agents : undefined }}>{pct1(head(k))}</span>
+            <span className="text-[12px] text-muted-foreground">{headNote}</span>
           </div>
         ))}
       </div>
@@ -100,7 +152,7 @@ export default function PlanningSystems() {
       <div className={cn(CARD, "flex flex-col gap-3 p-4")} data-testid="weekly-loop">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Micro>One planning week of the agents</Micro>
-          <span className="flex items-center gap-1 text-[12px] text-muted-foreground">{`At most ${MAX_ROUNDS} rounds, then the plan is in force next week`}<Info label="the limits">{paper.limits.join(" ")}</Info></span>
+          <span className="text-[12px] text-muted-foreground">{`At most ${MAX_ROUNDS} rounds, then the plan is in force next week`}</span>
         </div>
         <ol className="grid grid-cols-1 gap-2 md:grid-cols-5">
           {WEEKLY_LOOP.map((m) => (
@@ -117,37 +169,46 @@ export default function PlanningSystems() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <div className={cn(CARD, "flex flex-col gap-2 p-4")}>
-          <div className="flex items-center justify-between gap-2"><Micro>{"Business as usual \u00b7 mean at the line ends"}</Micro><Chip tone={TONE.agents}>{`+${((bau.mean.MAS - bau.mean.IBP) * 100).toFixed(1)} points over IBP`}</Chip></div>
-          <Lines weekly={bau.weekly} mean={bau.mean} lo={0.95} hi={0.985} label={`Value fill rate per week without disruption: MAS ${pct1(bau.mean.MAS)}, IBP ${pct1(bau.mean.IBP)}, MRP ${pct1(bau.mean.MRP)}.`} />
+        <div className={cn(CARD, "flex flex-col gap-3 p-4")}>
+          {own ? (
+            <>
+              <div className="flex items-center justify-between gap-2"><Micro>{`Fill rate by supplier case \u00b7 ${LONGEST}-week outage`}</Micro><Chip tone={TONE.agents}>{`No disruption: all ${pct1(pol.business_as_usual.mean.MAS)}`}</Chip></div>
+              <Cases rows={pol.disruptions.map((x) => ({ id: x.supplier, title: `${demo.suppliers.find((s) => s.id === x.supplier)!.title} \u00b7 ${demo.suppliers.find((s) => s.id === x.supplier)!.name}`, mean: x.mean }))} />
+            </>
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-2"><Micro>{"Business as usual \u00b7 mean at the line ends"}</Micro><Chip tone={TONE.agents}>{`+${((paper.business_as_usual.mean.MAS - paper.business_as_usual.mean.IBP) * 100).toFixed(1)} points over IBP`}</Chip></div>
+              <Lines weeks={weeks} weekly={paper.business_as_usual.weekly} mean={paper.business_as_usual.mean} lo={0.95} hi={0.985} label={`Value fill rate per week without disruption: MAS ${pct1(paper.business_as_usual.mean.MAS)}, IBP ${pct1(paper.business_as_usual.mean.IBP)}, MRP ${pct1(paper.business_as_usual.mean.MRP)}.`} />
+            </>
+          )}
         </div>
         <div className={cn(CARD, "flex flex-col gap-2 p-4")}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Micro>{`16-week disruption \u00b7 ${who.title}`}</Micro>
+            <Micro>{`${LONGEST}-week outage \u00b7 ${who.title}`}</Micro>
             <div role="tablist" aria-label="Disrupted supplier" className="flex gap-1">
-              {paper.suppliers.map((s) => (
-                <button key={s.id} type="button" role="tab" aria-selected={s.id === sup} data-supplier={s.id} onClick={() => setSup(s.id)}
-                  className={cn("h-11 w-11 rounded-sm border text-[13px] font-semibold md:h-7 md:w-8", s.id === sup ? "border-foreground bg-foreground text-background" : "border-[var(--hair-rule)] text-muted-foreground hover:text-foreground")}>
-                  {s.id}
+              {suppliers.map((s, i) => (
+                <button key={s.id} type="button" role="tab" aria-selected={s.id === d.supplier} aria-label={own ? (s as { name?: string }).name ?? s.id : `Supplier ${s.id}`} data-supplier={s.id} onClick={() => setSup(s.id)}
+                  className={cn("h-11 w-11 rounded-sm border text-[13px] font-semibold md:h-7 md:w-8", s.id === d.supplier ? "border-foreground bg-foreground text-background" : "border-[var(--hair-rule)] text-muted-foreground hover:text-foreground")}>
+                  {own ? i + 1 : s.id}
                 </button>
               ))}
             </div>
           </div>
-          <Lines weekly={d.weekly} mean={d.mean} lo={0} hi={1} band={[d.from_week, d.to_week]} label={`Value fill rate per week for a 16-week disruption at supplier ${sup}: MAS ${pct1(d.mean.MAS)}, IBP ${pct1(d.mean.IBP)}, MRP ${pct1(d.mean.MRP)} over the two years.`} />
-          <p className="text-[12px] text-muted-foreground">{`Supplier ${sup}: ${who.materials} \u00b7 alternative: ${who.alternative} \u00b7 labels: mean over the two years`}</p>
+          <Lines weeks={weeks} weekly={d.weekly} mean={d.mean} lo={0} hi={1} band={[d.from_week, d.to_week]} label={`Fill rate per week for a ${LONGEST}-week outage at ${own ? (who as { name?: string }).name : `supplier ${who.id}`}: MAS ${pct1(d.mean.MAS)}, IBP ${pct1(d.mean.IBP)}, MRP ${pct1(d.mean.MRP)}.`} />
+          <p className="text-[12px] text-muted-foreground">{`${own ? (who as { name?: string }).name : `Supplier ${who.id}`}: ${who.materials} \u00b7 alternative: ${who.alternative}`}</p>
         </div>
       </div>
 
       <div className={cn(CARD, "flex flex-col gap-2 p-4")}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Micro>Value fill rate by planning cycle and disruption length</Micro>
-          <span className="flex items-center gap-1 text-[12px] text-muted-foreground">The gain is timing<Info label="the gain">With a weekly cycle, IBP reaches the same value fill rate as the agents at every disruption length. The gain comes from acting earlier on newer data, and it grows with the disruption.</Info></span>
+          <Micro>{own ? "Fill rate by planning cycle and outage length" : "Value fill rate by planning cycle and disruption length"}</Micro>
+          <span className="flex items-center gap-1 text-[12px] text-muted-foreground">The gain is timing<Info label="the gain">With a weekly cycle, IBP reaches the same fill rate as the agents at every outage length. The gain comes from acting earlier on newer data, and it grows with the outage.</Info></span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] border-collapse text-[13px] tabular-nums" data-testid="cycle-table">
             <thead>
               <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground">
-                <th className={cn(FROZEN_CELL, "py-1.5 pr-3 font-medium")}>Disruption, weeks</th>
+                <th className={cn(FROZEN_CELL, "py-1.5 pr-3 font-medium")}>Outage, weeks</th>
                 {CYCLE_COLUMNS.map((c) => <th key={c} className="px-2 py-1.5 text-right font-medium">{c}</th>)}
               </tr>
             </thead>
@@ -160,7 +221,7 @@ export default function PlanningSystems() {
               ))}
               <tr className="border-t border-[var(--hair-rule)]" data-cycle="gain">
                 <td className={cn(FROZEN_CELL, "py-1.5 pr-3 text-muted-foreground")}>Agents over monthly IBP, points</td>
-                {gains.map((g) => <td key={g.column} className="px-2 py-1.5 text-right font-semibold" style={{ color: TONE.agents }}>{`+${g.points.toFixed(1)}`}</td>)}
+                {CYCLE_COLUMNS.map((c) => { const g = (cell("mas_weekly", c) - cell("ibp_monthly", c)) * 100; return <td key={c} className="px-2 py-1.5 text-right font-semibold" style={{ color: TONE.agents }}>{`${g >= 0 ? "+" : "\u2212"}${Math.abs(g).toFixed(1)}`}</td>; })}
               </tr>
             </tbody>
           </table>

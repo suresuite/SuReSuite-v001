@@ -3,6 +3,7 @@
 // INCOM 2027: MRP, monthly IBP and a weekly multi-agent system on one supply chain.
 // Every figure the page shows about the three planning systems comes from this file.
 import raw from "../../../docs/research/planning-systems.json";
+import rawDemo from "../../../docs/research/planning-systems-demo.json";
 
 export type SystemKey = "MRP" | "IBP" | "MAS";
 export const SYSTEM_KEYS: SystemKey[] = ["MRP", "IBP", "MAS"];
@@ -60,3 +61,23 @@ export const WEEKLY_LOOP = [
   { n: 5, from: "Orchestrator agent", to: "Approval", what: "Approval", note: "extra cost only where the margin protected is higher" },
 ];
 export const MAX_ROUNDS = 3;
+
+// ── the same question on the demo project, with the platform's own engine ──────────
+// docs/research/planning-systems-demo.json, built by scripts/planning_systems/study_demo_project.py
+// through the run path the Simulation Lab uses. Two policy versions, the ones the demo project holds.
+export interface DemoSupplier extends PaperSupplier { name: string }
+export interface DemoPolicy {
+  key: string; label: string; cycles: (CycleRow & { by_supplier: Record<string, Record<string, number>> })[];
+  business_as_usual: { mean: Record<SystemKey, number>; weekly: Weekly };
+  disruptions: DisruptionCase[];
+}
+export const demo = rawDemo as unknown as {
+  project: string; dataset: string; engine: string; measure: string;
+  design: { horizon_weeks: number; warmup_weeks: number; replications: number; seed: number; durations: number[]; starts: number[]; runs: number };
+  suppliers: DemoSupplier[]; weeks: number[]; policies: DemoPolicy[]; limits: string[];
+};
+export const demoPolicy = (key: string) => demo.policies.find((p) => p.key === key) ?? demo.policies[0];
+export const LONGEST = String(Math.max(...demo.design.durations));
+const ROW_OF: Record<SystemKey, string> = { MRP: "mrp", IBP: "ibp_monthly", MAS: "mas_weekly" };
+/** Fill rate of one planning system for the longest outage, averaged over the supplier cases. */
+export const demoHeadline = (p: DemoPolicy, k: SystemKey) => Number(p.cycles.find((c) => c.key === ROW_OF[k])![LONGEST]);

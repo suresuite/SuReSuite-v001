@@ -618,3 +618,30 @@ than the paper (more use cases, a risk agent, generative AI) and says where it d
 
 Still to do against the paper: the use cases re-cut to its four supplier cases, and the agent cards listing the paper's
 rules and tools.
+
+### WP CT27 — the paper's question on the demo project, with our own engine
+
+Owner decision: no new dataset. The paper's comparison runs on the demo project (the
+control-unit assembly) with the platform's engine, and the paper's own study stays one
+click away as the reference.
+
+- **Study.** `scripts/planning_systems/study_demo_project.py` runs MRP, monthly IBP,
+  weekly IBP and the weekly agents through `sim_worker.local.run_from_snapshots`, the
+  run path the Simulation Lab uses: the demo project's input tables unchanged, the
+  planning system as `recovery_overrides.coordination`, outages of 4, 8, 12 and 16
+  weeks from week 31, 32 or 33, ten replications, common random numbers. 392 runs,
+  about seven minutes; `--check` is the drift gate (run by hand, not in CI).
+- **Supplier cases, from the project's own lanes.** Main source with an alternative
+  (Kestrel), second source (Orrin), single source (Dorado), single source with a long
+  lead time (Lumora).
+- **Policies.** Two versions, the ones `scripts/seed_demo_runs.mjs` saves in the
+  project: "Baseline policies" and "Safety stock 28 days". The page switches between
+  them.
+- **Finding.** Same order as the paper under both policy versions: MRP below monthly
+  IBP below the weekly cycle, and weekly IBP equal to the agents. Safety stock lifts
+  every system. Without a disruption the systems do not differ on this project, because
+  its demand has no customer schedule changes; the page says so.
+- **Page.** "Monthly planning or weekly agents?" opens on "Demo project · our engine";
+  "Paper · INCOM 2027" shows the paper's stored results.
+- **In the live project.** `scripts/seed_demo_runs.mjs` gains the same scenarios (see
+  its header); it needs the owner's API key, so the owner runs it.

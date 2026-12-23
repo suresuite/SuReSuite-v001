@@ -11,7 +11,8 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
 import PlanningSystems from "@/components/tower/PlanningSystems";
 import { agentLabel } from "@/lib/sim/decisionTrace";
-import { CYCLE_COLUMNS, cycleRow, gainOverIbp, paper, pct1 } from "@/lib/sim/planningSystems";
+import { CYCLE_COLUMNS, LONGEST, cycleRow, demo, demoHeadline, gainOverIbp, paper, pct1 } from "@/lib/sim/planningSystems";
+import study from "../../../../docs/research/control-tower.json";
 
 const html = renderToStaticMarkup(createElement(PlanningSystems));
 
@@ -46,13 +47,40 @@ describe("the paper's study", () => {
 });
 
 describe("the comparison on the overview", () => {
-  it("prints the three systems' figures and the table from the same file", () => {
-    for (const k of ["MRP", "IBP", "MAS"] as const) expect(html).toContain(pct1(paper.business_as_usual.mean[k]));
+  it("opens on the demo project and prints its figures from the study file", () => {
+    expect(html).toContain('data-source="project"');
+    for (const k of ["MRP", "IBP", "MAS"] as const) expect(html).toContain(pct1(demoHeadline(demo.policies[0], k)));
+    expect(html.match(/data-case=/g)).toHaveLength(demo.suppliers.length);
     expect(html).toContain('data-cycle="gain"');
     expect(html).not.toMatch(/NaN|undefined/);
   });
   it("shows both planning processes, step by step", () => {
     for (const w of ["Demand review", "Supply review", "Reconciliation", "Executive review", "Joint planning"]) expect(html).toContain(w);
+  });
+});
+
+describe("the same question on the demo project", () => {
+  const row = (p: (typeof demo.policies)[number], k: string) => p.cycles.find((c) => c.key === k)!;
+  it("is the demo project's own data, on the engine the control-tower study ran on", () => {
+    expect(demo.dataset).toBe("scripts/demo_project/dataset.json");
+    expect(demo.engine).toBe((study as { engine_version: string }).engine_version);
+    expect(demo.policies.map((p) => p.label)).toEqual(["Baseline policies", "Safety stock 28 days"]);
+  });
+  it("orders the systems as the paper does, under both policy versions", () => {
+    for (const p of demo.policies) {
+      const [mrp, ibp, wk, mas] = ["mrp", "ibp_monthly", "ibp_weekly", "mas_weekly"].map((k) => Number(row(p, k)[LONGEST]));
+      expect(mas).toBeGreaterThan(ibp);
+      expect(ibp).toBeGreaterThan(mrp);
+      expect(wk).toBe(mas);
+    }
+  });
+  it("shows safety stock helping every system, and no difference without a disruption", () => {
+    const [a, b] = demo.policies;
+    for (const k of ["mrp", "ibp_monthly", "mas_weekly"]) expect(Number(row(b, k)[LONGEST])).toBeGreaterThan(Number(row(a, k)[LONGEST]));
+    for (const p of demo.policies) expect(new Set(p.cycles.map((c) => c.none)).size).toBe(1);
+  });
+  it("has a weekly series for every supplier case", () => {
+    for (const p of demo.policies) for (const d of p.disruptions) for (const k of ["MRP", "IBP", "MAS"] as const) expect(d.weekly[k]).toHaveLength(demo.weeks.length);
   });
 });
 
