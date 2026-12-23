@@ -1,5 +1,8 @@
 # Prompt: think about and design the SC Resilience Control Tower page
 
+> **SUPERSEDED by `docs/demo/fable-prompt-ui-redesign.md`**, the complete brief
+> (design, build and verify). Kept for its history; use the new one.
+
 > AUTHORED. A self-contained brief for a fresh Claude session (Claude Fable) in
 > `suresuite/SuReSuite-v001`. Copy everything below the line.
 >
