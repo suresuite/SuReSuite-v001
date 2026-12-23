@@ -582,3 +582,10 @@ The password-expiry notice was a full alert above every header. It is now one le
 amber line with a small pulsing light, directly **under** the header, on every page
 that has a `<PageHeader>`; `PageLayout` shows it at the top only where a page has
 no such header (`HeaderNoticeContext`).
+
+### WP CT25 — no view switch in the header
+
+The Overview / Your company / How it works switch is removed (owner decision,
+2026-12-23). The header is title, project select and the Lab link. The two older
+views are still served at `?view=company` (linked from the Lab's agent panel) and
+`?view=story` (two old addresses redirect to it); the page itself no longer links to them.
