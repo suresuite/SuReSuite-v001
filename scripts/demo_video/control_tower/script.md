@@ -34,10 +34,10 @@ Simulation Lab and the assistant, shots A1, S2, R4 and V2) is filmed in the repl
 screen's own top bar, which shows the same tracker and has the same height; in the product the page is moved down
 by the band's height, so the band covers nothing.
 
-**The LLM answers are examples until they are recorded.** No language model has been asked yet
-(`docs/research/control-tower-llm-decisions.json` is marked `"fixture": true`). S2B and R1 film the screen's own
-"Example, not a recorded model answer" label and their boxes say it again; E2 says the result is not recorded.
-After `python scsim/scripts/study_control_tower.py --record-llm`, change those three shots' words.
+**The LLM answers are recorded.** `docs/research/control-tower-llm-decisions.json` holds the answers of one
+recorded model run on this network (`"fixture": false`); the study replays them and never calls a model. S2B and
+R1 show those answers. After any new `python scsim/scripts/study_control_tower.py --record-llm`, check those two
+shots and E2 against the new answers.
 
 **Before recording the four product shots** (once, as the super user, in the GUEST organization):
 
@@ -184,12 +184,12 @@ After `python scsim/scripts/study_control_tower.py --record-llm`, change those t
 **TO CHECK:** UNTESTED. The question and the three reports are sent in the set-up, which is cut, so the model's waiting time is not in the clip. The card must say "Risk alert: strike at Tavora Castings (fictional, for demonstration)" and must name Kestrel as the place it reaches us; the offline test's recorded alert still names the supplier of the earlier network. Approve is outlined and NOT clicked: a click starts two simulation runs. Each recording of this shot files one more alert card in the project.
 
 ### S2B · The Risk agent judges it
-**Screen:** The story screen, "Two kinds of agents": the Risk agent's judgement of week 22, with its badge. The line "Example, not a recorded model answer." is on the screen and in the box.
+**Screen:** The story screen, "Two kinds of agents": the Risk agent's judgement of week 22, with its badge, as recorded.
 **Chapter:** 2 Sense
 **Week:** 22
 **Score:** 92.4 %
 **Badge:** Risk agent | reasons with an LLM
-**Box:** An example answer | It reaches Kestrel, starts in 8 weeks and lasts 10 to 18 weeks.\nThis answer is an example: no language model has been recorded yet.
+**Box:** The recorded answer | It reaches Kestrel, starts in 8 weeks and lasts 10 to 18 weeks.\nRecorded once and replayed: no model is called here.
 **Length:** 9
 **Voice:** The Risk agent reasons with an LLM: it judges how serious this is and how long it lasts.
 
@@ -203,13 +203,13 @@ After `python scsim/scripts/study_control_tower.py --record-llm`, change those t
 **Voice:** In week 26 the key customer warns of bigger orders, 8 weeks ahead, and confirms them: the plan uses real orders, not a forecast.
 
 ### R1 · The Orchestrator agent proposes, the simulator tests
-**Screen:** The story screen, "The thinking moments": the Orchestrator agent's strategy of week 22, with its badge. "The example reasoning, and how it was tested" is clicked open and the simulator's test is outlined.
+**Screen:** The story screen, "The thinking moments": the Orchestrator agent's strategy of week 26, with its badge. "Its recorded reasoning, and how it was tested" is clicked open and the simulator's test is outlined.
 **Chapter:** 3 Respond
-**Week:** 22
+**Week:** 26
 **Goal:** Respond: one plan for the whole company, tested before it is used.
 **Score:** 92.4 %
 **Badge:** Orchestrator agent | reasons with an LLM
-**Box:** Tested in the simulator before use | The strategy scored less than the plan in force, so the rules' plan stayed.\nThis answer is an example: no language model has been recorded yet.\nThe weekly plans are tested too: in weeks 24 and 25 the test chose the cautious plan.
+**Box:** Tested in the simulator before use | The strategy scored less than the plan in force, so the rules' plan stayed.\nThe weekly plans are tested too: in weeks 24 and 25 the test chose the cautious plan.
 **Length:** 11
 **Voice:** The Orchestrator agent, also an LLM agent, proposes a strategy. The simulator tests it first. If it scores worse, the rule-based plan stays.
 
@@ -296,7 +296,7 @@ After `python scsim/scripts/study_control_tower.py --record-llm`, change those t
 **Score:** 100.0 %
 **Box:** After every cost | **+€119,896** net revenue against the usual plan.\nSafety stock, booking fees, price premiums, overtime and discounts are already taken off.
 **Length:** 10
-**Voice:** After every cost, that is 119,896 euros more than the usual plan. The LLM strategist's result is not recorded yet.
+**Voice:** After every cost, that is 119,896 euros more than the usual plan. The LLM strategist does not change this result.
 
 ### E3 · Three fair questions
 **Screen:** The story screen, "What a sceptical director will ask": the cards "Is it just spending more money?" and "What if the warning is wrong?" are outlined together, then the three layers in "Why not let an LLM run everything?".

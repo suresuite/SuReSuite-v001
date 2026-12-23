@@ -78,6 +78,8 @@ describe("the thinking moments", () => {
     for (const j of JUDGEMENTS.filter((x) => x.agent === "Orchestrator agent")) {
       const t = storm.briefed_replication_test[String(j.week)];
       const all = storm.simulator_test[String(j.week)];
+      // A week in which the model kept the plan proposed no strategy, so there is no test to report.
+      if (!t) { expect(j.check).toContain("Kept the plan"); continue; }
       expect(j.check).toContain("Tested in the simulator before use");
       expect(j.check).toContain(t.used ? "so it was used" : "plan stayed");
       expect(j.check).toContain(`used in ${all.used} and turned down in ${all.runs - all.used}`);

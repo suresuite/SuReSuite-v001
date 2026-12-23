@@ -704,8 +704,11 @@ logs and drafts use them. A live run of another project keeps its ids.
 **Replay project.** `scripts/control_tower_project/` is generated from the demo project's rows; a replay differs
 from the study in the same four declared ways, held by `sim-worker/tests/test_control_tower_project.py`.
 
-**AI answers.** `control-tower-llm-decisions.json` is a labelled example (`"fixture": true`) until a new recording
-on this network lands; every surface that shows it says "example".
+**AI answers.** `control-tower-llm-decisions.json` is a new recording on this network (`"fixture": false`,
+requested through `.github/record-llm-request`). The Risk agent reads the news as verified, 8 weeks ahead, 10 to 18
+weeks long, reaching Kestrel. The Orchestrator agent keeps the plan in week 22 and proposes a longer early-delivery
+window in week 26; the simulator's test turns that down in 11 of 12 runs. The strategist changes nothing
+measurable, and the screens and the storyline say so.
 
 **Not done.** `scripts/demo_video/control_tower/shots.mjs` still drives the old shots (old texts, no R5); it is
 updated with the recording of the video. The Sentinel moment's `sentinel.json` keeps its own ids.

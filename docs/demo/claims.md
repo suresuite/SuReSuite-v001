@@ -16,7 +16,7 @@ node scripts/demo/claims.mjs --check    # only what does not match
 | study | `docs/research/control-tower.json` | `scsim/scripts/study_control_tower.py` (12 paired runs per plan, on the demo project "Demo — Control Unit Supply Network") |
 | trace | `docs/research/control-tower-trace.json` | the same script: one recorded run, every message and decision |
 | replay | `docs/research/control-tower-replay.json` | `scripts/control_tower_project/replay.py` (the platform's data path) |
-| llm | `docs/research/control-tower-llm-decisions.json` | the same study script with `--record-llm`; until then hand-written examples, marked `"fixture": true` |
+| llm | `docs/research/control-tower-llm-decisions.json` | the same study script with `--record-llm`: the recorded answers of one model run (`"fixture": false`) |
 | sentinel | `scripts/demo/review-harness/data/sentinel.json` | `eval/demo_sentinel_moment_test.ts` with `DEMO_REVIEW_DUMP`: the alert filed from the 3 fictional reports |
 
 Reading a path: `ladder[key=tower].fill.mean` is the `fill.mean` of the one element of
@@ -39,10 +39,9 @@ is `C-SERVICE`; the microcontroller is `M-MCU`, the product label `M-LABEL`. In 
 the Supply agent is `procurement`, the Fulfillment agent `sales`, the Approval agent
 `finance`, the Orchestrator agent `orchestrator`.
 
-The rows whose source is `llm` quote the example answers (no language model has been
-recorded yet; the file is marked `"fixture": true` and the shots say "example"). When
-the answers are recorded, those rows are checked against the recording and fail if the
-script still shows the example's numbers.
+The rows whose source is `llm` quote the recorded answers of one model run (the file is
+marked `"fixture": false`). When the answers are recorded again, those rows are checked
+against the new recording and fail if the script still shows the old numbers.
 
 | # | Sentence | Says | Source | Path | As |
 |---|---|---|---|---|---|
@@ -92,9 +91,9 @@ script still shows the example's numbers.
 | V-S3.3 | 22 | 22 | study | `events.supply_warning.week` | `text` |
 | V-S3.4 | 28 | 28 | trace | `weeks[week=28].records[node=customers:key,rationale=msg_inform].week` | `text` |
 | V-S3.5 | 92.4 % | 92.4 | study | `ladder[key=prepare].fill.mean` | `x100 > 1dp` |
-| V-R1.1 | 22 | 22 | llm | `entries[id=lead-22].week` | `text` |
+| V-R1.1 | 26 | 26 | llm | `entries[id=lead-26].week` | `text` |
 | V-R1.2 | 92.4 % | 92.4 | study | `ladder[key=prepare].fill.mean` | `x100 > 1dp` |
-| V-R1.3 | The strategy scored less than the plan in force, so the rules' plan stayed. | scored less | study | `llm_strategist.worlds[key=perfect storm].briefed_replication_test.22.plan_in_force_score - llm_strategist.worlds[key=perfect storm].briefed_replication_test.22.strategy_score` | `above(0)` |
+| V-R1.3 | The strategy scored less than the plan in force, so the rules' plan stayed. | scored less | study | `llm_strategist.worlds[key=perfect storm].briefed_replication_test.26.plan_in_force_score - llm_strategist.worlds[key=perfect storm].briefed_replication_test.26.strategy_score` | `above(0)` |
 | V-R1.4 | The weekly plans are tested too: in weeks 24 and 25 the test chose the cautious plan. | 24 | trace | `weeks[week=24].records[node=orchestrator,rationale=plan_rehearsed].week` | `text` |
 | V-R1.5 | The weekly plans are tested too: in weeks 24 and 25 the test chose the cautious plan. | 25 | trace | `weeks[week=25].records[node=orchestrator,rationale=plan_rehearsed].week` | `text` |
 | V-R1.6 | The weekly plans are tested too: in weeks 24 and 25 the test chose the cautious plan. | cautious | trace | `weeks[week=24].records[node=orchestrator,rationale=plan_rehearsed].decision.committed` | `text` |
@@ -151,7 +150,7 @@ script still shows the example's numbers.
 | V-E1.5 | Step by step: agents that only react deliver 92.4 %. Preparing alone adds nothing. Overtime lifts it to 97.1 %, and moving orders with customers to 100.0 %. Testing each plan first changes nothing here. | changes nothing here | study | `ladder[key=tower].d_net_revenue.significant` | `if(false)` |
 | V-E1.6 | Earlier agents **92.4 %**, + Prepare **92.4 %**, + Overtime **97.1 %**, + Move orders **100.0 %**, + Test before acting **100.0 %**. | 92.4 | study | `ladder[key=prepare].fill.mean` | `x100 > 1dp` |
 | V-E1.7 | Earlier agents **92.4 %**, + Prepare **92.4 %**, + Overtime **97.1 %**, + Move orders **100.0 %**, + Test before acting **100.0 %**. | 100.0 | study | `ladder[key=tower].fill.mean` | `x100 > 1dp` |
-| V-E2.1 | After every cost, that is 119,896 euros more than the usual plan. The LLM strategist's result is not recorded yet. | 119,896 | study | `end_to_end.vs_static.net_revenue.mean` | `int` |
+| V-E2.1 | After every cost, that is 119,896 euros more than the usual plan. The LLM strategist does not change this result. | 119,896 | study | `end_to_end.vs_static.net_revenue.mean` | `int` |
 | V-E2.2 | 100.0 % | 100.0 | study | `ladder[key=tower].fill.mean` | `x100 > 1dp` |
 | V-E3.1 | 100.0 % | 100.0 | study | `ladder[key=tower].fill.mean` | `x100 > 1dp` |
 | V-E3.2 | With the same €5,000, aiming by the stress test or by the biggest spend gives the same result. | 5,000 | study | `budgets[budget=5000].budget` | `int` |
