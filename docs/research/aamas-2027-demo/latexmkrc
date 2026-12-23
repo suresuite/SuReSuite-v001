@@ -1,4 +1,1 @@
-# The official AAMAS kit files (aamas.cls, by.png), if placed next to main.tex, win;
-# kit-standin/ is searched last and only fills in what is missing.
-ensure_path('TEXINPUTS', './/', './kit-standin//');
 $pdf_mode = 1;
