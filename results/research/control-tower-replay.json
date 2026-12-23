@@ -1,0 +1,482 @@
+{
+ "generated_by": "scripts/control_tower_project/replay.py",
+ "engine_version": "0.8.3",
+ "seed": 2027,
+ "replications": 12,
+ "measured_weeks": 52,
+ "differences_from_study": [
+  {
+   "key": "rival",
+   "study": "a rival buyer moves 200 units a week to Orrin Semiconductor when Kestrel Microsystems goes down",
+   "replay": "no rival buyer",
+   "words": "The study has a rival buyer competing for Orrin Semiconductor's spare capacity. A project cannot hold a rival, so in the replay Orrin Semiconductor is easier to book."
+  },
+  {
+   "key": "window",
+   "study": "measured over 65 weeks after the warm-up",
+   "replay": "measured over 52 weeks after the warm-up",
+   "words": "The study measures 65 weeks. The platform always measures 52."
+  },
+  {
+   "key": "detection",
+   "study": "the plant notices a disruption one week after it starts",
+   "replay": "the plant notices a disruption the week it starts",
+   "words": "In the study the plant notices the outage a week late. On the platform it notices in the same week."
+  },
+  {
+   "key": "outage",
+   "study": "Kestrel Microsystems delivers nothing during the outage",
+   "replay": "Kestrel Microsystems delivers 0.1 % of its capacity during the outage",
+   "words": "In the study Kestrel Microsystems delivers nothing during the outage. A project scenario at 100 % would be read as a delay instead, so the replay uses 99.9 %."
+  }
+ ],
+ "arms": [
+  {
+   "key": "static",
+   "suffix": "no agents",
+   "fill": {
+    "mean": 0.7069,
+    "half_width": 0.0115
+   },
+   "key_fill": null,
+   "lost_sales": {
+    "mean": 135952.0,
+    "half_width": 6483.0
+   },
+   "revenue": {
+    "mean": 327541.0,
+    "half_width": 3428.0
+   },
+   "cost_of_resilience": {
+    "mean": 136489.0,
+    "half_width": 6483.0
+   },
+   "net": {
+    "mean": 327005.0,
+    "half_width": 3428.0
+   },
+   "net_vs_static": null,
+   "net_vs_previous": null,
+   "fill_vs_previous": null,
+   "plans_tested": null,
+   "plans_switched": null,
+   "run_row": {
+    "aggregate_kpis": {
+     "fill_rate": 0.7069,
+     "revenue": 327541.4429,
+     "lost_sales_value": 135951.8921,
+     "cost_of_resilience": 136488.5321
+    },
+    "ci_half_widths": {
+     "fill_rate": 0.0115,
+     "revenue": 3427.568,
+     "lost_sales_value": 6482.5786,
+     "cost_of_resilience": 6482.5786
+    },
+    "rep_count_done": 12
+   }
+  },
+  {
+   "key": "central",
+   "suffix": "one central planner",
+   "fill": {
+    "mean": 0.9071,
+    "half_width": 0.0056
+   },
+   "key_fill": {
+    "mean": 0.9421,
+    "half_width": 0.0063
+   },
+   "lost_sales": {
+    "mean": 43090.0,
+    "half_width": 2941.0
+   },
+   "revenue": {
+    "mean": 420403.0,
+    "half_width": 3186.0
+   },
+   "cost_of_resilience": {
+    "mean": 44545.0,
+    "half_width": 2978.0
+   },
+   "net": {
+    "mean": 418948.0,
+    "half_width": 3163.0
+   },
+   "net_vs_static": {
+    "mean": 91943.0,
+    "half_width": 5304.0,
+    "identical": false,
+    "significant": true
+   },
+   "net_vs_previous": {
+    "mean": 91943.0,
+    "half_width": 5304.0,
+    "identical": false,
+    "significant": true
+   },
+   "fill_vs_previous": {
+    "mean": 0.2002,
+    "half_width": 0.0103,
+    "identical": false,
+    "significant": true
+   },
+   "plans_tested": null,
+   "plans_switched": null,
+   "run_row": {
+    "aggregate_kpis": {
+     "fill_rate": 0.9071,
+     "revenue": 420403.2639,
+     "lost_sales_value": 43090.0711,
+     "cost_of_resilience": 44545.2832
+    },
+    "ci_half_widths": {
+     "fill_rate": 0.0056,
+     "revenue": 3185.8593,
+     "lost_sales_value": 2941.308,
+     "cost_of_resilience": 2978.0791
+    },
+    "rep_count_done": 12
+   }
+  },
+  {
+   "key": "agents_v1",
+   "suffix": "agents",
+   "fill": {
+    "mean": 0.9071,
+    "half_width": 0.0056
+   },
+   "key_fill": {
+    "mean": 0.9421,
+    "half_width": 0.0063
+   },
+   "lost_sales": {
+    "mean": 43090.0,
+    "half_width": 2941.0
+   },
+   "revenue": {
+    "mean": 420403.0,
+    "half_width": 3186.0
+   },
+   "cost_of_resilience": {
+    "mean": 45291.0,
+    "half_width": 2986.0
+   },
+   "net": {
+    "mean": 418202.0,
+    "half_width": 3163.0
+   },
+   "net_vs_static": {
+    "mean": 91198.0,
+    "half_width": 5294.0,
+    "identical": false,
+    "significant": true
+   },
+   "net_vs_previous": {
+    "mean": -746.0,
+    "half_width": 55.0,
+    "identical": false,
+    "significant": true
+   },
+   "fill_vs_previous": {
+    "mean": 0.0,
+    "half_width": 0.0,
+    "identical": true,
+    "significant": false
+   },
+   "plans_tested": null,
+   "plans_switched": null,
+   "run_row": {
+    "aggregate_kpis": {
+     "fill_rate": 0.9071,
+     "revenue": 420403.2639,
+     "lost_sales_value": 43090.0711,
+     "cost_of_resilience": 45290.9351
+    },
+    "ci_half_widths": {
+     "fill_rate": 0.0056,
+     "revenue": 3185.8593,
+     "lost_sales_value": 2941.308,
+     "cost_of_resilience": 2986.4838
+    },
+    "rep_count_done": 12
+   }
+  },
+  {
+   "key": "prepare",
+   "suffix": "+ prepare in advance",
+   "fill": {
+    "mean": 0.9071,
+    "half_width": 0.0056
+   },
+   "key_fill": {
+    "mean": 0.9421,
+    "half_width": 0.0063
+   },
+   "lost_sales": {
+    "mean": 43090.0,
+    "half_width": 2941.0
+   },
+   "revenue": {
+    "mean": 420403.0,
+    "half_width": 3186.0
+   },
+   "cost_of_resilience": {
+    "mean": 47765.0,
+    "half_width": 3054.0
+   },
+   "net": {
+    "mean": 415729.0,
+    "half_width": 3121.0
+   },
+   "net_vs_static": {
+    "mean": 88724.0,
+    "half_width": 5280.0,
+    "identical": false,
+    "significant": true
+   },
+   "net_vs_previous": {
+    "mean": -2474.0,
+    "half_width": 147.0,
+    "identical": false,
+    "significant": true
+   },
+   "fill_vs_previous": {
+    "mean": 0.0,
+    "half_width": 0.0,
+    "identical": true,
+    "significant": false
+   },
+   "plans_tested": {
+    "mean": 0.0,
+    "half_width": 0.0
+   },
+   "plans_switched": {
+    "mean": 0.0,
+    "half_width": 0.0
+   },
+   "run_row": {
+    "aggregate_kpis": {
+     "fill_rate": 0.9071,
+     "revenue": 420403.2639,
+     "lost_sales_value": 43090.0711,
+     "cost_of_resilience": 47764.7402
+    },
+    "ci_half_widths": {
+     "fill_rate": 0.0056,
+     "revenue": 3185.8593,
+     "lost_sales_value": 2941.308,
+     "cost_of_resilience": 3053.7128
+    },
+    "rep_count_done": 12
+   }
+  },
+  {
+   "key": "internal",
+   "suffix": "+ overtime",
+   "fill": {
+    "mean": 0.9642,
+    "half_width": 0.0057
+   },
+   "key_fill": {
+    "mean": 0.9936,
+    "half_width": 0.0024
+   },
+   "lost_sales": {
+    "mean": 16639.0,
+    "half_width": 2791.0
+   },
+   "revenue": {
+    "mean": 446855.0,
+    "half_width": 3132.0
+   },
+   "cost_of_resilience": {
+    "mean": 25359.0,
+    "half_width": 2925.0
+   },
+   "net": {
+    "mean": 438135.0,
+    "half_width": 3063.0
+   },
+   "net_vs_static": {
+    "mean": 111130.0,
+    "half_width": 5218.0,
+    "identical": false,
+    "significant": true
+   },
+   "net_vs_previous": {
+    "mean": 22406.0,
+    "half_width": 286.0,
+    "identical": false,
+    "significant": true
+   },
+   "fill_vs_previous": {
+    "mean": 0.0571,
+    "half_width": 0.0009,
+    "identical": false,
+    "significant": true
+   },
+   "plans_tested": {
+    "mean": 0.0,
+    "half_width": 0.0
+   },
+   "plans_switched": {
+    "mean": 0.0,
+    "half_width": 0.0
+   },
+   "run_row": {
+    "aggregate_kpis": {
+     "fill_rate": 0.9642,
+     "revenue": 446854.6452,
+     "lost_sales_value": 16638.6898,
+     "cost_of_resilience": 25358.6423
+    },
+    "ci_half_widths": {
+     "fill_rate": 0.0057,
+     "revenue": 3132.2056,
+     "lost_sales_value": 2791.1949,
+     "cost_of_resilience": 2925.0345
+    },
+    "rep_count_done": 12
+   }
+  },
+  {
+   "key": "revenue",
+   "suffix": "+ move customer orders",
+   "fill": {
+    "mean": 1.0,
+    "half_width": 0.0
+   },
+   "key_fill": {
+    "mean": 1.0,
+    "half_width": 0.0
+   },
+   "lost_sales": {
+    "mean": 0.0,
+    "half_width": 0.0
+   },
+   "revenue": {
+    "mean": 463493.0,
+    "half_width": 4972.0
+   },
+   "cost_of_resilience": {
+    "mean": 15065.0,
+    "half_width": 693.0
+   },
+   "net": {
+    "mean": 448428.0,
+    "half_width": 4426.0
+   },
+   "net_vs_static": {
+    "mean": 121423.0,
+    "half_width": 6070.0,
+    "identical": false,
+    "significant": true
+   },
+   "net_vs_previous": {
+    "mean": 10293.0,
+    "half_width": 2255.0,
+    "identical": false,
+    "significant": true
+   },
+   "fill_vs_previous": {
+    "mean": 0.0358,
+    "half_width": 0.0057,
+    "identical": false,
+    "significant": true
+   },
+   "plans_tested": {
+    "mean": 0.0,
+    "half_width": 0.0
+   },
+   "plans_switched": {
+    "mean": 0.0,
+    "half_width": 0.0
+   },
+   "run_row": {
+    "aggregate_kpis": {
+     "fill_rate": 1.0,
+     "revenue": 463493.335,
+     "lost_sales_value": 0.0,
+     "cost_of_resilience": 15065.4873
+    },
+    "ci_half_widths": {
+     "fill_rate": 0.0,
+     "revenue": 4971.7848,
+     "lost_sales_value": 0.0,
+     "cost_of_resilience": 693.4798
+    },
+    "rep_count_done": 12
+   }
+  },
+  {
+   "key": "tower",
+   "suffix": "+ test plans first",
+   "fill": {
+    "mean": 1.0,
+    "half_width": 0.0001
+   },
+   "key_fill": {
+    "mean": 1.0,
+    "half_width": 0.0
+   },
+   "lost_sales": {
+    "mean": 23.0,
+    "half_width": 35.0
+   },
+   "revenue": {
+    "mean": 463470.0,
+    "half_width": 4956.0
+   },
+   "cost_of_resilience": {
+    "mean": 15043.0,
+    "half_width": 702.0
+   },
+   "net": {
+    "mean": 448451.0,
+    "half_width": 4418.0
+   },
+   "net_vs_static": {
+    "mean": 121446.0,
+    "half_width": 6067.0,
+    "identical": false,
+    "significant": true
+   },
+   "net_vs_previous": {
+    "mean": 23.0,
+    "half_width": 42.0,
+    "identical": false,
+    "significant": false
+   },
+   "fill_vs_previous": {
+    "mean": 0.0,
+    "half_width": 0.0001,
+    "identical": false,
+    "significant": false
+   },
+   "plans_tested": {
+    "mean": 32.8,
+    "half_width": 0.7
+   },
+   "plans_switched": {
+    "mean": 4.1,
+    "half_width": 1.3
+   },
+   "run_row": {
+    "aggregate_kpis": {
+     "fill_rate": 1.0,
+     "revenue": 463469.9948,
+     "lost_sales_value": 23.3403,
+     "cost_of_resilience": 15042.5861
+    },
+    "ci_half_widths": {
+     "fill_rate": 0.0001,
+     "revenue": 4956.0227,
+     "lost_sales_value": 35.1986,
+     "cost_of_resilience": 701.8758
+    },
+    "rep_count_done": 12
+   }
+  }
+ ]
+}
