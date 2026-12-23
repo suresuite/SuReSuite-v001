@@ -90,6 +90,59 @@ Look at `demo-screenshots/` and at the running UI:
 - After a run, the user has to dig into the conversation to find what made the
   difference.
 
+### 3.2a The presentation concept the author asked to be explored first
+
+The author asked for "the most intuitive way to present this work". One concept answers
+that, and it must be one of your two directions in §5. Prototype it, test it against the
+alternative, and keep it only if it wins.
+
+**"Same storm, two outcomes": replay the quarter side by side.**
+
+- **One picture of the network.** Suppliers on the left, the factory in the middle,
+  customers on the right. Flows are lines whose thickness is the volume moving that
+  week. No tables.
+- **Two copies, side by side:** "Usual plan" and "With the agents". The same company and
+  the same bad quarter. On a phone, one copy with a toggle.
+- **A play button and a week slider** under them. Press play and the quarter runs in
+  about 60 seconds:
+  - the storm appears on Supplier A, and the customer surge pulses at K;
+  - on the left, the lines thin out and customers turn red;
+  - on the right, the agents act and the lines hold.
+- **The agents speak where they act.** On the "with agents" side, a short label appears
+  on the map at the node and week of each decision: "wk 15 · Safety stock for mA",
+  "wk 24 · Capacity won at B", "wk 27 · R1 agrees to wait". Click one to open that
+  moment in the conversation.
+- **A chapter strip on the timeline:** `Prepare · Sense · Respond · Recover`. The
+  current one lights up as the replay passes it. This is the "where are we" signal, and
+  the video's chapter tracker is the same element.
+- **One scoreboard above both copies:** orders delivered on time, and money lost,
+  counting live as the weeks pass (73.7 % vs 99.8 % at the end).
+- **"What did each ability add?"** A staircase control under the result, adding one
+  ability at a time in the study's order (usual plan → weekly central planning → agents
+  → + prepare → + internal levers → + revenue management → + test before acting). The
+  right-hand copy and the score move with each step. The study's ladder becomes
+  something the user plays with instead of a table.
+- **"Try it": drag, do not fill in forms.** Drag a storm onto any supplier and set its
+  length with a handle. Drag a surge onto a customer. Then replay.
+- **Why it should be intuitive:**
+  - comparison is the easiest thing to judge;
+  - a map is easier than a table;
+  - time is shown as time;
+  - cause and effect sit in the same place;
+  - one number tells the ending.
+
+  A newcomer needs no supply chain vocabulary to see "left goes red, right stays
+  green, because of these four decisions".
+- **Data it needs:** a weekly series per arm (flow per lane, fill per customer) and the
+  week and node of each key decision. If the study's data file lacks them, extend
+  `study_control_tower.py` to write them, and keep the `--check` gate byte-identical
+  for the existing report. Precomputed study data drives the replay, so it works with no
+  database. A user's own run drives it the same way once the run exists.
+- **Honesty:**
+  - the replay is labelled as one replication, or as the average with its seed;
+  - the study's network is labelled as small and invented;
+  - nothing animates that the engine did not compute.
+
 ### 3.2 Ideas proposed earlier (weigh them; keep, change or reject each, with reasons)
 
 - **A goal-first start.** Ask "What is happening?" and offer situation tiles (a supplier
@@ -186,7 +239,7 @@ considered, your choice and why:
 12. The name, and its place in the navigation.
 13. What you deliberately do not build.
 
-Explore **at least two clearly different directions** as quick wireframes (static HTML
+Explore **at least two clearly different directions**, one of them §3.2a, as quick wireframes (static HTML
 or a development-only route, with real components and story-true data). Pick one and
 explain why.
 
