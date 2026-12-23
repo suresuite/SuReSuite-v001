@@ -81,7 +81,8 @@ function WhoToggle({ who, onChange }: { who: Who; onChange: (w: Who) => void }) 
   );
 }
 
-export default function ResilienceStory() {
+/** `embedded`: shown inside the Control Tower page, which has the title bar. */
+export default function ResilienceStory({ embedded = false }: { embedded?: boolean } = {}) {
   const pb = usePlayback();
   const [who, setWho] = useState<Who>("all");
   const [open, setOpen] = useState<{ act: Act; week: number } | null>(null);
@@ -106,10 +107,11 @@ export default function ResilienceStory() {
   }, []);
 
   useEffect(() => {
+    if (embedded) return undefined;
     const previous = document.title;
     document.title = "One bad quarter \u00b7 SuReSuite";
     return () => { document.title = previous; };
-  }, []);
+  }, [embedded]);
 
   // The video's set-up (scripts/demo_video/control_tower/shots.mjs) puts the story
   // at a week with this handle before a shot starts; inside a shot the recorder
@@ -124,10 +126,12 @@ export default function ResilienceStory() {
   const calm = world("calm");
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className={embedded ? "bg-background text-foreground" : "min-h-screen bg-background text-foreground"}>
       <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1152px] items-center justify-between gap-3 px-5 md:px-6">
-          <Link to="/" className="text-sm font-semibold tracking-tight">SuReSuite</Link>
+          {embedded
+            ? <span className="text-sm font-semibold tracking-tight">One bad quarter</span>
+            : <Link to="/" className="text-sm font-semibold tracking-tight">SuReSuite</Link>}
           <div className="flex min-w-0 items-center gap-2">
             <ChapterTracker lit={chaptersLit(section, pb.week)} week={pb.week} onStep={pb.seek} />
             <Button asChild size="sm" variant="outline" className="min-h-11 shrink-0 md:min-h-0">

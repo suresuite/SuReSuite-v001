@@ -1,9 +1,25 @@
 # The SC Resilience Control Tower page: design
 
-**Status: AUTHORED. Checkpoint WP CT0 (23 December 2026): two directions drawn, one recommended, nothing built into the product yet.**
-Serves blueprint gap G23, §5.5 P-X.2. Companion to `docs/design/multi-agent-coordination.md` (what the agents do) and `docs/demo/storyline.md` (the story). The numbers on every screen come from `docs/research/control-tower.json` and its recorded run; this page writes none.
+**Status: AUTHORED. WP CT1 built (23 December 2026): the page, its nav entry, the replay, the result and the conversation entry. CT2 and CT3 are not built.**
+Serves blueprint gap G23, §5.5 P-X.2. Companion to `docs/design/multi-agent-coordination.md` (what the agents do) and `docs/demo/storyline.md` (the story). The numbers on every screen come from the study's files (`docs/research/control-tower.json`, its recorded run, and `control-tower-weeks.json`); this page writes none.
 
-The wireframes are a development-only route, `/dev/control-tower-directions` (`?d=a`, `?d=b`, `?d=b&s=result`), built from real components and the study's data. It is not in a production build. `node scripts/demo/tower-direction-shots.mjs` retakes the screenshots below from a local dev server.
+The author accepted the six recommendations below on 23 December. The two directions were drawn as wireframes on a development-only route, which was removed once the choice was made; their screenshots stay here as the record.
+
+## What CT1 built
+
+- **`/control-tower`**, public, lazy-loaded; nav entry "Control Tower" after Simulation Lab. `/resilience-story` and `/demo/control-tower` lead to its "How it works" view, which is the story screen unchanged.
+- **The replay** (`src/components/tower/TwinReplay.tsx`): two copies of the company, a play button and a week slider, the chapter strip, a score that counts the quarter so far, the agents' decisions as labels that open the recorded conversation at that week, and "What did each ability add?".
+- **The result**: one before-and-after number, net revenue, the key customer, three decisions, and "Compare step by step" behind one click.
+- **`docs/research/control-tower-weeks.json`**, a new file written by the study script: per plan and week, the share of each customer's orders delivered, the units ordered from each supplier, and the score so far. The existing report, data file and recorded run are byte-identical; no engine source changed. A test holds the score's last week equal to each plan's published result.
+- **Tests** (`controlTowerPage.test.tsx`): the text budget of question 5 counted from the rendered page, the page's numbers against the study, that the page writes nothing, the routes.
+- **Screens**: `demo-screenshots/control-tower/`, retaken by `node scripts/demo/tower-shots.mjs`.
+
+Changed from the wireframe: the score counts the quarter so far instead of one week; every customer has its own line; a supplier's line is the average of four weeks of orders, because orders come in batches; on a phone the decisions are a list under the picture.
+
+Deferred, and why:
+- **The video brief, the video script and storyline §8** still name the story screen. The author asked to leave the video until 25 December. The video's start address redirects to the story view, which keeps its sections and its recorder handle; that it still records has not been tried.
+- **The Lab's own screenshots** in `demo-screenshots/` are kept until CT3 changes the panel they show.
+- **States of a user's own run** (in progress, failed, no conversation) belong to CT2; CT1 shows replayed data only and says so.
 
 ## What is wrong today (checked in the source and on screen)
 

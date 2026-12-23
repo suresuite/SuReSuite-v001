@@ -38,9 +38,7 @@ import Auth from './pages/Auth';
 const DemoEntry = lazyChunk(() => import('./pages/DemoEntry'));
 // The story screen (docs/demo/storyline.md): public, and it reads only the
 // control-tower study's committed files.
-const ResilienceStory = lazyChunk(() => import('./pages/ResilienceStory'));
-// Development only: the Control Tower page's two design directions as wireframes (docs/design/control-tower-page.md).
-const TowerDirections = import.meta.env.DEV ? lazyChunk(() => import('./pages/dev/TowerDirections')) : null;
+const ControlTower = lazyChunk(() => import('./pages/ControlTower'));
 // Renders nothing and acts only in a demo session — no reason to be in the
 // initial graph either.
 const DemoProjectSelector = lazyChunk(() =>
@@ -145,10 +143,12 @@ function App() {
               <Routes>
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/demo" element={<DemoEntry />} />
-                <Route path="/resilience-story" element={<ResilienceStory />} />
-                {TowerDirections && <Route path="/dev/control-tower-directions" element={<TowerDirections />} />}
+                {/* Public: it reads the study's files only (docs/design/control-tower-page.md). */}
+                <Route path="/control-tower" element={<ControlTower isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />} />
+                {/* the story's own address, now a view of the Control Tower */}
+                <Route path="/resilience-story" element={<Navigate to="/control-tower?view=story" replace />} />
                 {/* the screen's first address, kept so a shared link still opens it */}
-                <Route path="/demo/control-tower" element={<Navigate to="/resilience-story" replace />} />
+                <Route path="/demo/control-tower" element={<Navigate to="/control-tower?view=story" replace />} />
                 <Route path="/integrations/orbit-mrp/callback" element={<ProtectedRoute><OrbitMrpCallback /></ProtectedRoute>} />
               <Route path="/forbidden" element={<Forbidden isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />} />
                 <Route path="/" element={<Landing />} />

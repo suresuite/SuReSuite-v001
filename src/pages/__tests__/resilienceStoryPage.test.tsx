@@ -120,9 +120,10 @@ describe("the act cards show the agents' own recorded words", () => {
 describe("the route", () => {
   it("is lazy, public, and does not take the guest entry's path", () => {
     const app = readFileSync("src/App.tsx", "utf8");
-    expect(app).toContain("const ResilienceStory = lazyChunk(() => import('./pages/ResilienceStory'));");
-    expect(app).toContain('<Route path="/resilience-story" element={<ResilienceStory />} />');
-    expect(app).toContain('<Route path="/demo/control-tower" element={<Navigate to="/resilience-story" replace />} />');
+    expect(app).toContain("const ControlTower = lazyChunk(() => import('./pages/ControlTower'));");
+    // Since WP CT1 the story is a view of the Control Tower page; both old addresses lead there.
+    expect(app).toContain('<Route path="/resilience-story" element={<Navigate to="/control-tower?view=story" replace />} />');
+    expect(app).toContain('<Route path="/demo/control-tower" element={<Navigate to="/control-tower?view=story" replace />} />');
     expect(app).toContain('<Route path="/demo" element={<DemoEntry />} />');
   });
 });

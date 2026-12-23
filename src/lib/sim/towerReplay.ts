@@ -2,11 +2,71 @@
 // what each plan's network looks like in one week. Every value is read from the
 // study's file or its recorded run; nothing here is drawn that neither holds.
 
+import weeksRaw from "../../../docs/research/control-tower-weeks.json";
 import { arm, study, type ArmKey } from "@/lib/sim/demoStory";
 import { STORY_ACTS, pickEntries } from "@/lib/sim/demoStoryActs";
 import type { Act, ConversationEntry, DecisionTrace } from "@/lib/sim/decisionTrace";
 
 const e = study.events;
+
+interface WeeksArm {
+  key: ArmKey;
+  customer_fill: Record<string, number[]>;
+  supplier_ordered_units: Record<string, number[]>;
+  fill_so_far: number[];
+  not_delivered_so_far: number[];
+}
+interface WeeksFile { engine_version: string; seed: number; replications: number; counted_from_week: number; arms: WeeksArm[] }
+
+/** The study's week-by-week file (scsim/scripts/study_control_tower.py writes it). */
+export const weeksFile = weeksRaw as unknown as WeeksFile;
+
+function weeksOf(key: ArmKey): WeeksArm {
+  const found = weeksFile.arms.find((a) => a.key === key);
+  if (!found) throw new Error(`the study has no weeks for ${key}`);
+  return found;
+}
+
+/** Share of one customer's orders delivered in a week, 0..1. */
+export function customerFill(key: ArmKey, customer: string, week: number): number {
+  return weeksOf(key).customer_fill[customer][week];
+}
+
+/** Orders come in batches, so a line shows the average of this many weeks up to the one shown. */
+export const ORDER_WEEKS = 4;
+
+const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+
+/**
+ * Units ordered from a supplier (average of the last `ORDER_WEEKS` weeks),
+ * against its own calm-week average: 1 = as usual, 0 = nothing ordered.
+ */
+export function supplierOrders(key: ArmKey, supplier: string, week: number): number {
+  const series = weeksOf(key).supplier_ordered_units[supplier];
+  const usual = mean(series.slice(CALM.from, CALM.to + 1));
+  const recent = mean(series.slice(Math.max(0, week - ORDER_WEEKS + 1), week + 1));
+  return usual > 0 ? recent / usual : 0;
+}
+
+/** The weeks before the first warning, used as "as usual". */
+const CALM = { from: weeksRaw.counted_from_week, to: study.events.supply_warning.week - 1 } as const;
+
+/** The score since counting began: orders delivered (0..1) and sales not delivered (money). */
+export function scoreSoFar(key: ArmKey, week: number): { fill: number; notDelivered: number } {
+  const w = weeksOf(key);
+  return { fill: w.fill_so_far[week], notDelivered: w.not_delivered_so_far[week] };
+}
+
+/** Short names for the steps of "What did each ability add?" (buttons: three words at most). */
+export const STEP_NAMES: Record<ArmKey, string> = {
+  static: "Usual plan",
+  central: "Central planner",
+  agents_v1: "Earlier agents",
+  prepare: "+ Prepare",
+  internal: "+ Overtime",
+  revenue: "+ Move orders",
+  tower: "+ Test first",
+};
 
 export type Place = `supplier:${string}` | `customer:${string}` | "plant";
 

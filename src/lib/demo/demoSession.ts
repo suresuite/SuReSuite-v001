@@ -32,6 +32,7 @@ export const DEMO_PATHS = [
   // files, so it is listed here to say a visitor may open it, not to unlock it; its
   // one writing control, "Replay this quarter", refuses the demo account.
   "/resilience-story",
+  "/control-tower",
 ] as const;
 
 export const DEMO_HOME = DEMO_PATHS[0];

@@ -86,6 +86,8 @@ import control_tower_llm as LLM  # noqa: E402
 PAGE = ROOT / "docs" / "research" / "control-tower.md"
 DATA = ROOT / "docs" / "research" / "control-tower.json"
 TRACE = ROOT / "docs" / "research" / "control-tower-trace.json"
+# What the Control Tower page plays: per customer and per supplier, week by week.
+BY_WEEK = ROOT / "docs" / "research" / "control-tower-weeks.json"
 # The weeks the recorded conversation keeps: from the first planning week to a
 # few weeks after the outage ends. The whole run is 80 weeks and ~300 kB.
 TRACE_WEEKS = (10, 52)
@@ -259,6 +261,15 @@ class _Observer:
         self.key = np.array([c in KEY for c in cust])
         self.price = m.unit_price[m.row_prod]
         self.sup_a = list(m.sup_ids).index("A")
+        # For the replay file: which customer each demand row belongs to, and
+        # which supplier each order line goes to.
+        self.customers = sorted(set(cust))
+        self.row_cust = np.array([self.customers.index(c) for c in cust])
+        self.sup_ids = list(m.sup_ids)
+        self.link_sup = np.asarray(m.link_sup)
+        self.cust_served: list[np.ndarray] = []
+        self.cust_demanded: list[np.ndarray] = []
+        self.sup_ordered: list[np.ndarray] = []
         self.real = None
         self.served: list[np.ndarray] = []
         self.demanded: list[np.ndarray] = []
@@ -271,12 +282,18 @@ class _Observer:
             self.real = ctx
             for store in (self.served, self.demanded, self.cap_a):
                 store.append(np.zeros(self.T))
+            for store in (self.cust_served, self.cust_demanded):
+                store.append(np.zeros((len(self.customers), self.T)))
+            self.sup_ordered.append(np.zeros((len(self.sup_ids), self.T)))
         if ctx is not self.real or ctx.served_new_rows is None:
             return
         k, w = self.key, ctx.week
         self.served[-1][w] = float((ctx.served_new_rows[k] * self.price[k]).sum())
         self.demanded[-1][w] = float((np.maximum(ctx.demand_rows[k], 0.0) * self.price[k]).sum())
         self.cap_a[-1][w] = float(self.model.sup_capacity[self.sup_a] * ctx.cap_factor[self.sup_a])
+        np.add.at(self.cust_served[-1][:, w], self.row_cust, ctx.served_new_rows * self.price)
+        np.add.at(self.cust_demanded[-1][:, w], self.row_cust, np.maximum(ctx.demand_rows, 0.0) * self.price)
+        np.add.at(self.sup_ordered[-1][:, w], self.link_sup, ctx.purchase_orders)
 
     @staticmethod
     def _is_copy(ctx) -> bool:
@@ -304,6 +321,11 @@ def run(world: tuple, cp: Optional[dict], weekly: bool = False) -> dict[str, np.
         out["_weekly"] = {
             "fill": res.fr_series, "backlog": res.extra_series["backlog_units"],
             "key_served": served, "key_demanded": demanded, "cap_a": np.array(obs.cap_a),
+        }
+        out["_replay"] = {
+            "customers": obs.customers, "suppliers": obs.sup_ids,
+            "cust_served": np.array(obs.cust_served), "cust_demanded": np.array(obs.cust_demanded),
+            "sup_ordered": np.array(obs.sup_ordered),
         }
     return out
 
@@ -703,13 +725,51 @@ def build_trace(d: dict) -> dict:
     }
 
 
+def build_weeks(d: dict) -> dict:
+    """What the Control Tower page replays, per arm and week, as means over the
+    replications: the share of each customer's orders delivered (a ratio of sums,
+    by value), the units ordered from each supplier, and the score so far (orders
+    delivered and sales not delivered since the first measured week). Read by the
+    same observer as the key customer's line; nothing here feeds the report."""
+    arms_out = []
+    w0 = WARMUP
+    for key, (label, _) in zip(ARM_KEYS, d["arms"]):
+        r = d["runs"][label]
+        rp = r["_replay"]
+        served, demanded = rp["cust_served"], rp["cust_demanded"]          # rep × customer × week
+        dem = demanded.sum(axis=0)
+        fill = np.divide(served.sum(axis=0), dem, out=np.ones_like(dem), where=dem > 0)
+        s_all, d_all = served.sum(axis=1), demanded.sum(axis=1)             # rep × week
+        s_cum = np.cumsum(s_all[:, w0:], axis=1)
+        d_cum = np.cumsum(d_all[:, w0:], axis=1)
+        so_far = np.divide(s_cum, d_cum, out=np.ones_like(d_cum), where=d_cum > 0).mean(axis=0)
+        missed = (d_cum - s_cum).mean(axis=0)
+        pad = [1.0] * w0
+        arms_out.append({
+            "key": key,
+            "customer_fill": {c: _series(fill[i], 4) for i, c in enumerate(rp["customers"])},
+            "supplier_ordered_units": {s: _series(rp["sup_ordered"].mean(axis=0)[i], 1)
+                                       for i, s in enumerate(rp["suppliers"])},
+            "fill_so_far": pad + _series(so_far, 4),
+            "not_delivered_so_far": [0.0] * w0 + _series(missed, 0),
+        })
+    return {
+        "generated_by": "scsim/scripts/study_control_tower.py",
+        "engine_version": ENGINE_VERSION, "seed": SEED, "replications": REPS,
+        "horizon_weeks": HORIZON, "counted_from_week": w0,
+        "what": "weekly means over the replications; orders are valued at their price",
+        "arms": arms_out,
+    }
+
+
 def dump(obj: dict) -> str:
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n"
 
 
 def build_all() -> dict[Path, str]:
     d = compute()
-    return {PAGE: build_page(d), DATA: dump(build_data(d)), TRACE: dump(build_trace(d))}
+    return {PAGE: build_page(d), DATA: dump(build_data(d)), TRACE: dump(build_trace(d)),
+            BY_WEEK: dump(build_weeks(d))}
 
 
 def main() -> int:

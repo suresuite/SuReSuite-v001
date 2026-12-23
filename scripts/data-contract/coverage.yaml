@@ -63,6 +63,9 @@ pages_without_project_data:
                              # which records a note for a super admin and reads no project data
   - DemoEntry.tsx            # /demo; starts a demo session in sessionStorage and redirects. It reads
                              # nothing itself: the pages it sends a visitor to do their own reads.
+  - ControlTower.tsx         # /control-tower; the planning agents' page. It replays one simulated quarter
+                             # from docs/research/control-tower*.json and makes no database call of its
+                             # own (controlTowerPage.test.tsx holds that); its story view is the page below
   - ResilienceStory.tsx      # /resilience-story; the story of one simulated quarter, every number from
                              # docs/research/control-tower*.json. Its Replay panel creates a project and
                              # dispatches runs through the shared calls (createProject.ts, landFile.ts,
