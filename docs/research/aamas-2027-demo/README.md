@@ -1,7 +1,7 @@
 # AAMAS 2027 demonstration paper (draft)
 
-> AUTHORED. The draft of the AAMAS 2027 demonstration paper, *SuReSuite: A Supply Chain
-> Resilience Platform Empowered by Multi-Agent Systems* (the P-X.2 agent team). Due 27 December 2026 (AoE) on OpenReview, with a video of at
+> AUTHORED. The draft of the AAMAS 2027 demonstration paper, *SuReSuite: A Multi-Agent
+> Platform for Supply Chain Resilience* (the P-X.2 agent team). Due 27 December 2026 (AoE) on OpenReview, with a video of at
 > most 5 minutes whose link goes on page 1. The storyline it follows is
 > `docs/demo/storyline.md`.
 
