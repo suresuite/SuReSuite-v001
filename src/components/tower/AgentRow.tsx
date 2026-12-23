@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { agentTone, partyFace } from "@/lib/sim/towerAgents";
-import { LAYER, MonoChip, tint } from "@/components/intelligence/piUi";
+import { LAYER, tint } from "@/components/intelligence/piUi";
 import type { ExchangeLine } from "@/lib/sim/towerSteps";
 import { AGENT_ICONS } from "./agentIcons";
 
@@ -15,13 +15,13 @@ export function AgentBox({ id, note, onOpen, mind, className }: { id: string; no
   const tone = note ? LAYER.brand : f.ours ? agentTone(id) : "#71717a";
   const body = (
     <>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm" style={{ background: tint(tone, 0.12), color: tone }} aria-hidden>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm" style={{ background: tint(tone, 0.16), color: tone }} aria-hidden>
         <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
       </span>
       <span className="flex min-w-0 flex-col text-left">
-        <span className="truncate text-[13px] font-semibold leading-tight">{f.label}</span>
-        <span className={cn("truncate text-[11.5px] leading-snug", note ? "font-semibold text-[var(--brand-red)]" : "text-muted-foreground")}>{note ?? f.job}</span>
-        {mind && <span className="mt-2 hidden md:block"><MonoChip color={mind === "Rules" ? undefined : LAYER.product} className="uppercase tracking-[0.12em]">{mind}</MonoChip></span>}
+        <span className="truncate text-sm font-semibold leading-tight">{f.label}</span>
+        <span className={cn("truncate text-xs leading-snug", note ? "font-semibold text-[var(--brand-red)]" : "text-muted-foreground")}>{note ?? f.job}</span>
+        {mind && <span className="mt-2 hidden w-fit rounded-sm px-2 py-0.5 text-xs font-medium md:block" style={mind === "Rules" ? { background: "#eeeef0", color: "#52525b" } : { background: tint(LAYER.product, 0.14), color: "#5b21b6" }}>{mind}</span>}
       </span>
     </>
   );

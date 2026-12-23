@@ -442,3 +442,11 @@ soft teal / amber / purple bands of the "My files" and "Project memory" panels f
 baseline, guardrail and generative-AI headers. The black agent boxes and black table
 headers are gone. This replaces WP CT13's "no colour" rule: colour is allowed where
 it is one of that page's tints, and nowhere else.
+
+### WP CT16 — readable type, stronger tints, a baseline of real values only
+
+The author's answers: the colours and type were the problem, and the baseline should
+show only real values. Headings, table titles and chips are plain sans at a readable
+size (no spaced capital mono labels); the tints are stronger; the baseline card lists
+only what the study has (Engine, Run, Steady state from, Horizon, Analysis window,
+Evidence) and no line for a project version or a validation it does not have.

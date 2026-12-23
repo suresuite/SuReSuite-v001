@@ -262,17 +262,16 @@ describe("the cockpit overview", () => {
   });
   it("states the baseline and the simulation's technical facts from the study", () => {
     const trust = plain(over.slice(over.indexOf('data-section="trust"'), over.indexOf('data-section="replay"')));
-    // the baseline card carries the Simulation Lab's own lines, then the two rule tables
+    // the baseline card carries the Simulation Lab's lines the study can fill, then the two rule tables
     expect((over.match(/data-trust/g) ?? []).length).toBe(3);
-    for (const label of ["Data (simulation inputs)", "Snapshot", "Policy", "Engine", "Run", "Steady state from", "Horizon", "Analysis window", "Validated", "Evidence"]) expect(trust).toContain(label);
+    for (const label of ["Engine", "Run", "Steady state from", "Horizon", "Analysis window", "Evidence"]) expect(trust).toContain(label);
     expect(trust).toContain(`scsim-${study.engine_version}`);
     expect(trust).toContain(`${study.replications} replications \u00b7 root seed ${study.seed} \u00b7 CRN on`);
     expect(trust).toContain(`week ${study.measured_weeks.from}`);
     expect(trust).toContain(`${study.horizon_weeks} weeks`);
     expect(trust).toContain(`${study.measured_weeks.to - study.measured_weeks.from + 1} weeks`);
-    // what the study has no project version for is said, never invented
-    expect(trust.match(/not recorded/g)?.length).toBe(3);
-    expect(trust).toContain("not validated in Run & Validate");
+    // no line for a project version or a validation the study does not have
+    for (const absent of ["Snapshot", "Validated Model", "not recorded"]) expect(trust).not.toContain(absent);
     expect(trust).toContain(study.generated_by);
     expect(trust).toContain(`${pct(arm("tower").fill.mean)} \u00b1 ${(arm("tower").fill.half_width * 100).toFixed(1)} pts`);
     expect(headline.gain.significant).toBe(true);

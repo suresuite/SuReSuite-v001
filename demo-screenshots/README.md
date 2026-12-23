@@ -16,7 +16,7 @@ These are renders of the real Lab components (`DemandShockEditor`, `Coordination
 
 ## The Control Tower page (G23 WP CT1)
 
-`control-tower/` holds the page `/control-tower` as of WP CT15, at 1440 by 900 (`-desktop`) and on an iPhone 13 (`-phone`). The page is a cockpit with use cases. Everything shown is replayed from the study's files, with no database, and the page says so. Retake them with `node scripts/demo/tower-shots.mjs demo-screenshots/control-tower` against a local server on port 4182.
+`control-tower/` holds the page `/control-tower` as of WP CT16, at 1440 by 900 (`-desktop`) and on an iPhone 13 (`-phone`). The page is a cockpit with use cases. Everything shown is replayed from the study's files, with no database, and the page says so. Retake them with `node scripts/demo/tower-shots.mjs demo-screenshots/control-tower` against a local server on port 4182.
 
 | File | What it shows |
 |---|---|
