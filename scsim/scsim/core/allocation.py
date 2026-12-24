@@ -116,7 +116,8 @@ def allocate_batched(
     if R == 0:
         return np.zeros_like(backlog), np.zeros(0)
 
-    counts = np.diff(row_ptr)
+    # intp, not int64: np.repeat refuses an int64 count on a 32-bit build (the browser engine).
+    counts = np.diff(row_ptr).astype(np.intp)
     prod_of_row = np.repeat(np.arange(P), counts)
     want = backlog.sum(axis=1) + new_demand if backlog.shape[1] else new_demand.copy()
     want = np.maximum(want, 0.0)

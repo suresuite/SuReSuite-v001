@@ -235,7 +235,7 @@ describe("the cockpit overview", () => {
     expect(text).toContain(pct(headline.tower.fill));
     expect(text).toContain(pct(headline.usual.fill));
     expect(text).toContain(formatMoney(arm("tower").net_revenue.mean));
-    expect(text).toContain("Replayed from the study, not a live run");
+    expect(text).toContain("Recorded run. Each use case runs it live");
     expect(text).toContain("invented");
     expect(text).toContain(`scsim ${study.engine_version}`);
     expect(text).toContain(String(study.seed));
@@ -368,8 +368,9 @@ describe("use case 1, prepare and react", () => {
     expect(run).toContain(`scsim ${study.engine_version}`);
     expect(run).toContain(`seed ${study.seed}`);
     expect(run).toContain("Usual plan, no agents");
-    expect(run).toContain("Replayed from the study, not a live run");
-    expect(run).toContain("Replay run");
+    expect(run).toContain("The rest of this page shows the recorded run");
+    // the run button is the live engine's (a lazy chunk, absent from static markup); no replay button remains
+    expect(run).not.toContain("Replay run");
     expect(run).not.toMatch(/\bLive run\b|Run simulation/);
   });
   it("logs only recorded lines", () => {
@@ -422,7 +423,7 @@ describe("use case 2, sense, assess, monitor", () => {
   it("starts from the recorded inputs, so nothing is stale, and says it is a replay", () => {
     expect(page).not.toContain('data-testid="stale"');
     expect(page).toContain(`value="${recordedNumber("alert_threshold") * 100}"`);
-    expect(text).toContain("Replayed from the study, not a live run");
+    expect(text).toContain("The rest of this page shows the recorded run");
     expect(text).not.toContain("NaN");
   });
   it("shows the false alarm from the study's own world", () => {

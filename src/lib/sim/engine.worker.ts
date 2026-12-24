@@ -73,6 +73,8 @@ def _run(payload_json, on_rep=None):
         "engine_version": out["engine_version"],
         "run_update": out["run_update"], "replications": reps,
         "item_series": out["item_series"],
+        # The inspection run's decision trace, grouped by week; None on every other run.
+        "decision_trace": out.get("decision_trace"),
     })
 
 def _inputs(payload_json):

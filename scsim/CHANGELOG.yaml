@@ -165,6 +165,15 @@
         to weeks on the scenario-event rule; at most ten are kept, and the registry export
         publishes those bounds (`demand_shock`). A scenario without demand changes maps exactly as
         before: no KPI, series or frozen reference run moved.
+    - date: 2026-12-24
+      commit: null
+      tier: 2
+      summary: >-
+        A correction for the browser engine. Serving customers by priority with unmet demand
+        lost (`allocate_batched`, P-C.1's row backlog) stopped with a type error on a 32-bit
+        build, which is what the browser runs: numpy refused the 64-bit row counts it was
+        handed. The counts are now the platform's index type. A run that worked before gives
+        the same result as before: no KPI, series or frozen reference run moved.
 
 - version: "0.8.2"
   date: 2026-10-27

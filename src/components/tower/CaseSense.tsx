@@ -90,6 +90,7 @@ export default function CaseSense({ onAgent, changed, settings }: { onAgent: (id
   ], [`supplier:${e.outage.supplier}`, "risk", "orchestrator"], recordedTrace, MONITOR_WEEK), []);
   const est = useMemo(() => returnEstimates(recordedTrace), []);
   const log = useMemo(() => runLog(recordedTrace, (w) => w === SENSE.warningWeek || w === MONITOR_WEEK), []);
+  const livePlan = { settings: { ...settings, risk_sensing: true, alert_threshold: sc.threshold / 100 } };
   const stale = changed || sc.week !== recorded.week || sc.stop !== recorded.stop || sc.threshold !== recorded.threshold;
   const booked = sense.lines.find((l) => l.message.subject === "spare_capacity");
   const first = est[0];
@@ -148,8 +149,8 @@ export default function CaseSense({ onAgent, changed, settings }: { onAgent: (id
           marks={{ [SENSE.warningWeek]: "Warning arrives", [e.outage.from_week]: `${firm(e.outage.supplier)} stops` }} />
       </Block>
 
-      <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} />
-        <LiveGate stops={false} plan={{ settings: { ...settings, risk_sensing: true, alert_threshold: sc.threshold / 100 } }}
+      <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} plan={livePlan} />
+        <LiveGate stops={false} plan={livePlan}
           writes={[`Alert at ${sc.threshold} % or more`, `${Object.keys(settings).length} agent settings changed`]} />
       </Block>
 

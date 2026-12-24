@@ -728,3 +728,21 @@ the validated model as the Simulation Lab does: the demo project's data and poli
 Lab's own tests (`validationStats`: KS and Welch t) of the usual plan's steady-state weekly fill against the
 project's observed year (`scripts/demo_project/empirical/`). The study records the inputs (`baseline` in
 `control-tower.json`); the page computes the tests (`src/lib/sim/towerBaseline.ts`).
+
+## WP CT31: a live run of the demo project
+
+The owner asked for a real demo instead of a replay. "Run live" in each use case computes the demo project
+now, by the real engine in the visitor's browser (`pyodideEngine`, the engine the Policies page runs), with no
+account and no database: the project's data, policies and scenario (`scripts/control_tower_project`) with the
+page's inputs applied (`towerLiveRun.liveRows`). Three runs: the usual plan, the agents' plan, and one logged
+replication for the decision log. The panel is labelled Live with its engine, runs, seed and seconds; with
+the recorded inputs it says whether every KPI equals the published run (`control-tower-replay.json`), which it
+does. The rest of each page still shows the recorded run and says so.
+
+The first live run found an engine defect: serving by priority with unmet demand lost stopped with a type error
+on a 32-bit build, which is what the browser runs. Fixed in `scsim/scsim/core/allocation.py` as an amendment to
+0.8.3 (no result moved); wheels, release report and the notebooks' demo recording regenerated.
+
+Known difference, stated on the screen by the two labels: a live run is the platform's path and reports the
+usual plan at 70.7 % delivered, the study's page figures report 75.8 % (the differences listed in
+`scripts/control_tower_project/scenario.json`).

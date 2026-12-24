@@ -89,6 +89,12 @@ export const ENGINE_CHANGES: EngineChange[] = [
         "commit": null,
         "tier": 2,
         "summary": "A project scenario can now state its demand changes (design docs/design/multi-agent-coordination.md §11.7 X3.8). The mapper reads `recovery.demand_shocks` into `Scenario.demand_shocks`, whether or not recovery or the agents are on, because a demand change is the world and not a lever: an unknown product, or a customer that does not buy it, is skipped and said; start and duration convert days to weeks on the scenario-event rule; at most ten are kept, and the registry export publishes those bounds (`demand_shock`). A scenario without demand changes maps exactly as before: no KPI, series or frozen reference run moved."
+      },
+      {
+        "date": "2026-12-24",
+        "commit": null,
+        "tier": 2,
+        "summary": "A correction for the browser engine. Serving customers by priority with unmet demand lost (`allocate_batched`, P-C.1's row backlog) stopped with a type error on a 32-bit build, which is what the browser runs: numpy refused the 64-bit row counts it was handed. The counts are now the platform's index type. A run that worked before gives the same result as before: no KPI, series or frozen reference run moved."
       }
     ],
     "backfilled": false,

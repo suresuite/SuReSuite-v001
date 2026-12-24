@@ -68,6 +68,7 @@ export default function CasePrepareReact({ onAgent, changed, settings }: { onAge
   const backup = funded.find((i) => i.action === "reserve");
   const prepWeek = towerStep("prepare").week ?? 0;
   const log = useMemo(() => runLog(recordedTrace, (w) => w === prepWeek || (w >= e.outage.from_week && w <= e.outage.from_week + 3)), [prepWeek]);
+  const livePlan = { settings: { ...settings, prep_budget: sc.budget }, outage: { supplier: sc.supplier, week: sc.week, weeks: sc.weeks } };
   const stale = !sameScenario(sc) || changed;
   const maxLoss = Math.max(...points.map((p) => p.loss));
   const booked = react.lines.find((l) => l.message.performative === "accept" && l.message.subject === "spare_capacity");
@@ -159,8 +160,8 @@ export default function CasePrepareReact({ onAgent, changed, settings }: { onAge
           marks={{ [e.supply_warning.week]: "Warning arrives", [e.outage.from_week]: `${firm(e.outage.supplier)} stops`, [e.surge.from_week]: `${firm(e.surge.customer)} orders more` }} />
       </Block>
 
-      <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} />
-        <LiveGate stops plan={{ settings: { ...settings, prep_budget: sc.budget }, outage: { supplier: sc.supplier, week: sc.week, weeks: sc.weeks } }}
+      <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} plan={livePlan} />
+        <LiveGate stops plan={livePlan}
           writes={[`Stop in week ${sc.week} for ${sc.weeks} weeks`, `Budget ${formatMoney(sc.budget)}`, `${Object.keys(settings).length} agent settings changed`]} />
       </Block>
 

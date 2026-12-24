@@ -61,6 +61,7 @@ export default function CasePlan({ onAgent, changed, settings }: { onAgent: (id:
   const log = useMemo(() => runLog(recordedTrace, (w) => w === CALM || w === SHOWN), []);
   const shown = tests.find((t) => t.week === SHOWN)!;
   const switched = tests.filter((t) => t.kept !== "as_planned").length;
+  const livePlan = { settings: { ...settings, rehearsal: true, cycle_weeks: sc.cycle, rehearsal_horizon_weeks: sc.horizon } };
   const stale = changed || sc.cycle !== recorded.cycle || sc.horizon !== recorded.horizon;
   const num = (k: keyof typeof sc) => (ev: React.ChangeEvent<HTMLInputElement>) => setSc({ ...sc, [k]: Number(ev.target.value) });
   const recommend = [
@@ -114,8 +115,8 @@ export default function CasePlan({ onAgent, changed, settings }: { onAgent: (id:
         <EveryMessage from={recordedTrace.weeks[0].week} to={PLAN.calmUntil} start={CALM} onAgent={onAgent} />
       </Block>
 
-      <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} />
-        <LiveGate stops={false} plan={{ settings: { ...settings, rehearsal: true, cycle_weeks: sc.cycle, rehearsal_horizon_weeks: sc.horizon } }}
+      <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} plan={livePlan} />
+        <LiveGate stops={false} plan={livePlan}
           writes={[sc.cycle === 1 ? "A plan every week" : `A plan every ${sc.cycle} weeks`, `Look ahead ${sc.horizon} weeks`, `${Object.keys(settings).length} agent settings changed`]} />
       </Block>
 

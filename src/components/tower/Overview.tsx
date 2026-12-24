@@ -219,8 +219,8 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
 
       <section aria-label="About these figures" data-section="replay" className="flex flex-col gap-2">
         <div data-provenance className={cn(CARD, "flex flex-col gap-2 px-4 py-3 md:flex-row md:items-center md:gap-4")}>
-          <Chip tone={TONE.pending} className="shrink-0">Replay</Chip>
-          <p className="flex items-center gap-1 text-[13px] font-medium leading-snug">Replayed from the study, not a live run. The demo project: an invented company.<Info label="the replay">The figures show how the agents work, not what a real company saves.</Info></p>
+          <Chip tone={TONE.pending} className="shrink-0">Recorded</Chip>
+          <p className="flex items-center gap-1 text-[13px] font-medium leading-snug">Recorded run. Each use case runs it live. The demo project: an invented company.<Info label="the recorded run">Run live in a use case computes the demo project now, by the real engine in your browser. The figures show how the agents work, not what a real company saves.</Info></p>
           <dl className="flex shrink-0 flex-wrap gap-x-5 gap-y-1 md:ml-auto">
             {([["Runs", `${study.replications} averaged`], ["Seed", String(study.seed)], ["Engine", `scsim ${study.engine_version}`], ["Decisions", `run ${recordedRun.replication} of ${recordedRun.ofReplications}`]] as const).map(([k, v]) => (
               <div key={k} className="flex flex-col"><dt><Micro>{k}</Micro></dt><dd className="text-[13px] tabular-nums">{v}</dd></div>
