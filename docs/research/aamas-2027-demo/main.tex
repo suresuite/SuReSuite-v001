@@ -115,10 +115,12 @@ Every LLM contribution can therefore be traced and audited, and planners remain 
 control and accountable.
 
 \section{Use Cases}
-SuReSuite presents three use cases on its Control Tower page, each a planning problem
-that a manufacturer faces before, during, or without a disruption
-(Table~\ref{tab:cases}). In each, the agents and traditional planning run the same
-scenario, so the visitor sees the difference directly.
+SuReSuite implements three use cases, each a planning problem that a manufacturer
+faces before, during, or without a disruption (Table~\ref{tab:cases}). Planners work with the use cases
+through two views. The Control Tower page is a structured view: it guides planners
+through the steps of each use case and shows the agents' messages and results. The
+Project Intelligence page is an unstructured view: an LLM-powered chat interface for
+planners' own questions and new scenarios.
 
 % Results from docs/research/control-tower.md (perfect storm, false alarm, calm worlds);
 % the fill rates of the first use case come from numbers.tex.
@@ -234,8 +236,7 @@ loss of net revenue. The LLM advisors added little, and the simulation check rej
 all their proposals in that case.
 
 These results suggest that planners can use MAS to prepare for, respond to, and recover
-from disruptions in their own supply chain, and that LLMs can be used in planning in a
-controlled and auditable way. The results come from a stylized network; next, we apply
+from disruptions, and use LLMs in planning in a controlled and auditable way. The results come from a stylized network; next, we apply
 SuReSuite to industrial supply chains.
 
 \balance
