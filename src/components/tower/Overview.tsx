@@ -34,7 +34,7 @@ const setting = (key: string): string => {
 const window_ = study.measured_weeks.to - study.measured_weeks.from + 1;
 const vb = TOWER_BASELINE;
 const BASELINE: [string, string][] = [
-  ["Data (simulation inputs)", `${study.project} \u00b7 ${vb.data.rows.suppliers} suppliers, ${vb.data.rows.materials} parts, ${vb.data.rows.customers} customers \u00b7 ${vb.dataHash}`],
+  ["Data (simulation inputs)", `${study.project} \u00b7 ${vb.data.rows.suppliers} suppliers, ${vb.data.rows.materials} materials, ${vb.data.rows.customers} customers \u00b7 ${vb.dataHash}`],
   ["Policy", `the project\u2019s policies, key account first \u00b7 ${vb.policyHash}`],
   ["Engine", `scsim-${study.engine_version}`],
   ["Run", `${study.replications} replications \u00b7 root seed ${study.seed} \u00b7 CRN on`],
@@ -42,12 +42,12 @@ const BASELINE: [string, string][] = [
   ["Horizon", `${study.horizon_weeks} weeks`],
   ["Analysis window", `${window_} weeks`],
   ["Validated", `${vb.pass ? "passed" : "not passed"} \u00b7 fill rate against ${vb.observedWeeks} observed weeks \u00b7 KS D ${vb.ks.d.toFixed(3)} (p ${vb.ks.p.toFixed(3)}) \u00b7 Welch t ${vb.t.t.toFixed(2)} (p ${vb.t.p.toFixed(3)}) \u00b7 statistical basis`],
-  ["Evidence", `${pm(tower.fill)} with agents \u00b7 ${pm(usual.fill)} usual plan \u00b7 ${study.generated_by}`],
+  ["Evidence", `${pm(tower.fill)} with agents \u00b7 ${pm(usual.fill)} traditional planning \u00b7 ${study.generated_by}`],
 ];
 
 const RULES: { title: string; tone: string; more: string; rows: [string, string][] }[] = [
   { title: "Guardrails", tone: TONE.pending,
-    more: `Only a plan tested in the simulator may raise the price limit. Of the plans tested, ${tower.activity?.plans_switched.toFixed(1)} per run changed what the company did.`,
+    more: `Only a plan tested in the digital shadow may raise the price limit. Of the plans tested, ${tower.activity?.plans_switched.toFixed(1)} per run changed what the company did.`,
     rows: [
       ["Budget", setting("prep_budget")],
       ["Price", setting("max_bid_pct")],
@@ -56,18 +56,18 @@ const RULES: { title: string; tone: string; more: string; rows: [string, string]
       ["Plans tested", `${tower.activity?.rehearsals.toFixed(1)} per run`],
     ] },
   { title: "Generative AI", tone: TONE.ai,
-    more: "An answer is checked against a schema, then tested in the simulator; if it does worse than the rules, the rules stay. Prompt and answer are stored with the run. No model is recorded yet, so the page shows no AI answer.",
+    more: "An answer is checked against a schema, then tested in the digital shadow; if it does worse than the rules, the rules stay. Prompt and answer are stored with the run. No model is recorded yet, so the page shows no AI answer.",
     rows: [
-      ["Where", "Risk and Orchestrator agent only"],
+      ["Where", "Risk sensor and planning lead only"],
       ["May", `Pick from a menu of ${strategist.menu.length} settings`],
       ["May not", "Set a quantity, a price or an order"],
     ] },
 ];
 
 const OUTCOME: Record<CaseId, [string, string]> = {
-  "prepare-react": [`${pct(PREPARE_REACT.usual)} \u2192 ${pct(PREPARE_REACT.agents)}`, "orders delivered"],
+  "prepare-react": [`${pct(PREPARE_REACT.usual)} \u2192 ${pct(PREPARE_REACT.agents)}`, "fill rate"],
   sense: [`${formatMoney(SENSE.unwarned.lost_sales)} \u2192 ${formatMoney(SENSE.warned.lost_sales)}`, `lost sales with ${SENSE.notice} weeks\u2019 notice`],
-  plan: [`${pct(PLAN.demandOnly.static.mean)} \u2192 ${pct(PLAN.demandOnly.control_tower.mean)}`, "orders delivered, demand surge"],
+  plan: [`${pct(PLAN.demandOnly.static.mean)} \u2192 ${pct(PLAN.demandOnly.control_tower.mean)}`, "fill rate, demand rise"],
 };
 
 function Kpi({ label, usual: u, agents, delta }: { label: string; usual: string; agents: string; delta: string }) {
@@ -75,7 +75,7 @@ function Kpi({ label, usual: u, agents, delta }: { label: string; usual: string;
     <div className={cn(CARD, "flex flex-col gap-1 p-4")} data-kpi>
       <Micro>{label}</Micro>
       <span className="text-[28px] font-semibold leading-tight tabular-nums tracking-tight">{agents}</span>
-      <span className="text-xs text-muted-foreground">Usual plan <span className="font-semibold tabular-nums text-[var(--brand-red)]">{u}</span></span>
+      <span className="text-xs text-muted-foreground">Traditional planning <span className="font-semibold tabular-nums text-[var(--brand-red)]">{u}</span></span>
       <span className="mt-2 border-t border-[var(--hair-divider)] pt-2 text-xs font-semibold tabular-nums" style={{ color: TONE.agents }}>{delta}</span>
     </div>
   );
@@ -92,23 +92,23 @@ function CasePicture({ id }: { id: CaseId }) {
     const path = (f: number[]) => Array.from({ length: to - from + 1 }, (_, i) => `${i ? "L" : "M"}${x(from + i).toFixed(1)},${y(f[from + i]).toFixed(1)}`).join(" ");
     return (
       <svg viewBox={`0 0 ${w} ${h}`} className="h-auto w-full" role="img"
-        aria-label={`Orders delivered by week. ${firm(e.outage.supplier)} is stopped in weeks ${e.outage.from_week} to ${e.outage.to_week}: the usual plan falls to zero, the agents keep delivering.`}>
+        aria-label={`Fill rate by week. ${firm(e.outage.supplier)} is disrupted in weeks ${e.outage.from_week} to ${e.outage.to_week}: traditional planning falls to zero, the agents keep delivering.`}>
         <rect x={x(e.outage.from_week)} y={0} width={x(e.outage.to_week + 1) - x(e.outage.from_week)} height={base} fill={RED} opacity={0.08} />
         <path d={path(usual.weekly.fill)} fill="none" stroke={GREY} strokeWidth={1.5} strokeDasharray="3 3" />
         <path d={path(tower.weekly.fill)} fill="none" stroke={INK} strokeWidth={2} />
-        <text x={x(e.outage.from_week)} y={h - 1} fontSize={8.5} fill={RED}>{`${firm(e.outage.supplier)} stopped, wk ${e.outage.from_week}\u2013${e.outage.to_week}`}</text>
+        <text x={x(e.outage.from_week)} y={h - 1} fontSize={8.5} fill={RED}>{`${firm(e.outage.supplier)} disrupted, wk ${e.outage.from_week}\u2013${e.outage.to_week}`}</text>
       </svg>
     );
   }
   if (id === "sense") {
     const a = e.supply_warning.week, b = e.outage.from_week, x = (k: number) => 16 + ((k - 18) / 16) * 208;
     return (
-      <svg viewBox="0 0 240 56" className="h-auto w-full" role="img" aria-label={`Warning in week ${a}, supplier stops in week ${b}`}>
+      <svg viewBox="0 0 240 56" className="h-auto w-full" role="img" aria-label={`Signal in week ${a}, supplier is disrupted in week ${b}`}>
         <line x1={4} x2={236} y1={20} y2={20} stroke="#d4d4d4" strokeWidth={2} strokeLinecap="round" />
         <line x1={x(a)} x2={x(b)} y1={20} y2={20} stroke={INK} strokeWidth={4} strokeLinecap="round" />
         <circle cx={x(a)} cy={20} r={6} fill={INK} /><circle cx={x(b)} cy={20} r={6} fill={RED} />
-        <text x={x(a)} y={46} textAnchor="middle" fontSize={9.5} fontWeight={600} fill={INK}>{`Warning, wk ${a}`}</text>
-        <text x={x(b)} y={46} textAnchor="middle" fontSize={9.5} fontWeight={600} fill={RED}>{`Stop, wk ${b}`}</text>
+        <text x={x(a)} y={46} textAnchor="middle" fontSize={9.5} fontWeight={600} fill={INK}>{`Signal, wk ${a}`}</text>
+        <text x={x(b)} y={46} textAnchor="middle" fontSize={9.5} fontWeight={600} fill={RED}>{`Disruption, wk ${b}`}</text>
       </svg>
     );
   }
@@ -117,7 +117,7 @@ function CasePicture({ id }: { id: CaseId }) {
   const bw = 236 / calm.length;
   return (
     <svg viewBox="0 0 240 56" className="h-auto w-full" role="img"
-      aria-label={`Plan tests in ${calm.length} weeks after the warning: the agents changed the plan in ${calm.filter((t) => t.kept !== "as_planned").length}.`}>
+      aria-label={`Plan tests in ${calm.length} weeks after the signal: the agents changed the plan in ${calm.filter((t) => t.kept !== "as_planned").length}.`}>
       {calm.map((t, i) => <rect key={t.week} x={2 + i * bw + 1} y={6} width={Math.max(2, bw - 2)} height={26} rx={1} fill={t.kept !== "as_planned" ? INK : "#e5e5e5"} />)}
       <text x={2} y={48} fontSize={9.5} fontWeight={600} fill={INK}>{`Plan changed in ${calm.filter((t) => t.kept !== "as_planned").length} of ${calm.length} tested weeks`}</text>
     </svg>
@@ -161,12 +161,12 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
   return (
     <div className="flex flex-col gap-8" data-screen="overview">
       <section aria-labelledby="cockpit" className="flex flex-col gap-3">
-        <h2 id="cockpit" className="text-xl font-semibold tracking-tight md:text-[26px]"><span className="text-muted-foreground">One quarter, one supplier outage.</span> A team of agents plans it.</h2>
+        <h2 id="cockpit" className="text-xl font-semibold tracking-tight md:text-[26px]"><span className="text-muted-foreground">One supplier disruption.</span> A team of agents plans it.</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Kpi label="Orders delivered" agents={pct(headline.tower.fill)} usual={pct(headline.usual.fill)} delta={pts(headline.fillGain.mean)} />
+          <Kpi label="Fill rate" agents={pct(headline.tower.fill)} usual={pct(headline.usual.fill)} delta={pts(headline.fillGain.mean)} />
           <Kpi label="Net revenue" agents={formatMoney(tower.net_revenue.mean)} usual={formatMoney(usual.net_revenue.mean)} delta={signedMoney(headline.gain.mean)} />
           <Kpi label="Cost of the disruption" agents={formatMoney(tower.cost_of_resilience.mean)} usual={formatMoney(usual.cost_of_resilience.mean)} delta={`${formatMoney(tower.lost_sales.mean)} of it lost sales`} />
-          <Kpi label="Lost sales" agents={formatMoney(tower.lost_sales.mean)} usual={formatMoney(usual.lost_sales.mean)} delta={`Warned ${SENSE.notice} weeks before the stop`} />
+          <Kpi label="Lost sales" agents={formatMoney(tower.lost_sales.mean)} usual={formatMoney(usual.lost_sales.mean)} delta={`Signal ${SENSE.notice} weeks before the disruption`} />
         </div>
       </section>
 

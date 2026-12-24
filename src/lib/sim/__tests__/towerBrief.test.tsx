@@ -120,7 +120,7 @@ describe("\u201cYour company\u201d has a screen for every state", () => {
   it("the ready screen: three decisions, one primary button, within the text budget", () => {
     const html = render(props());
     expect(html).toContain("Key customer");
-    expect(html).toContain("Preparation budget");
+    expect(html).toContain("Resilience budget");
     expect(html).toContain("The agents may");
     expect(words(html.replace(/<option[\s\S]*?<\/option>/g, " ")).length).toBeLessThanOrEqual(60);
     for (const b of [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)]) expect(words(b[1]).length).toBeLessThanOrEqual(3);

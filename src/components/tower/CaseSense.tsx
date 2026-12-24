@@ -36,11 +36,11 @@ function WarningPath() {
   return (
     <div className="flex flex-col gap-2 md:flex-row md:items-stretch md:gap-3" data-testid="warning-path" role="img"
       aria-label={`The warning about ${path.upstream} reaches ${firm(path.supplier)}, ${path.parts.map(firm).join(", ")} and ${path.products.length} of ${path.allProducts.length} products.`}>
-      <Node k="Two tiers up" name={path.upstream} of="The firm in the news" />
+      <Node k="Tier-2 supplier" name={path.upstream} of="Source of the signal" />
       <Arrow />
       <Node k="Supplier" name={firm(path.supplier)} of={`1 of ${n.suppliers.length} suppliers`} />
       <Arrow />
-      <Node k="Part" name={path.parts.map(firm).join(", ")} of={`${path.parts.length} of ${n.materials.length} parts`} />
+      <Node k="Material" name={path.parts.map(firm).join(", ")} of={`${path.parts.length} of ${n.materials.length} materials`} />
       <Arrow />
       <Node k="Product" name={path.products.map(firm).join(", ")} of={`${path.products.length} of ${path.allProducts.length} products`} />
     </div>
@@ -49,7 +49,7 @@ function WarningPath() {
 
 /** Risk's estimate of the week the supplier is back, as it changed week by week, against what happened. */
 function ReturnChart({ est, v }: { est: ReturnEstimate[]; v: SenseView }) {
-  if (!est.length || !v.stop) return <p className="text-[13px] text-muted-foreground" data-testid="return-chart">Risk gave no return estimate in this run.</p>;
+  if (!est.length || !v.stop) return <p className="text-[13px] text-muted-foreground" data-testid="return-chart">The risk sensor gave no recovery estimate in this run.</p>;
   const backs = [...est.map((p) => p.back), v.backWeek];
   const W = 520, H = 170, X = 42, Y = 10, from = Math.min(v.warningWeek, est[0].week), to = Math.max(v.stop.to, from + 1);
   const lo = v.live ? Math.floor(Math.min(...backs) - 2) : 38, hi = v.live ? Math.ceil(Math.max(...backs) + 2) : 50;
@@ -60,7 +60,7 @@ function ReturnChart({ est, v }: { est: ReturnEstimate[]; v: SenseView }) {
   const d = est.map((p, i) => `${i ? "L" : "M"}${x(p.week).toFixed(1)},${y(p.back).toFixed(1)}`).join(" ");
   return (
     <svg viewBox={`0 0 ${W} ${H + 30}`} className="h-auto w-full" role="img" data-testid="return-chart"
-      aria-label={`The week Risk expects ${firm(v.stop.supplier)} back, estimated each week from ${from} to ${to}. It was back in week ${v.backWeek}.`}>
+      aria-label={`The week the risk sensor expects ${firm(v.stop.supplier)} to recover, estimated each week from ${from} to ${to}. It recovered in week ${v.backWeek}.`}>
       {grid.map((g) => (
         <g key={g}>
           <line x1={X} x2={W - 8} y1={y(g)} y2={y(g)} className="stroke-[var(--hair-divider)]" />
@@ -68,12 +68,12 @@ function ReturnChart({ est, v }: { est: ReturnEstimate[]; v: SenseView }) {
         </g>
       ))}
       <rect x={x(v.stop.from)} y={Y} width={x(to) - x(v.stop.from)} height={H} fill={RED} opacity={0.06} />
-      <text x={x(v.stop.from) + 6} y={Y + 14} fontSize={10.5} fontWeight={600} fill={RED}>{`${firm(v.stop.supplier).toUpperCase()} STOPPED`}</text>
+      <text x={x(v.stop.from) + 6} y={Y + 14} fontSize={10.5} fontWeight={600} fill={RED}>{`${firm(v.stop.supplier).toUpperCase()} DISRUPTED`}</text>
       <line x1={X} x2={W - 8} y1={y(v.backWeek)} y2={y(v.backWeek)} stroke="#171717" strokeWidth={1.5} strokeDasharray="4 4" />
-      <text x={X + 4} y={y(v.backWeek) - 6} fontSize={11} fontWeight={600} className="fill-foreground">{`Really back: week ${v.backWeek}`}</text>
+      <text x={X + 4} y={y(v.backWeek) - 6} fontSize={11} fontWeight={600} className="fill-foreground">{`Actual recovery: week ${v.backWeek}`}</text>
       <path d={d} fill="none" stroke={TONE.agents} strokeWidth={2.5} />
       {est.map((p) => <circle key={p.week} cx={x(p.week)} cy={y(p.back)} r={2.5} fill={TONE.agents} />)}
-      <text x={x(from) + 4} y={y(est[0].back) + 18} fontSize={11} fontWeight={600} fill={TONE.agents}>Risk{"\u2019"}s estimate</text>
+      <text x={x(from) + 4} y={y(est[0].back) + 18} fontSize={11} fontWeight={600} fill={TONE.agents}>Risk sensor{"\u2019"}s estimate</text>
       {ticks.map((w) => (
         <text key={w} x={x(w)} y={Y + H + 16} textAnchor="middle" fontSize={10.5} className="fill-muted-foreground">{w}</text>
       ))}
@@ -119,39 +119,39 @@ export default function CaseSense({ onAgent, changed, settings, initialRun = nul
   const saved = v.unwarned === null ? null : v.unwarned - v.warned;
   const num = (k: keyof typeof sc) => (ev: React.ChangeEvent<HTMLInputElement>) => setSc({ ...sc, [k]: Number(ev.target.value) });
   const recommend = [
-    f.live && saved !== null && saved <= 0 ? `In this run the warning did not reduce lost sales: ${formatMoney(v.unwarned ?? 0)} without it, ${formatMoney(v.warned)} with it.` : `Keep risk sensing on: it gave ${v.notice} weeks of notice.`,
-    booked ? `Book backup capacity on an alert: ${Number(booked.message.content.units).toFixed(0)} units at ${firm(booked.to.slice("supplier:".length))} in week ${v.warningWeek}.` : "",
-    `Ask a stopped supplier for its return date every week.`,
+    f.live && saved !== null && saved <= 0 ? `In this run the signal did not reduce lost sales: ${formatMoney(v.unwarned ?? 0)} without it, ${formatMoney(v.warned)} with it.` : `Keep risk sensing on: it gave ${v.notice} weeks of notice.`,
+    booked ? `Book spare capacity on an alert: ${Number(booked.message.content.units).toFixed(0)} units at ${firm(booked.to.slice("supplier:".length))} in week ${v.warningWeek}.` : "",
+    `Ask a disrupted supplier for its recovery date every week.`,
   ].filter(Boolean);
   const basis = f.basis;
-  const message = [`Subject: Early warning on ${firm(path.supplier)}`, "",
-    `A warning about ${path.upstream}, two tiers up, reaches ${firm(path.supplier)}, the ${path.parts.map(firm).join(", ").toLowerCase()} and ${path.products.length} of ${path.allProducts.length} products. In the simulated quarter the agents knew ${v.notice} weeks before the stop.`,
+  const message = [`Subject: Disruption signal for ${firm(path.supplier)}`, "",
+    `A signal from ${path.upstream}, a tier-2 supplier, reaches ${firm(path.supplier)}, the ${path.parts.map(firm).join(", ").toLowerCase()} and ${path.products.length} of ${path.allProducts.length} products. In the simulated quarter the agents knew ${v.notice} weeks before the disruption.`,
     "", "Proposed:", ...recommend.map((r) => `- ${r}`), "", basis].join("\n");
   const report = ["# Sense, assess, monitor: run report", "",
-    `- Warning in week ${v.warningWeek} about ${path.upstream}; ${firm(path.supplier)} stops in week ${v.stop?.from}.`,
-    `- Notice: ${v.notice} weeks. The usual plan has none.`,
-    ...(v.unwarned !== null ? [`- Lost sales with the agents: ${formatMoney(v.unwarned)} without the warning, ${formatMoney(v.warned)} with it.`] : []),
-    ...(first ? [`- First estimate of the return: week ${first.back.toFixed(0)}. Really back: week ${v.backWeek}.`] : []),
-    ...(f.live ? [] : [`- A warning with nothing behind it: ${pct(SENSE.falseAlarm.control_tower.mean)} of orders delivered (calm quarter ${pct(SENSE.calm.control_tower.mean)}).`]), "",
+    `- Signal in week ${v.warningWeek} about ${path.upstream}; ${firm(path.supplier)} is disrupted in week ${v.stop?.from}.`,
+    `- Notice: ${v.notice} weeks. Traditional planning has none.`,
+    ...(v.unwarned !== null ? [`- Lost sales with the agents: ${formatMoney(v.unwarned)} without the signal, ${formatMoney(v.warned)} with it.`] : []),
+    ...(first ? [`- First estimate of the recovery: week ${first.back.toFixed(0)}. Actual recovery: week ${v.backWeek}.`] : []),
+    ...(f.live ? [] : [`- A signal that does not materialize: ${pct(SENSE.falseAlarm.control_tower.mean)} of fill rate (calm quarter ${pct(SENSE.calm.control_tower.mean)}).`]), "",
     "## Recommendation", ...recommend.map((r) => `- ${r}`), "", "## Reproducibility",
     f.reproducibility].join("\n");
   return (
     <div className="flex flex-col gap-4" data-screen="case" data-case="sense">
-      <TopBand n={2} name="Sense, assess, monitor" problem="A firm two tiers away is in trouble." answer={`The agents know ${v.notice} weeks before ${firm(path.supplier)} stops.`}
-        label={f.live ? "Lost sales, usual plan and agents" : "Lost sales, unwarned and warned"} before={formatMoney(f.live ? f.live.usual.lostSales : SENSE.unwarned.lost_sales)} after={formatMoney(v.warned)} />
+      <TopBand n={2} name="Sense, assess, monitor" problem="A tier-2 supplier reports a problem." answer={`The agents know ${v.notice} weeks before ${firm(path.supplier)} is disrupted.`}
+        label={f.live ? "Lost sales, traditional planning and agents" : "Lost sales, without and with the signal"} before={formatMoney(f.live ? f.live.usual.lostSales : SENSE.unwarned.lost_sales)} after={formatMoney(v.warned)} />
 
       <Block n={1} id="scenario" title="Scenario" aside="Demo project">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Field label="Warning about"><select className={FIELD} defaultValue={path.upstream} data-input="upstream"><option>{path.upstream}</option></select></Field>
-          <Field label="Warning arrives in week"><Input type="number" className={FIELD} min={1} max={study.horizon_weeks} value={sc.week} onChange={num("week")} data-input="week" /></Field>
-          <Field label="Supplier stops in week"><Input type="number" className={FIELD} min={1} max={study.horizon_weeks} value={sc.stop} onChange={num("stop")} data-input="stop" /></Field>
+          <Field label="Signal from"><select className={FIELD} defaultValue={path.upstream} data-input="upstream"><option>{path.upstream}</option></select></Field>
+          <Field label="Signal arrives in week"><Input type="number" className={FIELD} min={1} max={study.horizon_weeks} value={sc.week} onChange={num("week")} data-input="week" /></Field>
+          <Field label="Disruption starts in week"><Input type="number" className={FIELD} min={1} max={study.horizon_weeks} value={sc.stop} onChange={num("stop")} data-input="stop" /></Field>
           <Field label="Alert at a chance of (%)"><Input type="number" className={FIELD} min={0} max={100} step={5} value={sc.threshold} onChange={num("threshold")} data-input="threshold" /></Field>
         </div>
       </Block>
 
       <Block n={2} id="agents" title="How the agents work" aside="Click an agent for its rules and settings">
         <div className="flex flex-col gap-3" data-phase="sense">
-          <Phase name="Sense" when={`Week ${v.warningWeek}`} ask="Does the warning reach us?" />
+          <Phase name="Sense" when={`Week ${v.warningWeek}`} ask="Does the signal affect our suppliers?" />
           <WarningPath />
         </div>
         <div className="flex flex-col gap-3" data-phase="assess">
@@ -163,12 +163,12 @@ export default function CaseSense({ onAgent, changed, settings, initialRun = nul
           <Micro>{`${MONITOR_WEEK - v.warningWeek} weeks later`}</Micro><span className="h-px flex-1 bg-[var(--hair-divider)]" />
         </div>
         <div className="flex flex-col gap-3" data-phase="monitor">
-          <Phase name="Monitor" when={`Week ${MONITOR_WEEK} \u00b7 every week of the stop`} ask="When is the supplier back?" />
+          <Phase name="Monitor" when={`Week ${MONITOR_WEEK} \u00b7 every week of the disruption`} ask="When does the supplier recover?" />
           <AgentRow lanes={monitor.lanes.map((l) => l.id)} lines={monitor.lines} onAgent={onAgent}
             notes={Object.fromEntries(monitor.lanes.filter((l) => l.note).map((l) => [l.id, l.note!]))} />
         </div>
         <EveryMessage key={f.live ? "live" : "recorded"} trace={f.trace} stop={v.stop} from={v.warningWeek} to={v.stop?.to ?? v.warningWeek + 24} start={v.warningWeek} onAgent={onAgent}
-          marks={{ [v.warningWeek]: "Warning arrives", ...(v.stop ? { [v.stop.from]: `${firm(v.stop.supplier)} stops` } : {}) }} />
+          marks={{ [v.warningWeek]: "Signal arrives", ...(v.stop ? { [v.stop.from]: `${firm(v.stop.supplier)} is disrupted` } : {}) }} />
       </Block>
 
       <Block n={3} id="run" title="Run"><RunBar stale={stale} log={log} plan={livePlan} live={run} onLive={setRun} />
@@ -176,19 +176,19 @@ export default function CaseSense({ onAgent, changed, settings, initialRun = nul
           writes={[`Alert at ${sc.threshold} % or more`, `${Object.keys(settings).length} agent settings changed`]} />
       </Block>
 
-      <Block n={4} id="result" title="Result" aside={`${v.notice} weeks to prepare, none in the usual plan`}>
+      <Block n={4} id="result" title="Result" aside={`${v.notice} weeks to prepare, none in traditional planning`}>
         <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
           <div className="flex flex-col gap-3" data-result="monitor">
-            <span className="flex items-center gap-1"><Micro>Monitor {"\u00b7"} expected return, re-estimated weekly</Micro>
-              <Info label="the estimate">Before the stop the estimate comes from the warning; during it, from the supplier{"\u2019"}s own weekly report, corrected for how late such reports usually are.</Info></span>
+            <span className="flex items-center gap-1"><Micro>Monitor {"\u00b7"} expected recovery, re-estimated weekly</Micro>
+              <Info label="the estimate">Before the disruption the estimate comes from the signal; during it, from the supplier{"\u2019"}s own weekly report, corrected for how late such reports usually are.</Info></span>
             <ReturnChart est={est} v={v} />
           </div>
           <dl className="flex flex-col gap-4" data-result="figures">
-            <Figure label="Notice before the stop" value={`${v.notice} weeks`} strong />
+            <Figure label="Notice before the disruption" value={`${v.notice} weeks`} strong />
             <Figure label={first ? `First estimate, ${v.backWeek - first.week} weeks ahead` : "First estimate"} value={offWords} />
-            {f.live ? <Figure label="Lost sales, agents without the warning" value={v.unwarned === null ? "Not run" : formatMoney(v.unwarned)} /> : (
-              <div className="flex items-end gap-1"><Figure label="If the warning is wrong" value={pct(SENSE.falseAlarm.control_tower.mean)} />
-                <Info label="a false alarm">{`Orders delivered when both warnings come and nothing happens. A calm quarter gives ${pct(SENSE.calm.control_tower.mean)}.`}</Info></div>
+            {f.live ? <Figure label="Lost sales, agents without the signal" value={v.unwarned === null ? "Not run" : formatMoney(v.unwarned)} /> : (
+              <div className="flex items-end gap-1"><Figure label="If the signal does not materialize" value={pct(SENSE.falseAlarm.control_tower.mean)} />
+                <Info label="a signal that does not materialize">{`Fill rate when both signals arrive but do not materialize. Business as usual gives ${pct(SENSE.calm.control_tower.mean)}.`}</Info></div>
             )}
           </dl>
         </div>

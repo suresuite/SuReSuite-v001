@@ -26,13 +26,13 @@ const FONT = "Helvetica, Arial, sans-serif";
 
 /** The plans' names, as the story screen says them (ARM_WORDS in src/lib/sim/demoStory.ts). */
 export const ARM_NAMES = {
-  static: "The usual plan",
+  static: "Traditional planning",
   central: "One central planner",
-  agents_v1: "Earlier agents",
-  prepare: "+ Prepare",
+  agents_v1: "Planning agents",
+  prepare: "+ Resilience budget",
   internal: "+ Overtime",
-  revenue: "+ Move orders with customers",
-  tower: "+ Test before acting",
+  revenue: "+ Negotiation with customers",
+  tower: "+ Plan tests",
 };
 
 // ── formatting (the same rules as src/lib/sim/demoStory.ts) ──────────────────
@@ -72,9 +72,9 @@ export function ladderFigure(study) {
   const W = 720; const rowH = 30; const top = 44; const H = top + study.ladder.length * rowH + 40;
   const x0 = 190; const x1 = 430; const sx = (v) => x0 + v * (x1 - x0);
   const body = [
-    text(0, 14, "Orders filled and net revenue, one step at a time", { size: 12, weight: 700 }),
+    text(0, 14, "Fill rate and net revenue, one step at a time", { size: 12, weight: 700 }),
     text(0, 36, "Plan", { size: 10, fill: C.soft }),
-    text(x0, 36, "Orders filled", { size: 10, fill: C.soft }),
+    text(x0, 36, "Fill rate", { size: 10, fill: C.soft }),
     text(560, 36, "Net revenue", { size: 10, fill: C.soft, anchor: "end" }),
     text(W, 36, "Added by this step", { size: 10, fill: C.soft, anchor: "end" }),
     line(0, top - 2, W, top - 2, C.grid),
@@ -101,7 +101,7 @@ export function ladderFigure(study) {
     text(0, foot + 13, `over ${study.replications} paired runs (seed ${study.seed}, engine ${study.engine_version}). n.s.: the interval includes zero.`, { size: 9.5, fill: C.soft }),
   );
   return svg(W, H, "The result ladder",
-    `Orders filled rise from ${pct(study.ladder[0].fill.mean)} under the usual plan to ${pct(study.ladder.at(-1).fill.mean)} with the full set of agents.`, body);
+    `The fill rate rises from ${pct(study.ladder[0].fill.mean)} with traditional planning to ${pct(study.ladder.at(-1).fill.mean)} with the full set of agents.`, body);
 }
 
 // ── figure 2: the same budget, aimed two ways ────────────────────────────────

@@ -56,7 +56,7 @@ export type Situation = "supplier" | "customer" | "ready";
 
 /** What is happening, in three words, and the steps that situation starts with. */
 export const SITUATIONS: { id: Situation; label: string; acts: BriefAct[] }[] = [
-  { id: "supplier", label: "Supplier in trouble", acts: ["prepare", "sense", "respond", "recover", "rehearse"] },
+  { id: "supplier", label: "Supplier disruption", acts: ["prepare", "sense", "respond", "recover", "rehearse"] },
   { id: "customer", label: "Customer wants more", acts: ["sense", "respond", "recover", "rehearse"] },
   { id: "ready", label: "Get ready early", acts: ["prepare", "sense", "rehearse"] },
 ];

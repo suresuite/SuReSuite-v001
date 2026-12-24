@@ -90,7 +90,7 @@ describe("the live panel", () => {
   it("shows progress by step", () => {
     expect(progressLine({ step: "agents", done: 3, total: 12 }).text).toBe("With agents: run 3 of 12");
     expect(progressLine({ step: "agents", done: 12, total: 12 }).share).toBeGreaterThan(progressLine({ step: "usual", done: 12, total: 12 }).share);
-    expect(html({ kind: "running", progress: { step: "usual", done: 1, total: 12 } })).toContain("Usual plan: run 1 of 12");
+    expect(html({ kind: "running", progress: { step: "usual", done: 1, total: 12 } })).toContain("Traditional planning: run 1 of 12");
   });
   it("labels a result live, with its engine, runs and seed, and only the run's own numbers", () => {
     const usual = armOf(fakeRun("static")), agents = armOf(fakeRun("tower"));

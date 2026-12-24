@@ -46,7 +46,7 @@ export function FillChart({ arms, who, upTo, height = 240 }: FillProps) {
             <YAxis domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tickFormatter={pctTick} width={52}
               tick={{ fontSize: 11, fill: "#6b6b6b" }} tickLine={false} axisLine={false} />
             <Tooltip
-              formatter={(v: number, name: string) => [pct(v), ARM_WORDS[name as ArmKey].name.replace(/^\+ Test before acting$/, "With the agents")]}
+              formatter={(v: number, name: string) => [pct(v), name === "tower" ? "With the agents" : ARM_WORDS[name as ArmKey].name]}
               labelFormatter={(w) => `Week ${w}`}
               contentStyle={{ fontSize: 12, borderRadius: 4, borderColor: "#d4d4d4" }} />
             {arms.map((k) => (
@@ -66,7 +66,7 @@ export function FillChart({ arms, who, upTo, height = 240 }: FillProps) {
                 stroke={k === "static" ? STORY_COLORS.usual : STORY_COLORS.agents}
                 strokeDasharray={k === "static" ? "5 4" : undefined} />
             </svg>
-            {k === "static" ? "The usual plan" : "With the agents"}
+            {k === "static" ? "Traditional planning" : "With the agents"}
           </span>
         ))}
         <span>Average of {study.replications} runs. Week numbers count from the start of the run.</span>
@@ -83,12 +83,12 @@ export function FillChart({ arms, who, upTo, height = 240 }: FillProps) {
  */
 export function ResultLadder() {
   return (
-    <div className="flex flex-col" role="table" aria-label="Each step of the comparison, from the usual plan to the full control tower">
+    <div className="flex flex-col" role="table" aria-label="Each step of the comparison, from traditional planning to all agent interactions">
       <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.6fr)_7rem_minmax(0,1.2fr)] gap-3 border-b border-border pb-1 text-[11px] text-muted-foreground md:grid" role="row">
         <span role="columnheader">Plan</span>
-        <span role="columnheader">Orders filled</span>
+        <span role="columnheader">Fill rate</span>
         <span role="columnheader" className="text-right">Net revenue</span>
-        <span role="columnheader">What this step added to net revenue</span>
+        <span role="columnheader">Change in net revenue</span>
       </div>
       {study.ladder.map((a) => {
         const usual = a.key === "static";
@@ -123,7 +123,7 @@ export function ResultLadder() {
                   {stepWords(a.d_net_revenue)}
                 </span>
               ) : (
-                <span className="text-muted-foreground">where the comparison starts</span>
+                <span className="text-muted-foreground">baseline</span>
               )}
             </div>
           </div>
@@ -131,7 +131,7 @@ export function ResultLadder() {
       })}
       <p className="pt-2 text-xs text-muted-foreground">
         Bars start at zero. The thin black mark on each bar, and every {"\u00b1"}, is the 95 % interval over{" "}
-        {study.replications} paired runs: the same demand and the same trouble in every plan.
+        {study.replications} paired runs: the same demand and the same disruption in every plan.
       </p>
     </div>
   );
