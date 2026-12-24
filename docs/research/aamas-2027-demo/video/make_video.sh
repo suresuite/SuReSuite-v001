@@ -2,6 +2,7 @@
 # The whole demonstration video in one command. Run it from anywhere:
 #   make_video.sh            film the three clips, then build script, PowerPoint and preview (about 4 minutes)
 #   make_video.sh uc2        film only this clip again, then build the rest
+#   make_video.sh short2     the same for use case 2, from short-uc2.md; short3: use case 3, with a live run, from short-uc3.md
 #   make_video.sh short      the 50-second clip of use case 1 with a voice, from short-uc1.md (about 2 minutes)
 #   make_video.sh intro      the 40-second introduction: the demo supply chain and the three use cases, from short-intro.md
 #   make_video.sh deck       film nothing; build script, PowerPoint and preview from the clips you have
@@ -10,7 +11,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../../.." && pwd); PORT=5199
 WORK=${WORK:-/tmp/suresuite-video}; CLIPS=$WORK/clips; IMG=$WORK/images; SEND=$WORK/send
 mkdir -p "$CLIPS" "$IMG" "$SEND"; cd "$ROOT"
-case "${1:-all}" in all) UCS="uc1 uc2 uc3";; deck) UCS="";; short|intro) UCS=$1;; uc1|uc2|uc3) UCS=$1;; *) sed -n 2,9p "$0"; exit 2;; esac
+case "${1:-all}" in all) UCS="uc1 uc2 uc3";; deck) UCS="";; short|short2|short3|intro) UCS=$1;; uc1|uc2|uc3) UCS=$1;; *) sed -n 2,10p "$0"; exit 2;; esac
 for c in node python3 ffmpeg pdftoppm; do command -v $c >/dev/null || { echo "missing: $c"; exit 1; }; done
 python3 -c "import pptx, PIL, lxml" 2>/dev/null || python3 -m pip install -q python-pptx pillow lxml
 
@@ -23,7 +24,7 @@ if [ -n "$UCS" ]; then
   fi
   # The engine of the live run (use case 3). Where its CDN is blocked, take the official release from GitHub once.
   PV=$(node -p 'require("./public/engine/manifest.json").pyodide_version')
-  if [[ $UCS == *uc3* ]] && ! curl -sfI --max-time 10 "https://cdn.jsdelivr.net/pyodide/v$PV/full/pyodide.js" >/dev/null; then
+  if [[ $UCS == *uc3* || $UCS == short3 ]] && ! curl -sfI --max-time 10 "https://cdn.jsdelivr.net/pyodide/v$PV/full/pyodide.js" >/dev/null; then
     export PYODIDE_DIR=$WORK/pyodide-$PV
     if [ ! -f "$PYODIDE_DIR/.complete" ]; then
       echo "downloading Pyodide $PV (300 MB, once)"; mkdir -p "$PYODIDE_DIR"
@@ -36,8 +37,8 @@ if [ -n "$UCS" ]; then
     node node_modules/vite/bin/vite.js --port $PORT --strictPort --host 127.0.0.1 > "$WORK/vite.log" 2>&1 & SERVER=$!; trap 'kill $SERVER 2>/dev/null || true' EXIT
     for _ in $(seq 60); do curl -sf -o /dev/null "http://127.0.0.1:$PORT/" && break; sleep 1; done
   fi
-  if [ "$UCS" = short ] || [ "$UCS" = intro ]; then
-    CLIP=uc1; NAME=use-case-1-short; [ "$UCS" = intro ] && { CLIP=intro; NAME=introduction; }; D=$WORK/short-$CLIP
+  if [[ $UCS == short* || $UCS == intro ]]; then
+    N=${UCS#short}; N=${N:-1}; CLIP=uc$N; NAME=use-case-$N-short; if [ "$UCS" = intro ]; then CLIP=intro; NAME=introduction; fi; D=$WORK/short-$CLIP
     # The voice is Kokoro, an open model (Apache 2.0) that runs on this machine: 350 MB, downloaded once.
     M=$WORK/voice-model; mkdir -p "$M" "$D"; python3 -c "import kokoro_onnx, soundfile" 2>/dev/null || python3 -m pip install -q kokoro-onnx soundfile
     for f in kokoro-v1.0.onnx voices-v1.0.bin; do [ -f "$M/$f" ] || { curl -sfL --retry 3 -o "$M/$f.part" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f" && mv "$M/$f.part" "$M/$f"; }; done
