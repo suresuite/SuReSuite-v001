@@ -17,7 +17,7 @@
   \fill[band] (0.1,5.95) rectangle (10.8,7.6);
   \node[head,text=ssInk] at (0.3,7.43) {\sshead{LLM advisors (optional)}};
   \ssbox{ai}{radv}{0.3}{6.1}{2.05}{1.0}{\sst{Risk advisor}\\ \sss{estimates severity}}
-  \ssbox{ai}{padv}{2.7}{6.1}{2.45}{1.0}{\sst{Planning advisor}\\ \sss{selects settings}}
+  \ssbox{ai}{padv}{2.7}{6.1}{2.45}{1.0}{\sst{Planning advisor}\\ \sss{selects parameters}}
   \ssbox{code,used}{gate}{6.1}{6.1}{4.5}{1.0}{\sst{Simulation check}\\ \sss{accepts only better results}}
   \draw[flow] (radv.east) -- (padv.west);
   \draw[flow] ([yshift=4pt]padv.east) -- ([yshift=4pt]gate.west) node[lab,midway,above] {proposal};

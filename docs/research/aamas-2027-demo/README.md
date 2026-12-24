@@ -15,6 +15,7 @@
 | `make_figures.py` | Writes `numbers.tex` (used by the paper), `table-ladder.tex` and `figures/storm.dat` from the published study (`docs/research/control-tower.json` and its decision trace). **No number in the paper or its figures is typed by hand.** |
 | `numbers.tex`, `table-ladder.tex`, `figures/storm.dat` | Generated. Re-run the script; do not edit. |
 | `reference-demos.md` | What 23 accepted AAMAS 2026 demos do, and what this paper took from them. |
+| `vocabulary.md` | The authors' vocabulary, from their own papers; every text for this paper uses it. |
 | `aamas.cls`, `by.pdf`, `by.eps`, `ACM-Reference-Format.bst` | The official AAMAS 2027 kit, unmodified. |
 | `aamas2027-demo-draft.pdf` | The compiled draft, for reading. |
 

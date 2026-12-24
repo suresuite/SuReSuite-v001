@@ -68,7 +68,7 @@ allow planners to apply MAS to their own supply chain and compare them with trad
 planning. We demonstrate \emph{SuReSuite}, a web platform for supply chain resilience.
 Rule-based agents represent the departments of a manufacturer, replan every week,
 negotiate with supplier and customer agents, and test their plans in simulation. Large language models (LLMs) support the agents in two
-roles. LLM advisors propose settings to the agents, and a simulation check accepts a
+roles. LLM advisors propose planning parameters to the agents, and a simulation check accepts a
 proposal only where it improves the result. An LLM assistant answers planners' questions
 about the agents' decisions from the decision trace. In the demonstration,
 visitors define a supplier disruption, follow the agents' negotiation, and ask the
@@ -95,7 +95,7 @@ assistant why the agents acted and what would happen in another scenario.
 \section{Introduction}
 Supply chains face frequent and often unexpected disruptions~\cite{sheffi2005}. When a
 supplier is disrupted, a manufacturer has to replan its material flows before
-customer orders are lost. In practice, however, signals from deep-tier suppliers
+customer orders are lost. In practice, however, disruption signals from deep-tier suppliers
 arrive weeks late, plans are fixed for the planning
 cycle, and procurement, production, and sales decide separately. Moreover, firms often
 allocate resilience investments by spend rather than by the impact of a
@@ -114,7 +114,7 @@ We present SuReSuite, a web platform for supply chain resilience. Our demonstrat
 makes three contributions. First, a MAS in which seven department agents plan together
 with supplier and customer agents before, during, and after a disruption, and record
 every message with its reason. Second, weekly planning in a digital twin: the planning
-lead agent tests candidate plans in simulation and executes the best one. Third, a
+lead agent tests alternative plans in simulation and executes the best one. Third, a
 controlled use of LLMs~\cite{park2023generative,yao2023react}: LLMs advise the agents
 only through a simulation check, and explain results to planners only from the agents'
 records. The use cases are publicly accessible (Fig.~\ref{fig:overview}), and
@@ -165,14 +165,14 @@ budget to them first. When a tier-2 supplier reports a problem, the risk sensor 
 to the affected tier-1 supplier and updates its estimate every week. During and after
 the disruption, the agents order from alternative suppliers, add overtime, push out orders,
 and clear the backlog. Every week, the planning lead tests
-candidate plans in a digital twin, which uses the agents' current estimates rather than
+alternative plans in a digital twin, which uses the agents' current estimates rather than
 the actual disruption, and executes the best plan. All messages and decisions are
 recorded in a decision trace.
 
 \section{LLMs in the Loop}
 \looseness=-1
-In the agentic AI option, when a disruption warning or a customer forecast arrives, an LLM risk advisor estimates its severity, start, and duration for the risk
-sensor, and an LLM planning advisor selects settings, such as safety stock, overtime,
+In the agentic AI option, when a disruption signal or a customer forecast arrives, an LLM risk advisor estimates its severity, start, and duration for the risk
+sensor, and an LLM planning advisor selects planning parameters, such as safety stock, overtime,
 and bid limits, for the planning lead, but may not set quantities, prices, or orders. The simulation check accepts its proposal only where it improves the result of
 the rule-based plan. An LLM assistant answers planners' questions about a
 run, such as ``Why did financial control refuse part mC?''. It reads the decision trace through
@@ -188,9 +188,9 @@ a new scenario for the simulation engine. In both roles, the results come from t
     \toprule
     Use case & Traditional planning & SuReSuite agents \\
     \midrule
-    Prepare and react & Protects by spend & Protects nexus materials first \\
-    Sense and monitor & Waits for late deliveries & Traces tier-2 warnings weekly \\
-    Plan a normal week & Keeps the cycle plan & Tests and adapts plans weekly \\
+    Supplier disruption & Protects by spend & Protects nexus materials first \\
+    Disruption signal & Reacts to late deliveries & Traces tier-2 signals weekly \\
+    Business as usual & Monthly planning cycle & Replans weekly \\
     LLM support & Untested LLM advice & Accepts LLM advice only if better \\
     \bottomrule
   \end{tabular}
@@ -198,11 +198,11 @@ a new scenario for the simulation engine. In both roles, the results come from t
 
 \looseness=-1
 In the three use cases (Fig.~\ref{fig:overview}, Table~\ref{tab:cases}), the agents
-fulfill almost all orders,
-whereas traditional planning loses about a quarter of the demand. The agents gain eight
-weeks of warning, and in a false alarm
-their resilience investments cause no extra cost. The LLM advisors added little to the rule-based
-agents, and in the false alarm the simulation check rejected all their proposals, so the
+raise the fill rate under the supplier disruption from \FillStatic\% (traditional planning) to \FillTower\%. They
+receive the disruption signal eight weeks before the disruption reaches the focal plant,
+and when a signal does not materialize, their resilience investments cause no extra
+cost. The LLM advisors added little to the rule-based agents, and when the signal did
+not materialize, the simulation check rejected all their proposals, so the
 LLM could not worsen the result. Results are means of \Reps\ paired replications in a stylized network with one
 LLM.
 
