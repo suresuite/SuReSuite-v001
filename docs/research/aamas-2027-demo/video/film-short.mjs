@@ -1,29 +1,27 @@
 // Films the short clip with a voice: film-short.mjs <work-dir>   (work-dir holds voice.wav and voice.json from voice.py)
-// Everything between the header and the subtitle is the real Control Tower: a camera moves over it, a pointer clicks.
-// On top of the page this file only (1) writes neutral names, by NAMES, (2) leaves out messages the story does not
-// need; the others keep the number the page gives them, (3) fades what the sentence is not about, and (4) draws a red
-// frame. No number is changed.
+// It films the real Control Tower as a planner uses it: one page, a camera that scrolls, a pointer that clicks. All names
+// and numbers are those of the demo project. On top of the page this file only leaves out messages the story does not need
+// (the others keep the number the page gives them), fades the parties that do not talk, and draws a red frame.
 import { chromium } from "playwright";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const out = process.argv[2], voice = JSON.parse(readFileSync(join(out, "voice.json"), "utf8")), L = voice.lines;
-if (L.length !== 13) throw new Error(`the script has ${L.length} lines, the screens need 13`);
+if (L.length !== 14) throw new Error(`the script has ${L.length} lines, the screens need 14`);
 const BASE = process.env.DEMO_URL ?? "http://127.0.0.1:5199", W = 1280, H = 720, DSF = 1.5;
-const NAMES = [["Orrin Semiconductor", "Supplier Y"], ["Supplier S-MCU2", "Supplier Y"], ["Kestrel", "Supplier X"], ["Orrin", "Supplier Y"], ["Dorado", "Supplier Z"], ["Lumora", "Supplier W"],
-  ["Microcontroller", "Material X"], ["microcontroller", "material X"], ["M-MCU", "Material X"], ["Assembly customer", "Customer A"], ["Service customer", "Customer B"], ["C-SERVICE", "B"]];
+const STEPS = [...new Set(L.map((l) => l.name))];
 
-const SETUP = ({ names }) => {
+const SETUP = ({ steps }) => {
   const TOP = 104, BOTTOM = 92, css = document.createElement("style");
   css.textContent = `
-  html{scrollbar-width:none;overflow:hidden!important} ::-webkit-scrollbar{display:none} #root header,[class*="sticky top-0"]{visibility:hidden} html,body{background:#ebebeb!important}
+  html{scrollbar-width:none;overflow:hidden!important} ::-webkit-scrollbar{display:none} html,body{background:#ebebeb!important}
   #root{transform-origin:0 0} .cGone{display:none!important} .cWait{opacity:0!important;animation:none!important} .cNow{opacity:1!important;animation:none!important;transition:opacity .35s}
-  #root [data-agent],#root [data-party]{transition:opacity .35s} .cDim{opacity:.22!important} .cOff{opacity:0!important} .cSoft{opacity:.3!important} #root [role=row]{transition:opacity .3s}
+  #root [data-agent],#root [data-party]{transition:opacity .35s} .cDim{opacity:.22!important}
   #cHead,#cSub{font-family:Calibri,Carlito,sans-serif}
   #cHead{position:fixed;inset:0 0 auto 0;height:${TOP}px;background:#ffebf0;z-index:100010;padding:16px 56px}
   #cHead p{margin:0;font-size:26px;line-height:1.15;font-weight:700;color:#000} #cHead h1{margin:0;font-size:34px;line-height:1.2;font-weight:700;color:#e30615}
-  #cHead.big p{display:none} #cHead.big h1{font-size:46px;line-height:${TOP - 32}px}
+  #cHead ol{position:absolute;right:56px;top:20px;margin:0;padding:0;list-style:none;display:flex;gap:22px;font-size:20px;color:#8c7a7e} #cHead li.on{color:#c00000;font-weight:700;border-bottom:3px solid #c00000}
   [data-state].fixed.inset-0:not([data-testid]){background:rgba(235,235,235,.8)!important}
   #cSub{position:fixed;inset:auto 0 0 0;height:${BOTTOM + 24}px;z-index:100010;display:flex;align-items:flex-end;justify-content:center;padding:0 60px 24px;text-align:center;font-size:32px;line-height:1.2;color:#111;background:linear-gradient(rgba(235,235,235,0),#ebebeb 26px)}
   #cVeil{position:fixed;inset:0;background:#ebebeb;z-index:100005;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -34,11 +32,8 @@ const SETUP = ({ names }) => {
   [data-testid=agent-card] input:focus-visible{outline:none!important;box-shadow:none!important}`;
   document.head.append(css);
   const add = (id, h = "") => { const e = document.createElement("div"); e.id = id; e.innerHTML = h; document.body.append(e); return e; };
-  const head = add("cHead", `<p></p><h1></h1>`), sub = add("cSub"), veil = add("cVeil"), ring = add("cRing"), rip = add("cRip");
+  const head = add("cHead", `<p></p><h1></h1><ol>${steps.map((x) => `<li>${x}</li>`).join("")}</ol>`), sub = add("cSub"), veil = add("cVeil"), ring = add("cRing"), rip = add("cRip");
   const cur = add("cCur", '<svg viewBox="0 0 24 24"><path d="M4 2l15 11.5-6.6.9 3.7 7-2.9 1.5-3.6-7L4 21z" fill="#000" stroke="#fff" stroke-width="1.6"/></svg>');
-  // neutral names, also for what the page draws later
-  const rename = (n) => { if (n.nodeType === 3) { const x = names.reduce((v, [a, b]) => v.replaceAll(a, b).replaceAll(a.toUpperCase(), b.toUpperCase()), n.nodeValue); if (x !== n.nodeValue) n.nodeValue = x; } else if (!/^c[A-Z]/.test(n.id ?? "")) n.childNodes.forEach(rename); };
-  rename(document.body); new MutationObserver((l) => l.forEach((m) => { m.type === "characterData" ? rename(m.target) : m.addedNodes.forEach(rename); })).observe(document.body, { childList: true, characterData: true, subtree: true });
   const root = document.getElementById("root"), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const all = (q) => [q].flat().flatMap((s) => { const f = [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length); if (!f.length) throw new Error(`not on the page: ${s}`); return f; });
   const box = (q) => { const b = all(q).map((e) => e.getBoundingClientRect()), x = Math.min(...b.map((r) => r.left)), y = Math.min(...b.map((r) => r.top)); return { x, y, w: Math.max(...b.map((r) => r.right)) - x, h: Math.max(...b.map((r) => r.bottom)) - y }; };
@@ -47,7 +42,7 @@ const SETUP = ({ names }) => {
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
   const run = (ms, f) => new Promise((r) => { const t0 = performance.now(), k = (n) => { const t = ms ? Math.min(1, (n - t0) / ms) : 1; f(ease(Math.max(0, t))); t < 1 ? requestAnimationFrame(k) : r(); }; requestAnimationFrame(k); });
   window.C = {
-    words: (a, b, c) => { head.children[0].textContent = a; head.children[1].textContent = b; sub.textContent = c; head.className = b.startsWith(a) ? "big" : ""; },
+    words: (a, b, c, step) => { head.querySelectorAll("li").forEach((e) => { e.className = e.textContent === step ? "on" : ""; }); head.children[0].textContent = a; head.children[1].textContent = b; sub.textContent = c; },
     /** Move the camera: these elements fill the space between header and subtitle, at most `max` times their size. `top`: start at their upper edge. */
     look: async ({ q, max = 1, ms = 800, top, alone }) => {
       ring.style.opacity = 0; const r = box(q), a = cam, b = { x: (r.x - a.x) / a.k, y: (r.y - a.y) / a.k, w: r.w / a.k, h: r.h / a.k }, free = innerHeight - TOP - BOTTOM - 22;
@@ -57,13 +52,14 @@ const SETUP = ({ names }) => {
       if (!alone && 1116 * k > innerWidth - 72) z.x = Math.min(36 - 82 * k, Math.max(innerWidth - 36 - 1198 * k, z.x));
       await run(ms, (t) => put({ k: a.k + (z.k - a.k) * t, x: a.x + (z.x - a.x) * t, y: a.y + (z.y - a.y) * t }));
     },
-    /** Leave only these elements visible; the page around them fades. No argument: all is back. */
-    solo: (q) => { document.querySelectorAll(".cOff").forEach((e) => e.classList.remove("cOff")); if (!q) return; const t = all(q); t.forEach((e) => { for (let a = e; a !== root; a = a.parentElement) [...a.parentElement.children].forEach((b) => { if (!t.some((x) => b.contains(x) || x.contains(b))) b.classList.add("cOff"); }); }); },
     ring: (q) => { if (!q) { ring.style.opacity = 0; return; } const b = box(q), p = 6; Object.assign(ring.style, { left: `${b.x - p}px`, top: `${b.y - p}px`, width: `${b.w + 2 * p}px`, height: `${b.h + 2 * p}px`, opacity: 1 }); },
     click: async ({ q, ms = 600 }) => { const b = box(q), x = b.x + b.w / 2, y = b.y + b.h / 2, a = cx, c = cy; cur.style.opacity = 1; await run(ms, (t) => { cx = a + (x - a) * t; cy = c + (y - c) * t; cur.style.transform = `translate(${cx - 5}px,${cy - 3}px)`; }); rip.style.left = `${x}px`; rip.style.top = `${y}px`; rip.animate([{ opacity: 1, transform: "scale(.6)" }, { opacity: 0, transform: "scale(3)" }], 450); await wait(120); all(q)[0].click(); setTimeout(() => { cur.style.opacity = 0; }, 500); },
     veil: async (on) => { veil.style.opacity = on ? 1 : 0; if (on) { ring.style.opacity = 0; await wait(200); } },
     go: (u) => { put({ x: 0, y: 0, k: 1 }); history.pushState({}, "", u); window.dispatchEvent(new PopStateEvent("popstate", { state: {} })); },
     week: (w) => document.querySelector(`[data-week-bar="${w}"]`).click(),
+    /** Hide the messages of a picture, to show them in the order they were sent. */
+    hide: (row) => document.querySelectorAll(`${row} li[data-line]`).forEach((l) => l.classList.add("cWait")),
+    log: (text) => { const o = document.querySelector("[data-testid=log]"), l = [...o.children].find((e) => e.textContent.includes(text)); if (!l) throw new Error(`the log has no "${text}"`); const a = o.scrollTop, b = a + (l.getBoundingClientRect().top - o.getBoundingClientRect().top) / cam.k; return run(1300, (t) => o.scrollTo({ top: a + (b - a) * t, behavior: "instant" })); },
     /** Of this week's messages, keep some for the story, still hidden; the parties that do not talk fade. */
     group: ({ row, keep }) => { const talk = new Set(); document.querySelectorAll(`${row} li[data-line]`).forEach((l) => { const on = keep.includes(Number(l.dataset.line)); l.classList.toggle("cGone", !on); l.classList.toggle("cWait", on); if (on) l.children[0].textContent.match(/^\d+\. (.+) to (.+): $/).slice(1).forEach((p) => talk.add(p)); });
       document.querySelectorAll(`${row} [data-agent],${row} [data-party]`).forEach((e) => { const on = [...talk].some((t) => e.textContent.startsWith(t)); e.classList.toggle("cDim", !on); e.toggleAttribute("data-talk", on); }); if (document.querySelectorAll(`${row} [data-talk]`).length !== talk.size) throw new Error(`parties: ${[...talk]}`); },
@@ -75,13 +71,13 @@ const SETUP = ({ names }) => {
 
 const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DSF }), page = await ctx.newPage();
 await page.goto(`${BASE}/control-tower`, { waitUntil: "load" }); await page.getByText("The agent team").waitFor(); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(600);
-await page.evaluate(SETUP, { names: NAMES });
+await page.evaluate(SETUP, { steps: STEPS });
 const C = (f, ...a) => page.evaluate(async ([n, x]) => { await window.C[n](...x); }, [f, a]);
 const mark = (q, text, name) => C("mark", [q, text, name]);
 /** Another page of the platform, behind a short fade. */
 const go = async (u, ready, prepare) => { await C("veil", true); await C("go", u); await page.locator(ready).first().waitFor(); await prepare(); await C("veil", false); };
-await C("solo", "[data-case-card=prepare-react]"); await C("look", { q: "[data-case-card=prepare-react]", max: 1.3, ms: 0, alone: true });
-await C("words", voice.head, L[0].title, ""); await page.waitForTimeout(500);
+await C("look", { q: ["[data-case-card=prepare-react]", "[data-case-card=plan]"], max: 0.98, ms: 0 });
+await C("words", voice.head, L[0].title, "", L[0].name); await page.waitForTimeout(500);
 
 const dir = join(out, "frames"); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
 const frames = [], cdp = await ctx.newCDPSession(page);
@@ -92,29 +88,25 @@ const t0 = Date.now() / 1000, at = (t) => new Promise((r) => setTimeout(r, Math.
 const part = (i, p) => at(L[i].start + (L[i].end - L[i].start) * p);
 const EX = "[data-testid=every-message]", ROW = `${EX} [data-testid=agent-row]`, REACT = "[data-phase=react]", CARD = "[data-testid=agent-card]";
 const input = (k) => `label:has([data-input=${k}])`;
-const talk = async (i, keep, from = 0.12, to = 0.85) => { await C("group", { row: ROW, keep }); await C("look", { q: [`${ROW} [data-talk]`, ...keep.flatMap((n) => [2, 3].map((k) => `${ROW} li[data-line="${n}"] > span:nth-child(${k})`))], max: 1.9, ms: i === 5 ? 700 : 600 }); for (const [k, n] of keep.entries()) { await part(i, from + ((to - from) * k) / (keep.length - 1)); await C("say", { row: ROW, n }); } };
-/** One row of the comparison; the others stay readable, but fade. */
-const row = async (text) => { await mark("[role=table] > [role=row]", text, text); await page.evaluate((t) => document.querySelectorAll("[role=table] > [role=row]").forEach((e, i) => e.classList.toggle("cSoft", i > 0 && e.dataset.c !== t)), text); await C("ring", `[data-c="${text}"]`); };
-/** Another part of the same page, behind a short fade. */
-const cut = async (q, max, solo = q) => { await C("veil", true); await C("solo", solo); await C("look", { q, max, ms: 0, alone: true }); await C("veil", false); };
-const CASE = "/control-tower?case=prepare-react";
+const PREPARE = "[data-phase=prepare]", RUN = "[data-block=run]";
+const talk = async (i, keep, from = 0.12, to = 0.85) => { await C("group", { row: ROW, keep }); await C("look", { q: [`${ROW} [data-talk]`, ...keep.map((n) => `${ROW} li[data-line="${n}"] > span:nth-child(3)`)], max: 1.3, ms: 700 }); for (const [k, n] of keep.entries()) { await part(i, from + ((to - from) * k) / (keep.length - 1)); await C("say", { row: ROW, n }); } };
 const SCREEN = [
-  async (i) => { await part(i, 0.3); await C("click", { q: "[data-case-card=prepare-react] a[href*=case]", ms: 800 }); await C("veil", true); },
-  async () => { await go(CASE, "#case-title", async () => { await mark("[data-block=run] div", "Demo project:", "data"); await C("solo", "[data-c=data]"); await C("look", { q: "[data-c=data]", max: 2.6, ms: 0, alone: true }); }); },
-  async (i) => { await mark("[data-testid=project-evidence] p", "lead time", "source"); await cut("[data-c=source]", 1.9); await part(i, 0.5); await C("ring", "[data-c=source]"); },
-  async (i) => { await cut(["supplier", "week", "weeks"].map(input), 1.75, "[data-block=scenario]"); await C("ring", input("supplier")); await part(i, 0.12); await C("ring", input("week")); await part(i, 0.4); await C("ring", input("supplier")); await part(i, 0.72); await C("ring", input("weeks")); },
-  async () => { await cut("[data-testid=deliveries]", 2.1); },
-  async (i) => { await cut([1, 2, 3].map((n) => `${REACT} [data-testid=agent-row] > div > :nth-child(${n})`).concat(`${REACT} li[data-line="2"]  > span:nth-child(3)`), 1.75, REACT); await C("ring", `${REACT} [data-party]:nth-child(2)`); await part(i, 0.55); await C("ring", `${REACT} li[data-line="1"] > span:nth-child(2)`); },
-  async () => { await go("/control-tower", "[data-testid=team]", async () => { await C("solo", "[data-testid=team]"); await C("look", { q: "[data-testid=team]", max: 1.1, ms: 0 }); }); },
-  async (i) => { await go(CASE, EX, async () => { await C("week", 39); await page.waitForTimeout(80); await C("group", { row: ROW, keep: [1, 2, 3, 4] }); await C("look", { q: ROW, max: 1.05, ms: 0 }); }); await talk(i, [1, 2, 3, 4], 0.3); },
-  (i) => talk(i, [12, 13, 14]), (i) => talk(i, [15, 16, 18]),
-  async (i) => { await go("/control-tower?step=result", "[data-testid=compare-steps]", async () => { await page.locator("[data-testid=compare-steps]").evaluate((e) => e.click()); await page.waitForTimeout(350); await C("look", { q: "[role=table] > [role=row]", max: 1.1, ms: 0 }); await row("Traditional planning"); }); await part(i, 0.45); await row("Planning agents"); },
-  async (i) => { await row("+ Overtime"); await part(i, 0.38); await row("+ Negotiation with customers"); },
-  async (i) => { await go("/control-tower", "[data-testid=team]", async () => { await C("solo", "[data-testid=team]"); await C("look", { q: "[data-testid=team]", max: 1.1, ms: 0 }); }); await C("click", { q: "[data-testid=team] [data-agent=orchestrator]", ms: 400 }); await page.locator(CARD).waitFor(); await page.waitForTimeout(350); await C("card", "[data-setting]:nth-child(3)"); await C("click", { q: "[data-mind=judgement]", ms: 450 }); await part(i, 0.55); await C("card", `${CARD} h3`); await mark(`${CARD} ol li`, "keeps the best", "best"); await C("ring", "[data-c=best]"); },
+  async (i) => { await part(i, 0.5); await C("click", { q: "[data-case-card=prepare-react] a[href*=case]", ms: 800 }); await C("veil", true); },
+  async (i) => { await go("/control-tower?case=prepare-react", "#case-title", async () => { await C("hide", PREPARE); await C("look", { q: "[data-screen=case]", max: 0.98, ms: 0, top: true }); }); await part(i, 0.4); await C("click", { q: "[data-input=supplier]", ms: 600 }); },
+  async (i) => { await C("ring", input("supplier")); await part(i, 0.6); await C("click", { q: "[data-input=weeks]", ms: 500 }); await C("ring", input("weeks")); },
+  async (i) => { await C("look", { q: PREPARE, max: 1.05, ms: 1000 }); await part(i, 0.5); await C("say", { row: PREPARE, n: 1 }); },
+  async (i) => { await part(i, 0.15); await C("say", { row: PREPARE, n: 2 }); await part(i, 0.65); await C("say", { row: PREPARE, n: 3 }); },
+  async (i) => { await C("week", 30); await C("look", { q: EX, max: 1, ms: 900, top: true }); for (let w = 31; w <= 34; w++) { await part(i, 0.3 + (w - 31) * 0.06); await C("week", w); } await mark(`${EX} p span`, "orders more", "more"); await C("ring", "[data-c=more]"); await part(i, 0.8); await C("ring", null); for (let w = 35; w <= 39; w++) { await C("week", w); await page.waitForTimeout(110); } },
+  (i) => talk(i, [1, 2, 3, 4]), (i) => talk(i, [12, 13, 14]), (i) => talk(i, [15, 16, 18]),
+  async (i) => { await C("veil", true); await C("look", { q: "[data-screen=case]", max: 0.98, ms: 0, top: true }); await C("veil", false); await part(i, 0.3); await C("ring", "[data-testid=case-number]"); },
+  async (i) => { await C("veil", true); await C("look", { q: PREPARE, max: 1.05, ms: 0 }); await C("veil", false); await C("click", { q: `${PREPARE} [data-agent=procurement]`, ms: 500 }); await page.locator(CARD).waitFor(); await part(i, 0.42); await C("card", `${CARD} ol`); await C("ring", `${CARD} ol`); await part(i, 0.66); await C("ring", null); await C("card", "[data-setting]:nth-child(2)"); await mark(`${CARD} [data-setting]`, "Highest price", "price"); await C("ring", "[data-c=price]"); },
+  async (i) => { await C("veil", true); await page.keyboard.press("Escape"); await page.locator(CARD).waitFor({ state: "detached" }); await C("look", { q: RUN, max: 1.05, ms: 0, top: true }); await C("veil", false); await C("click", { q: "[data-testid=log-toggle]", ms: 450 }); await page.locator("[data-testid=log]").waitFor(); await C("look", { q: "[data-testid=log]", max: 1.08, ms: 500 }); },
+  async (i) => { await C("log", "asks Orrin for 785"); await mark("[data-testid=log] li", "asks Orrin for 785", "trace"); await C("ring", "[data-c=trace]"); },
+  async (i) => { await C("look", { q: "[data-block]:has([data-testid=recommendation])", max: 1.05, ms: 900 }); await C("ring", "[data-action=adopt]"); },
 ];
 for (const [i, l] of L.entries()) {
   const next = i && L[i - 1].step !== l.step; await at(l.start - (next ? 0.3 : 0.1));
-  await C("words", voice.head, l.title, l.text); await SCREEN[i](i); const late = Date.now() / 1000 - t0 - l.end; if (late > 0.25) console.log(`line ${i + 1}: the screen is ${late.toFixed(1)} s late`); await at(l.end);
+  await C("words", voice.head, l.title, l.text, l.name); await SCREEN[i](i); const late = Date.now() / 1000 - t0 - l.end; if (late > 0.25) console.log(`line ${i + 1}: the screen is ${late.toFixed(1)} s late`); await at(l.end);
 }
 await at(voice.total); await cdp.send("Page.stopScreencast"); await browser.close();
 const rel = frames.map((x) => Math.max(0, x.t - t0));

@@ -134,12 +134,25 @@ export const PREPARE_REACT = {
 
 export interface LogLine { week: number; from: string; to: string | null; text: string; kind: "message" | "outcome" }
 
+/** The shared sentences, with this page's names for the agents and the authors' terms. */
+const TOWER_WORDS: [RegExp, string][] = [
+  [/\bOrchestrator agent\b/g, "The planning lead"], [/\bthe orchestrator agent\b/g, "the planning lead"],
+  [/\bSupply agent\b/g, "Procurement"], [/\bthe supply agent\b/g, "procurement"],
+  [/\bRisk agent\b/g, "The risk sensor"], [/\bthe risk agent\b/g, "the risk sensor"],
+  [/\bNetwork agent\b/g, "The network analyst"], [/\bthe network agent\b/g, "the network analyst"],
+  [/\b(Production|Fulfillment) agent\b/g, "$1"], [/\bFinance\b/g, "Financial control"], [/\basks finance\b/g, "asks financial control"],
+  [/\bthe warning about\b/g, "the disruption signal from"], [/\bis down\b/g, "is disrupted"], [/, back to normal in about\b/g, ", expected to recover in about"],
+  [/\brisk picture\b/g, "risk assessment"], [/chosen after rehearsing it in the simulator/g, "chosen after a test in the digital shadow"],
+  [/\btries (.+) in the simulator and goes with\b/g, "tests $1 in the digital shadow and keeps"],
+];
+export const towerWords = (text: string): string => TOWER_WORDS.reduce((t, [from, to]) => t.replace(from, to), text);
+
 /** The recorded run as a log: every message and outcome of the given weeks, in order. */
 export function runLog(trace: DecisionTrace, weeks: (week: number) => boolean): LogLine[] {
   return agentConversation(trace).filter((w) => weeks(w.week)).flatMap((w) => w.entries.map((x: ConversationEntry): LogLine => (
     x.kind === "message"
-      ? { week: w.week, from: x.sender, to: x.receiver, text: named(messageSentence(x)), kind: "message" }
-      : { week: w.week, from: x.node, to: null, text: named(outcomeSentence(x)), kind: "outcome" })));
+      ? { week: w.week, from: x.sender, to: x.receiver, text: towerWords(named(messageSentence(x))), kind: "message" }
+      : { week: w.week, from: x.node, to: null, text: towerWords(named(outcomeSentence(x))), kind: "outcome" })));
 }
 
 // ── use case 2: sense, assess, monitor ───────────────────────────────────────

@@ -96,7 +96,7 @@ export function YourCompanyView(p: ViewProps) {
               </select>
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="text-xs text-muted-foreground">{`Preparation budget (${MONEY_SYMBOL})`}</span>
+              <span className="text-xs text-muted-foreground">{`Resilience budget (${MONEY_SYMBOL})`}</span>
               <input className={cn(field, "tabular-nums")} type="number" inputMode="decimal" min={0} step={100}
                 disabled={off || !p.brief.acts.prepare} value={p.brief.prepBudget} data-testid="prep-budget"
                 onChange={(ev) => p.onBrief({ ...p.brief, prepBudget: Math.max(0, Number(ev.target.value) || 0) })} />

@@ -122,7 +122,7 @@ describe("CoordinationPanel in line with the Control Tower page (WP CT3)", () =>
       expect(said!, s.key).toMatch(/[A-Za-z%\u20ac$\u00a3]/);
     }
     expect(settingMeaning("overtime_factor", 1.25)).toBe("+25 % capacity with overtime");
-    expect(settingMeaning("prep_reserve_share", 0.5)).toBe("Book 50 % of weekly need at the backup supplier");
+    expect(settingMeaning("prep_reserve_share", 0.5)).toBe("Book 50 % of weekly need at the alternative supplier");
     expect(settingMeaning("rehearsal_horizon_weeks", 10)).toBe("Test each plan 10 weeks ahead");
     expect(settingMeaning("reserve_fee_pct", 5)).toBe("5 % of the part\u2019s cost, each week");
     expect(html).toContain('data-meaning="overtime_factor"');

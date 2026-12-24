@@ -132,12 +132,12 @@ export function messageSentence(e: AgentMessage): string {
       return `${s} ranks what to protect first${c.basis === "volume" ? " (by spend)" : ""}: ${list(c.order) || "nothing"}.`;
     case "prep":
       if (p === "reject") {
-        const what = c.action === "reserve" ? "backup capacity" : "safety stock";
+        const what = c.action === "reserve" ? "spare capacity" : "safety stock";
         const why = c.reason === "over preparedness budget" ? "the preparation budget is used up" : String(c.reason ?? "no budget");
         return `Finance can't fund ${what} for ${c.material}: ${why}.`;
       }
       return c.action === "reserve"
-        ? `Finance reserves ${unitCount(c.units)} a week of backup capacity for ${c.material} (${euros(c.cost)}).`
+        ? `Finance reserves ${unitCount(c.units)} a week of spare capacity for ${c.material} (${euros(c.cost)}).`
         : `Finance funds a safety stock of ${unitCount(c.units)} of ${c.material} (${euros(c.cost)}).`;
     case "rehearsal": {
       const sc = plainValue(c.scores);
@@ -194,8 +194,8 @@ export function outcomeSentence(e: AgentOutcome): string {
     case "prep_funded": {
       const b = list(f.buffers);
       const r = list(f.reservations);
-      const parts = [b && `safety stock for ${b}`, r && `backup capacity for ${r}`].filter(Boolean).join("; ");
-      return `Preparedness plan funded${parts ? `: ${parts}` : ""}${num(f.spend_estimate) ? ` (${euros(f.spend_estimate)})` : ""}.`;
+      const parts = [b && `safety stock for ${b}`, r && `spare capacity for ${r}`].filter(Boolean).join("; ");
+      return `Resilience budget approved${parts ? `: ${parts}` : ""}${num(f.spend_estimate) ? ` (${euros(f.spend_estimate)})` : ""}.`;
     }
     case "reserved_capacity_used":
       return `${unitCount(f.called)} of ${node} drawn from the capacity reserved at supplier ${f.supplier}.`;

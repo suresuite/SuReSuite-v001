@@ -75,7 +75,7 @@ export default function CasePrepareReact({ onAgent, changed, settings, initialRu
   const funded = items.filter((i) => i.funded);
   const refused = [...new Set(items.filter((i) => !i.funded).map((i) => i.part))];
   const backup = funded.find((i) => i.action === "reserve");
-  const log = useMemo(() => runLog(f.trace, (w) => (f.live ? true : w === prepWeek || (w >= stop.from && w <= stop.from + 3))), [f, prepWeek, stop]);
+  const log = useMemo(() => runLog(f.trace, (w) => !!f.live || (w >= prepWeek && w <= stop.to)), [f, prepWeek, stop]);
   const livePlan = { settings: { ...settings, prep_budget: sc.budget }, outage: { supplier: sc.supplier, week: sc.week, weeks: sc.weeks } };
   const stale = !sameScenario(sc) || changed;
   const maxLoss = Math.max(1, ...points.map((p) => p.loss));

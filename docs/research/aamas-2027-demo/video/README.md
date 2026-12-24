@@ -42,7 +42,7 @@ Plan about 2.4 spoken words a second.
 - **The live run differs from the paper.** It covers a shorter period: 90.6% for traditional
   planning, not 92.3%. The caption says so.
 - **Style** comes from `style.md`, taken from the author's own slides. The short clip follows it; the three older clips do not yet.
-- **Neutral names.** The short clip says Supplier X, Supplier Y and Material X. Only names are changed on screen, never a number.
+- **Real names.** The short clip shows the names and numbers of the demo project as they are in the UI (Kestrel, Orrin, Microcontroller). Nothing is renamed.
 - **Rules or AI?** In the study, rule-based agents reach 100%, and the simulation accepts the LLM proposal in 1 of 12 runs, without
   further gain. Say that a proposal is used only if it is better. Do not say that AI beats the rule-based agents.
 - **Words** come from `../vocabulary.md`: "disrupted", "business as usual", "alternative supplier".

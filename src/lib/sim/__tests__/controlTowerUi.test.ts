@@ -183,7 +183,7 @@ describe("the story by act", () => {
     expect(outcomeSentence(o("overtime_granted", "plant", "plant", { factor: 1.25 }, { products: 2 })))
       .toBe("Overtime approved for 2 products.");
     expect(outcomeSentence(o("prep_funded", "agent", "finance", {}, { buffers: ["mA"], reservations: ["mC"], spend_estimate: 928.4 })))
-      .toBe("Preparedness plan funded: safety stock for mA; backup capacity for mC (€928).");
+      .toBe("Resilience budget approved: safety stock for mA; spare capacity for mC (€928).");
     expect(outcomeSentence(o("alt_confirmed", "material", "mA", { supplier: "B" }, { confirmed: 90 })))
       .toBe("90 units of mA secured from supplier B.");
     expect(outcomeSentence(o("brand_new_code", "material", "mA", {}, { units: 3 }))).toContain("brand new code (mA)");
