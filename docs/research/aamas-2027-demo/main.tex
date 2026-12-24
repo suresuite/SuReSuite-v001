@@ -64,14 +64,14 @@ on Autonomous Agents and Multiagent Systems (AAMAS 2027)}{3--7 May 2027}{Hanoi, 
 \begin{abstract}
 When a supplier fails, most firms react late, protect the wrong parts and let each
 department act on its own picture. We demonstrate \emph{SuReSuite}, a web platform for
-supply chain resilience in which a team of software agents (one for each department of
-the firm, plus agents for its suppliers and customers) negotiates the plan every week
-and tests it in a simulator before acting. AI enters at two levels: the agents plan,
-bargain and record why, and large language models (LLMs) advise the agents, but only
-through a simulator check, and explain the results to people from the agents' own
-records. At the booth, visitors run a disruption live, watch the agents respond, and
-question an LLM assistant about what the agents did and what would happen otherwise.
-Platform: \demourl. \textbf{Video:} \videourl.
+supply chain resilience in which a team of software agents, one for each department of
+the firm, negotiates the plan every week with supplier and customer agents and tests it
+in a simulator before acting. Large language models (LLMs) join in two governed roles:
+as advisors to the agents, whose proposals a simulator check keeps only if they score
+better, and as an assistant that answers people's questions about the agents' decisions
+from the agents' own records. Visitors break the supply chain live, watch the agents
+negotiate their way out, and question the assistant about why the agents acted and what
+would happen otherwise. \textbf{Video:} \videourl.
 \end{abstract}
 
 \begin{teaserfigure}
@@ -91,81 +91,80 @@ Platform: \demourl. \textbf{Video:} \videourl.
 \maketitle
 
 \section{Introduction}
-\emph{Application domain.} Manufacturers depend on suppliers they do not see: a part
-reaches the plant through two or three tiers, and one outage anywhere stops the line.
-Resilience means preparing before such an outage, responding when it comes and
-recovering afterwards~\cite{sheffi2005,ivanov2021twin}.
+Supply chains break where nobody is looking. A casting plant two tiers up stops, the
+signal reaches the buyer weeks late, a rival buyer has already taken the backup
+capacity, and procurement, production and sales each react to a different
+picture~\cite{sheffi2005}. Usual practice makes it worse: protection money is spread by
+spend rather than by what the firm cannot afford to lose~\cite{simchilevi2015}, the
+plan is fixed for the quarter, and changes go live untested. Digital twins test a
+decision before it is taken~\cite{ivanov2021twin}, and agent-based supply chains
+have a long history~\cite{swaminathan1998,fox2000}; SCML and recent demonstrations
+negotiate supply and procurement~\cite{mohammad2019scml,mohammad2026procurement}. What
+is missing is a platform on which a planner can \emph{use and watch} agents that act for
+the departments of one firm and coordinate over its own data through a whole
+disruption.
 
-\emph{Problem scenario.} A supplier two tiers away will stop in eight weeks; when it
-does, a rival buyer will chase the same backup capacity, and the largest customer is
-about to raise its orders. Usual practice handles this badly: protection money is spread
-by spend rather than by what the firm cannot afford to lose~\cite{simchilevi2015},
-procurement, production and sales each react to a different picture, the plan is fixed
-for the quarter, and changes go live untested. Agent-based supply chains have a long
-history~\cite{swaminathan1998,fox2000}, and SCML and recent demonstrations negotiate
-supply and procurement~\cite{mohammad2019scml,mohammad2026procurement}; missing is a
-platform on which a planner can \emph{use and watch} agents for the departments of one
-firm coordinate over its own data through a whole disruption.
+SuReSuite is such a platform, and this demonstration shows four things that are new.
+(i)~A multi-agent team in which department, supplier and customer agents prepare for,
+respond to and recover from a disruption, every message recorded with its reason.
+(ii)~\emph{Rehearsal}: the planning agent tests each weekly plan in a copy of the
+simulator before committing. (iii)~A governed place for
+LLMs~\cite{park2023generative,yao2023react,nguyen2027incom}: they advise the agents only
+through a simulator check, and explain results to people only from the agents' records.
+(iv)~A public page on which anyone can follow a disruption and the agents' response
+(Fig.~\ref{fig:overview}), and on which a signed-in user runs their own.
 
-\emph{Innovations.} SuReSuite contributes (i)~a multi-agent team of department,
-supplier and customer agents that prepares for, responds to and recovers from a
-disruption, every message recorded with its reason; (ii)~\emph{rehearsal}: the planning
-agent tests each weekly plan in a copy of the simulator before committing; (iii)~a
-governed place for LLMs~\cite{park2023generative,yao2023react,nguyen2027incom}: they
-advise the agents only through a simulator check, and explain results to people only
-from the agents' records; and (iv)~a public page on which anyone can replay a
-disruption and watch the agents respond, and on which a signed-in user runs their own
-(Fig.~\ref{fig:overview}).
-
-\section{Technology}
+\section{System Architecture}
 \begin{figure}[t]
   \centering
   \resizebox{\columnwidth}{!}{\input{figures/fig-architecture}}
-  \caption{SuReSuite. Rule-based agents (white) plan weekly through messages; LLM
-  advisors (grey) only propose, and the simulator check (blue) keeps what scores better.}
-  \Description{The SuReSuite platform with three layers: optional LLM advisors, eight
-  agents joined by a message bus, and the simulation engine; the planner sits above it.}
+  \caption{SuReSuite. Rule-based agents (white) plan weekly through messages and act on
+  the simulated supply chain; two of them may consult an LLM. LLM advisors (grey) only
+  propose, and the simulator check (blue) keeps what scores better.}
+  \Description{The SuReSuite platform: the planner and an LLM assistant above it; inside,
+  optional LLM advisors and a simulator check, seven agents joined by a message bus, and
+  the simulation engine with rival, supplier and customer agents.}
   \label{fig:arch}
 \end{figure}
 
-SuReSuite is a collaborative web platform: data owners upload suppliers, bills of
+SuReSuite is a collaborative web platform. Data owners upload suppliers, bills of
 materials, customers and demand; modellers set the planning policies; planners run
 scenarios and read the results. All of them share one versioned model, so every result
 names the data, policies, scenario and engine build that produced it. A discrete-event
-engine (Python) simulates the supply chain week by week and is archived build by build
-for exact re-runs. The browser front end (React) dispatches runs through a database and
-job queue (Supabase) to cloud workers (Fly.io). The agents run inside the engine
-(Fig.~\ref{fig:arch}); the LLM assistant runs beside it and reads results through tools.
+engine written in Python simulates the supply chain week by week and is archived build by
+build for exact re-runs. The React front end dispatches runs through a Supabase database
+and job queue to cloud workers on Fly.io. The agents run inside the engine; the LLM
+assistant runs beside it and reads results through tools (Fig.~\ref{fig:arch}).
 
-\section{Agents and Multi-Agent Techniques}
-\emph{The team.} Eight rule-based agents (risk, network analyst, finance, procurement,
-production, planning lead, logistics and sales) act for the firm; supplier and customer
-agents act for themselves, and a rival buyer competes for backup capacity. They talk in
-FIPA communicative acts~\cite{fipa2002} (\emph{call for proposals, propose, accept,
-refuse, inform}).
+\section{The Agent Team}
+Seven agents act for the firm, named as on the platform: the planning lead, risk,
+network analyst, procurement, production, sales and finance. Suppliers and customers are
+agents in their own right, and a rival buyer competes for backup capacity. The agents
+talk in FIPA communicative acts~\cite{fipa2002} (\emph{call for proposals, propose,
+accept, refuse, inform}). Procurement runs a contract net~\cite{smith1980} with the
+supplier agents and bids against the rival up to a price limit; finance approves a spend
+only where the margin it protects is higher; production asks for overtime when the
+extra sales pay for it; and sales negotiates with the customer agents to move orders.
 
-\emph{Protocols.} Procurement runs a contract net~\cite{smith1980} with the supplier
-agents and bids against the rival in a capped auction; finance accepts or refuses every
-spend against a fixed budget; production requests overtime; sales negotiates with the
-customer agents to move orders earlier or later. Before any disruption, the network
-analyst stress-tests each part (the loss if its supplier stopped) and finance protects
-the weakest first. When a warning arrives, it is traced from the tier-2 supplier to the
-firm's own.
+The team works through four acts. To prepare, the network analyst ranks parts by what
+their supplier's failure would cost, and finance funds protection in that order until
+the budget is spent. To sense, the risk agent traces a warning from a tier-2 supplier to
+the firm's own and re-estimates it every week. To respond, the agents book backup
+capacity, add overtime and ask customers to move orders; to recover, they clear the
+backlog. Every week the planning lead \emph{rehearses}: it runs the candidate plans in a
+copy of the simulator, fed with the team's beliefs rather than the future, and commits
+the best. Every message and outcome is written to a decision trace.
 
-\emph{Rehearsal.} Each week the planning lead runs the candidate plans in a copy of the
-simulator, fed with the team's beliefs rather than the future, and commits the best.
-Every message and outcome is written to a decision trace, so each action can be traced
-to the message and the reason behind it.
-
-\emph{LLM agents.} LLMs enter in two governed roles. As \emph{advisors}, an LLM risk
-advisor estimates a warning's severity, onset and duration, and an LLM planning advisor
-picks the agents' settings (safety stock, overtime, bid caps); neither can set a
-quantity, a price or an order, and the simulator keeps a proposal only if it beats the
-rule-based default. As an \emph{assistant}, an LLM answers a person's questions about a
-run (``why did procurement book Supplier~B in week~30?'') by reading the decision trace
-through tools and citing the records it relies on, and it can set up a what-if run
-(``what if the outage lasted longer?'') for the engine to compute. In both roles the
-numbers come from the simulator, never from the model.
+\section{LLMs in the Loop}
+The risk agent and the planning lead may consult an LLM. When a warning or a customer
+forecast arrives, an LLM risk advisor estimates severity, onset and duration, and an LLM
+planning advisor picks among the agents' settings (safety stock, overtime, bid caps). It
+may not set a quantity, a price or an order, and the simulator check keeps its proposal
+only if it beats the rule-based default. Separately, an LLM assistant answers a person's
+questions about a run, such as ``why did finance refuse part mC?'', by reading the
+decision trace through tools and citing the records it relies on; asked ``what if the
+outage lasted longer?'', it sets up the what-if run for the engine to compute. In both
+roles the numbers come from the simulator, never from the model.
 
 \section{Use Cases}
 \begin{table}[t]

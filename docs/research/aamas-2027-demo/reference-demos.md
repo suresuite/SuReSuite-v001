@@ -38,6 +38,27 @@ are from page thumbnails.
    cites VKYZ9649 beside SCML: they negotiate one function, SuReSuite coordinates the
    departments of one firm through a whole disruption.
 
+## The structure this paper uses, and why
+
+The accepted papers almost all run **Introduction → System/Architecture → the
+techniques → the demonstration or use case**, and their introductions are prose:
+problem, gap, what is demonstrated, contributions. None opens with labelled run-ins
+such as *Application domain.* — the call's list is a checklist of what to cover, not
+headings. So:
+
+1. **Introduction** — the problem in one concrete picture, the gap against related work
+   (including the nearest demo), then the four innovations. Covers the call's domain,
+   scenario and innovations.
+2. **System Architecture** — Fig. 2 and the technology.
+3. **The Agent Team** — roles, protocols and the four acts: the multi-agent techniques.
+4. **LLMs in the Loop** — the advisors and the assistant, the AI the call and the
+   audience will look for.
+5. **Use Cases** — Table 1 and one paragraph; the teaser already shows the three.
+
+Page 3 is references; page 4, *Demonstration Setup*, says what we need and how a
+visitor drives the ten minutes. The platform URL is given there rather than in the
+abstract, because the proceedings outlive a web address.
+
 ## Considered and not done
 
 - **A conclusion section.** 13 of 23 have one; on our page budget it would cost the
