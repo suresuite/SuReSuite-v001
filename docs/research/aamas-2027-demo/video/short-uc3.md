@@ -20,7 +20,6 @@ The planning lead tests alternative plans in the digital shadow and keeps the be
 ## Result | The agents keep the deliveries.
 In this live run, the fill rate rises from 91 to 100 percent.
 
-## Control | The user stays in control.
-The user sets the limits of each agent, such as the maximum overtime. (slow)
+## Control | The user makes the final decision.
 The engine version and the seed are recorded, so each run can be repeated. (slow)
-And the user decides whether to adopt the plan.
+In the end, the user decides whether to adopt the plan.

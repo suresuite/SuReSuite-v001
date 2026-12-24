@@ -22,8 +22,5 @@ Every week, the risk sensor estimates when Kestrel will recover. (slow)
 ## Result | The signal reduces lost sales.
 With the signal, lost sales fall from 20,000 to 12,000 euros.
 
-## Control | The user stays in control.
+## Control | The user decides when the agents act.
 The user sets when the agents act on a signal: here, at a chance of 50 percent. (slow)
-Every message and decision is recorded.
-So the user can trace each result back to the agents. (slow)
-And the user decides whether to adopt the plan.

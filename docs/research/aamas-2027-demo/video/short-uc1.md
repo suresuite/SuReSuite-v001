@@ -23,8 +23,7 @@ Financial control approves the cost, and production asks for overtime. (slow)
 ## Result | The agents keep the deliveries.
 The fill rate rises from 76 to 100 percent.
 
-## Control | The user stays in control.
+## Control | The user sets the limits and traces every decision.
 The user sets the rules and limits of each agent, such as the highest price. (slow)
 Every message and decision is recorded.
 So the user can trace each result back to the agents. (slow)
-And the user decides whether to adopt the plan.

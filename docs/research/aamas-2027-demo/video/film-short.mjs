@@ -134,9 +134,8 @@ const UC1 = [
   async (i) => { await C("veil", true); await C("look", { q: PREPARE, max: 1.05, ms: 0 }); await C("veil", false); await C("click", { q: `${PREPARE} [data-agent=procurement]`, ms: 500 }); await page.locator(CARD).waitFor(); await part(i, 0.42); await C("card", `${CARD} ol`); await C("ring", `${CARD} ol`); await part(i, 0.66); await C("ring", null); await C("card", "[data-setting]:nth-child(2)"); await mark(`${CARD} [data-setting]`, "Highest price", "price"); await C("ring", "[data-c=price]"); },
   openLog,
   async (i) => { await C("log", "asks Orrin for 785"); await mark("[data-testid=log] li", "asks Orrin for 785", "trace"); await C("ring", "[data-c=trace]"); },
-  adopt,
 ];
-const SENSE = "[data-phase=sense]", COLLECT = "[data-phase=collect]", TEST = "[data-phase=test]";
+const SENSE = "[data-phase=sense]", TEST = "[data-phase=test]";
 const UC2 = [
   open("sense"),
   async (i) => { await go("/control-tower?case=sense", "#case-title", () => C("look", TOPVIEW)); await part(i, 0.3); await C("click", { q: "[data-input=week]", ms: 500 }); await C("ring", input("week")); },
@@ -147,9 +146,6 @@ const UC2 = [
   async (i) => { await C("veil", true); await C("look", { q: ["[data-result=monitor]", "[data-result=figures]"], max: 1.05, ms: 0 }); await C("veil", false); },
   result,
   settings("[data-phase=assess]", "risk", "Act on a risk"),
-  openLog,
-  async () => { await C("log", "asks Kestrel for"); await mark("[data-testid=log] li", "Kestrel can spare 0 units", "trace"); await C("ring", "[data-c=trace]"); },
-  adopt,
 ];
 const UC3 = [
   open("plan"),
@@ -162,8 +158,7 @@ const UC3 = [
   async (i) => { await C("note", ""); await talk(i, [1, 2, 3, 4], 0.3, 0.9); }, (i) => talk(i, [12], 0.4),
   async (i) => { await C("look", { q: TEST, max: 1.05, ms: 900 }); await part(i, 0.7); await C("ring", `${TEST} [data-kept=true]`); },
   result,
-  settings(COLLECT, "production", "Maximum with overtime"),
-  async () => { await closeCard(); await C("look", { q: RUN, max: 1.05, ms: 0, top: true }); await C("veil", false); await mark("[data-testid=live-result] *", "Computed now", "equal"); await C("ring", "[data-c=equal]"); },
+  async () => { await C("veil", true); await C("look", { q: RUN, max: 1.05, ms: 0, top: true }); await C("veil", false); await mark("[data-testid=live-result] *", "Computed now", "equal"); await C("ring", "[data-c=equal]"); },
   adopt,
 ];
 const SCREEN = { intro: INTRO, uc1: UC1, uc2: UC2, uc3: UC3 }[CLIP];
