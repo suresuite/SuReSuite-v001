@@ -1,7 +1,15 @@
-// The presenter's deck: node make_deck.cjs <clips-dir> <images-dir> <out.pptx> <apply_theme.js>; then add_clips.py puts the clips in.
+// The presenter's deck: node make_deck.cjs <clips-dir> <images-dir> <out.pptx>; then add_clips.py puts the clips in.
 const path = require("path"), pptxgen = require("pptxgenjs");
-const [, , clips, images, out, applyThemePath] = process.argv;
-const { applyTheme } = require(applyThemePath);
+const [, , clips, images, out] = process.argv;
+const fs = require("fs"), JSZip = require(require.resolve("jszip", { paths: [require.resolve("pptxgenjs")] }));
+/** pptxgenjs always writes the Office colours: put the colours of THEME into the file. */
+async function applyTheme(file, theme) {
+  const zip = await JSZip.loadAsync(fs.readFileSync(file)), part = "ppt/theme/theme1.xml";
+  const colours = Object.entries(theme.colors).map(([k, v]) => `<a:${k}><a:srgbClr val="${v}"/></a:${k}>`).join("");
+  zip.file(part, (await zip.file(part).async("string")).replace(/<a:clrScheme\b[\s\S]*?<\/a:clrScheme>/, `<a:clrScheme name="${theme.name}">${colours}</a:clrScheme>`));
+  for (const n of Object.keys(zip.files)) if (zip.files[n].dir) delete zip.files[n];
+  fs.writeFileSync(file, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
+}
 const T = require("./slides.json"), img = (f) => path.join(images, f);
 const THEME = { name: "SuReSuite video", headFontFace: "Arial", bodyFontFace: "Arial", colors: { dk1: "171717", lt1: "FFFFFF", dk2: "404040", lt2: "F2F2F2", accent1: "0F8A8F", accent2: "BF2330", accent3: "7C3AED", accent4: "737373", accent5: "A3A3A3", accent6: "D4D4D4", hlink: "0F8A8F", folHlink: "0F8A8F" } };
 (async () => {

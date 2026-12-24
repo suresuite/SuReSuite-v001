@@ -1,6 +1,6 @@
 # Script of the demonstration video
 
-The times inside a use case count from the start of its clip. Total: 4:43; the limit is 5:00.
+The times inside a use case count from the start of its clip. Total: 4:41; the limit is 5:00.
 
 ## 0:00 – 0:25 · 1. Introduction
 
@@ -38,7 +38,7 @@ The agents follow rules by default. In the agentic AI option, LLM advisors propo
 
 **0:49** The result: the fill rate is 76 percent with traditional planning, and 100 percent with the agents. Net revenue rises by about 120,000 euros.
 
-## 1:57 – 2:58 · 4. Use case 2: disruption signal
+## 1:57 – 2:57 · 4. Use case 2: disruption signal
 
 *Clip, replay of a recorded run, your voice*
 
@@ -54,7 +54,7 @@ The agents follow rules by default. In the agentic AI option, LLM advisors propo
 
 **0:47** With the signal, the agents reduce lost sales from about 20,000 to 12,000 euros. If the signal does not materialize, the advance stock costs money. So the budget is limited.
 
-## 2:58 – 3:53 · 5. Use case 3: business as usual
+## 2:57 – 3:51 · 5. Use case 3: business as usual
 
 *Clip, live run, waiting time sped up, your voice*
 
@@ -62,15 +62,15 @@ The agents follow rules by default. In the agentic AI option, LLM advisors propo
 
 **0:07** This time, we run it live.
 
-**0:11** The simulation runs both plans 12 times. It takes a minute or two, so we speed up the waiting time.
+**0:11** The simulation runs both plans 12 times. We speed up the waiting time.
 
 **0:18** Here is the result of this run. Traditional planning reaches a fill rate of about 91 percent. With the agents, it is 100 percent.
 
 **0:29** How do the agents reach it? In week 42, fulfillment asks two customers to wait four weeks for part of their orders. Both agree. And production asks for overtime.
 
-**0:44** Before it decides, the planning lead tests three plans in the digital shadow. It changes the plan only when another plan is better.
+**0:43** Before it decides, the planning lead tests three plans in the digital shadow. It changes the plan only when another plan is better.
 
-## 3:53 – 4:23 · 6. Project Intelligence
+## 3:51 – 4:21 · 6. Project Intelligence
 
 *Your screen recording, your voice*
 
@@ -80,7 +80,7 @@ I ask: why did financial control refuse the extra microcontrollers in week 24?
 
 The LLM assistant reads the decision trace. It explains the reason: the weekly budget was not enough. And it cites the records, so I can check the answer.
 
-## 4:23 – 4:43 · 7. Closing
+## 4:21 – 4:41 · 7. Closing
 
 *Your camera, large*
 

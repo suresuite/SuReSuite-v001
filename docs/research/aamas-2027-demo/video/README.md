@@ -1,17 +1,71 @@
-# Demonstration video
+# How to make the demonstration video
 
-The video has seven parts. `script.md` is what the presenter says; it is generated, so
-edit `slides.json` (parts 1, 2, 6, 7) or `storyboard.mjs` (the use cases).
+```bash
+docs/research/aamas-2027-demo/video/make_video.sh
+```
 
-| File | What it does |
+One command films the three use cases on the real Control Tower page and builds everything
+the presenter needs, in about 4 minutes. The files are in `/tmp/suresuite-video/send`: the
+PowerPoint (clips inside, script in the speaker notes), the script, the three clips, and a silent
+preview of the whole video. They are not in the repository.
+
+## What do you want to change?
+
+| Change | Edit | Then run |
+|---|---|---|
+| Words in the introduction, technology, Project Intelligence, closing | `slides.json` | `make_video.sh deck` |
+| Words the presenter says in a use case | `voice` in `storyboard.mjs` | `make_video.sh deck` (no new filming) |
+| Caption, highlight, or order on screen | `cap`, `run` in `storyboard.mjs` | `make_video.sh uc1` (or `uc2`, `uc3`) |
+| Length of a step | `seconds` in `storyboard.mjs` | the same |
+| Look of a slide | `make_deck.cjs` | `make_video.sh deck` |
+| Speed of the waiting time in the live run | `SPEED=25 make_video.sh uc3` | – |
+
+`script.md` is generated. Do not edit it. The other files: `film.mjs` is the recorder,
+`make_images.py` makes the photo and logos, `add_clips.py` puts the clips into the PowerPoint.
+
+## The storyline
+
+Introduction (25 s), technology (30 s), three use cases (about 60 s each), Project Intelligence
+(30 s), closing (20 s). The total must stay below 5:00; `make_video.sh` prints it.
+One use case is one story: scenario, what the agents do, result. The result comes last.
+Plan about 2.4 spoken words a second.
+
+## Rules
+
+- **Real page, real numbers.** The recorder moves, highlights, and hides parts of the page until
+  their turn. It never changes a number or a message.
+- **Say what it is.** Use cases 1 and 2 are a "Replay of a recorded run". Use case 3 is a "Live run",
+  and its waiting time is sped up; the screen says both.
+- **The live run differs from the paper.** It covers a shorter period: 90.6% for traditional
+  planning, not 92.3%. The caption says so.
+- **Words** come from `../vocabulary.md`: "disrupted", "business as usual", "alternative supplier".
+- **Project Intelligence is recorded by the presenter**, because it needs a sign-in. Never invent an answer.
+
+## Check before you send
+
+1. Look at `clips/uc1-sheet.png`, `uc2-sheet.png`, `uc3-sheet.png` (one picture every 4 seconds) and
+   `slides-sheet.png`. This is faster than watching the clips.
+2. Captions, numbers and highlights agree, and nothing is cut off.
+3. The total is below 5:00.
+
+## The presenter's part
+
+1. Record Project Intelligence (about 25 seconds) and replace the box on slide 6.
+2. PowerPoint: *Slide Show > Record*, camera and microphone on. The script is in the notes.
+   Test slide 3 first: if a clip does not start, click it.
+3. *File > Export > Create a Video*, Full HD.
+4. YouTube cannot replace a file. Use the link of a playlist, then the video in it can change.
+
+## If something fails
+
+| Message | Reason and solution |
 |---|---|
-| `film.mjs`, `storyboard.mjs` | Film the Control Tower page, one clip per use case |
-| `make_script.py` | Writes `script.md` with the times of the clips |
-| `make_images.py` | The photo and the logos for the slides (`architecture.png` is Fig. 1 of the paper) |
-| `make_deck.cjs`, `add_clips.py` | Build the PowerPoint: speaker notes and the clips |
+| `the page no longer shows 75.8 …` | The study has new numbers. Update `expect`, `voice` and `cap` in `storyboard.mjs`, and check the paper |
+| `not on the page: …` | The page changed. Find the new `data-testid` in `src/components/tower/` |
+| `the live run failed`, or a timeout after 170 s | The machine is busy. Film it alone: `make_video.sh uc3` |
+| `… words in … s is too fast to say` | Shorten `voice`, or give the step more `seconds` and film it again |
+| Playwright is missing | Own computer: run the command it prints |
+| Figure 1 is cut off on slide 2 | The paper changed. Change the rectangle in `make_video.sh` |
+| `no clip uc1 yet` | The cloud machine is new. Run `make_video.sh` without a word behind it |
 
-Use cases 1 and 2 are replays of the run in the paper. Use case 3 is a live run in the
-browser with the waiting time sped up; the clip says so on screen. The live setup covers a
-shorter period than the study, so its fill rate for traditional planning is 90.6% and not 92.3%.
-The recorder only moves, highlights, and hides parts of the page until their turn. It never
-changes a number or a message. The clips and the PowerPoint are not in the repository.
+The first run on a cloud machine also downloads the engine for the live run (300 MB, once).

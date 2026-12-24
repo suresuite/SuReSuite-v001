@@ -115,6 +115,8 @@ const d = {
   zoom: async (s, max = 1.6) => page.evaluate(([r, m]) => window.V.zoom(r, m), [s ? await box(s) : null, max]),
   /** Only the messages the story needs; they keep their numbers, so a gap shows that some are left out. */
   only: (s, keep) => page.evaluate(([q, k]) => document.querySelectorAll(`${q} li[data-line]`).forEach((l) => { if (!k.includes(Number(l.dataset.line))) l.classList.add("vgone"); }), [s, keep]),
+  /** The words quote these numbers. If the page shows others, stop: the script is out of date. */
+  expect: async (s, numbers) => { const t = await page.locator(s).first().textContent(); const gone = numbers.filter((n) => !t.includes(n)); if (gone.length) throw new Error(`${id}: the page no longer shows ${gone.join(", ")} in ${s}; it shows "${t.trim().slice(0, 300)}". Update storyboard.mjs.`); },
   /** The result is not told before the end of the story. */
   secret: (on) => page.evaluate((x) => document.querySelector("[data-testid=case-number]").parentElement.classList.toggle("vsecret", x), on),
   ring: async (s) => page.evaluate((r) => window.V.ring(r), s ? await box(s) : null),
@@ -146,5 +148,5 @@ const end = now(); await cdp.send("Page.stopScreencast"); await browser.close();
 
 const list = frames.map((x, i) => `file '${id}-frames/${x.f}'\nduration ${Math.max(0.001, (frames[i + 1]?.t ?? Math.max(end, x.t + 0.1)) - x.t).toFixed(4)}`).join("\n") + `\nfile '${id}-frames/${frames.at(-1).f}'\n`;
 writeFileSync(join(out, `${id}.txt`), list); writeFileSync(join(out, `${id}.json`), JSON.stringify(marks, null, 1));
-const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", join(out, `${id}.txt`), "-vf", "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-movflags", "+faststart", join(out, `${id}.mp4`)], { stdio: "inherit" });
+const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", join(out, `${id}.txt`), "-vf", "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-video_track_timescale", "15360", "-movflags", "+faststart", join(out, `${id}.mp4`)], { stdio: "inherit" });
 console.log(id, `${frames.length} frames, ${end.toFixed(1)} s in the clip, ${((Date.now() - t0) / 1000).toFixed(0)} s of filming, ffmpeg ${r.status}`); console.log(marks.map((m) => `${m.from}-${m.to}`).join("  "));
