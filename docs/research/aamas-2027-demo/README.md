@@ -11,9 +11,9 @@
 | `figures/ss-style.tex` | The house figure style, copied verbatim from our INCOM 2027 paper so the two papers read as one body of work; additions sit below a marked line. |
 | `figures/screen-overview.png` | No longer in the paper (the teaser was replaced by Table 1, the three use cases); kept for the video and poster. |
 | `figures/fig-architecture.tex` | Fig. 1, the platform, in TikZ. It holds no data. |
-| `figures/fig-storm.tex` | The storm chart, no longer in the paper (the use cases replaced it); kept for the A0 poster. |
-| `make_figures.py` | Writes `numbers.tex` (used by the paper), `table-ladder.tex` and `figures/storm.dat` from the published study (`docs/research/control-tower.json` and its decision trace). **No number in the paper or its figures is typed by hand.** |
-| `numbers.tex`, `table-ladder.tex`, `figures/storm.dat` | Generated. Re-run the script; do not edit. |
+| `figures/fig-storm.tex` | The storm chart, no longer in the paper (the use cases replaced it); shows the study's first network and is out of date: redraw it before any use. |
+| `make_figures.py` | Writes `numbers.tex` (used by the paper) and `table-ladder.tex` from the files the Control Tower page reads: `docs/research/control-tower.json`, its decision trace, and `planning-systems-demo.json` (the value of a disruption signal). **No number in the paper or its figures is typed by hand.** |
+| `numbers.tex`, `table-ladder.tex` | Generated. Re-run the script when the study changes, then read the text again: the wording depends on the results. |
 | `reference-demos.md` | What 23 accepted AAMAS 2026 demos do, and what this paper took from them. |
 | `vocabulary.md` | The authors' vocabulary, from their own papers; every text for this paper uses it. |
 | `aamas.cls`, `by.pdf`, `by.eps`, `ACM-Reference-Format.bst` | The official AAMAS 2027 kit, unmodified. |
@@ -56,29 +56,22 @@ Dates (AoE): submission **27 Dec 2026**, notification 27 Jan 2027, camera-ready
 
 ## How the figures were designed
 
-Fig. 2 (and the poster's storm chart) use the INCOM paper's visual language, with the same meaning for each
+Fig. 1 uses the INCOM paper's visual language, with the same meaning for each
 mark: **grey card = an AI model, white card with an ink border = deterministic code,
 black card = a person, blue = the check every proposal must pass, red = a refusal or
 a disruption**, light bands for layers, uppercase small-caps headers, blue badges.
 
-- **Fig. 1, the teaser** is the system itself: the resilience page's three use cases,
-  each with its question, the agents' steps, and the agents against the usual plan.
-  It is a screenshot, not a drawing, so a reviewer sees the running demo before reading
-  a word. To regenerate: run the app (`npx vite`), open `/control-tower` in a
-  1180 px-wide window at 3x scale, and crop the three use-case cards. The page reads
-  only the committed study files, so it needs no database.
-- **Table 1** compares the usual plan with the agents in words, one row per use case
-  plus one for judgement calls (where the LLM advisors sit). The demo track judges the
-  demonstration, so the paper keeps numbers to the few a visitor needs; the full ladder
-  stays in `table-ladder.tex` and the study.
-- **Fig. 2, the platform** is SuReSuite itself: the user (e.g., supply chain planner,
+- **Table 1** describes the three use cases: the planning problem, what the agents do,
+  traditional planning, and the result. Every step of the study stays in
+  `table-ladder.tex`.
+- **Fig. 1, the platform** is SuReSuite itself: the user (e.g., supply chain planner,
   manager) and the LLM assistant above the platform, and inside it three bands: LLM
   advisors (grey) with the blue simulation check; the agent team, where a purple AI
   badge marks the two agents (risk sensor, planning lead) that consult an LLM in the
   agentic AI option; and the simulation engine and platform governance (suppliers,
   focal plant, customers; physical, information and financial flows; sourcing,
   production, inventory control, and demand management and forecast policies;
-  role-based access for user, data owner, modeller). A weekly planning cycle joins the
+  role-based access for user, data owner, modeler). A weekly planning cycle joins the
   team and the engine: state and disruption signals up, orders and plans down. The
   platform UI (`src/lib/sim/towerAgents.ts`) still names the agents Risk, Sales and
   Finance.
