@@ -62,7 +62,7 @@ The right-hand column lists words that crept into earlier drafts; do not use the
 - **Methods:** simulation, discrete-event simulation, digital shadow, scenario,
   simulation run, replications, data available within the firm.
 - **Governance:** governance, escalation rules, accountability, planners approve and
-  remain accountable, role-based access (user, data owner, modeller).
+  remain accountable, role-based access (user, data owner, modeler; American spelling, as in ACM).
 
 ## Style
 
