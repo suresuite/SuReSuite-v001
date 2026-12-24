@@ -41,7 +41,7 @@ on Autonomous Agents and Multiagent Systems (AAMAS 2027)}{3--7 May 2027}{Hanoi, 
 \input{numbers}
 
 \newcommand{\videourl}{\url{https://youtu.be/XXXXXXXX}}   % TODO: the video
-\newcommand{\demourl}{\url{https://example.org/control-tower}} % TODO: the live page
+\newcommand{\demourl}{\url{https://www.suresuite.de/control-tower}}
 
 \begin{document}
 
@@ -63,16 +63,15 @@ on Autonomous Agents and Multiagent Systems (AAMAS 2027)}{3--7 May 2027}{Hanoi, 
 
 \begin{abstract}
 When a supplier fails, most firms react late, protect the wrong parts and let each
-department act on its own picture. We demonstrate \emph{SuReSuite}, a supply chain
-resilience platform in which a team of software agents (one for each department of the
-firm, plus agents for its suppliers and customers) negotiates the plan every week and
-tests it in a simulator before acting. AI enters at two levels: the agents themselves
-plan, bargain and explain, and optional large language model (LLM) advisors may propose
-settings, which the simulator keeps only if they do better. Visitors play three use
-cases: preparing for and reacting to a supplier outage, sensing a warning two tiers
-away, and planning a normal week. In each, they change the disruption and watch the
-agents beat the plan a firm would usually follow, with every decision traced to its
-message and reason. \textbf{Video:} \videourl.
+department act on its own picture. We demonstrate \emph{SuReSuite}, a web platform for
+supply chain resilience in which a team of software agents (one for each department of
+the firm, plus agents for its suppliers and customers) negotiates the plan every week
+and tests it in a simulator before acting. AI enters at two levels: the agents plan,
+bargain and record why, and large language models (LLMs) advise the agents, but only
+through a simulator check, and explain the results to people from the agents' own
+records. At the booth, visitors run a disruption live, watch the agents respond, and
+question an LLM assistant about what the agents did and what would happen otherwise.
+Platform: \demourl. \textbf{Video:} \videourl.
 \end{abstract}
 
 \begin{teaserfigure}
@@ -92,28 +91,33 @@ message and reason. \textbf{Video:} \videourl.
 \maketitle
 
 \section{Introduction}
-\emph{Domain and problem.} Supply chains break where nobody is looking. A casting plant
-two tiers up fails, the signal reaches the buyer late, and by then procurement,
-production and sales each react to a different picture~\cite{sheffi2005}. The usual
-practice makes it worse: protection money is spread by spend rather than by what the
-firm cannot afford to lose~\cite{simchilevi2015}, the plan is fixed for the quarter,
-and changes go live untested. Digital twins promise to test before
-acting~\cite{ivanov2021twin}; agent-based supply chains have a long
+\emph{Application domain.} Manufacturers depend on suppliers they do not see: a part
+reaches the plant through two or three tiers, and one outage anywhere stops the line.
+Resilience means preparing before such an outage, responding when it comes and
+recovering afterwards~\cite{sheffi2005,ivanov2021twin}.
+
+\emph{Problem scenario.} A supplier two tiers away will stop in eight weeks; when it
+does, a rival buyer will chase the same backup capacity, and the largest customer is
+about to raise its orders. Usual practice handles this badly: protection money is spread
+by spend rather than by what the firm cannot afford to lose~\cite{simchilevi2015},
+procurement, production and sales each react to a different picture, the plan is fixed
+for the quarter, and changes go live untested. Agent-based supply chains have a long
 history~\cite{swaminathan1998,fox2000}, and SCML and recent demonstrations negotiate
-supply and procurement~\cite{mohammad2019scml,mohammad2026procurement}. Missing is a
-platform a planner can \emph{use and watch}: agents for the departments of one firm,
-coordinating over its own data through a whole disruption.
+supply and procurement~\cite{mohammad2019scml,mohammad2026procurement}; missing is a
+platform on which a planner can \emph{use and watch} agents for the departments of one
+firm coordinate over its own data through a whole disruption.
 
 \emph{Innovations.} SuReSuite contributes (i)~a multi-agent team of department,
 supplier and customer agents that prepares for, responds to and recovers from a
-disruption, every message recorded and explained; (ii)~\emph{rehearsal}: the planning
-agent tests each weekly plan in a copy of the simulator before committing; (iii)~a safe
-place for LLM agents, whose proposals are kept only if the simulator scores them
-better~\cite{park2023generative,yao2023react,nguyen2027incom}; and (iv)~an interactive
-page on which a visitor sets the disruption and watches the agents respond
+disruption, every message recorded with its reason; (ii)~\emph{rehearsal}: the planning
+agent tests each weekly plan in a copy of the simulator before committing; (iii)~a
+governed place for LLMs~\cite{park2023generative,yao2023react,nguyen2027incom}: they
+advise the agents only through a simulator check, and explain results to people only
+from the agents' records; and (iv)~a public page on which anyone can replay a
+disruption and watch the agents respond, and on which a signed-in user runs their own
 (Fig.~\ref{fig:overview}).
 
-\section{The System}
+\section{Technology}
 \begin{figure}[t]
   \centering
   \resizebox{\columnwidth}{!}{\input{figures/fig-architecture}}
@@ -124,31 +128,46 @@ page on which a visitor sets the disruption and watches the agents respond
   \label{fig:arch}
 \end{figure}
 
-\emph{Technology.} SuReSuite is a web platform on which data owners, simulation modellers
-and planners share one versioned supply chain model. A discrete-event engine (Python)
-computes service, cost and inventory, and every engine build is archived for exact
-re-runs; the React front end dispatches runs through a Supabase database and job queue
-to cloud workers; the agents run inside the engine (Fig.~\ref{fig:arch}). The
-demonstration network has five suppliers, one plant, three customers and a
-\emph{rival buyer} that competes for the same backup capacity.
+SuReSuite is a collaborative web platform: data owners upload suppliers, bills of
+materials, customers and demand; modellers set the planning policies; planners run
+scenarios and read the results. All of them share one versioned model, so every result
+names the data, policies, scenario and engine build that produced it. A discrete-event
+engine (Python) simulates the supply chain week by week and is archived build by build
+for exact re-runs. The browser front end (React) dispatches runs through a database and
+job queue (Supabase) to cloud workers (Fly.io). The agents run inside the engine
+(Fig.~\ref{fig:arch}); the LLM assistant runs beside it and reads results through tools.
 
-\emph{Multi-agent techniques.} Eight rule-based agents talk in FIPA communicative
-acts~\cite{fipa2002} (\emph{call for proposals, propose, accept, refuse, inform}).
-Procurement runs a contract net~\cite{smith1980} with the supplier agents and bids
-against the rival; sales negotiates with the customer agents to move orders earlier or
-later; finance accepts or refuses every spend against a fixed budget; production
-requests overtime. Each week the planning lead \emph{rehearses} candidate plans in a
-copy of the simulator, fed with the team's beliefs rather than the future, and commits
-the best.
+\section{Agents and Multi-Agent Techniques}
+\emph{The team.} Eight rule-based agents (risk, network analyst, finance, procurement,
+production, planning lead, logistics and sales) act for the firm; supplier and customer
+agents act for themselves, and a rival buyer competes for backup capacity. They talk in
+FIPA communicative acts~\cite{fipa2002} (\emph{call for proposals, propose, accept,
+refuse, inform}).
 
-\emph{AI agents.} The risk agent and the planning lead can each be backed by an LLM.
-When a warning or a customer forecast arrives, the LLM risk advisor estimates severity,
-onset and duration, and the LLM planning advisor picks the agents' settings (safety
-stock, overtime, bid caps); neither can set a quantity, a price or an order. The simulator check runs its proposal against the rule-based default and keeps
-it only if it scores better. Answers are recorded and replayed, so the demonstration
-needs no live model.
+\emph{Protocols.} Procurement runs a contract net~\cite{smith1980} with the supplier
+agents and bids against the rival in a capped auction; finance accepts or refuses every
+spend against a fixed budget; production requests overtime; sales negotiates with the
+customer agents to move orders earlier or later. Before any disruption, the network
+analyst stress-tests each part (the loss if its supplier stopped) and finance protects
+the weakest first. When a warning arrives, it is traced from the tier-2 supplier to the
+firm's own.
 
-\section{Three Use Cases}
+\emph{Rehearsal.} Each week the planning lead runs the candidate plans in a copy of the
+simulator, fed with the team's beliefs rather than the future, and commits the best.
+Every message and outcome is written to a decision trace, so each action can be traced
+to the message and the reason behind it.
+
+\emph{LLM agents.} LLMs enter in two governed roles. As \emph{advisors}, an LLM risk
+advisor estimates a warning's severity, onset and duration, and an LLM planning advisor
+picks the agents' settings (safety stock, overtime, bid caps); neither can set a
+quantity, a price or an order, and the simulator keeps a proposal only if it beats the
+rule-based default. As an \emph{assistant}, an LLM answers a person's questions about a
+run (``why did procurement book Supplier~B in week~30?'') by reading the decision trace
+through tools and citing the records it relies on, and it can set up a what-if run
+(``what if the outage lasted longer?'') for the engine to compute. In both roles the
+numbers come from the simulator, never from the model.
+
+\section{Use Cases}
 \begin{table}[t]
   \caption{The plan a firm usually follows against the SuReSuite agents, run in the same
   scenarios.}
@@ -171,39 +190,14 @@ needs no live model.
   \end{tabular}
 \end{table}
 
-\emph{Prepare and react.} Supplier~A stops for \OutWeeks\ weeks while a rival buyer
-chases the same backup capacity. Beforehand, the network analyst stress-tests every
-part and finance spends the budget on the weakest; when A stops, procurement books
-spare capacity at Supplier~B and finance approves.
-The usual plan loses about a quarter of its orders; the agents deliver almost all of
-them.
-
-\emph{Sense, assess, monitor.} A warning about a tier-2 supplier arrives eight weeks
-before the stop. The network analyst traces it to the firm's own supplier, the risk
-agent estimates how likely and how soon, and the team prepares and re-estimates every
-week. The usual plan has no notice at all. When the warning turns out to be a false
-alarm, the agents' caution costs nothing: they still do slightly better than reacting.
-
-\emph{Plan a normal week.} With no disruption, the agents report their week, the
-planning lead rehearses alternatives and finance checks the cost; the plan changes only
-when a rehearsal shows it pays.
-
-\emph{LLM advisors.} The LLM named the exposed supplier correctly but added little to
-a well-tuned team; the simulator check kept its proposals only when they scored better and
-refused all of them in the false alarm. An LLM can help SuReSuite and cannot hurt it.
-
-\emph{Evidence and limits.} Outcomes are means of \Reps\ paired replications on an
-archived engine build; the network is stylised and the LLM results rest on one model.
-
-\section{Live and Interactive Demonstration}
-At the booth, a visitor opens a use case on SuReSuite's resilience page (\demourl),
-chooses which supplier stops, when and for how long, the budget and the rival's demand,
-and replays the quarter week by week beside the usual plan. Every agent message appears
-as it is sent; clicking an agent shows its rules, clicking a message its inputs and
-recorded reason. A second visitor can play the LLM
-advisor against the simulator check. The video
-introduces the problem and its users, the architecture and the agents, and shows the
-three use cases in action.
+The platform frames the agents' work as three use cases (Fig.~\ref{fig:overview},
+Table~\ref{tab:cases}). Against the usual plan in the same scenarios, the agents deliver
+almost every order where the usual plan loses about a quarter, gain eight weeks of notice
+where the usual plan has none, and in a false alarm their caution costs nothing. The LLM
+advisors named the exposed supplier correctly but added little to a well-tuned team; the
+simulator check refused all their proposals in the false alarm, so an LLM can help and
+cannot hurt. Outcomes are means of \Reps\ paired replications; the network is stylised
+and the LLM results rest on one model.
 
 \balance
 
@@ -217,31 +211,39 @@ This work is part of euroFMX, funded by the European Union under grant agreement
 
 \clearpage
 \appendix
-\section*{Demonstration setup (page 4)}
-\paragraph{What we show.} A live, interactive session on SuReSuite's resilience page,
-with its three use cases: prepare and react, sense and monitor, and plan a normal week.
-A visitor chooses the disruption (which supplier stops, when, for how long), the
-preparation budget and the rival buyer's demand, runs it, and follows the agents'
-messages week by week beside the usual plan. A second visitor can act as the LLM
-advisor and see the simulator check accept or refuse their settings. A session takes
-three to five minutes.
+\section*{Live and Interactive Demonstration (page 4)}
+\paragraph{What visitors do.} The demonstration runs live on the public platform
+(\demourl), on a large screen that passers-by can follow and a tablet a visitor can hold.
+\begin{enumerate}
+  \item \emph{Pick a use case and set the disruption}: which supplier stops, when and for
+        how long, the preparation budget and the rival buyer's appetite.
+  \item \emph{Run it live}: the scenario goes to the cloud workers, and the agents' messages
+        appear week by week beside the usual plan. Clicking an agent shows its rules;
+        clicking a message shows its inputs and recorded reason.
+  \item \emph{Ask the LLM assistant about the result}: ``why did finance refuse part mC?'',
+        ``what if Supplier~A stopped two weeks earlier?''. The assistant answers from the
+        decision trace, cites the records, and starts the what-if run, which the visitor
+        then compares with the first.
+  \item \emph{Challenge the agents as the LLM advisor}: a second visitor proposes settings
+        and sees the simulator check accept or refuse them, and why.
+\end{enumerate}
+A session takes three to five minutes; between sessions the video loops on the screen.
 
 \paragraph{What we need from the organisers.}
 \begin{itemize}
-  \item A table about 1.8\,m wide and two chairs, in a booth or stand about
-        2\,m\,$\times$\,2\,m.
+  \item \textbf{Internet access (required)}: a wired connection if possible, otherwise
+        reliable Wi-Fi, for the live runs on the cloud workers and the LLM assistant.
+  \item \textbf{A large display screen} (55 inches or larger preferred, at least 40
+        inches) with an HDMI input, so that a group can follow the agents' messages.
+  \item A table about 1.8\,m wide and two chairs, in a booth about 2\,m\,$\times$\,2\,m.
   \item One poster stand or board for an A0 portrait poster.
-  \item A display screen of at least 40 inches with an HDMI input, to mirror the
-        laptop for people watching.
-  \item Two power outlets (laptop and screen), with a European or universal adapter.
-  \item Wired or Wi-Fi internet access is helpful but not required.
+  \item Three power outlets (laptop, screen, tablet), with a European or universal adapter.
 \end{itemize}
 
-\paragraph{What we bring.} A laptop that runs the demonstration, a tablet so a
-visitor can play it hands-on, the A0 poster, and the video looped on the screen
-between sessions. All runs shown at the booth are recorded beforehand, so the
-demonstration works fully offline; with a network, visitors can also start new runs
-on the cloud workers.
+\paragraph{What we bring.} A laptop running the demonstration, a tablet for hands-on
+play, the A0 poster, and an HDMI cable. If the network fails, the recorded runs of the
+study replay offline, so the booth keeps working, but the live runs and the LLM assistant
+need the connection.
 
 % Student submission only: the supervisor's note, appended and not counted.
 % Comment this line out if the paper is not submitted as a student paper.

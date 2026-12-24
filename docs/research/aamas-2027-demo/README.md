@@ -7,7 +7,7 @@
 
 | File | What it is |
 |---|---|
-| `main.tex`, `refs.bib` | The paper. Pages 1–2 the system, page 3 references, page 4 setup, as the call asks. |
+| `main.tex`, `refs.bib` | The paper. Pages 1–2 the system, page 3 references, page 4 the live, interactive demonstration and what it needs, as the call asks. |
 | `figures/ss-style.tex` | The house figure style, copied verbatim from our INCOM 2027 paper so the two papers read as one body of work; additions sit below a marked line. |
 | `figures/screen-overview.png` | Fig. 1, the teaser: the resilience page's three use cases, unedited (how to regenerate: below). |
 | `figures/fig-architecture.tex` | Fig. 2, the platform, in TikZ. It holds no data. |
@@ -35,7 +35,8 @@ Dates (AoE): submission **27 Dec 2026**, notification 27 Jan 2027, camera-ready
   kit's `AAMAS_2027_sample.tex` exactly except the track (`Demonstration Track`) and
   the OpenReview ID. Do not edit the kit files; the call forbids layout changes.
 - **OpenReview ID.** `\acmSubmissionID` is a placeholder until the paper is registered.
-- **Video and page links.** `\videourl` and `\demourl` in `main.tex` are placeholders.
+- **Video link.** `\videourl` in `main.tex` is a placeholder. `\demourl` is the live
+  platform, https://www.suresuite.de/control-tower; check it loads before submitting.
   The video (at most 5 minutes) should show: the concept and its users, the main
   features, the agent-based methods, and the system in action.
 - **Names.** Demo papers are not double-blind; names and affiliations stay.
@@ -43,8 +44,10 @@ Dates (AoE): submission **27 Dec 2026**, notification 27 Jan 2027, camera-ready
 - **Supervisor endorsement.** `supervisor-note.tex` is a DRAFT in Prof. Ivanov's voice
   for him to edit and sign; its [brackets] are facts only he can confirm. It is appended
   after page 4 for a student project; remove the `\input` line in `main.tex` otherwise.
-- **Setup page.** Page 4 lists what we ask of the organisers; check it against what
-  we can bring to Hanoi.
+- **Page 4.** The live demonstration (four steps, including questions to the LLM
+  assistant) and what we ask of the organisers: internet access is required, a large
+  screen is preferred. Before Hanoi, rehearse the assistant questions on page 4 against
+  the live project, and keep the recorded study as the offline fallback.
 - **INCOM citation.** `nguyen2027incom` is cited as a manuscript; update it once
   it has a venue status.
 
