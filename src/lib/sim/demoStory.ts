@@ -115,13 +115,13 @@ export function budget(eur: number) {
 // ── words for the arms (the study's labels are a researcher's) ───────────────
 
 export const ARM_WORDS: Record<ArmKey, { name: string; adds: string }> = {
-  static: { name: "The usual plan", adds: "Nobody changes the plan when trouble comes." },
-  central: { name: "One central planner", adds: "One planner re-plans every week, with no early warning." },
-  agents_v1: { name: "Earlier agents", adds: "Department agents hear the warning and bargain with suppliers." },
-  prepare: { name: "+ Prepare", adds: "A small budget protects what the stress test ranks first." },
+  static: { name: "Traditional planning", adds: "The plan does not change during the disruption." },
+  central: { name: "One central planner", adds: "One planner replans every week, without a disruption signal." },
+  agents_v1: { name: "Planning agents", adds: "The agents replan every week and negotiate with suppliers." },
+  prepare: { name: "+ Resilience budget", adds: "A limited budget is invested before the disruption." },
   internal: { name: "+ Overtime", adds: "Production adds overtime when it pays." },
-  revenue: { name: "+ Move orders with customers", adds: "Sales moves orders later or earlier, and the key customer confirms early." },
-  tower: { name: "+ Test before acting", adds: "Every weekly plan is tried in the simulator first." },
+  revenue: { name: "+ Negotiation with customers", adds: "Fulfillment asks customers for later or earlier deliveries." },
+  tower: { name: "+ Plan tests", adds: "Every weekly plan is tested in simulation first." },
 };
 
 // ── formatting: one place, so a number reads the same on every surface ───────

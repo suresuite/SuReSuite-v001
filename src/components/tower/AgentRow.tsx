@@ -15,9 +15,9 @@ export function AgentBox({ id, note, onOpen, mind, compact, className }: { id: s
       <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-sm", f.ours ? "bg-background/15" : "bg-[hsl(var(--surface-sunken))]")} aria-hidden>
         <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
       </span>
-      <span className="flex min-w-0 flex-col text-left">
-        <span className={cn("text-[13px] font-semibold leading-tight", compact ? "truncate md:whitespace-normal md:text-[11.5px]" : "truncate")}>{f.label}</span>
-        <span className={cn("truncate text-[11.5px] leading-snug", compact && !note && "md:hidden", note ? "font-semibold text-[var(--brand-red)]" : f.ours ? "opacity-70" : "text-muted-foreground")}>{note ?? f.job}</span>
+      <span className="flex min-w-0 max-w-full flex-col text-left">
+        <span className={cn("text-[13px] font-semibold leading-tight", compact ? "truncate md:overflow-visible md:whitespace-normal md:text-[11px]" : "truncate")}>{f.label}</span>
+        <span className={cn("truncate text-[11.5px] leading-snug md:whitespace-normal", compact && !note && "md:hidden", note ? "font-semibold text-[var(--brand-red)]" : f.ours ? "opacity-70" : "text-muted-foreground")}>{note ?? f.job}</span>
         {mind && <span className={cn("mt-2 hidden w-fit rounded-sm px-1.5 py-0.5 text-[11px] font-semibold md:block", mind === "Rules" ? "border border-background/25 opacity-70" : "bg-[#7c3aed] text-white")}>{mind}</span>}
       </span>
     </>

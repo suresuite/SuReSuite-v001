@@ -3,6 +3,8 @@
 Taken from the author's own conference slides (IMS 2025). Use it for every picture, slide and
 video, so that the work looks like theirs. The author dislikes a generic, AI-generated look.
 
+A demonstration video shows the real UI, not drawings. Header and subtitle follow this style; the platform stays as it is.
+
 | Element | Style |
 |---|---|
 | Background | White. No dark slides, no teal, no gradients, no shadows |

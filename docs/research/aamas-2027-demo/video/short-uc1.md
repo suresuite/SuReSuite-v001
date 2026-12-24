@@ -1,6 +1,6 @@
 <!-- Edit the text, then run: make_video.sh short
      "## Section | Title" is the header on screen. Every other line is spoken and is also the subtitle.
-     The picture changes with each line, so keep the number of lines. -->
+     The screen changes with each line, so keep the number of lines. -->
 
 ## Context | The main supplier of Material X is disrupted for 16 weeks.
 A manufacturer needs Material X.
@@ -8,8 +8,8 @@ The main supplier, Supplier X, is disrupted for 16 weeks.
 Supplier Y is the alternative supplier, but other buyers also want its capacity.
 
 ## Planning agents | Seven planning agents respond together.
-In SuReSuite, seven planning agents respond every week.
-Each agent has one task, and they negotiate by messages.
+In SuReSuite, seven planning agents respond together.
+Each agent has one task, and every week they negotiate by messages.
 
 ## Agent interactions | The agents negotiate with customers and suppliers.
 Fulfillment asks two customers to accept a later delivery.

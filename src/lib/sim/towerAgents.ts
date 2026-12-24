@@ -24,7 +24,7 @@ export interface TowerAgent {
 
 export const TOWER_AGENTS: TowerAgent[] = [
   { id: "orchestrator", icon: "compass", job: "Coordinates the plan", judgement: true,
-    rules: ["Asks every agent for its view each planning week.", "Tests candidate plans in the digital shadow and keeps the best.", "Sends the plan for approval, then puts it in force."],
+    rules: ["Asks every agent for its view each planning week.", "Tests alternative plans in the digital shadow and keeps the best.", "Sends the plan for approval, then puts it in force."],
     settings: ["cycle_weeks", "plan_latency_weeks", "rehearsal", "rehearsal_horizon_weeks"] },
   { id: "risk", icon: "shield", job: "Monitors disruption signals", judgement: true,
     rules: ["Assesses each signal: how likely, how long.", "Raises an alert only above a set chance.", "Re-estimates every week from the supplier\u2019s reports."],

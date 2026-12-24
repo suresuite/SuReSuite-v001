@@ -18,7 +18,7 @@ preview of the whole video. They are not in the repository.
 | Caption, highlight, or order on screen | `cap`, `run` in `storyboard.mjs` | `make_video.sh uc1` (or `uc2`, `uc3`) |
 | Length of a step | `seconds` in `storyboard.mjs` | the same |
 | The 50-second clip with a voice: text, title, subtitle | `short-uc1.md` | `make_video.sh short` |
-| Its pictures | `film-short.mjs` | `make_video.sh short` |
+| Its screens: which part of the real UI, where the camera looks, what is clicked | `film-short.mjs` | `make_video.sh short` |
 | Its voice | `VOICE=am_michael make_video.sh short` | – |
 | Look of a slide | `make_deck.cjs` | `make_video.sh deck` |
 | Speed of the waiting time in the live run | `SPEED=25 make_video.sh uc3` | – |
