@@ -86,6 +86,14 @@ describe("the thread", () => {
     act(() => buttons[0].props.onClick());
     expect(onSend).toHaveBeenCalledWith("Which supplier is most critical?");
   });
+  it("a question about how to run offers its own choices as buttons, not other questions", () => {
+    const onSend = vi.fn();
+    const stop = { ...reply, content: 'How do you want to run it?\n- "run as validated" (the model)\n- "run as exploratory" (the project now)' };
+    const buttons = by(mount(stream({ messages: [ask, stop], onSend })), "data-next-steps")[0].findAll((n) => n.type === "button");
+    expect(buttons.map(words)).toEqual(["Run as validated", "Run as exploratory"]);
+    act(() => buttons[0].props.onClick());
+    expect(onSend).toHaveBeenCalledWith("run as validated");
+  });
   it("only the newest answer offers next steps, and none while a turn runs or has failed", () => {
     const older = mount(stream({ messages: [ask, reply, { ...ask, id: "u2" }, { ...reply, id: "a2" }] }));
     expect(by(older, "data-next-steps")).toHaveLength(1);

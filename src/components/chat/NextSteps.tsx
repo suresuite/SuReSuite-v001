@@ -1,5 +1,5 @@
 import type { ChatMessage } from "@/hooks/useProjectChat";
-import { nextStepsAfter } from "../../../supabase/functions/_shared/nextSteps";
+import { nextStepsAfter, offeredChoices } from "../../../supabase/functions/_shared/nextSteps";
 
 /**
  * The next step under a plain answer: at most two reply buttons, chosen by
@@ -9,7 +9,9 @@ import { nextStepsAfter } from "../../../supabase/functions/_shared/nextSteps";
  */
 export function NextSteps({ message, onSend, latest = true }: { message: ChatMessage; onSend?: (text: string) => void; latest?: boolean }) {
   if (!latest || !onSend || !message.content) return null;
-  const steps = nextStepsAfter(message.toolCalls ?? []);
+  // A question comes first: its own choices are the only next step.
+  const choices = offeredChoices(message.content);
+  const steps = choices.length > 0 ? choices : nextStepsAfter(message.toolCalls ?? []);
   if (steps.length === 0) return null;
   return (
     <div data-next-steps="" className="mt-2.5 flex flex-wrap items-center gap-2">

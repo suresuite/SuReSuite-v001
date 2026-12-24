@@ -10,7 +10,7 @@ import { cleanEnv } from "../_shared/env.ts";
 import { fetchWithTimeout } from "../_shared/fetchTimeout.ts";
 import { localEndpoint } from "./localEndpoint.ts";
 import { followsStudyAnswer, nextStepEnabled } from "./skills/studyAnswer.ts";
-import { parseRunChoice } from "./modelContext.ts";
+import { joinAnswers, parseRunChoice, START_ANSWER } from "./modelContext.ts";
 
 export type Route = "advisory" | "artifact" | "mixed";
 
@@ -453,6 +453,16 @@ export function offersRunChoice(text: unknown): boolean {
   return false;
 }
 
+/** Does this stop offer an earlier start (the horizon question)? */
+const OFFERS_START = /\ban earlier start\b/i;
+
+/** Is `text` an answer to the stop `stop`: a run choice the stop offers, or,
+ * where it offers an earlier start, a week? */
+function answersStop(text: string, stop: unknown): boolean {
+  if (!offersRunChoice(stop)) return false;
+  return isRunChoiceAnswer(text) || (OFFERS_START.test(String(stop)) && START_ANSWER.test(text));
+}
+
 /** How many earlier user messages an answer looks back over for its ask (as
  * matchSkill does). */
 const ANSWER_LOOKBACK = 6;
@@ -467,22 +477,24 @@ function assistantBefore(history: Array<{ role: string; content: string }>, end:
 /** The ask a run-choice answer answers: the newest assistant message is a
  * stop that offers the choice, and the ask is the newest user message before
  * it that was not itself an ANSWER — a run choice typed right after a stop (a
- * second stop's answer joins the ASK, not the first answer). An ask may carry
+ * second stop's answer joins the ASK and every answer before it: joined
+ * without them, the first stop would ask again). An ask may carry
  * run words of its own ("... with the current data", "... of the validated
  * model") and still be the ask: it answered no stop. null when the message
  * answers no stop. */
 function answeredAsk(message: string, history: Array<{ role: string; content: string }>): string | null {
-  if (!isRunChoiceAnswer(message)) return null;
   const i = assistantBefore(history, history.length);
-  if (i < 0 || !offersRunChoice(history[i].content)) return null;
+  if (i < 0 || !answersStop(message, history[i].content)) return null;
+  const answers = [message];
   let seen = 0;
   for (let j = i - 1; j >= 0 && seen < ANSWER_LOOKBACK; j--) {
     const h = history[j];
     if (h?.role !== "user" || typeof h.content !== "string" || !h.content.trim()) continue;
     seen++;
     const before = assistantBefore(history, j);
-    const wasAnswer = isRunChoiceAnswer(h.content) && before >= 0 && offersRunChoice(history[before].content);
-    if (!wasAnswer) return h.content;
+    const wasAnswer = before >= 0 && answersStop(h.content, history[before].content);
+    if (!wasAnswer) return joinAnswers(h.content, answers);
+    answers.unshift(h.content);
   }
   return null;
 }
@@ -507,7 +519,7 @@ export function resolveRoutedUtterance(
 ): string {
   if (!CONFIRMATION_RE.test(message)) {
     const ask = answeredAsk(message, history);
-    return ask === null ? message : `${ask} — ${message}`.slice(0, 2000);
+    return ask ?? message;
   }
   // Only while the next-step skill is on to answer it: with it killed,
   // "do it" re-routes as it did before (guardrails-F6, the kill switch).

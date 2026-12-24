@@ -48,9 +48,11 @@ import registry from "../_shared/registry.generated.json" with { type: "json" };
 import { engineTargetOf, type DisruptionRule } from "../_shared/disruptionRules.ts";
 import type { RoutedDecision } from "./router.ts";
 import {
+  ANSWER_JOIN,
   decideRun,
   parseRunChoice,
   resolveModelContext,
+  START_ANSWER,
   type ModelContext,
   type RunChoice,
   type RunMode,
@@ -283,6 +285,10 @@ export function parseWhatIf(message: string, opts?: { requireQuestion?: boolean 
       durationWeeks = b - a + 1;
     }
   }
+  // An answer to the horizon question ("start at week 10") is the start,
+  // whatever week the question itself named.
+  const answered = text.split(ANSWER_JOIN).slice(1).map((t) => t.match(START_ANSWER)).filter((m) => m !== null).pop();
+  if (answered) startWeek = Number(answered[1]);
   if (startWeek === null) {
     const s = text.match(START_WEEK);
     if (s) startWeek = Number(s[1]);
@@ -714,10 +720,22 @@ export async function prepareWhatIf(
 
   // --- defaults, each one NAMED in the reply (T2: substitution is visible)
   const defaults: string[] = [];
+  const modelWeeks = mode === "model" && model.horizonDays ? Math.ceil(model.horizonDays / DAYS_PER_TICK) : null;
+  // The latest start whose disruption still ends inside the model's weeks,
+  // and the first week the model measures one from.
+  const firstStart = Math.max(WHATIF_RULE.start_week_min, Math.round((warmupDays ?? 0) / DAYS_PER_TICK) + 1);
+  const latestStart = modelWeeks === null ? null : modelWeeks - (ask.durationWeeks ?? DEFAULT_DURATION_WEEKS) + 1;
   let startWeek = ask.startWeek;
   if (startWeek === null) {
     startWeek = defaultStartWeek(warmupDays);
-    defaults.push(`start week ${startWeek} (four weeks after the warm-up — the Lab's default)`);
+    // The user named no week, so the tool's own default may not be what runs
+    // past the model's end: it moves to a start that fits, when one does.
+    if (latestStart !== null && startWeek > latestStart && latestStart >= firstStart) {
+      startWeek = latestStart;
+      defaults.push(`start week ${startWeek} (the latest start that ends within the model's ${modelWeeks} weeks)`);
+    } else {
+      defaults.push(`start week ${startWeek} (four weeks after the warm-up — the Lab's default)`);
+    }
   }
   let durationWeeks = ask.durationWeeks;
   if (durationWeeks === null) {
@@ -754,7 +772,6 @@ export async function prepareWhatIf(
       };
       return { ok: false, outcome: run.outcome };
     }
-    const modelWeeks = model.horizonDays ? Math.ceil(model.horizonDays / DAYS_PER_TICK) : null;
     if (modelWeeks !== null && endWeekIncl > modelWeeks) {
       const needed = endWeekIncl + Math.max(RECOVERY_TAIL_WEEKS, durationWeeks);
       if (!choice.extendHorizon) {
@@ -762,9 +779,14 @@ export async function prepareWhatIf(
         run.outcome = {
           kind: "needs_horizon",
           ask,
-          message: `"${model.name}" simulates ${modelWeeks} weeks, and this disruption runs to week ${endWeekIncl}. ` +
-            `Choose one: an earlier start (so it ends by week ${modelWeeks}), or say "extend the horizon" and I'll run ${needed} weeks — ` +
-            `shown on the card as a deviation from the validated model.`,
+          // An earlier start is offered only when one exists: between the
+          // warm-up and the model's end there may be no room for this length.
+          message: latestStart !== null && latestStart >= firstStart
+            ? `"${model.name}" simulates ${modelWeeks} weeks, and this disruption runs to week ${endWeekIncl}. ` +
+              `Choose one: an earlier start (say "start at week ${latestStart}", so it ends by week ${modelWeeks}), or say "extend the horizon" and I'll run ${needed} weeks — ` +
+              `shown on the card as a deviation from the validated model.`
+            : `"${model.name}" simulates ${modelWeeks} weeks and measures results from week ${firstStart}, so a ${durationWeeks}-week disruption does not fit in it. ` +
+              `Say "extend the horizon" and I'll run ${needed} weeks — shown on the card as a deviation from the validated model.`,
         };
         return { ok: false, outcome: run.outcome };
       }

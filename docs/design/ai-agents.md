@@ -5161,3 +5161,22 @@ chat. Eight changes, all chosen by the owner:
 
 The floating panel and the phone thread share items 1 and 3; items 4 and 7 are on the
 desktop thread only.
+
+### 33.1 Two stops, two answers *(added 2026-12-25)*
+
+The owner's live thread met two stops for one question, how to run (section 27, drift) and
+how long (the horizon), and looped: each answer was joined to the question without the one
+before it, so the other stop came back.
+
+- **Every answer is kept.** `joinAnswers` (`modelContext.ts`) joins the question with all
+  the answers its stops were given, in `resolveRoutedUtterance` and in `matchSkill`. The
+  mode said last is the choice.
+- **An earlier start is an answer.** "Start at week 47" is read as the start week. The stop
+  offers it only when a start fits between the model's warm-up and its last week.
+- **The tool's own default never causes the horizon question** when a start fits: with no
+  week named, a default past the model's end moves to the latest start that ends inside it,
+  and the reply says so.
+- **The choices are buttons** (`offeredChoices`, `_shared/nextSteps.ts`): a message that asks
+  how to run shows its own choices in place of the usual next steps.
+
+`eval/two_stops_test.ts` walks the thread turn by turn.

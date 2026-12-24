@@ -57,6 +57,7 @@
     "stated_numbers": {
       "3": "the first measurable week: the protocol's warm-up week 2, plus one",
       "6": "the start the skill suggests: warm-up week + 4",
+      "47": "the latest start that fits: the model's 52 weeks, less the 6-week disruption, plus one",
       "55": "the last week of the 6-week disruption from week 50",
       "63": "the horizon the skill would run when extended: week 55 plus the recovery tail",
       "52": "the model's protocol horizon"

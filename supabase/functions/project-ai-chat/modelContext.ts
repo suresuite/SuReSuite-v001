@@ -58,10 +58,40 @@ const MODEL_WORDS =
 const EXPLICIT_EXPLORATORY_WORDS = /\b(explorator\w*|(?:run|do)\s+it\s+anyway)\b/i;
 const EXTEND_WORDS = /\b(extend(?:ed|ing)?\s+(?:the\s+)?(?:horizon|run|simulation)|longer\s+(?:horizon|run|simulation))\b/i;
 
+/** What joins a question to the answers its stops were given. */
+export const ANSWER_JOIN = " \u2014 ";
+
+/** "start at week 10", "week 10": the earlier start a horizon stop offers,
+ * and nothing else in the message (a longer one is an ask of its own). */
+export const START_ANSWER =
+  /^\s*(?:ok(?:ay)?[,.]?\s+)?(?:(?:start|begin|run|make)(?:\s+it)?\s+)?(?:(?:at|in|from|on)\s+)?week\s*#?\s*(\d{1,3})\s*[.!]?\s*$/i;
+
+/**
+ * A question and EVERY answer given to its stops, oldest first. One question
+ * can meet two stops (how to run, then how long), so an answer joined without
+ * the ones before it brings the first stop back, for ever (the owner's thread
+ * of 2026-12-25). An answer repeated is kept once, at its latest place.
+ */
+export function joinAnswers(ask: string, answers: readonly string[]): string {
+  const key = (a: string) => a.trim().toLowerCase();
+  const kept = answers.filter((a, i) => {
+    const later = answers.slice(i + 1);
+    if (later.some((b) => key(b) === key(a))) return false;
+    // A choice of how to run that a later answer changed is not repeated.
+    const c = parseRunChoice(a);
+    return !(c.mode !== null && !c.extendHorizon && later.some((b) => parseRunChoice(b).mode !== null));
+  });
+  return [ask, ...kept.map((a) => a.trim())].join(ANSWER_JOIN).slice(0, 2000);
+}
+
 export function parseRunChoice(text: string): RunChoice {
   const t = String(text ?? "");
+  // The mode said LAST is the choice: a question about "the validated model"
+  // answered "run as exploratory" is exploratory, and so is a changed mind.
+  const modeOf = (s: string): RunMode | null => MODEL_WORDS.test(s) ? "model" : EXPLORATORY_WORDS.test(s) ? "exploratory" : null;
+  const said = t.split(ANSWER_JOIN).map(modeOf).filter((m): m is RunMode => m !== null);
   return {
-    mode: MODEL_WORDS.test(t) ? "model" : EXPLORATORY_WORDS.test(t) ? "exploratory" : null,
+    mode: said.length > 0 ? said[said.length - 1] : modeOf(t),
     extendHorizon: EXTEND_WORDS.test(t),
     explicit: EXPLICIT_EXPLORATORY_WORDS.test(t),
   };

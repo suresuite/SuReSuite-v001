@@ -15,7 +15,7 @@
 
 import { parseWhatIf, runWhatIfLoop, whatIfInterpretationMessage, whatIfLoopEnabled, whatIfReply } from "../whatIf.ts";
 import type { Skill, SkillId, SkillInput, SkillResult } from "./common.ts";
-import { parseRunChoice } from "../modelContext.ts";
+import { joinAnswers, parseRunChoice } from "../modelContext.ts";
 import { approvedQuestion, parseSkillNote, resumeSkillInput } from "./runner.ts";
 import type { ToolContext } from "../tools.ts";
 import { decideSkill, whatIfHitAnswer } from "./decision.ts";
@@ -180,7 +180,12 @@ export function matchSkill(input: SkillInput): SkillHit | null {
       const prior = users[i].content;
       for (const skill of skills.filter((sk) => sk.drafts)) {
         if (skill.recognize({ utterance: prior, history: [] }) == null) continue;
-        const joined: SkillInput = { utterance: `${prior} — ${input.utterance}`.slice(0, 2000), history: input.history };
+        // With every choice made since: a question can meet two stops.
+        const between = users.slice(i + 1).map((h) => h.content).filter((t) => {
+          const c = parseRunChoice(t);
+          return (c.mode !== null || c.extendHorizon) && t.length <= 160;
+        });
+        const joined: SkillInput = { utterance: joinAnswers(prior, [...between, input.utterance]), history: input.history };
         const match = skill.recognize(joined);
         if (match !== null && match !== undefined) return { skill, match, input: joined };
       }
