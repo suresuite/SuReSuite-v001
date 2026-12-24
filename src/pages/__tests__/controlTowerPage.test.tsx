@@ -230,6 +230,12 @@ import { strategist } from "@/lib/sim/demoJudgements";
 describe("the cockpit overview", () => {
   const over = render("/control-tower");
   const text = plain(over);
+  it("draws every supplier, material and customer of the demo project, and offers the three use cases", () => {
+    const map = over.slice(over.indexOf('data-section="network"'), over.indexOf('data-section="cases"'));
+    for (const x of [...study.network.suppliers, ...study.network.materials, ...study.network.customers]) expect(map).toContain(`data-node="${x.id}"`);
+    for (const v of ["network", "prepare-react", "sense", "plan"]) expect(map).toContain(`data-view="${v}"`);
+  });
+
   it("opens on the overview with the study's figures and says it is a replay", () => {
     expect(over).toContain('data-screen="overview"');
     expect(text).toContain(pct(headline.tower.fill));
@@ -290,7 +296,7 @@ describe("the cockpit overview", () => {
   });
   it("puts the replay note last, and keeps each part short", () => {
     const order = all(/data-section="([a-z]+)"/g, over);
-    expect(order).toEqual(["cases", "team", "trust", "replay"]);
+    expect(order).toEqual(["network", "cases", "team", "trust", "replay"]);
     const part = (n: string, next: string | null) => words(over.slice(over.indexOf(`data-section="${n}"`), next ? over.indexOf(`data-section="${next}"`) : undefined)).length;
     // three decisions, eight stages: one sentence and the agents' names each
     expect(part("cases", "team")).toBeLessThanOrEqual(270);

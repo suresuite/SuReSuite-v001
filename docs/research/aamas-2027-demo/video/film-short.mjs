@@ -1,5 +1,5 @@
-// Films the short clip with a voice: film-short.mjs <work-dir>   (work-dir holds voice.wav and voice.json from voice.py)
-// It films the real Control Tower as a planner uses it: one page, a camera that scrolls, a pointer that clicks. All names
+// Films the short clip with a voice: film-short.mjs <work-dir> uc1|intro   (work-dir holds voice.wav and voice.json from voice.py)
+// It films the real Control Tower as a user does: one page, a camera that scrolls, a pointer that clicks. All names
 // and numbers are those of the demo project. On top of the page this file only leaves out messages the story does not need
 // (the others keep the number the page gives them), fades the parties that do not talk, and draws a red frame.
 import { chromium } from "playwright";
@@ -7,8 +7,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const out = process.argv[2], voice = JSON.parse(readFileSync(join(out, "voice.json"), "utf8")), L = voice.lines;
-if (L.length !== 14) throw new Error(`the script has ${L.length} lines, the screens need 14`);
+const out = process.argv[2], CLIP = process.argv[3] ?? "uc1", voice = JSON.parse(readFileSync(join(out, "voice.json"), "utf8")), L = voice.lines;
 const BASE = process.env.DEMO_URL ?? "http://127.0.0.1:5199", W = 1280, H = 720, DSF = 1.5;
 const STEPS = [...new Set(L.map((l) => l.name))];
 
@@ -73,10 +72,12 @@ const browser = await chromium.launch(), ctx = await browser.newContext({ viewpo
 await page.goto(`${BASE}/control-tower`, { waitUntil: "load" }); await page.getByText("The agent team").waitFor(); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(600);
 await page.evaluate(SETUP, { steps: STEPS });
 const C = (f, ...a) => page.evaluate(async ([n, x]) => { await window.C[n](...x); }, [f, a]);
+const view = (v) => C("click", { q: `[data-view=${v}]`, ms: 500 });
 const mark = (q, text, name) => C("mark", [q, text, name]);
 /** Another page of the platform, behind a short fade. */
 const go = async (u, ready, prepare) => { await C("veil", true); await C("go", u); await page.locator(ready).first().waitFor(); await prepare(); await C("veil", false); };
-await C("look", { q: ["[data-case-card=prepare-react]", "[data-case-card=plan]"], max: 0.98, ms: 0 });
+if (CLIP === "intro") await C("look", { q: "[data-section=network]", max: 0.98, ms: 0 });
+else await C("look", { q: ["[data-case-card=prepare-react]", "[data-case-card=plan]"], max: 0.98, ms: 0 });
 await C("words", voice.head, L[0].title, "", L[0].name); await page.waitForTimeout(500);
 
 const dir = join(out, "frames"); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
@@ -90,7 +91,20 @@ const EX = "[data-testid=every-message]", ROW = `${EX} [data-testid=agent-row]`,
 const input = (k) => `label:has([data-input=${k}])`;
 const PREPARE = "[data-phase=prepare]", RUN = "[data-block=run]";
 const talk = async (i, keep, from = 0.12, to = 0.85) => { await C("group", { row: ROW, keep }); await C("look", { q: [`${ROW} [data-talk]`, ...keep.map((n) => `${ROW} li[data-line="${n}"] > span:nth-child(3)`)], max: 1.3, ms: 700 }); for (const [k, n] of keep.entries()) { await part(i, from + ((to - from) * k) / (keep.length - 1)); await C("say", { row: ROW, n }); } };
-const SCREEN = [
+const node = (id) => `[data-testid=network] [data-node="${id}"]`;
+const INTRO = [
+  async (i) => { await part(i, 0.6); await C("ring", "[data-testid=network] [data-node=PLANT]"); },
+  async (i) => { await C("ring", "[data-col=supplier]"); await part(i, 0.42); await C("ring", "[data-col=material] [data-node]"); },
+  async (i) => { await C("ring", "[data-col=customer] [data-node]"); await part(i, 0.6); await C("ring", node("C-ASSEMBLY")); },
+  async (i) => { await C("ring", ["[data-col=material] [data-node]", node("PLANT")]); },
+  async () => { await C("ring", [node("S-MCU"), node("S-MCU2"), node("M-MCU")]); },
+  async () => { await C("ring", null); await view("prepare-react"); },
+  async () => { await view("sense"); },
+  async () => { await view("plan"); },
+  async (i) => { await C("look", { q: "[data-section=team]", max: 1, ms: 1000 }); await part(i, 0.4); await C("ring", "[data-testid=team]"); },
+  async () => { await C("look", { q: ["[data-case-card=prepare-react]", "[data-case-card=plan]"], max: 0.98, ms: 900 }); },
+];
+const UC1 = [
   async (i) => { await part(i, 0.5); await C("click", { q: "[data-case-card=prepare-react] a[href*=case]", ms: 800 }); await C("veil", true); },
   async (i) => { await go("/control-tower?case=prepare-react", "#case-title", async () => { await C("hide", PREPARE); await C("look", { q: "[data-screen=case]", max: 0.98, ms: 0, top: true }); }); await part(i, 0.4); await C("click", { q: "[data-input=supplier]", ms: 600 }); },
   async (i) => { await C("ring", input("supplier")); await part(i, 0.6); await C("click", { q: "[data-input=weeks]", ms: 500 }); await C("ring", input("weeks")); },
@@ -104,6 +118,8 @@ const SCREEN = [
   async (i) => { await C("log", "asks Orrin for 785"); await mark("[data-testid=log] li", "asks Orrin for 785", "trace"); await C("ring", "[data-c=trace]"); },
   async (i) => { await C("look", { q: "[data-block]:has([data-testid=recommendation])", max: 1.05, ms: 900 }); await C("ring", "[data-action=adopt]"); },
 ];
+const SCREEN = { uc1: UC1, intro: INTRO }[CLIP];
+if (L.length !== SCREEN.length) throw new Error(`the script has ${L.length} lines, the screens need ${SCREEN.length}`);
 for (const [i, l] of L.entries()) {
   const next = i && L[i - 1].step !== l.step; await at(l.start - (next ? 0.3 : 0.1));
   await C("words", voice.head, l.title, l.text, l.name); await SCREEN[i](i); const late = Date.now() / 1000 - t0 - l.end; if (late > 0.25) console.log(`line ${i + 1}: the screen is ${late.toFixed(1)} s late`); await at(l.end);
@@ -111,5 +127,5 @@ for (const [i, l] of L.entries()) {
 await at(voice.total); await cdp.send("Page.stopScreencast"); await browser.close();
 const rel = frames.map((x) => Math.max(0, x.t - t0));
 writeFileSync(join(out, "frames.txt"), frames.map((x, i) => `file 'frames/${x.f}'\nduration ${Math.max(0.001, (rel[i + 1] ?? voice.total) - rel[i]).toFixed(4)}`).join("\n") + `\nfile 'frames/${frames.at(-1).f}'\n`);
-const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", join(out, "frames.txt"), "-i", join(out, "voice.wav"), "-vf", "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", String(voice.total), "-movflags", "+faststart", join(out, "use-case-1-short.mp4")], { stdio: "inherit" });
+const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", join(out, "frames.txt"), "-i", join(out, "voice.wav"), "-vf", "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", String(voice.total), "-movflags", "+faststart", join(out, CLIP === "intro" ? "introduction.mp4" : "use-case-1-short.mp4")], { stdio: "inherit" });
 console.log(`${frames.length} frames, ${voice.total} s, ffmpeg ${r.status}`); process.exit(r.status);

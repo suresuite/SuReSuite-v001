@@ -11,6 +11,7 @@ import { TOWER_BASELINE } from "@/lib/sim/towerBaseline";
 import { PLAN, PREPARE_REACT, SENSE, RECORDED_SETTINGS, TOWER_CASES, planTests, type CaseId, type TowerCase } from "@/lib/sim/towerCases";
 import { AgentBox } from "./AgentRow";
 import { Chip, Info, Micro } from "./CaseParts";
+import NetworkMap from "./NetworkMap";
 import { TONE } from "./tone";
 
 const e = study.events;
@@ -169,6 +170,8 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
           <Kpi label="Lost sales" agents={formatMoney(tower.lost_sales.mean)} usual={formatMoney(usual.lost_sales.mean)} delta={`Signal ${SENSE.notice} weeks before the disruption`} />
         </div>
       </section>
+
+      <NetworkMap />
 
       <section aria-labelledby="cases" data-section="cases" className="flex flex-col gap-3">
         <h3 id="cases" className={H}>Decisions the agents support</h3>

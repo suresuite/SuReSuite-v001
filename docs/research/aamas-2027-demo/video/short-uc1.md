@@ -5,9 +5,9 @@
 
 # Use case 1: Supplier disruption
 
-## Scenario | A planner responds to a supplier disruption.
+## Scenario | A user responds to a supplier disruption.
 Use case 1: a supplier disruption.
-A planner selects the scenario.
+A user selects the scenario.
 Kestrel, the main supplier of the microcontroller, is disrupted for 16 weeks.
 
 ## Before | The agents prepare with a limited budget.
@@ -23,8 +23,8 @@ Financial control approves the cost, and production asks for overtime. (slow)
 ## Result | The agents keep the deliveries.
 The fill rate rises from 76 to 100 percent.
 
-## Control | The planner stays in control.
-The planner sets the rules and limits of each agent, such as the highest price. (slow)
+## Control | The user stays in control.
+The user sets the rules and limits of each agent, such as the highest price. (slow)
 Every message and decision is recorded.
-So the planner can trace each result back to the agents. (slow)
-And the planner decides whether to adopt the plan.
+So the user can trace each result back to the agents. (slow)
+And the user decides whether to adopt the plan.
