@@ -516,6 +516,8 @@ def compute() -> dict:
     rep_now = representative(runs[arms[-1][0]])
     assert rep_now == LLM_REPLICATION, f"representative replication is {rep_now}: " "the strategist is briefed on the traced replication"
     d["llm"] = LLM.compute(sys.modules[__name__], d)
+    # The baseline the Lab would validate: the usual plan with no event, week by week.
+    d["baseline_run"] = run(WORLDS[-1], None, weekly=True)
     return d
 
 
@@ -611,6 +613,28 @@ def network_data() -> dict:
     }
 
 
+def _sha(obj) -> str:
+    import hashlib
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+
+
+def baseline_data(r: dict) -> dict:
+    """What the simulation baseline is made of: the project data and policies the engine read
+    (by content hash), and the usual plan's steady-state weekly fill with no event, every
+    replication pooled, as the Simulation Lab's Validation step pools it."""
+    ds = json.loads(DATASET.read_text(encoding="utf-8"))
+    inputs = {**{k: ds[k] for k in TABLES}, "customers": CUSTOMERS}
+    policy = json.loads(PLATFORM.read_text(encoding="utf-8"))["policy"]
+    fill = r["_weekly"]["fill"][:, WARMUP:WARMUP + WINDOW]
+    return {
+        "data": {"file": str(DATASET.relative_to(ROOT)), "sha256": _sha(inputs),
+                 "rows": {k: len(v) for k, v in inputs.items()}},
+        "policy": {"file": str(PLATFORM.relative_to(ROOT)), "sha256": _sha(policy)},
+        "observed": "scripts/demo_project/empirical/fill_rate_pct.csv",
+        "weekly_fill": [round(float(v), 4) + 0.0 for v in fill.ravel()],
+    }
+
+
 def build_data(d: dict) -> dict:
     arms, runs = d["arms"], d["runs"]
     ladder_rows, prev = [], None
@@ -654,6 +678,7 @@ def build_data(d: dict) -> dict:
         },
         "network": network_data(),
         "project": _mapped()["project"],
+        "baseline": baseline_data(d["baseline_run"]),
         # What each id is called: the project's own names, and a short form for a sentence.
         "names": {k: {"name": v, "short": _short(k, v)} for k, v in sorted(_mapped()["names"].items())},
         "supplier_a_capacity": _series(first["_weekly"]["cap_a"].mean(axis=0), 1),

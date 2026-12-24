@@ -719,3 +719,12 @@ The owner did not ask for the "Monthly planning or weekly agents?" section on to
 "Demo project / Paper" switch. The section is off the overview: the page opens with the control tower again. The
 switch is gone from the component, which is kept (and tested) but shown on no screen until the owner says where
 it belongs. Each use case still shows its own block of the same demo-project data in its Result.
+
+The same package answers two more owner remarks. (1) A card's number must show a change: use case 2 states the
+lost sales of the same outage without a warning and with the study's notice (`planning-systems-demo.json`,
+`sensing`), and use case 3 states orders delivered when the key account orders more and no supplier stops (the
+study's "demand only" world), instead of "8 weeks" and "100 % → 100 %". (2) "Why you can trust the plan" states
+the validated model as the Simulation Lab does: the demo project's data and policies by content hash, and the
+Lab's own tests (`validationStats`: KS and Welch t) of the usual plan's steady-state weekly fill against the
+project's observed year (`scripts/demo_project/empirical/`). The study records the inputs (`baseline` in
+`control-tower.json`); the page computes the tests (`src/lib/sim/towerBaseline.ts`).

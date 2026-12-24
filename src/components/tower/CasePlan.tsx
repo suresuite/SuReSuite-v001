@@ -81,8 +81,8 @@ export default function CasePlan({ onAgent, changed, settings }: { onAgent: (id:
     `Engine scsim ${study.engine_version}, seed ${study.seed}, ${study.replications} runs; decisions from run ${recordedRun.replication} of ${recordedRun.ofReplications}. Replayed from the study, not a live run. The demo project\u2019s data.`].join("\n");
   return (
     <div className="flex flex-col gap-4" data-screen="case" data-case="plan">
-      <TopBand n={3} name="Plan a normal week" problem="No disruption, a normal week." answer="The agents plan weekly and test plans after a warning."
-        label="Orders delivered, calm quarter" before={pct(PLAN.calm.static.mean)} after={pct(PLAN.calm.control_tower.mean)} />
+      <TopBand n={3} name="Plan a normal week" problem="No supplier stops. A key customer orders more." answer="The agents re-plan weekly and keep delivering."
+        label="Orders delivered, demand surge" before={pct(PLAN.demandOnly.static.mean)} after={pct(PLAN.demandOnly.control_tower.mean)} />
 
       <Block n={1} id="scenario" title="Scenario" aside="Demo project">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

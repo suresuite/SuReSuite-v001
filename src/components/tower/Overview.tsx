@@ -7,7 +7,8 @@ import { strategist } from "@/lib/sim/demoJudgements";
 import { RESOLVED_SETTINGS, settingMeaning } from "@/lib/sim/coordination";
 import { formatMoney } from "@/lib/sim/money";
 import { TOWER_AGENTS, partyFace } from "@/lib/sim/towerAgents";
-import { PLAN, PREPARE_REACT, RECORDED_SETTINGS, TOWER_CASES, planTests, type CaseId, type TowerCase } from "@/lib/sim/towerCases";
+import { TOWER_BASELINE } from "@/lib/sim/towerBaseline";
+import { PLAN, PREPARE_REACT, SENSE, RECORDED_SETTINGS, TOWER_CASES, planTests, type CaseId, type TowerCase } from "@/lib/sim/towerCases";
 import { AgentBox } from "./AgentRow";
 import { Chip, Info, Micro } from "./CaseParts";
 import { TONE } from "./tone";
@@ -27,16 +28,20 @@ const setting = (key: string): string => {
 
 /**
  * The simulation baseline, in the Simulation Lab's words (`validatedModelLines`),
- * and only the lines the study has: it builds its network in code, so it has no
- * project data, snapshot or policy version and no validation to show.
+ * every line computed: the demo project's data and policies by content hash, and the
+ * Lab's own validation tests against the project's observed year.
  */
 const window_ = study.measured_weeks.to - study.measured_weeks.from + 1;
+const vb = TOWER_BASELINE;
 const BASELINE: [string, string][] = [
+  ["Data (simulation inputs)", `${study.project} \u00b7 ${vb.data.rows.suppliers} suppliers, ${vb.data.rows.materials} parts, ${vb.data.rows.customers} customers \u00b7 ${vb.dataHash}`],
+  ["Policy", `the project\u2019s policies, key account first \u00b7 ${vb.policyHash}`],
   ["Engine", `scsim-${study.engine_version}`],
   ["Run", `${study.replications} replications \u00b7 root seed ${study.seed} \u00b7 CRN on`],
   ["Steady state from", `week ${study.measured_weeks.from}`],
   ["Horizon", `${study.horizon_weeks} weeks`],
   ["Analysis window", `${window_} weeks`],
+  ["Validated", `${vb.pass ? "passed" : "not passed"} \u00b7 fill rate against ${vb.observedWeeks} observed weeks \u00b7 KS D ${vb.ks.d.toFixed(3)} (p ${vb.ks.p.toFixed(3)}) \u00b7 Welch t ${vb.t.t.toFixed(2)} (p ${vb.t.p.toFixed(3)}) \u00b7 statistical basis`],
   ["Evidence", `${pm(tower.fill)} with agents \u00b7 ${pm(usual.fill)} usual plan \u00b7 ${study.generated_by}`],
 ];
 
@@ -61,8 +66,8 @@ const RULES: { title: string; tone: string; more: string; rows: [string, string]
 
 const OUTCOME: Record<CaseId, [string, string]> = {
   "prepare-react": [`${pct(PREPARE_REACT.usual)} \u2192 ${pct(PREPARE_REACT.agents)}`, "orders delivered"],
-  sense: [`${e.outage.from_week - e.supply_warning.week} weeks`, "of notice before the stop"],
-  plan: [`${pct(PLAN.calm.static.mean)} \u2192 ${pct(PLAN.calm.control_tower.mean)}`, "orders delivered, calm quarter"],
+  sense: [`${formatMoney(SENSE.unwarned.lost_sales)} \u2192 ${formatMoney(SENSE.warned.lost_sales)}`, `lost sales with ${SENSE.notice} weeks\u2019 notice`],
+  plan: [`${pct(PLAN.demandOnly.static.mean)} \u2192 ${pct(PLAN.demandOnly.control_tower.mean)}`, "orders delivered, demand surge"],
 };
 
 function Kpi({ label, usual: u, agents, delta }: { label: string; usual: string; agents: string; delta: string }) {
@@ -161,7 +166,7 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
           <Kpi label="Orders delivered" agents={pct(headline.tower.fill)} usual={pct(headline.usual.fill)} delta={pts(headline.fillGain.mean)} />
           <Kpi label="Net revenue" agents={formatMoney(tower.net_revenue.mean)} usual={formatMoney(usual.net_revenue.mean)} delta={signedMoney(headline.gain.mean)} />
           <Kpi label="Cost of the disruption" agents={formatMoney(tower.cost_of_resilience.mean)} usual={formatMoney(usual.cost_of_resilience.mean)} delta={`${formatMoney(tower.lost_sales.mean)} of it lost sales`} />
-          <Kpi label="Notice before the stop" agents={`${e.outage.from_week - e.supply_warning.week} weeks`} usual="None" delta={`Warned in week ${e.supply_warning.week}, stop in week ${e.outage.from_week}`} />
+          <Kpi label="Lost sales" agents={formatMoney(tower.lost_sales.mean)} usual={formatMoney(usual.lost_sales.mean)} delta={`Warned ${SENSE.notice} weeks before the stop`} />
         </div>
       </section>
 

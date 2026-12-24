@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { pct, study, firm } from "@/lib/sim/demoStory";
+import { formatMoney } from "@/lib/sim/money";
 import { recordedRun, recordedTrace } from "@/lib/sim/demoStoryTrace";
 import { SENSE, recordedNumber, returnEstimates, runLog, warningPath } from "@/lib/sim/towerCases";
 import { pickedExchange } from "@/lib/sim/towerSteps";
@@ -114,7 +115,7 @@ export default function CaseSense({ onAgent, changed, settings }: { onAgent: (id
   return (
     <div className="flex flex-col gap-4" data-screen="case" data-case="sense">
       <TopBand n={2} name="Sense, assess, monitor" problem="A firm two tiers away is in trouble." answer={`The agents know ${SENSE.notice} weeks before ${firm(path.supplier)} stops.`}
-        label="Notice before the stop" before="None" after={`${SENSE.notice} weeks`} />
+        label="Lost sales, unwarned and warned" before={formatMoney(SENSE.unwarned.lost_sales)} after={formatMoney(SENSE.warned.lost_sales)} />
 
       <Block n={1} id="scenario" title="Scenario" aside="Demo project">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

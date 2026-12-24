@@ -17,6 +17,7 @@ vi.mock("recharts", async () => {
 
 import ControlTower from "../ControlTower";
 import { arm, headline, pct, signedMoney, study, type ArmKey, firm } from "@/lib/sim/demoStory";
+import { TOWER_BASELINE } from "@/lib/sim/towerBaseline";
 import { CHAPTERS } from "@/lib/sim/storyChapters";
 import { recordedTrace } from "@/lib/sim/demoStoryTrace";
 import { STEP_NAMES, customerFill, moments, scoreSoFar, weekState, weeksFile } from "@/lib/sim/towerReplay";
@@ -264,14 +265,23 @@ describe("the cockpit overview", () => {
     const trust = plain(over.slice(over.indexOf('data-section="trust"'), over.indexOf('data-section="replay"')));
     // the baseline card in the Simulation Lab's form, then the two rule tables
     expect((over.match(/data-trust/g) ?? []).length).toBe(3);
-    for (const label of ["Engine", "Run", "Steady state from", "Horizon", "Analysis window", "Evidence"]) expect(trust).toContain(label);
+    for (const label of ["Data (simulation inputs)", "Policy", "Engine", "Run", "Steady state from", "Horizon", "Analysis window", "Validated", "Evidence"]) expect(trust).toContain(label);
+    // The validated model, as the Simulation Lab states one: data and policies by hash, and the Lab's two tests.
+    expect(TOWER_BASELINE.dataHash).toBe(TOWER_BASELINE.data.sha256.slice(0, 7));
+    expect(trust).toContain(TOWER_BASELINE.dataHash);
+    expect(trust).toContain(TOWER_BASELINE.policyHash);
+    expect(TOWER_BASELINE.simulatedPoints).toBe(study.replications * (study.measured_weeks.to - study.measured_weeks.from + 1));
+    expect(TOWER_BASELINE.observedWeeks).toBe(52);
+    expect(TOWER_BASELINE.pass).toBe(TOWER_BASELINE.ks.p >= 0.05 && TOWER_BASELINE.t.p >= 0.05);
+    expect(trust).toContain(`KS D ${TOWER_BASELINE.ks.d.toFixed(3)} (p ${TOWER_BASELINE.ks.p.toFixed(3)})`);
+    expect(trust).toContain(TOWER_BASELINE.pass ? "passed" : "not passed");
     expect(trust).toContain(`scsim-${study.engine_version}`);
     expect(trust).toContain(`${study.replications} replications \u00b7 root seed ${study.seed} \u00b7 CRN on`);
     expect(trust).toContain(`week ${study.measured_weeks.from}`);
     expect(trust).toContain(`${study.horizon_weeks} weeks`);
     expect(trust).toContain(`${study.measured_weeks.to - study.measured_weeks.from + 1} weeks`);
     // no line for a project version or a validation the study does not have
-    for (const absent of ["Snapshot", "Baseline policy", "not recorded"]) expect(trust).not.toContain(absent);
+    for (const absent of ["Snapshot", "not recorded"]) expect(trust).not.toContain(absent);
     expect(trust).toContain(study.generated_by);
     expect(trust).toContain(`${pct(arm("tower").fill.mean)} \u00b1 ${(arm("tower").fill.half_width * 100).toFixed(1)} pts`);
     expect(headline.gain.significant).toBe(true);
@@ -286,7 +296,7 @@ describe("the cockpit overview", () => {
     expect(part("cases", "team")).toBeLessThanOrEqual(270);
     expect(part("team", "trust")).toBeLessThanOrEqual(60);
     // the baseline card and two tables of five rows
-    expect(part("trust", "replay")).toBeLessThanOrEqual(220);
+    expect(part("trust", "replay")).toBeLessThanOrEqual(270);
   });
 });
 
@@ -388,6 +398,10 @@ describe("use case 2, sense, assess, monitor", () => {
     expect(words(band).length).toBeLessThanOrEqual(45);
     expect(SENSE.notice).toBe(ev.outage.from_week - ev.supply_warning.week);
     expect(plain(band)).toContain(`${SENSE.notice} weeks`);
+    // The number is what the notice is worth, not the notice itself: lost sales of the same outage, unwarned and warned.
+    expect(plain(band)).toContain(formatMoney(SENSE.unwarned.lost_sales));
+    expect(plain(band)).toContain(formatMoney(SENSE.warned.lost_sales));
+    expect(SENSE.warned.lost_sales).toBeLessThan(SENSE.unwarned.lost_sales);
   });
   it("traces the warning along the study's own network", () => {
     const path = warningPath();
