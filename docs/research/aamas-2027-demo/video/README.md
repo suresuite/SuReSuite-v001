@@ -13,6 +13,7 @@ preview of the whole video. They are not in the repository.
 
 | Change | Edit | Then run |
 |---|---|---|
+| The video with a voice: opening with the architecture, introduction, use cases 1 to 3 | `short-platform.md`, `short-intro.md`, `short-uc1.md` to `short-uc3.md` | `make_video.sh platform`, `intro`, `short`, `short2`, `short3`, then `join` |
 | Words in the introduction, technology, Project Intelligence, closing | `slides.json` | `make_video.sh deck` |
 | Words the presenter says in a use case | `voice` in `storyboard.mjs` | `make_video.sh deck` (no new filming) |
 | Caption, highlight, or order on screen | `cap`, `run` in `storyboard.mjs` | `make_video.sh uc1` (or `uc2`, `uc3`) |

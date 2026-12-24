@@ -1,8 +1,9 @@
-// Films the short clip with a voice: film-short.mjs <work-dir> intro|uc1|uc2|uc3   (work-dir holds voice.wav and voice.json from voice.py)
+// Films the short clip with a voice: film-short.mjs <work-dir> platform|intro|uc1|uc2|uc3   (work-dir holds voice.wav and voice.json from voice.py)
 // It films the real Control Tower as a user does: one page, a camera that scrolls, a pointer that clicks. All names
 // and numbers are those of the demo project. On top of the page this file only leaves out messages the story does not need
 // (the others keep the number the page gives them), fades the parties that do not talk, and draws a red frame.
 // Use case 3 runs the simulation live. The film leaves out the waiting time, and says so on the screen.
+// The clip "platform" is the only one without the Control Tower: it moves through Fig. 1 of the paper (<work-dir>/architecture.png).
 // PYODIDE_DIR (optional): a folder with the Pyodide release, for a machine that cannot reach the CDN.
 import { chromium } from "playwright";
 import { spawnSync } from "node:child_process";
@@ -61,6 +62,10 @@ const SETUP = ({ steps }) => {
     begin: async () => { const y = cam.y; document.querySelectorAll("[data-case-card]").forEach((e) => e.classList.remove("cDim")); await run(550, (t) => { title.style.height = `${BAND + (TOP - BAND) * t}px`; title.style.opacity = t < 0.6 ? 1 : (1 - t) / 0.4; put({ ...cam, y: y - DOWN * t }); }); title.style.display = "none"; sub.style.visibility = ""; },
     ring: (q) => { if (!q) { ring.style.opacity = 0; return; } const b = box(q), p = 6; Object.assign(ring.style, { left: `${b.x - p}px`, top: `${b.y - p}px`, width: `${b.w + 2 * p}px`, height: `${b.h + 2 * p}px`, opacity: 1 }); },
     click: async ({ q, ms = 600 }) => { const b = box(q), x = b.x + b.w / 2, y = b.y + b.h / 2, a = cx, c = cy; cur.style.opacity = 1; await run(ms, (t) => { cx = a + (x - a) * t; cy = c + (y - c) * t; cur.style.transform = `translate(${cx - 5}px,${cy - 3}px)`; }); rip.style.left = `${x}px`; rip.style.top = `${y}px`; rip.animate([{ opacity: 1, transform: "scale(.6)" }, { opacity: 0, transform: "scale(3)" }], 450); await wait(120); all(q)[0].click(); setTimeout(() => { cur.style.opacity = 0; }, 500); },
+    /** In the picture of the architecture: these parts stay clear, the others fade. Nothing given: all are clear. */
+    focus: (q) => { document.querySelectorAll("#aFade").forEach((e) => { e.style.opacity = 0; setTimeout(() => e.remove(), 350); }); if (!q) return;
+      const cut = all(q).map((e) => `<rect x="${e.offsetLeft - 4}" y="${e.offsetTop - 4}" width="${e.offsetWidth + 8}" height="${e.offsetHeight + 8}" fill="#000"/>`).join(""), f = document.createElement("div"); f.id = "aFade"; f.style.cssText = "position:absolute;inset:0;opacity:0;transition:opacity .35s";
+      f.innerHTML = `<svg width="100%" height="100%"><mask id="m${performance.now() | 0}"><rect width="100%" height="100%" fill="#fff"/>${cut}</mask><rect width="100%" height="100%" fill="#fff" opacity=".8"/></svg>`; f.querySelector("svg > rect").setAttribute("mask", `url(#${f.querySelector("mask").id})`); document.getElementById("arch").append(f); requestAnimationFrame(() => { f.style.opacity = 1; }); },
     note: (t) => { if (t) note.textContent = t; note.style.opacity = t ? 1 : 0; },
     hideNumber: (on) => document.querySelector("[data-testid=case-number]").classList.toggle("cHide", on),
     veil: async (on) => { veil.style.opacity = on ? 0 : 0.01; if (on) ring.style.opacity = 0; else await wait(60); },
@@ -81,7 +86,10 @@ const SETUP = ({ steps }) => {
 const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DSF });
 if (process.env.PYODIDE_DIR) await ctx.route("https://cdn.jsdelivr.net/pyodide/**", (x) => { const f = join(process.env.PYODIDE_DIR, new URL(x.request().url()).pathname.split("/").pop()); if (!existsSync(f)) return x.abort(); return x.fulfill({ body: readFileSync(f), contentType: /js$/.test(f) ? "text/javascript" : /wasm$/.test(f) ? "application/wasm" : /json$/.test(f) ? "application/json" : "application/octet-stream", headers: { "access-control-allow-origin": "*" } }); });
 const page = await ctx.newPage();
-await page.goto(`${BASE}/control-tower`, { waitUntil: "load" }); await page.getByText("The agent team").waitFor(); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(600);
+/** The parts of the architecture picture: left, top, width, height, in pixels of a picture that is 908 px wide. */
+const PARTS = { all: [0, 0, 908, 829], user: [42, 6, 331, 82], assistant: [515, 6, 339, 82], trace: [857, 40, 46, 363], advisors: [28, 143, 841, 130], propose: [42, 182, 395, 80], check: [515, 182, 339, 80], team: [28, 305, 841, 196], agents: [42, 355, 810, 84], fipa: [462, 468, 394, 24], cycle: [28, 503, 841, 58], week: [353, 517, 190, 32], engine: [28, 565, 841, 215], chain: [42, 611, 536, 68], suppliers: [42, 611, 158, 68], customers: [420, 611, 158, 68], access: [613, 611, 241, 158] };
+if (CLIP === "platform") await page.setContent(`<style>*{box-sizing:border-box} #arch{position:absolute;left:186px;top:0;width:908px;height:829px;background:#fff;box-shadow:0 0 0 22px #fff} #arch img{width:908px;height:829px;display:block} #arch i{position:absolute}</style><div id="root"><div id="arch"><img src="data:image/png;base64,${readFileSync(join(out, "architecture.png")).toString("base64")}">${Object.entries(PARTS).map(([n, [x, y, w, h]]) => `<i data-a="${n}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></i>`).join("")}</div></div>`);
+else { await page.goto(`${BASE}/control-tower`, { waitUntil: "load" }); await page.getByText("The agent team").waitFor(); } await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(600);
 await page.evaluate(SETUP, { steps: STEPS });
 /** "veil" on: the film keeps the old picture while the page changes; off: it cuts to the new one. So the screen is never empty. */
 let hold = false;
@@ -90,7 +98,8 @@ const view = (v) => C("click", { q: `[data-view=${v}]`, ms: 500 });
 const mark = (q, text, name) => C("mark", [q, text, name]);
 /** Another page of the platform, with a direct cut. */
 const go = async (u, ready, prepare) => { await C("veil", true); await C("go", u); await page.locator(ready).first().waitFor(); await prepare(); await C("veil", false); };
-if (CLIP === "intro") await C("look", { q: "[data-section=network]", max: 0.98, ms: 0 });
+if (CLIP === "platform") await C("look", { q: "[data-a=all]", max: 2, ms: 0, alone: true });
+else if (CLIP === "intro") await C("look", { q: "[data-section=network]", max: 0.98, ms: 0 });
 else await C("look", { q: ["[data-case-card=prepare-react]", "[data-case-card=plan]"], max: 0.98, ms: 0 });
 await C("words", voice.head, L[0].title, "", L[0].name); await C("title", { text: voice.head, focus: { uc1: "prepare-react", uc2: "sense", uc3: "plan" }[CLIP] }); await page.waitForTimeout(500);
 
@@ -117,6 +126,19 @@ const adopt = async () => { await C("look", { q: "[data-block]:has([data-testid=
 const result = async (i) => { await C("veil", true); await C("look", { q: "[data-screen=case]", max: 0.98, ms: 0, top: true }); await C("veil", false); await part(i, 0.3); await C("ring", "[data-testid=case-number]"); };
 const TOPVIEW = { q: "[data-screen=case]", max: 0.98, ms: 0, top: true };
 const node = (id) => `[data-testid=network] [data-node="${id}"]`;
+const a = (...n) => n.map((x) => `[data-a=${x}]`);
+/** Move through the architecture: show these parts, fade the rest, and frame one part after the other. */
+const layer = (see, clear, ...rings) => async (i) => { await C("ring", null); await C("focus", clear && a(...clear)); await C("look", { q: a(...see), max: 1.45, ms: 900, alone: true }); for (const [p, ...q] of rings) { await part(i, p); await C("ring", a(...q)); } };
+const PLATFORM = [
+  layer(["all"], null, [0.3, "suppliers"], [0.62, "chain"]),
+  layer(["user", "assistant", "advisors"], ["user"], [0.35, "user"]),
+  layer(["team", "chain"], ["team", "chain"], [0.25, "agents"], [0.45, "suppliers"], [0.6, "customers"], [0.75, "fipa"]),
+  layer(["cycle", "engine"], ["cycle", "engine"], [0.3, "week"], [0.6, "engine"]),
+  layer(["advisors", "team"], ["advisors"], [0.4, "propose"]),
+  layer(["advisors", "team"], ["advisors", "team"], [0.2, "check"]),
+  layer(["user", "assistant", "trace", "team"], ["user", "assistant", "trace"], [0.35, "assistant"]),
+  layer(["engine"], ["access"], [0.35, "access"]),
+];
 const INTRO = [
   async (i) => { await part(i, 0.6); await C("ring", "[data-testid=network] [data-node=PLANT]"); },
   async (i) => { await C("ring", "[data-col=supplier]"); await part(i, 0.42); await C("ring", "[data-col=material] [data-node]"); },
@@ -168,7 +190,7 @@ const UC3 = [
   async () => { await C("veil", true); await C("look", { q: RUN, max: 1.05, ms: 0, top: true }); await C("veil", false); await mark("[data-testid=live-result] *", "Computed now", "equal"); await C("ring", "[data-c=equal]"); },
   adopt,
 ];
-const SCREEN = { intro: INTRO, uc1: UC1, uc2: UC2, uc3: UC3 }[CLIP];
+const SCREEN = { platform: PLATFORM, intro: INTRO, uc1: UC1, uc2: UC2, uc3: UC3 }[CLIP];
 if (L.length !== SCREEN.length) throw new Error(`the script has ${L.length} lines, the screens need ${SCREEN.length}`);
 await at(L[0].start - 0.7); await C("begin");
 for (const [i, l] of L.entries()) {
@@ -178,5 +200,5 @@ for (const [i, l] of L.entries()) {
 await at(voice.total); await cdp.send("Page.stopScreencast"); await browser.close();
 const rel = frames.map((x) => x.t);
 writeFileSync(join(out, "frames.txt"), frames.map((x, i) => `file 'frames/${x.f}'\nduration ${Math.max(0.001, (rel[i + 1] ?? voice.total) - rel[i]).toFixed(4)}`).join("\n") + `\nfile 'frames/${frames.at(-1).f}'\n`);
-const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", join(out, "frames.txt"), "-i", join(out, "voice.wav"), "-vf", "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", String(voice.total), "-movflags", "+faststart", join(out, CLIP === "intro" ? "introduction.mp4" : `use-case-${CLIP.at(-1)}-short.mp4`)], { stdio: "inherit" });
+const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", join(out, "frames.txt"), "-i", join(out, "voice.wav"), "-vf", "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", String(voice.total), "-movflags", "+faststart", join(out, CLIP === "platform" ? "platform.mp4" : CLIP === "intro" ? "introduction.mp4" : `use-case-${CLIP.at(-1)}-short.mp4`)], { stdio: "inherit" });
 console.log(`${frames.length} frames, ${voice.total} s, ffmpeg ${r.status}`); process.exit(r.status);

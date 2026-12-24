@@ -4,17 +4,18 @@
 #   make_video.sh uc2        film only this clip again, then build the rest
 #   make_video.sh short2     the same for use case 2, from short-uc2.md; short3: use case 3, with a live run, from short-uc3.md
 #   make_video.sh short      the 50-second clip of use case 1 with a voice, from short-uc1.md (about 2 minutes)
+#   make_video.sh platform   the 30-second opening: users, architecture (Fig. 1 of the paper) and agentic AI, from short-platform.md
 #   make_video.sh intro      the 40-second introduction: the demo supply chain and the three use cases, from short-intro.md
-#   make_video.sh join       put the introduction and the three short clips into one video
+#   make_video.sh join       put the opening, the introduction and the three short clips into one video
 #   make_video.sh deck       film nothing; build script, PowerPoint and preview from the clips you have
 # Everything goes to $WORK (default /tmp/suresuite-video); send/ holds the files for the presenter.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../../.." && pwd); PORT=5199
 WORK=${WORK:-/tmp/suresuite-video}; CLIPS=$WORK/clips; IMG=$WORK/images; SEND=$WORK/send
 mkdir -p "$CLIPS" "$IMG" "$SEND"; cd "$ROOT"
-case "${1:-all}" in join) UCS="";; all) UCS="uc1 uc2 uc3";; deck) UCS="";; short|short2|short3|intro) UCS=$1;; uc1|uc2|uc3) UCS=$1;; *) sed -n 2,11p "$0"; exit 2;; esac
+case "${1:-all}" in join) UCS="";; all) UCS="uc1 uc2 uc3";; deck) UCS="";; short|short2|short3|intro|platform) UCS=$1;; uc1|uc2|uc3) UCS=$1;; *) sed -n 2,12p "$0"; exit 2;; esac
 if [ "${1:-}" = join ]; then
-  for n in introduction use-case-1-short use-case-2-short use-case-3-short; do echo "file '$SEND/$n.mp4'"; done > "$WORK/join.txt"
+  for n in platform introduction use-case-1-short use-case-2-short use-case-3-short; do echo "file '$SEND/$n.mp4'"; done > "$WORK/join.txt"
   ffmpeg -y -loglevel error -f concat -safe 0 -i "$WORK/join.txt" -c:v copy -c:a aac -b:a 192k -movflags +faststart "$SEND/SuReSuite-introduction-and-3-use-cases.mp4"; echo "done: $SEND/SuReSuite-introduction-and-3-use-cases.mp4"; exit 0
 fi
 for c in node python3 ffmpeg pdftoppm; do command -v $c >/dev/null || { echo "missing: $c"; exit 1; }; done
@@ -42,11 +43,14 @@ if [ -n "$UCS" ]; then
     node node_modules/vite/bin/vite.js --port $PORT --strictPort --host 127.0.0.1 > "$WORK/vite.log" 2>&1 & SERVER=$!; trap 'kill $SERVER 2>/dev/null || true' EXIT
     for _ in $(seq 60); do curl -sf -o /dev/null "http://127.0.0.1:$PORT/" && break; sleep 1; done
   fi
-  if [[ $UCS == short* || $UCS == intro ]]; then
-    N=${UCS#short}; N=${N:-1}; CLIP=uc$N; NAME=use-case-$N-short; if [ "$UCS" = intro ]; then CLIP=intro; NAME=introduction; fi; D=$WORK/short-$CLIP
+  if [[ $UCS == short* || $UCS == intro || $UCS == platform ]]; then
+    N=${UCS#short}; N=${N:-1}; CLIP=uc$N; NAME=use-case-$N-short; if [ "$UCS" = intro ]; then CLIP=intro; NAME=introduction; elif [ "$UCS" = platform ]; then CLIP=platform; NAME=platform; fi; D=$WORK/short-$CLIP
     # The voice is Kokoro, an open model (Apache 2.0) that runs on this machine: 350 MB, downloaded once.
     M=$WORK/voice-model; mkdir -p "$M" "$D"; python3 -c "import kokoro_onnx, soundfile" 2>/dev/null || python3 -m pip install -q kokoro-onnx soundfile
     for f in kokoro-v1.0.onnx voices-v1.0.bin; do [ -f "$M/$f" ] || { curl -sfL --retry 3 -o "$M/$f.part" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f" && mv "$M/$f.part" "$M/$f"; }; done
+    if [ "$CLIP" = platform ]; then # Fig. 1 in the font of the slides; if the figure changes, change PARTS in film-short.mjs
+      (cd "$HERE/.." && pdflatex -interaction=nonstopmode -output-directory "$D" video/architecture.tex >/dev/null); pdftoppm -r 500 -singlefile -png "$D/architecture.pdf" "$D/architecture"
+    fi
     python3 "$HERE/voice.py" "$HERE/short-$CLIP.md" "$D" "$M"
     node "$HERE/film-short.mjs" "$D" $CLIP
     ffmpeg -y -loglevel error -i "$D/$NAME.mp4" -vf "fps=1/2.5,scale=640:-1,tile=4x5" -frames:v 1 "$D/sheet.png"
