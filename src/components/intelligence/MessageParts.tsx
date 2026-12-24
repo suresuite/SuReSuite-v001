@@ -308,7 +308,11 @@ export function ActivityGroup({ toolCalls }: { toolCalls: ChatToolCall[] }) {
 export function MetaRow({
   toolCalls = [],
   evidence,
+  lead = false,
 }: {
+  /** Drawn ABOVE the answer as one quiet line with no box (the work comes
+   *  first, the answer after it). Opens in place like the boxed row. */
+  lead?: boolean;
   toolCalls?: ChatToolCall[];
   // useProjectChat's part payloads are untyped JSON by design.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -335,12 +339,18 @@ export function MetaRow({
     : "grounded — " + citations.length + (citations.length === 1 ? " source" : " sources");
 
   return (
-    <div className="mt-1.5 overflow-hidden rounded-sm border border-[--hair-border] bg-[#fcfcfc]">
+    <div
+      data-work-line={lead ? "lead" : "box"}
+      className={cn("overflow-hidden", lead ? "mb-1.5" : "mt-1.5 rounded-sm border border-[--hair-border] bg-[#fcfcfc]")}
+    >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full flex-wrap items-center gap-1.5 px-2 py-1 text-left"
+        className={cn(
+          "flex flex-wrap items-center gap-1.5 text-left",
+          lead ? "min-h-11 hover:text-foreground md:min-h-7" : "w-full px-2 py-1",
+        )}
       >
         {hasSteps && (
           <>
@@ -355,12 +365,12 @@ export function MetaRow({
           </span>
         )}
         <ChevronRight
-          className={cn("ml-auto h-3 w-3 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")}
+          className={cn("h-3 w-3 shrink-0 text-muted-foreground transition-transform", !lead && "ml-auto", open && "rotate-90")}
         />
       </button>
 
       {open && (hasSteps || fallback || citations.length > 0) && (
-        <div className="border-t border-[--hair-border] bg-background px-2.5 py-1.5">
+        <div className={cn("bg-background py-1.5", lead ? "border-l-2 border-[--hair-border] pl-2.5" : "border-t border-[--hair-border] px-2.5")}>
           {toolCalls.map((c, i) => (
             <div key={"s" + i} className="flex items-center gap-[7px] py-0.5 font-mono text-[11px]">
               <StatusDot ok={c.ok} />

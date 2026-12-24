@@ -14,6 +14,7 @@ import { MessageBubble } from "./MessageBubble";
 import type { LiveParts } from "./parts/liveParts";
 import { plansFoldedIntoBriefs } from "./parts/briefOfMessage";
 import { InFlightLine } from "./parts/ProcessLine";
+import { ChatError } from "./ChatError";
 import { AssistantMascot } from "./AssistantMascot";
 import { CHAT_MODELS, ModelPicker, getModelLabel, getStoredModel, setStoredModel } from "./ModelPicker";
 
@@ -120,7 +121,7 @@ export function FloatingChatBubble() {
   const panelDimsRef = useRef<Dims>(panelDims);
   panelDimsRef.current = panelDims;
 
-  const { messages, loading, error, send, clear } = useProjectChat(QUICK_THREAD_ID);
+  const { messages, loading, error, send, clear, retry } = useProjectChat(QUICK_THREAD_ID);
 
   // Keep the selected model within the user's allowed set.
   useEffect(() => {
@@ -137,6 +138,8 @@ export function FloatingChatBubble() {
   const hidden =
     !user ||
     location.pathname.startsWith("/auth") ||
+    // The page IS the assistant: a second launcher there only covers the thread.
+    location.pathname.startsWith("/project-intelligence") ||
     !canFeature("ai_chat") ||
     !canFeature("ai_chat_launcher");
 
@@ -341,6 +344,7 @@ export function FloatingChatBubble() {
           messages={messages}
           loading={loading}
           error={error}
+          onRetry={retry}
           input={input}
           onInputChange={setInput}
           onSubmit={onSubmit}
@@ -487,6 +491,7 @@ export interface ChatBubblePanelProps {
   messages: ChatMessage[];
   loading: boolean;
   error: string | null;
+  onRetry?: (() => void) | null;
   input: string;
   onInputChange: (value: string) => void;
   onSubmit: () => void;
@@ -521,6 +526,7 @@ export function ChatBubblePanel({
   messages,
   loading,
   error,
+  onRetry = null,
   input,
   onInputChange,
   onSubmit,
@@ -568,9 +574,7 @@ export function ChatBubblePanel({
         {/* §30.6: one honest line while a turn is in flight. */}
         {loading && <InFlightLine />}
         {error && (
-          <div className="rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">
-            {error}
-          </div>
+          <ChatError error={error} onRetry={onRetry} />
         )}
       </div>
 

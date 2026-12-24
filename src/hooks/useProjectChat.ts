@@ -1,3 +1,4 @@
+import { isFailedQuestion } from "@/lib/chat/chatError";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -124,6 +125,7 @@ export function useProjectChat(threadId: string | null) {
   const [messages, setMessages] = useState<ChatMessage[]>(thread?.messages ?? []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const lastSendRef = useRef<{ text: string; opts: SendOptions } | null>(null);
   const lastKey = useRef<string | null>(null);
   // H3 (§21.4): the resume poster reads live state from refs — it fires from
   // realtime/apply callbacks outside the render cycle.
@@ -170,13 +172,21 @@ export function useProjectChat(threadId: string | null) {
       const projectId = opts.projectId !== undefined ? opts.projectId : (thread?.projectId ?? null);
       const agentId = opts.agentId ?? thread?.agentId ?? null;
 
-      const userMsg: ChatMessage = { id: newId(), role: "user", content: trimmed, createdAt: Date.now() };
-      const withUser = [...messages, userMsg];
-      setMessages(withUser);
-      persist(withUser);
-      // Chat store (M0): the client owns the user-message append; the server
-      // appends the assistant reply. No-op while chat_history_sync is off.
-      if (threadId) void threads.appendMessageToStore(threadId, userMsg);
+      lastSendRef.current = { text: trimmed, opts };
+      // A question whose turn failed is still the thread's last message.
+      // Asking it again (Retry, or typing it once more) answers THAT
+      // message: the question is not stacked a second time.
+      const last = messages[messages.length - 1];
+      const reuse = isFailedQuestion(messages, error, trimmed);
+      const userMsg: ChatMessage = reuse ? last : { id: newId(), role: "user", content: trimmed, createdAt: Date.now() };
+      const withUser = reuse ? messages : [...messages, userMsg];
+      if (!reuse) {
+        setMessages(withUser);
+        persist(withUser);
+        // Chat store (M0): the client owns the user-message append; the server
+        // appends the assistant reply. No-op while chat_history_sync is off.
+        if (threadId) void threads.appendMessageToStore(threadId, userMsg);
+      }
 
       // Access control: block disallowed features/models and over-budget calls
       // before we ever reach the LLM, with a clear, actionable reason.
@@ -204,7 +214,7 @@ export function useProjectChat(threadId: string | null) {
       // (providers.ts). Sending the entire thread grew the request without
       // bound for no benefit — and on a long thread the provider rejected it.
       // Mirror the server's window here so the wire payload stays bounded.
-      const history = messages
+      const history = (reuse ? messages.slice(0, -1) : messages)
         .slice(-HISTORY_TURNS)
         .map((m) => ({ role: m.role, content: m.content.slice(0, HISTORY_CHARS_PER_TURN) }));
 
@@ -274,8 +284,17 @@ export function useProjectChat(threadId: string | null) {
         setLoading(false);
       }
     },
-    [loading, messages, user, thread, persist, caps, threadId, threads],
+    [loading, messages, error, user, thread, persist, caps, threadId, threads],
   );
+
+  /** Ask the failed question again, in place. Null when there is nothing to retry. */
+  const lastSend = lastSendRef.current;
+  const tail = messages[messages.length - 1];
+  const canRetry = Boolean(error) && !loading && tail?.role === "user" && lastSend?.text === tail.content;
+  const retry = useCallback(() => {
+    const again = lastSendRef.current;
+    if (again) void send(again.text, again.opts);
+  }, [send]);
 
   // One resume turn: ask the server, render its answer (or nothing for a
   // noop), and surface a failure. Never throws.
@@ -387,5 +406,5 @@ export function useProjectChat(threadId: string | null) {
     return registerPlanResumePoster(serverThreadId, sendResume);
   }, [threadId, threads, sendResume]);
 
-  return { messages, loading, error, send, clear };
+  return { messages, loading, error, send, clear, retry: canRetry ? retry : null };
 }

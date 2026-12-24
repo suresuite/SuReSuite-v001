@@ -33,6 +33,7 @@ import type { LiveParts } from "@/components/chat/parts/liveParts";
 import { AGENT_COLOR, AGENT_MONO, KX_TIGHT, LAYER, READING_COL, Segmented, tint } from "./piUi";
 import { ChatComposer } from "./ChatComposer";
 import { MessageStream } from "./MessageStream";
+import { ChatError } from "@/components/chat/ChatError";
 import { MemoryPanel } from "./SidebarPanels";
 import { SuggestedActions } from "./SuggestedActions";
 import { cn } from "@/lib/utils";
@@ -88,7 +89,7 @@ export function ChatWorkspace({
   fullScreen = false,
   onFullScreenChange = () => {},
 }: ChatWorkspaceProps) {
-  const { messages, loading, error, send } = useProjectChat(threadId);
+  const { messages, loading, error, send, retry } = useProjectChat(threadId);
   const agent = agentId ? getAgent(agentId) : null;
   const submit = () => {
     const text = input.trim();
@@ -152,6 +153,7 @@ export function ChatWorkspace({
       messages={messages}
       loading={loading}
       error={error}
+      onRetry={retry}
       threadMode={threadMode}
       onModeChange={onModeChange}
       onSend={sendFromBrief}
@@ -175,6 +177,8 @@ export interface ChatWorkspaceViewProps {
   messages: ChatMessage[];
   loading: boolean;
   error: string | null;
+  /** Asks the failed question again in place; null when nothing can be retried. */
+  onRetry?: (() => void) | null;
   threadMode: "ask" | "review";
   onModeChange: (m: "ask" | "review") => void;
   /** §30.6: posts a Decision Brief's next step as the user's next message. */
@@ -205,6 +209,7 @@ export function ChatWorkspaceView({
   messages,
   loading,
   error,
+  onRetry = null,
   threadMode,
   onModeChange,
   onSend,
@@ -338,9 +343,7 @@ export function ChatWorkspaceView({
 
             {composer}
             {error && (
-              <div className="mt-2 rounded-sm border border-[#f0c7cb] bg-[#fdf2f3] px-3 py-2 text-[12.5px] text-[#8a2a30]">
-                {error}
-              </div>
+              <ChatError error={error} onRetry={onRetry} className="mt-2" />
             )}
           </div>
         </div>
@@ -355,6 +358,7 @@ export function ChatWorkspaceView({
             onModeChange={onModeChange}
             mergedMeta
             onSend={onSend}
+            onRetry={onRetry}
             liveParts={liveParts}
             containerClassName={cn(READING_COL, "gap-3 px-4 pb-4 pt-3.5")}
           />
