@@ -94,7 +94,7 @@ assistant why the agents acted and what would happen in another scenario.
 
 \section{Introduction}
 Supply chains face frequent and often unexpected disruptions~\cite{sheffi2005}. When a
-supplier stops delivering, a manufacturer has to replan its material flows before
+supplier is disrupted, a manufacturer has to replan its material flows before
 customer orders are lost. In practice, however, signals from deep-tier suppliers
 arrive weeks late, plans are fixed for the planning
 cycle, and procurement, production, and sales decide separately. Moreover, firms often
@@ -160,10 +160,10 @@ fulfillment agent asks customer agents to push out orders that cannot be met.
 \looseness=-1
 The agents act before, during, and after a disruption. Before a disruption, the
 network analyst agent identifies nexus materials, whose disruption leads to
-disproportionate performance loss, and the financial control agent allocates the protection
+disproportionate performance loss, and the financial control agent allocates the resilience
 budget to them first. When a tier-2 supplier reports a problem, the risk sensor traces it
 to the affected tier-1 supplier and updates its estimate every week. During and after
-the disruption, the agents book alternative capacity, add overtime, push out orders,
+the disruption, the agents order from alternative suppliers, add overtime, push out orders,
 and clear the backlog. Every week, the planning lead tests
 candidate plans in a digital twin, which uses the agents' current estimates rather than
 the actual disruption, and executes the best plan. All messages and decisions are
@@ -201,7 +201,7 @@ In the three use cases (Fig.~\ref{fig:overview}, Table~\ref{tab:cases}), the age
 fulfill almost all orders,
 whereas traditional planning loses about a quarter of the demand. The agents gain eight
 weeks of warning, and in a false alarm
-their precautions cause no extra cost. The LLM advisors added little to the rule-based
+their resilience investments cause no extra cost. The LLM advisors added little to the rule-based
 agents, and in the false alarm the simulation check rejected all their proposals, so the
 LLM could not worsen the result. Results are means of \Reps\ paired replications in a stylized network with one
 LLM.
@@ -236,7 +236,7 @@ or a poster stand.
 the platform at \demourl. Visitors operate the platform themselves in three steps.
 \begin{enumerate}
   \item \emph{Define a disruption} (2 minutes). The visitor selects a use case and sets
-        which supplier stops, when, for how long, and the protection budget. The run
+        which supplier is disrupted, when, for how long, and the resilience budget. The run
         starts on the cloud workers.
   \item \emph{Follow the agents' negotiation} (4 minutes). Week by week, the platform
         shows the agents' messages next to the result of traditional planning. The
@@ -246,7 +246,7 @@ the platform at \demourl. Visitors operate the platform themselves in three step
   \item \emph{Ask the LLM assistant} (4 minutes). In Project Intelligence
         (Fig.~\ref{fig:pi}), the visitor asks why the agents acted (``Why did financial
         control refuse part mC?'') and what would happen in another scenario (``What if
-        Supplier~A stopped two weeks earlier?''). The assistant answers from the
+        the disruption at Supplier~A started two weeks earlier?''). The assistant answers from the
         decision trace, cites the records it used, and starts the new run, so that the
         visitor can compare both results.
 \end{enumerate}
