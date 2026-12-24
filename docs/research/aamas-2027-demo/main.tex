@@ -62,17 +62,19 @@ on Autonomous Agents and Multiagent Systems (AAMAS 2027)}{3--7 May 2027}{Hanoi, 
 \email{dmitry.ivanov@hwr-berlin.de}
 
 \begin{abstract}
-Supply chain disruptions require manufacturers to replan procurement, production, and
-sales quickly. Multi-agent systems (MAS) could support such planning, but few platforms
-allow planners to apply MAS to their own supply chain and compare them with traditional
-planning. We demonstrate \emph{SuReSuite}, a web platform for supply chain resilience.
-Rule-based agents represent the departments of a manufacturer, replan every week,
-negotiate with supplier and customer agents, and test their plans in simulation. Large language models (LLMs) support the agents in two
-roles. LLM advisors propose planning parameters to the agents, and a simulation check accepts a
-proposal only where it improves the result. An LLM assistant answers planners' questions
-about the agents' decisions from the decision trace. In the demonstration,
-visitors define a supplier disruption, follow the agents' negotiation, and ask the
-assistant why the agents acted and what would happen in another scenario.
+Supply chain disruptions require manufacturers to replan quickly, but traditional
+planning reacts late, follows a fixed planning cycle, and allocates resilience
+investments by spend. We demonstrate \emph{SuReSuite}, a web platform for supply chain
+resilience on which planners apply a multi-agent system (MAS) to their own supply chain,
+under role-based data governance. Seven department agents plan together with supplier
+and customer agents before, during, and after a disruption: they identify nexus
+materials, trace disruption signals from tier-2 suppliers, negotiate through FIPA
+protocols, and test their plans weekly in a digital twin. In the agentic AI option, LLM
+advisors propose planning parameters, which a simulation check accepts only where they
+improve the result, and an LLM assistant explains the agents' decisions from their
+decision trace. Under a supplier disruption, the agents raise the fill rate from
+\FillStatic\% under traditional planning to \FillTower\%. Visitors try the platform
+themselves on the Control Tower and Project Intelligence pages.
 \textbf{Video:} \videourl.
 \end{abstract}
 
