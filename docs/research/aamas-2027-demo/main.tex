@@ -79,7 +79,7 @@ assistant why the agents acted and what would happen in another scenario.
 \begin{teaserfigure}
   \centering
   \includegraphics[width=\textwidth]{figures/screen-overview}
-  \caption{The three use cases on the SuReSuite platform (unedited screenshot). Each card
+  \caption{The three use cases on the Control Tower page of SuReSuite (unedited screenshot). Each card
   states the planning question, the steps of the agents, and their result compared with
   traditional planning in the same scenario.}
   \Description{Screenshot of three cards side by side: Prepare and react, Sense assess
@@ -224,26 +224,28 @@ Optionally, we need one power outlet near the screen. Our laptop has only USB-C 
 so we bring a USB-C-to-HDMI adapter and a USB-C power supply. We do not need a table
 or a poster stand.
 
-\paragraph{Demonstration plan.} The demonstration takes ten minutes and runs live on
-the platform at \demourl. Visitors operate the platform themselves in three steps.
+\paragraph{Demonstration plan.} We first introduce SuReSuite briefly. Visitors then try
+the platform themselves, live at \demourl, and explore how the agents work and interact.
+They use two interfaces:
 \begin{enumerate}
-  \item \emph{Define a disruption} (2 minutes). The visitor selects a use case and sets
-        which supplier is disrupted, when, for how long, and the resilience budget. The run
-        starts on the cloud workers.
-  \item \emph{Follow the agents' negotiation} (4 minutes). Week by week, the platform
-        shows the agents' messages next to the result of traditional planning. The
-        procurement agent requests capacity from suppliers and bids for it,
-        and the financial control agent approves or refuses the extra cost. Visitors can open any
-        agent or message to see its rule, inputs, and reason.
-  \item \emph{Ask the LLM assistant} (4 minutes). In Project Intelligence
-        (Fig.~\ref{fig:pi}), the visitor asks why the agents acted (``Why did financial
-        control refuse part mC?'') and what would happen in another scenario (``What if
-        the disruption at Supplier~A started two weeks earlier?''). The assistant answers from the
-        decision trace, cites the records it used, and starts the new run, so that the
-        visitor can compare both results.
+  \item The \textbf{Control Tower page} (Fig.~\ref{fig:overview}). Visitors select a use
+        case and define a supplier disruption: which supplier is disrupted, when, for how
+        long, and the resilience budget. Week by week, the page shows the agents'
+        messages next to the result of traditional planning. The procurement agent
+        requests capacity from the supplier agents and bids for it, the financial
+        control agent approves or refuses the extra cost, and the fulfillment agent asks
+        the customer agents to push out orders. Visitors can open any agent or message
+        to see its rule, inputs, and reason.
+  \item The \textbf{Project Intelligence page} (Fig.~\ref{fig:pi}), where visitors
+        question the LLM assistant about the same run. They ask why the agents acted
+        (``Why did financial control refuse part mC?'') and what would happen in another
+        scenario (``What if the disruption at Supplier~A started two weeks earlier?'').
+        The LLM assistant answers from the decision trace, cites the records it used,
+        and starts the new run, so that visitors can compare both results.
 \end{enumerate}
-If the internet connection fails, the platform replays recorded runs offline. Step~3,
-however, requires the connection.
+Visitors continue at their own pace while we answer their questions. If the internet
+connection fails, the Control Tower page replays recorded runs offline; the Project
+Intelligence page requires the connection.
 
 \begin{figure}[h]
   \centering
@@ -253,8 +255,8 @@ however, requires the connection.
   \fbox{\parbox[c][4.2cm][c]{0.92\columnwidth}{\centering\small
     [Screenshot to come: Project Intelligence answering\\
     ``Why did financial control refuse part mC?'' from the run's decision trace]}}
-  \caption{Project Intelligence: a visitor asks the LLM assistant about the agents' run,
-  and the answer cites the records of the decision trace.}
+  \caption{The Project Intelligence page: a visitor asks the LLM assistant about the
+  agents' run, and the answer cites the records of the decision trace.}
   \Description{Screenshot of the Project Intelligence chat: a question about the agents'
   decisions and the assistant's answer citing records from the run.}
   \label{fig:pi}
