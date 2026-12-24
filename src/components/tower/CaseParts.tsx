@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { ArrowRight, Download, FileText, Info as InfoIcon, Mail, Play } from "lucide-react";
+import { Suspense, useMemo, useState, type ReactNode } from "react";
+import { ArrowRight, Download, FileText, Info as InfoIcon, Mail } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -11,6 +11,12 @@ import { study } from "@/lib/sim/demoStory";
 import { recordedRun } from "@/lib/sim/demoStoryTrace";
 import { partyFace } from "@/lib/sim/towerAgents";
 import type { LogLine } from "@/lib/sim/towerCases";
+import { samePlan } from "@/lib/sim/towerRunView";
+import { lazyChunk } from "@/lib/lazyChunk";
+import type { LivePlan } from "@/lib/sim/towerLive";
+import type { LiveResult } from "@/lib/sim/towerLiveRun";
+
+const LiveEngine = lazyChunk(() => import("./LiveEngine"));
 
 export const Micro = ({ children, className }: { children: ReactNode; className?: string }) => (
   <span className={cn("text-[11px] font-medium uppercase tracking-wide text-muted-foreground", className)}>{children}</span>
@@ -51,19 +57,20 @@ export function Block({ n, title, aside, children, id }: { n: number; title: str
 }
 
 /** What the figures rest on, and the one way to run. A replay says that it is one. */
-export function RunBar({ stale, log, onRan }: { stale: boolean; log: LogLine[]; onRan?: () => void }) {
+export function RunBar({ stale, log, plan, live, onLive }: { stale: boolean; log: LogLine[]; plan: LivePlan; live: LiveResult | null; onLive: (r: LiveResult | null) => void }) {
   const [open, setOpen] = useState(false);
   const [who, setWho] = useState("");
+  const current = live ? samePlan(live.plan, plan) : false;
   const agents = useMemo(() => [...new Set(log.map((l) => l.from))], [log]);
   const shown = who ? log.filter((l) => l.from === who || l.to === who) : log;
   const facts: [string, string][] = [
-    ["Data", `Demo network: ${study.network.products.length} products, ${study.network.suppliers.length} suppliers, ${study.network.customers.length} customers`],
+    ["Data", `Demo project: ${study.network.suppliers.length} suppliers, ${study.network.materials.length} parts, ${study.network.customers.length} customers`],
     ["Baseline", "Usual plan, no agents"],
     ["Engine", `scsim ${study.engine_version}`],
     ["Runs", `${study.replications}, seed ${study.seed}`],
   ];
   const download = () => {
-    const blob = new Blob([JSON.stringify({ engine: study.engine_version, seed: study.seed, run: recordedRun.replication, lines: shown }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(live ? { live: true, engine: live.engine, seed: live.seed, lines: shown } : { engine: study.engine_version, seed: study.seed, run: recordedRun.replication, lines: shown }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "control-tower-log.json";
@@ -78,22 +85,32 @@ export function RunBar({ stale, log, onRan }: { stale: boolean; log: LogLine[]; 
             <div key={k} className="flex min-w-0 flex-col"><dt><Micro>{k}</Micro></dt><dd className="text-[13px]">{v}</dd></div>
           ))}
         </dl>
-        <Button className="min-h-11 md:h-9 md:min-h-0" data-testid="run" onClick={() => { setOpen(true); onRan?.(); }}>
-          <Play className="mr-1.5 h-4 w-4" aria-hidden />Replay run
-        </Button>
       </div>
-      <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-provenance>
-        <Chip tone={TONE.pending}>Replay</Chip>Replayed from the study, not a live run.
-        <Info label="the replay">Averages of {study.replications} runs; the log is run {recordedRun.replication} of {recordedRun.ofReplications}. A live run on your own data needs a signed-in project.</Info>
-      </p>
-      {stale && (
+      <Suspense fallback={null}><LiveEngine plan={plan} recorded={!stale} onResult={onLive} /></Suspense>
+      {live ? (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-provenance="live-page">
+          <Chip tone={TONE.agents}>Live</Chip>This page now shows your live run.
+          <Info label="the live run">Agent exchanges, charts, figures and the recommendation are this run{"\u2019"}s. Only the comparison block under the result is a separate recorded study.</Info>
+        </p>
+      ) : (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-provenance>
+          <Chip tone={TONE.pending}>Recorded</Chip>The rest of this page shows the recorded run.
+          <Info label="the recorded run">Averages of {study.replications} runs; the log is run {recordedRun.replication} of {recordedRun.ofReplications}. Run live computes the same project now, with your inputs, and redraws this page from it.</Info>
+        </p>
+      )}
+      {live && !current && (
         <p role="status" data-testid="stale" className="rounded-sm border border-[var(--brand-red)] px-3 py-2 text-[13px] text-[var(--brand-red)]">
-          Your inputs differ from the recorded run. The figures below are still the recorded ones until a live run is made.
+          Your inputs changed since this run. Run again.
+        </p>
+      )}
+      {stale && !live && (
+        <p role="status" data-testid="stale" className="rounded-sm border border-[var(--brand-red)] px-3 py-2 text-[13px] text-[var(--brand-red)]">
+          Your inputs differ from the recorded run. Run live to compute them.
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2 border-t border-[var(--hair-divider)] pt-3">
         <button type="button" className="min-h-11 text-sm font-medium underline-offset-2 hover:underline md:min-h-0" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="log-toggle">
-          {open ? "Hide the log" : `Show the log (${log.length} lines)`}
+          {open ? "Hide the log" : `Show the ${live ? "live " : ""}log (${log.length} lines)`}
         </button>
         {open && (
           <>

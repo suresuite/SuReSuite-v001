@@ -505,7 +505,7 @@
           "args": {
             "run_id": "dddddddd-0000-4000-8000-000000000001",
             "week": 31,
-            "agent": "procurement MANAGER"
+            "agent": "supply AGENT"
           },
           "expect": {
             "kind": "table",

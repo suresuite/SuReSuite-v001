@@ -10,7 +10,7 @@ the demonstration reads (docs/demo/plan.md, WP D1):
 
 * ``control-tower.json`` — every table of the page as data, plus the weekly series
   the story screen draws (orders filled, the key customer's service, backlog,
-  Supplier A's capacity) per ladder arm;
+  the disrupted supplier's capacity) per ladder arm;
 * ``control-tower-trace.json`` — the decision trace of ONE replication of the full
   control tower, the one closest to the arm's average, for the weeks that matter,
   in the shape ``normalizeTrace`` (src/lib/sim/decisionTrace.ts) reads.
@@ -21,10 +21,14 @@ fails when ANY committed file differs from what the script produces now
 
 Design (docs/design/multi-agent-coordination.md §11):
 
-* **One company, one bad quarter.** Three products share one material (mA) whose
-  primary supplier (A) goes down for sixteen weeks; a rival buyer surges at the
-  alternative (B) the same week; the key account (K) doubles its orders of P2
-  four weeks later. A tier-2 signal and K's own forecast give warning.
+* **One company, one bad quarter, on the demo project.** The world is the
+  platform's demo project (scripts/demo_project/dataset.json, the control-unit
+  assembly) under its own policies. The microcontroller's main supplier (Kestrel)
+  goes down for sixteen weeks; a rival buyer surges at the other source (Orrin)
+  the same week; the key account (the assembly customer) nearly doubles its
+  orders four weeks later. A tier-2 signal (the fictional firm of
+  docs/demo/news-article.md, assumed to feed Kestrel) and the key account's own
+  forecast give warning.
 * **A ladder, not a menu.** Each arm adds one act to the one above it, so every
   paired Δ is the value of that act alone: ``static`` → ``central weekly`` →
   ``v1 agents`` (sense, negotiate, calibrate) → ``+ prepare`` (Act 1: nexus-
@@ -96,96 +100,107 @@ REPS = 12
 SEED = 2027
 ONSET, WEEKS = 30, 16
 SURGE_AT, SURGE_WEEKS = 34, 12
-BUDGET = 1000.0
-BUDGETS = (500.0, 1000.0, 2000.0)
+BUDGET = 5000.0
+BUDGETS = (2500.0, 5000.0, 10000.0)
 
-THIN = {"coverage_weeks": {"nominal": 3, "alert": 3, "crisis": 3}}
 OFF = dict(negotiation=False, eta_calibration=False, risk_sensing=False)
-RIVAL = [{"supplier_id": "B", "surge_with": "A", "extra_units_per_week": 120,
+
+# ── The world: the platform's demo project ──────────────────────────────────────
+# The network is not written here. It is scripts/demo_project/dataset.json (the
+# control-unit assembly the demo project holds), mapped by the same two calls a run
+# in the Simulation Lab makes (sim_worker.local.project_data_from_snapshots →
+# scsim.io.from_project_data), under the policy snapshot the platform builds for it (PLATFORM). The study
+# adds only the quarter's events and the roles its firms play in them.
+DATASET = ROOT / "scripts" / "demo_project" / "dataset.json"
+PLATFORM = ROOT / "scripts" / "control_tower_project" / "platform.json"
+TABLES = ("suppliers", "materials", "products", "bom_multi_level", "inbound", "outbound")
+SUP_A = "S-MCU"                     # Kestrel Microsystems: 70 % of the microcontroller
+SUP_B = "S-MCU2"                    # Orrin Semiconductor: the other 30 %, and the alternative
+KEY_CUSTOMER = "C-ASSEMBLY"         # the key account
+PRODUCT = "P-CONTROL"
+# The one thing the study adds to the project's rows: who the customers are and that the
+# key account is served first. The demo project's files name its customers only on lanes.
+CUSTOMERS = [{"customer_id": "C-ASSEMBLY", "name": "Assembly customer (key account)", "priority_weight": 3},
+             {"customer_id": "C-SERVICE", "name": "Service customer", "priority_weight": 1}]
+UPSTREAM = "T2-X"                   # the firm of the warning (docs/demo/news-article.md); that it feeds Kestrel is the study's assumption
+
+RIVAL = [{"supplier_id": SUP_B, "surge_with": SUP_A, "extra_units_per_week": 200,
           "max_premium_pct": 40}]
-SIGNAL = [{"target_id": "T2-X", "sensed_week": ONSET - 8, "status": "verified",
+SIGNAL = [{"target_id": UPSTREAM, "sensed_week": ONSET - 8, "status": "verified",
            "duration_estimate_weeks": WEEKS - 2, "onset_delay_weeks": 8}]
-EXPOSURE = [{"upstream_id": "T2-X", "supplier_id": "A", "confidence": "verified"}]
-DEMAND_SIGNAL = [{"product_id": "P2", "customer_id": "K", "sensed_week": SURGE_AT - 8,
+EXPOSURE = [{"upstream_id": UPSTREAM, "supplier_id": SUP_A, "confidence": "verified"}]
+DEMAND_SIGNAL = [{"product_id": PRODUCT, "customer_id": KEY_CUSTOMER, "sensed_week": SURGE_AT - 8,
                   "start_week": SURGE_AT, "duration_weeks": SURGE_WEEKS, "factor_estimate": 1.7}]
-KEY = ["K"]
+KEY = [KEY_CUSTOMER]
 # The LLM strategist (docs/demo/storyline.md §5b): the two moments it judges at, and
 # the replication whose situation it is briefed on (the one the trace shows).
 MOMENTS = (ONSET - 8, SURGE_AT - 8)
-LLM_REPLICATION = 3
-# Every arm serves the key account first when supply is short (P-C.2), and
-# fulfils per customer row (P-C.1) so key-account service is measurable.
-CUSTOMER_POLICIES = {
-    "customer_allocation": {"rule": "priority", "priority_weights": {"K": 3.0, "R1": 1.0, "R2": 1.0}},
-    "unmet_demand_handling": {"rule": "lost_sales", "row_overrides": {"K::P2": {}}},
-}
+LLM_REPLICATION = 6
+
+_MAPPED: dict = {}
+
+
+def _mapped():
+    """The demo project as the engine receives it: (network, the project's policies, names)."""
+    if not _MAPPED:
+        sys.path.insert(0, str(ROOT / "sim-worker"))
+        from scsim.io import from_project_data
+        from sim_worker.local import project_data_from_snapshots
+
+        ds = json.loads(DATASET.read_text(encoding="utf-8"))
+        data = project_data_from_snapshots(
+            {"schema_version": 2, "inputs": {**{k: ds[k] for k in TABLES}, "customers": CUSTOMERS}},
+            # The policies /policies shows for this project (its defaults, the key account served
+            # first, unmet demand lost): the snapshot the platform itself builds, so the study
+            # and a run in the Lab read the same policy values.
+            json.loads(PLATFORM.read_text(encoding="utf-8"))["policy"],
+            {"horizon_days": HORIZON * 7, "replications": REPS, "seed": SEED},
+            ds["project"]["model"])
+        sc = from_project_data(data).scenario
+        names = {x["supplier_id"]: x["name"] for x in ds["suppliers"]}
+        names.update({x["material_id"]: x["name"] for x in ds["materials"]})
+        names.update({x["product_id"]: x["name"] for x in ds["products"]})
+        names.update({x["customer_id"]: x["name"] for x in CUSTOMERS})
+        _MAPPED.update(network=sc.network, policies=dict(sc.policies), names=names, project=ds["project"]["name"])
+    return _MAPPED
+
+
+def _short(key: str, name: str) -> str:
+    """A supplier by its first word (Kestrel); a customer without its bracket; anything else as named."""
+    if key in {x["customer_id"] for x in CUSTOMERS}:
+        return name.split(" (")[0]
+    if key.startswith("S-"):
+        return name.split(" ")[0]
+    return name.split(" (")[0]
 
 
 def network() -> Network:
-    """mA is the nexus: every product needs it, A supplies it, B is the costlier
-    alternative and also supplies P1/P2's mB. P2 runs near its plant capacity, so
-    a surge cannot be met from the week it lands."""
-    nd = DemandModel.NORMAL
-    return Network(
-        suppliers=[Supplier(id="A", capacity_per_week=160), Supplier(id="B", capacity_per_week=220),
-                   Supplier(id="C", capacity_per_week=120), Supplier(id="D", capacity_per_week=200),
-                   Supplier(id="E", capacity_per_week=90)],
-        materials=[Material(id="mA", cost=1.5), Material(id="mB", cost=3.0),
-                   Material(id="mC", cost=8.0), Material(id="mD", cost=2.0)],
-        products=[
-            Product(id="P1", unit_price=30.0, demand_mode=60, demand_cv=0.15, demand_model=nd,
-                    production_capacity=110),
-            Product(id="P2", unit_price=45.0, demand_mode=40, demand_cv=0.15, demand_model=nd,
-                    production_capacity=46),
-            Product(id="P3", unit_price=60.0, demand_mode=25, demand_cv=0.15, demand_model=nd,
-                    production_capacity=45),
-        ],
-        bom=[BomLine(product_id="P1", material_id="mA", rate=1),
-             BomLine(product_id="P1", material_id="mB", rate=1),
-             BomLine(product_id="P1", material_id="mD", rate=1),
-             BomLine(product_id="P2", material_id="mA", rate=1),
-             BomLine(product_id="P2", material_id="mB", rate=1),
-             BomLine(product_id="P3", material_id="mA", rate=1),
-             BomLine(product_id="P3", material_id="mC", rate=1)],
-        supplier_links=[
-            SupplierLink(supplier_id="A", material_id="mA", cost=1.5, lead_time_weeks=2),
-            SupplierLink(supplier_id="B", material_id="mA", cost=1.9, lead_time_weeks=3),
-            SupplierLink(supplier_id="B", material_id="mB", cost=3.0, lead_time_weeks=2),
-            SupplierLink(supplier_id="C", material_id="mC", cost=8.0, lead_time_weeks=3),
-            SupplierLink(supplier_id="E", material_id="mC", cost=9.0, lead_time_weeks=3),
-            SupplierLink(supplier_id="D", material_id="mD", cost=2.0, lead_time_weeks=6),
-        ],
-        customers=[Customer(id="K", priority=3), Customer(id="R1"), Customer(id="R2")],
-        customer_links=[CustomerLink(customer_id="K", product_id="P1", share=0.3),
-                        CustomerLink(customer_id="R1", product_id="P1", share=0.4),
-                        CustomerLink(customer_id="R2", product_id="P1", share=0.3),
-                        CustomerLink(customer_id="K", product_id="P2", share=0.5),
-                        CustomerLink(customer_id="R1", product_id="P2", share=0.5),
-                        CustomerLink(customer_id="K", product_id="P3", share=0.6),
-                        CustomerLink(customer_id="R2", product_id="P3", share=0.4)],
-    )
+    """The demo project's network. The microcontroller is the part with two sources:
+    Kestrel (SUP_A) ships 70 % of it and Orrin (SUP_B) the rest."""
+    return _mapped()["network"].model_copy(deep=True)
 
 
 def outage() -> DisruptionEvent:
-    return DisruptionEvent(target_id="A", start=ONSET, duration=WEEKS,
+    return DisruptionEvent(target_id=SUP_A, start=ONSET, duration=WEEKS,
                            effect_type=EffectType.CAPACITY_REDUCTION, capacity_factor=0.0)
 
 
 def surge() -> DemandShock:
-    return DemandShock(product_id="P2", customer_id="K", start_week=SURGE_AT,
+    return DemandShock(product_id=PRODUCT, customer_id=KEY_CUSTOMER, start_week=SURGE_AT,
                        duration_weeks=SURGE_WEEKS, factor=1.8)
 
 
 # A world: (key, description, events, shocks, rival, supply signal, demand signal)
 WORLDS = [
     ("perfect storm",
-     f"A's capacity is zero for weeks {ONSET}–{ONSET + WEEKS - 1}, a rival buyer moves 120 units/week "
-     f"to B when A goes down, and K orders 1.8× its P2 for weeks {SURGE_AT}–{SURGE_AT + SURGE_WEEKS - 1}; "
-     f"a tier-2 signal is sensed in week {ONSET - 8} and K's forecast in week {SURGE_AT - 8}",
+     f"Kestrel's capacity is zero for weeks {ONSET}–{ONSET + WEEKS - 1}, a rival buyer moves "
+     f"{RIVAL[0]['extra_units_per_week']} units/week to Orrin when Kestrel goes down, and the key account "
+     f"orders 1.8× its control units for weeks {SURGE_AT}–{SURGE_AT + SURGE_WEEKS - 1}; "
+     f"a tier-2 signal is sensed in week {ONSET - 8} and the key account's forecast in week {SURGE_AT - 8}",
      True, True, True, True, True),
-    ("supply only", "The outage, the rival and the tier-2 signal; K's demand is normal",
+    ("supply only", "The outage, the rival and the tier-2 signal; the key account's demand is normal",
      True, False, True, True, False),
-    ("demand only", "K's surge and its forecast; no supplier is disrupted", False, True, False, False, True),
+    ("demand only", "The key account's surge and its forecast; no supplier is disrupted", False, True, False, False, True),
     ("false alarm", "Both warnings arrive and nothing happens", False, False, False, True, True),
     ("calm", "No event, no warning", False, False, False, False, False),
 ]
@@ -199,7 +214,7 @@ def settings() -> SimulationSettings:
 
 def scenario(world: tuple, cp: Optional[dict]) -> Scenario:
     _, _, has_outage, has_surge, rival, sig, dsig = world
-    pol: dict = {"inventory_control": THIN, **CUSTOMER_POLICIES}
+    pol: dict = dict(_mapped()["policies"])
     if cp is not None:
         c = dict(cp, key_customers=KEY)
         if rival:
@@ -249,7 +264,7 @@ KEYS = ("fill_rate", "lost_sales_value", "cost_of_resilience", "revenue", "cp_ke
 class _Observer:
     """Reads, at the end of every week of every replication, what the engine
     already holds: the key customer's served and demanded value, and Supplier
-    A's capacity factor. It is appended to the last phase of a compiled
+    the disrupted supplier's capacity factor. It is appended to the last phase of a compiled
     scenario's dispatch, writes nothing, draws nothing, and ignores a
     rehearsal's belief copy (which runs through the same dispatch)."""
 
@@ -260,7 +275,7 @@ class _Observer:
         cust = [rid.split("::", 1)[0] for rid in m.row_ids]
         self.key = np.array([c in KEY for c in cust])
         self.price = m.unit_price[m.row_prod]
-        self.sup_a = list(m.sup_ids).index("A")
+        self.sup_a = list(m.sup_ids).index(SUP_A)
         # For the replay file: which customer each demand row belongs to, and
         # which supplier each order line goes to.
         self.customers = sorted(set(cust))
@@ -344,7 +359,8 @@ def fmt(x: np.ndarray, d: int) -> str:
     m, h = mean_ci(x)
     if np.isnan(m):
         return "—"
-    return f"{m:,.{d}f}" if h == 0.0 else f"{m:,.{d}f} ± {h:,.{d}f}"
+    # The half-width as printed: one that rounds to zero is not shown (the JSON holds the same rounding).
+    return f"{m:,.{d}f}" if round(h, d) == 0.0 else f"{m:,.{d}f} ± {h:,.{d}f}"
 
 
 def diff(a: np.ndarray, b: np.ndarray, d: int) -> str:
@@ -468,14 +484,15 @@ def section_worlds(rows: list[dict]) -> list[str]:
 
 
 LIMITS = [
-    "One stylised network (three products, five suppliers, three customers). It shows "
-    "mechanisms, not magnitudes for a real chain.",
+    "One project: the platform's demo project (one product, ten materials, eleven suppliers, "
+    "two customers), every firm fictional. The quarter's events are the study's: the outage, "
+    "the rival buyer, the surge and both warnings are assumptions, not data of the project.",
     "The rival buyer exists only inside P-X.2's auction, so `static` never meets it.",
     "Customer flexibility (how much of an order a customer lets move) is a world "
     "assumption of P-X.2 (`customer_pushout_flex_mean`, `customer_pullin_flex_mean`, "
     "`customer_flex_sd`), drawn once per replication.",
     "The rehearsal sees the firm's belief, not the world: calibrated ETAs, the sensed "
-    "duration estimate, the forecast with confirmed orders where K has confirmed them, and "
+    "duration estimate, the forecast with confirmed orders where the key account has confirmed them, and "
     "central lead times. `test_a_rehearsal_never_reads_the_realized_future` holds it to that "
     "in the week it checks (33).",
     "One week is an exception, found while building the LLM strategist: in the first week the "
@@ -496,8 +513,11 @@ def compute() -> dict:
     runs = {label: run(WORLDS[0], cp, weekly=True) for label, cp in arms}
     d = {"scores": scores, "nexus_rows": rows, "arms": arms, "runs": runs,
          "budget": compute_budget(scores), "worlds": compute_worlds(scores, runs)}
-    assert representative(runs[arms[-1][0]]) == LLM_REPLICATION, "the strategist is briefed on the traced replication"
+    rep_now = representative(runs[arms[-1][0]])
+    assert rep_now == LLM_REPLICATION, f"representative replication is {rep_now}: " "the strategist is briefed on the traced replication"
     d["llm"] = LLM.compute(sys.modules[__name__], d)
+    # The baseline the Lab would validate: the usual plan with no event, week by week.
+    d["baseline_run"] = run(WORLDS[-1], None, weekly=True)
     return d
 
 
@@ -524,7 +544,7 @@ def build_page(d: dict) -> str:
         "`*` marks an interval that excludes zero. **Net revenue** is revenue less every "
         "resilience cost except lost sales (which revenue already lacks): buffers, "
         "reservation fees, premiums, expediting, overtime, discounts and confirmation fees. "
-        "**Key-account fill** is K's value-weighted fill rate; `—` where no agent tracks it.",
+        "**Key-account fill** is the key account's value-weighted fill rate; `—` where no agent tracks it.",
         "",
     ]
     body = (section_nexus(d["nexus_rows"]) + section_ladder(d["runs"], d["arms"])
@@ -593,6 +613,28 @@ def network_data() -> dict:
     }
 
 
+def _sha(obj) -> str:
+    import hashlib
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+
+
+def baseline_data(r: dict) -> dict:
+    """What the simulation baseline is made of: the project data and policies the engine read
+    (by content hash), and the usual plan's steady-state weekly fill with no event, every
+    replication pooled, as the Simulation Lab's Validation step pools it."""
+    ds = json.loads(DATASET.read_text(encoding="utf-8"))
+    inputs = {**{k: ds[k] for k in TABLES}, "customers": CUSTOMERS}
+    policy = json.loads(PLATFORM.read_text(encoding="utf-8"))["policy"]
+    fill = r["_weekly"]["fill"][:, WARMUP:WARMUP + WINDOW]
+    return {
+        "data": {"file": str(DATASET.relative_to(ROOT)), "sha256": _sha(inputs),
+                 "rows": {k: len(v) for k, v in inputs.items()}},
+        "policy": {"file": str(PLATFORM.relative_to(ROOT)), "sha256": _sha(policy)},
+        "observed": "scripts/demo_project/empirical/fill_rate_pct.csv",
+        "weekly_fill": [round(float(v), 4) + 0.0 for v in fill.ravel()],
+    }
+
+
 def build_data(d: dict) -> dict:
     arms, runs = d["arms"], d["runs"]
     ladder_rows, prev = [], None
@@ -624,17 +666,21 @@ def build_data(d: dict) -> dict:
         "horizon_weeks": HORIZON, "measured_weeks": {"from": WARMUP, "to": WARMUP + WINDOW - 1},
         "preparedness_budget": BUDGET,
         "events": {
-            "supply_warning": {"week": ONSET - 8, "upstream": SIGNAL[0]["target_id"], "supplier": "A"},
-            "demand_forecast": {"week": SURGE_AT - 8, "customer": "K", "product": "P2",
+            "supply_warning": {"week": ONSET - 8, "upstream": SIGNAL[0]["target_id"], "supplier": SUP_A},
+            "demand_forecast": {"week": SURGE_AT - 8, "customer": KEY_CUSTOMER, "product": PRODUCT,
                                 "weeks_ahead": 8},
-            "outage": {"supplier": "A", "from_week": ONSET, "to_week": ONSET + WEEKS - 1,
+            "outage": {"supplier": SUP_A, "from_week": ONSET, "to_week": ONSET + WEEKS - 1,
                        "weeks": WEEKS},
-            "rival": {"supplier": "B", "units_per_week": RIVAL[0]["extra_units_per_week"],
+            "rival": {"supplier": SUP_B, "units_per_week": RIVAL[0]["extra_units_per_week"],
                       "from_week": ONSET, "to_week": ONSET + WEEKS - 1},
-            "surge": {"customer": "K", "product": "P2", "from_week": SURGE_AT,
+            "surge": {"customer": KEY_CUSTOMER, "product": PRODUCT, "from_week": SURGE_AT,
                       "to_week": SURGE_AT + SURGE_WEEKS - 1, "factor": surge().factor},
         },
         "network": network_data(),
+        "project": _mapped()["project"],
+        "baseline": baseline_data(d["baseline_run"]),
+        # What each id is called: the project's own names, and a short form for a sentence.
+        "names": {k: {"name": v, "short": _short(k, v)} for k, v in sorted(_mapped()["names"].items())},
         "supplier_a_capacity": _series(first["_weekly"]["cap_a"].mean(axis=0), 1),
         "nexus": [{"rank": i, "target": r.target.id, "kind": r.target.kind,
                    "average_loss": round(float(r.average_eur), 0) + 0.0}

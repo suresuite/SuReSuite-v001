@@ -8,11 +8,11 @@
   "warmup_mode": "manual",
   "warmup_days": 70,
   "demand_model": {
-    "kind": "normal"
+    "kind": "triangular"
   },
   "disruption_schedule": [
     {
-      "target": "supplier:A",
+      "target": "supplier:S-MCU",
       "start_week": 30,
       "duration_weeks": 16,
       "magnitude_pct": 99.9
@@ -25,17 +25,29 @@
       "mode": "mas",
       "managers": true,
       "prep_ranking": "nexus",
-      "prep_budget": 1000.0,
+      "prep_budget": 5000.0,
       "nexus_scores": {
-        "mA": 17574.399502,
-        "A": 17574.399502,
-        "mB": 10627.146024,
-        "B": 10627.146024,
-        "mC": 4929.717375,
-        "C": 4929.717375,
-        "mD": 4761.090982,
-        "D": 4761.090982,
-        "E": 0.0
+        "M-LABEL": 16426.522538,
+        "S-PRINT": 16426.522538,
+        "M-SEAL": 15865.969097,
+        "M-SHELL": 15865.969097,
+        "S-PLASTIC": 15865.969097,
+        "S-SEAL": 15865.969097,
+        "M-SCREW": 15376.860337,
+        "S-FAST": 15376.860337,
+        "M-CONNECTOR": 10824.593164,
+        "S-CONN": 10824.593164,
+        "M-MCU": 8626.055986,
+        "S-MCU": 8626.055986,
+        "M-CAP": 6770.068836,
+        "M-HARNESS": 6770.068836,
+        "M-SENSOR": 6770.068836,
+        "S-HARNESS": 6770.068836,
+        "S-PASSIVE": 6770.068836,
+        "S-SENS": 6770.068836,
+        "M-PCB": 3733.306796,
+        "S-PCB": 3733.306796,
+        "S-MCU2": 0.0
       },
       "overtime": true,
       "pushout": true,
@@ -44,7 +56,7 @@
       "rehearsal": true,
       "enabled": true,
       "key_customers": [
-        "K"
+        "C-ASSEMBLY"
       ],
       "risk_signals": [
         {
@@ -58,14 +70,14 @@
       "exposure_map": [
         {
           "upstream_id": "T2-X",
-          "supplier_id": "A",
+          "supplier_id": "S-MCU",
           "confidence": "verified"
         }
       ],
       "demand_signals": [
         {
-          "product_id": "P2",
-          "customer_id": "K",
+          "product_id": "P-CONTROL",
+          "customer_id": "C-ASSEMBLY",
           "sensed_week": 26,
           "start_week": 34,
           "duration_weeks": 12,
@@ -75,8 +87,8 @@
     },
     "demand_shocks": [
       {
-        "product_id": "P2",
-        "customer_id": "K",
+        "product_id": "P-CONTROL",
+        "customer_id": "C-ASSEMBLY",
         "start_week": 34,
         "duration_weeks": 12,
         "factor": 1.8
@@ -86,9 +98,9 @@
   "differences_from_study": [
     {
       "key": "rival",
-      "study": "a rival buyer moves 120 units a week to Supplier B when A goes down",
+      "study": "a rival buyer moves 200 units a week to Orrin Semiconductor when Kestrel Microsystems goes down",
       "replay": "no rival buyer",
-      "words": "The study has a rival buyer competing for Supplier B's spare capacity. A project cannot hold a rival, so in the replay Supplier B is easier to book."
+      "words": "The study has a rival buyer competing for Orrin Semiconductor's spare capacity. A project cannot hold a rival, so in the replay Orrin Semiconductor is easier to book."
     },
     {
       "key": "window",
@@ -104,9 +116,9 @@
     },
     {
       "key": "outage",
-      "study": "Supplier A delivers nothing during the outage",
-      "replay": "Supplier A delivers 0.1 % of its capacity during the outage",
-      "words": "In the study Supplier A delivers nothing during the outage. A project scenario at 100 % would be read as a delay instead, so the replay uses 99.9 %."
+      "study": "Kestrel Microsystems delivers nothing during the outage",
+      "replay": "Kestrel Microsystems delivers 0.1 % of its capacity during the outage",
+      "words": "In the study Kestrel Microsystems delivers nothing during the outage. A project scenario at 100 % would be read as a delay instead, so the replay uses 99.9 %."
     }
   ]
 }

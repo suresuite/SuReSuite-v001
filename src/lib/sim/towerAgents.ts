@@ -5,6 +5,7 @@
 
 import { RESOLVED_SETTINGS, settingMeaning, type ResolvedSetting } from "@/lib/sim/coordination";
 import { agentLabel } from "@/lib/sim/decisionTrace";
+import { firm } from "@/lib/sim/demoStory";
 
 export type AgentIcon = "compass" | "shield" | "network" | "cart" | "factory" | "handshake" | "coins" | "truck" | "building";
 
@@ -22,7 +23,7 @@ export interface TowerAgent {
 }
 
 export const TOWER_AGENTS: TowerAgent[] = [
-  { id: "orchestrator", icon: "compass", job: "Forms the plan", judgement: true,
+  { id: "orchestrator", icon: "compass", job: "Coordinates the plan", judgement: true,
     rules: ["Asks every agent for its view each planning week.", "Tests candidate plans in the simulator and keeps the best.", "Sends the plan for approval, then puts it in force."],
     settings: ["cycle_weeks", "plan_latency_weeks", "rehearsal", "rehearsal_horizon_weeks"] },
   { id: "risk", icon: "shield", job: "Watches for trouble", judgement: true,
@@ -31,16 +32,16 @@ export const TOWER_AGENTS: TowerAgent[] = [
   { id: "network_analyst", icon: "network", job: "Knows the network", judgement: false,
     rules: ["Ranks parts and suppliers by what their failure would cost.", "Traces a warning from an upstream firm to our own suppliers."],
     settings: ["prep_ranking"] },
-  { id: "procurement", icon: "cart", job: "Buys the parts", judgement: false,
+  { id: "procurement", icon: "cart", job: "Plans the materials", judgement: false,
     rules: ["Asks for safety stock and backup capacity for the weakest parts.", "Bids for spare capacity when a supplier stops, up to a price limit.", "Gives a request up after a set number of rounds."],
     settings: ["prep_buffer_weeks", "prep_reserve_share", "negotiation", "max_bid_pct", "max_rounds", "safety_weeks"] },
   { id: "production", icon: "factory", job: "Runs the factory", judgement: false,
     rules: ["Sets which product is built first when parts are short.", "Asks for overtime when the extra sales pay for it."],
     settings: ["overtime", "overtime_factor", "overtime_premium_pct", "kit_allocation"] },
-  { id: "sales", icon: "handshake", job: "Talks to customers", judgement: false,
+  { id: "sales", icon: "handshake", job: "Manages customer orders", judgement: false,
     rules: ["Asks customers to take part of an order later when supply is short.", "Asks key customers last, and to confirm their orders early."],
     settings: ["pushout", "pushout_weeks", "pushout_discount_pct", "early_confirmation", "confirmation_horizon_weeks"] },
-  { id: "finance", icon: "coins", job: "Guards the budget", judgement: false,
+  { id: "finance", icon: "coins", job: "Approves the spend", judgement: false,
     rules: ["Funds preparation in ranked order until the budget is spent.", "Approves a spend only where the margin it protects is higher.", "Refuses anything beyond the weekly limit."],
     settings: ["prep_budget", "weekly_budget", "reserve_fee_pct"] },
 ];
@@ -54,10 +55,12 @@ export function partyFace(id: string): { label: string; icon: AgentIcon; job: st
   const a = towerAgent(id);
   if (a) return { label: agentLabel(id).replace(/ (manager|agent)$/, ""), icon: a.icon, job: a.job, ours: true };
   // Two parties of the recorded run that are not one agent: the firm's own order desk, and the key customers as a group.
-  if (id === "execution") return { label: "Order desk", icon: "cart", job: "Places the orders", ours: false };
+  if (id === "execution") return { label: "Weekly execution", icon: "cart", job: "Runs the plan (MRP)", ours: false };
   if (id === "customers:key") return { label: "Key customers", icon: "building", job: "Customer", ours: false };
   const customer = id.startsWith("customer:");
-  return { label: agentLabel(id), icon: customer ? "building" : "truck", job: customer ? "Customer" : "Supplier", ours: false };
+  // A firm of the study's project goes by its own name (Kestrel), any other by its id.
+  const own = id.includes(":") ? id.slice(id.indexOf(":") + 1) : id;
+  return { label: firm(own) !== own ? firm(own) : agentLabel(id), icon: customer ? "building" : "truck", job: customer ? "Customer" : "Supplier", ours: false };
 }
 
 export interface AgentSetting { def: ResolvedSetting; value: unknown; words: string }

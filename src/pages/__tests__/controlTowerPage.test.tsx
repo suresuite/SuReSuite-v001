@@ -16,7 +16,8 @@ vi.mock("recharts", async () => {
 });
 
 import ControlTower from "../ControlTower";
-import { arm, headline, pct, signedMoney, study, type ArmKey } from "@/lib/sim/demoStory";
+import { arm, headline, pct, signedMoney, study, type ArmKey, firm } from "@/lib/sim/demoStory";
+import { TOWER_BASELINE } from "@/lib/sim/towerBaseline";
 import { CHAPTERS } from "@/lib/sim/storyChapters";
 import { recordedTrace } from "@/lib/sim/demoStoryTrace";
 import { STEP_NAMES, customerFill, moments, scoreSoFar, weekState, weeksFile } from "@/lib/sim/towerReplay";
@@ -201,8 +202,8 @@ describe("the guided story (WP CT5)", () => {
     const x = stepExchange("respond", recordedTrace);
     const book = x.lines.find((l) => l.message.performative === "accept" && l.message.subject === "spare_capacity")!;
     expect(book.text).toContain(`${Number(book.message.content.units).toFixed(0)} units`);
-    expect(book.text).toContain(`+${Number(book.message.content.bid_pct).toFixed(0)} %`);
-    expect(x.lines[0].refusal).toBe(true);
+    const offer = x.lines.find((l) => l.message.performative === "propose" && l.message.subject === "spare_capacity")!;
+    expect(offer.text).toContain(`+${Number(offer.message.content.market_premium_pct).toFixed(0)} %`);
   });
   it("a step's effect is the study's: both plans in the same week", () => {
     const e = study.events;
@@ -234,7 +235,7 @@ describe("the cockpit overview", () => {
     expect(text).toContain(pct(headline.tower.fill));
     expect(text).toContain(pct(headline.usual.fill));
     expect(text).toContain(formatMoney(arm("tower").net_revenue.mean));
-    expect(text).toContain("Replayed from the study, not a live run");
+    expect(text).toContain("Recorded run. Each use case runs it live");
     expect(text).toContain("invented");
     expect(text).toContain(`scsim ${study.engine_version}`);
     expect(text).toContain(String(study.seed));
@@ -264,14 +265,23 @@ describe("the cockpit overview", () => {
     const trust = plain(over.slice(over.indexOf('data-section="trust"'), over.indexOf('data-section="replay"')));
     // the baseline card in the Simulation Lab's form, then the two rule tables
     expect((over.match(/data-trust/g) ?? []).length).toBe(3);
-    for (const label of ["Engine", "Run", "Steady state from", "Horizon", "Analysis window", "Evidence"]) expect(trust).toContain(label);
+    for (const label of ["Data (simulation inputs)", "Policy", "Engine", "Run", "Steady state from", "Horizon", "Analysis window", "Validated", "Evidence"]) expect(trust).toContain(label);
+    // The validated model, as the Simulation Lab states one: data and policies by hash, and the Lab's two tests.
+    expect(TOWER_BASELINE.dataHash).toBe(TOWER_BASELINE.data.sha256.slice(0, 7));
+    expect(trust).toContain(TOWER_BASELINE.dataHash);
+    expect(trust).toContain(TOWER_BASELINE.policyHash);
+    expect(TOWER_BASELINE.simulatedPoints).toBe(study.replications * (study.measured_weeks.to - study.measured_weeks.from + 1));
+    expect(TOWER_BASELINE.observedWeeks).toBe(52);
+    expect(TOWER_BASELINE.pass).toBe(TOWER_BASELINE.ks.p >= 0.05 && TOWER_BASELINE.t.p >= 0.05);
+    expect(trust).toContain(`KS D ${TOWER_BASELINE.ks.d.toFixed(3)} (p ${TOWER_BASELINE.ks.p.toFixed(3)})`);
+    expect(trust).toContain(TOWER_BASELINE.pass ? "passed" : "not passed");
     expect(trust).toContain(`scsim-${study.engine_version}`);
     expect(trust).toContain(`${study.replications} replications \u00b7 root seed ${study.seed} \u00b7 CRN on`);
     expect(trust).toContain(`week ${study.measured_weeks.from}`);
     expect(trust).toContain(`${study.horizon_weeks} weeks`);
     expect(trust).toContain(`${study.measured_weeks.to - study.measured_weeks.from + 1} weeks`);
     // no line for a project version or a validation the study does not have
-    for (const absent of ["Snapshot", "Baseline policy", "not recorded"]) expect(trust).not.toContain(absent);
+    for (const absent of ["Snapshot", "not recorded"]) expect(trust).not.toContain(absent);
     expect(trust).toContain(study.generated_by);
     expect(trust).toContain(`${pct(arm("tower").fill.mean)} \u00b1 ${(arm("tower").fill.half_width * 100).toFixed(1)} pts`);
     expect(headline.gain.significant).toBe(true);
@@ -286,7 +296,7 @@ describe("the cockpit overview", () => {
     expect(part("cases", "team")).toBeLessThanOrEqual(270);
     expect(part("team", "trust")).toBeLessThanOrEqual(60);
     // the baseline card and two tables of five rows
-    expect(part("trust", "replay")).toBeLessThanOrEqual(220);
+    expect(part("trust", "replay")).toBeLessThanOrEqual(270);
   });
 });
 
@@ -321,7 +331,7 @@ describe("use case 1, prepare and react", () => {
   it("answers in the top band: the situation, what the agents do, one number", () => {
     const band = page.slice(page.indexOf('data-testid="top-band"'), page.indexOf('data-block="scenario"'));
     expect(words(band).length).toBeLessThanOrEqual(45);
-    expect(plain(band)).toContain(`Supplier ${study.events.outage.supplier} stops for ${study.events.outage.weeks} weeks`);
+    expect(plain(band)).toContain(`${firm(study.events.outage.supplier)} stops for ${study.events.outage.weeks} weeks`);
     expect(plain(band)).toContain(pct(headline.usual.fill));
     expect(plain(band)).toContain(pct(headline.tower.fill));
   });
@@ -337,13 +347,14 @@ describe("use case 1, prepare and react", () => {
     expect(prepSpend(items)).toBeCloseTo(Number(funded?.decision.spend_estimate), 1);
     expect(prepSpend(items)).toBeLessThanOrEqual(study.preparedness_budget);
     expect(text).toContain(`${formatMoney(prepSpend(items))} spent`);
-    expect(items.some((i) => !i.funded && /budget/.test(i.reason ?? ""))).toBe(true);
-    expect(text).toContain("Refused");
+    // On the demo project's data the budget covers every item, so nothing is refused.
+    expect(items.every((i) => i.funded)).toBe(true);
+    expect(text).not.toContain("Refused");
   });
   it("ranks the parts as the agents did", () => {
     const pts = weakPoints(recordedTrace);
     expect(pts[0].part).toBe(study.nexus.find((x) => x.kind === "material")!.target);
-    expect(all(/data-part="([A-Za-z]+)"/g, page)).toEqual(pts.map((p) => p.part));
+    expect(all(/data-part="([A-Za-z0-9-]+)"/g, page)).toEqual(pts.map((p) => p.part));
   });
   it("says what each phase adds, from the study's arms", () => {
     expect(PREPARE_REACT.reactOnly).toBe(arm("agents_v1").fill.mean);
@@ -357,8 +368,9 @@ describe("use case 1, prepare and react", () => {
     expect(run).toContain(`scsim ${study.engine_version}`);
     expect(run).toContain(`seed ${study.seed}`);
     expect(run).toContain("Usual plan, no agents");
-    expect(run).toContain("Replayed from the study, not a live run");
-    expect(run).toContain("Replay run");
+    expect(run).toContain("The rest of this page shows the recorded run");
+    // the run button is the live engine's (a lazy chunk, absent from static markup); no replay button remains
+    expect(run).not.toContain("Replay run");
     expect(run).not.toMatch(/\bLive run\b|Run simulation/);
   });
   it("logs only recorded lines", () => {
@@ -387,6 +399,10 @@ describe("use case 2, sense, assess, monitor", () => {
     expect(words(band).length).toBeLessThanOrEqual(45);
     expect(SENSE.notice).toBe(ev.outage.from_week - ev.supply_warning.week);
     expect(plain(band)).toContain(`${SENSE.notice} weeks`);
+    // The number is what the notice is worth, not the notice itself: lost sales of the same outage, unwarned and warned.
+    expect(plain(band)).toContain(formatMoney(SENSE.unwarned.lost_sales));
+    expect(plain(band)).toContain(formatMoney(SENSE.warned.lost_sales));
+    expect(SENSE.warned.lost_sales).toBeLessThan(SENSE.unwarned.lost_sales);
   });
   it("traces the warning along the study's own network", () => {
     const path = warningPath();
@@ -407,7 +423,7 @@ describe("use case 2, sense, assess, monitor", () => {
   it("starts from the recorded inputs, so nothing is stale, and says it is a replay", () => {
     expect(page).not.toContain('data-testid="stale"');
     expect(page).toContain(`value="${recordedNumber("alert_threshold") * 100}"`);
-    expect(text).toContain("Replayed from the study, not a live run");
+    expect(text).toContain("The rest of this page shows the recorded run");
     expect(text).not.toContain("NaN");
   });
   it("shows the false alarm from the study's own world", () => {
@@ -415,14 +431,15 @@ describe("use case 2, sense, assess, monitor", () => {
   });
   it("keeps the text short", () => {
     // A ratchet set when the page was built (406): every message is counted three times (screen reader, desktop, phone list).
-    expect(words(page.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<section[^>]*data-testid="every-message"[\s\S]*?<\/section>/g, " ")).length).toBeLessThanOrEqual(420); // +9 with the live step (WP CT21)
+    expect(words(page.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<section[^>]*data-testid="every-message"[\s\S]*?<\/section>/g, " ").replace(/<section[^>]*data-testid="project-evidence"[\s\S]*?<\/section>/g, " ")).length).toBeLessThanOrEqual(420); // +9 with the live step (WP CT21)
   });
 });
 
 describe("use case 3, plan a normal week", () => {
   const page = render("/control-tower?case=plan");
   const text = plain(page);
-  const calm = planTests(recordedTrace).filter((t) => t.week <= PLAN.calmUntil);
+  // On the demo project nothing looks wrong before the warning, so the engine tests no plan in a calm week.
+  const calm = planTests(recordedTrace);
   it("has the five blocks in order and the same three actions", () => {
     expect(all(/data-block="([a-z]+)"/g, page)).toEqual(["scenario", "agents", "run", "result", "actions"]);
     expect(all(/data-action="([a-z]+)"/g, page)).toEqual(["adopt", "message", "report"]);
@@ -444,7 +461,8 @@ describe("use case 3, plan a normal week", () => {
       expect(t.scores[t.kept]).toBe(Math.max(...Object.values(t.scores)));
     }
     const switched = calm.filter((t) => t.kept !== "as_planned").length;
-    expect(text).toContain(`The plan changed in ${switched} of ${calm.length} calm weeks`);
+    expect(text).toContain(`The plan changed in ${switched} of ${calm.length} tested weeks`);
+    expect(calm.every((t) => t.week > PLAN.calmUntil)).toBe(true);
     expect(page.match(/data-switched="true"/g)?.length ?? 0).toBe(switched);
   });
   it("shows one tested week with the plan it kept", () => {
@@ -459,7 +477,7 @@ describe("use case 3, plan a normal week", () => {
   });
   it("keeps the text short", () => {
     // A ratchet set when the page was built (302).
-    expect(words(page.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<section[^>]*data-testid="every-message"[\s\S]*?<\/section>/g, " ")).length).toBeLessThanOrEqual(315); // +9 with the live step (WP CT21)
+    expect(words(page.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<section[^>]*data-testid="every-message"[\s\S]*?<\/section>/g, " ").replace(/<section[^>]*data-testid="project-evidence"[\s\S]*?<\/section>/g, " ")).length).toBeLessThanOrEqual(315); // +9 with the live step (WP CT21)
   });
 });
 

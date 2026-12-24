@@ -122,7 +122,7 @@ const ON_THE_MAP: { act: Act; pick: number; place: Place; label: string }[] = [
   { act: "sense", pick: 2, place: `customer:${e.demand_forecast.customer}`, label: "Orders confirmed early" },
   { act: "respond", pick: 1, place: `supplier:${e.rival.supplier}`, label: "Capacity won" },
   { act: "rehearse", pick: 0, place: "plant", label: "Plan tested, then changed" },
-  { act: "recover", pick: 1, place: "customer:R1", label: "Agrees to wait" },
+  { act: "recover", pick: 1, place: "customer:C-SERVICE", label: "Agrees to wait" },
 ];
 
 export function moments(trace: DecisionTrace): Moment[] {

@@ -582,3 +582,185 @@ The password-expiry notice was a full alert above every header. It is now one le
 amber line with a small pulsing light, directly **under** the header, on every page
 that has a `<PageHeader>`; `PageLayout` shows it at the top only where a page has
 no such header (`HeaderNoticeContext`).
+
+### WP CT25 — no view switch in the header
+
+The Overview / Your company / How it works switch is removed (owner decision,
+2026-12-23). The header is title, project select and the Lab link. The two older
+views are still served at `?view=company` (linked from the Lab's agent panel) and
+`?view=story` (two old addresses redirect to it); the page itself no longer links to them.
+
+### WP CT26 — the paper is the frame: names, the three planning systems, its results
+
+Reference: Nguyen & Ivanov, "Coordinating Supply Chain Planning: From Sequential to
+Orchestrated Multi-Agent Planning" (IFAC INCOM 2027). Where the application and the
+paper disagree, the paper decides (owner instruction). The application goes further
+than the paper (more use cases, a risk agent, generative AI) and says where it does.
+
+- **Names.** Orchestrator agent, Supply agent, Fulfillment agent, Approval agent, as in
+  the paper; the agents the paper does not have take the same form (Risk agent, Network
+  agent, Production agent). The firm's order execution is "Weekly execution". This is
+  the display map only (`decisionTrace.ts`); the engine's ids are unchanged.
+- **The comparison.** The overview opens with the paper's question, "Monthly planning
+  or weekly agents?": MRP, monthly IBP and the weekly multi-agent system, the two
+  planning processes step by step (the paper's Fig. 1), the weekly value fill rate
+  without disruption and for a 16-week disruption at suppliers A, B, C and Q, and the
+  paper's Table 2 with the gain over monthly IBP.
+- **Source.** `docs/research/planning-systems.json`, built by
+  `scripts/planning_systems/build.py` from the stored results of the paper's own
+  repository; the file names the repository and commit. Nothing is simulated here, and
+  a test holds the page to the paper's printed figures.
+- **Two studies on one page.** The paper's study (Willems chain 10) comes first; the
+  control-tower study on the demo network follows under "Beyond the paper".
+
+- **One planning week.** The paper's message order (its Fig. 2) as five numbered steps,
+  with the three-round limit and the paper's stated limits behind an (i).
+
+Still to do against the paper: the use cases re-cut to its four supplier cases, and the agent cards listing the paper's
+rules and tools.
+
+### WP CT27 — the paper's question on the demo project, with our own engine
+
+Owner decision: no new dataset. The paper's comparison runs on the demo project (the
+control-unit assembly) with the platform's engine, and the paper's own study stays one
+click away as the reference.
+
+- **Study.** `scripts/planning_systems/study_demo_project.py` runs MRP, monthly IBP,
+  weekly IBP and the weekly agents through `sim_worker.local.run_from_snapshots`, the
+  run path the Simulation Lab uses: the demo project's input tables unchanged, the
+  planning system as `recovery_overrides.coordination`, outages of 4, 8, 12 and 16
+  weeks from week 31, 32 or 33, ten replications, common random numbers. 392 runs,
+  about seven minutes; `--check` is the drift gate (run by hand, not in CI).
+- **Supplier cases, from the project's own lanes.** Main source with an alternative
+  (Kestrel), second source (Orrin), single source (Dorado), single source with a long
+  lead time (Lumora).
+- **Policies.** Two versions, the ones `scripts/seed_demo_runs.mjs` saves in the
+  project: "Baseline policies" and "Safety stock 28 days". The page switches between
+  them.
+- **Finding.** Same order as the paper under both policy versions: MRP below monthly
+  IBP below the weekly cycle, and weekly IBP equal to the agents. Safety stock lifts
+  every system. Without a disruption the systems do not differ on this project, because
+  its demand has no customer schedule changes; the page says so.
+- **Page.** "Monthly planning or weekly agents?" opens on "Demo project · our engine";
+  "Paper · INCOM 2027" shows the paper's stored results.
+- **In the live project.** `scripts/seed_demo_runs.mjs` gains the same scenarios (see
+  its header); it needs the owner's API key, so the owner runs it.
+
+### WP CT28 — every use case on the project's own data
+
+Each use case keeps its five blocks and gains one block of real data at the end of
+"Result", read from the same study file as WP CT27 (now 408 runs, about two minutes on
+four cores).
+
+- **Use case 1 · Prepare and react.** A matrix: prepare (the project's two policy
+  versions, with the stock each holds) against react (MRP, monthly IBP, weekly agents),
+  for any of the four supplier cases and any outage length. Each cell is the fill rate
+  and the lost sales. Preparing and reacting both pay; together they pay most.
+- **Use case 2 · Sense, assess, monitor.** The same 16-week outage with no warning and
+  with 4, 8 and 12 weeks' notice, for three suppliers and for one tier-2 firm of the
+  project's deep-tier graph (Aurelia Wafer Foundry, which feeds both microcontroller
+  sources and the sensor supplier). A warning pays once it is longer than the lead
+  time; a shorter one does not, and the page shows that too.
+- **Use case 3 · Plan a normal week.** In a calm quarter the two policy versions deliver
+  the same and differ in the stock they hold; the table shows what the extra stock buys
+  at each outage length.
+
+The older figures in blocks 1 to 5 still come from the control-tower study on its
+invented network; moving that study onto the demo project is the remaining step.
+
+## WP CT29: the three use cases run on the demo project's data
+
+**What changed.** The control-tower study no longer has a network of its own. `scsim/scripts/study_control_tower.py`
+builds its network from `scripts/demo_project/dataset.json` through the Lab's mapper and reads its policies from
+the policy snapshot the platform builds (`scripts/control_tower_project/platform.json`). Blocks 1 to 5 of every use
+case, the guided story, the replay project, the video script and `docs/demo/claims.md` now state that study.
+
+| Role in the quarter | Before | Now |
+|---|---|---|
+| Supplier that stops (weeks 30 to 45) | Supplier A | Kestrel Microsystems (`S-MCU`), 70 % of the microcontroller |
+| Backup, contested by a rival (200 units a week) | Supplier B | Orrin Semiconductor (`S-MCU2`) |
+| Key account, orders 80 % more (weeks 34 to 45) | Customer K | Assembly customer (`C-ASSEMBLY`) |
+| Firm of the warning | T2-X | T2-X (unchanged; that it feeds Kestrel is the study's assumption) |
+| Preparation budget | 1,000 | 5,000 |
+
+**What the data says, including where the agents do not pay.**
+
+- Orders delivered: usual plan 75.8 %, central weekly 92.2 %, v1 agents 92.4 %, with overtime and early deliveries
+  97.1 %, with customers moving orders 100.0 %. Net revenue +119,896 over the usual plan.
+- **Preparing alone adds no delivery here and costs 3,183.** The stress test ranks the single-sourced small parts
+  (product label, gasket, plastic shell) above the dual-sourced microcontroller, and the budget covers every part,
+  so the ranking decides nothing. The screen shows 92.4 % beside 92.4 %.
+- **In a calm quarter the tower costs 7,338** (advance stock) and delivers the same 100.0 %; a false alarm costs
+  6,883; with a supply outage alone the v1 agents already deliver 100.0 %.
+- The agents do not buy the week Kestrel stops. They stock up on the warning (weeks 22 to 27), run on that stock,
+  and from week 37 book at Orrin what the rival leaves. The "React" picture shows week 37 and says so.
+- No plan is tested in a calm week: the engine tests only when something looks wrong. Use case 3 shows the 31
+  tested weeks (22 to 52) and the 2 in which the plan changed.
+
+**Names.** `control-tower.json` carries `names` (id to name and short name). `firm()` and `named()` in
+`src/lib/sim/demoStory.ts` turn an id or a sentence with ids into the project's names; the tower's pictures,
+logs and drafts use them. A live run of another project keeps its ids.
+
+**Replay project.** `scripts/control_tower_project/` is generated from the demo project's rows; a replay differs
+from the study in the same four declared ways, held by `sim-worker/tests/test_control_tower_project.py`.
+
+**AI answers.** `control-tower-llm-decisions.json` is a new recording on this network (`"fixture": false`,
+requested through `.github/record-llm-request`). The Risk agent reads the news as verified, 8 weeks ahead, 10 to 18
+weeks long, reaching Kestrel. The Orchestrator agent keeps the plan in week 22 and proposes a longer early-delivery
+window in week 26; the simulator's test turns that down in 11 of 12 runs. The strategist changes nothing
+measurable, and the screens and the storyline say so.
+
+**Not done.** `scripts/demo_video/control_tower/shots.mjs` still drives the old shots (old texts, no R5); it is
+updated with the recording of the video. The Sentinel moment's `sentinel.json` keeps its own ids.
+
+## WP CT30: the planning-systems section leaves the overview
+
+The owner did not ask for the "Monthly planning or weekly agents?" section on top of the overview, nor for its
+"Demo project / Paper" switch. The section is off the overview: the page opens with the control tower again. The
+switch is gone from the component, which is kept (and tested) but shown on no screen until the owner says where
+it belongs. Each use case still shows its own block of the same demo-project data in its Result.
+
+The same package answers two more owner remarks. (1) A card's number must show a change: use case 2 states the
+lost sales of the same outage without a warning and with the study's notice (`planning-systems-demo.json`,
+`sensing`), and use case 3 states orders delivered when the key account orders more and no supplier stops (the
+study's "demand only" world), instead of "8 weeks" and "100 % → 100 %". (2) "Why you can trust the plan" states
+the validated model as the Simulation Lab does: the demo project's data and policies by content hash, and the
+Lab's own tests (`validationStats`: KS and Welch t) of the usual plan's steady-state weekly fill against the
+project's observed year (`scripts/demo_project/empirical/`). The study records the inputs (`baseline` in
+`control-tower.json`); the page computes the tests (`src/lib/sim/towerBaseline.ts`).
+
+## WP CT31: a live run of the demo project
+
+The owner asked for a real demo instead of a replay. "Run live" in each use case computes the demo project
+now, by the real engine in the visitor's browser (`pyodideEngine`, the engine the Policies page runs), with no
+account and no database: the project's data, policies and scenario (`scripts/control_tower_project`) with the
+page's inputs applied (`towerLiveRun.liveRows`). Three runs: the usual plan, the agents' plan, and one logged
+replication for the decision log. The panel is labelled Live with its engine, runs, seed and seconds; with
+the recorded inputs it says whether every KPI equals the published run (`control-tower-replay.json`), which it
+does. The rest of each page still shows the recorded run and says so.
+
+The first live run found an engine defect: serving by priority with unmet demand lost stopped with a type error
+on a 32-bit build, which is what the browser runs. Fixed in `scsim/scsim/core/allocation.py` as an amendment to
+0.8.3 (no result moved); wheels, release report and the notebooks' demo recording regenerated.
+
+Known difference, stated on the screen by the two labels: a live run is the platform's path and reports the
+usual plan at 70.7 % delivered, the study's page figures report 75.8 % (the differences listed in
+`scripts/control_tower_project/scenario.json`).
+
+## WP CT32: a use-case page redraws from its live run
+
+After "Run live", the page draws from that run and says so (`towerRunView.frameOf`): the agent exchanges, every
+message, the log, the charts, the figures, the recommendation, the draft message and the report. Before a live
+run, and on the overview and the guided story, the recorded run is shown and labelled Recorded.
+
+- Use case 1 runs the page's stop and budget. Its two bottom figures become the run's usual plan and agents
+  (the study's "reacting alone / preparing first" are ladder arms a live run does not compute).
+- Use case 2 applies the warning week and the stop week (`LivePlan.demo.warning`) and runs one more arm, the
+  agents without risk sensing. Its top number in a live run is lost sales of the usual plan against the agents;
+  the extra arm is a figure beside it. With the demo scenario's inputs that arm loses no more than the warned
+  agents, and the page says so rather than keep the recorded claim.
+- Use case 3 runs the world its title names: no supplier stops and the key customer orders more
+  (`LivePlan.demo.noStop`).
+- The comparison block under each result ("by planning system and policy") stays a separate recorded study.
+- Not applied: the rival-buyer field of use case 1, which the platform scenario cannot carry.
+- If the inputs change after a run, the page says "Your inputs changed since this run. Run again."

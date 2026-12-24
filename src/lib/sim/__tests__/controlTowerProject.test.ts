@@ -39,9 +39,9 @@ describe("control-tower demo project: upload-ready files", () => {
     expect(order.indexOf("outbound_logistics")).toBeGreaterThan(order.indexOf("item_master_customers"));
   });
 
-  it("has the story's network: 3 products, 5 suppliers, 3 customers", () => {
+  it("has the demo project's network: 1 product, 11 suppliers, 2 customers", () => {
     const d = read("dataset.json");
-    expect([d.products.length, d.suppliers.length, d.customers.length]).toEqual([3, 5, 3]);
+    expect([d.products.length, d.suppliers.length, d.customers.length]).toEqual([1, 11, 2]);
   });
 });
 

@@ -15,6 +15,12 @@ export interface LivePlan {
   settings: Record<string, unknown>;
   /** The supplier stop of use case 1; absent where the use case sets none. */
   outage?: Outage;
+  /**
+   * For the Control Tower's own live run of the demo project only (`towerLiveRun`); saving to a
+   * project ignores it. `noStop`: no supplier stops. `warning`: the week the warning arrives and
+   * the week the supplier stops. `compare`: one more arm, the agents without risk sensing.
+   */
+  demo?: { noStop?: boolean; warning?: { week: number; stop: number }; compare?: "no_sensing" };
 }
 
 /** The coordination entry with the control tower on and the page's settings applied. Unknown keys are dropped. */

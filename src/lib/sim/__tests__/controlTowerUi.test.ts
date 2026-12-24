@@ -196,7 +196,7 @@ describe("the story by act", () => {
     const m = (sender: string, receiver: string, performative: string, subject: string, content: Record<string, unknown>): AgentMessage =>
       ({ kind: "message", week: 27, round: 1, sender, receiver, performative, subject, content });
     expect(messageSentence(m("sales", "customer:R1", "cfp", "pushout", { product: "P2", units: 25, weeks: 3 })))
-      .toBe("Sales manager asks Customer R1 to take 25 units of P2 3 weeks later.");
+      .toBe("Fulfillment agent asks Customer R1 to take 25 units of P2 3 weeks later.");
     expect(messageSentence(m("customer:R2", "sales", "refuse", "pullin", { product: "P1", units: 20 })))
       .toBe("Customer R2 says no to taking 20 units of P1 early.");
     expect(messageSentence(m("finance", "procurement", "accept", "prep", { action: "buffer", material: "mA", units: 160, cost: 640 })))
@@ -206,10 +206,10 @@ describe("the story by act", () => {
       .toBe("Supplier B can spare 90 units, but other buyers want 30 of them (market price +12 %).");
     expect(messageSentence(m("orchestrator", "orchestrator", "inform", "rehearsal",
       { scores: { as_planned: 1, cautious: 2, aggressive: 3 }, committed: "aggressive" })))
-      .toBe('Planning lead tries 3 plans in the simulator and goes with "aggressive".');
+      .toBe('Orchestrator agent tries 3 plans in the simulator and goes with "aggressive".');
     // An unknown subject is still shown, with who, whom and its fields.
     expect(messageSentence(m("risk", "orchestrator", "inform", "new_thing", { x: 1 })))
-      .toBe("Risk manager → Planning lead: new thing (x 1).");
+      .toBe("Risk agent → Orchestrator agent: new thing (x 1).");
   });
 
 });

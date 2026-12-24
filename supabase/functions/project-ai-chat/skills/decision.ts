@@ -80,6 +80,7 @@ import { replicationsToResolve } from "./evidence.ts";
 import { draftSingleArm, draftStudy, locateArms, progressLine, studyHorizonDays, studyTable, type ArmResult, type ArmState, type StudyArm, waitingCardReply } from "./study.ts";
 import { disruptionSubject } from "./disruptionSubject.ts";
 import { criticalWhatIfSkill } from "./stress.ts";
+import { AGENTS_WORDS, PLANNING_AGENTS_LABEL, planningAgentsEntry, savedAgentSettings, statedMoney } from "../../_shared/planningAgents.ts";
 import { DECISION_WORDS, kpiByKey, kpiHeading, MITIGATION_WORDS, parseGoal, parseKpi, RESPONSE_COMPARE, targetText, unreadTarget, type KpiHit } from "./vocabulary.ts";
 
 export const REFERENCE_LABEL = "No recovery";
@@ -251,7 +252,11 @@ export async function runDecision(
   const study = req.skill === "decide" ? "decision" : "mitigation";
 
   const playbooks = await loadPlaybooks(ctx);
-  if (playbooks.length === 0) return await impactOnly(ctx, req, input, opts, lead);
+  // Section 31: the planning agents are a response too, when the question (or
+  // the earlier message its subject came from) asks for them. From the words
+  // alone, so the card and its resume choose the same arms.
+  const agentsText = [input.utterance, ...(req.subject.from === "history" ? [req.subject.text] : [])].find((t) => AGENTS_WORDS.test(t)) ?? null;
+  if (playbooks.length === 0 && !agentsText) return await impactOnly(ctx, req, input, opts, lead);
 
   // ── 2 MODEL: the section 27 guardrails, unchanged.
   const p = await prepareWhatIf(ctx, req.subject.ask, parseRunChoice(input.utterance));
@@ -298,7 +303,8 @@ export async function runDecision(
   // playbook than the card ran, found it missing and refused to answer the
   // approved runs (decision-DEC-3). The same question must pick the same
   // strategies at both ends.
-  const room = COMPARISON_ARMS_MAX - 1 - (req.baselineArm ? 1 : 0);
+  const agents = agentsText ? planningAgentsEntry(savedAgentSettings(prep.scenarios), statedMoney(agentsText)) : null;
+  const room = COMPARISON_ARMS_MAX - 1 - (req.baselineArm ? 1 : 0) - (agents ? 1 : 0);
   const chosen = pool.slice(0, room);
   const leftOut = pool.slice(room).map((pb) => pb.label);
   const capNote = leftOut.length > 0
@@ -306,13 +312,21 @@ export async function runDecision(
     : "";
 
   const reference: StudyArm = { label: REFERENCE_LABEL, disruption_schedule: prep.schedule, recovery_overrides: {} };
-  const strategies: StudyArm[] = chosen.map((pb) => ({
-    label: pb.label,
-    disruption_schedule: prep.schedule,
-    recovery_overrides: pb.config,
-    recovery_playbook_id: pb.id,
-    stated_cost: num(pb.config.cost_cap),
-  }));
+  const strategies: StudyArm[] = [
+    // First, so the cap on a card never drops the arm that was asked for.
+    ...(agents ? [{ label: PLANNING_AGENTS_LABEL, disruption_schedule: prep.schedule, recovery_overrides: agents.overrides, stated_cost: agents.budget }] : []),
+    ...chosen.filter((pb) => pb.label.toLowerCase() !== PLANNING_AGENTS_LABEL.toLowerCase()).map((pb) => ({
+      label: pb.label,
+      disruption_schedule: prep.schedule,
+      recovery_overrides: pb.config,
+      recovery_playbook_id: pb.id,
+      stated_cost: num(pb.config.cost_cap),
+    })),
+  ];
+  const playbookCount = strategies.length - (agents ? 1 : 0);
+  const responsesWord = agents
+    ? (playbookCount > 0 ? `the planning agents and ${playbookCount} recovery ${playbookCount === 1 ? "playbook" : "playbooks"}` : "the planning agents")
+    : `${strategies.length} recovery ${strategies.length === 1 ? "playbook" : "playbooks"}`;
   const arms: StudyArm[] = [...(withBaseline ? [baselineArm] : []), reference, ...strategies];
   const states: ArmState[] = [...(withBaseline ? [baseState] : []), ...(await locateArms(ctx, calls, prep, [reference, ...strategies]))];
   const at = { baseline: withBaseline ? 0 : -1, reference: withBaseline ? 1 : 0, firstStrategy: withBaseline ? 2 : 1 };
@@ -553,7 +567,10 @@ export async function runDecision(
     ...(prep.mode !== "model" && prep.modeWhy ? [exploratoryWhy(prep.modeWhy)] : prep.modeNote ? [prep.modeNote] : []),
     ...deviations.map((d) => `Deviation from the protocol — ${d}.`),
     COSTS_SENTENCE,
-    "The strategies compared are this project's recovery playbooks; no other response was tested.",
+    agents
+      ? `The responses compared are the planning agents${playbookCount > 0 ? " and this project's recovery playbooks" : ""}; no other response was tested.`
+      : "The strategies compared are this project's recovery playbooks; no other response was tested.",
+    ...(agents ? [agents.basis, "The agents' cost shown is their preparation budget, a cap, not what they spent."] : []),
     ...(capNote ? [capNote] : []),
     ...kpi.notes,
     ...(targetNote ? [targetNote] : []),
@@ -613,7 +630,7 @@ export async function runDecision(
   // ── 7 RECOMMEND: the words, once - the reply and the brief both carry them.
   const { headline, reason } = outcomeWording(facts);
   const said = rule.outcome === "recommend" ? `Recommend: **${rule.recommended[0]}**. ${reason}` : `${headline}. ${reason}`;
-  const compared = `I compared ${strategies.length} recovery ${strategies.length === 1 ? "playbook" : "playbooks"} against ${what}, ` +
+  const compared = `I compared ${responsesWord} against ${what}, ` +
     `each simulated on the same ${reps} replications (paired, 95% intervals).`;
   const retry = rule.outcome === "incomplete"
     ? ` Say "${question.replace(/\s*[?.!]+\s*$/, "")}${RETRY_SUFFIX}" and I'll draft a card that re-runs only what failed.`

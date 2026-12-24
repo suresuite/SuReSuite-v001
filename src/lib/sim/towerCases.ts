@@ -2,10 +2,11 @@
 // Every figure is the study's or the recorded run's; a test holds each to it.
 
 import { plainValue } from "@/lib/sim/decisionTrace";
-import { arm, headline, study, world } from "@/lib/sim/demoStory";
+import { arm, firm, headline, named, study, world } from "@/lib/sim/demoStory";
 import { CONTROL_TOWER_PRESET, RESOLVED_SETTINGS } from "@/lib/sim/coordination";
 import { agentConversation, type AgentMessage, type ConversationEntry, type DecisionTrace } from "@/lib/sim/decisionTrace";
 import { messageSentence, outcomeSentence } from "@/lib/sim/conversationText";
+import { demo } from "@/lib/sim/planningSystems";
 
 export type CaseId = "prepare-react" | "sense" | "plan";
 
@@ -35,7 +36,7 @@ export const TOWER_CASES: TowerCase[] = [
       { name: "Prepare", when: "Before, in a calm week", agents: ["network_analyst", "procurement", "finance"],
         does: "Invest a limited budget in the weakest parts." },
       { name: "React", when: "The week a supplier stops", agents: ["procurement", "finance", "orchestrator"],
-        does: "Switch to the backup the same week." },
+        does: "Use the stock, then buy from the backup." },
     ] },
   { id: "sense", n: 2, name: "Sense, assess, monitor", built: true,
     question: "Trouble two tiers away. Does it reach us?",
@@ -48,7 +49,7 @@ export const TOWER_CASES: TowerCase[] = [
         does: "Re-estimate every week." },
     ] },
   { id: "plan", n: 3, name: "Plan a normal week", built: true,
-    question: "No disruption. Is the standing plan still the best?",
+    question: "No supplier stops. A key customer orders more.",
     stages: [
       { name: "Collect", when: "Every week", agents: ["production", "procurement"],
         does: "Each agent reports this week\u2019s data." },
@@ -115,7 +116,7 @@ export function prepItems(trace: DecisionTrace): PrepItem[] {
 
 export const prepSpend = (items: PrepItem[]) => items.filter((i) => i.funded).reduce((a, i) => a + i.cost, 0);
 
-export const prepWords = (i: PrepItem) => (i.action === "reserve" ? `${i.part} backup` : `${i.part} stock`);
+export const prepWords = (i: PrepItem) => (i.action === "reserve" ? `${firm(i.part)} backup` : `${firm(i.part)} stock`);
 
 // ── use case 1: what each phase adds ────────────────────────────────────────
 
@@ -137,8 +138,8 @@ export interface LogLine { week: number; from: string; to: string | null; text: 
 export function runLog(trace: DecisionTrace, weeks: (week: number) => boolean): LogLine[] {
   return agentConversation(trace).filter((w) => weeks(w.week)).flatMap((w) => w.entries.map((x: ConversationEntry): LogLine => (
     x.kind === "message"
-      ? { week: w.week, from: x.sender, to: x.receiver, text: messageSentence(x), kind: "message" }
-      : { week: w.week, from: x.node, to: null, text: outcomeSentence(x), kind: "outcome" })));
+      ? { week: w.week, from: x.sender, to: x.receiver, text: named(messageSentence(x)), kind: "message" }
+      : { week: w.week, from: x.node, to: null, text: named(outcomeSentence(x)), kind: "outcome" })));
 }
 
 // ── use case 2: sense, assess, monitor ───────────────────────────────────────
@@ -162,7 +163,14 @@ export function returnEstimates(trace: DecisionTrace): ReturnEstimate[] {
       ? [{ week: w.week, status: String(x.content.status), back: w.week + Number(x.content.remaining_weeks), source: String(x.content.source) }] : []));
 }
 
+/** What the warning is worth on the demo project: lost sales of the same outage at the warned supplier, without notice and with it. */
+const noticeCase = demo.sensing.cases.find((c) => c.id === ev.supply_warning.supplier)!;
+const withNotice = (weeks: number) => noticeCase.notices.find((n) => n.notice_weeks === weeks)!;
+
 export const SENSE = {
+  /** Lost sales and orders delivered for the outage at the warned supplier: no warning, and the study's notice. */
+  unwarned: withNotice(0),
+  warned: withNotice(ev.outage.from_week - ev.supply_warning.week),
   warningWeek: ev.supply_warning.week,
   stopWeek: ev.outage.from_week,
   notice: ev.outage.from_week - ev.supply_warning.week,
@@ -193,6 +201,10 @@ export const PLAN = {
   /** The calm weeks of the recorded run: before any warning. */
   calmUntil: ev.supply_warning.week - 1,
   calm: world("calm").fill,
+  /** Net revenue of the calm quarter with the agents, against the v1 agents: what the advance stock costs. */
+  calmNet: world("calm").d_net_revenue.mean,
+  /** No supplier stops and the key account orders more: net revenue with the tower against the v1 agents. */
+  demandNet: world("demand only").d_net_revenue.mean,
   demandOnly: world("demand only").fill,
 };
 

@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 import {
-  arm, budget, headline, money, pct, points, provenanceLine, signedMoney, study, world,
+  arm, budget, firm, headline, money, pct, points, provenanceLine, signedMoney, study, world,
   type Stat,
 } from "../demoStory";
 import { recordedRun, recordedTrace } from "../demoStoryTrace";
@@ -130,9 +130,9 @@ describe("docs/demo/storyline.md says only what the study found", () => {
     const e = study.events;
     expect(story).toContain(`| Week ${e.supply_warning.week} |`);
     expect(story).toContain(`| Week ${e.demand_forecast.week} |`);
-    expect(story).toContain(`| Weeks ${e.outage.from_week}–${e.outage.to_week} | **Supplier ${e.outage.supplier} stops delivering** (${e.outage.weeks} weeks)`);
-    expect(story).toContain(`grabs ${e.rival.units_per_week} units a week of Supplier ${e.rival.supplier}`);
-    expect(story).toContain(`| Weeks ${e.surge.from_week}–${e.surge.to_week} | **${e.surge.customer} orders`);
+    expect(story).toContain(`| Weeks ${e.outage.from_week}–${e.outage.to_week} | **${firm(e.outage.supplier)} stops delivering** (${e.outage.weeks} weeks)`);
+    expect(story).toContain(`grabs ${e.rival.units_per_week} units a week of ${firm(e.rival.supplier)}`);
+    expect(story).toContain(`| Weeks ${e.surge.from_week}–${e.surge.to_week} | **The ${firm(e.surge.customer).toLowerCase()} orders`);
     expect(story).toContain(`${e.demand_forecast.weeks_ahead} weeks early`);
     expect(story).toContain(`about ${Math.round(arm("tower").activity!.plans_switched)} times per run`);
     expect(story).toContain(`engine ${study.engine_version}`);

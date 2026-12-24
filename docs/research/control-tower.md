@@ -6,7 +6,7 @@
 
 One company, one bad quarter, four acts: **Prepare** (fund protection for the nexus before anything happens), **Sense** (a tier-2 signal and the key account's forecast), **Respond** (procurement, production, logistics and sales managers negotiate the weekly plan), **Recover** (push-outs, pull-ins and early confirmation move demand to where supply is). Every weekly plan can be rehearsed first in a copy of the run built from what the firm believes — the simulator as harness and guardrail.
 
-Every arm sees the same demand draws, the same disruption and the same customers. ± is the 95 % Student-t half-width over replications; Δ is the PAIRED difference and `*` marks an interval that excludes zero. **Net revenue** is revenue less every resilience cost except lost sales (which revenue already lacks): buffers, reservation fees, premiums, expediting, overtime, discounts and confirmation fees. **Key-account fill** is K's value-weighted fill rate; `—` where no agent tracks it.
+Every arm sees the same demand draws, the same disruption and the same customers. ± is the 95 % Student-t half-width over replications; Δ is the PAIRED difference and `*` marks an interval that excludes zero. **Net revenue** is revenue less every resilience cost except lost sales (which revenue already lacks): buffers, reservation fees, premiums, expediting, overtime, discounts and confirmation fees. **Key-account fill** is the key account's value-weighted fill rate; `—` where no agent tracks it.
 
 ## Act 1's input: the platform's nexus battery
 
@@ -14,37 +14,37 @@ Before anything happens, the network analyst asks the simulator which single sup
 
 | Rank | Target | Kind | Average loss (€) |
 |---|---|---|---|
-| 1 | mA | material | 17,574 |
-| 2 | A | supplier | 17,574 |
-| 3 | mB | material | 10,627 |
-| 4 | B | supplier | 10,627 |
-| 5 | mC | material | 4,930 |
-| 6 | C | supplier | 4,930 |
+| 1 | M-LABEL | material | 16,427 |
+| 2 | S-PRINT | supplier | 16,427 |
+| 3 | M-SEAL | material | 15,866 |
+| 4 | M-SHELL | material | 15,866 |
+| 5 | S-PLASTIC | supplier | 15,866 |
+| 6 | S-SEAL | supplier | 15,866 |
 
 ## The ladder: each act on top of the last (perfect storm)
 
-A's capacity is zero for weeks 30–45, a rival buyer moves 120 units/week to B when A goes down, and K orders 1.8× its P2 for weeks 34–45; a tier-2 signal is sensed in week 22 and K's forecast in week 26. Preparedness budget €1,000.
+Kestrel's capacity is zero for weeks 30–45, a rival buyer moves 200 units/week to Orrin when Kestrel goes down, and the key account orders 1.8× its control units for weeks 34–45; a tier-2 signal is sensed in week 22 and the key account's forecast in week 26. Preparedness budget €5,000.
 
 | Arm | Fill rate | Key-account fill | Lost sales (€) | Cost of resilience (€) | Net revenue (€) | Δ fill vs step above | Δ net revenue vs step above |
 |---|---|---|---|---|---|---|---|
-| static | 0.737 ± 0.005 | — | 89,378 ± 1,855 | 89,378 ± 1,855 | 250,257 ± 2,198 | — | — |
-| central weekly | 0.867 ± 0.006 | 0.907 ± 0.006 | 45,235 ± 2,331 | 46,020 ± 2,317 | 293,615 ± 2,451 | +0.130 ± 0.005 * | +43,358 ± 1,577 * |
-| v1 agents | 0.930 ± 0.009 | 0.959 ± 0.009 | 23,750 ± 3,069 | 24,615 ± 3,048 | 315,020 ± 3,544 | +0.063 ± 0.010 * | +21,405 ± 3,490 * |
-| + prepare (Act 1) | 0.973 ± 0.005 | 0.998 ± 0.003 | 9,159 ± 1,691 | 10,766 ± 1,678 | 328,868 ± 2,164 | +0.043 ± 0.010 * | +13,849 ± 3,194 * |
-| + internal levers | 0.978 ± 0.006 | 0.988 ± 0.005 | 7,315 ± 1,900 | 9,708 ± 1,908 | 329,926 ± 2,797 | +0.005 ± 0.006 | +1,058 ± 1,852 |
-| + revenue management | 0.988 ± 0.003 | 0.991 ± 0.003 | 4,072 ± 1,098 | 8,953 ± 1,191 | 330,673 ± 2,259 | +0.010 ± 0.004 * | +746 ± 1,112 |
-| + rehearsal (control tower) | 0.998 ± 0.003 | 0.999 ± 0.002 | 795 ± 1,128 | 5,565 ± 1,208 | 334,070 ± 2,029 | +0.010 ± 0.003 * | +3,397 ± 1,143 * |
+| static | 0.758 ± 0.010 | — | 136,362 ± 6,479 | 137,032 ± 6,479 | 426,990 ± 4,021 | — | — |
+| central weekly | 0.922 ± 0.005 | 0.952 ± 0.005 | 44,096 ± 3,328 | 45,645 ± 3,411 | 518,378 ± 3,773 | +0.164 ± 0.007 * | +91,388 ± 4,233 * |
+| v1 agents | 0.924 ± 0.005 | 0.952 ± 0.005 | 43,140 ± 2,948 | 45,413 ± 2,970 | 518,610 ± 3,908 | +0.002 ± 0.003 | +232 ± 1,605 |
+| + prepare (Act 1) | 0.924 ± 0.005 | 0.952 ± 0.005 | 43,140 ± 2,948 | 48,596 ± 3,068 | 515,427 ± 3,837 | identical | -3,183 ± 147 * |
+| + internal levers | 0.971 ± 0.005 | 0.995 ± 0.002 | 16,639 ± 2,791 | 26,204 ± 2,897 | 537,818 ± 3,897 | +0.047 ± 0.001 * | +22,391 ± 294 * |
+| + revenue management | 1.000 | 1.000 | 0 | 16,914 ± 690 | 547,109 ± 5,310 | +0.029 ± 0.005 * | +9,291 ± 2,248 * |
+| + rehearsal (control tower) | 1.000 | 1.000 | 23 ± 35 | 17,137 ± 759 | 546,886 ± 5,294 | -0.000 ± 0.000 | -223 ± 226 |
 
-**End to end.** The control tower against `static`: fill +0.261 ± 0.004 *, net revenue +83,813 ± 1,436 * €. Against the v1 agents (INCOM-style coordination with sensing): fill +0.068 ± 0.009 *, lost sales -22,955 ± 2,981 * €.
+**End to end.** The control tower against `static`: fill +0.242 ± 0.010 *, net revenue +119,896 ± 6,096 * €. Against the v1 agents (INCOM-style coordination with sensing): fill +0.076 ± 0.005 *, lost sales -43,116 ± 2,935 * €.
 
 What the agents did, per replication (mean):
 
 | Arm | Reserved units drawn | Overtime units | Pushed out | Pulled in | Confirmed early | Rehearsals | Plans switched by rehearsal |
 |---|---|---|---|---|---|---|---|
-| + prepare (Act 1) | 825 | 0 | 0 | 0 | 0 | 0.0 | 0.0 |
-| + internal levers | 770 | 120 | 0 | 0 | 0 | 0.0 | 0.0 |
-| + revenue management | 754 | 169 | 197 | 78 | 3,630 | 0.0 | 0.0 |
-| + rehearsal (control tower) | 774 | 156 | 83 | 72 | 3,630 | 42.7 | 5.4 |
+| + prepare (Act 1) | 765 | 0 | 0 | 0 | 0 | 0.0 | 0.0 |
+| + internal levers | 811 | 442 | 0 | 0 | 0 | 0.0 | 0.0 |
+| + revenue management | 660 | 585 | 226 | 364 | 7,456 | 0.0 | 0.0 |
+| + rehearsal (control tower) | 718 | 585 | 226 | 364 | 7,456 | 32.8 | 1.5 |
 
 ## Same euros, different targets: nexus against volume
 
@@ -52,9 +52,9 @@ Act 1 alone (v1 agents + preparedness), perfect storm. `volume` funds the materi
 
 | Budget (€) | Fill (nexus) | Fill (volume) | Δ fill | Lost sales (nexus) | Lost sales (volume) | Δ net revenue |
 |---|---|---|---|---|---|---|
-| 500 | 0.958 ± 0.007 | 0.939 ± 0.009 | +0.019 ± 0.006 * | 14,212 ± 2,548 | 20,766 ± 3,005 | +6,795 ± 2,192 * |
-| 1,000 | 0.973 ± 0.005 | 0.941 ± 0.009 | +0.032 ± 0.009 * | 9,159 ± 1,691 | 19,995 ± 3,299 | +10,973 ± 3,008 * |
-| 2,000 | 0.974 ± 0.005 | 0.974 ± 0.005 | identical | 8,703 ± 1,798 | 8,703 ± 1,798 | identical |
+| 2,500 | 0.924 ± 0.005 | 0.924 ± 0.005 | identical | 43,140 ± 2,948 | 43,140 ± 2,948 | +136 ± 78 * |
+| 5,000 | 0.924 ± 0.005 | 0.924 ± 0.005 | identical | 43,140 ± 2,948 | 43,140 ± 2,948 | identical |
+| 10,000 | 0.924 ± 0.005 | 0.924 ± 0.005 | identical | 43,140 ± 2,948 | 43,140 ± 2,948 | identical |
 
 ## Does it hold outside the storm?
 
@@ -62,17 +62,17 @@ The full control tower against the v1 agents and `static` in four more worlds. A
 
 | World | Fill: static | Fill: v1 agents | Fill: control tower | Net revenue: v1 agents | Net revenue: control tower | Δ net revenue (tower − v1) |
 |---|---|---|---|---|---|---|
-| perfect storm | 0.737 ± 0.005 | 0.930 ± 0.009 | 0.998 ± 0.003 | 315,020 ± 3,544 | 334,070 ± 2,029 | +19,050 ± 2,914 * |
-| supply only | 0.756 ± 0.005 | 0.954 ± 0.007 | 0.998 ± 0.001 | 314,799 ± 2,769 | 326,775 ± 2,186 | +11,976 ± 2,554 * |
-| demand only | 0.970 ± 0.003 | 0.972 ± 0.002 | 1.000 ± 0.000 | 330,134 ± 1,920 | 335,825 ± 2,358 | +5,691 ± 787 * |
-| false alarm | 0.986 ± 0.004 | 0.989 ± 0.002 | 0.999 ± 0.001 | 326,540 ± 2,022 | 327,369 ± 2,325 | +829 ± 704 * |
-| calm | 0.986 ± 0.004 | 0.989 ± 0.002 | 0.999 ± 0.001 | 327,059 ± 2,043 | 327,944 ± 2,313 | +885 ± 730 * |
+| perfect storm | 0.758 ± 0.010 | 0.924 ± 0.005 | 1.000 | 518,610 ± 3,908 | 546,886 ± 5,294 | +28,276 ± 2,280 * |
+| supply only | 0.845 ± 0.011 | 1.000 | 1.000 | 504,302 ± 4,904 | 497,423 ± 4,830 | -6,880 ± 213 * |
+| demand only | 0.923 ± 0.005 | 0.924 ± 0.005 | 1.000 | 519,887 ± 3,923 | 548,528 ± 5,372 | +28,642 ± 2,382 * |
+| false alarm | 1.000 | 1.000 | 1.000 | 504,302 ± 4,904 | 497,419 ± 4,812 | -6,883 ± 155 * |
+| calm | 1.000 | 1.000 | 1.000 | 505,587 ± 4,937 | 498,249 ± 4,909 | -7,338 ± 115 * |
 
 | World | What happens |
 |---|---|
-| perfect storm | A's capacity is zero for weeks 30–45, a rival buyer moves 120 units/week to B when A goes down, and K orders 1.8× its P2 for weeks 34–45; a tier-2 signal is sensed in week 22 and K's forecast in week 26 |
-| supply only | The outage, the rival and the tier-2 signal; K's demand is normal |
-| demand only | K's surge and its forecast; no supplier is disrupted |
+| perfect storm | Kestrel's capacity is zero for weeks 30–45, a rival buyer moves 200 units/week to Orrin when Kestrel goes down, and the key account orders 1.8× its control units for weeks 34–45; a tier-2 signal is sensed in week 22 and the key account's forecast in week 26 |
+| supply only | The outage, the rival and the tier-2 signal; the key account's demand is normal |
+| demand only | The key account's surge and its forecast; no supplier is disrupted |
 | false alarm | Both warnings arrive and nothing happens |
 | calm | No event, no warning |
 
@@ -80,25 +80,25 @@ The full control tower against the v1 agents and `static` in four more worlds. A
 
 > Recorded answers of `gpt-5.5-2026-04-23`, replayed. No run of this script calls a model; it reads `docs/research/control-tower-llm-decisions.json` and fails when a brief or a prompt has changed since it was answered.
 
-Two agents of the roster judge; the others keep their rules (`docs/demo/storyline.md` §5b). The **risk manager** reads one news article in week 22 and says how likely, how long, and which of our suppliers; its answer becomes the warning the planners act on. The **planning lead** sets the strategy in week 22 and again in week 26, choosing from a menu of existing P-X.2 settings (generated from the policy registry) and never an order quantity. Before a strategy is used it is played forward against the plan in force, in the firm's own belief copy of the run; when it scores worse, the rule-based plan stays. Both are briefed on what the firm knows in replication 4 (the one the conversation shows), and the same answers are applied in all 12 paired replications.
+Two agents of the roster judge; the others keep their rules (`docs/demo/storyline.md` §5b). The **risk manager** reads one news article in week 22 and says how likely, how long, and which of our suppliers; its answer becomes the warning the planners act on. The **planning lead** sets the strategy in week 22 and again in week 26, choosing from a menu of existing P-X.2 settings (generated from the policy registry) and never an order quantity. Before a strategy is used it is played forward against the plan in force, in the firm's own belief copy of the run; when it scores worse, the rule-based plan stays. Both are briefed on what the firm knows in replication 7 (the one the conversation shows), and the same answers are applied in all 12 paired replications.
 
 | Moment | Agent | Answer | In its own words |
 |---|---|---|---|
-| Week 22 | Risk manager | severity medium, verified, starts in 8 weeks, lasts 10–18 weeks, reaches A | Tavora Castings is recorded as T2-X, and the verified supply map shows T2-X supplies our direct supplier A. The strike vote is confirmed by Tavora and the union says the walkout starts in eight weeks. The article gives an expected stoppage range of ten to eighteen weeks. |
-| Week 22 | Planning lead | `safety_weeks` = 4, `max_bid_pct` = 50 | A verified 14-week disruption is expected to reach supplier A, and mA is tied for the highest stress-test loss. Current mA stock and the reserved backup help, but they may not cover the full disruption, so the plan should build a larger buffer and allow higher premiums if supply tightens. |
-| Week 26 | Planning lead | `max_bid_pct` = 50, `pullin_weeks` = 8, `safety_weeks` = 3 | A verified disruption reaches supplier A from week 30 for about 14 weeks, and mA is the highest stress-test exposure, so procurement should be willing to pay more and carry a larger shortfall buffer. The verified P2 demand increase begins in week 34 and P2 is close to capacity, so extending pull-in lets sales smooth some future demand into earlier spare capacity. |
+| Week 22 | Risk manager | severity medium, verified, starts in 8 weeks, lasts 10–18 weeks, reaches S-MCU | Tavora Castings is recorded as T2-X, and the verified supply map shows T2-X supplies our direct supplier S-MCU. The strike vote is confirmed by Tavora and the union says the walkout starts in eight weeks; the analyst expects a stoppage of ten to eighteen weeks. S-MCU supplies M-MCU, though our map also lists S-MCU2 as another direct supplier for M-MCU. |
+| Week 22 | Planning lead | keep the plan | Demand is within weekly capacity and there are no current customer or supplier stops. The current plan already uses expediting, rescheduling, overtime, pull-ins/pushouts, and funded safety coverage; the verified MCU disruption starts in eight weeks and is partly buffered by high MCU stock plus reserved backup supply. |
+| Week 26 | Planning lead | `pullin_weeks` = 13 | The verified demand surge for P-CONTROL starts in week 34, while the next 8 weeks average below weekly capacity, so there is spare production time before the surge. Extending the pull-in window lets sales try to move some future demand into the current lower-load period; overtime, expediting, pushout, and MCU mitigation are already enabled. |
 
 | World | Arm | Fill | K's fill | Lost sales (€) | Net revenue (€) |
 |---|---|---|---|---|---|
-| perfect storm | control tower (rules) | 0.998 ± 0.003 | 0.999 ± 0.002 | 795 ± 1,128 | 334,070 ± 2,029 |
-| perfect storm | + LLM strategist | 1.000 ± 0.001 | 1.000 | 137 ± 224 | 334,440 ± 2,179 |
-| false alarm | control tower (rules) | 0.999 ± 0.001 | 1.000 ± 0.000 | 215 ± 300 | 327,369 ± 2,325 |
-| false alarm | + LLM strategist | 0.999 ± 0.001 | 1.000 ± 0.000 | 215 ± 300 | 327,369 ± 2,325 |
+| perfect storm | control tower (rules) | 1.000 | 1.000 | 23 ± 35 | 546,886 ± 5,294 |
+| perfect storm | + LLM strategist | 1.000 | 1.000 | 23 ± 35 | 546,899 ± 5,303 |
+| false alarm | control tower (rules) | 1.000 | 1.000 | 23 ± 35 | 497,419 ± 4,812 |
+| false alarm | + LLM strategist | 1.000 | 1.000 | 23 ± 35 | 497,339 ± 4,759 |
 
 | World | Δ fill | Δ K's fill | Δ lost sales (€) | Δ net revenue (€) | Week 22: used / worse, default kept / no difference | Week 26: used / worse, default kept / no difference |
 |---|---|---|---|---|---|---|
-| perfect storm | +0.002 ± 0.003 | +0.001 ± 0.002 | -658 ± 1,122 | +371 ± 1,075 | 1 / 11 / 0 of 12 | 5 / 7 / 0 of 12 |
-| false alarm | identical | identical | identical | identical | 0 / 12 / 0 of 12 | 0 / 12 / 0 of 12 |
+| perfect storm | identical | identical | -0 ± 0 | +13 ± 30 | no strategy to test | 1 / 11 / 0 of 12 |
+| false alarm | -0.000 ± 0.000 | identical | -0 ± 0 | -80 ± 177 | no strategy to test | 1 / 11 / 0 of 12 |
 
 Δ is the paired difference, strategist minus control tower; `*` when its interval excludes zero. The last columns count, per replication, what the simulator's test did with the strategy.
 
@@ -117,9 +117,9 @@ Two agents of the roster judge; the others keep their rules (`docs/demo/storylin
 
 ## Limits of this study
 
-- One stylised network (three products, five suppliers, three customers). It shows mechanisms, not magnitudes for a real chain.
+- One project: the platform's demo project (one product, ten materials, eleven suppliers, two customers), every firm fictional. The quarter's events are the study's: the outage, the rival buyer, the surge and both warnings are assumptions, not data of the project.
 - The rival buyer exists only inside P-X.2's auction, so `static` never meets it.
 - Customer flexibility (how much of an order a customer lets move) is a world assumption of P-X.2 (`customer_pushout_flex_mean`, `customer_pullin_flex_mean`, `customer_flex_sd`), drawn once per replication.
-- The rehearsal sees the firm's belief, not the world: calibrated ETAs, the sensed duration estimate, the forecast with confirmed orders where K has confirmed them, and central lead times. `test_a_rehearsal_never_reads_the_realized_future` holds it to that in the week it checks (33).
+- The rehearsal sees the firm's belief, not the world: calibrated ETAs, the sensed duration estimate, the forecast with confirmed orders where the key account has confirmed them, and central lead times. `test_a_rehearsal_never_reads_the_realized_future` holds it to that in the week it checks (33).
 - One week is an exception, found while building the LLM strategist: in the first week the outage is visible (week 31) the rehearsal runs before the supplier's first report is held, and falls back to the outage's true end. Its scores that week therefore use a date the firm does not have yet. The other weeks tried (22, 26, 32, 33, 36) do not. Not fixed in this engine version (`docs/design/multi-agent-coordination.md`, D6).
 - Discounts and fees book onto the existing cost lines (push-out and pull-in onto backorder penalty, confirmation onto monitoring, reservations onto multi-sourcing premium), so they appear inside cost of resilience.

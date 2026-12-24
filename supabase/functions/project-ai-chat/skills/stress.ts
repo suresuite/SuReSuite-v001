@@ -28,12 +28,12 @@ import { answerPart, answerPersona, methodSummary, printedTable } from "./answer
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
-const NEXUS = (registry as unknown as { nexus_scenario?: { start_week?: number } }).nexus_scenario ?? {};
+export const NEXUS = (registry as unknown as { nexus_scenario?: { start_week?: number } }).nexus_scenario ?? {};
 const EVENT_CAP = (registry as unknown as { disruption?: { event_cap?: number } }).disruption?.event_cap ?? 5;
 
-const tableData = (env: { kind: string; data: unknown }): Any | null => (env.kind === "table" ? (env.data as Any) : null);
-const who = (n: { node_id: string; name?: string | null }): string => (n.name && n.name !== n.node_id ? `${n.node_id} (${n.name})` : n.node_id);
-const eur = (n: number | null): string => (n === null ? "—" : `€${Math.round(n).toLocaleString("en-US")}`);
+export const tableData = (env: { kind: string; data: unknown }): Any | null => (env.kind === "table" ? (env.data as Any) : null);
+export const who = (n: { node_id: string; name?: string | null }): string => (n.name && n.name !== n.node_id ? `${n.node_id} (${n.name})` : n.node_id);
+export const eur = (n: number | null): string => (n === null ? "—" : `€${Math.round(n).toLocaleString("en-US")}`);
 
 // ── S13 · the stored stress battery ─────────────────────────────────────────
 

@@ -58,7 +58,7 @@ const STATUS_WORDS: Record<string, string> = {
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const words = (s: string) => s.replace(/_/g, " ");
 
-/** "Sales manager asks Customer R1 to take 25 units of P2 3 weeks later." */
+/** "Fulfillment agent asks Customer R1 to take 25 units of P2 3 weeks later." */
 export function messageSentence(e: AgentMessage): string {
   const s = agentLabel(e.sender);
   const r = agentLabel(e.receiver);
