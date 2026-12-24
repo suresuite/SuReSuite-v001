@@ -71,15 +71,17 @@ a disruption**, light bands for layers, uppercase small-caps headers, blue badge
   plus one for judgement calls (where the LLM advisors sit). The demo track judges the
   demonstration, so the paper keeps numbers to the few a visitor needs; the full ladder
   stays in `table-ladder.tex` and the study.
-- **Fig. 2, the platform** is SuReSuite itself: the planner and the LLM assistant
-  above the platform, and inside it three bands read top to bottom: optional LLM
-  advisors (grey) with the blue simulation check, the agent team, and the simulation
-  engine (supplier agents, focal plant, customer agents) with role-based access
-  (user, data owner, modeller). The team has two options, rule-based or rule-based +
-  agentic AI; the two tagged agents (risk sensor, planning lead) consult an LLM in the
-  second. Agent names follow the paper's vocabulary (risk sensor, fulfillment,
-  financial control); the platform UI (`src/lib/sim/towerAgents.ts`) still says Risk,
-  Sales and Finance. The red arrow is a proposal the check rejects as not better.
+- **Fig. 2, the platform** is SuReSuite itself: the user (e.g., supply chain planner,
+  manager) and the LLM assistant above the platform, and inside it three bands: LLM
+  advisors (grey) with the blue simulation check; the agent team, where a purple AI
+  badge marks the two agents (risk sensor, planning lead) that consult an LLM in the
+  agentic AI option; and the simulation engine and platform governance (suppliers,
+  focal plant, customers; physical, information and financial flows; sourcing,
+  production, inventory control, and demand management and forecast policies;
+  role-based access for user, data owner, modeller). A weekly planning cycle joins the
+  team and the engine: state and disruption signals up, orders and plans down. The
+  platform UI (`src/lib/sim/towerAgents.ts`) still names the agents Risk, Sales and
+  Finance.
 - The line palette (blue `#2563EB`, greys `#6B6B6B` and `#A3A3A3`, red `#DC2626`)
   was checked with the dataviz palette validator for colour-vision separation and
   contrast. The light grey sits below 3:1 contrast, so it carries a direct label.

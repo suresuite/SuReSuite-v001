@@ -124,13 +124,13 @@ signed-in users run their own scenarios.
 \begin{figure}[t]
   \centering
   \resizebox{\columnwidth}{!}{\input{figures/fig-architecture}}
-  \caption{Architecture of SuReSuite. The agent team runs rule-based (white) or rule-based
-  with agentic AI, where two agents may consult an LLM. LLM advisors (grey) only propose,
-  and the simulation check (blue) accepts only better proposals.}
-  \Description{The SuReSuite platform: the planner and an LLM assistant above it; inside,
-  optional LLM advisors and a simulation check, seven agents joined by a message bus, and
-  the simulation engine with supplier agents, the focal plant, customer agents, and
-  role-based access.}
+  \caption{Architecture of SuReSuite. The agent team is rule-based; in the agentic AI
+  option, the agents marked AI consult LLM advisors (grey), whose proposals the
+  simulation check (blue) accepts only if better.}
+  \Description{The SuReSuite platform: the user and an LLM assistant above it; inside,
+  LLM advisors and a simulation check, seven agents joined by a message bus (two marked AI),
+  a weekly planning cycle, and the simulation engine with suppliers, focal plant,
+  customers, the three flows, the planning policies, and role-based access.}
   \label{fig:arch}
 \end{figure}
 
@@ -142,8 +142,7 @@ refers to the data, policies, scenario, and engine version that produced it. A
 discrete-event simulation engine in Python simulates the supply chain week by week, and
 each engine version is archived for reproducibility. The React
 front end sends runs through a Supabase database and job queue to cloud workers on
-Fly.io. The agents run inside the simulation engine, and the LLM assistant reads the
-results through tools (Fig.~\ref{fig:arch}).
+Fly.io, where the agents run inside the engine (Fig.~\ref{fig:arch}).
 
 \section{Multi-Agent System}
 Seven agents plan for the focal plant: the planning lead, which coordinates the team,
@@ -165,8 +164,8 @@ budget to them first. When a tier-2 supplier reports a problem, the risk sensor 
 to the affected tier-1 supplier and updates its estimate every week. During and after
 the disruption, the agents order from alternative suppliers, add overtime, push out orders,
 and clear the backlog. Every week, the planning lead tests
-alternative plans in a digital twin, which uses the agents' current estimates rather than
-the actual disruption, and executes the best plan. All messages and decisions are
+alternative plans in a digital twin based on the agents' current estimates,
+not the actual disruption, and executes the best plan. All messages and decisions are
 recorded in a decision trace.
 
 \section{LLMs in the Loop}
@@ -176,8 +175,8 @@ sensor, and an LLM planning advisor selects planning parameters, such as safety 
 and bid limits, for the planning lead, but may not set quantities, prices, or orders. The simulation check accepts its proposal only where it improves the result of
 the rule-based plan. An LLM assistant answers planners' questions about a
 run, such as ``Why did financial control refuse part mC?''. It reads the decision trace through
-tools and cites the records its answer is based on. For what-if questions, it sets up
-a new scenario for the simulation engine. In both roles, the results come from the simulation, not from the LLM.
+tools, cites the records its answer is based on, and sets up what-if scenarios for the
+simulation engine. In both roles, the results come from the simulation, not from the LLM.
 
 \section{Use Cases}
 \begin{table}[t]
@@ -200,10 +199,9 @@ a new scenario for the simulation engine. In both roles, the results come from t
 In the three use cases (Fig.~\ref{fig:overview}, Table~\ref{tab:cases}), the agents
 raise the fill rate under the supplier disruption from \FillStatic\% (traditional planning) to \FillTower\%. They
 receive the disruption signal eight weeks before the disruption reaches the focal plant,
-and when a signal does not materialize, their resilience investments cause no extra
-cost. The LLM advisors added little to the rule-based agents, and when the signal did
-not materialize, the simulation check rejected all their proposals, so the
-LLM could not worsen the result. Results are means of \Reps\ paired replications in a stylized network with one
+and when the signal does not materialize, their resilience investments cause no extra
+cost. The LLM advisors added little, and the simulation check rejected all their
+proposals when the signal did not materialize. Results are means of \Reps\ paired replications in a stylized network with one
 LLM.
 
 \balance

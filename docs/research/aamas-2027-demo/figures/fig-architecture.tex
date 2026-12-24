@@ -1,59 +1,87 @@
 % Fig. 2, the SuReSuite platform, in the house style of the INCOM paper: grey cards
 % are an AI model, white cards with an ink border are deterministic code, black is a
 % person, blue marks the check every LLM proposal must pass, red is a refusal.
-% Two options for the team: rule-based, or rule-based + agentic AI (the two tagged
-% agents may consult an LLM). Agent names follow the paper's domain vocabulary.
+% The purple AI badge marks the two agents that consult an LLM in the agentic AI
+% option; without it the team is rule-based.
+\definecolor{ssAgentic}{HTML}{7C3AED}
+\providecommand{\aibadge}[1]{%
+  \node[circle,fill=ssAgentic,text=white,inner sep=0pt,minimum size=0.34cm,
+        font=\sffamily\tiny\bfseries] at (#1) {AI};}
 \begin{tikzpicture}[ss]
-  % ---- people and the LLM assistant, outside the agents' loop
-  \ssbox{person}{plan}{0.3}{8.3}{4.2}{1.05}{\sst{Planner}\\ \sss{defines the disruption}}
+  % ---- the platform
+  \draw[frame] (0.0,0.0) rectangle (10.9,9.25);
+
+  % ================= Layer 3: simulation engine and platform governance
+  \fill[band] (0.1,0.35) rectangle (10.8,3.55);
+  \node[head,text=ssInk,anchor=north east] at (10.6,3.43)
+    {\sshead{Simulation engine and platform governance}};
+  % the supply chain
+  \ssbox{world}{sup}{0.3}{2.15}{2.0}{0.85}{\sst{Suppliers}\\ \sss{agents}}
+  \ssbox{world}{plant}{2.75}{2.15}{1.9}{0.85}{\sst{Focal plant}}
+  \ssbox{world}{cus}{5.1}{2.15}{2.0}{0.85}{\sst{Customers}\\ \sss{agents}}
+  \draw[flow,draw=ssMute] (sup.east) -- (plant.west);
+  \draw[flow,draw=ssMute] (plant.east) -- (cus.west);
+  % the three flows
+  \foreach \t [count=\i from 0] in {Physical flow, Information flow, Financial flow}
+    \node[card,fill=ssHair!55,minimum width=2.16cm,minimum height=0.42cm,text height=1.5ex,text depth=0.3ex,
+          font=\sffamily\scriptsize] at (0.3+2.32*\i,1.6) {\t};
+  % the planning policies the engine applies
+  \foreach \t [count=\i from 0] in {{Sourcing\\policies}, {Production\\policies},
+      {Inventory\\control\\policies}, {Demand\\management\\and forecast}}
+    \node[card,fill=white,draw=ssHair,line width=0.5pt,minimum width=1.6cm,
+          minimum height=1.05cm,text width=1.5cm,font=\sffamily\scriptsize]
+          at (0.3+1.733*\i,0.45) {\t};
+  % governance
+  \ssbox{code}{gov}{7.55}{0.45}{3.05}{2.55}{\sst{Role-based access}\\[3pt]
+    \sss{User}\\ \sss{Data owner}\\ \sss{Modeller}\\[3pt]
+    \sss{versioned data and results}}
+
+  % ================= interface: one weekly cycle between the team and the engine
+  \draw[-{Stealth[length=5pt,width=4.4pt]},line width=1.1pt,draw=ssInk] (3.0,3.55) -- (3.0,4.35);
+  \node[lab,anchor=east] at (2.95,3.95) {state, disruption signals};
+  \draw[-{Stealth[length=5pt,width=4.4pt]},line width=1.1pt,draw=ssInk] (7.9,4.35) -- (7.9,3.55);
+  \node[lab,anchor=west] at (7.95,3.95) {orders, plans};
+  \draw[ssHair,line width=0.6pt] (3.0,3.95) -- (7.9,3.95);
+  \node[ask,font=\sffamily\scriptsize\bfseries,inner sep=2.5pt,anchor=center] at (5.45,3.95) {weekly planning cycle};
+
+  \begin{scope}[shift={(0,1.3)}]
+  % ---- user and the LLM assistant, outside the agents' loop
+  \ssbox{person}{plan}{0.3}{8.3}{4.2}{1.05}{\sst{User}\\ \sss{e.g., supply chain planner, manager}}
   \ssbox{ai}{asst}{6.3}{8.3}{4.3}{1.05}{\sst{LLM assistant}\\ \sss{answers why and what if}}
   \draw[both] (plan.east) -- (asst.west) node[lab,midway,above] {asks};
   \draw[flow] (2.4,8.3) -- (2.4,7.95) node[lab,midway,right] {scenario};
 
-  % ---- the platform
-  \draw[frame] (0.0,0.0) rectangle (10.9,7.95);
-
-  % Layer 1: optional LLM advisors
+  % ================= Layer 1: LLM advisors
   \fill[band] (0.1,5.95) rectangle (10.8,7.6);
-  \node[head,text=ssInk] at (0.3,7.43) {\sshead{LLM advisors (optional)}};
-  \ssbox{ai}{radv}{0.3}{6.1}{2.05}{1.0}{\sst{Risk advisor}\\ \sss{estimates severity}}
-  \ssbox{ai}{padv}{2.7}{6.1}{2.45}{1.0}{\sst{Planning advisor}\\ \sss{selects parameters}}
-  \ssbox{code,used}{gate}{6.1}{6.1}{4.5}{1.0}{\sst{Simulation check}\\ \sss{accepts only better results}}
+  \node[head,text=ssInk] at (0.3,7.43) {\sshead{LLM advisors}};
+  \ssbox{ai}{radv}{0.3}{6.1}{2.2}{1.0}{\sst{Risk advisor}\\ \sss{estimates impact}}
+  \ssbox{ai}{padv}{2.75}{6.1}{2.55}{1.0}{\sst{Planning advisor}\\ \sss{selects parameters}}
+  \ssbox{code,used}{gate}{6.3}{6.1}{4.3}{1.0}{\sst{Simulation check}\\ \sss{accepts only better results}}
   \draw[flow] (radv.east) -- (padv.west);
   \draw[flow] ([yshift=4pt]padv.east) -- ([yshift=4pt]gate.west) node[lab,midway,above] {proposal};
   \draw[stop] ([yshift=-4pt]gate.west) -- ([yshift=-4pt]padv.east) node[rlab,midway,below] {not better};
 
-  % Layer 2: the agent team, as the platform names it
+  % ================= Layer 2: the agent team
   \fill[band] (0.1,3.05) rectangle (10.8,5.55);
-  \node[head,text=ssInk] at (0.3,5.38) {\sshead{Agent team: rule-based, or rule-based + agentic AI}};
+  \node[head,text=ssInk] at (0.3,5.38) {\sshead{Agent team}};
+  \aibadge{8.62,5.29}
+  \node[lab,anchor=west,inner sep=0pt] at (8.84,5.29) {agentic AI option};
   \foreach \n/\t [count=\i from 0] in {risk/{Risk\\sensor}, net/{Network\\analyst}, proc/{Procure-\\ment},
       prod/{Produc-\\tion}, lead/{Planning\\lead}, sal/{Fulfill-\\ment}, fin/{Financial\\control}} {
     \ssbox{code}{\n}{0.3+1.48*\i}{3.85}{1.38}{1.05}{\sst{\t}}
     \draw[ssInk,line width=0.5pt] (0.99+1.48*\i,3.85) -- (0.99+1.48*\i,3.52);
   }
-  \foreach \n in {risk,lead}
-    \node[fill=ssAI,draw=ssMute,line width=0.4pt,rounded corners=1.2pt,inner sep=1.5pt,
-          font=\sffamily\tiny,anchor=center] at (\n.north) {+ agentic AI};
+  \aibadge{risk.north east}
+  \aibadge{lead.north east}
   \draw[ssInk,line width=0.5pt] (0.99,3.52) -- (9.87,3.52);
   \node[lab,anchor=north east,inner sep=0pt] at (10.6,3.42) {FIPA messages: contract net, bidding, negotiation};
-  % the planning lead and the simulator: weekly rehearsal, kept settings
+  % the planning lead and the simulation check: weekly test, accepted parameters
   \draw[both,planned] (6.55,4.98) -- (6.55,6.1) node[onb,pos=0.5,anchor=east,xshift=-1pt] {test};
   \draw[flow] (7.35,6.1) -- (7.35,4.98) node[onb,pos=0.5,anchor=west,xshift=1pt] {accepted};
   % every message goes to the decision trace the assistant reads
   \draw[flow] (10.8,4.35) -- (11.2,4.35) -- (11.2,8.82) -- (asst.east);
   \node[lab,rotate=90,anchor=south,fill=white,inner sep=1pt] at (11.2,6.2) {decision trace};
-
-  % Layer 3: the simulated supply chain
-  \fill[band] (0.1,0.4) rectangle (10.8,2.65);
-  \node[head,text=ssInk,anchor=north east] at (10.6,2.58) {\sshead{Simulation engine and platform governance}};
-  \ssbox{world}{sup}{0.3}{0.6}{2.0}{1.0}{\sst{Suppliers}\\ \sss{agents}}
-  \ssbox{world}{plant}{2.75}{0.6}{1.9}{1.0}{\sst{Focal plant}}
-  \ssbox{world}{cus}{5.1}{0.6}{2.0}{1.0}{\sst{Customers}\\ \sss{agents}}
-  \ssbox{code}{gov}{7.55}{0.6}{3.05}{1.0}{\sst{Role-based access}\\ \sss{user, data owner, modeller}}
-  \draw[flow,draw=ssMute] (sup.east) -- (plant.west);
-  \draw[flow,draw=ssMute] (plant.east) -- (cus.west);
-  \draw[flow] (3.4,1.6) -- (3.4,3.52) node[onl,pos=0.5,anchor=east] {signals};
-  \draw[flow] (4.0,3.52) -- (4.0,1.6) node[onl,pos=0.5,anchor=west] {actions};
+  \end{scope}
 
   \node[anchor=east,fill=ssInk,text=white,rounded corners=1.6pt,inner xsep=6pt,inner ysep=3pt,
         font=\sffamily\scriptsize\bfseries] at (10.6,0.0) {\sshead{SuReSuite platform}};
