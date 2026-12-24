@@ -5,46 +5,46 @@
 % option; without it the team is rule-based.
 \definecolor{ssAgentic}{HTML}{7C3AED}
 \providecommand{\aibadge}[1]{%
-  \node[circle,fill=ssAgentic,text=white,inner sep=0pt,minimum size=0.34cm,
-        font=\sffamily\tiny\bfseries] at (#1) {AI};}
+  \node[circle,fill=ssAgentic,text=white,inner sep=0pt,minimum size=0.28cm,
+        font=\sffamily\fontsize{4.5}{5}\selectfont\bfseries] at (#1) {AI};}
 \begin{tikzpicture}[ss]
   % ---- the platform
-  \draw[frame] (0.0,0.0) rectangle (10.9,9.25);
+  \draw[frame] (0.0,0.0) rectangle (10.9,8.8);
 
   % ================= Layer 3: simulation engine and platform governance
-  \fill[band] (0.1,0.35) rectangle (10.8,3.55);
-  \node[head,text=ssInk,anchor=north east] at (10.6,3.43)
-    {\sshead{Simulation engine and platform governance}};
+  \fill[band] (0.1,0.35) rectangle (10.8,3.1);
+  \node[head,text=ssInk] at (0.3,2.98) {\sshead{Simulation engine and platform governance}};
   % the supply chain
-  \ssbox{world}{sup}{0.3}{2.15}{2.0}{0.85}{\sst{Suppliers}\\ \sss{agents}}
-  \ssbox{world}{plant}{2.75}{2.15}{1.9}{0.85}{\sst{Focal plant}}
-  \ssbox{world}{cus}{5.1}{2.15}{2.0}{0.85}{\sst{Customers}\\ \sss{agents}}
+  \ssbox{world}{sup}{0.3}{1.65}{2.0}{0.85}{\sst{Suppliers}\\ \sss{agents}}
+  \ssbox{world}{plant}{2.75}{1.65}{1.9}{0.85}{\sst{Focal plant}}
+  \ssbox{world}{cus}{5.1}{1.65}{2.0}{0.85}{\sst{Customers}\\ \sss{agents}}
   \draw[flow,draw=ssMute] (sup.east) -- (plant.west);
   \draw[flow,draw=ssMute] (plant.east) -- (cus.west);
-  % the three flows
-  \foreach \t [count=\i from 0] in {Physical flow, Information flow, Financial flow}
-    \node[card,fill=ssHair!55,minimum width=2.16cm,minimum height=0.42cm,text height=1.5ex,text depth=0.3ex,
-          font=\sffamily\scriptsize] at (0.3+2.32*\i,1.6) {\t};
-  % the planning policies the engine applies
-  \foreach \t [count=\i from 0] in {{Sourcing\\policies}, {Production\\policies},
-      {Inventory\\control\\policies}, {Demand\\management\\and forecast}}
-    \node[card,fill=white,draw=ssHair,line width=0.5pt,minimum width=1.6cm,
-          minimum height=1.05cm,text width=1.5cm,font=\sffamily\scriptsize]
-          at (0.3+1.733*\i,0.45) {\t};
+  % the three flows, quiet
+  \foreach \t [count=\i from 0] in {physical flow, information flow, financial flow}
+    \node[card,fill=ssHair!35,minimum width=2.16cm,minimum height=0.3cm,inner sep=1pt,
+          text height=1.2ex,text depth=0.25ex,font=\sffamily\tiny,text=ssMute]
+          at (0.3+2.32*\i,1.25) {\t};
+  % the planning policies the engine applies, quiet
+  \foreach \t [count=\i from 0] in {{sourcing\\policies}, {production\\policies},
+      {inventory\\control\\policies}, {demand\\management\\and forecast}}
+    \node[card,fill=white,draw=ssHair,line width=0.4pt,minimum width=1.6cm,
+          minimum height=0.74cm,text width=1.5cm,inner sep=1pt,font=\sffamily\tiny,
+          text=ssMute] at (0.3+1.733*\i,0.5) {\t};
   % governance
-  \ssbox{code}{gov}{7.55}{0.45}{3.05}{2.55}{\sst{Role-based access}\\[3pt]
-    \sss{User}\\ \sss{Data owner}\\ \sss{Modeller}\\[3pt]
+  \ssbox{code}{gov}{7.55}{0.5}{3.05}{2.0}{\sst{Role-based access}\\[2pt]
+    \sss{User}\\ \sss{Data owner}\\ \sss{Modeller}\\[2pt]
     \sss{versioned data and results}}
 
   % ================= interface: one weekly cycle between the team and the engine
-  \draw[-{Stealth[length=5pt,width=4.4pt]},line width=1.1pt,draw=ssInk] (3.0,3.55) -- (3.0,4.35);
-  \node[lab,anchor=east] at (2.95,3.95) {state, disruption signals};
-  \draw[-{Stealth[length=5pt,width=4.4pt]},line width=1.1pt,draw=ssInk] (7.9,4.35) -- (7.9,3.55);
-  \node[lab,anchor=west] at (7.95,3.95) {orders, plans};
-  \draw[ssHair,line width=0.6pt] (3.0,3.95) -- (7.9,3.95);
-  \node[ask,font=\sffamily\scriptsize\bfseries,inner sep=2.5pt,anchor=center] at (5.45,3.95) {weekly planning cycle};
+  \draw[-{Stealth[length=5pt,width=4.4pt]},line width=1.1pt,draw=ssInk] (3.0,3.1) -- (3.0,3.9);
+  \node[lab,anchor=east] at (2.95,3.5) {state, disruption signals};
+  \draw[-{Stealth[length=5pt,width=4.4pt]},line width=1.1pt,draw=ssInk] (7.9,3.9) -- (7.9,3.1);
+  \node[lab,anchor=west] at (7.95,3.5) {orders, plans};
+  \draw[ssHair,line width=0.6pt] (3.0,3.5) -- (7.9,3.5);
+  \node[ask,font=\sffamily\scriptsize\bfseries,inner sep=2.5pt,anchor=center] at (5.45,3.5) {weekly planning cycle};
 
-  \begin{scope}[shift={(0,1.3)}]
+  \begin{scope}[shift={(0,0.85)}]
   % ---- user and the LLM assistant, outside the agents' loop
   \ssbox{person}{plan}{0.3}{8.3}{4.2}{1.05}{\sst{User}\\ \sss{e.g., supply chain planner, manager}}
   \ssbox{ai}{asst}{6.3}{8.3}{4.3}{1.05}{\sst{LLM assistant}\\ \sss{answers why and what if}}
@@ -64,15 +64,15 @@
   % ================= Layer 2: the agent team
   \fill[band] (0.1,3.05) rectangle (10.8,5.55);
   \node[head,text=ssInk] at (0.3,5.38) {\sshead{Agent team}};
-  \aibadge{8.62,5.29}
+  \aibadge{8.66,5.29}
   \node[lab,anchor=west,inner sep=0pt] at (8.84,5.29) {agentic AI option};
   \foreach \n/\t [count=\i from 0] in {risk/{Risk\\sensor}, net/{Network\\analyst}, proc/{Procure-\\ment},
       prod/{Produc-\\tion}, lead/{Planning\\lead}, sal/{Fulfill-\\ment}, fin/{Financial\\control}} {
     \ssbox{code}{\n}{0.3+1.48*\i}{3.85}{1.38}{1.05}{\sst{\t}}
     \draw[ssInk,line width=0.5pt] (0.99+1.48*\i,3.85) -- (0.99+1.48*\i,3.52);
   }
-  \aibadge{risk.north east}
-  \aibadge{lead.north east}
+  \aibadge{$(risk.north east)+(-0.12,-0.1)$}
+  \aibadge{$(lead.north east)+(-0.12,-0.1)$}
   \draw[ssInk,line width=0.5pt] (0.99,3.52) -- (9.87,3.52);
   \node[lab,anchor=north east,inner sep=0pt] at (10.6,3.42) {FIPA messages: contract net, bidding, negotiation};
   % the planning lead and the simulation check: weekly test, accepted parameters
