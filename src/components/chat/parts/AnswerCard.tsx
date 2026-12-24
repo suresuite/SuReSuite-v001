@@ -301,7 +301,7 @@ export function AnswerCard({ card, onSend, toolActivity }: AnswerCardProps) {
     >
       <div className="px-3.5 pb-2 pt-3 [@container_(min-width:720px)]:px-5 [@container_(min-width:720px)]:pt-4">
         {/* ── what this is, and what it is about ─────────────────────── */}
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-[1.45]">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-[1.45]">
           <span className={cn(KICKER, "text-foreground")} data-answer-label="">
             {card.label}
           </span>
@@ -311,7 +311,25 @@ export function AnswerCard({ card, onSend, toolActivity }: AnswerCardProps) {
               {card.context}
             </span>
           ) : null}
+          {/* The work, one line above the answer; it opens in place. */}
+          <ShowWorkButton
+            open={workOpen}
+            controls={workId}
+            summary={textOf(card.method_summary)}
+            onToggle={() => setWorkOpen((v) => !v)}
+          />
         </div>
+        {workOpen && (
+          <WorkTabs rootId={workId} tabs={workTabs} selected={workTabs.some((t) => t.key === tab) ? tab : "steps"} onSelect={setTab}>
+            {tab === "limits" ? (
+              <LimitsBody assumptions={assumptions} deviations={[]} />
+            ) : tab === "evidence" && runs.length > 0 ? (
+              <EvidenceBody tables={[]} runs={runs} />
+            ) : (
+              <StepsBody steps={method} rule="" toolActivity={toolActivity} />
+            )}
+          </WorkTabs>
+        )}
 
         {/* ── the answer: the only large text on the card ─────────────── */}
         <h3 className="mb-0 mt-1.5 text-[19px] font-semibold leading-[1.25] tracking-[-0.01em] text-foreground [text-wrap:balance] [@container_(min-width:720px)]:text-[22px]">
@@ -415,24 +433,7 @@ export function AnswerCard({ card, onSend, toolActivity }: AnswerCardProps) {
               {trustText}
             </span>
           </span>
-          <ShowWorkButton
-            open={workOpen}
-            controls={workId}
-            summary={textOf(card.method_summary)}
-            onToggle={() => setWorkOpen((v) => !v)}
-          />
         </div>
-        {workOpen && (
-          <WorkTabs rootId={workId} tabs={workTabs} selected={workTabs.some((t) => t.key === tab) ? tab : "steps"} onSelect={setTab}>
-            {tab === "limits" ? (
-              <LimitsBody assumptions={assumptions} deviations={[]} />
-            ) : tab === "evidence" && runs.length > 0 ? (
-              <EvidenceBody tables={[]} runs={runs} />
-            ) : (
-              <StepsBody steps={method} rule="" toolActivity={toolActivity} />
-            )}
-          </WorkTabs>
-        )}
       </div>
     </section>
   );

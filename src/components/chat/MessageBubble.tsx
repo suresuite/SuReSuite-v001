@@ -121,7 +121,7 @@ export function MessageBubble({
   if (isUser) {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[80%] rounded-sm bg-foreground px-3.5 py-2 text-[14px] leading-relaxed text-background">
+        <div className="max-w-[80%] rounded-sm bg-[#efefef] px-3.5 py-2 text-[14px] leading-relaxed text-foreground dark:bg-neutral-800">
           <div className="whitespace-pre-wrap">{message.content}</div>
         </div>
       </div>

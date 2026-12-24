@@ -5133,3 +5133,31 @@ and `results-pair.json`, which `answerCard.test.tsx` renders on every surface.
 that carry a plain table), nor to the other skills that still return a bare table
 (evidence, setup, model, explain, study). The line draws one series; a comparison of two
 runs over time is two cards, not one chart with two lines.
+
+## 33. The chat thread: quiet questions, plain errors, a next step *(added 2026-12-24; built the same day)*
+
+The owner's request, from a thread in another assistant: a better reading view for the
+chat. Eight changes, all chosen by the owner:
+
+1. **Quiet questions.** The user's message is light grey, so the answer is the darkest
+   thing in the thread.
+2. **The work above the answer.** A plain answer opens with one unboxed line ("Analyzed
+   project data · 2 steps · 1.4s", with its grounding), which opens in place. On an Answer
+   Card and a Decision Brief, "Show your work" sits on the label row and opens there. This
+   replaces the bottom corner of §30.6.
+3. **A failed turn in plain words** (`src/lib/chat/chatError.ts`, `ChatError.tsx`). One line, "Try again" when asking again can help, the provider's raw text under
+   Details. Never "Try again" for an account limit. The retried question is the message
+   already in the thread: it is not added, stored or sent as history a second time.
+4. **A next step under a plain answer** (`_shared/nextSteps.ts`). At most two buttons,
+   chosen by one rule from the project data the turn read, on the newest answer only. Every
+   question a button sends is claimed by a fixed skill (`eval/next_steps_test.ts`). Cards
+   keep their own next steps.
+5. **Plain answers have no box**; cards keep theirs.
+6. **Text is at most 720 px wide**; cards use the full 880 px column.
+7. **An arrow back to the latest message** when the reader has scrolled up. A new answer no
+   longer pulls a reader who is re-reading down to the bottom; their own message does.
+8. **No floating launcher on the Project Intelligence page.** The page is the assistant.
+   The launcher stays on the other pages.
+
+The floating panel and the phone thread share items 1 and 3; items 4 and 7 are on the
+desktop thread only.

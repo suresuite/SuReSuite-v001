@@ -210,7 +210,8 @@ describe("the chart is the payload's", () => {
     const card = byName("results-line");
     if (card.chart?.form !== "line") throw new Error("the results golden is a line");
     const view = mount(<AnswerCard card={card} />);
-    const path = hostIn(view.root, (n) => n.type === "path")[0];
+    const plot = hostIn(view.root, (n) => n.props["data-line"] !== undefined)[0];
+    const path = hostIn(plot, (n) => n.type === "path")[0];
     expect(String(path.props.d).split(/[ML]/).filter(Boolean)).toHaveLength(card.chart.points.length);
     const band = hostIn(view.root, (n) => n.props["data-band"] !== undefined);
     expect(band.map(read)).toEqual([card.chart.band!.text]);
@@ -219,7 +220,7 @@ describe("the chart is the payload's", () => {
     expect(read(line)).toContain(`lowest in week ${low.week}: ${low.text}`);
     // The plot draws no number of its own: axis ends are payload texts.
     const hi = card.chart.points.reduce((a, p) => (p.raw > a.raw ? p : a), card.chart.points[0]);
-    const svg = hostIn(view.root, (n) => n.type === "svg")[0];
+    const svg = hostIn(plot, (n) => n.type === "svg")[0];
     expect(read(svg)).toContain(low.text);
     expect(read(svg)).toContain(hi.text);
   });

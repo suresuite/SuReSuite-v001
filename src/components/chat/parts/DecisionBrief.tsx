@@ -330,6 +330,10 @@ export function DecisionBrief({ brief, onSend, toolActivity }: DecisionBriefProp
   const openWork = (at: WorkTab) => {
     setTab(at);
     setWorkOpen(true);
+    // The link sits at the card's foot and the panel at its head.
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => document.getElementById(workId)?.scrollIntoView({ block: "nearest" }), 0);
+    }
   };
   const methodSummary = textOf(brief.method_summary);
 
@@ -342,7 +346,7 @@ export function DecisionBrief({ brief, onSend, toolActivity }: DecisionBriefProp
     >
       <div className="px-3.5 pb-2 pt-3 [@container_(min-width:720px)]:px-5 [@container_(min-width:720px)]:pt-4">
         {/* ── what this is, and what was asked ───────────────────────── */}
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-[1.45]">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-[1.45]">
           <span className={cn(KICKER, "text-foreground")} data-brief-label="">
             {OUTCOME_LABEL[brief.outcome]}
           </span>
@@ -365,7 +369,20 @@ export function DecisionBrief({ brief, onSend, toolActivity }: DecisionBriefProp
               <span aria-hidden="true">· </span>target <span className="font-mono tabular-nums text-foreground">{target.text}</span>
             </span>
           ) : null}
+          {/* The work, one line above the answer; it opens in place. */}
+          <ShowWorkButton open={workOpen} controls={workId} summary={methodSummary} onToggle={() => setWorkOpen((v) => !v)} />
         </div>
+        {workOpen && (
+          <WorkTabs rootId={workId} tabs={workTabs} selected={workTabs.some((t) => t.key === tab) ? tab : "steps"} onSelect={setTab}>
+            {tab === "limits" ? (
+              <LimitsBody assumptions={assumptions} deviations={deviations} />
+            ) : tab === "evidence" && workTabs.some((t) => t.key === "evidence") ? (
+              <EvidenceBody tables={tables} runs={runs} />
+            ) : (
+              <StepsBody steps={method} rule={textOf(brief.rule)} toolActivity={toolActivity} />
+            )}
+          </WorkTabs>
+        )}
 
         {/* ── the answer: the only large text on the card ─────────────── */}
         <h3 className="mb-0 mt-1.5 text-[19px] font-semibold leading-[1.25] tracking-[-0.01em] text-foreground [text-wrap:balance] [@container_(min-width:720px)]:text-[22px]">
@@ -524,19 +541,7 @@ export function DecisionBrief({ brief, onSend, toolActivity }: DecisionBriefProp
               </>
             )}
           </span>
-          <ShowWorkButton open={workOpen} controls={workId} summary={methodSummary} onToggle={() => setWorkOpen((v) => !v)} />
         </div>
-        {workOpen && (
-          <WorkTabs rootId={workId} tabs={workTabs} selected={workTabs.some((t) => t.key === tab) ? tab : "steps"} onSelect={setTab}>
-            {tab === "limits" ? (
-              <LimitsBody assumptions={assumptions} deviations={deviations} />
-            ) : tab === "evidence" && workTabs.some((t) => t.key === "evidence") ? (
-              <EvidenceBody tables={tables} runs={runs} />
-            ) : (
-              <StepsBody steps={method} rule={textOf(brief.rule)} toolActivity={toolActivity} />
-            )}
-          </WorkTabs>
-        )}
       </div>
     </section>
   );
