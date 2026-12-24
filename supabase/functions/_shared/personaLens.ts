@@ -44,9 +44,12 @@ export const PERSONA_LENS: Record<PersonaId, PersonaLens> = {
   "risk-analyst": {
     kpi: "fill_rate",
     goal: "cheapest",
+    // Section 31: the walk starts from the picture of the network. Its card
+    // offers the budget question, which needs a stored stress test and so is
+    // not an opener itself.
     openers: [
       DECISION_OPENER,
-      "Which suppliers are most critical?",
+      "What does my supply chain network look like?",
       "What did the stress test show?",
     ],
   },

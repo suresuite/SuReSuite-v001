@@ -48,7 +48,9 @@ const RECOMMENDATION =
   "preparedness budget was spent. The director should choose between the options below.";
 
 async function world() {
-  const trace = JSON.parse(await Deno.readTextFile(new URL("docs/research/control-tower-trace.json", REPO)));
+  // A FROZEN recorded trace in which finance refuses in week 10 (the study's trace before it moved to the
+  // demo project, whose budget covers every request). The study's current trace has no refusal to escalate.
+  const trace = JSON.parse(await Deno.readTextFile(new URL("./fixtures/escalation/trace-with-refusal.json", import.meta.url)));
   const tables: Record<string, Row[]> = {
     simulation_runs: [
       {

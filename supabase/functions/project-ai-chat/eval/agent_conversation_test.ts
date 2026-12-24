@@ -194,7 +194,7 @@ Deno.test("a long record is cut at the cap, and the cell says it was cut and how
     week: 31, policy: COORDINATION_POLICY_ID, node_kind: "agent", node: "risk", rationale: "msg_inform",
     inputs: { receiver: "orchestrator", subject: "exposure", round: 0 }, decision: { note: long },
   }]);
-  const env = await clean(() => executeTool("get_agent_conversation", { run_id: RUN, agent: "Risk manager" }, w.ctx));
+  const env = await clean(() => executeTool("get_agent_conversation", { run_id: RUN, agent: "Risk agent" }, w.ctx));
   const rows = (env.data as { rows: unknown[][] }).rows;
   assertEquals(rows.length, 1);
   const detail = String(rows[0][7]);

@@ -49,7 +49,9 @@ describe("the paper's study", () => {
 
 describe("the comparison on the overview", () => {
   it("opens on the demo project and prints its figures from the study file", () => {
-    expect(html).toContain('data-source="project"');
+    // One source on the page: the demo project. No switch to the paper's results.
+    expect(html).not.toContain("data-source-tab");
+    expect(html).not.toContain("INCOM");
     for (const k of ["MRP", "IBP", "MAS"] as const) expect(html).toContain(pct1(demoHeadline(demo.policies[0], k)));
     expect(html.match(/data-case=/g)).toHaveLength(demo.suppliers.length);
     expect(html).toContain('data-cycle="gain"');

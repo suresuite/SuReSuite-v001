@@ -22,6 +22,8 @@ export interface EngineResult {
   /** Per-item weekly series rows (run_item_series shape) — present only for
    *  inspection runs (1 replication, full-debug trace; G17/§9.5.1). */
   itemSeries?: Record<string, unknown>[];
+  /** The decision trace (weeks of records) — present only for inspection runs. */
+  decisionTrace?: unknown;
 }
 
 export interface EngineDataset {
@@ -185,6 +187,7 @@ export function runInBrowser(
             runUpdate: m.result!.run_update,
             replications: m.result!.replications,
             itemSeries: (m.result as { item_series?: Record<string, unknown>[] })?.item_series,
+            decisionTrace: (m.result as { decision_trace?: unknown })?.decision_trace ?? undefined,
           });
           break;
         case "error":

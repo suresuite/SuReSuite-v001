@@ -1,4 +1,3 @@
-import PlanningSystems from "./PlanningSystems";
 import { ArrowRight, CalendarClock, Radar, ShieldCheck, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -8,7 +7,8 @@ import { strategist } from "@/lib/sim/demoJudgements";
 import { RESOLVED_SETTINGS, settingMeaning } from "@/lib/sim/coordination";
 import { formatMoney } from "@/lib/sim/money";
 import { TOWER_AGENTS, partyFace } from "@/lib/sim/towerAgents";
-import { PLAN, PREPARE_REACT, RECORDED_SETTINGS, TOWER_CASES, planTests, type CaseId, type TowerCase } from "@/lib/sim/towerCases";
+import { TOWER_BASELINE } from "@/lib/sim/towerBaseline";
+import { PLAN, PREPARE_REACT, SENSE, RECORDED_SETTINGS, TOWER_CASES, planTests, type CaseId, type TowerCase } from "@/lib/sim/towerCases";
 import { AgentBox } from "./AgentRow";
 import { Chip, Info, Micro } from "./CaseParts";
 import { TONE } from "./tone";
@@ -28,16 +28,20 @@ const setting = (key: string): string => {
 
 /**
  * The simulation baseline, in the Simulation Lab's words (`validatedModelLines`),
- * and only the lines the study has: it builds its network in code, so it has no
- * project data, snapshot or policy version and no validation to show.
+ * every line computed: the demo project's data and policies by content hash, and the
+ * Lab's own validation tests against the project's observed year.
  */
 const window_ = study.measured_weeks.to - study.measured_weeks.from + 1;
+const vb = TOWER_BASELINE;
 const BASELINE: [string, string][] = [
+  ["Data (simulation inputs)", `${study.project} \u00b7 ${vb.data.rows.suppliers} suppliers, ${vb.data.rows.materials} parts, ${vb.data.rows.customers} customers \u00b7 ${vb.dataHash}`],
+  ["Policy", `the project\u2019s policies, key account first \u00b7 ${vb.policyHash}`],
   ["Engine", `scsim-${study.engine_version}`],
   ["Run", `${study.replications} replications \u00b7 root seed ${study.seed} \u00b7 CRN on`],
   ["Steady state from", `week ${study.measured_weeks.from}`],
   ["Horizon", `${study.horizon_weeks} weeks`],
   ["Analysis window", `${window_} weeks`],
+  ["Validated", `${vb.pass ? "passed" : "not passed"} \u00b7 fill rate against ${vb.observedWeeks} observed weeks \u00b7 KS D ${vb.ks.d.toFixed(3)} (p ${vb.ks.p.toFixed(3)}) \u00b7 Welch t ${vb.t.t.toFixed(2)} (p ${vb.t.p.toFixed(3)}) \u00b7 statistical basis`],
   ["Evidence", `${pm(tower.fill)} with agents \u00b7 ${pm(usual.fill)} usual plan \u00b7 ${study.generated_by}`],
 ];
 
@@ -62,8 +66,8 @@ const RULES: { title: string; tone: string; more: string; rows: [string, string]
 
 const OUTCOME: Record<CaseId, [string, string]> = {
   "prepare-react": [`${pct(PREPARE_REACT.usual)} \u2192 ${pct(PREPARE_REACT.agents)}`, "orders delivered"],
-  sense: [`${e.outage.from_week - e.supply_warning.week} weeks`, "of notice before the stop"],
-  plan: [`${pct(PLAN.calm.static.mean)} \u2192 ${pct(PLAN.calm.control_tower.mean)}`, "orders delivered, calm quarter"],
+  sense: [`${formatMoney(SENSE.unwarned.lost_sales)} \u2192 ${formatMoney(SENSE.warned.lost_sales)}`, `lost sales with ${SENSE.notice} weeks\u2019 notice`],
+  plan: [`${pct(PLAN.demandOnly.static.mean)} \u2192 ${pct(PLAN.demandOnly.control_tower.mean)}`, "orders delivered, demand surge"],
 };
 
 function Kpi({ label, usual: u, agents, delta }: { label: string; usual: string; agents: string; delta: string }) {
@@ -108,13 +112,14 @@ function CasePicture({ id }: { id: CaseId }) {
       </svg>
     );
   }
-  const calm = planTests(recordedTrace).filter((t) => t.week <= PLAN.calmUntil);
+  // Every plan test of the run. The engine tests only once something looks wrong, so none falls in a calm week.
+  const calm = planTests(recordedTrace);
   const bw = 236 / calm.length;
   return (
     <svg viewBox="0 0 240 56" className="h-auto w-full" role="img"
-      aria-label={`Plan tests in ${calm.length} calm weeks: the agents changed the plan in ${calm.filter((t) => t.kept !== "as_planned").length}.`}>
-      {calm.map((t, i) => <rect key={t.week} x={2 + i * bw + 3} y={6} width={bw - 6} height={26} rx={2} fill={t.kept !== "as_planned" ? INK : "#e5e5e5"} />)}
-      <text x={2} y={48} fontSize={9.5} fontWeight={600} fill={INK}>{`Plan changed in ${calm.filter((t) => t.kept !== "as_planned").length} of ${calm.length} calm weeks`}</text>
+      aria-label={`Plan tests in ${calm.length} weeks after the warning: the agents changed the plan in ${calm.filter((t) => t.kept !== "as_planned").length}.`}>
+      {calm.map((t, i) => <rect key={t.week} x={2 + i * bw + 1} y={6} width={Math.max(2, bw - 2)} height={26} rx={1} fill={t.kept !== "as_planned" ? INK : "#e5e5e5"} />)}
+      <text x={2} y={48} fontSize={9.5} fontWeight={600} fill={INK}>{`Plan changed in ${calm.filter((t) => t.kept !== "as_planned").length} of ${calm.length} tested weeks`}</text>
     </svg>
   );
 }
@@ -155,15 +160,13 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
   const H = "text-sm font-semibold";
   return (
     <div className="flex flex-col gap-8" data-screen="overview">
-      <PlanningSystems />
       <section aria-labelledby="cockpit" className="flex flex-col gap-3">
-        <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{"Beyond the paper \u00b7 the resilience control tower, on the same demo project"}</span>
         <h2 id="cockpit" className="text-xl font-semibold tracking-tight md:text-[26px]"><span className="text-muted-foreground">One quarter, one supplier outage.</span> A team of agents plans it.</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Kpi label="Orders delivered" agents={pct(headline.tower.fill)} usual={pct(headline.usual.fill)} delta={pts(headline.fillGain.mean)} />
           <Kpi label="Net revenue" agents={formatMoney(tower.net_revenue.mean)} usual={formatMoney(usual.net_revenue.mean)} delta={signedMoney(headline.gain.mean)} />
           <Kpi label="Cost of the disruption" agents={formatMoney(tower.cost_of_resilience.mean)} usual={formatMoney(usual.cost_of_resilience.mean)} delta={`${formatMoney(tower.lost_sales.mean)} of it lost sales`} />
-          <Kpi label="Notice before the stop" agents={`${e.outage.from_week - e.supply_warning.week} weeks`} usual="None" delta={`Warned in week ${e.supply_warning.week}, stop in week ${e.outage.from_week}`} />
+          <Kpi label="Lost sales" agents={formatMoney(tower.lost_sales.mean)} usual={formatMoney(usual.lost_sales.mean)} delta={`Warned ${SENSE.notice} weeks before the stop`} />
         </div>
       </section>
 
@@ -216,8 +219,8 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
 
       <section aria-label="About these figures" data-section="replay" className="flex flex-col gap-2">
         <div data-provenance className={cn(CARD, "flex flex-col gap-2 px-4 py-3 md:flex-row md:items-center md:gap-4")}>
-          <Chip tone={TONE.pending} className="shrink-0">Replay</Chip>
-          <p className="flex items-center gap-1 text-[13px] font-medium leading-snug">Replayed from the study, not a live run. The demo project: an invented company.<Info label="the replay">The figures show how the agents work, not what a real company saves.</Info></p>
+          <Chip tone={TONE.pending} className="shrink-0">Recorded</Chip>
+          <p className="flex items-center gap-1 text-[13px] font-medium leading-snug">Recorded run. Each use case runs it live. The demo project: an invented company.<Info label="the recorded run">Run live in a use case computes the demo project now, by the real engine in your browser. The figures show how the agents work, not what a real company saves.</Info></p>
           <dl className="flex shrink-0 flex-wrap gap-x-5 gap-y-1 md:ml-auto">
             {([["Runs", `${study.replications} averaged`], ["Seed", String(study.seed)], ["Engine", `scsim ${study.engine_version}`], ["Decisions", `run ${recordedRun.replication} of ${recordedRun.ofReplications}`]] as const).map(([k, v]) => (
               <div key={k} className="flex flex-col"><dt><Micro>{k}</Micro></dt><dd className="text-[13px] tabular-nums">{v}</dd></div>

@@ -712,3 +712,55 @@ measurable, and the screens and the storyline say so.
 
 **Not done.** `scripts/demo_video/control_tower/shots.mjs` still drives the old shots (old texts, no R5); it is
 updated with the recording of the video. The Sentinel moment's `sentinel.json` keeps its own ids.
+
+## WP CT30: the planning-systems section leaves the overview
+
+The owner did not ask for the "Monthly planning or weekly agents?" section on top of the overview, nor for its
+"Demo project / Paper" switch. The section is off the overview: the page opens with the control tower again. The
+switch is gone from the component, which is kept (and tested) but shown on no screen until the owner says where
+it belongs. Each use case still shows its own block of the same demo-project data in its Result.
+
+The same package answers two more owner remarks. (1) A card's number must show a change: use case 2 states the
+lost sales of the same outage without a warning and with the study's notice (`planning-systems-demo.json`,
+`sensing`), and use case 3 states orders delivered when the key account orders more and no supplier stops (the
+study's "demand only" world), instead of "8 weeks" and "100 % → 100 %". (2) "Why you can trust the plan" states
+the validated model as the Simulation Lab does: the demo project's data and policies by content hash, and the
+Lab's own tests (`validationStats`: KS and Welch t) of the usual plan's steady-state weekly fill against the
+project's observed year (`scripts/demo_project/empirical/`). The study records the inputs (`baseline` in
+`control-tower.json`); the page computes the tests (`src/lib/sim/towerBaseline.ts`).
+
+## WP CT31: a live run of the demo project
+
+The owner asked for a real demo instead of a replay. "Run live" in each use case computes the demo project
+now, by the real engine in the visitor's browser (`pyodideEngine`, the engine the Policies page runs), with no
+account and no database: the project's data, policies and scenario (`scripts/control_tower_project`) with the
+page's inputs applied (`towerLiveRun.liveRows`). Three runs: the usual plan, the agents' plan, and one logged
+replication for the decision log. The panel is labelled Live with its engine, runs, seed and seconds; with
+the recorded inputs it says whether every KPI equals the published run (`control-tower-replay.json`), which it
+does. The rest of each page still shows the recorded run and says so.
+
+The first live run found an engine defect: serving by priority with unmet demand lost stopped with a type error
+on a 32-bit build, which is what the browser runs. Fixed in `scsim/scsim/core/allocation.py` as an amendment to
+0.8.3 (no result moved); wheels, release report and the notebooks' demo recording regenerated.
+
+Known difference, stated on the screen by the two labels: a live run is the platform's path and reports the
+usual plan at 70.7 % delivered, the study's page figures report 75.8 % (the differences listed in
+`scripts/control_tower_project/scenario.json`).
+
+## WP CT32: a use-case page redraws from its live run
+
+After "Run live", the page draws from that run and says so (`towerRunView.frameOf`): the agent exchanges, every
+message, the log, the charts, the figures, the recommendation, the draft message and the report. Before a live
+run, and on the overview and the guided story, the recorded run is shown and labelled Recorded.
+
+- Use case 1 runs the page's stop and budget. Its two bottom figures become the run's usual plan and agents
+  (the study's "reacting alone / preparing first" are ladder arms a live run does not compute).
+- Use case 2 applies the warning week and the stop week (`LivePlan.demo.warning`) and runs one more arm, the
+  agents without risk sensing. Its top number in a live run is lost sales of the usual plan against the agents;
+  the extra arm is a figure beside it. With the demo scenario's inputs that arm loses no more than the warned
+  agents, and the page says so rather than keep the recorded claim.
+- Use case 3 runs the world its title names: no supplier stops and the key customer orders more
+  (`LivePlan.demo.noStop`).
+- The comparison block under each result ("by planning system and policy") stays a separate recorded study.
+- Not applied: the rival-buyer field of use case 1, which the platform scenario cannot carry.
+- If the inputs change after a run, the page says "Your inputs changed since this run. Run again."
