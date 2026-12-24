@@ -64,17 +64,17 @@ on Autonomous Agents and Multiagent Systems (AAMAS 2027)}{3--7 May 2027}{Hanoi, 
 \begin{abstract}
 Supply chain disruptions require manufacturers to replan quickly, but traditional
 planning reacts late, follows a fixed planning cycle, and allocates resilience
-investments by spend. We demonstrate \emph{SuReSuite}, a web platform for supply chain
+investments poorly. We demonstrate \emph{SuReSuite}, a web platform for supply chain
 resilience on which planners apply a multi-agent system (MAS) to their own supply chain,
 under role-based data governance. Seven department agents plan together with supplier
 and customer agents before, during, and after a disruption: they identify nexus
 materials, trace disruption signals from tier-2 suppliers, negotiate through FIPA
-protocols, and test their plans weekly in a digital twin. In the agentic AI option, LLM
-advisors propose planning parameters, which a simulation check accepts only where they
-improve the result, and an LLM assistant explains the agents' decisions from their
-decision trace. Under a supplier disruption, the agents raise the fill rate from
-\FillStatic\% under traditional planning to \FillTower\%. Visitors try the platform
-themselves on the Control Tower and Project Intelligence pages.
+protocols, and test their plans weekly in a digital shadow environment. In the agentic
+AI option, LLM advisors propose planning parameters to support the exploration of
+resilience strategies, and an LLM assistant explains the agents' decisions from their
+decision trace. In the pilot case study, the agents raise the fill rate under a supplier
+disruption from \FillStatic\% under traditional planning to \FillTower\%. In the
+demonstration, visitors try SuReSuite themselves.
 \textbf{Video:} \videourl.
 \end{abstract}
 
@@ -120,7 +120,7 @@ makes three contributions. First, a MAS in which seven department agents plan to
 with supplier and customer agents before, during, and after a disruption, and record
 every message with its reason. It allows planners to explore emergent behavior, saves
 their time on repetitive tasks, and fosters collaboration across departments. Second,
-weekly planning in a digital twin: the planning lead agent tests alternative plans in
+weekly planning in a digital shadow: the planning lead agent tests alternative plans in
 simulation and executes the best one, which reduces decision-making time. Third, a
 controlled use of LLMs~\cite{park2023generative,yao2023react}: LLMs advise the agents
 only through a simulation check, and explain results only from the agents' records.
@@ -186,7 +186,7 @@ budget to them first. The risk sensor traces tier-2 disruption signals to the af
 tier-1 supplier every week. During and after
 the disruption, the agents order from alternative suppliers, add overtime, push out orders,
 and clear the backlog. Every week, the planning lead tests
-alternative plans in a digital twin based on the agents' current estimates,
+alternative plans in a digital shadow based on the agents' current estimates,
 not the actual disruption, and executes the best plan. All messages and decisions are
 recorded in a decision trace.
 

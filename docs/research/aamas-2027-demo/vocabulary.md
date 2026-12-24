@@ -20,10 +20,10 @@ The right-hand column lists words that crept into earlier drafts; do not use the
 | alternative supplier; order from the alternative supplier | backup, book backup capacity |
 | spare capacity (of the alternative supplier) | free / backup capacity |
 | traditional planning, conventional planning process, IBP, MRP | the usual plan |
-| test in simulation, digital twin | rehearse, rehearsal |
+| test in simulation, digital shadow (the agents' weekly test; "digital twin" only for the literature) | rehearse, rehearsal, digital twin |
 | alternative plans | candidate plans |
 | planning parameters | settings, knobs |
-| resilience investments, risk mitigation inventory | precautions, protection money |
+| resilience investments, risk mitigation inventory; allocated poorly | precautions, protection money |
 | resilience budget | protection budget |
 | fill rate, value fill rate, lost sales | orders delivered, a quarter of the demand lost |
 | performance loss, impact | damage, hit |
@@ -59,7 +59,7 @@ The right-hand column lists words that crept into earlier drafts; do not use the
 - **Agents:** multi-agent system (MAS), orchestrated MAS, orchestrator agent,
   rule-based agents, agentic AI, large language models (LLMs), supply agent,
   fulfillment agent, autonomous planning, coordinate, negotiate, resolve conflicts.
-- **Methods:** simulation, discrete-event simulation, digital twin, scenario,
+- **Methods:** simulation, discrete-event simulation, digital shadow, scenario,
   simulation run, replications, data available within the firm.
 - **Governance:** governance, escalation rules, accountability, planners approve and
   remain accountable, role-based access (user, data owner, modeller).
