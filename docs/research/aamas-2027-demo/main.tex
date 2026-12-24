@@ -95,7 +95,7 @@ demonstration, visitors try SuReSuite themselves.
 \maketitle
 
 \section{Introduction}
-Supply chains face frequent and often unexpected disruptions~\cite{sheffi2005}. When a
+Supply chains face frequent and often unexpected disruptions~\cite{ivanov2020viability,dolgui2018ripple}. When a
 supplier is disrupted, a manufacturer has to replan its material flows before customer
 orders are lost. In practice, however, disruption signals from deep-tier suppliers
 arrive weeks late, plans are fixed for the planning cycle, and procurement, production,
@@ -104,12 +104,11 @@ spend~\cite{simchilevi2015}, whereas nexus supplier, nexus material, and ripple 
 theory suggest allocating them by the structural position of a node in the supply chain
 network~\cite{yan2015nexus,nguyen2026nexus,dolgui2018ripple}.
 
-MAS have long been proposed for supply chain planning~\cite{swaminathan1998,fox2000}.
+MAS have long been proposed for supply chain planning, and recent work revisits
+agent-based supply chain automation~\cite{xu2021bots}.
 Agents negotiate supply and procurement in SCML and in recent
 demonstrations~\cite{mohammad2019scml,mohammad2026procurement}, and digital twins allow
-decisions to be tested in simulation before execution~\cite{ivanov2021twin}. In our
-earlier study, a rule-based MAS that replans weekly achieved a higher fill rate than
-monthly integrated business planning~\cite{nguyen2027incom}. However, no platform yet
+decisions to be tested in simulation before execution~\cite{ivanov2021twin}. However, no platform yet
 allows planners to apply such agents to their own supply chain, follow a clear
 problem-solving path during periods of pressure such as a disruption, and make decisions
 on a trusted data baseline under strong data governance. Supply chain data are sensitive, and a leak
@@ -122,7 +121,7 @@ every message with its reason. It allows planners to explore emergent behavior, 
 their time on repetitive tasks, and fosters collaboration across departments. Second,
 weekly planning in a digital shadow: the planning lead agent tests alternative plans in
 simulation and executes the best one, which reduces decision-making time. Third, a
-controlled use of LLMs~\cite{park2023generative,yao2023react}: LLMs advise the agents
+controlled use of LLMs~\cite{park2023generative,yao2023react,wang2024survey,guo2024llmmas}: LLMs advise the agents
 only through a simulation check, and explain results only from the agents' records.
 Every LLM contribution can therefore be traced and audited, and planners remain in
 control and accountable.
