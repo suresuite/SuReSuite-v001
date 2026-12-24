@@ -12,6 +12,8 @@
 | `figures/fig-storm.tex`, `figures/fig-architecture.tex` | The two figures, in TikZ/pgfplots. They hold no data. |
 | `make_figures.py` | Writes `numbers.tex`, `table-ladder.tex` and `figures/storm.dat` from the published study (`docs/research/control-tower.json` and its decision trace). **No number in the paper or its figures is typed by hand.** |
 | `numbers.tex`, `table-ladder.tex`, `figures/storm.dat` | Generated. Re-run the script; do not edit. |
+| `reference-demos.md` | What 23 accepted AAMAS 2026 demos do, and what this paper took from them. |
+| `figures/screen-week30.png` | Fig. 3, an unedited screen of the resilience page (how to regenerate: `reference-demos.md`). |
 | `aamas.cls`, `by.pdf`, `by.eps`, `ACM-Reference-Format.bst` | The official AAMAS 2027 kit, unmodified. |
 | `aamas2027-demo-draft.pdf` | The compiled draft, for reading. |
 
