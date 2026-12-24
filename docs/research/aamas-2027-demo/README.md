@@ -9,8 +9,8 @@
 |---|---|
 | `main.tex`, `refs.bib` | The paper. Pages 1–2 the system, page 3 references, page 4 the demonstration setup (what we need, then how we run it), as the call asks. |
 | `figures/ss-style.tex` | The house figure style, copied verbatim from our INCOM 2027 paper so the two papers read as one body of work; additions sit below a marked line. |
-| `figures/screen-overview.png` | Fig. 1, the teaser: the resilience page's three use cases, unedited (how to regenerate: below). |
-| `figures/fig-architecture.tex` | Fig. 2, the platform, in TikZ. It holds no data. |
+| `figures/screen-overview.png` | No longer in the paper (the teaser was replaced by Table 1, the three use cases); kept for the video and poster. |
+| `figures/fig-architecture.tex` | Fig. 1, the platform, in TikZ. It holds no data. |
 | `figures/fig-storm.tex` | The storm chart, no longer in the paper (the use cases replaced it); kept for the A0 poster. |
 | `make_figures.py` | Writes `numbers.tex` (used by the paper), `table-ladder.tex` and `figures/storm.dat` from the published study (`docs/research/control-tower.json` and its decision trace). **No number in the paper or its figures is typed by hand.** |
 | `numbers.tex`, `table-ladder.tex`, `figures/storm.dat` | Generated. Re-run the script; do not edit. |

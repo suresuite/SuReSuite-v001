@@ -73,22 +73,10 @@ protocols, and test their plans weekly in a digital shadow environment. In the a
 AI option, LLM advisors propose planning parameters to support the exploration of
 resilience strategies, and an LLM assistant explains the agents' decisions from their
 decision trace. In the pilot case study, the agents raise the fill rate under a supplier
-disruption from \FillStatic\% under traditional planning to \FillTower\%. In the
+disruption combined with a demand surge from \FillStatic\% under traditional planning to \FillTower\%. In the
 demonstration, visitors try SuReSuite themselves.
 \textbf{Video:} \videourl.
 \end{abstract}
-
-\begin{teaserfigure}
-  \centering
-  \includegraphics[width=\textwidth]{figures/screen-overview}
-  \caption{The three use cases on the Control Tower page of SuReSuite (unedited screenshot). Each card
-  states the planning question, the steps of the agents, and their result compared with
-  traditional planning in the same scenario.}
-  \Description{Screenshot of three cards side by side: Prepare and react, Sense assess
-  monitor, and Plan a normal week. Each lists numbered steps and a small chart, and ends
-  with the usual plan's result next to the agents' result.}
-  \label{fig:overview}
-\end{teaserfigure}
 
 \keywords{Multi-agent systems, supply chain resilience, simulation platform, agent negotiation, LLM agents}
 
@@ -127,20 +115,55 @@ Every LLM contribution can therefore be traced and audited, and planners remain 
 control and accountable.
 
 \section{Use Cases}
+SuReSuite presents three use cases on its Control Tower page, each a planning problem
+that a manufacturer faces before, during, or without a disruption
+(Table~\ref{tab:cases}). In each, the agents and traditional planning run the same
+scenario, so the visitor sees the difference directly.
 
+% Results from docs/research/control-tower.md (perfect storm, false alarm, calm worlds);
+% the fill rates of the first use case come from numbers.tex.
+\begin{table*}[t]
+  \caption{The three use cases of SuReSuite: the planning problem, what the agents do, and the result against traditional planning in the same scenario.}
+  \label{tab:cases}
+  \footnotesize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.10\textwidth}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}@{}}
+    \toprule
+    Use case & Planning problem & What the agents do & Traditional planning & Result \\
+    \midrule
+    Supplier disruption &
+      A tier-1 supplier is disrupted for \OutWeeks\ weeks, while the demand of a key
+      customer rises to \SurgeFactor\ times its forecast. &
+      Before: the network analyst identifies nexus materials, and financial control
+      allocates the resilience budget to them first. During: procurement runs a contract
+      net with alternative suppliers and bids for their spare capacity, production adds
+      overtime, and fulfillment asks customers to push out orders. &
+      Allocates resilience investments by spend; orders from the alternative supplier
+      only after shortages appear. &
+      Fill rate \FillStatic\% (traditional) vs.\ \FillTower\% (agents). \\
+    \addlinespace
+    Disruption signal &
+      A tier-2 supplier reports a problem that will reach the focal plant
+      \the\numexpr\OutFrom-\WarnWeek\relax\ weeks later, or may not materialize. &
+      The risk sensor traces the signal to the affected tier-1 supplier and follows it
+      every week. Procurement reserves capacity at the alternative supplier early, and
+      financial control approves the extra cost. &
+      Learns of the disruption from late deliveries. &
+      \the\numexpr\OutFrom-\WarnWeek\relax\ weeks to prepare; no extra cost if the signal
+      does not materialize. \\
+    \addlinespace
+    Business as usual &
+      No disruption; customer demand varies from week to week. &
+      Every week, the agents report their status, the planning lead tests alternative
+      plans in the digital shadow, and financial control checks the extra cost against
+      the margin. The plan changes only where it performs better. &
+      Keeps the plan of the monthly planning cycle. &
+      Plan changed in 4 of 8 weeks; fill rate 98.6\% vs.\ 99.9\%. \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
 
-SuReSuite presents three use cases, each a planning problem under pressure
-(Fig.~\ref{fig:overview}). In the first, a supplier is disrupted.
-Before the disruption, the agents allocate the resilience budget to nexus materials; when
-it starts, they order from the alternative supplier in the same week. They raise the fill
-rate from \FillStatic\% under traditional planning to \FillTower\%. In the second, a
-tier-2 supplier sends a disruption signal. The risk sensor traces it to the affected
-tier-1 supplier, which gives the agents eight weeks to prepare; when the signal does not
-materialize, their resilience investments cause no extra cost. In the third, business as
-usual, the agents replan every week and change the plan only where it performs better.
-Traditional planning, in contrast, allocates resilience investments by spend, learns of a
-disruption from late deliveries, and keeps the plan of the monthly cycle. Results are
-means of \Reps\ paired replications in a stylized network.
+In the agentic AI option, the same use cases run with the LLM advisors (Section~5).
+All results are means of \Reps\ paired replications in a stylized network.
 
 \section{System Architecture}
 \begin{figure}[t]
@@ -229,7 +252,7 @@ or a poster stand.
 the platform themselves, live at \demourl, and explore how the agents work and interact.
 They use two interfaces:
 \begin{enumerate}
-  \item The \textbf{Control Tower page} (Fig.~\ref{fig:overview}). Visitors select a use
+  \item The \textbf{Control Tower page} (Table~\ref{tab:cases}). Visitors select a use
         case and define a supplier disruption: which supplier is disrupted, when, for how
         long, and the resilience budget. Week by week, the page shows the agents'
         messages next to the result of traditional planning. The procurement agent
