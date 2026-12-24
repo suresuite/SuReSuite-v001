@@ -10,6 +10,8 @@ No logo in the header. The use case is named in the header all the time, with th
 |---|---|
 | Background | White. No dark slides, no teal, no gradients, no shadows |
 | Font | Calibri (Carlito on Linux) |
+| Size | On a slide of 13.33 inches: section name 16 pt, title 24 pt bold, text 18 to 20 pt; first page 24 and 32 pt bold, dark red, on a pink band. In a video of 1280 px, 1 pt = 1.33 px |
+| Break | Before each part of a video, about one second without voice: the title of the part on the pink band, the real page below, the other use cases faded |
 | Header | Small black section name; below it a red bold title (`E30615`), left, a full sentence |
 | Band | Pink `FFEBF0`: title band and the part that matters |
 | Boxes | Black heading with white bold text on a light grey body `F2F2F2`; square corners |

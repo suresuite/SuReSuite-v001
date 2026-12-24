@@ -5,13 +5,18 @@
 #   make_video.sh short2     the same for use case 2, from short-uc2.md; short3: use case 3, with a live run, from short-uc3.md
 #   make_video.sh short      the 50-second clip of use case 1 with a voice, from short-uc1.md (about 2 minutes)
 #   make_video.sh intro      the 40-second introduction: the demo supply chain and the three use cases, from short-intro.md
+#   make_video.sh join       put the introduction and the three short clips into one video
 #   make_video.sh deck       film nothing; build script, PowerPoint and preview from the clips you have
 # Everything goes to $WORK (default /tmp/suresuite-video); send/ holds the files for the presenter.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../../.." && pwd); PORT=5199
 WORK=${WORK:-/tmp/suresuite-video}; CLIPS=$WORK/clips; IMG=$WORK/images; SEND=$WORK/send
 mkdir -p "$CLIPS" "$IMG" "$SEND"; cd "$ROOT"
-case "${1:-all}" in all) UCS="uc1 uc2 uc3";; deck) UCS="";; short|short2|short3|intro) UCS=$1;; uc1|uc2|uc3) UCS=$1;; *) sed -n 2,10p "$0"; exit 2;; esac
+case "${1:-all}" in join) UCS="";; all) UCS="uc1 uc2 uc3";; deck) UCS="";; short|short2|short3|intro) UCS=$1;; uc1|uc2|uc3) UCS=$1;; *) sed -n 2,11p "$0"; exit 2;; esac
+if [ "${1:-}" = join ]; then
+  for n in introduction use-case-1-short use-case-2-short use-case-3-short; do echo "file '$SEND/$n.mp4'"; done > "$WORK/join.txt"
+  ffmpeg -y -loglevel error -f concat -safe 0 -i "$WORK/join.txt" -c:v copy -c:a aac -b:a 192k -movflags +faststart "$SEND/SuReSuite-introduction-and-3-use-cases.mp4"; echo "done: $SEND/SuReSuite-introduction-and-3-use-cases.mp4"; exit 0
+fi
 for c in node python3 ffmpeg pdftoppm; do command -v $c >/dev/null || { echo "missing: $c"; exit 1; }; done
 python3 -c "import pptx, PIL, lxml" 2>/dev/null || python3 -m pip install -q python-pptx pillow lxml
 

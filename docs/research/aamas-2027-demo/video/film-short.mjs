@@ -14,19 +14,21 @@ const BASE = process.env.DEMO_URL ?? "http://127.0.0.1:5199", W = 1280, H = 720,
 const STEPS = [...new Set(L.map((l) => l.name))];
 
 const SETUP = ({ steps }) => {
-  const TOP = 104, BOTTOM = 92, css = document.createElement("style");
+  const TOP = 104, BOTTOM = 92, BAND = 236, DOWN = 140, css = document.createElement("style");
   css.textContent = `
   html{scrollbar-width:none;overflow:hidden!important} ::-webkit-scrollbar{display:none} html,body{background:#ebebeb!important}
   #root{transform-origin:0 0} .cGone{display:none!important} .cWait{opacity:0!important;animation:none!important} .cNow{opacity:1!important;animation:none!important;transition:opacity .35s}
   #root [data-agent],#root [data-party]{transition:opacity .35s} .cDim{opacity:.22!important}
   #cHead,#cSub{font-family:Calibri,Carlito,sans-serif}
-  #cHead{position:fixed;inset:0 0 auto 0;height:${TOP}px;background:#ffebf0;z-index:100010;padding:16px 56px}
-  #cHead p{margin:0;font-size:26px;line-height:1.15;font-weight:700;color:#000} #cHead h1{margin:0;font-size:34px;line-height:1.2;font-weight:700;color:#e30615}
-  #cHead ol{position:absolute;right:56px;top:20px;margin:0;padding:0;list-style:none;display:flex;gap:22px;font-size:20px;color:#8c7a7e} #cHead li.on{color:#c00000;font-weight:700;border-bottom:3px solid #c00000}
+  #cHead{position:fixed;inset:0 0 auto 0;height:${TOP}px;background:#ffebf0;z-index:100010;padding:17px 104px}
+  /* the sizes of the slides: 1 pt = 1.333 px. Section 16 pt, title 24 pt bold, text 20 pt, first page 24 and 32 pt */
+  #cHead p{margin:0;font-size:21.3px;line-height:1.25;color:#000} #cHead h1{letter-spacing:0;margin:5px 0 0;font-size:32px;line-height:1.1;font-weight:700;color:#e30615}
+  #cHead ol{position:absolute;right:104px;top:17px;margin:0;padding:0;list-style:none;display:flex;gap:20px;line-height:1.25;font-size:18.7px;color:#8c7a7e} #cHead li.on{color:#c00000;font-weight:700;border-bottom:3px solid #c00000}
   [data-state].fixed.inset-0:not([data-testid]){background:rgba(235,235,235,.8)!important}
-  #cSub{position:fixed;inset:auto 0 0 0;height:${BOTTOM + 24}px;z-index:100010;display:flex;align-items:flex-end;justify-content:center;padding:0 60px 24px;text-align:center;font-size:32px;line-height:1.2;color:#111;background:linear-gradient(rgba(235,235,235,0),#ebebeb 26px)}
-  #cNote{position:fixed;left:56px;bottom:112px;z-index:100011;padding:4px 12px;background:#fff;border:1px solid #c00000;color:#c00000;font:700 20px Calibri,Carlito,sans-serif;opacity:0;transition:opacity .25s} .cHide{visibility:hidden}
-  #cVeil{position:fixed;inset:0;background:#ebebeb;z-index:100005;opacity:0;pointer-events:none;transition:opacity .2s}
+  #cSub{position:fixed;inset:auto 0 0 0;height:${BOTTOM + 24}px;z-index:100010;display:flex;align-items:flex-end;justify-content:center;padding:0 60px 24px;text-align:center;font-size:26.7px;line-height:1.2;color:#000;background:linear-gradient(rgba(235,235,235,0),#ebebeb 26px)}
+  #cNote{position:fixed;left:56px;bottom:112px;z-index:100011;padding:4px 12px;background:#fff;border:1px solid #c00000;color:#c00000;font:700 21.3px Calibri,Carlito,sans-serif;opacity:0;transition:opacity .25s} .cHide{visibility:hidden}
+  #cTitle{position:fixed;inset:0 0 auto 0;height:${BAND}px;background:#ffebf0;z-index:100012;box-sizing:border-box;padding:0 104px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;font-family:Calibri,Carlito,sans-serif;font-weight:700;color:#c00000;line-height:1.25} #cTitle p,#cTitle h2{margin:0;font:inherit;color:inherit;letter-spacing:0;font-size:32px} #cTitle h2{font-size:42.7px}
+  #cVeil{position:fixed;inset:0;background:#ebebeb;z-index:100005;opacity:0;pointer-events:none}
   #cRing{position:fixed;z-index:100004;border:4px solid #c00000;opacity:0;pointer-events:none;transition:opacity .25s}
   #cCur{position:fixed;left:0;top:0;z-index:100006;width:30px;height:30px;opacity:0;transition:opacity .25s;pointer-events:none}
   #cRip{position:fixed;z-index:100006;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:3px solid #c00000;opacity:0;pointer-events:none}
@@ -34,7 +36,7 @@ const SETUP = ({ steps }) => {
   [data-testid=agent-card] input:focus-visible{outline:none!important;box-shadow:none!important}`;
   document.head.append(css);
   const add = (id, h = "") => { const e = document.createElement("div"); e.id = id; e.innerHTML = h; document.body.append(e); return e; };
-  const head = add("cHead", `<p></p><h1></h1><ol>${steps.map((x) => `<li>${x}</li>`).join("")}</ol>`), sub = add("cSub"), veil = add("cVeil"), ring = add("cRing"), note = add("cNote"), rip = add("cRip");
+  const head = add("cHead", `<p></p><h1></h1><ol>${steps.map((x) => `<li>${x}</li>`).join("")}</ol>`), sub = add("cSub"), veil = add("cVeil"), ring = add("cRing"), note = add("cNote"), rip = add("cRip"), title = add("cTitle", "<p></p><h2></h2>");
   const cur = add("cCur", '<svg viewBox="0 0 24 24"><path d="M4 2l15 11.5-6.6.9 3.7 7-2.9 1.5-3.6-7L4 21z" fill="#000" stroke="#fff" stroke-width="1.6"/></svg>');
   const root = document.getElementById("root"), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const all = (q) => [q].flat().flatMap((s) => { const f = [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length); if (!f.length) throw new Error(`not on the page: ${s}`); return f; });
@@ -44,7 +46,7 @@ const SETUP = ({ steps }) => {
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
   const run = (ms, f) => new Promise((r) => { const t0 = performance.now(), k = (n) => { const t = ms ? Math.min(1, (n - t0) / ms) : 1; f(ease(Math.max(0, t))); t < 1 ? requestAnimationFrame(k) : r(); }; requestAnimationFrame(k); });
   window.C = {
-    words: (a, b, c, step) => { head.querySelectorAll("li").forEach((e) => { e.className = e.textContent === step ? "on" : ""; }); head.children[0].textContent = a; head.children[1].textContent = b; sub.textContent = c; },
+    words: (a, b, c, step) => { head.querySelectorAll("li").forEach((e) => { e.className = e.textContent === step ? "on" : ""; }); const [n, ...m] = a.split(": "), s = document.createElement("b"); s.textContent = n; head.children[0].replaceChildren(s, `: ${m.join(": ")}`); head.children[1].textContent = b; sub.textContent = c; },
     /** Move the camera: these elements fill the space between header and subtitle, at most `max` times their size. `top`: start at their upper edge. */
     look: async ({ q, max = 1, ms = 800, top, alone }) => {
       ring.style.opacity = 0; const r = box(q), a = cam, b = { x: (r.x - a.x) / a.k, y: (r.y - a.y) / a.k, w: r.w / a.k, h: r.h / a.k }, free = innerHeight - TOP - BOTTOM - 22;
@@ -54,11 +56,14 @@ const SETUP = ({ steps }) => {
       if (!alone && 1116 * k > innerWidth - 72) z.x = Math.min(36 - 82 * k, Math.max(innerWidth - 36 - 1198 * k, z.x));
       await run(ms, (t) => put({ k: a.k + (z.k - a.k) * t, x: a.x + (z.x - a.x) * t, y: a.y + (z.y - a.y) * t }));
     },
+    /** The short break before a part: its title on the band of the first slide, the real page below, the other use cases faded. */
+    title: ({ text, focus }) => { const [a, ...b] = text.split(": "); title.children[0].textContent = a; title.children[1].textContent = b.join(": "); sub.style.visibility = "hidden"; put({ ...cam, y: cam.y + DOWN }); if (focus) document.querySelectorAll("[data-case-card]").forEach((e) => { e.style.transition = "opacity .5s"; e.classList.toggle("cDim", e.dataset.caseCard !== focus); }); },
+    begin: async () => { const y = cam.y; document.querySelectorAll("[data-case-card]").forEach((e) => e.classList.remove("cDim")); await run(550, (t) => { title.style.height = `${BAND + (TOP - BAND) * t}px`; title.style.opacity = t < 0.6 ? 1 : (1 - t) / 0.4; put({ ...cam, y: y - DOWN * t }); }); title.style.display = "none"; sub.style.visibility = ""; },
     ring: (q) => { if (!q) { ring.style.opacity = 0; return; } const b = box(q), p = 6; Object.assign(ring.style, { left: `${b.x - p}px`, top: `${b.y - p}px`, width: `${b.w + 2 * p}px`, height: `${b.h + 2 * p}px`, opacity: 1 }); },
     click: async ({ q, ms = 600 }) => { const b = box(q), x = b.x + b.w / 2, y = b.y + b.h / 2, a = cx, c = cy; cur.style.opacity = 1; await run(ms, (t) => { cx = a + (x - a) * t; cy = c + (y - c) * t; cur.style.transform = `translate(${cx - 5}px,${cy - 3}px)`; }); rip.style.left = `${x}px`; rip.style.top = `${y}px`; rip.animate([{ opacity: 1, transform: "scale(.6)" }, { opacity: 0, transform: "scale(3)" }], 450); await wait(120); all(q)[0].click(); setTimeout(() => { cur.style.opacity = 0; }, 500); },
     note: (t) => { if (t) note.textContent = t; note.style.opacity = t ? 1 : 0; },
     hideNumber: (on) => document.querySelector("[data-testid=case-number]").classList.toggle("cHide", on),
-    veil: async (on) => { veil.style.opacity = on ? 1 : 0; if (on) { ring.style.opacity = 0; await wait(200); } },
+    veil: async (on) => { veil.style.opacity = on ? 0 : 0.01; if (on) ring.style.opacity = 0; else await wait(60); },
     go: (u) => { put({ x: 0, y: 0, k: 1 }); history.pushState({}, "", u); window.dispatchEvent(new PopStateEvent("popstate", { state: {} })); },
     week: (w) => document.querySelector(`[data-week-bar="${w}"]`).click(),
     /** Hide the messages of a picture, to show them in the order they were sent. */
@@ -78,19 +83,21 @@ if (process.env.PYODIDE_DIR) await ctx.route("https://cdn.jsdelivr.net/pyodide/*
 const page = await ctx.newPage();
 await page.goto(`${BASE}/control-tower`, { waitUntil: "load" }); await page.getByText("The agent team").waitFor(); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(600);
 await page.evaluate(SETUP, { steps: STEPS });
-const C = (f, ...a) => page.evaluate(async ([n, x]) => { await window.C[n](...x); }, [f, a]);
+/** "veil" on: the film keeps the old picture while the page changes; off: it cuts to the new one. So the screen is never empty. */
+let hold = false;
+const C = async (f, ...a) => { if (f === "veil") hold = a[0]; return page.evaluate(async ([n, x]) => { await window.C[n](...x); }, [f, a]); };
 const view = (v) => C("click", { q: `[data-view=${v}]`, ms: 500 });
 const mark = (q, text, name) => C("mark", [q, text, name]);
-/** Another page of the platform, behind a short fade. */
+/** Another page of the platform, with a direct cut. */
 const go = async (u, ready, prepare) => { await C("veil", true); await C("go", u); await page.locator(ready).first().waitFor(); await prepare(); await C("veil", false); };
 if (CLIP === "intro") await C("look", { q: "[data-section=network]", max: 0.98, ms: 0 });
 else await C("look", { q: ["[data-case-card=prepare-react]", "[data-case-card=plan]"], max: 0.98, ms: 0 });
-await C("words", voice.head, L[0].title, "", L[0].name); await page.waitForTimeout(500);
+await C("words", voice.head, L[0].title, "", L[0].name); await C("title", { text: voice.head, focus: { uc1: "prepare-react", uc2: "sense", uc3: "plan" }[CLIP] }); await page.waitForTimeout(500);
 
 const dir = join(out, "frames"); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
 let t0 = Infinity, cutting = false;
 const frames = [], cdp = await ctx.newCDPSession(page);
-cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => { cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {}); if (cutting) return; const f = `${String(frames.length).padStart(5, "0")}.jpg`; writeFileSync(join(dir, f), Buffer.from(data, "base64")); frames.push({ f, t: Math.max(0, metadata.timestamp - t0) }); });
+cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => { cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {}); if (cutting || hold) return; const f = `${String(frames.length).padStart(5, "0")}.jpg`; writeFileSync(join(dir, f), Buffer.from(data, "base64")); frames.push({ f, t: Math.max(0, metadata.timestamp - t0) }); });
 await cdp.send("Page.startScreencast", { format: "jpeg", quality: 94, maxWidth: W * DSF, maxHeight: H * DSF, everyNthFrame: 1 });
 t0 = Date.now() / 1000;
 const at = (t) => new Promise((r) => setTimeout(r, Math.max(0, (t0 + t) * 1000 - Date.now())));
@@ -163,6 +170,7 @@ const UC3 = [
 ];
 const SCREEN = { intro: INTRO, uc1: UC1, uc2: UC2, uc3: UC3 }[CLIP];
 if (L.length !== SCREEN.length) throw new Error(`the script has ${L.length} lines, the screens need ${SCREEN.length}`);
+await at(L[0].start - 0.7); await C("begin");
 for (const [i, l] of L.entries()) {
   const next = i && L[i - 1].step !== l.step; await at(l.start - (next ? 0.3 : 0.1));
   await C("words", voice.head, l.title, l.text, l.name); await SCREEN[i](i); const late = Date.now() / 1000 - t0 - l.end; if (late > 0.25) console.log(`line ${i + 1}: the screen is ${late.toFixed(1)} s late`); await at(l.end);
