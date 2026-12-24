@@ -1,26 +1,28 @@
 <!-- Edit the text, then run: make_video.sh short
-     "## Section | Title" is the header on screen. Every other line is spoken and is also the subtitle.
-     The screen changes with each line, so keep the number of lines. -->
+     "# ..." is the small line of the header, on screen all the time. "## Section | Title" is the red title.
+     Every other line is spoken and is also the subtitle. The screen changes with each line, so keep the number of lines. -->
 
-## Context | The main supplier of Material X is disrupted for 16 weeks.
-A manufacturer needs Material X.
-The main supplier, Supplier X, is disrupted for 16 weeks.
-Supplier Y is the alternative supplier, but other buyers also want its capacity.
+# Use case 1: Supplier disruption
 
-## Planning agents | Seven planning agents respond together.
-In SuReSuite, seven planning agents respond together.
-Each agent has one task, and every week they negotiate by messages.
+## Opening | Use case 1: Supplier disruption
+Use case 1: supplier disruption.
 
-## Agent interactions | The agents negotiate with customers and suppliers.
+## Background | The main supplier of Material X is disrupted for 16 weeks.
+A manufacturer buys 10 materials from 11 suppliers.
+Each product needs Material X, and Supplier X is the main source.
+In week 30, Supplier X is disrupted for 16 weeks.
+With traditional planning, the average fill rate falls to 76 percent.
+Supplier Y is the alternative supplier, but other buyers want its capacity.
+
+## Agent interactions | Seven planning agents replan together every week.
+In SuReSuite, seven planning agents replan together every week.
 Fulfillment asks two customers to accept a later delivery.
-Procurement asks Supplier Y for spare capacity, and books 100 units.
+Procurement books 100 units of spare capacity at Supplier Y.
 Financial control approves the cost, and production asks for overtime.
 
 ## Result | Agent interactions raise the fill rate to 100%.
-With traditional planning, the fill rate is 76 percent.
-With agents that replan every week, it is 92 percent.
-Overtime and negotiation with customers raise it to 100 percent.
+Replanning every week raises the fill rate to 92 percent.
+Overtime and customer negotiation raise it to 100 percent.
 
 ## Agentic AI option | The simulation checks every LLM proposal.
-With agentic AI, an LLM can also propose a plan.
-The simulation accepts it only if it is better.
+The simulation accepts an LLM proposal only if it is better.

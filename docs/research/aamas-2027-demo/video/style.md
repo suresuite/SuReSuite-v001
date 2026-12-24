@@ -4,6 +4,7 @@ Taken from the author's own conference slides (IMS 2025). Use it for every pictu
 video, so that the work looks like theirs. The author dislikes a generic, AI-generated look.
 
 A demonstration video shows the real UI, not drawings. Header and subtitle follow this style; the platform stays as it is.
+No logo in the header. The use case is named in the header all the time. Show only what the sentence is about; fade the rest.
 
 | Element | Style |
 |---|---|

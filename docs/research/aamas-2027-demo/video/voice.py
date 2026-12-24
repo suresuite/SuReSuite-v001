@@ -9,7 +9,7 @@ steps = [[h.strip(), [l.strip() for l in body.splitlines() if l.strip()]] for h,
          re.findall(r"^## (.+)\n((?:(?!## ).*\n?)*)", re.sub(r"<!--.*?-->", "", script.read_text(), flags=re.S), flags=re.M)]
 voice, speed = os.environ.get("VOICE", "af_heart"), float(os.environ.get("VOICE_SPEED", "1.18"))
 tts, rate = Kokoro(str(models / "kokoro-v1.0.onnx"), str(models / "voices-v1.0.bin")), 24000
-SAY = {"SuReSuite": "Sure Suite"}  # how a name is spoken; the subtitle keeps the written form
+SAY = {"SuReSuite": "Sure Suite", "Replan": "Re-plan", "replan": "re-plan"}  # how a name is spoken; the subtitle keeps the written form
 silence = lambda s: np.zeros(int(s * rate), dtype=np.float32)
 audio, lines = [silence(0.6)], []
 at = lambda: sum(map(len, audio)) / rate
@@ -25,5 +25,6 @@ for i, (name, texts) in enumerate(steps):
     audio.append(silence(0.2))
 audio.append(silence(0.8))
 sf.write(out / "voice.wav", np.concatenate(audio) * 0.95, rate)
-json.dump(dict(total=round(at(), 2), lines=lines), open(out / "voice.json", "w"), indent=1)
+head = re.search(r"^# (.+)", re.sub(r"<!--.*?-->", "", script.read_text(), flags=re.S), flags=re.M)
+json.dump(dict(head=head[1] if head else "", total=round(at(), 2), lines=lines), open(out / "voice.json", "w"), indent=1)
 print(f"{at():.1f} s, {sum(len(l['text'].split()) for l in lines)} words, voice {voice}")

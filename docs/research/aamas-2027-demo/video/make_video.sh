@@ -39,8 +39,8 @@ if [ -n "$UCS" ]; then
     # The voice is Kokoro, an open model (Apache 2.0) that runs on this machine: 350 MB, downloaded once.
     M=$WORK/voice-model; mkdir -p "$M" "$WORK/short"; python3 -c "import kokoro_onnx, soundfile" 2>/dev/null || python3 -m pip install -q kokoro-onnx soundfile
     for f in kokoro-v1.0.onnx voices-v1.0.bin; do [ -f "$M/$f" ] || { curl -sfL --retry 3 -o "$M/$f.part" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f" && mv "$M/$f.part" "$M/$f"; }; done
-    python3 "$HERE/make_images.py" "$IMG"; python3 "$HERE/voice.py" "$HERE/short-uc1.md" "$WORK/short" "$M"
-    node "$HERE/film-short.mjs" "$WORK/short" "$IMG/hwr.png"
+    python3 "$HERE/voice.py" "$HERE/short-uc1.md" "$WORK/short" "$M"
+    node "$HERE/film-short.mjs" "$WORK/short"
     ffmpeg -y -loglevel error -i "$WORK/short/use-case-1-short.mp4" -vf "fps=1/2.5,scale=640:-1,tile=4x5" -frames:v 1 "$WORK/short/sheet.png"
     cp "$WORK/short/use-case-1-short.mp4" "$SEND/"; echo "done. Look at $WORK/short/sheet.png, then send $SEND/use-case-1-short.mp4"; exit 0
   fi
