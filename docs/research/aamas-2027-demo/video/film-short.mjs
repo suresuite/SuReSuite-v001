@@ -3,7 +3,7 @@
 // and numbers are those of the demo project. On top of the page this file only leaves out messages the story does not need
 // (the others keep the number the page gives them), fades the parties that do not talk, and draws a red frame.
 // Use case 3 runs the simulation live. The film leaves out the waiting time, and says so on the screen.
-// The clip "platform" is the only one without the Control Tower: it moves through Fig. 1 of the paper (<work-dir>/architecture.png).
+// The clip "platform" is the only one without the Control Tower: it shows Fig. 1 of the paper (<work-dir>/architecture.png) and the points for the reviewers.
 // PYODIDE_DIR (optional): a folder with the Pyodide release, for a machine that cannot reach the CDN.
 import { chromium } from "playwright";
 import { spawnSync } from "node:child_process";
@@ -49,26 +49,30 @@ const SETUP = ({ steps }) => {
   window.C = {
     words: (a, b, c, step) => { head.querySelectorAll("li").forEach((e) => { e.className = e.textContent === step ? "on" : ""; }); const [n, ...m] = a.split(": "), s = document.createElement("b"); s.textContent = n; head.children[0].replaceChildren(s, `: ${m.join(": ")}`); head.children[1].textContent = b; sub.textContent = c; },
     /** Move the camera: these elements fill the space between header and subtitle, at most `max` times their size. `top`: start at their upper edge. */
-    look: async ({ q, max = 1, ms = 800, top, alone }) => {
-      ring.style.opacity = 0; const r = box(q), a = cam, b = { x: (r.x - a.x) / a.k, y: (r.y - a.y) / a.k, w: r.w / a.k, h: r.h / a.k }, free = innerHeight - TOP - BOTTOM - 22;
+    look: async ({ q, max = 1, ms = 800, top, alone, ask }) => {
+      if (!ask) ring.style.opacity = 0; const r = box(q), a = cam, b = { x: (r.x - a.x) / a.k, y: (r.y - a.y) / a.k, w: r.w / a.k, h: r.h / a.k }, free = innerHeight - TOP - BOTTOM - 22;
       const k = Math.min(max, (innerWidth - 72) / b.w, top ? 99 : (free - 28) / b.h), y = top ? TOP + 18 - b.y * k : TOP + free / 2 - (b.y + b.h / 2) * k;
       const z = { k, x: innerWidth / 2 - (b.x + b.w / 2) * k, y };
       // never look past the edge of the page's content (82 to 1198 px wide)
       if (!alone && 1116 * k > innerWidth - 72) z.x = Math.min(36 - 82 * k, Math.max(innerWidth - 36 - 1198 * k, z.x));
+      if (ask) return Math.abs(z.y - a.y) > 620;
       await run(ms, (t) => put({ k: a.k + (z.k - a.k) * t, x: a.x + (z.x - a.x) * t, y: a.y + (z.y - a.y) * t }));
     },
     /** The short break before a part: its title on the band of the first slide, the real page below, the other use cases faded. */
-    title: ({ text, focus }) => { const [a, ...b] = text.split(": "); title.children[0].textContent = a; title.children[1].textContent = b.join(": "); sub.style.visibility = "hidden"; put({ ...cam, y: cam.y + DOWN }); if (focus) document.querySelectorAll("[data-case-card]").forEach((e) => { e.style.transition = "opacity .5s"; e.classList.toggle("cDim", e.dataset.caseCard !== focus); }); },
-    begin: async () => { const y = cam.y; document.querySelectorAll("[data-case-card]").forEach((e) => e.classList.remove("cDim")); await run(550, (t) => { title.style.height = `${BAND + (TOP - BAND) * t}px`; title.style.opacity = t < 0.6 ? 1 : (1 - t) / 0.4; put({ ...cam, y: y - DOWN * t }); }); title.style.display = "none"; sub.style.visibility = ""; },
+    title: ({ text, focus, grow }) => { if (grow) title.style.height = `${TOP}px`; const [a, ...b] = text.split(": "); title.children[0].textContent = a; title.children[1].textContent = b.join(": "); sub.style.opacity = 0; put({ ...cam, y: cam.y + DOWN }); if (focus) document.querySelectorAll("[data-case-card]").forEach((e) => { e.style.transition = "opacity .5s"; e.classList.toggle("cDim", e.dataset.caseCard !== focus); }); },
+    grow: () => run(480, (t) => { title.style.height = `${TOP + (BAND - TOP) * t}px`; [...title.children].forEach((e) => { e.style.opacity = t; }); }),
+    begin: async () => { const y = cam.y; document.querySelectorAll("[data-case-card]").forEach((e) => e.classList.remove("cDim")); await run(550, (t) => { title.style.height = `${BAND + (TOP - BAND) * t}px`; title.style.opacity = t < 0.6 ? 1 : (1 - t) / 0.4; sub.style.opacity = t; put({ ...cam, y: y - DOWN * t }); }); title.style.display = "none"; sub.style.opacity = 1; },
     ring: (q) => { if (!q) { ring.style.opacity = 0; return; } const b = box(q), p = 6; Object.assign(ring.style, { left: `${b.x - p}px`, top: `${b.y - p}px`, width: `${b.w + 2 * p}px`, height: `${b.h + 2 * p}px`, opacity: 1 }); },
-    click: async ({ q, ms = 600 }) => { const b = box(q), x = b.x + b.w / 2, y = b.y + b.h / 2, a = cx, c = cy; cur.style.opacity = 1; await run(ms, (t) => { cx = a + (x - a) * t; cy = c + (y - c) * t; cur.style.transform = `translate(${cx - 5}px,${cy - 3}px)`; }); rip.style.left = `${x}px`; rip.style.top = `${y}px`; rip.animate([{ opacity: 1, transform: "scale(.6)" }, { opacity: 0, transform: "scale(3)" }], 450); await wait(120); all(q)[0].click(); setTimeout(() => { cur.style.opacity = 0; }, 500); },
-    /** In the picture of the architecture: these parts stay clear, the others fade. Nothing given: all are clear. */
-    focus: (q) => { document.querySelectorAll("#aFade").forEach((e) => { e.style.opacity = 0; setTimeout(() => e.remove(), 350); }); if (!q) return;
-      const cut = all(q).map((e) => `<rect x="${e.offsetLeft - 4}" y="${e.offsetTop - 4}" width="${e.offsetWidth + 8}" height="${e.offsetHeight + 8}" fill="#000"/>`).join(""), f = document.createElement("div"); f.id = "aFade"; f.style.cssText = "position:absolute;inset:0;opacity:0;transition:opacity .35s";
-      f.innerHTML = `<svg width="100%" height="100%"><mask id="m${performance.now() | 0}"><rect width="100%" height="100%" fill="#fff"/>${cut}</mask><rect width="100%" height="100%" fill="#fff" opacity=".8"/></svg>`; f.querySelector("svg > rect").setAttribute("mask", `url(#${f.querySelector("mask").id})`); document.getElementById("arch").append(f); requestAnimationFrame(() => { f.style.opacity = 1; }); },
+    click: async ({ q, ms = 600, only }) => { const b = box(q), x = b.x + b.w / 2, y = b.y + b.h / 2, a = cx, c = cy; cur.style.opacity = 1; await run(ms, (t) => { cx = a + (x - a) * t; cy = c + (y - c) * t; cur.style.transform = `translate(${cx - 5}px,${cy - 3}px)`; }); rip.style.left = `${x}px`; rip.style.top = `${y}px`; rip.animate([{ opacity: 1, transform: "scale(.6)" }, { opacity: 0, transform: "scale(3)" }], 450); await wait(120); if (!only) all(q)[0].click(); setTimeout(() => { cur.style.opacity = 0; }, 500); },
+    /** The points beside the architecture: open one block, the others stay as black headings, faded. */
+    open: (k) => { ring.style.opacity = 0; const b = [...document.querySelectorAll("#points section")]; b.forEach((e, n) => e.classList.toggle("on", n === k)); return wait(k ? 450 : 0); },
+    point: (k, n) => { document.querySelectorAll("#points section")[k].querySelectorAll("li")[n].classList.add("on"); },
     note: (t) => { if (t) note.textContent = t; note.style.opacity = t ? 1 : 0; },
     hideNumber: (on) => document.querySelector("[data-testid=case-number]").classList.toggle("cHide", on),
-    veil: async (on) => { veil.style.opacity = on ? 0 : 0.01; if (on) ring.style.opacity = 0; else await wait(60); },
+    unring: () => { ring.style.transition = "none"; ring.style.opacity = 0; ring.offsetWidth; ring.style.transition = ""; },
+    /** Blend from the old picture to the new page. */
+    blend: async (src) => { veil.style.background = `url(${src}) 0 0/100% 100%`; await new Promise((r) => { const i = new Image(); i.onload = r; i.src = src; }); veil.style.opacity = 1; await wait(120); return true; },
+    unblend: async () => { await run(320, (t) => { veil.style.opacity = 1 - t; }); veil.style.background = "none"; },
     go: (u) => { put({ x: 0, y: 0, k: 1 }); history.pushState({}, "", u); window.dispatchEvent(new PopStateEvent("popstate", { state: {} })); },
     week: (w) => document.querySelector(`[data-week-bar="${w}"]`).click(),
     /** Hide the messages of a picture, to show them in the order they were sent. */
@@ -88,37 +92,59 @@ if (process.env.PYODIDE_DIR) await ctx.route("https://cdn.jsdelivr.net/pyodide/*
 const page = await ctx.newPage();
 /** The parts of the architecture picture: left, top, width, height, in pixels of a picture that is 908 px wide. */
 const PARTS = { all: [0, 0, 908, 829], user: [42, 6, 331, 82], assistant: [515, 6, 339, 82], trace: [857, 40, 46, 363], advisors: [28, 143, 841, 130], propose: [42, 182, 395, 80], check: [515, 182, 339, 80], team: [28, 305, 841, 196], agents: [42, 355, 810, 84], fipa: [462, 468, 394, 24], cycle: [28, 503, 841, 58], week: [353, 517, 190, 32], engine: [28, 565, 841, 215], chain: [42, 611, 536, 68], suppliers: [42, 611, 158, 68], customers: [420, 611, 158, 68], access: [613, 611, 241, 158] };
-if (CLIP === "platform") await page.setContent(`<style>*{box-sizing:border-box} #arch{position:absolute;left:186px;top:0;width:908px;height:829px;background:#fff;box-shadow:0 0 0 22px #fff} #arch img{width:908px;height:829px;display:block} #arch i{position:absolute}</style><div id="root"><div id="arch"><img src="data:image/png;base64,${readFileSync(join(out, "architecture.png")).toString("base64")}">${Object.entries(PARTS).map(([n, [x, y, w, h]]) => `<i data-a="${n}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></i>`).join("")}</div></div>`);
+/** The points for the reviewers, in the author's style: black headings with a red number, a grey body, long dashes, dark blue emphasis. */
+const POINTS = [
+  ["Technology", ["Web platform for planners and managers", "LLM advisors, agent team, simulation engine", "Role-based access and versioned data"]],
+  ["Multi-agent techniques", ["7 planning agents, supplier and customer agents", "FIPA messages: contract net, bidding, negotiation", "Weekly planning cycle"]],
+  ["Innovations", ["Digital shadow: test plans before acting", "Simulation check: only better LLM proposals", "Decision trace: an LLM assistant explains it"]],
+  ["Novelty and impact", ["<b>Novelty:</b> planners apply agents to their own data", "<b>Significance:</b> fill rate 76 % → 100 % (pilot case)", "<b>Impact:</b> faster response to disruptions"]],
+  ["Relevance to AAMAS", ["Agent negotiation and coordination", "LLM agents with a simulation check", "Live system: visitors try it themselves"]],
+];
+const K = 0.585;
+if (CLIP === "platform") await page.setContent(`<style>*{box-sizing:border-box} #arch{position:absolute;left:52px;top:125px;width:908px;height:829px;background:#fff;box-shadow:0 0 0 18px #fff;transform:scale(${K});transform-origin:0 0} #arch img{width:908px;height:829px;display:block} #arch i{position:absolute}
+  #points{position:absolute;left:634px;top:115px;width:594px;font-family:Calibri,Carlito,sans-serif} #points section{position:relative;margin-bottom:10px} #points h3{margin:0;height:44px;padding:0 20px 0 30px;background:#000;color:#fff;font-size:26.7px;line-height:43px;font-weight:700;opacity:.25;transition:opacity .4s} #points em{position:absolute;left:-14px;top:-7px;width:29px;height:29px;border-radius:50%;background:#e30615;color:#fff;font:700 18.7px/29px Calibri,Carlito,sans-serif;text-align:center;opacity:.5;transition:opacity .4s}
+  #points .on h3,#points .on em{opacity:1} #points ul{margin:0;padding:0 14px 0 24px;height:0;overflow:hidden;background:#f2f2f2;list-style:none;transition:height .4s ease-in-out;outline:0 solid #fff} #points .on ul{height:186px} #points li{font-size:24px;line-height:1.2;padding:17px 0 0 34px;position:relative;white-space:nowrap;opacity:0;transition:opacity .35s} #points li:before{content:"—";position:absolute;left:0} #points li.on{opacity:1} #points b{color:#0e08a0;font-style:italic}</style>
+  <div id="root"><div id="arch"><img src="data:image/png;base64,${readFileSync(join(out, "architecture.png")).toString("base64")}">${Object.entries(PARTS).map(([n, [x, y, w, h]]) => `<i data-a="${n}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></i>`).join("")}</div>
+  <div id="points">${POINTS.map(([h, l], n) => `<section class="${n ? "" : "on"}"><em>${n + 1}</em><h3>${h}</h3><ul>${l.map((t) => `<li>${t}</li>`).join("")}</ul></section>`).join("")}</div></div>`);
 else { await page.goto(`${BASE}/control-tower`, { waitUntil: "load" }); await page.getByText("The agent team").waitFor(); } await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(600);
 await page.evaluate(SETUP, { steps: STEPS });
-/** "veil" on: the film keeps the old picture while the page changes; off: it cuts to the new one. So the screen is never empty. */
-let hold = false;
-const C = async (f, ...a) => { if (f === "veil") hold = a[0]; return page.evaluate(async ([n, x]) => { await window.C[n](...x); }, [f, a]); };
+let t0 = Infinity, frozen = 0, since = 0, resumed = 0, shot = "";
+/** While the clock of the film stands still, the page can change, load or compute: the film does not see it and loses no time. */
+const freeze = () => { if (!frozen++) since = Date.now() / 1000; };
+const resume = () => { if (!--frozen) { resumed = Date.now() / 1000; t0 += resumed - since; } };
+const call = (f, ...a) => page.evaluate(async ([n, x]) => window.C[n](...x), [f, a]);
+/** "veil" on: keep the old picture, stop the clock; off: go on, and blend from the old picture to the new page. */
+const C = async (f, ...a) => {
+  // a way of more than one screen: blend, because a fast scroll is hard to follow
+  if (f === "look" && a[0].ms !== 0 && await call("look", { ...a[0], ask: true })) { await C("veil", true); await call("look", { ...a[0], ms: 0 }); return C("veil", false); }
+  if (f !== "veil") return call(f, ...a);
+  if (a[0]) { freeze(); await page.mouse.move(0, 0); shot = `data:image/jpeg;base64,${(await page.screenshot({ type: "jpeg", quality: 94 })).toString("base64")}`; await call("unring"); }
+  else { await call("blend", shot); resume(); await call("unblend"); }
+};
 const view = (v) => C("click", { q: `[data-view=${v}]`, ms: 500 });
 const mark = (q, text, name) => C("mark", [q, text, name]);
-/** Another page of the platform, with a direct cut. */
+/** Another page of the platform, with a short blend. */
 const go = async (u, ready, prepare) => { await C("veil", true); await C("go", u); await page.locator(ready).first().waitFor(); await prepare(); await C("veil", false); };
-if (CLIP === "platform") await C("look", { q: "[data-a=all]", max: 2, ms: 0, alone: true });
+if (CLIP === "platform") await C("ring", null);
 else if (CLIP === "intro") await C("look", { q: "[data-section=network]", max: 0.98, ms: 0 });
 else await C("look", { q: ["[data-case-card=prepare-react]", "[data-case-card=plan]"], max: 0.98, ms: 0 });
-await C("words", voice.head, L[0].title, "", L[0].name); await C("title", { text: voice.head, focus: { uc1: "prepare-react", uc2: "sense", uc3: "plan" }[CLIP] }); await page.waitForTimeout(500);
+await C("words", voice.head, L[0].title, "", L[0].name); await C("title", { text: voice.head, grow: CLIP !== "platform", focus: { uc1: "prepare-react", uc2: "sense", uc3: "plan" }[CLIP] }); await page.waitForTimeout(500);
 
 const dir = join(out, "frames"); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
-let t0 = Infinity, cutting = false;
 const frames = [], cdp = await ctx.newCDPSession(page);
-cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => { cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {}); if (cutting || hold) return; const f = `${String(frames.length).padStart(5, "0")}.jpg`; writeFileSync(join(dir, f), Buffer.from(data, "base64")); frames.push({ f, t: Math.max(0, metadata.timestamp - t0) }); });
+cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => { cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {}); if (frozen || metadata.timestamp < resumed) return; const f = `${String(frames.length).padStart(5, "0")}.jpg`; writeFileSync(join(dir, f), Buffer.from(data, "base64")); frames.push({ f, t: Math.max(0, metadata.timestamp - t0) }); });
 await cdp.send("Page.startScreencast", { format: "jpeg", quality: 94, maxWidth: W * DSF, maxHeight: H * DSF, everyNthFrame: 1 });
-t0 = Date.now() / 1000;
+t0 = Date.now() / 1000; if (CLIP !== "platform") await C("grow");
 const at = (t) => new Promise((r) => setTimeout(r, Math.max(0, (t0 + t) * 1000 - Date.now())));
 /** Do this without the camera: the clock of the film stands still. */
-const cut = async (f) => { const a = Date.now() / 1000; cutting = true; await f(); t0 += Date.now() / 1000 - a; cutting = false; };
+const cut = async (f) => { freeze(); await f(); resume(); };
 /** Wait until this share of line i is spoken. */
 const part = (i, p) => at(L[i].start + (L[i].end - L[i].start) * p);
 const EX = "[data-testid=every-message]", ROW = `${EX} [data-testid=agent-row]`, REACT = "[data-phase=react]", CARD = "[data-testid=agent-card]";
 const input = (k) => `label:has([data-input=${k}])`;
 const PREPARE = "[data-phase=prepare]", RUN = "[data-block=run]";
 const talk = async (i, keep, from = 0.12, to = 0.85) => { await C("group", { row: ROW, keep }); await C("look", { q: [`${ROW} [data-talk]`, ...keep.map((n) => `${ROW} li[data-line="${n}"] > span:nth-child(3)`)], max: 1.3, ms: 700 }); for (const [k, n] of keep.entries()) { await part(i, from + ((to - from) * k) / Math.max(1, keep.length - 1)); await C("say", { row: ROW, n }); } };
-const open = (id) => async (i) => { await part(i, 0.5); await C("click", { q: `[data-case-card=${id}] a[href*=case]`, ms: 800 }); await C("veil", true); };
+const open = (id) => async (i) => { await part(i, 0.5); await C("click", { q: `[data-case-card=${id}] a[href*=case]`, ms: 800, only: true }); };
 const settings = (phase, agent, text) => async (i) => { await C("veil", true); await C("look", { q: phase, max: 1.05, ms: 0 }); await C("veil", false); await C("click", { q: `${phase} [data-agent=${agent}]`, ms: 500 }); await page.locator(CARD).waitFor(); await part(i, 0.35); await C("card", `${CARD} ol`); await C("ring", `${CARD} ol`); await part(i, 0.6); await C("ring", null); await mark(`${CARD} [data-setting]`, text, "setting"); await C("card", "[data-c=setting]"); await C("ring", "[data-c=setting]"); };
 const closeCard = async () => { await C("veil", true); await page.keyboard.press("Escape"); await page.locator(CARD).waitFor({ state: "detached" }); };
 const openLog = async () => { await closeCard(); await C("look", { q: RUN, max: 1.05, ms: 0, top: true }); await C("veil", false); await C("click", { q: "[data-testid=log-toggle]", ms: 450 }); await page.locator("[data-testid=log]").waitFor(); await C("look", { q: "[data-testid=log]", max: 1.08, ms: 500 }); };
@@ -126,18 +152,16 @@ const adopt = async () => { await C("look", { q: "[data-block]:has([data-testid=
 const result = async (i) => { await C("veil", true); await C("look", { q: "[data-screen=case]", max: 0.98, ms: 0, top: true }); await C("veil", false); await part(i, 0.3); await C("ring", "[data-testid=case-number]"); };
 const TOPVIEW = { q: "[data-screen=case]", max: 0.98, ms: 0, top: true };
 const node = (id) => `[data-testid=network] [data-node="${id}"]`;
-const a = (...n) => n.map((x) => `[data-a=${x}]`);
-/** Move through the architecture: show these parts, fade the rest, and frame one part after the other. */
-const layer = (see, clear, ...rings) => async (i) => { await C("ring", null); await C("focus", clear && a(...clear)); await C("look", { q: a(...see), max: 1.45, ms: 900, alone: true }); for (const [p, ...q] of rings) { await part(i, p); await C("ring", a(...q)); } };
+/** The points on the right. The voice says the main ones; each appears while its part of the picture has a red frame. */
+const point = (i, p, k, n, ...see) => part(i, p).then(async () => { await C("point", k, n); await C("ring", see.map((x) => `[data-a=${x}]`)); });
 const PLATFORM = [
-  layer(["all"], null, [0.3, "suppliers"], [0.62, "chain"]),
-  layer(["user", "assistant", "advisors"], ["user"], [0.35, "user"]),
-  layer(["team", "chain"], ["team", "chain"], [0.25, "agents"], [0.45, "suppliers"], [0.6, "customers"], [0.75, "fipa"]),
-  layer(["cycle", "engine"], ["cycle", "engine"], [0.3, "week"], [0.6, "engine"]),
-  layer(["advisors", "team"], ["advisors"], [0.4, "propose"]),
-  layer(["advisors", "team"], ["advisors", "team"], [0.2, "check"]),
-  layer(["user", "assistant", "trace", "team"], ["user", "assistant", "trace"], [0.35, "assistant"]),
-  layer(["engine"], ["access"], [0.35, "access"]),
+  async (i) => { await C("open", 0); await point(i, 0.35, 0, 0, "user"); },
+  async (i) => { await point(i, 0.18, 0, 1, "propose"); await part(i, 0.42); await C("ring", ["[data-a=agents]"]); await part(i, 0.62); await C("ring", ["[data-a=engine]"]); await point(i, 0.82, 0, 2, "access"); },
+  async (i) => { await C("open", 1); await point(i, 0.12, 1, 0, "agents"); await part(i, 0.36); await C("ring", ["[data-a=chain]"]); await point(i, 0.6, 1, 1, "fipa"); await point(i, 0.82, 1, 2, "week"); },
+  async (i) => { await C("open", 2); await point(i, 0.25, 2, 0, "engine"); },
+  async (i) => { await point(i, 0.1, 2, 1, "propose"); await part(i, 0.4); await C("ring", ["[data-a=check]"]); await point(i, 0.78, 2, 2, "assistant"); },
+  async (i) => { await C("open", 3); await point(i, 0.12, 3, 0, "user"); await part(i, 0.45); await C("point", 3, 1); await part(i, 0.72); await C("point", 3, 2); },
+  async (i) => { await C("open", 4); await point(i, 0.25, 4, 0, "team"); await point(i, 0.55, 4, 1, "advisors"); await point(i, 0.85, 4, 2, "user", "assistant"); },
 ];
 const INTRO = [
   async (i) => { await part(i, 0.6); await C("ring", "[data-testid=network] [data-node=PLANT]"); },

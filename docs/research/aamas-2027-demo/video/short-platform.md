@@ -1,20 +1,22 @@
-<!-- The opening of the video: the users, the architecture (Fig. 1 of the paper) and what is new. Edit the text, then run: make_video.sh platform
+<!-- The opening of the video: the architecture (Fig. 1 of the paper) on the left, the points for the reviewers on the right.
+     Edit the text, then run: make_video.sh platform. The bullet points are in POINTS in film-short.mjs.
      The same rules as in short-uc1.md: one sentence per line, keep the number of lines, "(slow)" for a slower line. -->
 
 # SuReSuite: Supply chain Resilience Suite
 
-## Users | Planners must replan quickly after a disruption.
-When a supplier is disrupted, a manufacturer must replan quickly.
-SuReSuite supports planners and managers with a multi-agent system.
+## Technology | One platform connects agents, LLMs, and simulation.
+SuReSuite is a web platform for supply chain planners and managers.
+It connects LLM advisors, a team of agents, and a simulation engine. (slow)
 
-## Agents | Seven planning agents negotiate and replan every week.
+## Agents | The agents negotiate and replan every week.
 Seven planning agents negotiate with supplier and customer agents through FIPA messages. (slow)
-They replan every week in a simulation engine.
 
-## Agentic AI | LLMs propose, and the simulation decides.
-As an option, LLM advisors propose planning parameters.
-A simulation check accepts only better proposals.
+## Innovations | The simulation checks what the agents and LLMs propose.
+The agents test alternative plans in a digital shadow before they act.
+LLMs only propose, and a simulation check accepts only better proposals. (slow)
 
-## Trust | The user understands the agents, and the data are protected.
-An LLM assistant explains the agents' decisions.
-Role-based access protects the data.
+## Impact | Planners apply agents to their own supply chain.
+Planners can apply these agents to their own supply chain and respond faster to a disruption.
+
+## AAMAS | Negotiation, coordination, and LLM agents in one system.
+For AAMAS, SuReSuite shows negotiation, coordination, and LLM agents in one live system. (slow)

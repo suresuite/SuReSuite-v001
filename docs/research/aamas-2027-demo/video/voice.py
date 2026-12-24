@@ -12,7 +12,7 @@ tts, rate = Kokoro(str(models / "kokoro-v1.0.onnx"), str(models / "voices-v1.0.b
 SAY = {"SuReSuite": "Sure Suite", "Replan": "Re-plan", "replan": "re-plan", "FIPA": "Feepa"}  # how a name is spoken; the subtitle keeps the written form
 SLOW, HOLD = 0.93, 0.35  # a line that ends with "(slow)": spoken 7% slower, then the picture stays a little longer
 silence = lambda s: np.zeros(int(s * rate), dtype=np.float32)
-LEAD = 1.85  # the short break before a part: its title is on the screen, nobody speaks
+LEAD = 1.75  # the short break before a part: its title is on the screen, nobody speaks
 audio, lines = [silence(LEAD)], []
 at = lambda: sum(map(len, audio)) / rate
 for i, (name, texts) in enumerate(steps):
@@ -25,7 +25,7 @@ for i, (name, texts) in enumerate(steps):
         start = at(); audio.append(x.astype(np.float32)); lines.append(dict(step=i, name=name.split("|")[0].strip(), title=name.split("|")[-1].strip(), text=t, start=round(start, 2), end=round(at(), 2)))
         audio.append(silence(0.18 + (HOLD if slow else 0)))
     audio.append(silence(0.2))
-audio.append(silence(0.8))
+audio.append(silence(0.45))
 sf.write(out / "voice.wav", np.concatenate(audio) * 0.95, rate)
 head = re.search(r"^# (.+)", re.sub(r"<!--.*?-->", "", script.read_text(), flags=re.S), flags=re.M)
 json.dump(dict(head=head[1] if head else "", total=round(at(), 2), lines=lines), open(out / "voice.json", "w"), indent=1)
