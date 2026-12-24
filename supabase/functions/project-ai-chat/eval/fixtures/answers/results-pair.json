@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "skill": "results",
+  "label": "Run comparison",
+  "context": "paired",
+  "persona": null,
+  "headline": "Fill rate: 0.9 in run aaaaaaaa, 0.8 in run bbbbbbbb.",
+  "reason": null,
+  "interpretation": null,
+  "figures": [],
+  "chart": {
+    "form": "pair",
+    "title": "Fill rate",
+    "bars": [
+      {
+        "label": "6-week outage of S1 · aaaaaaaa",
+        "text": "0.9",
+        "raw": 0.9,
+        "tone": "rest",
+        "note": null
+      },
+      {
+        "label": "6-week outage of S1 · bbbbbbbb",
+        "text": "0.8",
+        "raw": 0.8,
+        "tone": "loss",
+        "note": null
+      }
+    ],
+    "change": {
+      "label": "Difference (paired, 95%)",
+      "text": "-0.1000 ± 0.1271",
+      "tone": "loss"
+    },
+    "caption": "Second run against the first, replication by replication."
+  },
+  "table": {
+    "title": "Every shared KPI",
+    "columns": [
+      "KPI",
+      "Run aaaaaaaa",
+      "Run bbbbbbbb",
+      "Δ (paired, 95% CI)"
+    ],
+    "rows": [
+      [
+        "fill_rate",
+        "0.9",
+        "0.8",
+        "-0.1000 ± 0.1271"
+      ]
+    ]
+  },
+  "trust": {
+    "state": "model",
+    "text": "Runs aaaaaaaa and bbbbbbbb. Both: follows Validated Model \"Q4 baseline\"."
+  },
+  "next_steps": [
+    {
+      "id": "lab",
+      "label": "Open in Simulation Lab",
+      "kind": "link",
+      "href": "/simulation-lab?run=bbbbbbbb-0000-4000-8000-0000000000b2",
+      "primary": true
+    }
+  ],
+  "method": [
+    {
+      "id": "read",
+      "label": "Read the two finished runs",
+      "detail": "aaaaaaaa and bbbbbbbb",
+      "status": "done"
+    },
+    {
+      "id": "pair",
+      "label": "Paired the replications",
+      "detail": "same seed, replication count and policy version",
+      "status": "done"
+    }
+  ],
+  "method_summary": "2 runs · 2 steps",
+  "assumptions": [
+    "Every figure is a stored value of the two runs."
+  ],
+  "runs": [
+    {
+      "id": "aaaaaaaa-0000-4000-8000-0000000000a1",
+      "label": "6-week outage of S1"
+    },
+    {
+      "id": "bbbbbbbb-0000-4000-8000-0000000000b2",
+      "label": "6-week outage of S1"
+    }
+  ]
+}
