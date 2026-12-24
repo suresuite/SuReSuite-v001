@@ -75,18 +75,18 @@ export const OUTCOME_ACT: Record<string, Act> = {
 /** The roster's display names: what a user calls an agent. Used ONLY to match
  * the `agent` argument; the rows carry the ids the trace recorded. */
 export const AGENT_LABELS: Record<string, string> = {
-  orchestrator: "Planning lead",
-  risk: "Risk manager",
+  orchestrator: "Orchestrator agent",
+  risk: "Risk agent",
   mapping: "Mapping agent",
   supply: "Supply agent",
-  fulfillment: "Fulfilment agent",
-  finance: "Finance agent",
+  fulfillment: "Fulfillment agent",
+  finance: "Approval agent",
   central_planner: "Central planner",
-  procurement: "Procurement manager",
-  production: "Production manager",
-  logistics: "Logistics manager",
-  sales: "Sales manager",
-  network_analyst: "Network analyst",
+  procurement: "Supply agent",
+  production: "Production agent",
+  logistics: "Logistics agent",
+  sales: "Fulfillment agent",
+  network_analyst: "Network agent",
 };
 
 export function agentLabel(name: string): string {
@@ -249,7 +249,7 @@ export const getAgentConversationDeclaration: ToolDeclaration = {
         type: "string",
         description:
           "Only rows this agent sent, received or acted in: its id as the rows show it (procurement, finance, supplier:B) or its " +
-          "plain name (Procurement manager). Case-insensitive.",
+          "plain name (Supply agent). Case-insensitive.",
       },
       act: {
         type: "string",

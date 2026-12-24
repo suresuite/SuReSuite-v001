@@ -32,6 +32,8 @@ import { significanceSkill, statusSkill } from "./evidence.ts";
 import { optimizeSkill, outOfScopeSkill, predictSkill } from "./guards.ts";
 import { centralitySkill, criticalSkill, networkSkill } from "./network.ts";
 import { type NextStepMatch, nextStepEnabled, nextStepSkill } from "./nextStep.ts";
+import { describeSkill } from "./describe.ts";
+import { investSkill } from "./invest.ts";
 
 export type { Skill, SkillId, SkillInput, SkillOptions, SkillResult } from "./common.ts";
 
@@ -96,6 +98,9 @@ export const capabilitiesSkill: Skill = {
 /** Precedence order (see header). */
 export const SKILLS: readonly Skill[] = [
   capabilitiesSkill,
+  // section 31 - "where should I invest €X in resilience?" names no event, so
+  // it is asked before the skills that would read "if I have ..." as one.
+  investSkill,
   // section 30.3-1 — a question that asks for the impact AND a response is
   // the whole decision, before the narrower asks it is composed from.
   decideSkill,
@@ -107,6 +112,9 @@ export const SKILLS: readonly Skill[] = [
   // word of it as a target.
   criticalWhatIfSkill,
   whatIfSkill,
+  // section 31 - "describe my supply chain network": the whole picture, before
+  // the narrower network reads.
+  describeSkill,
   // §28 A.1 — network reads. `network` first: "when were critical nodes last
   // computed?" asks about the analysis, not for the ranking.
   networkSkill,

@@ -5045,3 +5045,39 @@ Five producers ship — `critical`, `centrality`, `stress`, `sensitivity` and `r
 10. **No "Adopt as policy" step** on a brief: there is still no mapping from a playbook to a policy change (30.10 deviation 2; owner decision 2).
 
 **Measured** (offline): agent suite 1 498 passed, 0 failed, including `eval/answer_card_test.ts` (16: each producer's card and its agreement with the prose, the gate, the persona, and six golden cards in `eval/fixtures/answers/`); vitest 232 files, 2 667 tests, including `answerCard.test.tsx` (38: every golden card on all three surfaces, every printed string the payload's, no number printed that the payload does not print, the prose fallback, Chart and Table cell for cell, tones said in words); typecheck 15 of 15 baseline. Looked at in the dev gallery (`dev/brief-gallery.html?only=answer-<name>`) at 1280 px and 390 px, light and dark.
+
+## 31. The four-question walk: Project Intelligence with the planning agents *(added 2026-12-24; built the same day)*
+
+One conversation takes a user from the picture of the network to a measured response. Each answer is a
+fixed skill in code (section 26): no number comes from a model.
+
+| # | The user asks | Skill | What answers it |
+|---|---|---|---|
+| 1 | "Describe my supply chain network" | `describe` (new) | One read, `get_network_structure`, which now also sums the customers' stored demand per week (units, and value where a price is stored). An Answer Card. |
+| 2 | "I have €X for resilience: where should I invest?" | `invest` (new) | The stored stress test, suppliers and purchased parts ranked by simulated lost sales. An Answer Card whose button asks question 4 with the budget. |
+| 3 | "What if supplier S stops in week W for D weeks?" | `whatif` / `decide` (unchanged) | The Decision Brief. |
+| 4 | "How do I mitigate it with the planning agents?" | `mitigation` / `decide` | The same study, with the planning agents as one more arm. |
+
+Rules that hold:
+
+- **Nothing is allocated in question 2.** The stress test says where a delay hurts; what a budget buys is
+  measured by the study of question 4. With no stress test the skill refuses to rank by a static score.
+- **The agents arm** (`_shared/planningAgents.ts`) is `recovery_overrides.coordination`, the entry the Lab
+  and the Control Tower write. It starts from the project's newest saved agent settings, else from the
+  Control Tower preset (a mirror of `CONTROL_TOWER_PRESET`, held equal by `planningAgentsMirror.test.ts`).
+  A scenario's own warnings (`risk_signals`, `demand_signals`) are never carried into a comparison: the
+  agents get no advance warning of the event. A budget stated in the question is their preparation budget
+  and is shown as the arm's cost, a cap and not a spend.
+- **The arm is added only when the question asks for the agents** (or the earlier message its subject came
+  from does), so a card and its resume choose the same arms and every study without the words is unchanged.
+- A brief that ran the agents links to the Control Tower.
+- The Risk Analyst's second opening question is now "What does my supply chain network look like?". The
+  budget question is not an opener: it needs a stored stress test.
+
+Not built: a list of what the agents did in the study's runs. A decision log exists only for an inspection
+run of one replication (`get_agent_conversation`), and a study's arms are not inspection runs.
+
+Tests: `eval/demo_walk_test.ts`. Also repaired here, found when the eval was run for this work: the agent
+display names on the server had drifted from the front end's (`traceTools.ts` `AGENT_LABELS`), and the
+escalation tests read the study's trace, which has had no refusal since the study moved to the demo
+project; they now read a frozen trace (`eval/fixtures/escalation/trace-with-refusal.json`).

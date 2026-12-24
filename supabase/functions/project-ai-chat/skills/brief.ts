@@ -15,6 +15,7 @@
 // procedure (decision.ts) reports what it did and found, the rule
 // (decisionRule.ts) reports the outcome, and this file words them.
 
+import { PLANNING_AGENTS_LABEL } from "../../_shared/planningAgents.ts";
 import {
   briefViolations,
   DECISION_BRIEF_VERSION,
@@ -435,6 +436,11 @@ export function buildStudyBrief(f: StudyFacts): DecisionBriefData {
   const next: BriefAction[] = [];
   const open = picked?.runId ?? (refDone ? f.reference.runId : finished[0]?.runId) ?? null;
   if (open) next.push({ id: "lab", label: "Open in Simulation Lab", kind: "link", href: `/simulation-lab?run=${open}`, primary: true });
+  // Section 31: a study that ran the planning agents links to where their
+  // weekly decisions are shown.
+  if (f.strategies.some((x) => x.label === PLANNING_AGENTS_LABEL)) {
+    next.push({ id: "tower", label: "Open the Control Tower", kind: "link", href: "/control-tower?case=prepare-react" });
+  }
   if (f.rule.outcome === "incomplete") {
     next.push({ id: "retry", label: "Run the missing arms again", kind: "send", message: `${f.question.replace(/\s*[?.!]+\s*$/, "")}${RETRY_SUFFIX}` });
   } else {

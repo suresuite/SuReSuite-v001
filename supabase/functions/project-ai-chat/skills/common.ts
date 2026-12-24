@@ -35,6 +35,9 @@ export type SkillId =
   | "criticalwhatif"
   | "status"
   | "capabilities"
+  // section 31 - the four-question walk: what the network is, where to invest.
+  | "describe"
+  | "invest"
   // section 30.5 DF-23 (WP D.4): a Decision Brief's follow-ups ("make a
   // report", "do it"); asked first by matchSkill, never a member of SKILLS.
   | "nextstep";

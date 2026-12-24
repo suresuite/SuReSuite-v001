@@ -31,6 +31,7 @@ import {
   type ToolEnvelope,
 } from "./tools.ts";
 import { offEverySurface, PERSONA_GATE, SKILL_GATE, type SurfaceGate } from "./surfaceGate.ts";
+import { weeklyVolume } from "../_shared/laneVolumes.ts";
 
 /** §30.5 TC-10: the five network reads are declared on the persona surface
  * (COVERAGE_TOOLS_ENABLED) and run in code by the network, stress and decide
@@ -497,7 +498,7 @@ async function getAnalysisStatus(_args: Record<string, unknown>, ctx: ToolContex
 export const getNetworkStructureDeclaration: ToolDeclaration = {
   name: "get_network_structure",
   description:
-    "Count the project's network: nodes by role (supplier, material, product, customer, plant, subassembly), lanes by kind (inbound, bom, outbound), suppliers per purchased material (average, and how many have exactly one), and the deepest BOM level. Counts of stored rows only — no density, diameter or clustering exists on this platform. Use for 'how big is my network', 'how many tiers', 'how many suppliers per material'.",
+    "Count the project's network: nodes by role (supplier, material, product, customer, plant, subassembly), lanes by kind (inbound, bom, outbound), suppliers per purchased material (average, and how many have exactly one), the deepest BOM level, and the customers' stored demand (units a week and, where a price is stored, its value a week). Counts of stored rows only — no density, diameter or clustering exists on this platform. Use for 'how big is my network', 'how many tiers', 'how many suppliers per material'.",
   parameters: { type: "object", properties: {} },
 };
 
@@ -561,6 +562,15 @@ async function getNetworkStructure(_args: Record<string, unknown>, ctx: ToolCont
       rows.push(["Materials with exactly one supplier", single]);
     }
     rows.push(["Deepest BOM level", depth ?? "not recorded"]);
+    // Section 31: what the customers order, from the outbound rows as stored
+    // (a rate, read per week through the one unit table). Value only where
+    // the row holds a price: an unpriced row is counted, never priced.
+    const demand = await storedDemand(db, ctx.projectId);
+    if (demand) {
+      rows.push(["Customer demand (units a week)", demand.weekly_units]);
+      if (demand.weekly_value !== null) rows.push(["Customer demand (EUR a week)", demand.weekly_value]);
+      if (demand.unpriced_rows > 0) rows.push(["Demand rows with no price", demand.unpriced_rows]);
+    }
     return envelope(tool, "table", {
       columns: ["Measure", "Value"],
       rows,
@@ -571,12 +581,68 @@ async function getNetworkStructure(_args: Record<string, unknown>, ctx: ToolCont
         materials_with_supplier: mats, suppliers_per_material: avg === null ? null : Number(avg.toFixed(2)),
         suppliers_per_material_exact: avg,
         single_sourced_materials: single, bom_depth: depth,
+        ...(demand ? { demand } : {}),
       },
     }, rows.length);
   } catch (e) {
     console.warn("get_network_structure failed:", (e as Error).message);
     return failed(tool, "the network structure");
   }
+}
+
+export interface StoredDemand {
+  rows: number;
+  weekly_units: number;
+  /** null when no row holds a price. */
+  weekly_value: number | null;
+  unpriced_rows: number;
+  customers: number;
+  products: number;
+  by_customer: Array<{ customer_id: string; weekly_units: number; weekly_value: number | null }>;
+}
+
+/** The outbound demand rows, summed per week. null when the project has none
+ * (or the read fails: the count of the network stands without it). */
+async function storedDemand(db: Db, projectId: string): Promise<StoredDemand | null> {
+  const all: Any[] = [];
+  try {
+    for (let from = 0; ; from += 1000) {
+      const { data: page, error } = await db.from("outbound_logistics")
+        .select("id,customer_id,product_id,volume,time_unit,unit_price").eq("project_id", projectId)
+        .order("id", { ascending: true }).range(from, from + 999);
+      if (error) return null;
+      all.push(...((page ?? []) as Any[]));
+      if (!page || page.length < 1000) break;
+    }
+  } catch {
+    return null;
+  }
+  if (all.length === 0) return null;
+  const by = new Map<string, { units: number; value: number; priced: boolean }>();
+  let units = 0, value = 0, unpriced = 0;
+  const products = new Set<string>();
+  for (const r of all) {
+    const w = weeklyVolume(r);
+    const price = num(r.unit_price);
+    const c = String(r.customer_id ?? "");
+    products.add(String(r.product_id ?? ""));
+    const e = by.get(c) ?? { units: 0, value: 0, priced: false };
+    e.units += w;
+    units += w;
+    if (price === null) unpriced++;
+    else {
+      e.value += w * price;
+      e.priced = true;
+      value += w * price;
+    }
+    by.set(c, e);
+  }
+  return {
+    rows: all.length, weekly_units: units, weekly_value: unpriced === all.length ? null : value, unpriced_rows: unpriced,
+    customers: by.size, products: products.size,
+    by_customer: [...by.entries()].map(([customer_id, e]) => ({ customer_id, weekly_units: e.units, weekly_value: e.priced ? e.value : null }))
+      .sort((a, b) => (b.weekly_value ?? 0) - (a.weekly_value ?? 0) || b.weekly_units - a.weekly_units || a.customer_id.localeCompare(b.customer_id)),
+  };
 }
 
 // ── get_stress_results ──────────────────────────────────────────────────────
