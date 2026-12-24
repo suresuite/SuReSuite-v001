@@ -46,14 +46,18 @@ problem, gap, what is demonstrated, contributions. None opens with labelled run-
 such as *Application domain.* — the call's list is a checklist of what to cover, not
 headings. So:
 
-1. **Introduction** — the problem in one concrete picture, the gap against related work
-   (including the nearest demo), then the four innovations. Covers the call's domain,
-   scenario and innovations.
-2. **System Architecture** — Fig. 2 and the technology.
-3. **The Agent Team** — roles, protocols and the four acts: the multi-agent techniques.
-4. **LLMs in the Loop** — the advisors and the assistant, the AI the call and the
-   audience will look for.
-5. **Use Cases** — Table 1 and one paragraph; the teaser already shows the three.
+1. **Introduction**: the problem with citations, the four weaknesses of traditional
+   planning (late deep-tier signals, plans fixed for the cycle, departments deciding
+   separately, resilience investments by spend rather than by structural position),
+   the gap (a platform with a clear problem-solving path under pressure, a trusted data
+   baseline and strong data governance), and three contributions, each with its purpose.
+2. **Use Cases**, early: the three planning problems under pressure (supplier
+   disruption, disruption signal, business as usual) and what the agents do against
+   traditional planning, so the reader knows what the system solves before reading how.
+3. **System Architecture**: Fig. 2 and the technology.
+4. **Multi-Agent System**: roles, protocols, and acting before, during, and after a
+   disruption.
+5. **LLMs in the Loop**: the advisors, the assistant, and the study's LLM result.
 
 Page 3 is references; page 4, *Demonstration Setup*, says what we need and how a
 visitor drives the ten minutes. The platform URL is given there rather than in the
