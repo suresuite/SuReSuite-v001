@@ -712,3 +712,10 @@ measurable, and the screens and the storyline say so.
 
 **Not done.** `scripts/demo_video/control_tower/shots.mjs` still drives the old shots (old texts, no R5); it is
 updated with the recording of the video. The Sentinel moment's `sentinel.json` keeps its own ids.
+
+## WP CT30: the planning-systems section leaves the overview
+
+The owner did not ask for the "Monthly planning or weekly agents?" section on top of the overview, nor for its
+"Demo project / Paper" switch. The section is off the overview: the page opens with the control tower again. The
+switch is gone from the component, which is kept (and tested) but shown on no screen until the owner says where
+it belongs. Each use case still shows its own block of the same demo-project data in its Result.

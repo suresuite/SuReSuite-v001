@@ -1,4 +1,3 @@
-import PlanningSystems from "./PlanningSystems";
 import { ArrowRight, CalendarClock, Radar, ShieldCheck, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -108,13 +107,14 @@ function CasePicture({ id }: { id: CaseId }) {
       </svg>
     );
   }
-  const calm = planTests(recordedTrace).filter((t) => t.week <= PLAN.calmUntil);
+  // Every plan test of the run. The engine tests only once something looks wrong, so none falls in a calm week.
+  const calm = planTests(recordedTrace);
   const bw = 236 / calm.length;
   return (
     <svg viewBox="0 0 240 56" className="h-auto w-full" role="img"
-      aria-label={`Plan tests in ${calm.length} calm weeks: the agents changed the plan in ${calm.filter((t) => t.kept !== "as_planned").length}.`}>
-      {calm.map((t, i) => <rect key={t.week} x={2 + i * bw + 3} y={6} width={bw - 6} height={26} rx={2} fill={t.kept !== "as_planned" ? INK : "#e5e5e5"} />)}
-      <text x={2} y={48} fontSize={9.5} fontWeight={600} fill={INK}>{`Plan changed in ${calm.filter((t) => t.kept !== "as_planned").length} of ${calm.length} calm weeks`}</text>
+      aria-label={`Plan tests in ${calm.length} weeks after the warning: the agents changed the plan in ${calm.filter((t) => t.kept !== "as_planned").length}.`}>
+      {calm.map((t, i) => <rect key={t.week} x={2 + i * bw + 1} y={6} width={Math.max(2, bw - 2)} height={26} rx={1} fill={t.kept !== "as_planned" ? INK : "#e5e5e5"} />)}
+      <text x={2} y={48} fontSize={9.5} fontWeight={600} fill={INK}>{`Plan changed in ${calm.filter((t) => t.kept !== "as_planned").length} of ${calm.length} tested weeks`}</text>
     </svg>
   );
 }
@@ -155,9 +155,7 @@ export default function Overview({ onAgent }: { onAgent: (id: string) => void })
   const H = "text-sm font-semibold";
   return (
     <div className="flex flex-col gap-8" data-screen="overview">
-      <PlanningSystems />
       <section aria-labelledby="cockpit" className="flex flex-col gap-3">
-        <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{"Beyond the paper \u00b7 the resilience control tower, on the same demo project"}</span>
         <h2 id="cockpit" className="text-xl font-semibold tracking-tight md:text-[26px]"><span className="text-muted-foreground">One quarter, one supplier outage.</span> A team of agents plans it.</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Kpi label="Orders delivered" agents={pct(headline.tower.fill)} usual={pct(headline.usual.fill)} delta={pts(headline.fillGain.mean)} />

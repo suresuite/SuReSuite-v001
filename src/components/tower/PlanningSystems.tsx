@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { FROZEN_CELL } from "@/components/shared/frozenCell";
-import { CYCLE_COLUMNS, IBP_STEPS, LONGEST, MAS_STEPS, MAX_ROUNDS, SYSTEM_KEYS, WEEKLY_LOOP, cycleRow, demo, demoHeadline, demoPolicy, paper, pct1, type SystemKey, type Weekly } from "@/lib/sim/planningSystems";
+import { CYCLE_COLUMNS, IBP_STEPS, LONGEST, MAS_STEPS, MAX_ROUNDS, SYSTEM_KEYS, WEEKLY_LOOP, demo, demoHeadline, demoPolicy, pct1, type SystemKey, type Weekly } from "@/lib/sim/planningSystems";
 import { Chip, Info, Micro } from "./CaseParts";
 import { TONE } from "./tone";
 
@@ -98,40 +98,32 @@ function Switch<T extends string>({ label, value, options, onChange, attr }: { l
   );
 }
 
-/** Monthly planning or weekly agents: on the demo project with our engine, and in the paper. */
+/** Monthly planning or weekly agents, on the demo project with our engine. */
 export default function PlanningSystems() {
-  const [source, setSource] = useState<"project" | "paper">("project");
   const [policyKey, setPolicyKey] = useState(demo.policies[0].key);
   const [sup, setSup] = useState("");
-  const own = source === "project";
   const pol = demoPolicy(policyKey);
-  const suppliers = own ? demo.suppliers : paper.suppliers;
-  const cases = own ? pol.disruptions : paper.disruptions;
+  const suppliers = demo.suppliers;
+  const cases = pol.disruptions;
   const d = cases.find((x) => x.supplier === sup) ?? cases[0];
   const who = suppliers.find((s) => s.id === d.supplier)!;
-  const weeks = own ? demo.weeks : paper.weeks;
-  const rows = own ? pol.cycles : ["mrp", "ibp_monthly", "ibp_weekly", "mas_weekly"].map(cycleRow);
+  const weeks = demo.weeks;
+  const rows = pol.cycles;
   const cell = (key: string, c: string) => Number(rows.find((r) => r.key === key)![c]);
-  const head = (k: SystemKey) => (own ? demoHeadline(pol, k) : paper.business_as_usual.mean[k]);
-  const headNote = own ? `fill rate, ${LONGEST}-week supplier outage` : "value fill rate, no disruption";
-  const info = own
-    ? `${demo.project}: ${demo.design.runs} runs of ${demo.design.replications} replications on engine ${demo.engine}, ${demo.design.horizon_weeks} weeks, seed ${demo.design.seed}. Outages of ${demo.design.durations.join(", ")} weeks starting in week ${demo.design.starts.join(", ")}, at four suppliers. Measure: ${demo.measure}. ${demo.limits.join(" ")}`
-    : `${paper.design.data}. ${paper.design.replications} replications, ${paper.design.measured_weeks} measured weeks after a ${paper.design.warmup_weeks}-week warm-up, ${paper.design.runs_per_system} disruption runs per system. Measure: ${paper.measure}. ${paper.limits.join(" ")}`;
+  const head = (k: SystemKey) => demoHeadline(pol, k);
+  const headNote = `fill rate, ${LONGEST}-week supplier outage`;
+  const info = `${demo.project}: ${demo.design.runs} runs of ${demo.design.replications} replications on engine ${demo.engine}, ${demo.design.horizon_weeks} weeks, seed ${demo.design.seed}. Outages of ${demo.design.durations.join(", ")} weeks starting in week ${demo.design.starts.join(", ")}, at four suppliers. Measure: ${demo.measure}. ${demo.limits.join(" ")}`;
   return (
-    <section id="systems" aria-labelledby="systems-title" className="flex flex-col gap-3" data-testid="planning-systems" data-source={source}>
+    <section id="systems" aria-labelledby="systems-title" className="flex flex-col gap-3" data-testid="planning-systems">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="systems-title" className="text-[15px] font-semibold">Monthly planning or weekly agents?</h2>
-        <Switch label="Source" value={source} onChange={(v) => { setSource(v); setSup(""); }} attr="data-source-tab"
-          options={[{ id: "project", label: "Demo project \u00b7 our engine" }, { id: "paper", label: "Paper \u00b7 INCOM 2027" }]} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {own ? (
           <span className="flex flex-wrap items-center gap-2">
             <Micro>Policies</Micro>
             <Switch label="Policy version" value={policyKey} onChange={setPolicyKey} attr="data-policy" options={demo.policies.map((p) => ({ id: p.key, label: p.label }))} />
           </span>
-        ) : <span className="text-[12px] text-muted-foreground">{`${paper.paper.authors} ${paper.paper.venue} \u00b7 a separate study on its own data`}</span>}
-        <span className="flex items-center gap-1 text-[12px] text-muted-foreground">{own ? `Computed by engine ${demo.engine}` : "The paper\u2019s stored results"}<Info label="the study">{info}</Info></span>
+        <span className="flex items-center gap-1 text-[12px] text-muted-foreground">{`Computed by engine ${demo.engine}`}<Info label="the study">{info}</Info></span>
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -170,38 +162,31 @@ export default function PlanningSystems() {
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className={cn(CARD, "flex flex-col gap-3 p-4")}>
-          {own ? (
-            <>
+          <>
               <div className="flex items-center justify-between gap-2"><Micro>{`Fill rate by supplier case \u00b7 ${LONGEST}-week outage`}</Micro><Chip tone={TONE.agents}>{`No disruption: all ${pct1(pol.business_as_usual.mean.MAS)}`}</Chip></div>
               <Cases rows={pol.disruptions.map((x) => ({ id: x.supplier, title: `${demo.suppliers.find((s) => s.id === x.supplier)!.title} \u00b7 ${demo.suppliers.find((s) => s.id === x.supplier)!.name}`, mean: x.mean }))} />
-            </>
-          ) : (
-            <>
-              <div className="flex items-center justify-between gap-2"><Micro>{"Business as usual \u00b7 mean at the line ends"}</Micro><Chip tone={TONE.agents}>{`+${((paper.business_as_usual.mean.MAS - paper.business_as_usual.mean.IBP) * 100).toFixed(1)} points over IBP`}</Chip></div>
-              <Lines weeks={weeks} weekly={paper.business_as_usual.weekly} mean={paper.business_as_usual.mean} lo={0.95} hi={0.985} label={`Value fill rate per week without disruption: MAS ${pct1(paper.business_as_usual.mean.MAS)}, IBP ${pct1(paper.business_as_usual.mean.IBP)}, MRP ${pct1(paper.business_as_usual.mean.MRP)}.`} />
-            </>
-          )}
+          </>
         </div>
         <div className={cn(CARD, "flex flex-col gap-2 p-4")}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Micro>{`${LONGEST}-week outage \u00b7 ${who.title}`}</Micro>
             <div role="tablist" aria-label="Disrupted supplier" className="flex gap-1">
               {suppliers.map((s, i) => (
-                <button key={s.id} type="button" role="tab" aria-selected={s.id === d.supplier} aria-label={own ? (s as { name?: string }).name ?? s.id : `Supplier ${s.id}`} data-supplier={s.id} onClick={() => setSup(s.id)}
+                <button key={s.id} type="button" role="tab" aria-selected={s.id === d.supplier} aria-label={s.name} data-supplier={s.id} onClick={() => setSup(s.id)}
                   className={cn("h-11 w-11 rounded-sm border text-[13px] font-semibold md:h-7 md:w-8", s.id === d.supplier ? "border-foreground bg-foreground text-background" : "border-[var(--hair-rule)] text-muted-foreground hover:text-foreground")}>
-                  {own ? i + 1 : s.id}
+                  {i + 1}
                 </button>
               ))}
             </div>
           </div>
-          <Lines weeks={weeks} weekly={d.weekly} mean={d.mean} lo={0} hi={1} band={[d.from_week, d.to_week]} label={`Fill rate per week for a ${LONGEST}-week outage at ${own ? (who as { name?: string }).name : `supplier ${who.id}`}: MAS ${pct1(d.mean.MAS)}, IBP ${pct1(d.mean.IBP)}, MRP ${pct1(d.mean.MRP)}.`} />
-          <p className="text-[12px] text-muted-foreground">{`${own ? (who as { name?: string }).name : `Supplier ${who.id}`}: ${who.materials} \u00b7 alternative: ${who.alternative}`}</p>
+          <Lines weeks={weeks} weekly={d.weekly} mean={d.mean} lo={0} hi={1} band={[d.from_week, d.to_week]} label={`Fill rate per week for a ${LONGEST}-week outage at ${who.name}: MAS ${pct1(d.mean.MAS)}, IBP ${pct1(d.mean.IBP)}, MRP ${pct1(d.mean.MRP)}.`} />
+          <p className="text-[12px] text-muted-foreground">{`${who.name}: ${who.materials} \u00b7 alternative: ${who.alternative}`}</p>
         </div>
       </div>
 
       <div className={cn(CARD, "flex flex-col gap-2 p-4")}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Micro>{own ? "Fill rate by planning cycle and outage length" : "Value fill rate by planning cycle and disruption length"}</Micro>
+          <Micro>Fill rate by planning cycle and outage length</Micro>
           <span className="flex items-center gap-1 text-[12px] text-muted-foreground">The gain is timing<Info label="the gain">With a weekly cycle, IBP reaches the same fill rate as the agents at every outage length. The gain comes from acting earlier on newer data, and it grows with the outage.</Info></span>
         </div>
         <div className="overflow-x-auto">
