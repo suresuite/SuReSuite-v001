@@ -2,13 +2,14 @@
 # The whole demonstration video in one command. Run it from anywhere:
 #   make_video.sh            film the three clips, then build script, PowerPoint and preview (about 4 minutes)
 #   make_video.sh uc2        film only this clip again, then build the rest
+#   make_video.sh short      the 50-second clip of use case 1 with a voice, from short-uc1.md (about 2 minutes)
 #   make_video.sh deck       film nothing; build script, PowerPoint and preview from the clips you have
 # Everything goes to $WORK (default /tmp/suresuite-video); send/ holds the files for the presenter.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../../.." && pwd); PORT=5199
 WORK=${WORK:-/tmp/suresuite-video}; CLIPS=$WORK/clips; IMG=$WORK/images; SEND=$WORK/send
 mkdir -p "$CLIPS" "$IMG" "$SEND"; cd "$ROOT"
-case "${1:-all}" in all) UCS="uc1 uc2 uc3";; deck) UCS="";; uc1|uc2|uc3) UCS=$1;; *) sed -n 2,7p "$0"; exit 2;; esac
+case "${1:-all}" in all) UCS="uc1 uc2 uc3";; deck) UCS="";; short) UCS=short;; uc1|uc2|uc3) UCS=$1;; *) sed -n 2,8p "$0"; exit 2;; esac
 for c in node python3 ffmpeg pdftoppm; do command -v $c >/dev/null || { echo "missing: $c"; exit 1; }; done
 python3 -c "import pptx, PIL, lxml" 2>/dev/null || python3 -m pip install -q python-pptx pillow lxml
 
@@ -33,6 +34,15 @@ if [ -n "$UCS" ]; then
   if ! curl -sf -o /dev/null "http://127.0.0.1:$PORT/"; then
     node node_modules/vite/bin/vite.js --port $PORT --strictPort --host 127.0.0.1 > "$WORK/vite.log" 2>&1 & SERVER=$!; trap 'kill $SERVER 2>/dev/null || true' EXIT
     for _ in $(seq 60); do curl -sf -o /dev/null "http://127.0.0.1:$PORT/" && break; sleep 1; done
+  fi
+  if [ "$UCS" = short ]; then
+    # The voice is Kokoro, an open model (Apache 2.0) that runs on this machine: 350 MB, downloaded once.
+    M=$WORK/voice-model; mkdir -p "$M" "$WORK/short"; python3 -c "import kokoro_onnx, soundfile" 2>/dev/null || python3 -m pip install -q kokoro-onnx soundfile
+    for f in kokoro-v1.0.onnx voices-v1.0.bin; do [ -f "$M/$f" ] || { curl -sfL --retry 3 -o "$M/$f.part" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f" && mv "$M/$f.part" "$M/$f"; }; done
+    python3 "$HERE/make_images.py" "$IMG"; python3 "$HERE/voice.py" "$HERE/short-uc1.md" "$WORK/short" "$M"
+    node "$HERE/film-short.mjs" "$WORK/short" "$IMG/hwr.png"
+    ffmpeg -y -loglevel error -i "$WORK/short/use-case-1-short.mp4" -vf "fps=1/2.5,scale=640:-1,tile=4x5" -frames:v 1 "$WORK/short/sheet.png"
+    cp "$WORK/short/use-case-1-short.mp4" "$SEND/"; echo "done. Look at $WORK/short/sheet.png, then send $SEND/use-case-1-short.mp4"; exit 0
   fi
   echo "filming $UCS"; PIDS=""
   for u in $UCS; do SPEED=${SPEED:-18} node "$HERE/film.mjs" $u "$CLIPS" > "$CLIPS/$u.log" 2>&1 & PIDS="$PIDS $!"; done

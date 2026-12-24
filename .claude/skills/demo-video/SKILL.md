@@ -11,5 +11,7 @@ edit for which change. Do not build a new recorder and do not read `film.mjs` un
 3. Look only at the contact sheets (`clips/uc?-sheet.png`, `slides-sheet.png`), fix, and film only that clip again.
 4. Send the files in `send/` to the user. Commit text and code, never the clips or the PowerPoint.
 
+Look: follow `style.md` (the author's own slides). The author does not want a generic AI-generated look.
+
 For a new use case: copy the closest case in `storyboard.mjs`, give it a new id, and add the id to
 `make_video.sh`, `make_script.py`, `make_deck.cjs`, and `add_clips.py`.

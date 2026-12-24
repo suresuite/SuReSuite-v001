@@ -1,0 +1,19 @@
+# The author's style
+
+Taken from the author's own conference slides (IMS 2025). Use it for every picture, slide and
+video, so that the work looks like theirs. The author dislikes a generic, AI-generated look.
+
+| Element | Style |
+|---|---|
+| Background | White. No dark slides, no teal, no gradients, no shadows |
+| Font | Calibri (Carlito on Linux) |
+| Header | Small black section name; below it a red bold title (`E30615`), left, a full sentence |
+| Band | Pink `FFEBF0`: title band and the part that matters |
+| Boxes | Black heading with white bold text on a light grey body `F2F2F2`; square corners |
+| Numbers | Small red circle on the corner of the box |
+| Emphasis | Dark blue `0E08A0`, bold italic; dark red `C00000` for a disruption |
+| Lists | A long dash, short lines |
+| Network | Supplier: green circle. Focal firm: grey square. Customer: orange circle. Material: yellow square. Product: blue-violet square. Black arrows |
+| Focus | The active part is clear, the others are faded |
+| Steps | Black chevrons or a red block arrow |
+| Footer | Grey, small; the logos on the right |

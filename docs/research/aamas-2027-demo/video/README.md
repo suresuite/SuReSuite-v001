@@ -17,6 +17,9 @@ preview of the whole video. They are not in the repository.
 | Words the presenter says in a use case | `voice` in `storyboard.mjs` | `make_video.sh deck` (no new filming) |
 | Caption, highlight, or order on screen | `cap`, `run` in `storyboard.mjs` | `make_video.sh uc1` (or `uc2`, `uc3`) |
 | Length of a step | `seconds` in `storyboard.mjs` | the same |
+| The 50-second clip with a voice: text, title, subtitle | `short-uc1.md` | `make_video.sh short` |
+| Its pictures | `film-short.mjs` | `make_video.sh short` |
+| Its voice | `VOICE=am_michael make_video.sh short` | – |
 | Look of a slide | `make_deck.cjs` | `make_video.sh deck` |
 | Speed of the waiting time in the live run | `SPEED=25 make_video.sh uc3` | – |
 
@@ -38,6 +41,10 @@ Plan about 2.4 spoken words a second.
   and its waiting time is sped up; the screen says both.
 - **The live run differs from the paper.** It covers a shorter period: 90.6% for traditional
   planning, not 92.3%. The caption says so.
+- **Style** comes from `style.md`, taken from the author's own slides. The short clip follows it; the three older clips do not yet.
+- **Neutral names.** The short clip says Supplier X, Supplier Y and Material X. Only names are changed on screen, never a number.
+- **Rules or AI?** In the study, rule-based agents reach 100%, and the simulation accepts the LLM proposal in 1 of 12 runs, without
+  further gain. Say that a proposal is used only if it is better. Do not say that AI beats the rule-based agents.
 - **Words** come from `../vocabulary.md`: "disrupted", "business as usual", "alternative supplier".
 - **Project Intelligence is recorded by the presenter**, because it needs a sign-in. Never invent an answer.
 
