@@ -589,6 +589,21 @@ function toOpenAITools(tools: ReadonlyArray<ToolDeclaration>) {
   }));
 }
 
+/** Models whose Chat Completions refuse function tools together with a
+ * reasoning effort: the provider answers 400 and names "none" as the one
+ * effort it takes with tools (seen live on gpt-5.5, 2026-12-24). */
+const TOOLS_NEED_NO_REASONING = /^gpt-5\.5/;
+
+/** The reasoning effort to send with one gpt-5 family completion. */
+export function openaiEffort(apiModel: string, withTools: boolean, asked: string): string {
+  return withTools && TOOLS_NEED_NO_REASONING.test(apiModel) ? "none" : asked;
+}
+
+/** True when a 400 body says the request's reasoning effort is what it refuses. */
+export function refusesReasoningEffort(status: number, text: string): boolean {
+  return status === 400 && /reasoning_effort/.test(text);
+}
+
 async function runOpenAICompatible(
   baseUrl: string, apiKey: string, model: ModelSpec, system: string,
   userMessage: string, history: ChatTurn[], ctx: ToolContext | null,
@@ -651,19 +666,34 @@ async function runOpenAICompatible(
     // give a generous cap — otherwise the visible answer comes back empty.
     if (model.provider === "openai" && model.apiModel.startsWith("gpt-5")) {
       body.max_completion_tokens = 4096;
-      body.reasoning_effort = reasoningEffort;
+      body.reasoning_effort = openaiEffort(model.apiModel, Boolean(ctx), reasoningEffort);
     } else {
       body.temperature = 0.4;
       body.max_tokens = 2048;
     }
 
-    const res = await providerFetch(model.provider, `${baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    const send = () =>
+      providerFetch(model.provider, `${baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    let res = await send();
+    let failure = "";
     if (!res.ok) {
-      const t = await res.text();
+      failure = await res.text();
+      const t = failure;
+      // A model that refuses this effort with tools is asked once more
+      // with reasoning off, the one value the refusal names. One retry.
+      if (ctx && body.reasoning_effort && body.reasoning_effort !== "none" && refusesReasoningEffort(res.status, t)) {
+        console.warn(`${model.provider}: ${model.apiModel} refused reasoning_effort=${body.reasoning_effort} with tools; retrying with none`);
+        body.reasoning_effort = "none";
+        res = await send();
+        failure = res.ok ? "" : await res.text();
+      }
+    }
+    if (!res.ok) {
+      const t = failure;
       console.error(`${model.provider} error`, res.status, t);
       throw new Error(`${model.provider} request failed (${res.status}): ${t.slice(0, 400)}`);
     }

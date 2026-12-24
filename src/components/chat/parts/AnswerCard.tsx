@@ -28,6 +28,7 @@ import {
   type WorkTab,
 } from "./cardKit";
 import { IntervalPlot } from "./IntervalPlot";
+import { Line, Pair } from "./AnswerLine";
 import { barScale, scalePosition, sharedIntervalScale, type IntervalScale } from "./intervalScale";
 
 /**
@@ -357,6 +358,10 @@ export function AnswerCard({ card, onSend, toolActivity }: AnswerCardProps) {
               <DetailTable table={table} titled={false} />
             ) : chart.form === "bars" ? (
               <Bars chart={chart} />
+            ) : chart.form === "line" ? (
+              <Line chart={chart} />
+            ) : chart.form === "pair" ? (
+              <Pair chart={chart} />
             ) : (
               <Intervals chart={chart} />
             )}

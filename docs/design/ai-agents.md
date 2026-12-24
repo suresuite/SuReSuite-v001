@@ -5081,3 +5081,55 @@ Tests: `eval/demo_walk_test.ts`. Also repaired here, found when the eval was run
 display names on the server had drifted from the front end's (`traceTools.ts` `AGENT_LABELS`), and the
 escalation tests read the study's trace, which has had no refusal since the study moved to the demo
 project; they now read a frozen trace (`eval/fixtures/escalation/trace-with-refusal.json`).
+
+## 32. One rule for the form of an answer *(added 2026-12-24; built the same day)*
+
+**The owner's question.** Should more agents specialise in data analytics, so that the
+right chart or table is picked for each question and results stay clean?
+
+**The decision: no new agent; one rule in code.** A model that picks a chart picks a
+different one for the same data on another day, and a chart drawn from a model's choice
+can show a number the engine did not compute. The form of an answer follows the *job of
+its data*, the same way every time, and a card draws only the payload's own values.
+
+**The rule** (`supabase/functions/_shared/answerForm.ts`, `chooseForm`). A skill states
+the shape it has; the rule returns the form.
+
+| Shape of the answer | Form |
+|---|---|
+| One number | figures (up to three tiles) |
+| A ranking of 2 to 12 items | bars |
+| A ranking past 12 items | table |
+| Levels against a reference, with intervals | interval plot |
+| One measure over weeks | line |
+| Two values of one measure | pair, with the difference |
+| Rows with several attributes | table |
+
+**Two forms added to the Answer Card** (`_shared/answerCard.ts`, drawn by
+`src/components/chat/parts/AnswerLine.tsx`):
+
+- **line**: one series, one axis, weeks in order, an optional marked span of weeks (a
+  disruption) with its words. `answerViolations` refuses fewer than two points, weeks out
+  of order, a point on no number and a span that runs backwards.
+- **pair**: exactly two values on one scale and the difference as printed, with what kind
+  of difference it is. Refused without a stated difference.
+
+Both carry the table one switch away, as every chart on the card does.
+
+**First producer: run results** (`skills/results.ts`). "What did the last run show?" is
+now an Answer Card: the leading KPIs as figures, orders delivered by week as a line (the
+mean of the run's finished replications, read from `run_replications.time_series`), the
+run's first disruption marked, every KPI in the table. A run that stored no weekly series
+gets figures and the table, and the method list says the series was looked for and not
+found. "Compare runs A and B" is a pair on the leading KPI, labelled paired or
+descriptive by the existing pairing rule, with every shared KPI in the table.
+
+**Checks.** `eval/answer_forms_test.ts` (the rule as a table; the line's points equal the
+replication mean and exclude an unfinished replication; the pair's difference is the
+table's own cell; broken cards refused) and two goldens, `fixtures/answers/results-line.json`
+and `results-pair.json`, which `answerCard.test.tsx` renders on every surface.
+
+**Not done.** The rule is not yet applied to free-form answers (the model's own replies
+that carry a plain table), nor to the other skills that still return a bare table
+(evidence, setup, model, explain, study). The line draws one series; a comparison of two
+runs over time is two cards, not one chart with two lines.

@@ -95,7 +95,9 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
 
 // ── N1 · critical nodes ─────────────────────────────────────────────────────
 
-const CRITICAL_WORDS = /\b(critical(?:ity)?|nexus|demand\s+(?:is\s+|would\s+be\s+)?at\s+risk)\b/i;
+// "Vulnerable", "riskiest" and "most exposed" are the same question in the
+// owner's words (2026-12-24): which node puts the most demand at risk.
+const CRITICAL_WORDS = /\b(critical(?:ity)?|nexus|demand\s+(?:is\s+|would\s+be\s+)?at\s+risk|vulnerab(?:le|ility|ilities)|riskiest|most\s+(?:at\s+risk|exposed))\b/i;
 const CRITICAL_SUBJECT = /\b(nodes?|suppliers?|vendors?|materials?|parts?|components?|products?|customers?|firms?|plants?|network|supply\s+chain)\b/i;
 const CRITICAL_MEANING = /\bwhat\s+does\s+(?:critical|nexus)\b[^?]*\bmean|\bwhat\s+(?:is|are)\s+(?:a\s+)?(?:nexus|critical)\s+nodes?\b|\bhow\s+is\s+(?:critical\w*|nexus)\s+(?:defined|calculated|computed|scored)/i;
 

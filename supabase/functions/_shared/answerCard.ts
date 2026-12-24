@@ -97,7 +97,31 @@ export interface AnswerIntervalsChart {
   caption: string;
 }
 
-export type AnswerChart = AnswerBarsChart | AnswerIntervalsChart;
+/** One measure over the weeks of a run. One series, one axis. */
+export interface AnswerLineChart {
+  form: "line";
+  title: string;
+  /** The series' name, printed at the line's end. */
+  series: string;
+  /** Week and value, in week order. `text` is the value as printed. */
+  points: Array<{ week: number; raw: number; text: string }>;
+  /** A span of weeks marked on the plot (a disruption), with its words. */
+  band: { from: number; to: number; text: string } | null;
+  caption: string;
+}
+
+/** Two values of one measure: before and after, or one run and another. */
+export interface AnswerPairChart {
+  form: "pair";
+  title: string;
+  /** Exactly two, in the order they are read. */
+  bars: [AnswerBar, AnswerBar];
+  /** The difference as printed, with what it is ("paired, 95%"). */
+  change: { label: string; text: string; tone: AnswerTone };
+  caption: string;
+}
+
+export type AnswerChart = AnswerBarsChart | AnswerIntervalsChart | AnswerLineChart | AnswerPairChart;
 
 /** What the card stands on (T4):
  *   model        finished runs that follow a Validated Model
@@ -152,7 +176,7 @@ export interface AnswerCardData {
   runs: Array<{ id: string; label: string }>;
 }
 
-const FORMS: ReadonlySet<string> = new Set(["bars", "intervals"]);
+const FORMS: ReadonlySet<string> = new Set(["bars", "intervals", "line", "pair"]);
 const TRUST_STATES: ReadonlySet<string> = new Set<AnswerTrustState>(["model", "analysis", "exploratory", "stale"]);
 const TONES: ReadonlySet<string> = new Set<AnswerTone>(["pick", "rest", "loss"]);
 
@@ -172,7 +196,11 @@ export function isAnswerCard(data: unknown): data is AnswerCardData {
     typeof trust.state === "string" && TRUST_STATES.has(trust.state) &&
     (chart === null || chart === undefined ||
       (typeof chart === "object" && typeof chart.form === "string" && FORMS.has(chart.form) &&
-        (chart.form === "bars" ? Array.isArray(chart.bars) : Array.isArray(chart.rows))));
+        (chart.form === "bars" || chart.form === "pair"
+          ? Array.isArray(chart.bars)
+          : chart.form === "line"
+          ? Array.isArray(chart.points)
+          : Array.isArray(chart.rows))));
 }
 
 const finite = (n: unknown): boolean => typeof n === "number" && Number.isFinite(n);
@@ -203,6 +231,26 @@ export function answerViolations(c: AnswerCardData): string[] {
         out.push(`row "${r.label}" is placed on a number that is not finite`);
       }
     }
+  }
+  if (c.chart?.form === "line") {
+    if (c.chart.points.length < 2) out.push("a line has at least two points");
+    let last = -Infinity;
+    for (const p of c.chart.points) {
+      if (!(finite(p.week) && finite(p.raw))) out.push("a line point is placed on a number that is not finite");
+      if (p.week <= last) out.push("a line's weeks run forward, each once");
+      last = p.week;
+    }
+    if (c.chart.band && !(finite(c.chart.band.from) && finite(c.chart.band.to) && c.chart.band.from <= c.chart.band.to)) {
+      out.push("the band spans weeks in order");
+    }
+  }
+  if (c.chart?.form === "pair") {
+    if (c.chart.bars.length !== 2) out.push("a pair has exactly two values");
+    for (const b of c.chart.bars) {
+      if (!TONES.has(b.tone)) out.push(`bar "${b.label}" has no known tone`);
+      if (b.raw !== null && !finite(b.raw)) out.push(`bar "${b.label}" is placed on a number that is not finite`);
+    }
+    if (!c.chart.change?.text || !TONES.has(c.chart.change.tone)) out.push("a pair states its difference");
   }
   if (c.chart && !c.table) out.push("a chart carries its table");
   if (c.table) {
