@@ -7,15 +7,17 @@
 
 ## What they have in common
 
+Counts are from the extracted text (headings, captions, links); the two marked *by eye*
+are from page thumbnails.
+
 | Feature | How many of 23 | Ours |
 |---|---|---|
 | 2 pages of content + references (the 2026 format; 2027 adds a setup page) | 23 | yes, plus page 4 setup |
-| Video link as the last line of the abstract | 19 | yes |
-| At least one **real screenshot** of the running system | 15 | **added (Fig. 3)** |
-| An architecture diagram | 16 | yes (Fig. 2) |
-| A section on what the visitor does (*Demonstration*, *Use case*, *Demonstration plan*) | 17 | yes |
-| A results table | 6 | yes (Table 1) |
-| A quantitative evaluation of any kind | 9 | yes, the ladder |
+| A video link (most often the last line of the abstract) | 19 | yes, in the abstract |
+| At least one **real screenshot** of the running system | most (by eye) | **added (Fig. 3)** |
+| An architecture diagram | most (by eye) | yes (Fig. 2) |
+| A section headed *Demonstration* or *Use case* | 7 | yes |
+| A table | 5 | yes (Table 1) |
 | Figures per paper | 0–4, median 2 | 3 + 1 table |
 | Words on pages 1–2 | 1 060–1 830, median ≈ 1 400 | ≈ 1 350 |
 
@@ -40,7 +42,7 @@
 
 ## Considered and not done
 
-- **A conclusion section.** 15 of 23 have one; on our page budget it would cost the
+- **A conclusion section.** 13 of 23 have one; on our page budget it would cost the
   limits sentence or the screenshot, and the abstract already states the result.
 - **A screenshot as Fig. 1.** Several papers open with one (CraftUtopia PUIJ7087, HAMMR
   BHTF7700). The storm chart stays as the teaser because it carries the result *and* the
