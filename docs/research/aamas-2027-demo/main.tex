@@ -45,7 +45,7 @@ on Autonomous Agents and Multiagent Systems (AAMAS 2027)}{3--7 May 2027}{Hanoi, 
 
 \begin{document}
 
-\title[SuReSuite: A Multi-Agent Platform for Supply Chain Resilience]{SuReSuite: A Multi-Agent Platform for Supply Chain Resilience}
+\title[SuReSuite: A Supply Chain Resilience Suite for Multi-Agent Planning under Disruptions]{SuReSuite: A Supply Chain Resilience Suite for Multi-Agent Planning under Disruptions}
 
 \author{Phu Nguyen}
 \affiliation{
@@ -64,8 +64,8 @@ on Autonomous Agents and Multiagent Systems (AAMAS 2027)}{3--7 May 2027}{Hanoi, 
 \begin{abstract}
 Supply chain disruptions require manufacturers to replan quickly, but traditional
 planning reacts late, follows a fixed planning cycle, and allocates resilience
-investments poorly. We demonstrate \emph{SuReSuite}, a web platform for supply chain
-resilience on which planners apply a multi-agent system (MAS) to their own supply chain,
+investments poorly. We demonstrate \emph{SuReSuite} (Supply chain Resilience Suite), a web platform on
+which planners apply a multi-agent system (MAS) to their own supply chain,
 under role-based data governance. Seven department agents plan together with supplier
 and customer agents before, during, and after a disruption: they identify nexus
 materials, trace disruption signals from tier-2 suppliers, negotiate through FIPA
@@ -179,15 +179,21 @@ planners' own questions and new scenarios.
   \label{fig:arch}
 \end{figure}
 
-SuReSuite is a collaborative web platform. Users upload their supply chain data
-and run scenarios. Role-based access control governs the
-platform, with the roles user, data owner, and modeller. All users share one versioned
-model, so every result
-refers to the data, policies, scenario, and engine version that produced it. A
-discrete-event simulation engine in Python simulates the supply chain week by week, and
-each engine version is archived for reproducibility. The React
-front end sends runs through a Supabase database and job queue to cloud workers on
-Fly.io, where the agents run inside the engine (Fig.~\ref{fig:arch}).
+SuReSuite is a collaborative web platform with four layers (Fig.~\ref{fig:arch}).
+\emph{Data.} Users connect their supply chain data, for example from their ERP
+system, rather than uploading files. Role-based access control with the roles user,
+data owner, and modeller governs who reads and changes which data, and every result
+refers to the data version that produced it. \emph{Network analysis.} The platform
+builds the supply chain network from the data and identifies nexus materials and
+nexus suppliers. \emph{Simulation.} Modellers set up a discrete-event simulation model
+of suppliers, the focal plant, and customers, with sourcing, production, inventory
+control, and demand management policies. Guardrails ensure a valid simulation design:
+the platform verifies the model, determines the number of replications, and detects
+the warm-up period; each engine version is archived for reproducibility.
+\emph{Resilience strategies.} Predefined playbooks form a pool of resilience strategies,
+such as alternative suppliers, risk mitigation inventory, and overtime, from which the
+agents and planners select. The agents run inside the simulation engine on cloud
+workers.
 
 \section{Multi-Agent System}
 Seven agents plan for the focal plant: the planning lead, which coordinates the team,
@@ -201,16 +207,10 @@ production agent requests overtime where the additional sales cover its cost, an
 fulfillment agent asks customer agents to push out orders that cannot be met.
 
 \looseness=-1
-The agents act before, during, and after a disruption. Before a disruption, the
-network analyst agent identifies nexus materials, whose disruption leads to
-disproportionate performance loss, and the financial control agent allocates the resilience
-budget to them first. The risk sensor traces tier-2 disruption signals to the affected
-tier-1 supplier every week. During and after
-the disruption, the agents order from alternative suppliers, add overtime, push out orders,
-and clear the backlog. Every week, the planning lead tests
-alternative plans in a digital shadow based on the agents' current estimates,
-not the actual disruption, and executes the best plan. All messages and decisions are
-recorded in a decision trace.
+The agents act before, during, and after a disruption (Table~\ref{tab:cases}). Every
+week, the planning lead tests alternative plans in a digital shadow based on the
+agents' current estimates, not the actual disruption, and executes the best plan. All
+messages and decisions are recorded in a decision trace.
 
 In the agentic AI option, when a disruption signal or a customer forecast arrives, an
 LLM risk advisor estimates its severity, start, and duration for the risk sensor, and an
