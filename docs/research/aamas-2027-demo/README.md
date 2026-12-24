@@ -7,7 +7,7 @@
 
 | File | What it is |
 |---|---|
-| `main.tex`, `refs.bib` | The paper. Pages 1–2 the system, page 3 references, page 4 the live, interactive demonstration and what it needs, as the call asks. |
+| `main.tex`, `refs.bib` | The paper. Pages 1–2 the system, page 3 references, page 4 the demonstration setup (what we need, then how we run it), as the call asks. |
 | `figures/ss-style.tex` | The house figure style, copied verbatim from our INCOM 2027 paper so the two papers read as one body of work; additions sit below a marked line. |
 | `figures/screen-overview.png` | Fig. 1, the teaser: the resilience page's three use cases, unedited (how to regenerate: below). |
 | `figures/fig-architecture.tex` | Fig. 2, the platform, in TikZ. It holds no data. |
@@ -44,10 +44,12 @@ Dates (AoE): submission **27 Dec 2026**, notification 27 Jan 2027, camera-ready
 - **Supervisor endorsement.** `supervisor-note.tex` is a DRAFT in Prof. Ivanov's voice
   for him to edit and sign; its [brackets] are facts only he can confirm. It is appended
   after page 4 for a student project; remove the `\input` line in `main.tex` otherwise.
-- **Page 4.** The live demonstration (four steps, including questions to the LLM
-  assistant) and what we ask of the organisers: internet access is required, a large
-  screen is preferred. Before Hanoi, rehearse the assistant questions on page 4 against
-  the live project, and keep the recorded study as the offline fallback.
+- **Page 4, Demonstration Setup.** What we need first (a large screen and internet,
+  both essential; a power outlet optional; no table, no poster), then the ten-minute,
+  three-step plan the visitor drives. **Figure 3 is a placeholder**: replace it with a
+  real screenshot of Project Intelligence answering a question about the agents' run
+  (`figures/screen-intelligence.png`). Rehearse the two questions on page 4 against the
+  live project before Hanoi.
 - **INCOM citation.** `nguyen2027incom` is cited as a manuscript; update it once
   it has a venue status.
 

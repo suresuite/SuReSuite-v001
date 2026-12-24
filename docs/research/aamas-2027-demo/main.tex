@@ -203,7 +203,7 @@ and the LLM results rest on one model.
 
 \begin{acks}
 This work is part of euroFMX, funded by the European Union under grant agreement
-101299128 (WP4, T4.2). Views expressed are those of the authors only.
+101299128. Views expressed are those of the authors only.
 \end{acks}
 
 \bibliographystyle{ACM-Reference-Format}
@@ -211,39 +211,54 @@ This work is part of euroFMX, funded by the European Union under grant agreement
 
 \clearpage
 \appendix
-\section*{Live and Interactive Demonstration (page 4)}
-\paragraph{What visitors do.} The demonstration runs live on the public platform
-(\demourl), on a large screen that passers-by can follow and a tablet a visitor can hold.
+\section*{Demonstration Setup}
+\paragraph{What we need.} Two things matter; everything else we bring.
 \begin{enumerate}
-  \item \emph{Pick a use case and set the disruption}: which supplier stops, when and for
-        how long, the preparation budget and the rival buyer's appetite.
-  \item \emph{Run it live}: the scenario goes to the cloud workers, and the agents' messages
-        appear week by week beside the usual plan. Clicking an agent shows its rules;
-        clicking a message shows its inputs and recorded reason.
-  \item \emph{Ask the LLM assistant about the result}: ``why did finance refuse part mC?'',
-        ``what if Supplier~A stopped two weeks earlier?''. The assistant answers from the
-        decision trace, cites the records, and starts the what-if run, which the visitor
-        then compares with the first.
-  \item \emph{Challenge the agents as the LLM advisor}: a second visitor proposes settings
-        and sees the simulator check accept or refuse them, and why.
+  \item \textbf{A large display screen} (55 inches or larger preferred) with an HDMI or
+        USB-C input, so that a group of visitors can follow the agents and the LLM
+        assistant at once.
+  \item \textbf{Internet access}, wired if possible, otherwise reliable Wi-Fi. It is
+        required: the demonstration runs live on the platform's cloud workers and calls
+        the LLM assistant.
 \end{enumerate}
-A session takes three to five minutes; between sessions the video loops on the screen.
+\emph{Optional:} one power outlet near the screen. Our laptop has USB-C ports only; we
+bring a USB-C-to-HDMI adapter and a USB-C power supply. We need no table and no poster
+stand.
 
-\paragraph{What we need from the organisers.}
-\begin{itemize}
-  \item \textbf{Internet access (required)}: a wired connection if possible, otherwise
-        reliable Wi-Fi, for the live runs on the cloud workers and the LLM assistant.
-  \item \textbf{A large display screen} (55 inches or larger preferred, at least 40
-        inches) with an HDMI input, so that a group can follow the agents' messages.
-  \item A table about 1.8\,m wide and two chairs, in a booth about 2\,m\,$\times$\,2\,m.
-  \item One poster stand or board for an A0 portrait poster.
-  \item Three power outlets (laptop, screen, tablet), with a European or universal adapter.
-\end{itemize}
+\paragraph{How we run it: ten minutes, three steps, the visitor drives.}
+Everything happens live on the public platform, \demourl.
+\begin{enumerate}
+  \item \emph{Break the supply chain} (2 minutes). The visitor picks a use case and
+        decides which supplier stops, when and for how long, and how large the
+        protection budget is. The run starts on the cloud workers.
+  \item \emph{Watch the agents negotiate} (4 minutes). Messages appear week by week
+        beside the usual plan: procurement asks suppliers for capacity, outbids the
+        rival, finance approves or refuses. Any agent or message can be opened to see
+        its rule, its inputs and its reason.
+  \item \emph{Question the AI} (4 minutes). In Project Intelligence
+        (Fig.~\ref{fig:pi}) the visitor asks, in their own words, \emph{why} the agents
+        acted (``why did finance refuse part mC?'') and \emph{what if}
+        (``what if Supplier~A stopped two weeks earlier?''). The LLM answers from the
+        run's decision trace, cites the records it used, and starts the what-if run so
+        the visitor can compare the two.
+\end{enumerate}
+If the network fails, the recorded runs replay offline so the booth keeps working;
+step~3 needs the connection.
 
-\paragraph{What we bring.} A laptop running the demonstration, a tablet for hands-on
-play, the A0 poster, and an HDMI cable. If the network fails, the recorded runs of the
-study replay offline, so the booth keeps working, but the live runs and the LLM assistant
-need the connection.
+\begin{figure}[h]
+  \centering
+  % TODO: replace with a real screenshot of Project Intelligence answering a question
+  % about the agents' run (save as figures/screen-intelligence.png, then use
+  % \includegraphics[width=\columnwidth]{figures/screen-intelligence}).
+  \fbox{\parbox[c][4.2cm][c]{0.92\columnwidth}{\centering\small
+    [Screenshot to come: Project Intelligence answering\\
+    ``Why did finance refuse part mC?'' from the run's decision trace]}}
+  \caption{Project Intelligence: a visitor asks the LLM assistant about the agents' run;
+  the answer cites the decision-trace records it is based on.}
+  \Description{Screenshot of the Project Intelligence chat: a question about the agents'
+  decisions and the assistant's answer citing records from the run.}
+  \label{fig:pi}
+\end{figure}
 
 % Student submission only: the supervisor's note, appended and not counted.
 % Comment this line out if the paper is not submitted as a student paper.
