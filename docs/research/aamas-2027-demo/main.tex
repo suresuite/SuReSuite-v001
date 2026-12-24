@@ -162,8 +162,6 @@ scenario, so the visitor sees the difference directly.
   \end{tabular}
 \end{table*}
 
-In the agentic AI option, the same use cases run with the LLM advisors (Section~5).
-All results are means of \Reps\ paired replications in a stylized network.
 
 \section{System Architecture}
 \begin{figure}[t]
@@ -212,15 +210,33 @@ alternative plans in a digital shadow based on the agents' current estimates,
 not the actual disruption, and executes the best plan. All messages and decisions are
 recorded in a decision trace.
 
-\section{LLMs in the Loop}
-\looseness=-1
-In the agentic AI option, when a disruption signal or a customer forecast arrives, an LLM risk advisor estimates its severity, start, and duration for the risk
-sensor, and an LLM planning advisor selects planning parameters, such as safety stock, overtime,
-and bid limits, for the planning lead, but may not set quantities, prices, or orders. The simulation check accepts its proposal only where it improves the result of
-the rule-based plan. An LLM assistant answers planners' why and what-if questions
-about a run. It reads the decision trace through
-tools, cites the records its answer is based on, and sets up what-if scenarios for the
-simulation engine. In both roles, the results come from the simulation, not from the LLM. In our study, the LLM advisors added little, and the simulation check rejected all their proposals when the signal did not materialize.
+In the agentic AI option, when a disruption signal or a customer forecast arrives, an
+LLM risk advisor estimates its severity, start, and duration for the risk sensor, and an
+LLM planning advisor selects planning parameters, such as safety stock, overtime, and
+bid limits, but may not set quantities, prices, or orders. The simulation check accepts
+a proposal only where it improves the result of the rule-based plan. An LLM assistant
+answers planners' why and what-if questions about a run: it reads the decision trace
+through tools, cites the records its answer is based on, and sets up what-if scenarios
+for the simulation engine. In both roles, the results come from the simulation, not
+from the LLM.
+
+\section{Results and Conclusion}
+In the pilot case (\Reps\ paired replications in a stylized network), a tier-1 supplier
+is disrupted for \OutWeeks\ weeks while the demand of a key customer rises. The agents
+raise the fill rate from \FillStatic\% under traditional planning to \FillTower\%, reduce
+lost sales from \euro\LostStatic\ to \euro\LostTower, and increase net revenue by
+\euro\DeltaNet. With the same resilience budget of \euro\Budget, allocation to nexus
+materials reaches a fill rate of \NexusFill\%, against \VolumeFill\% for allocation by
+spend, and \euro\NexusGain\ more net revenue. Weekly planning in the digital shadow
+tests \Rehearsals\ alternative plans per run and changes the plan \Switched\ times.
+When the disruption signal does not materialize, the resilience investments cause no
+loss of net revenue. The LLM advisors added little, and the simulation check rejected
+all their proposals in that case.
+
+These results suggest that planners can use MAS to prepare for, respond to, and recover
+from disruptions in their own supply chain, and that LLMs can be used in planning in a
+controlled and auditable way. The results come from a stylized network; next, we apply
+SuReSuite to industrial supply chains.
 
 \balance
 
