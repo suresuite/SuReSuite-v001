@@ -54,7 +54,7 @@ export function LiveRunView(p: LiveViewProps) {
                 </select>
               </Field>
               {p.suppliers && (
-                <Field label="Supplier that stops">
+                <Field label="Disrupted supplier">
                   <select className={FIELD} value={p.supplier ?? ""} onChange={(ev) => p.onSupplier(ev.target.value)} data-input="live-supplier">
                     {p.suppliers.map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>

@@ -22,7 +22,7 @@ function QuarterStrip({ week }: { week: number }) {
   return (
     <div className="relative h-9" data-testid="quarter-strip">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" role="img"
-        aria-label={`Orders delivered each week, weeks ${STORY_WEEKS.from} to ${STORY_WEEKS.to}; this screen is week ${week}.`}>
+        aria-label={`Fill rate each week, weeks ${STORY_WEEKS.from} to ${STORY_WEEKS.to}; this screen is week ${week}.`}>
         <rect x={xOf(e.outage.from_week)} y={-12} width={xOf(e.outage.to_week + 1) - xOf(e.outage.from_week)} height={124} fill={STORY_COLORS.trouble} opacity={0.08} />
         <path d={path("static")} fill="none" stroke={STORY_COLORS.usual} strokeWidth={1.5} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
         <path d={path("tower")} fill="none" className="stroke-foreground" strokeWidth={2} vectorEffect="non-scaling-stroke" />
@@ -111,10 +111,10 @@ export default function GuidedStory({ step, onStep, onOpen }: Props) {
 
       <div className="flex flex-col gap-1 border-t border-[var(--hair-divider)] pt-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-          <span className="font-medium uppercase tracking-wide">Orders delivered each week</span>
-          <span className="ml-auto flex items-center gap-1.5"><span className="w-4 border-t border-dashed" style={{ borderColor: STORY_COLORS.usual }} aria-hidden />Usual plan</span>
+          <span className="font-medium uppercase tracking-wide">Fill rate each week</span>
+          <span className="ml-auto flex items-center gap-1.5"><span className="w-4 border-t border-dashed" style={{ borderColor: STORY_COLORS.usual }} aria-hidden />Traditional planning</span>
           <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-foreground" aria-hidden />With the agents</span>
-          <span className="flex items-center gap-1.5"><span className="h-2.5 w-4" style={{ background: "#bf233022" }} aria-hidden />{`${firm(e.outage.supplier)} stopped`}</span>
+          <span className="flex items-center gap-1.5"><span className="h-2.5 w-4" style={{ background: "#bf233022" }} aria-hidden />{`${firm(e.outage.supplier)} disrupted`}</span>
         </div>
         <QuarterStrip week={week} />
       </div>

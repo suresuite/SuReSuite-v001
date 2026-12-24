@@ -18,7 +18,7 @@ function Lines({ usual, agents }: { usual: number[]; agents: number[] }) {
   const path = (s: number[]) => s.map((v, i) => `${i ? "L" : "M"}${(i / (n - 1)) * W},${(4 + (1 - v) * (H - 8)).toFixed(1)}`).join("");
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-24 w-full" preserveAspectRatio="none" role="img" data-testid="live-weekly"
-      aria-label={`Orders delivered per week over ${n} weeks, usual plan and with agents, from this run.`}>
+      aria-label={`Fill rate per week over ${n} weeks, traditional planning and with agents, from this run.`}>
       <line x1={0} x2={W} y1={4} y2={4} stroke="#e5e5e5" /><line x1={0} x2={W} y1={H - 4} y2={H - 4} stroke="#e5e5e5" />
       <path d={path(usual)} fill="none" stroke="#9a9a9a" strokeWidth={2} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
       <path d={path(agents)} fill="none" stroke={TONE.agents} strokeWidth={2} vectorEffect="non-scaling-stroke" />
@@ -27,7 +27,7 @@ function Lines({ usual, agents }: { usual: number[]; agents: number[] }) {
 }
 
 const ROWS: [string, (a: LiveArm) => string][] = [
-  ["Orders delivered", (a) => pct(a.fill)],
+  ["Fill rate", (a) => pct(a.fill)],
   ["Net revenue", (a) => formatMoney(a.net)],
   ["Lost sales", (a) => formatMoney(a.lostSales)],
   ["Cost of the disruption", (a) => formatMoney(a.cost)],
@@ -69,12 +69,12 @@ export function LiveEngineView({ state, onRun, onCancel }: { state: LiveEngineSt
               <div key={label} className="flex min-w-0 flex-col">
                 <Micro>{label}</Micro>
                 <span className="text-xl font-semibold tabular-nums tracking-tight">{f(r.agents)}</span>
-                <span className="text-xs text-muted-foreground">Usual plan <span className="tabular-nums text-[var(--brand-red)]">{f(r.usual)}</span></span>
+                <span className="text-xs text-muted-foreground">Traditional planning <span className="tabular-nums text-[var(--brand-red)]">{f(r.usual)}</span></span>
               </div>
             ))}
           </div>
           <Lines usual={r.usual.weekly} agents={r.agents.weekly} />
-          <span className="text-xs text-muted-foreground">{`Orders delivered per week, weeks 1 to ${r.horizonWeeks} \u00b7 dashed: usual plan`}</span>
+          <span className="text-xs text-muted-foreground">{`Fill rate per week, weeks 1 to ${r.horizonWeeks} \u00b7 dashed: traditional planning`}</span>
         </div>
       )}
     </div>

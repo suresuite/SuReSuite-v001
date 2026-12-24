@@ -83,7 +83,7 @@ function Result({ onOpen, onStep }: { onOpen: (act: Act, week: number) => void; 
       </div>
       <div className="grid gap-3 md:grid-cols-[1.6fr_1fr_1fr]">
         <div className="flex flex-col gap-1 rounded-sm bg-foreground p-4 text-background md:p-6">
-          <span className="text-sm opacity-90">Orders delivered on time</span>
+          <span className="text-sm opacity-90">Fill rate</span>
           <span className="whitespace-nowrap text-3xl font-semibold tabular-nums tracking-tight md:text-5xl" data-testid="before-after">
             <span className="opacity-60">{pct(headline.usual.fill)}</span>
             <span className="mx-2 opacity-60 md:mx-3" aria-label="becomes">{"\u2192"}</span>

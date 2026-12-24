@@ -59,7 +59,7 @@ export function scoreSoFar(key: ArmKey, week: number): { fill: number; notDelive
 
 /** Short names for the steps of "What did each ability add?" (buttons: three words at most). */
 export const STEP_NAMES: Record<ArmKey, string> = {
-  static: "Usual plan",
+  static: "Traditional planning",
   central: "Central planner",
   agents_v1: "Earlier agents",
   prepare: "+ Prepare",
@@ -117,8 +117,8 @@ export interface Moment { week: number; act: Act; place: Place; label: string; e
 
 /** Which recorded entry of an act goes on the map, where, and in which few words. */
 const ON_THE_MAP: { act: Act; pick: number; place: Place; label: string }[] = [
-  { act: "prepare", pick: 1, place: `supplier:${e.rival.supplier}`, label: "Backup capacity booked" },
-  { act: "sense", pick: 1, place: `supplier:${e.supply_warning.supplier}`, label: "Warning traced here" },
+  { act: "prepare", pick: 1, place: `supplier:${e.rival.supplier}`, label: "Spare capacity booked" },
+  { act: "sense", pick: 1, place: `supplier:${e.supply_warning.supplier}`, label: "Signal traced here" },
   { act: "sense", pick: 2, place: `customer:${e.demand_forecast.customer}`, label: "Orders confirmed early" },
   { act: "respond", pick: 1, place: `supplier:${e.rival.supplier}`, label: "Capacity won" },
   { act: "rehearse", pick: 0, place: "plant", label: "Plan tested, then changed" },

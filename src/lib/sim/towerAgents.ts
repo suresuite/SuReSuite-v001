@@ -24,19 +24,19 @@ export interface TowerAgent {
 
 export const TOWER_AGENTS: TowerAgent[] = [
   { id: "orchestrator", icon: "compass", job: "Coordinates the plan", judgement: true,
-    rules: ["Asks every agent for its view each planning week.", "Tests candidate plans in the simulator and keeps the best.", "Sends the plan for approval, then puts it in force."],
+    rules: ["Asks every agent for its view each planning week.", "Tests candidate plans in the digital shadow and keeps the best.", "Sends the plan for approval, then puts it in force."],
     settings: ["cycle_weeks", "plan_latency_weeks", "rehearsal", "rehearsal_horizon_weeks"] },
-  { id: "risk", icon: "shield", job: "Watches for trouble", judgement: true,
-    rules: ["Judges each warning: how likely, how long.", "Raises an alert only above a set chance.", "Re-estimates every week from the supplier\u2019s reports."],
+  { id: "risk", icon: "shield", job: "Monitors disruption signals", judgement: true,
+    rules: ["Assesses each signal: how likely, how long.", "Raises an alert only above a set chance.", "Re-estimates every week from the supplier\u2019s reports."],
     settings: ["risk_sensing", "alert_threshold", "eta_calibration", "eta_prior_inflation"] },
   { id: "network_analyst", icon: "network", job: "Knows the network", judgement: false,
-    rules: ["Ranks parts and suppliers by what their failure would cost.", "Traces a warning from an upstream firm to our own suppliers."],
+    rules: ["Identifies nexus materials and suppliers by what their disruption would cost.", "Traces a signal from an upstream firm to our own suppliers."],
     settings: ["prep_ranking"] },
   { id: "procurement", icon: "cart", job: "Plans the materials", judgement: false,
-    rules: ["Asks for safety stock and backup capacity for the weakest parts.", "Bids for spare capacity when a supplier stops, up to a price limit.", "Gives a request up after a set number of rounds."],
+    rules: ["Asks for safety stock and spare capacity for the nexus materials.", "Bids for spare capacity when a supplier is disrupted, up to a price limit.", "Gives a request up after a set number of rounds."],
     settings: ["prep_buffer_weeks", "prep_reserve_share", "negotiation", "max_bid_pct", "max_rounds", "safety_weeks"] },
   { id: "production", icon: "factory", job: "Runs the factory", judgement: false,
-    rules: ["Sets which product is built first when parts are short.", "Asks for overtime when the extra sales pay for it."],
+    rules: ["Sets which product is built first when materials are short.", "Asks for overtime when the extra sales pay for it."],
     settings: ["overtime", "overtime_factor", "overtime_premium_pct", "kit_allocation"] },
   { id: "sales", icon: "handshake", job: "Manages customer orders", judgement: false,
     rules: ["Asks customers to take part of an order later when supply is short.", "Asks key customers last, and to confirm their orders early."],
@@ -46,6 +46,12 @@ export const TOWER_AGENTS: TowerAgent[] = [
     settings: ["prep_budget", "weekly_budget", "reserve_fee_pct"] },
 ];
 
+/** The agents' names on the Control Tower, as the AAMAS 2027 paper names them. */
+export const TOWER_NAMES: Record<string, string> = {
+  orchestrator: "Planning lead", risk: "Risk sensor", network_analyst: "Network analyst", procurement: "Procurement",
+  production: "Production", sales: "Fulfillment", finance: "Financial control",
+};
+
 export function towerAgent(id: string): TowerAgent | null {
   return TOWER_AGENTS.find((a) => a.id === id) ?? null;
 }
@@ -53,7 +59,7 @@ export function towerAgent(id: string): TowerAgent | null {
 /** Icon and job of any party of a picture: one of ours, a supplier or a customer. */
 export function partyFace(id: string): { label: string; icon: AgentIcon; job: string; ours: boolean } {
   const a = towerAgent(id);
-  if (a) return { label: agentLabel(id).replace(/ (manager|agent)$/, ""), icon: a.icon, job: a.job, ours: true };
+  if (a) return { label: TOWER_NAMES[id] ?? agentLabel(id), icon: a.icon, job: a.job, ours: true };
   // Two parties of the recorded run that are not one agent: the firm's own order desk, and the key customers as a group.
   if (id === "execution") return { label: "Weekly execution", icon: "cart", job: "Runs the plan (MRP)", ours: false };
   if (id === "customers:key") return { label: "Key customers", icon: "building", job: "Customer", ours: false };

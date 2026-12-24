@@ -31,32 +31,32 @@ export interface TowerCase {
 
 export const TOWER_CASES: TowerCase[] = [
   { id: "prepare-react", n: 1, name: "Prepare and react", built: true,
-    question: "A supplier may stop. Where to invest, and what to do?",
+    question: "A supplier is disrupted. Where to invest, and what to do?",
     stages: [
-      { name: "Prepare", when: "Before, in a calm week", agents: ["network_analyst", "procurement", "finance"],
-        does: "Invest a limited budget in the weakest parts." },
-      { name: "React", when: "The week a supplier stops", agents: ["procurement", "finance", "orchestrator"],
-        does: "Use the stock, then buy from the backup." },
+      { name: "Prepare", when: "Before, in business as usual", agents: ["network_analyst", "procurement", "finance"],
+        does: "Invest a limited budget in nexus materials." },
+      { name: "React", when: "The week a supplier is disrupted", agents: ["procurement", "finance", "orchestrator"],
+        does: "Use the extra stock, then order from the alternative supplier." },
     ] },
   { id: "sense", n: 2, name: "Sense, assess, monitor", built: true,
-    question: "Trouble two tiers away. Does it reach us?",
+    question: "A problem at a tier-2 supplier. Does it reach us?",
     stages: [
-      { name: "Sense", when: "A warning arrives", agents: ["network_analyst"],
-        does: "Trace a warning to our suppliers." },
+      { name: "Sense", when: "A disruption signal arrives", agents: ["network_analyst"],
+        does: "Trace a signal to our suppliers." },
       { name: "Assess", when: "The same week", agents: ["risk"],
         does: "Estimate how likely and how soon." },
       { name: "Monitor", when: "Every week after", agents: ["risk", "orchestrator"],
         does: "Re-estimate every week." },
     ] },
-  { id: "plan", n: 3, name: "Plan a normal week", built: true,
-    question: "No supplier stops. A key customer orders more.",
+  { id: "plan", n: 3, name: "Business as usual", built: true,
+    question: "No supplier is disrupted. A key customer orders more.",
     stages: [
       { name: "Collect", when: "Every week", agents: ["production", "procurement"],
         does: "Each agent reports this week\u2019s data." },
       { name: "Test", when: "The same day", agents: ["orchestrator"],
-        does: "Try plans in the simulator." },
+        does: "Try plans in the digital shadow." },
       { name: "Approve", when: "Before it takes effect", agents: ["finance"],
-        does: "Finance checks cost against margin." },
+        does: "Financial control checks cost against margin." },
     ] },
 ];
 
@@ -116,7 +116,7 @@ export function prepItems(trace: DecisionTrace): PrepItem[] {
 
 export const prepSpend = (items: PrepItem[]) => items.filter((i) => i.funded).reduce((a, i) => a + i.cost, 0);
 
-export const prepWords = (i: PrepItem) => (i.action === "reserve" ? `${firm(i.part)} backup` : `${firm(i.part)} stock`);
+export const prepWords = (i: PrepItem) => (i.action === "reserve" ? `${firm(i.part)} capacity` : `${firm(i.part)} stock`);
 
 // ── use case 1: what each phase adds ────────────────────────────────────────
 
@@ -195,7 +195,7 @@ export function planTests(trace: DecisionTrace): PlanTest[] {
   }));
 }
 
-export const PLAN_WORDS: Record<string, string> = { as_planned: "Standing plan", cautious: "Cautious plan", aggressive: "Bold plan" };
+export const PLAN_WORDS: Record<string, string> = { as_planned: "Current plan", cautious: "Cautious plan", aggressive: "Bold plan" };
 
 export const PLAN = {
   /** The calm weeks of the recorded run: before any warning. */

@@ -152,7 +152,7 @@ export async function runLive(plan: LivePlan, recorded: boolean, runner: Runner,
   };
 }
 
-const STEP: Record<LiveArmKey | "log", string> = { usual: "Usual plan", agents: "With agents", compare: "Agents without the warning", log: "Decision log" };
+const STEP: Record<LiveArmKey | "log", string> = { usual: "Traditional planning", agents: "With agents", compare: "Agents without the signal", log: "Decision log" };
 
 /** Where a running live run is, in a few words, and how far (0 to 1). */
 export function progressLine(p: LiveProgress | null): { text: string; share: number } {

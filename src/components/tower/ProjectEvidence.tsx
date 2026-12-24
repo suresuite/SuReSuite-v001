@@ -34,7 +34,7 @@ function Shell({ kind, title, info, children }: { kind: string; title: string; i
   );
 }
 
-const BASE_INFO = `${demo.design.replications} replications, ${demo.design.horizon_weeks} weeks, seed ${demo.design.seed}, the supplier ships nothing during the outage. ${demo.measure}.`;
+const BASE_INFO = `${demo.design.replications} replications, ${demo.design.horizon_weeks} weeks, seed ${demo.design.seed}, the supplier ships nothing during the disruption. ${demo.measure}.`;
 const short = (name: string) => name.split(" ")[0];
 const bar = (v: number, color: string) => (
   <span className="block h-1.5 w-full rounded-sm bg-[var(--hair-divider)]"><span className="block h-1.5 rounded-sm" style={{ width: `${v * 100}%`, background: color }} /></span>
@@ -50,10 +50,10 @@ export function PrepareReactProject() {
   const best = Math.max(...all), worst = Math.min(...all);
   const who = demo.suppliers.find((s) => s.id === sup)!;
   return (
-    <Shell kind="prepare-react" title="The same outage, by planning system and policy" info={`Outage from about week ${demo.design.outage_from_week}, averaged over three start weeks. ${BASE_INFO}`}>
+    <Shell kind="prepare-react" title="The same disruption, by planning system and policy" info={`Disruption from about week ${demo.design.outage_from_week}, averaged over three start weeks. ${BASE_INFO}`}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Pick label="Supplier" value={sup} onChange={setSup} attr="data-ev-supplier" options={demo.suppliers.map((s) => ({ id: s.id, label: short(s.name) }))} />
-        <Pick label="Outage length" value={weeks} onChange={setWeeks} attr="data-ev-weeks" options={demo.design.durations.map((d) => ({ id: String(d), label: `${d} wk` }))} />
+        <Pick label="Disruption duration" value={weeks} onChange={setWeeks} attr="data-ev-weeks" options={demo.design.durations.map((d) => ({ id: String(d), label: `${d} wk` }))} />
       </div>
       <p className="text-xs text-muted-foreground">{`${who.title} \u00b7 ${who.materials} \u00b7 alternative: ${who.alternative}`}</p>
       <div className="overflow-x-auto">
@@ -89,15 +89,15 @@ export function SenseProject() {
   const sup = demo.suppliers.find((x) => x.id === id);
   const chain = c.tier === 2 ? `${s.shared_upstream.industry}, ${s.shared_upstream.country} \u2192 ${s.shared_upstream.feeds.map(short).join(", ")}` : (sup?.upstream ?? []).map((u) => `${u.name} (${u.country})`).join(" \u00b7 ");
   return (
-    <Shell kind="sense" title="How early must the warning come?" info={`A ${s.outage_weeks}-week outage from week ${demo.design.outage_from_week}, planned by the weekly agents under the baseline policies. The warning is a verified signal that arrives the stated number of weeks before the outage. The tier-2 case stops every supplier the firm feeds. ${BASE_INFO} ${demo.limits[3]}`}>
-      <Pick label="Where the trouble starts" value={id} onChange={setId} attr="data-ev-sense" options={s.cases.map((x) => ({ id: x.id, label: x.tier === 2 ? `${short(x.name)} \u00b7 tier 2` : short(x.name) }))} />
+    <Shell kind="sense" title="How early must the signal come?" info={`A ${s.outage_weeks}-week disruption from week ${demo.design.outage_from_week}, planned by the weekly agents under the baseline policies. The warning is a verified signal that arrives the stated number of weeks before the outage. The tier-2 case stops every supplier the firm feeds. ${BASE_INFO} ${demo.limits[3]}`}>
+      <Pick label="Where the disruption starts" value={id} onChange={setId} attr="data-ev-sense" options={s.cases.map((x) => ({ id: x.id, label: x.tier === 2 ? `${short(x.name)} \u00b7 tier 2` : short(x.name) }))} />
       <p className="text-xs text-muted-foreground">{`${c.tier === 2 ? "Feeds" : "Behind it"}: ${chain}`}</p>
       <ul className="grid grid-cols-2 gap-2 md:grid-cols-4" data-testid="notice-row">
         {c.notices.map((n) => {
           const good = n.fill >= 0.995;
           return (
             <li key={n.notice_weeks} data-notice={n.notice_weeks} className="flex flex-col gap-1 rounded-sm border p-3" style={{ borderColor: good ? TONE.agents : "var(--hair-rule)" }}>
-              <Micro>{n.notice_weeks ? `${n.notice_weeks} weeks\u2019 notice` : "No warning"}</Micro>
+              <Micro>{n.notice_weeks ? `${n.notice_weeks} weeks\u2019 notice` : "No signal"}</Micro>
               <span className="text-[20px] font-semibold leading-none tabular-nums" style={{ color: good ? TONE.agents : undefined }}>{pct1(n.fill)}</span>
               {bar(n.fill, good ? TONE.agents : "#18181b")}
               <span className="text-[11.5px] tabular-nums text-muted-foreground">{`${formatMoney(n.lost_sales)} lost sales`}</span>
@@ -120,7 +120,7 @@ export function PlanProject() {
   const cols = ["none", ...demo.design.durations.map(String)];
   const extra = b.calm.stock - a.calm.stock;
   return (
-    <Shell kind="plan" title="A normal week, by policy version" info={`No disruption: the two policy versions deliver the same and differ only in the stock they hold. The outage columns are the weekly agents, averaged over the four supplier cases and three start weeks. ${BASE_INFO} ${demo.limits[0]}`}>
+    <Shell kind="plan" title="Stock, by policy version" info={`No disruption: the two policy versions deliver the same and differ only in the stock they hold. The disruption columns are the weekly agents, averaged over the four supplier cases and three start weeks. ${BASE_INFO} ${demo.limits[0]}`}>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {[a, b].map((p, i) => (
           <div key={p.key} data-calm={p.key} className="flex flex-col gap-1 rounded-sm border border-[var(--hair-rule)] p-3">
@@ -134,7 +134,7 @@ export function PlanProject() {
         <table className="w-full min-w-[480px] border-collapse text-[13px] tabular-nums" data-testid="stock-buys">
           <thead>
             <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground">
-              <th className="sticky left-0 z-[1] bg-card py-1.5 pr-3 font-medium md:static">Supplier outage, weeks</th>
+              <th className="sticky left-0 z-[1] bg-card py-1.5 pr-3 font-medium md:static">Supplier disruption, weeks</th>
               {cols.map((c) => <th key={c} className="px-2 py-1.5 text-right font-medium">{c}</th>)}
             </tr>
           </thead>

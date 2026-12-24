@@ -55,11 +55,11 @@ describe("the frame a page draws from", () => {
 describe("a live run redraws each use case", () => {
   it("use case 1: the stop, the two numbers, the budget and the net gain are the run's", () => {
     const t = plain(render(CasePrepareReact as never, result({ plan: { settings: { prep_budget: 1234 } } })));
-    expect(t).toContain(`${firm("S-PCB")} stops for 6 weeks.`);
+    expect(t).toContain(`${firm("S-PCB")} is disrupted for 6 weeks.`);
     expect(t).toContain(`${pct(0.612)} → ${pct(0.987)}`);
     expect(t).toContain(`Budget ${formatMoney(1234)}`);
-    expect(t).toContain("net revenue over the usual plan");
-    expect(t).toContain(`${firm("S-PCB").toUpperCase()} STOPPED`);
+    expect(t).toContain("net revenue over traditional planning");
+    expect(t).toContain(`${firm("S-PCB").toUpperCase()} DISRUPTED`);
     expect(t).toContain("This page now shows your live run");
     // the study's ladder figures are not passed off as this run's
     expect(t).not.toContain("Reacting alone");
@@ -68,16 +68,16 @@ describe("a live run redraws each use case", () => {
     const t = plain(render(CaseSense as never, result()));
     expect(t).toContain("The agents know 6 weeks before");
     expect(t).toContain(`${formatMoney(4321)} → ${formatMoney(765)}`);
-    expect(t).toContain("Lost sales, agents without the warning");
+    expect(t).toContain("Lost sales, agents without the signal");
     expect(t).toContain(formatMoney(2345));
-    expect(t).toContain("Really back: week 26");
-    expect(t).not.toContain("If the warning is wrong");
+    expect(t).toContain("Actual recovery: week 26");
+    expect(t).not.toContain("If the signal does not materialize");
   });
   it("use case 3: the surge numbers are the run's", () => {
     const t = plain(render(CasePlan as never, result({ outage: null })));
     expect(t).toContain(`${pct(0.612)} → ${pct(0.987)}`);
-    expect(t).toContain("Demand surge, with the agents");
-    expect(t).not.toContain("Calm quarter, advance stock costs");
+    expect(t).toContain("Demand rise, with the agents");
+    expect(t).not.toContain("Advance stock cost");
   });
   it("no shape of run breaks a page: no log, no stop, a stop at either end", () => {
     const shapes: Partial<LiveResult>[] = [

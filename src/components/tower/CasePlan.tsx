@@ -26,7 +26,7 @@ function TestChart({ tests }: { tests: PlanTest[] }) {
   const y = (v: number) => Y + ((hi - v) / (hi - lo || 1)) * (H - Y);
   return (
     <svg viewBox={`0 0 ${W} ${H + 34}`} className="h-auto w-full" role="img" data-testid="test-chart"
-      aria-label={`Weeks ${diff[0].week} to ${diff[diff.length - 1].week}: the best other plan against the standing plan. The agents switched in ${diff.filter((p) => p.switched).length} of ${diff.length} weeks.`}>
+      aria-label={`Weeks ${diff[0].week} to ${diff[diff.length - 1].week}: the best other plan against the current plan. The agents switched in ${diff.filter((p) => p.switched).length} of ${diff.length} weeks.`}>
       <line x1={X} x2={W - 8} y1={y(0)} y2={y(0)} stroke="#171717" strokeWidth={1} />
       <text x={X - 6} y={y(0) + 4} textAnchor="end" fontSize={10.5} className="fill-muted-foreground">{"\u20ac0"}</text>
       {lo < 0 && <text x={X - 6} y={y(lo)} textAnchor="end" fontSize={10.5} className="fill-muted-foreground">{`\u2212${formatMoney(-lo)}`}</text>}
@@ -73,26 +73,26 @@ export default function CasePlan({ onAgent, changed, settings, initialRun = null
   const stale = changed || sc.cycle !== recorded.cycle || sc.horizon !== recorded.horizon;
   const num = (k: keyof typeof sc) => (ev: React.ChangeEvent<HTMLInputElement>) => setSc({ ...sc, [k]: Number(ev.target.value) });
   const recommend = [
-    tests.length ? `Keep the plan test for weeks with a warning: it changed the plan in ${switched} of ${tests.length} tested weeks.` : "The agents tested no plan in this run: check that plan tests are on.",
+    tests.length ? `Keep the plan test: it changed the plan in ${switched} of ${tests.length} tested weeks.` : "The agents tested no plan in this run: check that plan tests are on.",
     `Keep the look-ahead at ${horizon} weeks.`,
-    f.live ? `With the agents the surge quarter earns ${signedMoney(f.gain)} net revenue against the usual plan.` : `Review the advance stock: in a calm quarter it costs ${formatMoney(-PLAN.calmNet)} and adds no deliveries.`,
+    f.live ? `With the agents this scenario earns ${signedMoney(f.gain)} net revenue against traditional planning.` : `Review the advance stock: without a disruption it costs ${formatMoney(-PLAN.calmNet)} and adds no deliveries.`,
   ];
   const basis = f.basis;
   const message = ["Subject: Weekly planning with plan tests", "",
-    f.live ? `When the key customer orders more and no supplier stops, the planning agents deliver ${pct(surge.agents)} of orders, the usual plan ${pct(surge.usual)}.${shown ? ` They test ${Object.keys(shown.scores).length} plans ${horizon} weeks ahead and keep the best.` : ""}`
-      : `In a simulated calm quarter the planning agents deliver ${pct(PLAN.calm.control_tower.mean)} of orders, the usual plan ${pct(PLAN.calm.static.mean)}. Once a warning arrives they test ${Object.keys(shown?.scores ?? {}).length} plans ${HORIZON} weeks ahead each week and keep the best.`,
+    f.live ? `When the key customer orders more and no supplier is disrupted, the planning agents reach a fill rate of ${pct(surge.agents)}, traditional planning ${pct(surge.usual)}.${shown ? ` They test ${Object.keys(shown.scores).length} plans ${horizon} weeks ahead and keep the best.` : ""}`
+      : `In simulated business as usual the planning agents reach a fill rate of ${pct(PLAN.calm.control_tower.mean)}, traditional planning ${pct(PLAN.calm.static.mean)}. Once a signal arrives they test ${Object.keys(shown?.scores ?? {}).length} plans ${HORIZON} weeks ahead each week and keep the best.`,
     "", "Proposed:", ...recommend.map((r) => `- ${r}`), "", basis].join("\n");
-  const report = ["# Plan a normal week: run report", "",
-    ...(f.live ? [] : [`- Calm quarter, orders delivered: usual plan ${pct(PLAN.calm.static.mean)}, with the agents ${pct(PLAN.calm.control_tower.mean)}.`]),
-    `- Demand surge only: usual plan ${pct(surge.usual)}, with the agents ${pct(surge.agents)}.`,
-    f.live ? `- Net revenue with the agents: ${signedMoney(f.gain)} against the usual plan.` : `- Calm quarter, net revenue with the agents: ${formatMoney(PLAN.calmNet)} against the agents without advance stock.`,
-    `- Plan tests: none in the ${CALM_WEEKS} calm weeks, ${tests.length} after the warning; the plan changed in ${switched}.`, "",
+  const report = ["# Business as usual: run report", "",
+    ...(f.live ? [] : [`- Business as usual, fill rate: traditional planning ${pct(PLAN.calm.static.mean)}, with the agents ${pct(PLAN.calm.control_tower.mean)}.`]),
+    `- Demand rise only: traditional planning ${pct(surge.usual)}, with the agents ${pct(surge.agents)}.`,
+    f.live ? `- Net revenue with the agents: ${signedMoney(f.gain)} against traditional planning.` : `- Business as usual, net revenue with the agents: ${formatMoney(PLAN.calmNet)} against the agents without advance stock.`,
+    `- Plan tests: none in the ${CALM_WEEKS} weeks of business as usual, ${tests.length} after the signal; the plan changed in ${switched}.`, "",
     "## Recommendation", ...recommend.map((r) => `- ${r}`), "", "## Reproducibility",
     f.reproducibility].join("\n");
   return (
     <div className="flex flex-col gap-4" data-screen="case" data-case="plan">
-      <TopBand n={3} name="Plan a normal week" problem="No supplier stops. A key customer orders more." answer="The agents re-plan weekly and keep delivering."
-        label="Orders delivered, demand surge" before={pct(surge.usual)} after={pct(surge.agents)} />
+      <TopBand n={3} name="Business as usual" problem="No supplier is disrupted. A key customer orders more." answer="The agents replan weekly."
+        label="Fill rate, demand rise" before={pct(surge.usual)} after={pct(surge.agents)} />
 
       <Block n={1} id="scenario" title="Scenario" aside="Demo project">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -103,12 +103,12 @@ export default function CasePlan({ onAgent, changed, settings, initialRun = null
 
       <Block n={2} id="agents" title="How the agents work" aside="Click an agent for its rules and settings">
         <div className="flex flex-col gap-3" data-phase="collect">
-          <Phase name="Collect and approve" when={`Week ${CALM} \u00b7 calm`} ask="What does each department need?" />
+          <Phase name="Collect and approve" when={`Week ${CALM} \u00b7 business as usual`} ask="What does each department need?" />
           <AgentRow lanes={week.lanes.map((l) => l.id)} lines={week.lines} onAgent={onAgent} />
         </div>
         <div className="flex flex-col gap-3" data-phase="test">
-          <span className="flex items-center gap-1"><Phase name="Test" when={`Week ${SHOWN} \u00b7 after the warning`} ask="Which plan earns the most?" />
-            <Info label="the test">{`The Orchestrator agent runs each plan in the simulator for the next ${horizon} weeks and compares net revenue. It sees what the company believes, never the real future. No test in the ${CALM_WEEKS} calm weeks.`}</Info></span>
+          <span className="flex items-center gap-1"><Phase name="Test" when={`Week ${SHOWN} \u00b7 after the signal`} ask="Which plan earns the most?" />
+            <Info label="the test">{`The planning lead runs each plan in the digital shadow for the next ${horizon} weeks and compares net revenue. It sees what the company believes, never the real future. No test in the ${CALM_WEEKS} weeks of business as usual.`}</Info></span>
           <ul className="grid gap-2 md:grid-cols-3" data-testid="plan-test">
             {!shown && <li className="text-[13px] text-muted-foreground">The agents tested no plan in this run.</li>}
             {Object.entries(shown?.scores ?? {}).map(([k, v]) => (
@@ -133,24 +133,24 @@ export default function CasePlan({ onAgent, changed, settings, initialRun = null
       <Block n={4} id="result" title="Result" aside={`The plan changed in ${switched} of ${tests.length} tested weeks`}>
         <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
           <div className="flex flex-col gap-3" data-result="tests">
-            <span className="flex items-center gap-1"><Micro>Best other plan against the standing plan, by week</Micro>
-              <Info label="the chart">{`Net revenue of the next ${horizon} weeks in the simulator. Above zero another plan earns more, and the agents switch. A monthly planning cycle is not part of this study.`}</Info></span>
+            <span className="flex items-center gap-1"><Micro>Best other plan against current plan, by week</Micro>
+              <Info label="the chart">{`Net revenue of the next ${horizon} weeks in the digital shadow. Above zero another plan earns more, and the agents switch. A monthly planning cycle is not part of this study.`}</Info></span>
             <TestChart tests={tests} />
           </div>
           <dl className="flex flex-col gap-4" data-result="figures">
             {f.live ? (
               <>
-                <Figure label="Demand surge, with the agents" value={pct(surge.agents)} strong />
-                <Figure label="Demand surge, usual plan" value={pct(surge.usual)} />
-                <Figure label="Net revenue over the usual plan" value={signedMoney(f.gain)} />
+                <Figure label="Demand rise, with the agents" value={pct(surge.agents)} strong />
+                <Figure label="Demand rise, traditional planning" value={pct(surge.usual)} />
+                <Figure label="Net revenue over traditional planning" value={signedMoney(f.gain)} />
                 <Figure label="Weeks with a changed plan" value={`${switched} of ${tests.length}`} strong />
               </>
             ) : (
               <>
-                <Figure label="Calm quarter, with the agents" value={pct(PLAN.calm.control_tower.mean)} strong />
-                <Figure label="Calm quarter, usual plan" value={pct(PLAN.calm.static.mean)} />
-                <Figure label="Calm quarter, advance stock costs" value={formatMoney(-PLAN.calmNet)} />
-                <Figure label={`Demand surge only: ${pct(PLAN.demandOnly.static.mean)} becomes`} value={pct(PLAN.demandOnly.control_tower.mean)} strong />
+                <Figure label="No disruption, with agents" value={pct(PLAN.calm.control_tower.mean)} strong />
+                <Figure label="No disruption, traditional planning" value={pct(PLAN.calm.static.mean)} />
+                <Figure label="Advance stock cost" value={formatMoney(-PLAN.calmNet)} />
+                <Figure label={`Demand rise only: ${pct(PLAN.demandOnly.static.mean)} becomes`} value={pct(PLAN.demandOnly.control_tower.mean)} strong />
               </>
             )}
           </dl>

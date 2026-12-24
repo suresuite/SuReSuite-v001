@@ -186,7 +186,7 @@ describe("the guided story (WP CT5)", () => {
   it("the usual plan has parties and no messages, and its picture says so", () => {
     expect(stepExchange("problem", recordedTrace).lines).toHaveLength(0);
     expect(html).toContain("No messages. Every order follows a fixed rule.");
-    expect(html).toContain("Usual plan: nobody talks");
+    expect(html).toContain("Traditional planning: no coordination");
   });
   it("every one of our agents in a picture says what it is for, and every step names its mechanism", () => {
     for (const st of TOWER_STEPS.filter((x) => x.acts.length)) {
@@ -241,7 +241,7 @@ describe("the cockpit overview", () => {
     expect(text).toContain(String(study.seed));
   });
   it("says for each decision the question, what the agents do in each stage, and what it gives", () => {
-    expect(TOWER_CASES.map((c) => c.name)).toEqual(["Prepare and react", "Sense, assess, monitor", "Plan a normal week"]);
+    expect(TOWER_CASES.map((c) => c.name)).toEqual(["Prepare and react", "Sense, assess, monitor", "Business as usual"]);
     expect(TOWER_CASES[0].stages.map((s) => s.name)).toEqual(["Prepare", "React"]);
     for (const c of TOWER_CASES) {
       expect(over).toContain(`data-case-card="${c.id}"`);
@@ -331,7 +331,7 @@ describe("use case 1, prepare and react", () => {
   it("answers in the top band: the situation, what the agents do, one number", () => {
     const band = page.slice(page.indexOf('data-testid="top-band"'), page.indexOf('data-block="scenario"'));
     expect(words(band).length).toBeLessThanOrEqual(45);
-    expect(plain(band)).toContain(`${firm(study.events.outage.supplier)} stops for ${study.events.outage.weeks} weeks`);
+    expect(plain(band)).toContain(`${firm(study.events.outage.supplier)} is disrupted for ${study.events.outage.weeks} weeks`);
     expect(plain(band)).toContain(pct(headline.usual.fill));
     expect(plain(band)).toContain(pct(headline.tower.fill));
   });
@@ -367,7 +367,7 @@ describe("use case 1, prepare and react", () => {
     const run = plain(page.slice(page.indexOf('data-block="run"'), page.indexOf('data-block="result"')));
     expect(run).toContain(`scsim ${study.engine_version}`);
     expect(run).toContain(`seed ${study.seed}`);
-    expect(run).toContain("Usual plan, no agents");
+    expect(run).toContain("Traditional planning, no agents");
     expect(run).toContain("The rest of this page shows the recorded run");
     // the run button is the live engine's (a lazy chunk, absent from static markup); no replay button remains
     expect(run).not.toContain("Replay run");
