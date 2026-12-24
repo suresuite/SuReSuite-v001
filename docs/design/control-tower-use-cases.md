@@ -746,3 +746,21 @@ on a 32-bit build, which is what the browser runs. Fixed in `scsim/scsim/core/al
 Known difference, stated on the screen by the two labels: a live run is the platform's path and reports the
 usual plan at 70.7 % delivered, the study's page figures report 75.8 % (the differences listed in
 `scripts/control_tower_project/scenario.json`).
+
+## WP CT32: a use-case page redraws from its live run
+
+After "Run live", the page draws from that run and says so (`towerRunView.frameOf`): the agent exchanges, every
+message, the log, the charts, the figures, the recommendation, the draft message and the report. Before a live
+run, and on the overview and the guided story, the recorded run is shown and labelled Recorded.
+
+- Use case 1 runs the page's stop and budget. Its two bottom figures become the run's usual plan and agents
+  (the study's "reacting alone / preparing first" are ladder arms a live run does not compute).
+- Use case 2 applies the warning week and the stop week (`LivePlan.demo.warning`) and runs one more arm, the
+  agents without risk sensing. Its top number in a live run is lost sales of the usual plan against the agents;
+  the extra arm is a figure beside it. With the demo scenario's inputs that arm loses no more than the warned
+  agents, and the page says so rather than keep the recorded claim.
+- Use case 3 runs the world its title names: no supplier stops and the key customer orders more
+  (`LivePlan.demo.noStop`).
+- The comparison block under each result ("by planning system and policy") stays a separate recorded study.
+- Not applied: the rival-buyer field of use case 1, which the platform scenario cannot carry.
+- If the inputs change after a run, the page says "Your inputs changed since this run. Run again."

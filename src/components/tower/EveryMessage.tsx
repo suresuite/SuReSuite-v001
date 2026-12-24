@@ -2,23 +2,25 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { DecisionTrace } from "@/lib/sim/decisionTrace";
 import { recordedTrace } from "@/lib/sim/demoStoryTrace";
-import { messageWeeks, weekExchange } from "@/lib/sim/towerSteps";
+import { messageWeeks, weekExchange, type Stop } from "@/lib/sim/towerSteps";
 import { AgentRow } from "./AgentRow";
 import { Chip, Micro } from "./CaseParts";
 import { TONE } from "./tone";
 
 /**
- * Every message the agents sent in the recorded run, one week at a time. The
+ * Every message the agents sent in the run (the recorded one unless a trace is given), one week at a time. The
  * phases above show the few messages that decide; this shows all of them.
  */
-export function EveryMessage({ from, to, start, marks = {}, onAgent }: {
+export function EveryMessage({ from, to, start, marks = {}, onAgent, trace = recordedTrace, stop }: {
+  trace?: DecisionTrace; stop?: Stop | null;
   from: number; to: number; start: number; marks?: Record<number, string>; onAgent: (id: string) => void;
 }) {
-  const weeks = useMemo(() => messageWeeks(recordedTrace).filter((w) => w.week >= from && w.week <= to), [from, to]);
+  const weeks = useMemo(() => messageWeeks(trace).filter((w) => w.week >= from && w.week <= to), [trace, from, to]);
   const [week, setWeek] = useState(weeks.some((w) => w.week === start) ? start : weeks[0]?.week ?? from);
   const [open, setOpen] = useState(true);
-  const ex = useMemo(() => weekExchange(recordedTrace, week), [week]);
+  const ex = useMemo(() => (stop === undefined ? weekExchange(trace, week) : weekExchange(trace, week, stop)), [trace, week, stop]);
   const total = weeks.reduce((s, w) => s + w.messages, 0);
   const i = weeks.findIndex((w) => w.week === week);
   const most = Math.max(1, ...weeks.map((w) => w.messages));

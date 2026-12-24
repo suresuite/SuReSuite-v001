@@ -94,7 +94,7 @@ describe("the live panel", () => {
   });
   it("labels a result live, with its engine, runs and seed, and only the run's own numbers", () => {
     const usual = armOf(fakeRun("static")), agents = armOf(fakeRun("tower"));
-    const done = html({ kind: "done", result: { usual, agents, trace: null, engine: "scsim-0.0.0", replications: 12, seed: 2027, horizonWeeks: 80, seconds: 40, matchesPublished: true } });
+    const done = html({ kind: "done", result: { usual, agents, compare: null, plan: recordedPlan, outage: null, warningWeek: null, trace: null, engine: "scsim-0.0.0", replications: 12, seed: 2027, horizonWeeks: 80, seconds: 40, matchesPublished: true } });
     expect(done).toContain("Live");
     expect(done).toContain("engine scsim scsim-0.0.0");
     expect(done).toContain("12 runs");

@@ -12,13 +12,13 @@ import { normalizeTrace, type DecisionTrace } from "@/lib/sim/decisionTrace";
 import { platformView, replayScenarioFields } from "@/lib/sim/demoReplayProject";
 import type { EngineResult, LoadPhase, RunArgs } from "@/lib/sim/pyodideEngine";
 import { supplierTarget } from "@/lib/sim/disruptionEvents";
-import { livePatch, type LivePlan, type Outage } from "@/lib/sim/towerLive";
+import { liveCoordination, livePatch, type LivePlan, type Outage } from "@/lib/sim/towerLive";
 
 const TABLES = ["suppliers", "materials", "products", "customers", "bom", "inbound", "outbound"] as const;
 const KPIS = ["fill_rate", "revenue", "lost_sales_value", "cost_of_resilience"] as const;
 type Kpi = (typeof KPIS)[number];
 
-export type LiveArmKey = "usual" | "agents";
+export type LiveArmKey = "usual" | "agents" | "compare";
 export interface LiveArm {
   fill: number; revenue: number; lostSales: number; cost: number;
   /** Revenue less every resilience cost except lost sales, which revenue already lacks. */
@@ -29,6 +29,14 @@ export interface LiveArm {
 }
 export interface LiveResult {
   usual: LiveArm; agents: LiveArm;
+  /** The plan's extra arm (the agents without risk sensing), where it asked for one. */
+  compare: LiveArm | null;
+  /** The inputs this run was computed from. */
+  plan: LivePlan;
+  /** The stop this run simulated; null when no supplier stops. */
+  outage: Outage | null;
+  /** The week the warning arrived in this run; null when the scenario senses none. */
+  warningWeek: number | null;
   /** One replication of the agents' arm with the decision log on. */
   trace: DecisionTrace | null;
   engine: string; replications: number; seed: number; horizonWeeks: number; seconds: number;
@@ -42,6 +50,12 @@ export type LiveProgress =
 type Row = Record<string, unknown>;
 
 /** The page's stop as the demo scenario writes one (weeks, and the scenario's own depth), replacing its stop. */
+/** The supplier stop of a schedule, in weeks. */
+export function stopOf(schedule: Row[]): Outage | null {
+  const own = schedule.find((x) => String(x.target).startsWith("supplier:"));
+  return own ? { supplier: String(own.target).slice("supplier:".length), week: Number(own.start_week), weeks: Number(own.duration_weeks) } : null;
+}
+
 function demoSchedule(current: Row[], o: Outage): Row[] {
   const own = current.find((x) => String(x.target).startsWith("supplier:"));
   if (!own) throw new Error("the demo scenario has no supplier stop");
@@ -49,15 +63,26 @@ function demoSchedule(current: Row[], o: Outage): Row[] {
 }
 
 /** The two scenario rows a live run computes: the usual plan (no agents) and the page's plan. */
-export function liveRows(plan: LivePlan): Record<LiveArmKey, Row> {
+export function liveRows(plan: LivePlan): Record<"usual" | "agents", Row> & { compare: Row | null } {
   const base = replayScenarioFields() as unknown as Row & { recovery_overrides: Row; disruption_schedule: never[] };
   const patched = { ...base, ...livePatch(base as never, { settings: plan.settings }) } as Row & { recovery_overrides: Row };
   if (plan.outage) patched.disruption_schedule = demoSchedule(base.disruption_schedule as Row[], plan.outage);
+  const w = plan.demo?.warning;
+  if (w) {
+    const own = stopOf(patched.disruption_schedule as Row[]);
+    if (own) patched.disruption_schedule = demoSchedule(patched.disruption_schedule as Row[], { ...own, week: w.stop });
+    const c = patched.recovery_overrides.coordination as Row & { risk_signals?: Row[] };
+    patched.recovery_overrides = { ...patched.recovery_overrides, coordination: { ...c,
+      risk_signals: (c.risk_signals ?? []).map((s, i) => (i ? s : { ...s, sensed_week: w.week, onset_delay_weeks: Math.max(0, w.stop - w.week) })) } };
+  }
+  if (plan.demo?.noStop) patched.disruption_schedule = (patched.disruption_schedule as Row[]).filter((x) => !String(x.target).startsWith("supplier:"));
   const coordination = patched.recovery_overrides.coordination;
   const off = ladderArms(readCoordination(coordination))[0].coordination;
   return {
     usual: { ...patched, recovery_overrides: { ...patched.recovery_overrides, coordination: off } },
     agents: patched,
+    compare: plan.demo?.compare === "no_sensing"
+      ? { ...patched, recovery_overrides: { ...patched.recovery_overrides, coordination: liveCoordination(coordination, { risk_sensing: false }) } } : null,
   };
 }
 
@@ -103,32 +128,36 @@ export async function runLive(plan: LivePlan, recorded: boolean, runner: Runner,
   const rows = liveRows(plan);
   const phase = (p: LoadPhase) => onProgress({ step: "engine", phase: p });
   const one = async (step: LiveArmKey) => {
-    const total = Number(rows[step].replications);
+    const row = rows[step]!;
+    const total = Number(row.replications);
     onProgress({ step, done: 0, total });
-    return runner(args(`live-${step}`, rows[step]), phase, (_r, done, t) => onProgress({ step, done, total: t }));
+    return runner(args(`live-${step}`, row), phase, (_r, done, t) => onProgress({ step, done, total: t }));
   };
   const usualRun = await one("usual");
   const agentsRun = await one("agents");
+  const compareRun = rows.compare ? await one("compare") : null;
   onProgress({ step: "log", done: 0, total: 1 });
   const logged = await runner(args("live-log", { ...rows.agents, replications: 1, inspection: true }), phase);
   onProgress({ step: "log", done: 1, total: 1 });
   const usual = armOf(usualRun), agents = armOf(agentsRun);
   return {
-    usual, agents,
+    usual, agents, compare: compareRun ? armOf(compareRun) : null, plan,
+    outage: stopOf(rows.agents.disruption_schedule as Row[]),
+    warningWeek: (() => { const s = ((rows.agents.recovery_overrides as { coordination: { risk_signals?: Row[] } }).coordination.risk_signals ?? [])[0]; return s ? Number(s.sensed_week) : null; })(),
     trace: logged.decisionTrace ? normalizeTrace(logged.decisionTrace, "control-tower-live") : null,
     engine: agentsRun.engineVersion, replications: agents.replications,
     seed: Number(rows.agents.seed), horizonWeeks: Math.round(Number(rows.agents.horizon_days) / 7),
     seconds: Math.round((Date.now() - t0) / 1000),
-    matchesPublished: recorded ? equalsPublished("static", usual) && equalsPublished("tower", agents) : null,
+    matchesPublished: recorded && !plan.demo?.noStop ? equalsPublished("static", usual) && equalsPublished("tower", agents) : null,
   };
 }
 
-const STEP: Record<"usual" | "agents" | "log", string> = { usual: "Usual plan", agents: "With agents", log: "Decision log" };
+const STEP: Record<LiveArmKey | "log", string> = { usual: "Usual plan", agents: "With agents", compare: "Agents without the warning", log: "Decision log" };
 
 /** Where a running live run is, in a few words, and how far (0 to 1). */
 export function progressLine(p: LiveProgress | null): { text: string; share: number } {
   if (!p) return { text: "Starting\u2026", share: 0 };
   if (p.step === "engine") return { text: p.phase === "ready" ? "Engine ready" : "Loading the engine\u2026", share: 0.05 };
-  const at = { usual: 0.1, agents: 0.2, log: 0.95 }[p.step], span = { usual: 0.1, agents: 0.75, log: 0.05 }[p.step];
+  const at = { usual: 0.1, agents: 0.2, compare: 0.6, log: 0.95 }[p.step], span = { usual: 0.1, agents: 0.4, compare: 0.35, log: 0.05 }[p.step];
   return { text: p.step === "log" ? STEP.log : `${STEP[p.step]}: run ${p.done} of ${p.total}`, share: at + span * (p.total ? p.done / p.total : 0) };
 }

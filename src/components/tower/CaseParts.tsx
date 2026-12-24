@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils";
 import { study } from "@/lib/sim/demoStory";
 import { recordedRun } from "@/lib/sim/demoStoryTrace";
 import { partyFace } from "@/lib/sim/towerAgents";
-import { runLog, type LogLine } from "@/lib/sim/towerCases";
+import type { LogLine } from "@/lib/sim/towerCases";
+import { samePlan } from "@/lib/sim/towerRunView";
 import { lazyChunk } from "@/lib/lazyChunk";
 import type { LivePlan } from "@/lib/sim/towerLive";
 import type { LiveResult } from "@/lib/sim/towerLiveRun";
@@ -56,12 +57,10 @@ export function Block({ n, title, aside, children, id }: { n: number; title: str
 }
 
 /** What the figures rest on, and the one way to run. A replay says that it is one. */
-export function RunBar({ stale, log: recorded, plan }: { stale: boolean; log: LogLine[]; plan: LivePlan }) {
+export function RunBar({ stale, log, plan, live, onLive }: { stale: boolean; log: LogLine[]; plan: LivePlan; live: LiveResult | null; onLive: (r: LiveResult | null) => void }) {
   const [open, setOpen] = useState(false);
   const [who, setWho] = useState("");
-  const [live, setLive] = useState<LiveResult | null>(null);
-  // After a live run the log is that run's own; before it, the recorded one.
-  const log = useMemo(() => (live?.trace ? runLog(live.trace, () => true) : recorded), [live, recorded]);
+  const current = live ? samePlan(live.plan, plan) : false;
   const agents = useMemo(() => [...new Set(log.map((l) => l.from))], [log]);
   const shown = who ? log.filter((l) => l.from === who || l.to === who) : log;
   const facts: [string, string][] = [
@@ -87,11 +86,23 @@ export function RunBar({ stale, log: recorded, plan }: { stale: boolean; log: Lo
           ))}
         </dl>
       </div>
-      <Suspense fallback={null}><LiveEngine plan={plan} recorded={!stale} onResult={setLive} /></Suspense>
-      <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-provenance>
-        <Chip tone={TONE.pending}>Recorded</Chip>The rest of this page shows the recorded run.
-        <Info label="the recorded run">Averages of {study.replications} runs; the log is run {recordedRun.replication} of {recordedRun.ofReplications}. Run live computes the same project now, with your inputs.</Info>
-      </p>
+      <Suspense fallback={null}><LiveEngine plan={plan} recorded={!stale} onResult={onLive} /></Suspense>
+      {live ? (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-provenance="live-page">
+          <Chip tone={TONE.agents}>Live</Chip>This page now shows your live run.
+          <Info label="the live run">Agent exchanges, charts, figures and the recommendation are this run{"\u2019"}s. Only the comparison block under the result is a separate recorded study.</Info>
+        </p>
+      ) : (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-provenance>
+          <Chip tone={TONE.pending}>Recorded</Chip>The rest of this page shows the recorded run.
+          <Info label="the recorded run">Averages of {study.replications} runs; the log is run {recordedRun.replication} of {recordedRun.ofReplications}. Run live computes the same project now, with your inputs, and redraws this page from it.</Info>
+        </p>
+      )}
+      {live && !current && (
+        <p role="status" data-testid="stale" className="rounded-sm border border-[var(--brand-red)] px-3 py-2 text-[13px] text-[var(--brand-red)]">
+          Your inputs changed since this run. Run again.
+        </p>
+      )}
       {stale && !live && (
         <p role="status" data-testid="stale" className="rounded-sm border border-[var(--brand-red)] px-3 py-2 text-[13px] text-[var(--brand-red)]">
           Your inputs differ from the recorded run. Run live to compute them.
@@ -99,7 +110,7 @@ export function RunBar({ stale, log: recorded, plan }: { stale: boolean; log: Lo
       )}
       <div className="flex flex-wrap items-center gap-2 border-t border-[var(--hair-divider)] pt-3">
         <button type="button" className="min-h-11 text-sm font-medium underline-offset-2 hover:underline md:min-h-0" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="log-toggle">
-          {open ? "Hide the log" : `Show the ${live?.trace ? "live " : ""}log (${log.length} lines)`}
+          {open ? "Hide the log" : `Show the ${live ? "live " : ""}log (${log.length} lines)`}
         </button>
         {open && (
           <>

@@ -184,29 +184,56 @@ export interface Lane { id: string; label: string; ours: boolean; note: string |
 export interface Exchange { lanes: Lane[]; lines: ExchangeLine[] }
 
 /** A lane's state under the picture's week, for parties outside the company. */
-function laneNote(id: string, week: number): string | null {
-  if (id === `supplier:${e.outage.supplier}` && week >= e.outage.from_week && week <= e.outage.to_week) return "Stopped";
+function laneNote(id: string, week: number, stop: Stop | null = RECORDED_STOP): string | null {
+  if (stop && id === `supplier:${stop.supplier}` && week >= stop.from && week <= stop.to) return "Stopped";
   if (id === `customer:${e.surge.customer}` && week >= e.surge.from_week && week <= e.surge.to_week) return "Ordering more";
   return null;
 }
 
-/** Recorded messages picked out of the run, in order, between the given parties. */
-export function pickedExchange(picks: Pick[], laneIds: string[], trace: DecisionTrace, week: number): Exchange {
+/** A supplier stop as a run simulated it: who, and the first and last week. */
+export interface Stop { supplier: string; from: number; to: number }
+const RECORDED_STOP: Stop = { supplier: e.outage.supplier, from: e.outage.from_week, to: e.outage.to_week };
+/** In a pick or a lane: any supplier. A lane so named becomes the suppliers the picked messages name. */
+export const ANY_SUPPLIER = "supplier:*";
+const party = (want: string, got: string) => want === got || (want === ANY_SUPPLIER && got.startsWith("supplier:"));
+
+/** Messages picked out of a run, in order, between the given parties. */
+export function pickedExchange(picks: Pick[], laneIds: string[], trace: DecisionTrace, week: number, stop: Stop | null = RECORDED_STOP): Exchange {
   const weeks = agentConversation(trace);
   const lines: ExchangeLine[] = [];
   for (const p of picks) {
     const found = weeks.find((w) => w.week === p.week)?.entries.find((x): x is AgentMessage =>
-      x.kind === "message" && x.sender === p.sender && x.receiver === p.receiver && x.subject === p.subject
+      x.kind === "message" && party(p.sender, x.sender) && party(p.receiver, x.receiver) && x.subject === p.subject
       && x.performative === p.performative && (!p.where || p.where(x.content ?? {})));
     if (!found) continue;
     const refusal = found.performative === "reject" || found.performative === "refuse"
       || (found.subject === "spare_capacity" && found.performative === "propose" && n0(found.content?.spare_units) <= 0);
     lines.push({ n: lines.length + 1, from: found.sender, to: found.receiver, text: named(shortLine(found)), refusal, message: found });
   }
-  const lanes = laneIds.map((l) => ({
-    id: l, label: partyFace(l).ours ? agentLabel(l) : partyFace(l).label, ours: !l.startsWith("supplier:") && !l.startsWith("customer:"), note: laneNote(l, week), role: ROLES[l] ?? null,
+  const spoke = [...new Set(lines.flatMap((l) => [l.from, l.to]).filter((x) => x.startsWith("supplier:")))];
+  const ids = [...new Set(laneIds.flatMap((l) => (l === ANY_SUPPLIER ? spoke : [l])))];
+  const lanes = ids.map((l) => ({
+    id: l, label: partyFace(l).ours ? agentLabel(l) : partyFace(l).label, ours: !l.startsWith("supplier:") && !l.startsWith("customer:"), note: laneNote(l, week, stop), role: ROLES[l] ?? null,
   }));
   return { lanes, lines };
+}
+
+/**
+ * A step's exchange in any run: the step's own picks at the week this run reached it, with
+ * whichever supplier answered. A message the run did not send is left out.
+ */
+export function stepExchangeAt(id: ChapterId, trace: DecisionTrace, week: number, stop: Stop | null): Exchange {
+  const booked = agentConversation(trace).find((w) => w.week === week)?.entries.find((x): x is AgentMessage =>
+    x.kind === "message" && x.sender === "procurement" && x.subject === "spare_capacity" && x.performative === "accept")?.receiver;
+  const any = (x: string) => (x.startsWith("supplier:") && x !== `supplier:${stop?.supplier}` ? booked ?? ANY_SUPPLIER : x);
+  const own = (x: string) => (x === `supplier:${e.outage.supplier}` && stop ? `supplier:${stop.supplier}` : x);
+  return pickedExchange(PICKS[id].map((p) => ({ ...p, week, sender: any(own(p.sender)), receiver: any(own(p.receiver)) })),
+    LANES[id].map((l) => any(own(l))), trace, week, stop);
+}
+
+/** The first week from `from` on in which a message matches; null when the run sent none. */
+export function firstWeek(trace: DecisionTrace, from: number, match: (m: AgentMessage) => boolean): number | null {
+  return agentConversation(trace).find((w) => w.week >= from && w.entries.some((x) => x.kind === "message" && match(x)))?.week ?? null;
 }
 
 /** Who speaks to whom in a step, from the recorded run. A step without agents has lanes and no lines. */
@@ -271,7 +298,7 @@ function laneRank(id: string): number {
 }
 
 /** Every recorded message of one week, in the order it was sent, with every party that spoke. */
-export function weekExchange(trace: DecisionTrace, week: number): Exchange {
+export function weekExchange(trace: DecisionTrace, week: number, stop: Stop | null = RECORDED_STOP): Exchange {
   const entries = agentConversation(trace).find((w) => w.week === week)?.entries ?? [];
   const lines: ExchangeLine[] = entries.filter((x): x is AgentMessage => x.kind === "message").map((m, i) => ({
     n: i + 1, from: m.sender, to: m.receiver, text: named(shortLine(m)), message: m,
@@ -279,7 +306,7 @@ export function weekExchange(trace: DecisionTrace, week: number): Exchange {
       || (m.subject === "spare_capacity" && m.performative === "propose" && n0(m.content?.spare_units) <= 0),
   }));
   const ids = [...new Set(lines.flatMap((l) => [l.from, l.to]))].sort((a, b) => laneRank(a) - laneRank(b) || a.localeCompare(b));
-  const lanes = ids.map((l) => ({ id: l, label: partyFace(l).ours ? agentLabel(l) : partyFace(l).label, ours: !l.startsWith("supplier:") && !l.startsWith("customer"), note: laneNote(l, week), role: ROLES[l] ?? null }));
+  const lanes = ids.map((l) => ({ id: l, label: partyFace(l).ours ? agentLabel(l) : partyFace(l).label, ours: !l.startsWith("supplier:") && !l.startsWith("customer"), note: laneNote(l, week, stop), role: ROLES[l] ?? null }));
   return { lanes, lines };
 }
 
