@@ -75,6 +75,8 @@ import {
   type KpiChoice,
   type StudyFacts,
 } from "./brief.ts";
+import { names } from "./agents.ts";
+import { shortOfBrief, shortOfCard, shortOfNoModel } from "./short.ts";
 import { decideRecommendation, type RuleResult } from "./decisionRule.ts";
 import { replicationsToResolve } from "./evidence.ts";
 import { draftSingleArm, draftStudy, locateArms, progressLine, studyHorizonDays, studyTable, type ArmResult, type ArmState, type StudyArm, waitingCardReply } from "./study.ts";
@@ -195,7 +197,10 @@ export function whatIfHitAnswer(
   wi: WhatIfRun,
   args: { skill: string; utterance: string; personaId?: string | null; enabledAgents: string[]; assumptions?: string[]; offerDecision?: boolean },
 ): { parts: Array<{ kind: string; data: unknown }>; extra: string } {
-  if (wi.outcome.kind !== "hit") return { parts: wi.parts, extra: "" };
+  if (wi.outcome.kind !== "hit") {
+    const short = wi.outcome.kind === "proposed" ? shortOfCard(1, wi.outcome.defaults) : wi.outcome.kind === "no_model" ? shortOfNoModel() : [];
+    return { parts: [...wi.parts, ...short], extra: "" };
+  }
   const asked = parseKpi(args.utterance);
   const table = wi.parts.find((p) => p.kind === "table")?.data as { columns: string[]; rows: string[][] } | undefined;
   const part = briefPart(
@@ -212,7 +217,13 @@ export function whatIfHitAnswer(
   const extra = lead && lead.choice.key !== wi.outcome.kpis[0]?.kpi
     ? ` ${whatIfKpiSentence(lead.choice.label, lead.row, wi.outcome)}${lead.choice.notes.length ? ` ${lead.choice.notes.join(" ")}` : ""}`
     : "";
-  return { parts: part ? [part] : wi.parts, extra };
+  return { parts: part ? [part, ...shortOfBrief(part.data)] : wi.parts, extra };
+}
+
+/** Does a scenario of this project have the planning agents switched on? */
+async function projectPlansWithAgents(ctx: ToolContext): Promise<boolean> {
+  const { data } = await dbOf(ctx).from("scenarios").select("id,recovery_overrides,created_at").eq("project_id", ctx.projectId);
+  return savedAgentSettings((data ?? []) as Array<{ recovery_overrides?: Record<string, unknown> }>) !== null;
 }
 
 /** DF-21: no strategy is defined - the impact alone, by the what-if path
@@ -256,11 +267,15 @@ export async function runDecision(
   // the earlier message its subject came from) asks for them. From the words
   // alone, so the card and its resume choose the same arms.
   const agentsText = [input.utterance, ...(req.subject.from === "history" ? [req.subject.text] : [])].find((t) => AGENTS_WORDS.test(t)) ?? null;
-  if (playbooks.length === 0 && !agentsText) return await impactOnly(ctx, req, input, opts, lead);
+  // Section 37: a project that already plans with the agents and defines no
+  // playbook has one response to compare, so a plain "what should we do?"
+  // compares it. A project with neither still gets the impact alone.
+  const withAgents = agentsText !== null || (playbooks.length === 0 && await projectPlansWithAgents(ctx));
+  if (playbooks.length === 0 && !withAgents) return await impactOnly(ctx, req, input, opts, lead);
 
   // ── 2 MODEL: the section 27 guardrails, unchanged.
   const p = await prepareWhatIf(ctx, req.subject.ask, parseRunChoice(input.utterance));
-  if (!p.ok) return { reply: `${lead}${whatIfReply(p.outcome)}`, parts: [], calls, outcome: p.outcome.kind };
+  if (!p.ok) return { reply: `${lead}${whatIfReply(p.outcome)}`, parts: p.outcome.kind === "no_model" ? shortOfNoModel() : [], calls, outcome: p.outcome.kind };
   const prep = p.prep;
   const what = describeEvents(prep.events);
   const shortWhat = what.replace(/ \(\d+ wk\)/g, "");
@@ -303,7 +318,7 @@ export async function runDecision(
   // playbook than the card ran, found it missing and refused to answer the
   // approved runs (decision-DEC-3). The same question must pick the same
   // strategies at both ends.
-  const agents = agentsText ? planningAgentsEntry(savedAgentSettings(prep.scenarios), statedMoney(agentsText)) : null;
+  const agents = withAgents ? planningAgentsEntry(savedAgentSettings(prep.scenarios), agentsText ? statedMoney(agentsText) : null) : null;
   const room = COMPARISON_ARMS_MAX - 1 - (req.baselineArm ? 1 : 0) - (agents ? 1 : 0);
   const chosen = pool.slice(0, room);
   const leftOut = pool.slice(room).map((pb) => pb.label);
@@ -374,6 +389,8 @@ export async function runDecision(
     if (proposal.duplicate) {
       return { reply: `${lead}${waitingCardReply(cardArms.length === 1 ? "run" : "study", what)}`, parts: [], calls, proposal, outcome: "proposed" };
     }
+    const nameOf = await names(db, ctx.projectId);
+    const disrupted = [...new Set(prep.events.filter((e) => e.target.startsWith("supplier:")).map((e) => nameOf(e.target.slice(9))))];
     const planned = asked.kpi?.label ?? kpiByKey(personaLens(opts.personaId).kpi)?.label ?? "the headline KPI";
     const n = cardArms.length;
     const promise = [
@@ -392,7 +409,7 @@ export async function runDecision(
         (reused.length ? ` Already finished and reused, not run again: ${reused.join(", ")}.` : "") +
         ` Nothing runs until you approve it; once ${n === 1 ? "the run finishes" : "the runs finish"} I'll ${promise.slice(0, -1).join(", ")}${promise.length > 1 ? " and " : ""}${promise[promise.length - 1]}.` +
         (capNote ? ` ${capNote}` : "") + (unread ? ` ${unread}` : "") + assumed,
-      parts: [{ kind: "proposal", data: proposal }],
+      parts: [{ kind: "proposal", data: proposal }, ...shortOfCard(cardArms.length, prep.defaults, disrupted)],
       calls,
       proposal,
       outcome: "proposed",
@@ -673,7 +690,7 @@ export async function runDecision(
     reply: lead + lines.join("\n\n"),
     // The brief IS the answer on a surface that renders it; the per-arm table
     // lives in its details. Without a sound brief the table ships as before.
-    parts: part ? [part] : table ? [table] : [],
+    parts: part ? [part, ...shortOfBrief(part.data)] : table ? [table] : [],
     calls,
     outcome: rule.outcome === "incomplete" ? "incomplete" : "answered",
     interpretation: null,

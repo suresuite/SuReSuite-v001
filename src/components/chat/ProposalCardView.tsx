@@ -36,7 +36,7 @@ import { cn } from "@/lib/utils";
 import { drafterInitials } from "@/lib/chat/drafters";
 import { DARK_HAIRLINES } from "@/lib/chat/partStyles";
 import { FROZEN_CELL, FROZEN_CELL_ON_TINT } from '@/components/shared';
-import { SpecPlan } from "./parts/SpecPlan";
+import { SpecFace, SpecPlan } from "./parts/SpecPlan";
 import type { SpecSummary } from "@/lib/chat/experimentSpecCard";
 import type { ProposalFacts } from "@/lib/chat/proposalFacts";
 
@@ -238,6 +238,48 @@ export function ProposalCardView({
     </>
   );
 
+  const expiry = proposal.status === "proposed" && proposal.expiresLabel
+    ? <div className="mt-1.5 text-[11px] text-muted-foreground">{proposal.expiresLabel}</div>
+    : null;
+  // Inside a two-column wide band this card can be narrower than 320px, and
+  // the viewport no longer says so — the container query does (v2 §5.5).
+  // Below that width the head stacks rather than wrapping the status onto a
+  // line of its own.
+  const head = (
+    <div className={cn('flex flex-wrap items-center gap-2', skin && 'm-cq-stack')}>
+      {/* The initials are text: the proposal class's dark ink on its tint
+          (the rail's own amber was 2.3:1 here). */}
+      <span
+        className={cn(
+          "flex h-[22px] w-[22px] items-center justify-center rounded-sm font-mono text-[9px] font-semibold",
+          skin ? "text-[#6b5414]" : "text-[#6b5414] dark:text-amber-400",
+        )}
+        style={{ background: tint(color, 0.12) }}
+      >
+        {mono}
+      </span>
+      <span className="text-[13px] font-semibold text-foreground">{proposal.agent}</span>
+      <span
+        className={cn(
+          "px-[7px] py-px text-[10.5px] font-medium",
+          skin
+            ? "rounded-[3px] border border-[#d4d4d4] font-mono text-[#525252]"
+            : "rounded-sm bg-[#f4f4f4] text-muted-foreground dark:bg-muted dark:text-neutral-300",
+        )}
+      >
+        {proposal.provenance}
+      </span>
+      {/* aria-live: a status change (applied, expired, from another tab)
+          is announced. The status is always this printed word. */}
+      <span
+        aria-live="polite"
+        className={cn("ml-auto font-mono text-[10px] uppercase tracking-[0.08em]", statusInk(proposal, skin))}
+      >
+        {proposal.status}
+      </span>
+    </div>
+  );
+
   return (
     <div
       role="region"
@@ -253,57 +295,25 @@ export function ProposalCardView({
       )}
       style={{ borderLeft: "2px solid " + color }}
     >
-      {/* Inside a two-column wide band this card can be narrower than 320px,
-          and the viewport no longer says so — the container query does
-          (v2 §5.5). Below that width the head stacks rather than wrapping the
-          status onto a line of its own. */}
-      <div className={cn('flex flex-wrap items-center gap-2', skin && 'm-cq-stack')}>
-        {/* The initials are text: the proposal class's dark ink on its tint
-            (the rail's own amber was 2.3:1 here). */}
-        <span
-          className={cn(
-            "flex h-[22px] w-[22px] items-center justify-center rounded-sm font-mono text-[9px] font-semibold",
-            skin ? "text-[#6b5414]" : "text-[#6b5414] dark:text-amber-400",
+      {spec && (
+        <SpecFace
+          spec={spec}
+          title={proposal.title}
+          provenance={proposal.provenance}
+          status={proposal.status === "proposed" ? null : (
+            <span aria-live="polite" className={cn("ml-auto font-mono text-[10px] uppercase tracking-[0.08em]", statusInk(proposal, skin))}>
+              {proposal.status}
+            </span>
           )}
-          style={{ background: tint(color, 0.12) }}
-        >
-          {mono}
-        </span>
-        <span className="text-[13px] font-semibold text-foreground">{proposal.agent}</span>
-        <span
-          className={cn(
-            "px-[7px] py-px text-[10.5px] font-medium",
-            skin
-              ? "rounded-[3px] border border-[#d4d4d4] font-mono text-[#525252]"
-              : "rounded-sm bg-[#f4f4f4] text-muted-foreground dark:bg-muted dark:text-neutral-300",
-          )}
-        >
-          {proposal.provenance}
-        </span>
-        {/* aria-live: a status change (applied, expired, from another tab)
-            is announced. The status is always this printed word. */}
-        <span
-          aria-live="polite"
-          className={cn("ml-auto font-mono text-[10px] uppercase tracking-[0.08em]", statusInk(proposal, skin))}
-        >
-          {proposal.status}
-        </span>
-      </div>
+        />
+      )}
+      {!spec && head}
 
-      <div className={cn("mt-1.5 text-foreground", spec ? "text-[14.5px] font-semibold leading-[1.35]" : "text-[13.5px] font-medium")}>
-        {proposal.title}
-      </div>
-
-      {spec ? (
+      {!spec && (
         <>
-          {/* What will run: the question, in the words it was stored in. */}
-          {spec.question && (
-            <p className="mb-0 mt-1 text-[13px] leading-[1.5] text-muted-foreground [text-wrap:pretty]">{spec.question}</p>
-          )}
-          <SpecPlan spec={spec} />
+          <div className="mt-1.5 text-[13.5px] font-medium text-foreground">{proposal.title}</div>
+          {detail}
         </>
-      ) : (
-        detail
       )}
 
       {findings.length > 0 && (
@@ -335,9 +345,7 @@ export function ProposalCardView({
         </div>
       )}
 
-      {proposal.status === "proposed" && proposal.expiresLabel && (
-        <div className="mt-1.5 text-[11px] text-muted-foreground">{proposal.expiresLabel}</div>
-      )}
+      {!spec && expiry}
 
       {/* An expired card is not a rejected one: nobody decided against it. */}
       {proposal.status === "expired" && (
@@ -413,8 +421,8 @@ export function ProposalCardView({
         )}
       </div>}
 
-      {/* §30.6: the spec's full table — each arm's schedule and response,
-          the protocol, the policy version — one click down. */}
+      {/* Section 37: who drafted it, the question, the plan, the expiry and
+          the spec's full table, one click down. */}
       {spec && (
         <div className="mt-2.5 border-t border-[--zinc-border]">
           <button
@@ -426,10 +434,21 @@ export function ProposalCardView({
           >
             <ChevronRight aria-hidden="true" className={cn("h-3 w-3 shrink-0 transition-transform", showDetail && "rotate-90")} />
             <span className="min-w-0 flex-1 font-medium [text-wrap:pretty]">
-              Show all settings
+              {showDetail ? "Hide details" : "Show details"}
             </span>
           </button>
-          {showDetail && <div id={detailId}>{detail}</div>}
+          {showDetail && (
+            <div id={detailId}>
+              {head}
+              <div className="mt-1.5 text-[14px] font-semibold leading-[1.35] text-foreground">{proposal.title}</div>
+              {spec.question && (
+                <p className="mb-0 mt-1 text-[13px] leading-[1.5] text-muted-foreground [text-wrap:pretty]">{spec.question}</p>
+              )}
+              <SpecPlan spec={spec} />
+              {expiry}
+              {detail}
+            </div>
+          )}
         </div>
       )}
     </div>
