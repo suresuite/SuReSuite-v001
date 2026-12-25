@@ -1,8 +1,10 @@
-%% AAMAS 2027 demonstration paper, DRAFT.
-%% Every number comes from numbers.tex, which make_figures.py
-%% writes from the published study. Do not type a result by hand.
-%%% Template: the AAMAS 2027 LaTeX template (sigconf). Demonstration papers are not
-%%% double-blind, so this uses the camera-ready variant with author information.
+%%% LaTeX Template for AAMAS-2027 (based on sigconf.tex)
+%%% Prepared by the AAMAS-2027 Publication Chairs based on the version from AAMAS-2026.
+
+%% Every result comes from numbers.tex, which make_figures.py writes from the published
+%% study. Do not type a result by hand.
+
+%%%% Demonstration papers are not double-blind, so this uses the camera-ready variant.
 \documentclass[sigconf]{aamas}
 
 \usepackage{balance} % for balancing columns on the final page
@@ -45,18 +47,18 @@ on Autonomous Agents and Multiagent Systems (AAMAS 2027)}{3--7 May 2027}{Hanoi, 
 
 \begin{document}
 
-\title[SuReSuite: A SUpply chain REsilience Suite (co-simulation platform) with Planning Agents and Controlled LLMs]{SuReSuite: A SUpply chain REsilience Suite (co-simulation platform) with Planning Agents and Controlled LLMs}
+\title[SuReSuite: A Supply Chain Resilience Co-simulation Suite]{SuReSuite: A Supply Chain Resilience Co-simulation Suite with Planning Agents and Controlled LLMs}
 
 \author{Phu Nguyen}
 \affiliation{
-  \institution{Berlin School of Economics and Law (HWR Berlin)}
+  \institution{Berlin School of Economics and Law}
   \city{Berlin}
   \country{Germany}}
 \email{phu.nguyen@hwr-berlin.de}
 
 \author{Dmitry Ivanov}
 \affiliation{
-  \institution{Berlin School of Economics and Law (HWR Berlin)}
+  \institution{Berlin School of Economics and Law}
   \city{Berlin}
   \country{Germany}}
 \email{dmitry.ivanov@hwr-berlin.de}
@@ -64,16 +66,15 @@ on Autonomous Agents and Multiagent Systems (AAMAS 2027)}{3--7 May 2027}{Hanoi, 
 \begin{abstract}
 Supply chain disruptions force manufacturers to replan quickly. Traditional planning
 reacts late, follows a fixed planning cycle, and allocates resilience investments
-poorly. We demonstrate \emph{SuReSuite} (Supply chain Resilience Suite), a web platform
-on which planners apply a multi-agent system (MAS) to their own supply chain. Seven
-planning agents work with supplier and customer agents before, during, and after a
-disruption. They identify nexus materials, trace disruption signals from tier-2
-suppliers, negotiate through FIPA protocols, and test alternative plans in a digital
-shadow. In the agentic AI option, LLM advisors propose planning parameters, and an LLM
-assistant explains the agents' decisions from their decision trace. Role-based access
-control protects the data. In the pilot case, a supplier disruption combined with a
-demand surge, the agents raise the fill rate from \FillStatic\% under traditional
-planning to \FillTower\%. At the demonstration, visitors try SuReSuite themselves.
+poorly. We demonstrate \emph{SuReSuite} (Supply Chain Resilience Suite), a web-based
+co-simulation platform on which users, such as supply chain planners and managers, apply a
+multi-agent system (MAS) to their own supply chain. Seven planning agents work with
+supplier and customer agents before, during, and after a disruption. They identify nexus
+materials, trace disruption signals from tier-2 suppliers, negotiate, and test alternative
+plans in a digital shadow. In the agentic AI option, LLM advisors propose planning
+parameters, and an LLM assistant explains the agents' decisions from their decision trace.
+In the pilot case, a supplier disruption combined with a demand surge, the agents raise the
+fill rate from \RFillTrad\% under traditional planning to \RFillAgents\%.
 \textbf{Video:} \videourl.
 \end{abstract}
 
@@ -85,12 +86,13 @@ planning to \FillTower\%. At the demonstration, visitors try SuReSuite themselve
 Supply chains face frequent and often unexpected
 disruptions~\cite{ivanov2020viability,dolgui2018ripple}. When a supplier is disrupted,
 a manufacturer must replan its material flows before customer orders are lost. In
-practice, this is hard. Disruption signals from deep-tier suppliers arrive weeks late.
-Plans are fixed for the planning cycle. Procurement, production, and sales decide
-separately. And firms often allocate resilience investments by
-spend~\cite{simchilevi2015}. Nexus supplier, nexus material, and ripple effect theory
-suggest instead that they should follow the structural position of a node in the supply
-chain network~\cite{yan2015nexus,nguyen2026nexus,dolgui2018ripple}.
+practice, this is a labor-intensive task that requires close coordination. Disruption
+signals from deep-tier suppliers arrive weeks late, plans are fixed for the planning
+cycle, and departments make many critical decisions separately. Moreover, firms often
+allocate resilience investments by spend~\cite{simchilevi2015}. Nexus supplier, nexus
+material, and ripple effect theory suggest instead that these investments should follow
+the structural position of a node in the supply chain
+network~\cite{yan2015nexus,nguyen2026nexus,dolgui2018ripple}.
 
 MAS have long been proposed for supply chain planning, and recent work revisits
 agent-based supply chain automation~\cite{xu2021bots}. Agents negotiate supply and
@@ -99,28 +101,28 @@ demonstrations~\cite{mohammad2019scml,mohammad2026procurement}. Digital twins le
 planners test decisions in simulation before execution~\cite{ivanov2021twin}. Yet no
 platform lets planners apply such agents to their own supply chain. Planners also need
 a clear problem-solving path under pressure, a trusted data baseline, and strong data
-governance. Supply chain data are sensitive, and a leak can cause serious damage.
+governance, because supply chain data are sensitive.
 
 SuReSuite closes this gap with three contributions. First, a MAS in which seven
 planning agents work with supplier and customer agents before, during, and after a
 disruption. Planners can explore emergent behavior, save time on repetitive tasks, and
 collaborate across departments. Second, weekly planning with a digital shadow. The
-planning lead tests alternative plans in simulation and executes the best one, which
-reduces decision-making time. Third, a controlled use of
-LLMs~\cite{park2023generative,yao2023react,wang2024survey,guo2024llmmas}. LLMs advise the
-agents only through a simulation check and explain results only from the agents'
-records. Every LLM contribution can be traced and audited, and planners stay in control.
+planning lead tests alternative plans in simulation and executes the best one. Third, a
+controlled use of LLMs~\cite{park2023generative,yao2023react,wang2024survey,guo2024llmmas}.
+Planning parameters proposed by an LLM take effect only after a simulation check, and the
+LLM assistant explains results only from the agents' records. Every LLM contribution can
+be traced and audited, and planners stay in control.
 
 \section{Use Cases}
-SuReSuite implements three use cases (Table~\ref{tab:cases}). Each is a planning problem
-before, during, or without a disruption. Planners work with them in two views. The
-Control Tower page is the structured view: it guides planners through each use case and
-shows the agents' messages and results. The Project Intelligence page is the
-unstructured view: an LLM-powered chat for planners' own questions and new scenarios.
+SuReSuite implements three use cases (Table~\ref{tab:cases}). Planners work with them in
+two views. The Control Tower page is the structured view: it guides planners through each
+use case and shows the agents' messages and results. The Project Intelligence page is the
+unstructured view: a chat with the LLM assistant for planners' own questions and new
+scenarios.
 
 % Results: numbers.tex, from the study the Control Tower page shows.
 \begin{table*}[t]
-  \caption{The three use cases of SuReSuite: the planning problem, what the agents do, and the result against traditional planning in the same scenario.}
+  \caption{The three use cases of SuReSuite: the planning problem, what the agents do, traditional planning, and the result.}
   \label{tab:cases}
   \footnotesize
   \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.10\textwidth}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}@{}}
@@ -128,33 +130,32 @@ unstructured view: an LLM-powered chat for planners' own questions and new scena
     Use case & Planning problem & What the agents do & Traditional planning & Result \\
     \midrule
     Supplier disruption &
-      The main supplier of a key material is disrupted for \OutWeeks\ weeks, while a key
-      customer's demand rises to \SurgeFactor\ times its usual level. &
-      Before: the network analyst identifies nexus materials. Financial control
-      allocates the resilience budget to them first. During: procurement runs a contract
-      net and bids for spare capacity. Production adds overtime. Fulfillment asks
-      customers to move orders. &
-      Allocates resilience investments by spend. Keeps its plan during the disruption. &
-      Fill rate \FillStatic\% (traditional) vs.\ \FillTower\% (agents). \\
+      The main supplier of a key material is disrupted for \OutWeeks\ weeks, while the
+      demand of a key customer surges. &
+      Before: the network analyst identifies nexus materials, and financial control
+      allocates the resilience budget to them first. During: procurement bids for spare
+      capacity at the alternative supplier, production requests overtime, and fulfillment
+      asks customers to push out orders. &
+      Keeps its plan during the disruption. &
+      Fill rate: \RFillTrad\% with traditional planning, \RFillAgents\% with the agents. \\
     \addlinespace
     Disruption signal &
-      A tier-2 supplier reports a problem that will reach a tier-1 supplier
-      \Notice\ weeks later, or may not materialize. &
-      The risk sensor traces the signal to the affected tier-1 supplier and follows it
-      every week. Procurement orders extra stock and capacity early. Financial control
-      approves or refuses the extra cost. &
+      A tier-2 supplier reports a problem that may disrupt a tier-1 supplier
+      \Notice\ weeks later. &
+      The network analyst traces the signal to the affected tier-1 supplier. The risk
+      sensor updates its estimate every week. Procurement orders extra stock and spare
+      capacity early, and financial control approves or refuses the extra cost. &
       Learns of the disruption from late deliveries. &
-      Lost sales of the agents: \euro\LostNoSignal\ without the signal,
-      \euro\LostSignal\ with it. \\
+      Lost sales with the agents: \euro\RLostNoSignal\ without the signal,
+      \euro\RLostSignal\ with it. \\
     \addlinespace
     Business as usual &
-      No supplier is disrupted, but a key customer's demand rises to \SurgeFactor\ times
-      its usual level. &
-      The agents replan every week. When demand exceeds capacity, the planning lead tests
-      alternative plans in the digital shadow. Production adds overtime. Fulfillment asks
-      customers to move orders. &
+      No supplier is disrupted, but the demand of a key customer surges. &
+      The agents replan every week. The planning lead tests alternative plans in the
+      digital shadow, production requests overtime, and fulfillment asks customers to push
+      out orders. &
       Keeps its plan. &
-      Fill rate \SurgeFillStatic\% (traditional) vs.\ \SurgeFillTower\% (agents). \\
+      Fill rate: \RSurgeTrad\% with traditional planning, \RSurgeAgents\% with the agents. \\
     \bottomrule
   \end{tabular}
 \end{table*}
@@ -164,73 +165,72 @@ unstructured view: an LLM-powered chat for planners' own questions and new scena
 \begin{figure}[t]
   \centering
   \resizebox{\columnwidth}{!}{\input{figures/fig-architecture}}
-  \caption{Architecture of SuReSuite. The agent team is rule-based. In the agentic AI
-  option, the agents marked AI consult LLM advisors (grey). The simulation check (blue)
-  accepts a proposal only if it is better.}
-  \Description{The SuReSuite platform: the user and an LLM assistant above it; inside,
-  LLM advisors and a simulation check, seven agents joined by a message bus (two marked AI),
-  a weekly planning cycle, and the simulation engine with suppliers, focal plant,
-  customers, the three flows, the planning policies, and role-based access.}
+  \caption{Architecture of SuReSuite. The planning agents are rule-based. In the agentic AI
+  option, the two agents marked AI consult LLM advisors (grey). Plans and LLM proposals are
+  tested in the digital shadow (blue).}
+  \Description{The SuReSuite platform in four layers, with the user and the LLM assistant
+  above it. From the bottom: data and governance; the simulation engine with supplier
+  agents, focal plant, customer agents, planning policies, and the digital shadow; the
+  multi-agent system with the planning lead and six other planning agents; and the LLM
+  advisors with the simulation check. A weekly planning cycle joins the agents and the
+  simulation engine, and a decision trace leads from the agents to the LLM assistant.}
   \label{fig:arch}
 \end{figure}
 
 SuReSuite is a collaborative web platform with four layers (Fig.~\ref{fig:arch}).
-\emph{Data.} Users connect their supply chain data, for example from their ERP system,
-instead of uploading files. Role-based access control assigns the roles user, data
-owner, and modeler. It governs who reads and changes which data. Every result refers to
-the data version that produced it. \emph{Network analysis.} The platform builds the
-supply chain network from the data and identifies nexus materials and nexus suppliers.
-\emph{Simulation.} Modelers set up a discrete-event model of suppliers, the focal plant,
-and customers, with sourcing, production, inventory control, and demand management
-policies. Guardrails ensure a valid simulation design. The platform verifies the model,
-determines the number of replications, and detects the warm-up period. Each engine
-version is archived for reproducibility. \emph{Resilience strategies.} Predefined
-playbooks form a pool of resilience strategies, such as alternative suppliers, risk
-mitigation inventory, and overtime. Agents and planners select from this pool.
+\emph{Data and governance.} Users upload their supply chain data or import product data
+from a linked ERP system. Role-based access control with the roles user, data owner, and
+modeler governs who reads and changes which data. Every result refers to the data version
+that produced it. From these data, the network analysis builds the supply chain network
+and identifies nexus materials and nexus suppliers. \emph{Simulation engine.} Modelers set
+up a discrete-event model of suppliers, the focal plant, and customers, with sourcing,
+production, inventory control, and demand management policies. Predefined playbooks add
+resilience strategies, such as alternative suppliers and risk mitigation inventory. The
+platform verifies the model, determines the number of replications, and detects the warm-up
+period. Each engine version is archived for reproducibility. \emph{Multi-agent system}
+and \emph{LLM advisors.} The planning agents plan, and the simulation engine executes
+their plans week by week. In the agentic AI option, LLM advisors support two of the agents.
 
 \section{Multi-Agent System}
-Seven planning agents work for the focal plant. The planning lead coordinates the team.
-The others are the risk sensor, network analyst, procurement, production, fulfillment,
-and financial control agents. Suppliers and customers have their own agents. The agents
-communicate through FIPA communicative acts~\cite{fipa2002}. Procurement runs a
-contract net~\cite{smith1980} with the supplier agents and bids up to a price limit.
-Financial control approves an extra cost only where the margin it protects is higher.
-Production requests overtime where the additional sales cover its cost. Fulfillment
-asks customer agents to push out orders that cannot be met.
+Seven planning agents work for the focal plant. The planning lead coordinates the
+risk sensor, network analyst, procurement, production, fulfillment, and financial control
+agents. Suppliers and customers have their own agents. The agents communicate through
+FIPA communicative acts~\cite{fipa2002}. Procurement runs a contract
+net~\cite{smith1980} with the supplier agents and bids for spare capacity up to a price
+limit. Production requests overtime where the additional sales cover its cost.
+Fulfillment asks customer agents to push out orders that cannot be met. Financial control
+approves an extra cost only within the budget and where the margin it protects is higher.
 
 \looseness=-1
-The agents replan every week, before, during, and after a disruption
-(Table~\ref{tab:cases}). When a disruption signal arrives, a supplier is disrupted, or
-demand exceeds capacity, the planning lead tests alternative plans in the digital
-shadow. The test uses the agents' current estimates, not the actual disruption. The
-planning lead then executes the best plan. All messages and decisions are recorded in a
-decision trace.
+The agents replan every week. When a disruption signal arrives, a supplier is disrupted,
+or demand exceeds capacity, the planning lead tests alternative plans in the digital
+shadow, a copy of the simulation that uses the agents' current estimates, not the actual
+disruption. The planning lead then executes the best plan. All messages and decisions are
+recorded in a decision trace.
 
-The team is rule-based by default. In the agentic AI option, it also consults LLMs.
-When a disruption signal or a customer forecast arrives, an LLM risk advisor estimates
-its severity, start, and duration. An LLM planning advisor selects planning parameters,
-such as safety stock, overtime, and bid limits. It may not set quantities, prices, or
-orders. The simulation check accepts a proposal only if it improves the rule-based plan.
-An LLM assistant answers planners' why and what-if questions. It reads the decision
-trace through tools, cites its records, and sets up what-if scenarios for the
-simulation engine. In both roles, the results come from the simulation, not from the LLM.
+The planning agents are rule-based by default. In the agentic AI option, two of them also
+consult LLM advisors. When a disruption signal arrives, the risk advisor estimates its
+severity, start, and duration for the risk sensor. The planning advisor proposes planning
+parameters to the planning lead, such as safety stock, overtime, and bid limits. It may
+not set quantities, prices, or orders. The simulation check tests each proposal in the
+digital shadow and accepts it only if it improves the rule-based plan. The LLM assistant
+answers planners' why and what-if questions. It reads the decision trace through tools,
+cites its records, and sets up what-if scenarios for the simulation engine. All results
+come from the simulation, not from an LLM.
 
 \section{Results and Conclusion}
 The pilot case is a fictional manufacturer with eleven suppliers, ten materials, and two
-customers. We use \Reps\ paired replications per scenario and \NoticeReps\ for the value
-of the signal. In the first use case, other buyers also compete for the capacity of the
-alternative supplier. Traditional planning reaches a fill rate of \FillStatic\%. Agents
-that replan every week reach \FillVone\%, close to weekly central planning
-(\FillCentral\%). Overtime raises the fill rate to \FillOvertime\%, and negotiation with
-customers to \FillCustomers\%. Compared with traditional planning, lost sales fall from
-\euro\LostStatic\ to \euro\LostTower, and net revenue rises by \euro\DeltaNet.
+customers. We compare the agents with traditional planning in \Reps\ paired replications.
+In the first use case, traditional planning reaches a fill rate of \RFillTrad\%. Weekly
+replanning by the agents raises it to \RFillReplan\%, similar to weekly central
+planning. Overtime and negotiation with
+customers raise it to \RFillAgents\%. Net revenue rises by about \euro\RDeltaNet.
 
-The case also shows limits. The resilience budget of \euro\Budget\ covers every
-material, so allocation to nexus materials and by spend perform the same. If the signal
-does not materialize, the full agent team earns \euro\AlarmCost\ less than agents that
-only replan, because of its advance stock. Tests in the digital shadow change the plan \Switched\ times per
-run, without further gain. The simulation check accepts the LLM proposal in only
-\LlmUsedB\ of \LlmRunsB\ replications.
+The case also shows limits. Allocating the resilience budget to nexus materials or by
+spend leads to the same fill rate, because the budget covers every material. If a
+disruption signal does not materialize, the advance stock costs more than it protects. The
+simulation check accepts the LLM proposal in only \LlmUsedB\ of \LlmRunsB\ replications, so
+the LLM advisors do not improve the result in this case.
 
 Planners can thus use MAS to prepare for, respond to, and recover from disruptions.
 Next, we apply SuReSuite to industrial supply chains.
@@ -262,22 +262,22 @@ or a poster stand.
 
 \paragraph{Demonstration plan.} We first introduce SuReSuite briefly. Visitors then try
 the platform themselves, live at \demourl, and explore how the agents work and interact.
-They use two interfaces:
+They use two pages:
 \begin{enumerate}
   \item The \textbf{Control Tower page} (Table~\ref{tab:cases}). Visitors select a use
         case and define a supplier disruption: which supplier is disrupted, when, for how
         long, and the resilience budget. Week by week, the page shows the agents'
-        messages next to the result of traditional planning. The procurement agent
-        requests capacity from the supplier agents and bids for it, the financial
-        control agent approves or refuses the extra cost, and the fulfillment agent asks
-        the customer agents to push out orders. Visitors can open any agent or message
-        to see its rule, inputs, and reason.
-  \item The \textbf{Project Intelligence page} (Fig.~\ref{fig:pi}), where visitors
-        question the LLM assistant about the same run. They ask why the agents acted
-        (``Why did financial control refuse the extra microcontrollers in week 24?'') and what would happen in another
-        scenario (``What if the disruption at Kestrel Microsystems started two weeks earlier?'').
-        The LLM assistant answers from the decision trace, cites the records it used,
-        and starts the new run, so that visitors can compare both results.
+        messages next to the result of traditional planning. Procurement requests spare
+        capacity from the supplier agents and bids for it, financial control approves or
+        refuses the extra cost, and fulfillment asks the customer agents to push out
+        orders. Visitors can open any agent or message to see its rule, inputs, and reason.
+  \item The \textbf{Project Intelligence page} (Fig.~\ref{fig:pi}). Visitors question the
+        LLM assistant about the same run. They ask why the agents acted (``Why did
+        financial control refuse the extra microcontrollers in week 24?'') and what would
+        happen in another scenario (``What if the disruption at Kestrel Microsystems
+        started two weeks earlier?''). The LLM assistant answers from the decision trace
+        and cites the records it used. For a what-if question, it proposes a new
+        simulation run, and visitors compare both runs.
 \end{enumerate}
 Visitors continue at their own pace while we answer their questions. If the internet
 connection fails, the Control Tower page replays recorded runs offline; the Project

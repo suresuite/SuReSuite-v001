@@ -1,7 +1,7 @@
 # AAMAS 2027 demonstration paper (draft)
 
-> AUTHORED. The draft of the AAMAS 2027 demonstration paper, *SuReSuite: A Multi-Agent
-> Platform for Supply Chain Resilience* (the P-X.2 agent team). Due 27 December 2026 (AoE) on OpenReview, with a video of at
+> AUTHORED. The draft of the AAMAS 2027 demonstration paper, *SuReSuite: A Supply Chain
+> Resilience Co-simulation Suite with Planning Agents and Controlled LLMs* (the P-X.2 agent team). Due 27 December 2026 (AoE) on OpenReview, with a video of at
 > most 5 minutes whose link goes on page 1. The storyline it follows is
 > `docs/demo/storyline.md`.
 
@@ -64,17 +64,15 @@ a disruption**, light bands for layers, uppercase small-caps headers, blue badge
 - **Table 1** describes the three use cases: the planning problem, what the agents do,
   traditional planning, and the result. Every step of the study stays in
   `table-ladder.tex`.
-- **Fig. 1, the platform** is SuReSuite itself: the user (e.g., supply chain planner,
-  manager) and the LLM assistant above the platform, and inside it three bands: LLM
-  advisors (grey) with the blue simulation check; the agent team, where a purple AI
-  badge marks the two agents (risk sensor, planning lead) that consult an LLM in the
-  agentic AI option; and the simulation engine and platform governance (suppliers,
-  focal plant, customers; physical, information and financial flows; sourcing,
-  production, inventory control, and demand management and forecast policies;
-  role-based access for user, data owner, modeler). A weekly planning cycle joins the
-  team and the engine: state and disruption signals up, orders and plans down. The
-  platform UI (`src/lib/sim/towerAgents.ts`) still names the agents Risk, Sales and
-  Finance.
+- **Fig. 1, the platform** shows the four layers of the System Architecture section, under
+  the same names: data and governance; simulation engine (with the digital shadow);
+  multi-agent system (seven planning agents); LLM advisors (with the simulation check).
+  The user and the LLM assistant stand above the platform. Blue marks a test in the
+  digital shadow; a purple AI badge marks the two agents (risk sensor, planning lead) that
+  consult an LLM advisor. The risk advisor's estimate goes to the risk sensor directly;
+  only the planning advisor's proposal passes the simulation check.
+- **Numbers.** The paper prints few results, rounded as in the video: the `R...` macros of
+  `numbers.tex`. The exact figures stay in the other macros.
 - The line palette (blue `#2563EB`, greys `#6B6B6B` and `#A3A3A3`, red `#DC2626`)
   was checked with the dataviz palette validator for colour-vision separation and
   contrast. The light grey sits below 3:1 contrast, so it carries a direct label.
