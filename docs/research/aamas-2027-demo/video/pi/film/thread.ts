@@ -14,6 +14,7 @@ const { matchSkill } = await import(`${CHAT}skills/index.ts`);
 const { runSkillTurn } = await import(`${CHAT}skills/runner.ts`);
 const { makeRequestBudget } = await import(`${CHAT}budgets.ts`);
 // deno-lint-ignore no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
 
 const [study, inspection]: Row[] = JSON.parse(await Deno.readTextFile(Deno.args[0]));
