@@ -6,7 +6,7 @@
 
 import type { ReactNode } from "react";
 import {
-  PageTitle, InShort, Section, P, Defs, Details, DocTable, Callout, DocLink, Term, RelatedCards, Provenance, Bullets,
+  PageTitle, InShort, Section, P, Defs, DocTable, Callout, DocLink, Term, RelatedCards, Provenance,
 } from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
 import { EXAMPLE_RUNS, INTERNAL_ROWS, KPI_GROUPS, KPI_TEXT, LIBRARY_KPIS, type KpiText } from "@/components/docs/kpiText";
@@ -101,13 +101,18 @@ export default function KpisAndResilienceIndex() {
             { term: "N", def: "How many repeats have a number for this row." },
           ]}
         />
+        <P>
+          For a paper or a report, take the wording from{" "}
+          <DocLink to="kpis-and-resilience-index#definitions">Exact definitions</DocLink>.
+        </P>
       </Section>
 
       <Section id="window-and-availability" title="Which weeks count">
         <P>
           Only the measured weeks. The weeks before them, the <DocLink to="glossary#warm-up">warm-up</DocLink>, are left
-          out, and so is what is left at the end: a run measures 52 weeks at most. The example runs for 65 weeks. 8 are
-          warm-up, 52 are measured, and 5 are not. <DocLink to="scenarios#the-settings">How to choose these weeks</DocLink>
+          out, and so is what is left at the end: a run measures 52 weeks at most, and a shorter run fewer. The example runs
+          for 65 weeks. 8 are warm-up, 52 are measured, and 5 are not.{" "}
+          <DocLink to="scenarios#the-settings">How to choose these weeks</DocLink>
         </P>
         <P>
           Money and lost units are totals over the measured weeks. Stock is their average, and the backlog is that of the
@@ -194,6 +199,54 @@ export default function KpisAndResilienceIndex() {
         </P>
       </Section>
 
+      <Section id="definitions" title="Exact definitions, for a paper">
+        <Defs
+          items={[
+            {
+              term: "Fill rate (α)",
+              def: "Σ price × units delivered in the week of the order ÷ Σ price × units ordered, over all measured weeks and customers. The screen adds an α, but most textbooks would call it a β measure (β service level), because it asks how much was delivered on time, not in how many weeks nothing was missing. Unlike the usual β, it weighs every unit with its price.",
+            },
+            {
+              term: "Weekly fill rate",
+              def: "The same for one week. A week without any order counts as 100%.",
+            },
+            {
+              term: "Measured weeks",
+              def: "They begin after the warm-up. Their number is the length of the run less 13, but never more than 52, and they never go past the end of the run.",
+            },
+            {
+              term: "Reported value",
+              def: "Mean ± t · s ÷ √n. n is the number of repeats with a value, s their standard deviation, and t the 97.5% quantile of Student's t distribution with n − 1 degrees of freedom.",
+            },
+            {
+              term: "The band",
+              def: "The mean weekly fill rate from the end of the warm-up to the start of the first disruption, less 2 percentage points.",
+            },
+            {
+              term: "Time to survive",
+              def: "The weeks from the start of the first disruption to the first week below the band. It has no value if service never falls below it.",
+            },
+            {
+              term: "Time to recover",
+              def: "The weeks from the start of the first disruption to the first week from which the weekly fill rate stays in the band for three weeks (fewer at the end of the measured weeks). It is 0 if service never falls below the band, and has no value if it does not come back.",
+            },
+            {
+              term: "Repeats without a value",
+              def: (
+                <>
+                  Some repeats have no time to recover or time to survive. They are left out of the mean, and the note under
+                  the row says how many (<DocLink to="glossary#censored">censored</DocLink>).
+                </>
+              ),
+            },
+            {
+              term: "Utilization",
+              def: "The sum of what was used ÷ the sum of what was available, not the mean of the weekly values.",
+            },
+          ]}
+        />
+      </Section>
+
       <Section id="index-formula" title="The Resilience Index, for researchers">
         <P>
           <strong>No screen and no run of the application shows a Resilience Index.</strong> It is a score from 0 to
@@ -235,42 +288,6 @@ export default function KpisAndResilienceIndex() {
             </div>
           ))}
         </dl>
-        <Details title="Definitions for a methods section">
-          <Bullets
-            items={[
-              <>
-                <strong>Fill rate</strong>: Σ price × units delivered in the week of the order ÷ Σ price × units
-                ordered, over all measured weeks and customers. The screen adds an α. Most textbooks would call it a β
-                measure, because it asks how much was delivered on time, not in how many weeks nothing was missing. Unlike
-                the usual β, it weighs every unit with its price.
-              </>,
-              <>
-                <strong>Weekly fill rate</strong>: the same for one week. A week without any order counts as 100%.
-              </>,
-              <>
-                <strong>The band</strong>: the mean weekly fill rate from the end of the warm-up to the start of the first
-                disruption, less 2 percentage points.
-              </>,
-              <>
-                <strong>Time to survive</strong>: the weeks from the start of the first disruption to the first week below
-                the band. It has no value if service never falls below it.
-              </>,
-              <>
-                <strong>Time to recover</strong>: the weeks from the start of the first disruption to the first week from
-                which the weekly fill rate stays in the band for three weeks (fewer at the end of the measured weeks). It is
-                0 if service never falls below the band, and has no value if it does not come back.
-              </>,
-              <>
-                Repeats without a value for time to recover or time to survive are left out of the mean, and the note
-                under the row says how many (<DocLink to="glossary#censored">censored</DocLink>).
-              </>,
-              <>
-                <strong>Utilization</strong>: the sum of what was used ÷ the sum of what was available, not the mean of
-                the weekly values.
-              </>,
-            ]}
-          />
-        </Details>
       </Section>
 
       <Section id="related" title="Next">

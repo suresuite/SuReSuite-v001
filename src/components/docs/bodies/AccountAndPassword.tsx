@@ -86,8 +86,8 @@ export default function AccountAndPassword() {
           it came from you, and gives you a temporary password. Go on as at the first sign-in.
         </P>
         <P>
-          The page answers the same for every address, also for one without an account. If you hear nothing, contact your
-          administrator directly.
+          The page answers the same for every address, also for one without an account. If you hear nothing, write to the
+          address under <strong>No account yet</strong> on the sign-in page.
         </P>
         <Callout tone="warning" title="Nobody needs your current password">
           <p>A super admin can set a new one without it. If somebody asks you for it, do not give it.</p>
@@ -141,7 +141,7 @@ export default function AccountAndPassword() {
           items={[
             {
               q: "“Invalid email or password, or the account is suspended or its organization's access period has ended.”",
-              a: "One message for all these cases. Type the password again, slowly. If it still fails, ask your administrator which of the three it is.",
+              a: "One message for all these cases. Type the password again, slowly. If it still fails, write to the address under No account yet on the sign-in page and ask which of the three it is.",
             },
             {
               q: "You clicked Update password, and nothing seems to happen.",
@@ -162,7 +162,7 @@ export default function AccountAndPassword() {
             },
             {
               q: "You were signed out in the middle of your work.",
-              a: "Your account was suspended, or the access of your organization has ended. Ask your administrator.",
+              a: "Your account was suspended, or the access of your organization has ended. Only a super admin can change that. Write to the address on the sign-in page, under No account yet.",
             },
             {
               q: "Your projects are gone.",

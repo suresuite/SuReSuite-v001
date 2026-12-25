@@ -325,8 +325,8 @@ fields:
     unit_source: none
     meaning: >-
       How many days the weekly results of a run are kept. A new organization starts with 90.
-      Empty means for ever. The results of a pinned run, and of the run behind a Validated
-      Model, are always kept.
+      Empty means for ever. The results somebody kept with the button Keep series, and those
+      of the run behind a Validated Model, always stay.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []

@@ -50,7 +50,7 @@ export default function FirmLevelNetwork() {
         <P>
           The project must have the deep tier{" "}
           <DocLink to="deep-tier-nodes#before-you-start">switched on</DocLink>, and only the person who created the project
-          or an administrator can upload the files. The application calculates the prominence right after the upload.
+          or an account with the role Admin can upload the files. The application calculates the prominence right after the upload.
         </P>
       </Section>
 

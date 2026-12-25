@@ -19,6 +19,7 @@ import { StaticRouter } from "react-router-dom/server";
 import { describe, expect, it } from "vitest";
 import AllTables from "../bodies/AllTables";
 import FieldIndex from "../bodies/FieldIndex";
+import WhereANumberCameFrom from "../bodies/WhereANumberCameFrom";
 import { TIERS } from "../generated/dataModel.generated";
 import { REFERENCE_TABLES } from "../generated/reference.generated";
 import { DIRECT_UPLOADS, typed, UPLOAD_ROUTES, uploadAssetFor } from "../tableFacts";
@@ -41,6 +42,19 @@ const hasUpload = (table: string) => {
   const asset = uploadAssetFor(REFERENCE_TABLES.find((t) => t.table === table)!);
   return Boolean(asset && UPLOAD_ROUTES[asset.id]);
 };
+
+describe("the coloured dots of the policy grid", () => {
+  it("are named in words, in the colour the grid draws", () => {
+    const word: Record<string, string> = {
+      "#14b8c4": "blue-green", "#e0930b": "orange", "#7c3aed": "violet", "#bf2330": "red", "#111111": "black", "#d4d4d4": "grey",
+    };
+    const rows = [...render(WhereANumberCameFrom).matchAll(
+      /background:(#[0-9a-f]{6})"><\/span><span>[^<]+<span[^>]*>\(([^)]+)\)/gi,
+    )].map(([, hex, name]) => [hex.toLowerCase(), name]);
+    expect(rows.length).toBeGreaterThan(7);
+    for (const [hex, name] of rows) expect(name, hex).toBe(word[hex]);
+  });
+});
 
 describe("the reference pages", () => {
   it("print no internal code in a description", () => {

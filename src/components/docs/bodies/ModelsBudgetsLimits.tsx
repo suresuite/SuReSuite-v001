@@ -26,7 +26,7 @@ export default function ModelsBudgetsLimits() {
         </P>
         <P>
           The choice matters only for questions that an AI model answers. Many questions about a project follow{" "}
-          <DocLink to="ai-assistant#where-your-words-go">fixed steps</DocLink> and use no model.
+          <DocLink to="ai-assistant#where-your-words-go">fixed steps</DocLink>. There a model adds a few sentences at most.
         </P>
       </Section>
 
@@ -120,6 +120,16 @@ export default function ModelsBudgetsLimits() {
                 <>
                   On the same page, under <strong>Features</strong>, set <strong>AI Assistant</strong> to{" "}
                   <strong>Deny</strong>. The row <strong>AI Assistant Button</strong> hides only the round button.
+                </>
+              ),
+            },
+            {
+              term: "Take it away from a whole organization",
+              def: (
+                <>
+                  Under Super Admin › Organizations, open <strong>Access defaults…</strong> and deny it there:{" "}
+                  <DocLink to="organizations-and-members#change">Change an organization</DocLink>. A person who is allowed it
+                  by name keeps it.
                 </>
               ),
             },

@@ -136,7 +136,9 @@ export default function InboundLogistics() {
               <strong>The cheapest supplier gets the orders.</strong> When two rows have the same
               price, the one with the shorter lead time does. You can choose another{" "}
               <DocLink to="glossary#main-supplier">main supplier</DocLink> on the{" "}
-              <DocLink to="supplier-stage">Supplier stage</DocLink> of the Policies page.
+              <DocLink to="supplier-stage">Supplier stage</DocLink> of the Policies page. The application stores the
+              choice the first time somebody opens that page and may edit it. From then on new prices do not change it:
+              after an upload, check <strong>Primary</strong> there.
             </>,
             <>
               <strong>Delivery times count in whole weeks.</strong> 10 days become 1 week, and so

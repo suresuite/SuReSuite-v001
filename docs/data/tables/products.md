@@ -322,7 +322,7 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| blank | the demand shape of the scenario, which is `poisson` in every scenario you create in the application | `default` | — |
+| blank | `poisson`. That is the demand shape of every scenario the application creates, and no screen changes it | `default` | — |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -400,7 +400,7 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| blank | 0.3 | `default` | a warning you accept before the run starts |
+| blank | 0.3, which only the shapes `triangular` and `negbin` use | `default` | a warning you accept before the run starts |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -897,6 +897,6 @@ for one you did.
 
 ---
 
-*Generated from data contract `1e22e61c8231`, engine `0.8.3`,
+*Generated from data contract `50c4c0518312`, engine `0.8.3`,
 sidecar `supabase/contract/products.contract.yaml`, table created by `20260614000001_item_master.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

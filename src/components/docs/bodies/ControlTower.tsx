@@ -21,7 +21,8 @@ export default function ControlTower() {
         <P>
           A planning agent is a small program that plays one department, one supplier or one customer. Every simulated
           week the agents send each other messages and agree on a plan, and the simulation follows it. They work by fixed
-          rules. They are not the <DocLink to="ai-assistant">AI assistant</DocLink>, and your runs ask no AI model.
+          rules. They are not the <DocLink to="ai-assistant">AI assistant</DocLink>, and your runs ask no AI model. The
+          Simulation Lab calls them <strong>Coordinating agents</strong>.
         </P>
         <P>
           <AppLink to="/control-tower">Control Tower</AppLink> in the menu shows them at work in an invented company.{" "}
@@ -227,7 +228,12 @@ export default function ControlTower() {
                   <strong>4 Results</strong> again and choose <strong>Prepare</strong>.
                 </>
               ),
-              check: <>“Finance funds a safety stock of 400 units of M-BOARD (€1,754).”</>,
+              check: (
+                <>
+                  “Finance funds a safety stock of 400 units of M-BOARD (€1,754).” That is the stock for all 57 weeks after the
+                  warm-up. The results count 52 of them, €1,600.
+                </>
+              ),
             },
           ]}
         />

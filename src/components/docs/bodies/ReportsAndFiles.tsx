@@ -6,7 +6,9 @@
 //
 // Checked against: supabase/functions/report-render (formats, the sheet Overview, the
 // characters a PDF cannot show, the one-hour link), `create_user_file`, `list_user_files`,
-// `set_file_retained` and `sweep_expired_files` (14 days, Keep, 500 MB, owner only), and
+// `set_file_retained` and `sweep_expired_files` (14 days, Keep, 500 MB, owner only; the
+// clean-up runs when the owner opens the list and deletes database rows, not the stored file:
+// PLAN.md D253 — production has no scheduler and the storage refuses such deletes), and
 // SidebarPanels.tsx for the labels.
 
 import {
@@ -157,7 +159,10 @@ export default function ReportsAndFiles() {
       <Section id="how-long" title="How long a file lasts">
         <Bullets
           items={[
-            <>A file is deleted after 14 days.</>,
+            <>
+              A file leaves <strong>My files</strong> after 14 days. You cannot open it any more, but a copy can stay in the
+              storage. Only the operator can remove that copy.
+            </>,
             <>
               <strong>Keep</strong> stops that. You can keep up to 500 MB.
             </>,
@@ -183,7 +188,7 @@ export default function ReportsAndFiles() {
             },
             {
               q: <>“Nothing here yet — approved reports land here.”</>,
-              a: "You have made no report, or your files were deleted after 14 days.",
+              a: "You have made no report, or your files left the list after 14 days.",
             },
             {
               q: (
@@ -191,7 +196,7 @@ export default function ReportsAndFiles() {
                   There is no <strong>My files</strong>
                 </>
               ),
-              a: "Your account may not use reports. An administrator can change that.",
+              a: "Your account may not use reports. A super admin can change that.",
             },
             {
               q: <>“the cited run … no longer exists as a completed run in this project”</>,

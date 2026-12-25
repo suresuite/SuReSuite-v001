@@ -25,10 +25,10 @@ export default function SupplierStage() {
           product.
         </P>
         <P>
-          Start with four columns. They move results the most: <strong>Capacity</strong>,{" "}
-          <strong>Lead time</strong>, <strong>Policy type</strong> and <strong>Safety stock</strong>.{" "}
-          <DocLink to="how-policies-work#which-settings-matter">Which settings matter</DocLink> shows what
-          each one did in the example.
+          Start with three columns: <strong>Capacity</strong>, <strong>Safety stock</strong>, and κ in the column{" "}
+          <strong>Replenishment</strong>.{" "}
+          <DocLink to="how-policies-work#which-settings-matter">Which settings to look at first</DocLink> shows how much
+          each one changed the result of the example.
         </P>
       </Section>
 
@@ -161,8 +161,9 @@ export default function SupplierStage() {
           ]}
         />
         <P>
-          The second supplier takes over while the first one fails. You pay for that in a normal year too:
-          the higher price for 30% of the housings costs 1,620, also if nothing goes wrong. It works because
+          The second supplier takes over while the first one fails, and that costs 210. You pay the other 1,620 in a
+          normal year too: 18 orders of 600 housings fall into the year, 30% of them go to S-CASE-B, and there each
+          housing costs €0.50 more. It works because
           S-CASE-B can deliver 300 housings a week and the plant needs 200. It does not help if the boards
           fail.
         </P>
@@ -171,6 +172,10 @@ export default function SupplierStage() {
             <>
               <strong>It counts for all materials.</strong> Every other material with two suppliers is now
               split as well, into equal parts, unless you type shares for it.
+            </>,
+            <>
+              <strong>Primary still counts.</strong> The levels s and S use the lead time of the main supplier, and the
+              extra price is measured against its price. So leave it switched on at S-CASE.
             </>,
             <>
               <strong>The smallest share is 0.2.</strong> With less, the run fails:{" "}

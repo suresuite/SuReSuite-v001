@@ -132,7 +132,7 @@ export default function ReadingYourResults() {
                 <>
                   How much is in stock each week, in money or in units. It adds all materials together, so a full
                   warehouse can hide one missing part. In week 18 of the disruption the example has 570 pieces in
-                  stock, more than usual, and the plant still stands: 540 of them are housings.
+                  stock, more than usual, and yet the plant can build only 30 units: 540 of the pieces are housings.
                 </>
               ),
             },
@@ -277,6 +277,11 @@ export default function ReadingYourResults() {
             },
           ]}
         />
+        <P>
+          The run finds its own warm-up, so there is nothing to set. If your project already has a Validated Model, this run
+          becomes its last result, and <strong>5 Compare</strong> loses its baseline:{" "}
+          <DocLink to="experiments-and-comparison#the-four-conditions">how to get it back</DocLink>.
+        </P>
         <DocTable
           caption="The tutorial's model without a disruption, each time with one thing wrong. Demand is 100 a week, and what is missing is lost."
           head={["What is wrong", "Fill rate", "Plant utilization"]}
@@ -332,7 +337,7 @@ export default function ReadingYourResults() {
                 <>
                   The service that computes the runs does not answer. Open <strong>3 Run</strong>, choose{" "}
                   <strong>Cancel</strong> beside <strong>Latest run</strong>, and then run again. If the message comes
-                  back, tell your administrator.
+                  back, tell the <DocLink to="glossary#operator">operator</DocLink>.
                 </>
               ),
             },

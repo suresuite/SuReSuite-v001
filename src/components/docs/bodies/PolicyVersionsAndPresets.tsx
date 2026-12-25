@@ -161,8 +161,8 @@ export default function PolicyVersionsAndPresets() {
               q: <Term>You may not change policies on this project.</Term>,
               a: (
                 <>
-                  Your account does not have the right <strong>Edit Policies</strong>. An administrator can give it
-                  to you; see <DocLink to="roles-and-capabilities">Roles and capabilities</DocLink>.
+                  Your account does not have the right <strong>Edit Policies</strong>. A super admin can give it
+                  to you; see <DocLink to="roles-and-capabilities#project-rights">what to ask for</DocLink>.
                 </>
               ),
             },

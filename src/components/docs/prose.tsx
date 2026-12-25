@@ -315,7 +315,7 @@ export function Defs({ items }: { items: { term: ReactNode; def: ReactNode }[] }
     <dl className="divide-y divide-[--hair-divider] rounded-lg border border-border">
       {items.map((d, i) => (
         <div key={i} className="grid grid-cols-1 gap-1 px-4 py-3 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-6">
-          <dt className="text-[14px] font-semibold text-foreground">{d.term}</dt>
+          <dt className="min-w-0 text-[14px] font-semibold text-foreground [overflow-wrap:anywhere]">{d.term}</dt>
           <dd className="min-w-0 text-[13.5px] leading-[1.6] text-gray-600">{d.def}</dd>
         </div>
       ))}
@@ -569,9 +569,9 @@ export function Provenance({ from: _from }: { from: string }) {
     <div className="flex items-start gap-2 border-t border-border pt-4 text-[12.5px] leading-[1.6] text-gray-600">
       <Database className="mt-[3px] h-[13px] w-[13px] shrink-0" aria-hidden />
       <p>
-        Reference data: contract <span className="font-mono">{CONTRACT_VERSION}</span>, engine{" "}
-        <span className="font-mono">{ENGINE_VERSION}</span>. Generated definitions are checked
-        separately from this page&rsquo;s explanatory guidance.
+        Lists and definitions on this page are generated from the software: data contract{" "}
+        <span className="font-mono">{CONTRACT_VERSION}</span>, engine{" "}
+        <span className="font-mono">{ENGINE_VERSION}</span>. The explanations are written by people.
       </p>
     </div>
   );

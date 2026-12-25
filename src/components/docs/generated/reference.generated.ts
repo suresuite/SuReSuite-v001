@@ -1134,7 +1134,7 @@ export const REFERENCE_TABLES: RefTable[] = [
         "csvHeader": null,
         "required": false,
         "validate": "non-empty",
-        "meaning": "Your full name, as the administrator typed it. Only an administrator can change it.",
+        "meaning": "Your full name, as the super admin typed it. Only a super admin can change it.",
         "primaryKey": false,
         "unique": false,
         "references": null,
@@ -1182,7 +1182,7 @@ export const REFERENCE_TABLES: RefTable[] = [
         "csvHeader": null,
         "required": false,
         "validate": "never accepted from a client",
-        "meaning": "Your password in a scrambled form (bcrypt). Nobody can read the password from it, administrators included.",
+        "meaning": "Your password in a scrambled form (bcrypt). Nobody can read the password from it, super admins included.",
         "primaryKey": false,
         "unique": false,
         "references": null,
@@ -1443,7 +1443,7 @@ export const REFERENCE_TABLES: RefTable[] = [
         "csvHeader": null,
         "required": false,
         "validate": null,
-        "meaning": "Whether you must choose a new password before anything else opens. It is on after an administrator has created your account or reset your password.",
+        "meaning": "Whether you must choose a new password before anything else opens. It is on after a super admin has created your account or reset your password.",
         "primaryKey": false,
         "unique": false,
         "references": null,
@@ -1467,7 +1467,7 @@ export const REFERENCE_TABLES: RefTable[] = [
         "csvHeader": null,
         "required": false,
         "validate": null,
-        "meaning": "Whether the account may sign in. When an administrator suspends it, an open tab signs out as soon as you return to it, or within five minutes.",
+        "meaning": "Whether the account may sign in. When a super admin suspends it, an open tab signs out as soon as you return to it, or within five minutes.",
         "primaryKey": false,
         "unique": false,
         "references": null,
@@ -1614,7 +1614,7 @@ export const REFERENCE_TABLES: RefTable[] = [
     "tier": "G",
     "tierName": "governance — identity, capability, delegation, audit",
     "owner": "platform",
-    "grain": "One entry of the audit log: something an administrator did (`admin`), a change of stored data (`data`), or a sign-in or an export (`access`).",
+    "grain": "One entry of the audit log: something a super admin did (`admin`), a change of stored data (`data`), or a sign-in or an export (`access`).",
     "naturalKey": [
       "id",
       "seq"
@@ -1698,7 +1698,7 @@ export const REFERENCE_TABLES: RefTable[] = [
         "csvHeader": null,
         "required": false,
         "validate": "non-empty",
-        "meaning": "What happened. For administrators a name such as `org.update`, for data `insert`, `update` or `delete`, for access for example `auth.sign_in` or `export.refused`.",
+        "meaning": "What happened. For super admins a name such as `org.update`, for data `insert`, `update` or `delete`, for access for example `auth.sign_in` or `export.refused`.",
         "primaryKey": false,
         "unique": false,
         "references": null,
@@ -1770,7 +1770,7 @@ export const REFERENCE_TABLES: RefTable[] = [
         "csvHeader": null,
         "required": false,
         "validate": null,
-        "meaning": "The old values, for changes made by an administrator. Empty for data.",
+        "meaning": "The old values, for changes made by a super admin. Empty for data.",
         "primaryKey": false,
         "unique": false,
         "references": null,
@@ -1794,7 +1794,7 @@ export const REFERENCE_TABLES: RefTable[] = [
         "csvHeader": null,
         "required": false,
         "validate": null,
-        "meaning": "The new values, for changes made by an administrator. For data: how many rows were changed and in which projects, not the values.",
+        "meaning": "The new values, for changes made by a super admin. For data: how many rows were changed and in which projects, not the values.",
         "primaryKey": false,
         "unique": false,
         "references": null,
@@ -15473,7 +15473,7 @@ export const REFERENCE_TABLES: RefTable[] = [
         "csvHeader": null,
         "required": false,
         "validate": "> 0, or NULL",
-        "meaning": "How many days the weekly results of a run are kept. A new organization starts with 90. Empty means for ever. The results of a pinned run, and of the run behind a Validated Model, are always kept.",
+        "meaning": "How many days the weekly results of a run are kept. A new organization starts with 90. Empty means for ever. The results somebody kept with the button Keep series, and those of the run behind a Validated Model, always stay.",
         "primaryKey": false,
         "unique": false,
         "references": null,
@@ -18152,7 +18152,7 @@ export const REFERENCE_TABLES: RefTable[] = [
         "substitutions": [
           {
             "when": "blank",
-            "value": "the demand shape of the scenario, which is `poisson` in every scenario you create in the application",
+            "value": "`poisson`. That is the demand shape of every scenario the application creates, and no screen changes it",
             "provenance": "default",
             "visibleAs": null
           }
@@ -18214,7 +18214,7 @@ export const REFERENCE_TABLES: RefTable[] = [
         "substitutions": [
           {
             "when": "blank",
-            "value": "0.3",
+            "value": "0.3, which only the shapes `triangular` and `negbin` use",
             "provenance": "default",
             "visibleAs": "a warning you accept before the run starts"
           }

@@ -66,7 +66,7 @@ export const POLICY_TYPE_TEXT: Record<string, PolicyTypeText> = {
     orders: (
       <>
         When stock plus what is on the way falls below <strong>R</strong>, the run orders exactly{" "}
-        <strong>Q</strong>.
+        <strong>Q</strong>, or the MOQ if that is larger. It does not fill up to a level.
       </>
     ),
     type: (

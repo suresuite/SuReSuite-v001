@@ -17,11 +17,11 @@ describe("the pages about connectors", () => {
     expect(
       /^\s*- fn: erp-sync-orbit-mrp\s*$/m.test(notDeployed),
       "erp-sync-orbit-mrp has left the list of functions that are not deployed. Rewrite " +
-        "connecting-erp, reviewing-a-sync and csv-vs-connector: they say that no sync can run.",
+        "connecting-erp, reviewing-a-sync and csv-vs-connector: they say that no sync works.",
     ).toBe(true);
     expect(read(".github", "workflows", "supabase-functions.yml")).not.toMatch(/functions deploy erp-sync-orbit-mrp/);
     for (const slug of ["connecting-erp", "reviewing-a-sync", "csv-vs-connector"]) {
-      expect(getPage(slug)?.summary, slug).toMatch(/cannot|No sync can run/);
+      expect(getPage(slug)?.summary, slug).toMatch(/cannot|No sync works yet/);
     }
   });
 

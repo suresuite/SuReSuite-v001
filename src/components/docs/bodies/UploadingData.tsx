@@ -25,7 +25,7 @@ export default function Guide() { return <>
 
 <Section id="where" title="Upload a file">
   <Steps steps={[
-    { title: "Open the upload panel", where: "Project Manager", body: <>In <AppLink to="/project-manager">Project Manager</AppLink> click the card of your project, then <strong>Upload</strong> on that card. The panel opens below it.</> },
+    { title: "Open the upload panel", where: "Project Manager", body: <>In <AppLink to="/project-manager">Project Manager</AppLink> click the card of your project, then <strong>Upload</strong> on that card. The panel opens below it. No card yet? <DocLink to="projects#settle-first">Create the project</DocLink> first.</> },
     { title: "Choose the tab", where: "upload panel", body: <><strong>BOM</strong>, <strong>Inbound</strong>, <strong>Outbound</strong> or <strong>Item Master</strong>. Under Item Master also choose Materials, Products, Suppliers or Customers.</> },
     { title: "Get the template", where: "upload panel", body: <>Choose <strong>Template</strong> at the top right. Keep its first line, delete the example rows and put your own below.</> },
     { title: "Choose your file", where: "upload panel", body: <>The file is checked at once.</>, check: <>“… rows ready for upload”, and for BOM, Inbound and Outbound a preview of the first rows. If a red box appears instead, see <DocLink to="uploading-data#what-is-checked">When the file is refused</DocLink>.</> },
@@ -62,7 +62,7 @@ export default function Guide() { return <>
     rows={[
       [<DocLink key="b" to="bom-single-level">BOM</DocLink>, "How much of each material goes into a product", "No run is possible"],
       [<DocLink key="i" to="inbound-logistics">Inbound</DocLink>, "Who delivers each material, at what price, in how many weeks", "No run is possible"],
-      [<DocLink key="o" to="outbound-logistics">Outbound</DocLink>, "Who buys each product, and how much", "There is no demand"],
+      [<DocLink key="o" to="outbound-logistics">Outbound</DocLink>, "Who buys each product, and how much", "Demand comes from Demand mean in Products; without that, nothing is sold"],
       [<DocLink key="p" to="products">Products</DocLink>, "Price, weekly capacity, how demand varies", "Price and demand come from Outbound; the capacity is assumed"],
       [<DocLink key="m" to="materials">Materials</DocLink>, "Cost, stock, smallest order", "Cost comes from the inbound price; stock is assumed"],
       [<DocLink key="s" to="suppliers">Suppliers</DocLink>, "How much a supplier can deliver per week", "Unlimited, so a partial capacity cut cannot be tested"],
@@ -81,7 +81,7 @@ export default function Guide() { return <>
     { title: "Format the cells as plain numbers and text", where: "Excel", body: <>Numbers without thousands separator, currency or percent sign. Codes as text, or 000123 becomes 123.</> },
     { title: "Save every sheet as its own file", where: "Excel: Save As", body: <>Choose the type <strong>CSV UTF-8 (Comma delimited)</strong>. It saves only the sheet you are looking at, so repeat this for each one.</> },
   ]} />
-  <P>A workbook with suppliers, parts and prices fills only the Inbound file. Two things are still missing: how much of each part goes into a product (BOM), and who buys how much of the product (Outbound).</P>
+  <P>A workbook with suppliers, parts and prices is not enough. Three things are still missing: how many weeks each delivery takes (Inbound requires it), how much of each part goes into a product (BOM), and who buys how much of the product (Outbound).</P>
 </Section>
 
 <Section id="file-format" title="How the file must look">
@@ -149,11 +149,11 @@ export default function Guide() { return <>
 <Section id="what-happens-after" title="After you accept">
   <P>The network pages and the map show the new data straight away. Then do two things:</P>
   <Steps steps={[
-    { title: "Check what a run still needs", where: "Policies", body: <>Open Policies and run the checks. A code that exists in one file only shows up here, for example as “Material "M-UNKNOWN" has no supplier — assign one.” <DocLink to="verify-your-inputs">Verify your inputs</DocLink> explains the list.</> },
+    { title: "Check what a run still needs", where: "Policies", body: <>Open <strong>4 Run &amp; validate</strong> and choose <strong>Run checks</strong>. A code that exists in one file only shows up here, for example as “Material "M-UNKNOWN" has no supplier — assign one.” <DocLink to="verify-your-inputs">Verify your inputs</DocLink> explains the list.</> },
     { title: "Run again", where: "Run & validate", body: <>Results you already have are kept, but they belong to the data before the upload. Validate the model again before you compare.</> },
   ]} />
   <Details title="Who may upload and accept">
-    <p>You need the project role editor or owner. Without it there is no <strong>Upload</strong> button on the card. If your role was changed in the meantime, the review says “Promoting needs the project role editor or higher”.</p>
+    <p>You need the project role editor or owner. As viewer or analyst you see no <strong>Upload</strong> button on the card. An account with the role Admin sees the button on every project of its organization, but without a project role the review refuses at the end: “Promoting needs the project role editor or higher”.</p>
     <p>You also need an account that may open <strong>Project Manager</strong>. With the account role User you read “Access restricted” there. Only a super admin can change either of the two: <DocLink to="roles-and-capabilities#project-rights">what to ask for</DocLink>.</p>
   </Details>
 </Section>

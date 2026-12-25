@@ -44,7 +44,19 @@ export default function WhenAValueIsMissing() {
             [<Term key="d">unit_price, inbound</Term>, "1.0, so this supplier looks almost free"],
             [<Term key="e">sell_price</Term>, "The average price in the outbound file"],
             [<Term key="f">demand_mean</Term>, "The volumes in the outbound file, added up per week"],
-            [<Term key="g">demand_cv</Term>, "0.3: the demand varies by about 30%. The check before a run warns you"],
+            [
+              <Term key="g">demand_distribution</Term>,
+              <>
+                <Term>poisson</Term>: orders come at random. An average of 100 gives 90 to 110 in about two weeks of three
+              </>,
+            ],
+            [
+              <Term key="j">demand_cv</Term>,
+              <>
+                0.3, but only the shapes <Term>triangular</Term> and <Term>negbin</Term> use it. The check before a run
+                warns you in any case
+              </>,
+            ],
             [<Term key="h">initial_on_hand</Term>, "A comfortable stock, as if the plant had been running for a while"],
             [<Term key="i">moq</Term>, "No minimum order"],
           ]}
@@ -81,8 +93,8 @@ export default function WhenAValueIsMissing() {
         <P>
           In the grid, by a coloured dot: <DocLink to="where-a-number-came-from">Where a number came from</DocLink>.
           Before a run, in the list of findings: <DocLink to="verify-your-inputs">Verify your inputs</DocLink>.
-          After a run, in the <strong>Engine mapping report</strong> of the{" "}
-          <DocLink to="simulation-lab">Simulation Lab</DocLink>.
+          After a run, in its <strong>Engine mapping report</strong>: below the run on Policies, and under{" "}
+          <strong>3 Run</strong> in the <DocLink to="simulation-lab">Simulation Lab</DocLink>.
         </P>
         <P>
           Below is the full list, file by file. It is made from the same declarations the software checks itself

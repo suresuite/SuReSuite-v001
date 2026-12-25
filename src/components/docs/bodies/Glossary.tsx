@@ -25,7 +25,7 @@ const SUPPLY_CHAIN: Entry[] = [
   { id: "consumption-rate", term: "Consumption rate", def: "How much of a material goes into one unit. In a single-level file that is one unit of the finished product. In a multi-level file it is one unit of the part the row names as its parent." },
   { id: "sub-assembly", term: "Sub-assembly", def: "A part you make yourself from materials and then build into a product." },
   { id: "main-supplier", term: "Main supplier", def: "The supplier that gets a material's orders in a normal week. The Policies page calls it Primary. It is the cheapest one, unless you choose another." },
-  { id: "multi-sourcing", term: "Multi-sourcing", def: "Buying one material from several suppliers all the time, each with a fixed share." },
+  { id: "multi-sourcing", term: "Multi-sourcing", def: "Buying one material from several suppliers all the time, each with a fixed share. If one fails, the others take over its orders." },
   { id: "deep-tier", term: "Deep tier", def: "Your suppliers' suppliers and the companies behind them. The network views show them. A simulation does not use them." },
 ];
 
@@ -76,7 +76,7 @@ const SIMULATION: Entry[] = [
   { id: "run-week", term: "Run week", def: "A week of the simulated time, counted from 0. Week 0 begins on the project's start date." },
   { id: "horizon", term: "Horizon", def: "How many weeks a run lasts. The engine accepts 52 to 520." },
   { id: "warm-up", term: "Warm-up", def: "The first weeks of a run, which are not measured. Stock and deliveries need some weeks to settle, and those weeks would say more about the starting point than about your supply chain." },
-  { id: "measured-weeks", term: "Measured weeks", def: "The weeks after the warm-up. Every result is calculated from them, and from at most 52 of them." },
+  { id: "measured-weeks", term: "Measured weeks", def: "The weeks after the warm-up from which every result is calculated: the length of the run minus 13, at most 52." },
   { id: "steady-state", term: "Steady state", def: "The time after the warm-up, when results no longer depend on the stock the run began with." },
   { id: "replication", term: "Replication", def: "One complete pass through the simulated time, with its own random numbers. Ten replications are ten possible years of the same supply chain." },
   { id: "monte-carlo", term: "Monte Carlo", def: "Running the same scenario many times with different random numbers, to see a range of results instead of a single one." },
@@ -113,7 +113,7 @@ const VERSIONS: Entry[] = [
   { id: "override", term: "Override", def: "A value you typed on the Policies page for one row. It replaces the value from your file in a run. The file's value stays stored." },
   { id: "validated-model", term: "Validated Model", def: "A project whose data, policies and run settings you have checked and saved together. The Simulation Lab runs experiments on it." },
   { id: "exploratory-run", term: "Exploratory run", def: "A run of your present data and policies without a Validated Model behind it. It is marked “unvalidated”, and so is its result." },
-  { id: "engine-mapping-report", term: "Engine mapping report", def: "The list a run shows of the values the engine had to replace, round or leave out, each with the reason. You find it after a run in the Simulation Lab, under 3 Run." },
+  { id: "engine-mapping-report", term: "Engine mapping report", def: "The list a run shows of the values the engine had to replace, round or leave out, each with the reason. It stands below the run on Policies, and under 3 Run in the Simulation Lab." },
   { id: "hash", term: "Hash, fingerprint", def: "A short code calculated from some content. The same content always gives the same code, so two versions can be compared without opening them." },
 ];
 
@@ -137,6 +137,7 @@ const PLATFORM: Entry[] = [
   { id: "data-contract", term: "Data contract", def: "The written description of the project's tables: what each column means, its unit, its name in the file, and what stands in for a blank. The reference pages are generated from it. Some internal tables, such as chat messages and API keys, are not described there yet." },
   { id: "api-key", term: "API key, scope", def: "A key is a secret text that a program sends instead of a password. Its scopes say what the program may do, for example read projects or start runs." },
   { id: "operator", term: "Operator", def: "The people who run your installation of SuReSuite: its servers, its database and the settings behind the screens. The sign-in page names their address." },
+  { id: "super-admin", term: "Super admin", def: "The account role that hands out accounts, roles, passwords and organizations." },
   { id: "accurate", term: "ACCURATE", def: "The European research project (Horizon Europe) this application is developed in." },
 ];
 

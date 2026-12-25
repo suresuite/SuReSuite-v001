@@ -303,8 +303,8 @@ fields:
     substitutions:
       - when: "blank"
         value: >-
-          the demand shape of the scenario, which is `poisson` in every scenario you
-          create in the application
+          `poisson`. That is the demand shape of every scenario the application
+          creates, and no screen changes it
         provenance: "default"
         visible_as: null
     ingest:
@@ -390,7 +390,7 @@ fields:
       missing_default: "0.3"
     substitutions:
       - when: "blank"
-        value: "0.3"
+        value: "0.3, which only the shapes `triangular` and `negbin` use"
         provenance: "default"
         visible_as: "a warning you accept before the run starts"
     ingest:

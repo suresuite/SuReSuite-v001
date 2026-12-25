@@ -47,6 +47,20 @@ const MEANING: Record<Mark, { means: string; action: string }> = {
   },
 };
 
+/** The colour in words, for readers who cannot tell the dots apart. `referencePages.test.tsx`
+ *  compares it with the colours of the grid. */
+const COLOUR: Record<Mark, string> = {
+  data: "blue-green",
+  master: "blue-green",
+  edited: "black",
+  override: "violet",
+  derived: "orange",
+  suggested: "orange",
+  contract: "orange",
+  imputed: "red",
+  default: "grey",
+};
+
 /** Reader-facing order: your files, your changes, then what the system filled in. */
 const ORDER = Object.keys(MEANING) as Mark[];
 
@@ -78,7 +92,9 @@ export default function WhereANumberCameFrom() {
                 className="inline-block h-2 w-2 flex-none rounded-full"
                 style={{ background: PROVENANCE[mark].color ?? "#d4d4d4" }}
               />
-              {words(mark)}
+              <span>
+                {words(mark)} <span className="text-muted-foreground">({COLOUR[mark]})</span>
+              </span>
             </span>,
             MEANING[mark].means,
             MEANING[mark].action,

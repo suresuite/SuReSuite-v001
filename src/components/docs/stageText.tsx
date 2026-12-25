@@ -289,8 +289,10 @@ export const STAGE_TEXT: Record<PolicyStage, Record<string, ColumnText>> = {
       ),
       blank: (
         <>
-          weekly need × lead time + safety stock. The cell shows the result in grey. A number you type
-          is used exactly as typed; the safety stock is not added to it.
+          weekly need × lead time + safety stock. The weekly need is the average demand of your products
+          times the amount each of them takes. For a product made to stock, the run&apos;s own forecast
+          stands in place of the average. The cell shows the result in grey. A number you type is used
+          exactly as typed; the safety stock is not added to it.
         </>
       ),
       shown: "for Min-max as s, for (R, Q) as R.",
@@ -324,8 +326,8 @@ export const STAGE_TEXT: Record<PolicyStage, Record<string, ColumnText>> = {
     coverage_weeks: {
       what: (
         <>
-          κ, the <DocLink to="glossary#coverage-weeks">coverage</DocLink>: for how many weeks of need
-          an order fills the store. A larger κ means fewer, bigger orders and more average stock.
+          κ, the <DocLink to="glossary#coverage-weeks">coverage</DocLink>: how many weeks of need an order
+          covers on top of the lead time. A larger κ means fewer, bigger orders and more average stock.
         </>
       ),
       blank: "8 weeks.",

@@ -216,8 +216,9 @@ export const ROUTE_TEXT: Record<string, { what: ReactNode; answer: ReactNode }> 
     answer: (
       <>
         <Term>rep_index</Term>, <Term>seed_used</Term>, <Term>kpis</Term> and more for each repeat. The weekly values come
-        as one Parquet file: <Term>series.url</Term> is valid for ten minutes. If <Term>series.location</Term> is{" "}
-        <Term>expired</Term>, only the averages are left.
+        as one Parquet file: <Term>series.url</Term> is valid for ten minutes. They are totals over all materials; for one
+        material see <DocLink to="python-library#weekly-stock">Weekly stock of one material</DocLink>. If{" "}
+        <Term>series.location</Term> is <Term>expired</Term>, only the averages are left.
       </>
     ),
   },
@@ -350,8 +351,9 @@ export const FIELD_TEXT: Record<string, Record<string, ReactNode>> = {
     disruption_schedule: "The events. The engine uses the first five and skips the rest.",
     "disruption_schedule.target": (
       <>
-        A <Term>supplier_id</Term> of your project, or <Term>plant</Term>. An event with any other target is skipped, and
-        the answer does not say so.
+        A <Term>supplier_id</Term> of your project, or <Term>plant</Term>. The Simulation Lab stores{" "}
+        <Term>supplier:S-BOARD</Term>, which means the same. An event with any other target is skipped, and the answer does
+        not say so.
       </>
     ),
     "disruption_schedule.target_type": "Not needed.",

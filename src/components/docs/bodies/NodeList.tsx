@@ -7,7 +7,7 @@
 // places are `inferLocationFromNodeId` in `supabase/functions/geocode-locations`.
 
 import {
-  PageTitle, Section, P, Callout, DocTable, QA, RelatedCards, Steps, Term, DocLink, AppLink, Provenance,
+  PageTitle, Section, P, Callout, DocTable, QA, RelatedCards, Steps, Term, AppLink, Provenance,
 } from "@/components/docs/prose";
 import { ForTechnicalReaders, TypedColumns } from "@/components/docs/tableRef";
 import { refTable } from "@/components/docs/tableFacts";
@@ -68,7 +68,7 @@ export default function NodeList() {
             {
               title: "Upload the file",
               body: "Save it as CSV and upload it as the card at the top of this page shows.",
-              check: "that the panel closes. If it stays open, nothing was saved. Only the person who created the project, or an administrator, can store this file.",
+              check: "that the panel closes. If it stays open, nothing was saved. Only the person who created the project, or an account with the role Admin, can store this file.",
             },
           ]}
         />

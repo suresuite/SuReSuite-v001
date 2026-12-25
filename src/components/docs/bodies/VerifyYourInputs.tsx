@@ -6,7 +6,7 @@
 // and what to do about them.
 
 import {
-  DocPageTitle, Section, P, Defs, DocTable, QA, Steps, DocLink, RelatedCards,
+  DocPageTitle, Section, P, Defs, DocTable, QA, Steps, DocLink, RelatedCards, Term,
 } from "@/components/docs/prose";
 
 export default function VerifyYourInputs() {
@@ -107,10 +107,10 @@ export default function VerifyYourInputs() {
               q: <>“Material "M-FRAME" has no supplier — assign one.”</>,
               a: (
                 <>
-                  Your BOM uses a material, but no line of the inbound file says who delivers it. First compare the
+                  The project knows a material, but no line of the inbound file says who delivers it. First compare the
                   spelling in both files. If the line is missing, add it and upload Inbound again. In the Simulation
-                  Lab you can also pick a supplier under the finding and choose <strong>Assign</strong>. If the code
-                  itself is wrong, see{" "}
+                  Lab you can also pick a supplier under the finding and choose <strong>Assign</strong>. If the code is
+                  wrong, or if you have corrected it and the message stays, see{" "}
                   <DocLink to="correcting-data#leftover-codes">A wrong code that will not go away</DocLink>.
                 </>
               ),
@@ -140,7 +140,8 @@ export default function VerifyYourInputs() {
                 <>
                   A material with several suppliers needs one main supplier. On the Supplier stage, switch on{" "}
                   <strong>Primary</strong> at exactly one of them. The message “… has no primary supplier — select
-                  one.” is cleared the same way.
+                  one.” is cleared the same way. It appears only when <strong>Primary</strong> was switched off in every
+                  row of the material; if you have never chosen, the cheapest supplier is the main one.
                 </>
               ),
             },
@@ -167,7 +168,10 @@ export default function VerifyYourInputs() {
       </Section>
 
       <Section id="engine-requires" title="What only warns">
-        <P>With these the run starts, and a standard value takes the place of yours.</P>
+        <P>
+          With these the run starts, and a standard value takes the place of yours. “Plant stage” in a message means the
+          stage <strong>2 Focal plant</strong>.
+        </P>
         <Defs
           items={[
             {
@@ -190,9 +194,10 @@ export default function VerifyYourInputs() {
               term: '“"P-CONTROL" has no Variation · Customer stage”',
               def: (
                 <>
-                  If the cell is empty, the run assumes 0.3: demand goes up and down by about 30%. If your file says 0, the
-                  run uses 0, and you can ignore the message. That is so in the tutorial, where the customer always orders
-                  the same amount.
+                  You can usually ignore it. If your file says 0, the run uses 0; that is so in the tutorial, where the
+                  customer always orders the same amount. If your file names no shape for the demand either, the run uses{" "}
+                  <Term>poisson</Term>, which needs no variation. Only with the shape <Term>triangular</Term> or{" "}
+                  <Term>negbin</Term> does the run take 0.3, so that demand goes up and down by about 30%.
                 </>
               ),
             },

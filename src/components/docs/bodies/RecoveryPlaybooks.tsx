@@ -2,8 +2,9 @@
 //
 // Every number is a run of the example project with the disruption of the
 // tutorial (S-BOARD ships 80% less in weeks 16 to 19) or with the trouble named
-// in the row, and exactly one response switched on. Starting values and limits
-// are the form's and the engine's own.
+// in the row, and exactly one response switched on. The row "all year" is the
+// tutorial's third run with the safety stock on the boards only. Starting values
+// and limits are the form's and the engine's own.
 
 import {
   DocPageTitle, Section, P, Callout, Defs, DocTable, QA, Steps, DocLink, RelatedCards,
@@ -51,10 +52,17 @@ export default function RecoveryPlaybooks() {
             ["Backup supplier, 1 week away", "€0", "€1,200"],
             ["Backup supplier, 2 weeks away", "€6,000", "€1,200"],
             ["Safety stock, 28 days of boards in weeks 10 to 19", "€0", "€308"],
+            ["21 days of boards all year, typed in Policies", "€0", "€1,200"],
             ["Overtime production", "€12,600", "€0"],
             ["Expedite shipments", "€12,600", "€0"],
           ]}
         />
+        <P>
+          <strong>Do not plan with the €308.</strong> They are enough only if you know the week of the trouble{" "}
+          <a href="#start-early" className="docs-link">six weeks ahead</a>. Nobody knows when a supplier will fail. Then the
+          stock has to be there all year, and you set it on the{" "}
+          <DocLink to="supplier-stage">Supplier stage</DocLink>.
+        </P>
         <P>
           The backup supplier sells a board for €24 instead of €20. If the plant stops for the same four weeks, sales of
           €24,000 are lost, whatever you switch on here. If the product is made to stock, with 500 finished units on the
@@ -85,7 +93,9 @@ export default function RecoveryPlaybooks() {
               body: (
                 <>
                   Switch on one response at a time, each in its own copy of the scenario. Then you see what each of them
-                  is worth.
+                  is worth. <strong>5 Compare</strong> writes “nothing to compare” above such copies. Read the numbers
+                  all the same, they are right:{" "}
+                  <DocLink to="experiments-and-comparison#the-four-conditions">why it says so</DocLink>.
                 </>
               ),
             },
@@ -135,8 +145,9 @@ export default function RecoveryPlaybooks() {
               term: "Material reallocation",
               def: (
                 <>
-                  When a material is scarce, it goes to the products that bring the most money. It needs at least two
-                  products that share a material. <strong>Planning horizon</strong> starts at{" "}
+                  When a material is scarce, it goes to the products that bring the most money. Without this response it
+                  goes to <DocLink to="plant-stage#how-much-is-built">the first product in the list</DocLink>. It needs at
+                  least two products that share a material. <strong>Planning horizon</strong> starts at{" "}
                   {start("allocate_materials", "allocation_horizon_weeks")} weeks (1 to 13), and{" "}
                   <strong>Annual planning labor cost</strong> at €{start("allocate_materials", "annual_labor_cost")};
                   the part for the disrupted weeks is added to the cost.

@@ -1852,7 +1852,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Your full name, as the administrator typed it. Only an administrator can change it.",
+          "meaning": "Your full name, as the super admin typed it. Only a super admin can change it.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -1916,7 +1916,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Your password in a scrambled form (bcrypt). Nobody can read the password from it, administrators included.",
+          "meaning": "Your password in a scrambled form (bcrypt). Nobody can read the password from it, super admins included.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -2378,7 +2378,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Whether you must choose a new password before anything else opens. It is on after an administrator has created your account or reset your password.",
+          "meaning": "Whether you must choose a new password before anything else opens. It is on after a super admin has created your account or reset your password.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -2410,7 +2410,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Whether the account may sign in. When an administrator suspends it, an open tab signs out as soon as you return to it, or within five minutes.",
+          "meaning": "Whether the account may sign in. When a super admin suspends it, an open tab signs out as soon as you return to it, or within five minutes.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -2594,7 +2594,7 @@
       "schema_name": "public",
       "tier": "G",
       "tier_name": "governance — identity, capability, delegation, audit",
-      "grain": "One entry of the audit log: something an administrator did (`admin`), a change of stored data (`data`), or a sign-in or an export (`access`).",
+      "grain": "One entry of the audit log: something a super admin did (`admin`), a change of stored data (`data`), or a sign-in or an export (`access`).",
       "owner": "platform",
       "created_by": "20260709000002_super_admin_phase1.sql",
       "sidecar": "supabase/contract/audit_logs.contract.yaml",
@@ -2804,7 +2804,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "What happened. For administrators a name such as `org.update`, for data `insert`, `update` or `delete`, for access for example `auth.sign_in` or `export.refused`.",
+          "meaning": "What happened. For super admins a name such as `org.update`, for data `insert`, `update` or `delete`, for access for example `auth.sign_in` or `export.refused`.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -2900,7 +2900,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The old values, for changes made by an administrator. Empty for data.",
+          "meaning": "The old values, for changes made by a super admin. Empty for data.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -2932,7 +2932,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The new values, for changes made by an administrator. For data: how many rows were changed and in which projects, not the values.",
+          "meaning": "The new values, for changes made by a super admin. For data: how many rows were changed and in which projects, not the values.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -23641,7 +23641,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "How many days the weekly results of a run are kept. A new organization starts with 90. Empty means for ever. The results of a pinned run, and of the run behind a Validated Model, are always kept.",
+          "meaning": "How many days the weekly results of a run are kept. A new organization starts with 90. Empty means for ever. The results somebody kept with the button Keep series, and those of the run behind a Validated Model, always stay.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -27924,7 +27924,7 @@
           "substitutions": [
             {
               "when": "blank",
-              "value": "the demand shape of the scenario, which is `poisson` in every scenario you create in the application",
+              "value": "`poisson`. That is the demand shape of every scenario the application creates, and no screen changes it",
               "provenance": "default",
               "visible_as": null
             }
@@ -28049,7 +28049,7 @@
           "substitutions": [
             {
               "when": "blank",
-              "value": "0.3",
+              "value": "0.3, which only the shapes `triangular` and `negbin` use",
               "provenance": "default",
               "visible_as": "a warning you accept before the run starts"
             }
@@ -46111,5 +46111,5 @@
   },
   "orphans": [],
   "phantom_tables": [],
-  "contract_version": "1e22e61c8231"
+  "contract_version": "50c4c0518312"
 }

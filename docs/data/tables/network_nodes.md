@@ -649,6 +649,6 @@ When the analysis that wrote the computed values finished.
 
 ---
 
-*Generated from data contract `1e22e61c8231`, engine `0.8.3`,
+*Generated from data contract `50c4c0518312`, engine `0.8.3`,
 sidecar `supabase/contract/network_nodes.contract.yaml`, table created by `20250904105527_e00a21a9-0120-48a7-a62d-e2db83fd4cc6.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

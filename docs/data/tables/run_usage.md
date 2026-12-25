@@ -227,6 +227,6 @@ When the event happened; the month a reservation counts in.
 
 ---
 
-*Generated from data contract `1e22e61c8231`, engine `0.8.3`,
+*Generated from data contract `50c4c0518312`, engine `0.8.3`,
 sidecar `supabase/contract/run_usage.contract.yaml`, table created by `20261001000012_capacity.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

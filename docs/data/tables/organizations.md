@@ -92,7 +92,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `compute_quota_rep_weeks_month` | — | `bigint` | — | — | How much may be simulated per calendar month, counted as replications times weeks. Empty means no limit. A run that would go over it is refused before it starts. |
 | `max_replications_per_run` | — | `integer` | — | — | The most replications of one run. Empty means that only the general limit of 200 applies. |
 | `max_concurrent_runs` | — | `integer` | — | — | The most runs that may wait or run at the same time. Empty means no limit. |
-| `series_retention_days` | — | `integer` | — | — | How many days the weekly results of a run are kept. A new organization starts with 90. Empty means for ever. The results of a pinned run, and of the run behind a Validated Model, are always kept. |
+| `series_retention_days` | — | `integer` | — | — | How many days the weekly results of a run are kept. A new organization starts with 90. Empty means for ever. The results somebody kept with the button Keep series, and those of the run behind a Validated Model, always stay. |
 
 ## Each column in full
 
@@ -367,7 +367,7 @@ The most runs that may wait or run at the same time. Empty means no limit.
 
 ### `series_retention_days`
 
-How many days the weekly results of a run are kept. A new organization starts with 90. Empty means for ever. The results of a pinned run, and of the run behind a Validated Model, are always kept.
+How many days the weekly results of a run are kept. A new organization starts with 90. Empty means for ever. The results somebody kept with the button Keep series, and those of the run behind a Validated Model, always stay.
 
 | | |
 |---|---|
@@ -383,6 +383,6 @@ How many days the weekly results of a run are kept. A new organization starts wi
 
 ---
 
-*Generated from data contract `1e22e61c8231`, engine `0.8.3`,
+*Generated from data contract `50c4c0518312`, engine `0.8.3`,
 sidecar `supabase/contract/organizations.contract.yaml`, table created by `20260709000002_super_admin_phase1.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

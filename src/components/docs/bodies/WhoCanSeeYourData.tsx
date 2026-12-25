@@ -105,6 +105,12 @@ export default function WhoCanSeeYourData() {
           Every member of your organization can see your name, your e-mail address, your roles and what you may do in each project.
           The page is <strong>My Profile</strong> › <strong>My Organization</strong>.
         </P>
+        <P>
+          The installation stores your name, your e-mail address, your roles, a phone number if you type one, your sign-ins and
+          your questions to the assistant. It also records who uploaded, changed and ran what. If you want to see this data or
+          have it deleted, for example under the GDPR (DSGVO), write to the{" "}
+          <DocLink to="glossary#operator">operator</DocLink>.
+        </P>
       </Section>
 
       <Section id="outside" title="What leaves the installation">
@@ -119,8 +125,8 @@ export default function WhoCanSeeYourData() {
               term: "The AI assistant",
               def: (
                 <>
-                  Sends your question, and the project data it needs for the answer, to a provider of AI models. Some
-                  questions are answered without one. See{" "}
+                  Sends your question, and the project data it needs for the answer, to a provider of AI models. For some
+                  questions it sends less or nothing. See{" "}
                   <DocLink to="ai-assistant#where-your-words-go">What leaves SuReSuite</DocLink>.
                 </>
               ),

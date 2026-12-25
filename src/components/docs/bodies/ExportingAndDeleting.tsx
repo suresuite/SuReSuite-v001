@@ -108,10 +108,10 @@ export default function ExportingAndDeleting() {
           ]}
         />
         <P>
-          Everything goes in one step: data, network, policies, scenarios, runs and results, for all members. If
-          something fails, nothing is deleted.
+          Everything goes in one step: data, network, policies, scenarios, runs and results, the list of uploads, and the
+          notes and cards of the assistant. It is gone for all members. If something fails, nothing is deleted.
         </P>
-        <Callout tone="warning" title="For administrators: do not use Admin › Projects for this">
+        <Callout tone="warning" title="For super admins: do not use Super Admin › Projects for this">
           <p>
             The delete button there leaves parts of the project in the database, such as its deep-tier network. Delete the project on
             its card in Project Manager.
@@ -176,8 +176,9 @@ export default function ExportingAndDeleting() {
               term: "Your conversations with the assistant",
               def: (
                 <>
-                  They belong to you and stay in Project Intelligence. Delete them there, one by one, with{" "}
-                  <strong>Delete</strong> in the menu of the conversation.
+                  They belong to you and stay in Project Intelligence. Delete them there: one with{" "}
+                  <strong>Delete</strong> in its menu, or several with <strong>Select</strong>, <strong>Delete</strong> and{" "}
+                  <strong>Confirm delete</strong>. Your colleagues must delete theirs themselves.
                 </>
               ),
             },
@@ -185,19 +186,22 @@ export default function ExportingAndDeleting() {
               term: "Your report files",
               def: (
                 <>
-                  They stay under <DocLink to="reports-and-files#how-long">My files</DocLink> until they expire.
+                  They stay under <DocLink to="reports-and-files#how-long">My files</DocLink> for 14 days, or longer
+                  if you chose <strong>Keep</strong>. A copy can stay in the storage after that, also when you delete a
+                  file by hand. Only the operator can remove it.
                 </>
               ),
             },
             {
               term: "Usage records",
-              def: "Who used the assistant and the programming interface, and when.",
+              def: "Who used the assistant and the programming interface, and when. They have no end date.",
             },
             {
               term: "The audit log",
               def: (
                 <>
-                  Who changed which table, when, and how many rows. Not the values. See{" "}
+                  Who changed which table, when, and how many rows. The values are in it only for changes that super admins
+                  make to accounts, organizations and settings. It has no end date either. See{" "}
                   <DocLink to="audit-log">Audit log</DocLink>.
                 </>
               ),
@@ -210,9 +214,9 @@ export default function ExportingAndDeleting() {
         />
         <Callout tone="limit" title="If data must be removed completely">
           <p>
-            Delete the project on its card and your conversations in Project Intelligence. Then ask the{" "}
-            <DocLink to="glossary#operator">operator</DocLink> to remove the uploaded files and the old jobs, and ask how long
-            backups are kept. This manual cannot tell you that.
+            Delete the project on its card. Everybody who asked the assistant about it deletes their own conversations. Then
+            ask the <DocLink to="glossary#operator">operator</DocLink> to remove the uploaded files, the copies of your reports,
+            the old jobs and the usage records, and ask how long backups are kept. This manual cannot tell you that.
           </p>
         </Callout>
       </Section>

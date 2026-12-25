@@ -178,8 +178,11 @@ export default function VerifiableExports() {
               of the results and in <Term>_meta</Term> of the data.
             </>,
             <>
-              <strong>Your fill rate differs?</strong> The simple average is only right when the demand is the same
-              every week. Use the revenue for the check.
+              <strong>Your fill rate differs?</strong> The average of the weeks is only right when the demand is the same
+              every week. If your customers do not wait (<strong>Backorder</strong> off), divide{" "}
+              <Term>revenue</Term> by <Term>demand_value</Term> in a row of <Term>replication_kpis</Term>: 299,400 ÷
+              312,000 = 95.96%. If they wait, late deliveries are in the revenue but not in the fill rate. Then check the
+              revenue only.
             </>,
           ]}
         />
@@ -259,8 +262,8 @@ export default function VerifiableExports() {
               q: "The buttons are grey",
               a: (
                 <>
-                  A line above them says that <strong>Export</strong> is not enabled for you. An administrator can
-                  change that.
+                  A line above them says that <strong>Export</strong> is not enabled for you. A super admin can change
+                  that.
                 </>
               ),
             },

@@ -145,11 +145,12 @@ export default function DatasetVersions() {
               a: "You changed a value in the application and nothing has made a version yet. The next run or export does.",
             },
             {
-              q: "The Validated Model says “stale” after an upload.",
+              q: "After an upload, the model says “data changed since validation → a run replays the validated data”.",
               a: (
                 <>
-                  The model belongs to an older version of the data. You can still run it. See{" "}
-                  <DocLink to="model-validation#what-goes-wrong">Model validation</DocLink>.
+                  The model belongs to an older version of the data, and its runs go on using that one. Beside the Run button
+                  the same model is called “stale”. <DocLink to="model-validation#the-badge">Valid or stale?</DocLink> says
+                  when to validate again.
                 </>
               ),
             },

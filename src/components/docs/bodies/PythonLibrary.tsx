@@ -78,6 +78,22 @@ bigger = ss.with_tables(data, suppliers=suppliers)
 result = ss.simulate(bigger, policy, scenario, **settings)
 print(ss.kpi_table(result["run"], ["fill_rate", "lost_sales_value"]))`;
 
+const WEEKLY_STOCK = `from sim_worker.local import run_from_snapshots
+
+def weekly_stock(events):
+    """The stock of every material at the end of each week, for one repeat."""
+    one = {**scenario, "replications": 1, "inspection": True,
+           "warmup_mode": "manual", "disruption_schedule": events}
+    out = run_from_snapshots(data.snapshot, policy.snapshot, one,
+                             project_model=project["supply_chain_model"])
+    return {row["item_id"]: row["series"]["on_hand"]
+            for row in out["item_series"] if row["kind"] == "material"}
+
+fails = ss.outage("S-BOARD", start_day=112, duration_days=28, magnitude_pct=80)
+normal, cut = weekly_stock([]), weekly_stock([fails])
+for week in range(16, 22):
+    print(week, normal["M-BOARD"][week], cut["M-BOARD"][week])`;
+
 const ON_PLATFORM = `run = api.run_and_wait(pid, scenario["id"], version["id"], acknowledge_warnings=True)
 weeks = api.series(run["id"])
 ss.export_run_workbook(api, run, scenario, "run.xlsx")`;
@@ -286,6 +302,33 @@ ss.install_engine(api)`}</Code>
         <Code>{MORE_CAPACITY}</Code>
       </Section>
 
+      <Section id="weekly-stock" title="Weekly stock of one material">
+        <P>
+          The weekly values that the platform sends are totals over all materials. For a single material, let the engine on
+          your computer record every item. It does that for one repeat at a time. Continue the program from{" "}
+          <a href="#first-run" className="docs-link">Simulate the tutorial on your computer</a>:
+        </P>
+        <Code>{WEEKLY_STOCK}</Code>
+        <DocTable
+          caption="What it prints: the stock of boards at the end of the week."
+          head={["Run week", "Normal", "S-BOARD fails"]}
+          rows={[
+            ["16", "100", "100"],
+            ["17", "150", "30"],
+            ["18", "200", "30"],
+            ["19", "100", "30"],
+            ["20", "150", "150"],
+            ["21", "200", "110"],
+          ]}
+        />
+        <P>
+          For your own case, change the codes, the days and the weeks. Day 112 is the first day of run week 16, because
+          16 × 7 = 112. Besides <Term>on_hand</Term>, each material has <Term>orders</Term> and <Term>in_transit</Term>.
+          Rows whose <Term>kind</Term> is <Term>product</Term> hold the finished goods.{" "}
+          <DocLink to="per-item-time-series#the-measures">Every line explained</DocLink>
+        </P>
+      </Section>
+
       <Section id="same-numbers" title="When your numbers differ from the application">
         <P>With the same inputs, your computer gives the same numbers as the platform. If they differ, look here:</P>
         <Defs
@@ -348,6 +391,9 @@ ss.install_engine(api)`}</Code>
       </Section>
 
       <Section id="functions" title="All functions">
+        <P>
+          <Term>help(ss.simulate)</Term> shows the arguments of a function and what it returns.
+        </P>
         {PYTHON_FUNCTIONS.map((g) => (
           <div key={g.title} className="space-y-2">
             <h3 className="text-[14px] font-semibold text-foreground">{g.title}</h3>
@@ -376,7 +422,8 @@ ss.install_engine(api)`}</Code>
               a: (
                 <>
                   The run is a normal one, without the event. Usually the target is misspelt. It must be a{" "}
-                  <Term>supplier_id</Term> of your project or <Term>plant</Term>. <Term>cut["run"]["mapping_warnings"]</Term>{" "}
+                  <Term>supplier_id</Term> of your project or <Term>plant</Term>. <Term>supplier:S-BOARD</Term>, as the
+                  Simulation Lab stores it, is accepted as well. <Term>cut["run"]["mapping_warnings"]</Term>{" "}
                   names the reason, for example “no supplier or plant named 'S-BORD' in this project's data — event
                   skipped”.
                 </>

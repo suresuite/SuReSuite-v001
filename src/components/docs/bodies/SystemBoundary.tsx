@@ -108,7 +108,8 @@ export default function SystemBoundary() {
               def: (
                 <>
                   Only when somebody asks the assistant a question that needs a model. It receives the question, the chat before
-                  it, the project memory and the data looked up for the answer. OpenAI unless the operator has changed it; Google,
+                  it, the project memory and the data looked up for the answer. For questions that follow fixed steps it receives
+                  less or nothing. OpenAI unless the operator has changed it; Google,
                   DeepSeek or a model on a server of your own are possible too. See{" "}
                   <DocLink to="ai-assistant#where-your-words-go">What leaves SuReSuite</DocLink>.
                 </>

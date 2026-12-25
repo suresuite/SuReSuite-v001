@@ -38,7 +38,8 @@ export default function ModelValidation() {
                 <>
                   Choose <strong>Multiple runs</strong>. Type the number of repeats beside <strong>auto</strong> (10
                   is a good start; 3 are enough when nothing varies), and the length of the run in weeks. Under{" "}
-                  <strong>Focal KPIs</strong> keep only the measures by which you want to judge the model. Choose{" "}
+                  <strong>Focal KPIs</strong> keep only the measures by which you want to judge the model. If you have{" "}
+                  <a href="#verdicts" className="docs-link">real figures</a>, keep only those you have figures for. Choose{" "}
                   <strong>Run replications</strong>.
                 </>
               ),
@@ -64,8 +65,9 @@ export default function ModelValidation() {
               body: (
                 <>
                   Compare the run with real figures, or say why it makes sense. Both ways are described below. Then
-                  type a <strong>Model name</strong>, pick the <strong>Planning period</strong> the model is for, and
-                  choose <strong>Save Validated Model</strong>.
+                  type a <strong>Model name</strong>, pick the <strong>Planning period</strong> and choose{" "}
+                  <strong>Save Validated Model</strong>. The period is a quarter such as 2026Q4. It becomes part of the
+                  model&apos;s name; no run reads it.
                 </>
               ),
               check: <>“Validated Model saved — open it in the Simulation Lab.”</>,
@@ -76,11 +78,16 @@ export default function ModelValidation() {
 
       <Section id="verdicts" title="If you have real figures">
         <P>
-          Take a measure you know for the past, for example the share of units you delivered on time in each of the
-          last twelve weeks. Write a CSV file with one line per week and the number in the last column. Percent are
-          written as 98.4, not 0.984.
+          Take a measure you know for the past, for example the fill rate of each of the last twelve weeks. Calculate it
+          as the run does: the value you delivered in the week it was ordered, divided by the value ordered in that week. A
+          late delivery does not count. Leave out weeks in which a supplier or the plant failed, because this run has no
+          disruption.
         </P>
-        <Code>{"week,fill rate\n1,100\n2,100\n3,98.4"}</Code>
+        <P>
+          Write a CSV file with one line per week. The application reads only the <strong>last column</strong>, so the
+          number must stand there. Write it in percent and with a decimal point: 98.4, not 0.984 and not 98,4.
+        </P>
+        <Code>{"week,fill_rate\nweek 40,100.0\nweek 41,100.0\nweek 42,98.4"}</Code>
         <P>
           In step 4 choose <strong>CSV (%)</strong> beside <strong>Fill rate</strong>, pick the file, then choose{" "}
           <strong>Run validation</strong>. The application compares your weeks with the weeks of the run, twice: once
@@ -132,6 +139,21 @@ export default function ModelValidation() {
           Not the number you typed, but the number the application worked out from your runs. In step 4 the line{" "}
           <strong>Replication adequacy</strong> shows it, for example “recommend n = 10 for ±5% at 95% confidence”.
           The more your results differ from repeat to repeat, the higher it is.
+        </P>
+        <Callout tone="warning" title="It can be 1, and then no result has a range">
+          <p>
+            The application is content when an average is exact to ±5%. For a fill rate that is so generous that one repeat
+            is usually enough. So if <strong>Fill rate</strong> is your only measure, you often read “recommend n = 1”, and
+            every new scenario starts with one repeat. Then type the number yourself in each scenario:{" "}
+            <DocLink to="simulation-lab#change-settings">unlock its settings</DocLink>. 10 repeats are{" "}
+            <DocLink to="seeds-replications-confidence#how-many">a good start</DocLink>.
+          </p>
+        </Callout>
+        <P>
+          The formula is n* = (t · s / (ε · mean))², rounded up. Here s is the standard deviation over your repeats, and t
+          the 97.5% quantile of Student&apos;s t for n − 1 degrees of freedom. ε is the field{" "}
+          <strong>Target half-width</strong> in step 3; it starts at 0.05, which is ±5%. The largest n* over the chosen
+          measures counts, up to 200. If the mean of a measure is 0, the number you ran counts for it.
         </P>
       </Section>
 
@@ -198,7 +220,7 @@ export default function ModelValidation() {
               q: <>“max_backlog has no test — every selected KPI must pass, or be deselected.”</>,
               a: (
                 <>
-                  <Term>max_backlog</Term> is the measure <strong>Peak backlog (units)</strong>. You uploaded figures for
+                  <Term>max_backlog</Term> is the measure <strong>Max backlog</strong>. You uploaded figures for
                   another measure only. Go back to step 2 and switch the other one off under{" "}
                   <strong>Focal KPIs</strong>, or upload figures for it too.
                 </>
@@ -230,18 +252,12 @@ export default function ModelValidation() {
         />
       </Section>
 
-      <Details title="For researchers: the tests and the number of repeats">
+      <Details title="For researchers: the tests">
         <P>
           The comparison uses a two-sample Kolmogorov–Smirnov test and Welch's t-test. A measure passes when both
           p-values are at least 0.05. For the fill rate the sample is every week after the warm-up in every repeat; for
           the other measures it is one value per repeat. The weeks of one run depend on each other, so read the p-values
           as a guide.
-        </P>
-        <P>
-          The number of repeats is n* = (t · s / (ε · mean))², where s is the standard deviation over your repeats, ε the
-          target half-width (5% unless you change it in step 3) and t the quantile for n − 1 degrees of freedom. The
-          largest n* over the chosen measures counts, up to 200. When a mean is 0, the application takes the number you
-          ran.
         </P>
       </Details>
 

@@ -1,8 +1,8 @@
 // Experiments, page 3: what a disruption is and how to set one.
 //
 // Every number is a run of the example project (65 weeks, warm-up 8 weeks,
-// S-BOARD cut from week 16) with only the named value changed. The rules for
-// late starts, cuts without a capacity and the limit of five events are the
+// S-BOARD cut from week 16) with only the named value changed; the complete stop
+// was run both ways, as 99% less and as a delay. The rules for late starts, cuts without a capacity and the limit of five events are the
 // engine's, in `project_map.py`.
 
 import {
@@ -48,8 +48,8 @@ export default function Disruptions() {
               body: (
                 <>
                   Only for a capacity reduction: <strong>Capacity lost</strong>, from 1 to 99%. The line below repeats it
-                  the other way round: “20% of the node's weekly capacity remains.” For a complete stop choose{" "}
-                  <strong>Lead-time delay</strong>.
+                  the other way round: “20% of the node's weekly capacity remains.” For a supplier that can make
+                  nothing at all, take 99.
                 </>
               ),
               check: <>the event as one line, for example “Capacity reduction 80% · Supplier S-BOARD · weeks 16–19”.</>,
@@ -87,6 +87,12 @@ export default function Disruptions() {
         />
         <DocFigure id="disruption-models" />
         <P>
+          <strong>Does nothing come at all?</strong> Then ask what happens afterwards. If the goods are only stuck, choose
+          the delay. If nothing is made, choose a capacity reduction of 99%, because the goods still have to be made and
+          sent. The difference counts: four weeks of S-BOARD cost €12,000 as a delay and €17,730 with 99% less. The
+          customer goes short for two weeks in the first case and for three in the second.
+        </P>
+        <P>
           When a supplier fails, the customer notices it two weeks later: in the first week the last full delivery still
           arrives, in the second your stock helps out. When the plant stops, the customer goes short in the same week,
           because the example project keeps no finished units.
@@ -105,6 +111,7 @@ export default function Disruptions() {
             ["40%", "99.4%", "€1,800"],
             ["60%", "97.7%", "€7,200"],
             ["80%", "96.0%", "€12,600"],
+            ["99%", "94.3%", "€17,730"],
           ]}
         />
         <P>
@@ -202,7 +209,7 @@ export default function Disruptions() {
               a: (
                 <>
                   The capacity of this supplier is blank, which means unlimited, and 80% less of unlimited is still
-                  unlimited. So the run stops the supplier completely. Fill in{" "}
+                  unlimited. So the run holds back everything in these weeks, as if you had chosen the delay. Fill in{" "}
                   <DocLink to="suppliers#blank-capacity">its capacity</DocLink> if you want a partial cut. The pre-run
                   check says the same with other words.
                 </>

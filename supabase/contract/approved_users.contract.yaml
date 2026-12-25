@@ -159,7 +159,7 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Your full name, as the administrator typed it. Only an administrator can change it.
+      Your full name, as the super admin typed it. Only a super admin can change it.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -224,7 +224,7 @@ fields:
     unit_source: none
     meaning: >-
       Your password in a scrambled form (bcrypt). Nobody can read the password from it,
-      administrators included.
+      super admins included.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -494,8 +494,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Whether you must choose a new password before anything else opens. It is on after an
-      administrator has created your account or reset your password.
+      Whether you must choose a new password before anything else opens. It is on after a
+      super admin has created your account or reset your password.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -508,7 +508,7 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Whether the account may sign in. When an administrator suspends it, an open tab signs
+      Whether the account may sign in. When a super admin suspends it, an open tab signs
       out as soon as you return to it, or within five minutes.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}

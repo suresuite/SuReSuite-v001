@@ -133,6 +133,7 @@ export default function Projects() {
                 <DocLink to="node-list">Node List</DocLink>.
               </>,
             ],
+            ["Modeller, Created", "Who created the project, and on which day."],
             ["The switch", "Makes this the active project. Every other page then opens with it."],
             ["View data", "Shows what is stored, one tab per file."],
             [
@@ -167,7 +168,7 @@ export default function Projects() {
         <DocTable
           head={["To do this", "You need to be"]}
           rows={[
-            ["Create a project", "A modeler or an administrator, or an owner or admin of your organization"],
+            ["Create a project", "An account with the role Modeler or Admin, or an owner or admin of your organization"],
             ["See the project", "Any member of its organization"],
             [
               "Upload files, change values and policies, run, export",
@@ -175,9 +176,9 @@ export default function Projects() {
                 Decided by <DocLink to="roles-and-capabilities#project-rights">your role on the project</DocLink>
               </>,
             ],
-            ["Upload the Node List or the deep-tier files", "Its creator, or an administrator"],
-            ["Change the project's own settings", "Its creator, or an administrator working in its organization"],
-            ["Delete the project or its stored data", "Its creator, an administrator, or an admin of its organization"],
+            ["Upload the Node List or the deep-tier files", "Its creator, or an account with the role Admin"],
+            ["Change the project's own settings", "Its creator, or an account with the role Admin that works in its organization"],
+            ["Delete the project or its stored data", "Its creator, an account with the role Admin, or an owner or admin of its organization"],
           ]}
         />
         <P>
@@ -209,7 +210,12 @@ export default function Projects() {
           items={[
             {
               q: "There is no New Project button",
-              a: <>Your account may not create projects. Ask your administrator for the role Modeler.</>,
+              a: (
+                <>
+                  Your account may not create projects. Ask a{" "}
+                  <DocLink to="glossary#super-admin">super admin</DocLink> for the account role Modeler.
+                </>
+              ),
             },
             {
               q: "“A project with this name already exists”",
@@ -229,7 +235,7 @@ export default function Projects() {
               a: (
                 <>
                   Your organization has reached the number of projects in its plan. Delete one you no
-                  longer need, or ask your administrator.
+                  longer need, or ask a super admin to raise the limit.
                 </>
               ),
             },

@@ -183,7 +183,7 @@ export default function HowPoliciesWork() {
 
       <Section id="many-rows" title="Change many rows at once">
         <P>
-          The menu <strong>Excel</strong> above the grid writes the policies of all three stages into one
+          The menu <strong>Excel</strong> above the grid writes the policies of the stage you are looking at into a
           workbook (<strong>Export</strong>) and reads it back (<strong>Import</strong>). Each sheet has a line{" "}
           <Term>default</Term>, the standard value for every row, and one line for each row you changed.
         </P>
@@ -192,7 +192,8 @@ export default function HowPoliciesWork() {
             The workbook does not contain every column. An import deletes the values you typed in the missing
             ones, even if you did not touch the file: Cost, MOQ, Capacity, Reliability, Lead time and Initial
             stock on the Supplier stage, everything on the Focal plant stage, Priority and Service target on the
-            Customer stage. Save a model version first.
+            Customer stage. The workbook of the Supplier stage also holds the rows of your plant, so importing it
+            deletes on both stages. Save a model version first.
           </p>
         </Callout>
         <P>

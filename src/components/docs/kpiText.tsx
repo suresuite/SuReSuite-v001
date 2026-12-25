@@ -78,7 +78,9 @@ export const KPI_TEXT: Record<string, KpiText> = {
     what: (
       <>
         The share of the ordered value that was delivered in the week it was ordered. A late delivery does not
-        count, even if the customer accepts it. An expensive product weighs more than a cheap one.
+        count, even if the customer accepts it. An expensive product weighs more than a cheap one. The{" "}
+        <DocLink to="kpis-and-resilience-index#definitions">exact definition</DocLink> says what the α in the name
+        means.
       </>
     ),
     example: [1, 0.959615, 1],

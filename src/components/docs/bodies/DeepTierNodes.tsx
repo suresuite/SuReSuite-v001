@@ -87,7 +87,7 @@ export default function DeepTierNodes() {
             },
             {
               q: "The project is not yours.",
-              a: "Only the person who created the project, or an administrator, can store a network. An invited editor cannot.",
+              a: "Only the person who created the project, or an account with the role Admin, can store a network. An invited editor cannot.",
             },
             {
               q: "Every company sits in the middle, next to your plant.",

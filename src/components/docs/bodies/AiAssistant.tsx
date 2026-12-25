@@ -3,6 +3,8 @@
 // Checked on screen with the switches of the hosted application (the step "Set
 // AI-agent GA flags" of the functions workflow), and in the code:
 //   questions with fixed steps ......... supabase/functions/project-ai-chat/skills/
+//   which of them add a model's words .. `interpretation` in skills/results.ts, howto.ts, index.ts
+//   the ready-made strategies .......... table recovery_playbooks, RESPONSE_LABELS (lib/sim/recovery.ts)
 //   the study, its card, its rule ...... skills/study.ts, skills/decisionRule.ts
 //   what goes to an outside provider ... providers.ts, router.ts, summaries.ts, memory.ts
 //   which specialists are on ........... ASSISTANT.agents[].on (read from the workflow)
@@ -11,7 +13,7 @@
 // without a provider key.
 
 import {
-  AppLink, Bullets, Callout, Defs, DocLink, DocPageTitle, P, Provenance, QA, RelatedCards, Section, Steps, Term,
+  AppLink, Bullets, Callout, Defs, DocLink, DocPageTitle, DocTable, P, Provenance, QA, RelatedCards, Section, Steps, Term,
 } from "@/components/docs/prose";
 import { ASSISTANT } from "@/components/docs/generated/policy.generated";
 
@@ -89,7 +91,13 @@ export default function AiAssistant() {
             },
             {
               term: "“how many replications do I need?”",
-              def: "The warm-up, the number of repeats and the length of a run that fit your project. In the tutorial: 8 weeks, 3 repeats and at least 60 weeks.",
+              def: (
+                <>
+                  The warm-up, the number of repeats and the length of a run that fit your project. In the tutorial: 8 weeks,
+                  3 repeats and at least 60 weeks. Take 65 weeks instead: only then a{" "}
+                  <DocLink to="scenarios#the-settings">whole year is measured</DocLink>.
+                </>
+              ),
             },
             {
               term: "“what if S-BOARD is down for 4 weeks from week 16?”",
@@ -115,7 +123,23 @@ export default function AiAssistant() {
       <Section id="decisions" title="Ask what to do about a disruption">
         <P>
           The assistant can simulate a disruption once without any response and once with each strategy you name, and then
-          compare them.
+          compare them. A strategy is a ready-made set of <DocLink to="recovery-playbooks">responses</DocLink>:
+        </P>
+        <DocTable
+          caption="The strategies you can name, and the responses each one switches on."
+          head={["Strategy", "Responses", "Stated cost"]}
+          rows={[
+            ["Safety Buffer Drawdown", "Safety stock", "5,000"],
+            ["Material Reallocation", "Material reallocation, Safety stock", "8,000"],
+            ["Activate Backup Supplier", "Backup supplier", "20,000"],
+            ["Capacity Surge", "Overtime production, Safety stock", "30,000"],
+            ["Expedite Shipments", "Expedite shipments", "50,000"],
+            ["Full Resilience Response", "Backup supplier, Expedite shipments, Safety stock", "100,000"],
+          ]}
+        />
+        <P>
+          Name <strong>Activate Backup Supplier</strong> or <strong>Full Resilience Response</strong> only if a second
+          supplier for the material is in your data. Without one, their runs fail.
         </P>
         <Steps
           steps={[
@@ -165,9 +189,9 @@ export default function AiAssistant() {
           The fill rate is 100% without the disruption and 96% with it, whichever of the three strategies is used.
         </P>
         <P>
-          That is a correct answer, but only about these strategies. A strategy is a ready-made set of responses with fixed
-          settings. The same disruption costs no sales at all when you switch on the response Safety stock yourself, with 28
-          days of boards in weeks 10 to 19. See <DocLink to="recovery-playbooks">Recovery playbooks</DocLink>.
+          That is a correct answer, but only about these strategies, because their settings are fixed. The same disruption
+          costs no sales at all when you switch on the response Safety stock yourself, with 28 days of boards in weeks 10 to
+          19. See <DocLink to="recovery-playbooks">Recovery playbooks</DocLink>.
         </P>
         <Defs
           items={[
@@ -177,7 +201,7 @@ export default function AiAssistant() {
             },
             {
               term: "Stated cost",
-              def: "A fixed amount stored in SuReSuite, the same for every project: 50,000 for Expedite Shipments, for example. It is neither your cost nor a simulated one. Compare it with your own cost before you decide.",
+              def: "The amount in the table above. It is stored in SuReSuite and the same for every project, so it is neither your cost nor a simulated one. Compare it with your own cost before you decide.",
             },
             {
               term: "Show details",
@@ -222,17 +246,33 @@ export default function AiAssistant() {
 
       <Section id="where-your-words-go" title="What leaves SuReSuite">
         <P>
-          The questions above follow fixed steps inside SuReSuite. Their figures are read from your data or from a finished
-          run, and no AI model takes part.
+          SuReSuite recognizes questions like the ones above and answers them with fixed steps of its own. You need not type
+          them word for word. The figures are read from your data or from a finished run. After three kinds of question,
+          though, an AI model may add a few sentences, and for that it receives something:
+        </P>
+        <DocTable
+          caption="Fixed steps, and what an AI model receives all the same."
+          head={["Your question", "What the AI model receives"]}
+          rows={[
+            ["What the last run shows", "The results of that run"],
+            ["What if …", "Your question, the answer and the results of the run"],
+            ["What a term means", "Your question and up to two passages of this manual"],
+            ["All the others above", "Nothing"],
+          ]}
+        />
+        <P>
+          SuReSuite compares the codes and the numbers in these sentences with the results, and leaves the sentences out if
+          one does not match. On an answer card they stand under <strong>Interpretation</strong>. A card with the button{" "}
+          <strong>Show your work</strong> always comes from fixed steps, and the button shows them.
         </P>
         <P>
           <span id="reads" className="scroll-mt-20" />
-          Every other question is answered by an AI model of an outside provider. Unless the operator has changed it, that is
-          OpenAI. The provider receives:
+          Every question that SuReSuite does not recognize is answered by the AI model alone. It belongs to an outside
+          provider: OpenAI, unless the operator has changed it. The provider receives:
         </P>
         <Bullets
           items={[
-            "your question and the chat before it;",
+            "your question and the chat before it, with the answers that came from fixed steps;",
             <>
               the notes in <DocLink to="project-memory">project memory</DocLink>;
             </>,

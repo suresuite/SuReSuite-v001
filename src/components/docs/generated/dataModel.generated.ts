@@ -25,7 +25,7 @@ export type UndescribedGroup = {
 };
 
 /** The contract version these figures came from. §6.4: a version, never a date. */
-export const CONTRACT_VERSION = "1e22e61c8231";
+export const CONTRACT_VERSION = "50c4c0518312";
 export const ENGINE_VERSION = "0.8.3";
 export const LAST_MIGRATION = "20261226000001_site_logo_package.sql";
 
@@ -428,7 +428,7 @@ export const TIERS: GlanceTier[] = [
       },
       {
         "table": "audit_logs",
-        "grain": "One entry of the audit log: something an administrator did (`admin`), a change of stored data (`data`), or a sign-in or an export (`access`).",
+        "grain": "One entry of the audit log: something a super admin did (`admin`), a change of stored data (`data`), or a sign-in or an export (`access`).",
         "columns": 14,
         "owner": "platform"
       },

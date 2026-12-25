@@ -50,7 +50,7 @@ export default function PlansAndProposals() {
                 <strong>{CARD_KINDS[p.artifact].name}:</strong> {CARD_KINDS[p.artifact].text}
               </p>
             ))}
-            <p>The operator of SuReSuite switches them on, not an administrator.</p>
+            <p>Only the <DocLink to="glossary#operator">operator</DocLink> can switch them on, not a super admin.</p>
           </Details>
         )}
       </Section>

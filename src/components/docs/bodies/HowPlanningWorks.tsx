@@ -29,8 +29,8 @@ export default function HowPlanningWorks() {
               with none of them takes its part of the product&apos;s demand.
             </>,
             <>
-              <strong>Production.</strong> The plant builds what is required, but never more than its capacity.
-              Made to order, that is this week&apos;s orders and those that still wait. Made to stock, it is what
+              <strong>Production.</strong> The plant builds what is required, as far as its capacity and the materials
+              in stock reach. Made to order, that is this week&apos;s orders and those that still wait. Made to stock, it is what
               is missing on the shelf.
             </>,
             <>
@@ -40,8 +40,9 @@ export default function HowPlanningWorks() {
             </>,
             <>
               <strong>Orders.</strong> Now the run looks at what is left. A material on MRP is ordered for the
-              production that is planned. All other materials are ordered when the stock and the open orders together
-              fall below the order point.
+              production that is planned. Every other material follows its own rule. With Min-max, the standard, the run
+              orders as soon as the stock and the open orders together fall below the level s.{" "}
+              <DocLink to="policy-types">Policy types</DocLink> explains all five rules.
             </>,
             <>
               <strong>Arrivals.</strong> At the end of the week, the deliveries that are due come in. The plant can

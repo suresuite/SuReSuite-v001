@@ -231,6 +231,6 @@ When this level of the project first had this content.
 
 ---
 
-*Generated from data contract `1e22e61c8231`, engine `0.8.3`,
+*Generated from data contract `50c4c0518312`, engine `0.8.3`,
 sidecar `supabase/contract/graph_level_versions.contract.yaml`, table created by `20261001000019_graph_level_versions.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

@@ -329,7 +329,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "projects": {
-    "minutes": 5,
+    "minutes": 6,
     "sections": [
       {
         "id": "what-a-project-is",
@@ -411,7 +411,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "correcting-data": {
-    "minutes": 5,
+    "minutes": 6,
     "sections": [
       {
         "id": "which-way",
@@ -988,7 +988,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "network-summary": {
-    "minutes": 1,
+    "minutes": 2,
     "sections": [
       {
         "id": "what-it-is",
@@ -1444,7 +1444,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "verify-your-inputs": {
-    "minutes": 4,
+    "minutes": 5,
     "sections": [
       {
         "id": "what-it-checks",
@@ -1601,7 +1601,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "disruptions": {
-    "minutes": 6,
+    "minutes": 7,
     "sections": [
       {
         "id": "the-live-one",
@@ -1638,7 +1638,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "recovery-playbooks": {
-    "minutes": 5,
+    "minutes": 6,
     "sections": [
       {
         "id": "what-it-is",
@@ -1741,7 +1741,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "seeds-replications-confidence": {
-    "minutes": 5,
+    "minutes": 6,
     "sections": [
       {
         "id": "replications",
@@ -1968,7 +1968,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "ai-assistant": {
-    "minutes": 7,
+    "minutes": 8,
     "sections": [
       {
         "id": "what-it-is",
@@ -2283,6 +2283,10 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
         "title": "Rows with an internal name"
       },
       {
+        "id": "definitions",
+        "title": "Exact definitions, for a paper"
+      },
+      {
         "id": "index-formula",
         "title": "The Resilience Index, for researchers"
       },
@@ -2479,7 +2483,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "exporting-and-deleting": {
-    "minutes": 4,
+    "minutes": 5,
     "sections": [
       {
         "id": "getting-it-out",
@@ -2615,7 +2619,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "who-can-see-your-data": {
-    "minutes": 4,
+    "minutes": 5,
     "sections": [
       {
         "id": "the-short-answer",
@@ -2812,7 +2816,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "python-library": {
-    "minutes": 12,
+    "minutes": 13,
     "sections": [
       {
         "id": "notebooks",
@@ -2829,6 +2833,10 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       {
         "id": "what-if",
         "title": "Try many combinations"
+      },
+      {
+        "id": "weekly-stock",
+        "title": "Weekly stock of one material"
       },
       {
         "id": "same-numbers",

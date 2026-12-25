@@ -7,7 +7,7 @@
 // this page has to change with it.
 
 import {
-  PageTitle, Section, P, Bullets, Callout, DocTable, RelatedCards, Steps, Term, DocLink, AppLink, Provenance,
+  PageTitle, Section, P, Bullets, Callout, DocTable, RelatedCards, Steps, Term, AppLink, Provenance,
 } from "@/components/docs/prose";
 import { ForTechnicalReaders, TemplateHeaders, TypedColumns } from "@/components/docs/tableRef";
 import { refTable } from "@/components/docs/tableFacts";

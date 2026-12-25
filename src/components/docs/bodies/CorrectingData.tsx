@@ -26,12 +26,19 @@ export default function CorrectingData() {
 
       <Section id="which-way" title="Find the right way">
         <DocTable
-          caption="Four kinds of mistake and what to do."
+          caption="Five cases and what to do."
           head={["What is wrong", "What to do"]}
           rows={[
             ["One number of a material, product or supplier", <DocLink key="1" to="correcting-data#one-value">Change one value</DocLink>],
             ["Several values, or anything in BOM, Inbound, Outbound or Customers", <DocLink key="2" to="correcting-data#upload-again">Upload a corrected file</DocLink>],
-            ["A row too many, or a misspelled code", <DocLink key="3" to="correcting-data#delete-a-dataset">Delete a data set and start it again</DocLink>],
+            ["A row too many or a misspelled code in BOM, Inbound or Outbound", <DocLink key="3" to="correcting-data#delete-a-dataset">Delete a data set and start it again</DocLink>],
+            [
+              "A misspelled code in Materials, Products, Suppliers or Customers",
+              <>
+                Upload the corrected file. The wrong code stays in the list:{" "}
+                <DocLink to="correcting-data#leftover-codes">make it harmless</DocLink>
+              </>,
+            ],
             [
               "Nothing is wrong; you want to see what another value would do",
               <>
@@ -156,8 +163,8 @@ export default function CorrectingData() {
           tab name before you choose it again.
         </P>
         <P>
-          Only the person who created the project, an administrator, or an admin of its organization
-          can delete stored data.
+          Only the person who created the project, an account with the role Admin, or an owner or admin
+          of its organization can delete stored data.
         </P>
       </Section>
 
@@ -169,8 +176,9 @@ export default function CorrectingData() {
         <P>
           The app keeps its own list of materials, products and suppliers and adds every code it
           finds in your files. No screen can delete an entry from these lists. If you have only just
-          started, the quickest way out is a new project with the corrected files. Otherwise make
-          the entry harmless.
+          started, the quickest way out is a new project with the corrected files. Otherwise correct
+          BOM, Inbound and Outbound <DocLink to="correcting-data#delete-a-dataset">as above</DocLink>, and
+          then make the entry harmless.
         </P>
         <Steps
           steps={[
@@ -179,9 +187,10 @@ export default function CorrectingData() {
               where: "Policies › 1 Supplier",
               body: (
                 <>
-                  Find the row marked <strong>needs supplier</strong>. Under{" "}
+                  Find the row marked <strong>not in BOM</strong>. Under{" "}
                   <strong>assign supplier</strong> choose any supplier. No product needs the
-                  material, so no run orders it.
+                  material, so no run orders it. This adds a row to your inbound data: if you
+                  delete Inbound one day, assign the supplier again.
                 </>
               ),
               check: <>the message “Assigned S-CASE to M-UNKNOWN”.</>,
@@ -192,9 +201,29 @@ export default function CorrectingData() {
               body: (
                 <>
                   The check says <strong>"P-OLD" has no products.bom</strong>. Upload a BOM file
-                  with one row for it, for example P-OLD, M-BOARD, 1. Then set its{" "}
-                  <strong>Capacity</strong> to 1 under <strong>Edit item master</strong>. If you
-                  leave the capacity blank, the run shows the plant as far less busy than it is.
+                  with one row for it, for example P-OLD, M-BOARD, 1. Then open{" "}
+                  <strong>Edit item master</strong>, set its <strong>Capacity</strong> to 1 and empty
+                  its <strong>Demand mean</strong>. With a mean, the run counts orders for it that do not
+                  exist. With a blank capacity, it shows the plant as far less busy than it is.
+                </>
+              ),
+            },
+            {
+              title: "A leftover supplier",
+              where: "Project Manager › Edit item master › Suppliers",
+              body: (
+                <>
+                  It does no harm, because no inbound row names it. But look at the right supplier. If
+                  the wrong code stood in your suppliers file, the right one has no{" "}
+                  <strong>Capacity</strong> now, and a run takes that as unlimited. The checks do not say
+                  that a code is misspelled, only that a capacity is empty. Type it in the row of the right
+                  code.
+                </>
+              ),
+              check: (
+                <>
+                  the right code under “suppliers with a finite weekly capacity” the next time you run the
+                  checks.
                 </>
               ),
             },

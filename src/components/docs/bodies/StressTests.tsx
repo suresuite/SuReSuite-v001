@@ -281,7 +281,8 @@ for supplier in data.tables["suppliers"]["supplier_id"]:
         />
         <P>
           They return one line per case with all measures and a list of the suppliers from the most to the least
-          vulnerable. The engine reference describes them in <Term>scsim/docs/stress-tests.md</Term>.
+          vulnerable. The file <Term>scsim/docs/stress-tests.md</Term> in the source code describes them; ask the{" "}
+          <DocLink to="glossary#operator">operator</DocLink> for it.
         </P>
       </Section>
 

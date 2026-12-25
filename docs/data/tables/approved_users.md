@@ -105,9 +105,9 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
 | `id` 🔑 | — | `uuid` | — | — | The internal number of the account. You can copy it under My Profile, as User ID. |
-| `name` | — | `text` | — | — | Your full name, as the administrator typed it. Only an administrator can change it. |
+| `name` | — | `text` | — | — | Your full name, as the super admin typed it. Only a super admin can change it. |
 | `email` | — | `text` | — | — | The address you sign in with. No two accounts share one. |
-| `password_hash` | — | `text` | — | — | Your password in a scrambled form (bcrypt). Nobody can read the password from it, administrators included. |
+| `password_hash` | — | `text` | — | — | Your password in a scrambled form (bcrypt). Nobody can read the password from it, super admins included. |
 | `role` | — | `public.app_role` | — | — | The role of the account: `user`, `modeler`, `admin` or `super_admin`. It is not the role in an organization and not the role on a project. |
 | `created_at` | — | `timestamp with time zone` | — | — | When the account was created. |
 | `updated_at` | — | `timestamp with time zone` | — | — | When something in the account last changed. |
@@ -117,8 +117,8 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `phone` | — | `text` | — | — | Your phone number, if you type one. It is not used for signing in. |
 | `password_changed_at` | — | `timestamp with time zone` | — | — | When the password was last set. |
 | `password_expires_at` | — | `timestamp with time zone` | — | — | When the password ends: 90 days after it was set. After that you can still sign in, but only the page Change Password opens until you choose a new one. |
-| `force_password_change` | — | `boolean` | — | — | Whether you must choose a new password before anything else opens. It is on after an administrator has created your account or reset your password. |
-| `is_active` | — | `boolean` | — | — | Whether the account may sign in. When an administrator suspends it, an open tab signs out as soon as you return to it, or within five minutes. |
+| `force_password_change` | — | `boolean` | — | — | Whether you must choose a new password before anything else opens. It is on after a super admin has created your account or reset your password. |
+| `is_active` | — | `boolean` | — | — | Whether the account may sign in. When a super admin suspends it, an open tab signs out as soon as you return to it, or within five minutes. |
 | `organization_id` | — | `uuid` | — | — | The organization you work in now, by its internal number. It decides which projects you see. Empty when you belong to none. |
 | `avatar_color` | — | `text` | — | — | The colour behind your initial. |
 | `first_name` | — | `text` | — | — | The first word of your full name. The application fills it in. |
@@ -144,7 +144,7 @@ The internal number of the account. You can copy it under My Profile, as User ID
 
 ### `name`
 
-Your full name, as the administrator typed it. Only an administrator can change it.
+Your full name, as the super admin typed it. Only a super admin can change it.
 
 | | |
 |---|---|
@@ -176,7 +176,7 @@ The address you sign in with. No two accounts share one.
 
 ### `password_hash`
 
-Your password in a scrambled form (bcrypt). Nobody can read the password from it, administrators included.
+Your password in a scrambled form (bcrypt). Nobody can read the password from it, super admins included.
 
 | | |
 |---|---|
@@ -345,7 +345,7 @@ for one you did.
 
 ### `force_password_change`
 
-Whether you must choose a new password before anything else opens. It is on after an administrator has created your account or reset your password.
+Whether you must choose a new password before anything else opens. It is on after a super admin has created your account or reset your password.
 
 | | |
 |---|---|
@@ -361,7 +361,7 @@ Whether you must choose a new password before anything else opens. It is on afte
 
 ### `is_active`
 
-Whether the account may sign in. When an administrator suspends it, an open tab signs out as soon as you return to it, or within five minutes.
+Whether the account may sign in. When a super admin suspends it, an open tab signs out as soon as you return to it, or within five minutes.
 
 | | |
 |---|---|
@@ -469,6 +469,6 @@ for one you did.
 
 ---
 
-*Generated from data contract `1e22e61c8231`, engine `0.8.3`,
+*Generated from data contract `50c4c0518312`, engine `0.8.3`,
 sidecar `supabase/contract/approved_users.contract.yaml`, table created by `20250815000000_approved_users_base.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

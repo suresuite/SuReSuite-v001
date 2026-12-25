@@ -9,6 +9,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { StaticRouter } from "react-router-dom/server";
 import { describe, expect, it } from "vitest";
 import Glossary from "../bodies/Glossary";
+import { DOCS_INDEX } from "../generated/docsIndex.generated";
+import { searchPages, searchSections } from "../registry";
 
 const html = renderToStaticMarkup(
   createElement(StaticRouter, { location: "/docs/glossary" }, createElement(Glossary)),
@@ -20,6 +22,16 @@ describe("the glossary", () => {
     const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
     expect(ids.length).toBeGreaterThan(80);
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+  });
+
+  // The search box compares titles, summaries, search words and section titles,
+  // not the text of a page. A word that is explained only here is therefore
+  // found only if it stands among this page's search words.
+  it("is found by typing any of its words into the search box", () => {
+    const sections = Object.fromEntries(Object.entries(DOCS_INDEX).map(([slug, page]) => [slug, page.sections]));
+    const terms = [...html.matchAll(/<dt[^>]*><span id="[^"]+"[^>]*>([\s\S]*?)<\/span><\/dt>/g)].map((m) => plain(m[1]));
+    expect(terms.length).toBeGreaterThan(80);
+    expect(terms.filter((t) => !searchPages(t).length && !searchSections(t, sections).length)).toEqual([]);
   });
 
   it("keeps every section short enough to be read whole by the assistant", () => {

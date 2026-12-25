@@ -42,7 +42,8 @@ export default function Suppliers() {
           <p>
             Say the board supplier loses 40% of its capacity for four weeks. With a capacity of 150 in
             this file, the example loses 1,800 in sales. With a blank capacity, there is no number to
-            take 40% from. The run then stops the supplier completely, and the example loses 12,000.
+            take 40% from. The run then holds back everything for these four weeks, and the example loses
+            12,000.
           </p>
           <p>
             The <strong>Pre-run check</strong> in the Simulation Lab warns you. It says that the engine{" "}

@@ -80,13 +80,17 @@ export default function Scenarios() {
         <P>
           Not every week of a run counts in the results. First comes the{" "}
           <DocLink to="glossary#warm-up">warm-up</DocLink>. After it, at most 52 weeks are measured, and the last weeks
-          only make sure that late orders can still arrive.
+          only make sure that late orders can still arrive. The rule is:
+        </P>
+        <P>
+          <strong>measured weeks = length of the run − 13, but never more than 52</strong>
         </P>
         <DocFigure id="scenario-window" />
         <P>
-          65 weeks is the shortest run that measures a whole year. A run of 52 weeks measures only 39. A longer run
-          than 65 weeks does not measure more. The line under the settings says what your run does: “65 wk horizon ·
-          measures 52 wk after a 8 wk warm-up · 5 wk run, not measured”.
+          So a run of 52 weeks measures 39, a run of 60 weeks 47, and 65 weeks is the shortest run that measures a whole
+          year. If your warm-up is longer than 13 weeks, add the weeks above 13 to the length; otherwise the run ends too
+          early. The line under the settings says what your run does: “65 wk horizon · measures 52 wk after a 8 wk warm-up
+          · 5 wk run, not measured”.
         </P>
       </Section>
 

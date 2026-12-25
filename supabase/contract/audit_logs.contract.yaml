@@ -3,7 +3,7 @@ table: audit_logs
 tier: G
 schema_name: public
 grain: >-
-  One entry of the audit log: something an administrator did (`admin`), a change of stored
+  One entry of the audit log: something a super admin did (`admin`), a change of stored
   data (`data`), or a sign-in or an export (`access`).
 owner: platform
 
@@ -111,7 +111,7 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      What happened. For administrators a name such as `org.update`, for data `insert`,
+      What happened. For super admins a name such as `org.update`, for data `insert`,
       `update` or `delete`, for access for example `auth.sign_in` or `export.refused`.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
@@ -157,7 +157,7 @@ fields:
     type: jsonb
     unit: null
     unit_source: none
-    meaning: "The old values, for changes made by an administrator. Empty for data."
+    meaning: "The old values, for changes made by a super admin. Empty for data."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -172,7 +172,7 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The new values, for changes made by an administrator. For data: how many rows were
+      The new values, for changes made by a super admin. For data: how many rows were
       changed and in which projects, not the values.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}

@@ -59,7 +59,10 @@ export default function PlantStage() {
 
       <Section id="how-much-is-built" title="How much the plant builds">
         <P>
-          Each week the run works out what is required and builds that, up to Prod. capacity.
+          Each week the run works out what is required and builds that, up to Prod. capacity and as far as the materials
+          reach. If two products need the same scarce material, the product whose code comes first in the alphabet takes
+          what it needs, and the other one gets the rest. To share it by what each product earns, switch on the response{" "}
+          <DocLink to="recovery-playbooks#the-levers">Material reallocation</DocLink>.
         </P>
         <DocTable
           caption="What is required in a week."

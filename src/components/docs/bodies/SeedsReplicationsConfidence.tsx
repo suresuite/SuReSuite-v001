@@ -74,9 +74,10 @@ export default function SeedsReplicationsConfidence() {
         </P>
         <P>
           In Policies, in step 2 of <DocLink to="model-validation">Run &amp; validate</DocLink>, you set how many repeats
-          are used to check the model. From them the application{" "}
-          <DocLink to="model-validation#what-a-card-adopts">works out the number</DocLink> that new scenarios start with. To
-          change it in one scenario, <DocLink to="simulation-lab#change-settings">unlock its settings</DocLink>.
+          are used to check the model. New scenarios do not start with this number, but with one that the application works
+          out from it, and that can be as low as 1:{" "}
+          <DocLink to="model-validation#what-a-card-adopts">the formula, and why to look at it</DocLink>. To type your own
+          number in a scenario, <DocLink to="simulation-lab#change-settings">unlock its settings</DocLink>.
         </P>
       </Section>
 
@@ -148,9 +149,10 @@ export default function SeedsReplicationsConfidence() {
         </P>
         <P>
           The automatic warm-up runs the scenario without its events and takes the later week of two methods,{" "}
-          <DocLink to="glossary#mser-5">MSER-5 and Conway's rule</DocLink>. Goods on the way are already in the pipeline
-          at the start, so the run does not begin with an empty system. More on the methods and their sources is in the
-          engine reference, <Term>scsim/docs/statistics.md</Term>.
+          <DocLink to="glossary#mser-5">MSER-5 (White, 1997) and Conway's rule</DocLink>. Goods on the way are already in
+          the pipeline at the start, so the run does not begin with an empty system. The engine reference has more. It
+          belongs to the source code: ask the <DocLink to="glossary#operator">operator</DocLink> for the file{" "}
+          <Term>scsim/docs/statistics.md</Term>.
         </P>
       </Details>
 

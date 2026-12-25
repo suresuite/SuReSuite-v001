@@ -150,7 +150,8 @@ export default function OutboundLogistics() {
             </>,
             <>
               <strong>The expected lead time changes nothing.</strong> The column is required, but no
-              run reads it: with 1 week or 20 weeks, the results are the same.
+              run reads it: with 1 week or 20 weeks, the results are the same. If you do not know it, write 1. It must be
+              above 0.
             </>,
           ]}
         />

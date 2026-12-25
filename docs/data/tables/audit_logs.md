@@ -9,7 +9,7 @@
 
 **Tier G** — governance — identity, capability, delegation, audit · owned by `platform` · `public.audit_logs`
 
-**One row is** One entry of the audit log: something an administrator did (`admin`), a change of stored data (`data`), or a sign-in or an export (`access`).
+**One row is** One entry of the audit log: something a super admin did (`admin`), a change of stored data (`data`), or a sign-in or an export (`access`).
 
 Coverage on the data plane is by TRIGGER, not by instrumented RPCs, and the difference is the point. WP 2.3's gap check measured 22 live SQL functions writing tier 2/3/4 with none emitting an audit row, plus six more write paths in edge functions running as the service role. Editing the 22 would have been the obvious reading of "emit on every tier transition" and would have missed all six, and would have missed the twenty-third function somebody writes next month. A statement-level trigger on each of the twelve tier 2/3/4 tables catches every writer that exists and every writer added later.
 
@@ -60,11 +60,11 @@ that gap is defect D21. A dash means the column has no CSV origin.
 |---|---|---|---|---|---|
 | `id` 🔑 | — | `uuid` | — | — | The internal number of the entry. |
 | `actor_user_id` | — | `uuid` | — | — | Who did it. Empty when the application does not know: a wrong password, a change made through the API, a change of a scenario. |
-| `action` | — | `text` | — | — | What happened. For administrators a name such as `org.update`, for data `insert`, `update` or `delete`, for access for example `auth.sign_in` or `export.refused`. |
+| `action` | — | `text` | — | — | What happened. For super admins a name such as `org.update`, for data `insert`, `update` or `delete`, for access for example `auth.sign_in` or `export.refused`. |
 | `target_type` | — | `text` | — | — | What it was done to: a table for data, otherwise for example an organization or an account. |
 | `target_id` | — | `text` | — | — | Which one, by its internal number. Empty for data, because one entry can stand for thousands of rows. |
-| `before` | — | `jsonb` | — | — | The old values, for changes made by an administrator. Empty for data. |
-| `after` | — | `jsonb` | — | — | The new values, for changes made by an administrator. For data: how many rows were changed and in which projects, not the values. |
+| `before` | — | `jsonb` | — | — | The old values, for changes made by a super admin. Empty for data. |
+| `after` | — | `jsonb` | — | — | The new values, for changes made by a super admin. For data: how many rows were changed and in which projects, not the values. |
 | `ip` | — | `inet` | — | — | The network address of the caller, where it was recorded. Often empty. |
 | `user_agent` | — | `text` | — | — | The browser or program of the caller, where it was recorded. Often empty. |
 | `created_at` | — | `timestamp with time zone` | — | — | When it happened. The server's clock counts, so nobody can write an entry with an earlier date. |
@@ -107,7 +107,7 @@ Who did it. Empty when the application does not know: a wrong password, a change
 
 ### `action`
 
-What happened. For administrators a name such as `org.update`, for data `insert`, `update` or `delete`, for access for example `auth.sign_in` or `export.refused`.
+What happened. For super admins a name such as `org.update`, for data `insert`, `update` or `delete`, for access for example `auth.sign_in` or `export.refused`.
 
 | | |
 |---|---|
@@ -153,7 +153,7 @@ Which one, by its internal number. Empty for data, because one entry can stand f
 
 ### `before`
 
-The old values, for changes made by an administrator. Empty for data.
+The old values, for changes made by a super admin. Empty for data.
 
 | | |
 |---|---|
@@ -169,7 +169,7 @@ The old values, for changes made by an administrator. Empty for data.
 
 ### `after`
 
-The new values, for changes made by an administrator. For data: how many rows were changed and in which projects, not the values.
+The new values, for changes made by a super admin. For data: how many rows were changed and in which projects, not the values.
 
 | | |
 |---|---|
@@ -314,6 +314,6 @@ The fingerprint of this entry and of the one before it. If somebody edits the en
 
 ---
 
-*Generated from data contract `1e22e61c8231`, engine `0.8.3`,
+*Generated from data contract `50c4c0518312`, engine `0.8.3`,
 sidecar `supabase/contract/audit_logs.contract.yaml`, table created by `20260709000002_super_admin_phase1.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

@@ -111,7 +111,7 @@ function NotReleased({ slug }: { slug: string }) {
             : "This section of the manual is open to signed-in users only."}{" "}
           The manual is released section by section.{" "}
           {user
-            ? "If you need it, ask your administrator for access."
+            ? "If you need it, ask a super admin for access."
             : "Sign in to see whether your account can read it."}
         </p>
         {!user && (

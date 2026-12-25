@@ -22,6 +22,7 @@ import {
   RelatedCards,
   Section,
   Steps,
+  Term,
 } from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
 import { ITEM_SERIES } from "@/components/docs/generated/policy.generated";
@@ -41,7 +42,8 @@ export default function PerItemTimeSeries() {
             and every finished good on its own, the riskiest first.
           </>,
           <>
-            It needs an inspection run: one repeat, without a disruption, started in <strong>Policies</strong>.
+            It needs an inspection run: one repeat, without a disruption, started in <strong>Policies</strong>. For the
+            weeks of a disruption there is <a href="#with-a-disruption" className="docs-link">another way</a>.
           </>,
           <>
             Look at <strong>Min cover (wk)</strong> first. It says for how many weeks production can go on when a
@@ -170,8 +172,8 @@ export default function PerItemTimeSeries() {
       <Section id="why" title="Why week by week">
         <P>
           An average hides the bad weeks. The disruption in the tutorial ends with a fill rate of 96%. That is not a
-          chain that is always a little short. It is a chain that delivers everything in 49 weeks and almost nothing in
-          three.
+          chain that is always a little short. It is a chain that delivers everything in 49 weeks and only 30 of 100
+          units in three.
         </P>
         <DocFigure id="series-vs-mean" />
       </Section>
@@ -216,13 +218,26 @@ export default function PerItemTimeSeries() {
       <Section id="with-a-disruption" title="With a disruption">
         <P>
           For the whole chain, <DocLink to="reading-your-results#the-panels">Weekly traces by replication</DocLink> always
-          shows the weeks of a disruption. For a single material the Simulation Lab shows them only while the{" "}
-          <DocLink to="control-tower#read-the-decisions">coordinating agents</DocLink> are on. For every other scenario use
-          the notebook <strong>04 · Component inventory</strong>: open{" "}
-          <AppLink to="/developer">Developer API</AppLink>, tab <strong>Notebook</strong>. It follows the materials you
-          choose with and without a failing supplier.{" "}
-          <DocLink to="python-library#notebooks">Python library &amp; notebooks</DocLink> says how to start it.
+          shows the weeks of a disruption. For a single material there are two ways:
         </P>
+        <Bullets
+          items={[
+            <>
+              <strong>With Python.</strong> The notebook <strong>04 · Component inventory</strong> follows materials with
+              and without a failing supplier. In its cell <strong>Settings</strong> you name the suppliers (
+              <Term>SUPPLIERS_OUT</Term>), the materials (<Term>MATERIALS</Term>), and when, how long and how hard the
+              suppliers fail. You find it under <AppLink to="/developer">Developer API</AppLink>, tab{" "}
+              <strong>Notebook</strong>: <DocLink to="python-library#notebooks">how to start it</DocLink>. For a program of
+              your own, copy <DocLink to="python-library#weekly-stock">this example</DocLink>.
+            </>,
+            <>
+              <strong>In the Simulation Lab,</strong> but only while the{" "}
+              <DocLink to="control-tower#read-the-decisions">coordinating agents</DocLink> are on: choose{" "}
+              <strong>Run one replication with the full trace</strong>. The agents plan differently, so these are not the
+              weeks of your ordinary scenario.
+            </>,
+          ]}
+        />
         <P>
           This is what happens in the tutorial, where the board supplier can ship only 30 instead of 150 a week from week
           16 to 19:
@@ -289,7 +304,8 @@ export default function PerItemTimeSeries() {
                 <>
                   Both leave out the first weeks, but not the same number: Policies uses the{" "}
                   <DocLink to="seeds-replications-confidence#warmup">warm-up</DocLink> of your model, the Lab the one that
-                  this run found by itself. In the tutorial these are 8 weeks and 0 weeks. The run is the same.
+                  this run found by itself. In the tutorial these are 8 weeks and 0 weeks. The run is the same. As long as
+                  you have no model, both use the one the run found.
                 </>
               ),
             },
@@ -308,7 +324,12 @@ export default function PerItemTimeSeries() {
             },
             {
               q: <>“per-item series failed to persist …”</>,
-              a: "The weekly values could not be stored, so the run counts as failed. Start it again. If the message comes back, tell your administrator.",
+              a: (
+                <>
+                  The weekly values could not be stored, so the run counts as failed. Start it again. If the message comes
+                  back, tell the <DocLink to="glossary#operator">operator</DocLink>.
+                </>
+              ),
             },
           ]}
         />
