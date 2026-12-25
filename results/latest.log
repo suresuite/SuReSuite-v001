@@ -1,0 +1,13 @@
+run_id: 51702001078  outcome: success
+trigger: push  ref: main  sha: 5ffc4f298e3504419b8e85f079b0dd00db731540
+──────────────────────────────────────
+Connecting to remote database...
+Do you want to push these migrations to the remote database?
+ • 20261226000001_site_logo_package.sql
+
+ [Y/n] y
+Applying migration 20261226000001_site_logo_package.sql...
+NOTICE (00000): constraint "site_settings_logo_package_shape" of relation "site_settings" does not exist, skipping
+Finished supabase db push.
+A new version of Supabase CLI is available: v3.8.0 (currently installed v2.84.2)
+We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli
