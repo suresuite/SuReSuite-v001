@@ -60,6 +60,10 @@ const button = (view: ReactTestRenderer, label: string) => {
   return found;
 };
 const disclosure = (view: ReactTestRenderer) => view.root.find((n) => n.type === "button" && n.props["aria-expanded"] !== undefined);
+const opened = (view: ReactTestRenderer) => {
+  act(() => disclosure(view).props.onClick());
+  return view;
+};
 const checkbox = (view: ReactTestRenderer) => view.root.findByProps({ type: "checkbox" });
 const isInside = (node: ReactTestInstance, ancestor: ReactTestInstance) => {
   for (let p: ReactTestInstance | null = node; p; p = p.parent) if (p === ancestor) return true;
@@ -73,8 +77,20 @@ const armItems = (view: ReactTestRenderer) => view.root.findAll((n) => n.type ==
 type StoredArm = { label: string; recovery_overrides?: { cost_cap?: number } };
 
 describe("the shortened experiment-spec card", () => {
-  it("shows what will run, on which model and the total compute — as the payload states them", () => {
-    const text = textIn(mount(CARD_FIXTURES.proposed).root);
+  it("asks in a few words: the arms, the disruption and the kind of result (section 37)", () => {
+    const face = textIn(mount(CARD_FIXTURES.proposed).root);
+    for (const a of COMPARISON_PAYLOAD.arms as StoredArm[]) expect(face).toContain(a.label);
+    expect(face).toContain("supplier S1, outage (lead-time delay), weeks 22–25");
+    expect(face).toContain('Follows Validated Model "2026Q4 baseline"');
+    // Words a model wrote are to be checked before anyone approves them.
+    expect(face).toContain("AI-drafted — verify");
+    expect(face).not.toContain("Which response to a four-week outage");
+    expect(face).not.toContain("30 per arm");
+  });
+
+  it("opens to what will run, on which model and the total compute — as the payload states them", () => {
+    const view = opened(mount(CARD_FIXTURES.proposed));
+    const text = textIn(view.root.findByProps({ id: disclosure(view).props["aria-controls"] }));
     expect(text).toContain("Compare three responses to a four-week S1 outage");
     expect(text).toContain("Which response to a four-week outage at supplier S1 protects the fill rate best?");
     expect(text).toContain('Follows Validated Model "2026Q4 baseline"');
@@ -86,8 +102,8 @@ describe("the shortened experiment-spec card", () => {
     expect(text.indexOf("Follows Validated Model")).toBeLessThan(text.indexOf("supplier S1, outage"));
   });
 
-  it("names every arm on the face in stored order: the first is the reference, each strategy its stated cost", () => {
-    const view = mount(CARD_FIXTURES.proposed);
+  it("lists every arm in its details in stored order: the first is the reference, each strategy its stated cost", () => {
+    const view = opened(mount(CARD_FIXTURES.proposed));
     const stored = COMPARISON_PAYLOAD.arms as StoredArm[];
     const items = armItems(view);
     expect(items).toHaveLength(stored.length);
@@ -105,7 +121,9 @@ describe("the shortened experiment-spec card", () => {
   });
 
   it("an exploratory spec says EXPLORATORY on its face", () => {
-    const text = textIn(mount(CARD_FIXTURES.exploratory).root);
+    const view = mount(CARD_FIXTURES.exploratory);
+    expect(textIn(view.root)).toContain("Exploratory, not a validated result");
+    const text = textIn(opened(view).root);
     expect(text).toContain("Exploratory — follows no Validated Model, not a validated result");
     expect(text).not.toContain("Follows Validated Model");
   });
@@ -122,7 +140,7 @@ describe("the shortened experiment-spec card", () => {
   it("puts the spec's full table behind ONE disclosure, collapsed by default", () => {
     const view = mount(CARD_FIXTURES.proposed);
     const toggle = disclosure(view);
-    expect(textIn(toggle)).toBe("Show all settings");
+    expect(textIn(toggle)).toBe("Show details");
     expect(toggle.props["aria-expanded"]).toBe(false);
     expect(view.root.findAll((n) => n.type === "button" && n.props["aria-expanded"] !== undefined)).toHaveLength(1);
     // Collapsed: no table, and nothing of it — the arms' schedules, the
@@ -149,7 +167,9 @@ describe("the shortened experiment-spec card", () => {
   it("a single run has settings and no arms to count", () => {
     const { arms: _arms, experiment_type: _type, ...single } = COMPARISON_PAYLOAD;
     const view = mount(specView(single));
-    expect(textIn(disclosure(view))).toBe("Show all settings");
+    expect(textIn(disclosure(view))).toBe("Show details");
+    expect(textIn(view.root)).toContain("Compare three responses to a four-week S1 outage");
+    opened(view);
     expect(armItems(view)).toHaveLength(0);
     expect(textIn(view.root)).toContain("30 replications");
   });
@@ -219,7 +239,7 @@ describe("the card's states", () => {
     expect(textIn(view.root)).toContain("expired");
     expect(textIn(view.root)).toContain("Expired — nobody approved or rejected this card in time, and nothing was run.");
     expect(textIn(view.root)).not.toMatch(/rejected\b(?! this card)/);
-    expect(buttons(view).map(textIn)).toEqual(["Show all settings"]);
+    expect(buttons(view).map(textIn)).toEqual(["Show details"]);
     expect(textIn(view.root)).not.toContain("Nothing runs until you approve.");
   });
 
@@ -243,6 +263,7 @@ describe("the card's states", () => {
     });
     const region = view.root.findByProps({ role: "region" });
     expect(region.props["data-proposal-status"]).toBe("expired");
+    opened(view);
     expect(textIn(region)).toContain("Experiment Designer");
     expect(textIn(region)).toContain("30 per arm × 4 arms = 120");
     expect(view.root.findAll((n) => n.type === "button" && textIn(n).startsWith("Approve"))).toHaveLength(0);
@@ -262,10 +283,14 @@ describe("the card's states", () => {
     // A persona id used to resolve to that persona's colour; a specialist id never did.
     expect(rail({ ...CARD_FIXTURES.proposed, agentId: "risk-analyst" })).toBe(designer);
     expect(rail({ ...CARD_FIXTURES.proposed, agentId: "vv-analyst", agent: "V&V Analyst" })).toBe(designer);
-    expect(textIn(mount(CARD_FIXTURES.proposed).root)).toMatch(/^ED/);
+    const head = (p: Proposal) => {
+      const view = opened(mount(p));
+      return textIn(view.root.findByProps({ id: disclosure(view).props["aria-controls"] }));
+    };
+    expect(head(CARD_FIXTURES.proposed)).toMatch(/^ED/);
     // Initials of the name's words — it used to be the first two characters, "V&".
-    expect(textIn(mount({ ...CARD_FIXTURES.proposed, agent: "V&V Analyst" }).root)).toMatch(/^VVV&V Analyst/);
-    expect(textIn(mount({ ...CARD_FIXTURES.proposed, agent: "Data Steward" }).root)).toMatch(/^DSData Steward/);
+    expect(head({ ...CARD_FIXTURES.proposed, agent: "V&V Analyst" })).toMatch(/^VVV&V Analyst/);
+    expect(head({ ...CARD_FIXTURES.proposed, agent: "Data Steward" })).toMatch(/^DSData Steward/);
   });
 
   it("every other artifact type renders as before: its table on the face, no disclosure", () => {

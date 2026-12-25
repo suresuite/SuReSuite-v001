@@ -5251,3 +5251,44 @@ other?" wants the messages themselves and is not claimed.
 messages. The natural next question is the refusal question of section 35.
 
 Tests: `eval/paper_questions_test.ts`, over the recorded run.
+
+## 37. Short answers (WP CT42)
+
+The answers were complete and hard to read: a study opened with a form of ten
+lines, a brief with its figures, intervals and rule, and the agents' steps with a
+table. The owner asked for a normal conversation, one thing at a time.
+
+**The part.** An answer carries a second part, `short` (`_shared/shortAnswer.ts`,
+written by `skills/short.ts`): one sentence, at most two bars or three steps, one
+line that says what the result is, and the button to press when the chat needs a
+reply. The server writes it from the facts of the full answer and adds no number;
+a share is printed as a percentage, with as many decimals as keep two values
+apart, and a value below 1 is never printed as 100%.
+
+**The surfaces.** `ShortAnswer.tsx` draws it on the page, the phone and the bubble.
+The full answer, exactly as before, is behind "Show details". Always on the face:
+the approval card, a running study's progress, "Exploratory, not a validated
+result" or the Validated Model with its deviations, and what the card's study
+assumed. A message without the part, or with one the client cannot vouch for,
+shows its full answer.
+
+| Answer | Short form |
+|---|---|
+| `decide`, `mitigation`, `whatif` | the recommendation, or the outcome with its reason; no response against the pick, else no disruption against the disruption |
+| a study card | "I will simulate 3 options for the disruption of ...", and what was assumed |
+| no Validated Model | says so, with "Take a rough look", which sends the explicit exploratory request of section 27 |
+| `agents` | what they saw, whom they asked, what was approved |
+| `refusal` | the recorded reason as a sentence |
+
+**The approval card** (all experiment specs, amends 30.6). Its face is the options, the
+disruption with its weeks, the kind of result, the pre-run findings with their
+acknowledgment, and Approve or Reject. The drafter, question, compute, costs, expiry and
+settings are its details. The plan's line is not drawn while the card beside it waits.
+
+**The plain question.** "Kestrel is disrupted. What should we do?" compares the
+planning agents without naming them when the project defines no playbook and one of
+its scenarios has the agents switched on. A project with neither still gets the
+impact alone (DF-21). "Why did they refuse more?" is read as a question about the
+agents only right after an answer about them.
+
+Tests: `eval/short_answer_test.ts`, `src/components/chat/__tests__/shortAnswer.test.tsx`.

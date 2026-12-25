@@ -230,7 +230,7 @@ const DRIVERS: Record<ScenarioId, Driver> = {
     const card = h.flow.cards[0];
     c.check(
       "the ask files one card (no response and each playbook) and one plan",
-      h.flow.cards.length === 1 && sameSet(cardArms(card), [REFERENCE, EXPEDITE, BACKUP]) && sameSet(kinds(ask.parts), ["proposal", "plan"]) &&
+      h.flow.cards.length === 1 && sameSet(cardArms(card), [REFERENCE, EXPEDITE, BACKUP]) && sameSet(kinds(ask.parts), ["proposal", "short", "plan"]) &&
         canonical(h.flow.planStatuses()) === canonical({ check: "done", run: "awaiting_approval", answer: "pending" }),
       `${h.flow.cards.length} card(s) ${JSON.stringify(h.flow.cards.map(cardArms))}; parts ${JSON.stringify(kinds(ask.parts))}; plan ${JSON.stringify(h.flow.planStatuses())}`,
     );

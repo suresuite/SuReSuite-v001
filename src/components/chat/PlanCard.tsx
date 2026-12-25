@@ -198,7 +198,7 @@ function useRunRows(ids: string[], cardId: string): Record<string, RunLivenessIn
 
 const unique = (xs: Array<string | undefined>): string[] => [...new Set(xs.filter((x): x is string => Boolean(x)))];
 
-export function PlanCard({ data, toolActivity }: { data: PlanPartData; toolActivity?: ReactNode }) {
+export function PlanCard({ data, toolActivity, quiet }: { data: PlanPartData; toolActivity?: ReactNode; quiet?: boolean }) {
   const cardId = useId();
   const plan = usePlanRow(data, cardId);
   const waiting = useMemo(
@@ -264,6 +264,7 @@ export function PlanCard({ data, toolActivity }: { data: PlanPartData; toolActiv
       applyErrors={applyErrors}
       now={now}
       toolActivity={toolActivity}
+      quiet={quiet}
     />
   );
 }

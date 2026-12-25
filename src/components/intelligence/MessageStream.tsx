@@ -15,12 +15,15 @@ import { CONNECTED_PARTS, type LiveParts } from "@/components/chat/parts/livePar
 import { InFlightLine } from "@/components/chat/parts/ProcessLine";
 import { isFinishedPlanPart } from "@/components/chat/parts/processSummary";
 import { DecisionBrief } from "@/components/chat/parts/DecisionBrief";
+import { ShortAnswer } from "@/components/chat/parts/ShortAnswer";
 import { AnswerCard } from "@/components/chat/parts/AnswerCard";
 import {
   answerOfMessage,
   briefOfMessage,
   isPlanFoldedElsewhere,
   plansFoldedIntoBriefs,
+  shortOfMessage,
+  staysOnFace,
 } from "@/components/chat/parts/briefOfMessage";
 import { MobileProse } from "@/components/mobile";
 import { useProseLines } from "@/hooks/useViewport";
@@ -156,6 +159,7 @@ export function MessageStream({
           // IS the answer in the same way — prose, activity and plan alike.
           const answer = answerOfMessage(m);
           const card = Boolean(brief || answer);
+          const short = shortOfMessage(m);
           const evidence = mergedMeta && !card ? parts.find((p) => p.kind === "evidence") : undefined;
           // §30.6: when the brief arrives, its finished plan folds into the
           // brief's method layer. A plan still waiting keeps its own line.
@@ -167,7 +171,7 @@ export function MessageStream({
           // §30.6: the process line replaces the activity row. A turn whose
           // plan line is drawn here carries its tool activity inside that
           // line's opened list, not as a second process row beside it.
-          const linePlan = card ? undefined : bodyParts.find((p) => p.kind === "plan");
+          const linePlan = card || short ? undefined : bodyParts.find((p) => p.kind === "plan");
           const activityInLine = Boolean(linePlan && m.toolCalls && m.toolCalls.length > 0);
           const cardActivity =
             foldedPlans.length > 0 || (m.toolCalls && m.toolCalls.length > 0) ? (
@@ -178,8 +182,48 @@ export function MessageStream({
                 {m.toolCalls && m.toolCalls.length > 0 && <ActivityGroup toolCalls={m.toolCalls} />}
               </>
             ) : undefined;
-          return (
-            <div key={m.id}>
+          const latest = m === messages[messages.length - 1] && !loading && !error;
+          const drawPart = (part: (typeof bodyParts)[number], i: number, quiet = false) => {
+            // Proposals render via ProposalCard in the app (they need
+            // the proposals hook for approve/apply state).
+            if (part.kind === "proposal") {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const d = part.data as any;
+              return (
+                <React.Fragment key={i}>
+                  {!quiet && d?.agent && <AgentDivider agentName={d.agent} />}
+                  {/* The container resolves the proposal (approve/
+                      apply state) and renders ProposalCardView. */}
+                  {liveParts.proposal(d?.proposal_id, { skin })}
+                </React.Fragment>
+              );
+            }
+            const key = m.id + ":" + i;
+            // §21.2: the plan is a live row too — one line, current.
+            if (part.kind === "plan") {
+              return (
+                <React.Fragment key={key}>
+                  {liveParts.plan(
+                    part.data as PlanPartData,
+                    part === linePlan && activityInLine ? <ActivityGroup toolCalls={m.toolCalls ?? []} /> : undefined,
+                    { quiet },
+                  )}
+                </React.Fragment>
+              );
+            }
+            return (
+              <MessagePart
+                key={key}
+                part={part}
+                onSwitchToReview={threadMode === "ask" ? () => onModeChange("review") : undefined}
+                onSaveMemory={() => setSavedMemory((s) => ({ ...s, [key]: true }))}
+                onDismissMemory={() => setSavedMemory((s) => ({ ...s, [key]: false }))}
+              />
+            );
+          };
+          /** The answer in full: all of the turn when it has no short form. */
+          const full = (shown: typeof bodyParts) => (
+            <>
               {brief && <DecisionBrief brief={brief} onSend={onSend} toolActivity={cardActivity} />}
               {answer && <AnswerCard card={answer} onSend={onSend} toolActivity={cardActivity} />}
               {/* The work comes first, as one quiet line; the answer follows. */}
@@ -198,48 +242,33 @@ export function MessageStream({
                     {m.content}
                   </div>
                 ))}
-              {bodyParts.map((part, i) => {
-                // Proposals render via ProposalCard in the app (they need
-                // the proposals hook for approve/apply state).
-                if (part.kind === "proposal") {
-                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                  const d = part.data as any;
-                  return (
-                    <React.Fragment key={i}>
-                      {d?.agent && <AgentDivider agentName={d.agent} />}
-                      {/* The container resolves the proposal (approve/
-                          apply state) and renders ProposalCardView. */}
-                      {liveParts.proposal(d?.proposal_id, { skin })}
-                    </React.Fragment>
-                  );
-                }
-                const key = m.id + ":" + i;
-                // §21.2: the plan is a live row too — one line, current.
-                if (part.kind === "plan") {
-                  return (
-                    <React.Fragment key={key}>
-                      {liveParts.plan(
-                        part.data as PlanPartData,
-                        part === linePlan && activityInLine ? <ActivityGroup toolCalls={m.toolCalls ?? []} /> : undefined,
-                      )}
-                    </React.Fragment>
-                  );
-                }
-                return (
-                  <MessagePart
-                    key={key}
-                    part={part}
-                    onSwitchToReview={threadMode === "ask" ? () => onModeChange("review") : undefined}
-                    onSaveMemory={() => setSavedMemory((s) => ({ ...s, [key]: true }))}
-                    onDismissMemory={() => setSavedMemory((s) => ({ ...s, [key]: false }))}
-                  />
-                );
-              })}
+              {shown.map((p) => drawPart(p, bodyParts.indexOf(p)))}
               {card || mergedMeta
                 ? null
                 : !activityInLine && m.toolCalls && m.toolCalls.length > 0 && <ActivityGroup toolCalls={m.toolCalls} />}
+            </>
+          );
+          // Section 37: the answer in its short form, with the full one a
+          // press away. What waits for the user stays on the face.
+          if (short) {
+            const face = bodyParts.filter(staysOnFace);
+            return (
+              <ShortAnswer
+                key={m.id}
+                short={short}
+                onSend={onSend}
+                latest={latest}
+                card={face.length > 0 ? face.map((p) => drawPart(p, bodyParts.indexOf(p), true)) : undefined}
+              >
+                {full(bodyParts.filter((p) => !staysOnFace(p)))}
+              </ShortAnswer>
+            );
+          }
+          return (
+            <div key={m.id}>
+              {full(bodyParts)}
               {/* A plain answer ends in its next step, as a card does. */}
-              {!card && <NextSteps message={m} onSend={onSend} latest={m === messages[messages.length - 1] && !loading && !error} />}
+              {!card && <NextSteps message={m} onSend={onSend} latest={latest} />}
             </div>
           );
         })}
