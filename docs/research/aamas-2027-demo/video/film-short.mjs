@@ -182,7 +182,7 @@ const mark = (q, text, name) => C("mark", [q, text, name]);
 /** Another page of the platform, with a short blend. */
 const go = async (u, ready, prepare) => { await C("veil", true); await C("go", u); await page.locator(ready).first().waitFor(); await prepare(); await C("veil", false); };
 if (CLIP === "platform" || SLIDES[CLIP]) await C("ring", null);
-else if (CLIP === "chat") { await C("panel"); await page.addStyleTag({ content: "#cNote{left:auto;right:56px;bottom:330px}" }); await C("look", { q: PANEL, max: 1.1, ms: 0, alone: true }); }
+else if (CLIP === "chat") { await C("panel"); await page.addStyleTag({ content: "#cNote{left:auto;right:56px;bottom:238px}" }); await C("look", { q: PANEL, max: 1.1, ms: 0, alone: true }); }
 else if (CLIP === "intro") await C("look", { q: "[data-section=network]", max: 0.98, ms: 0 });
 else await C("look", { q: ["[data-case-card=prepare-react]", "[data-case-card=plan]"], max: 0.98, ms: 0 });
 await C("words", voice.head, L[0]?.title ?? "", "", L[0]?.name); await C("title", { text: voice.head, grow: CLIP !== "welcome", q: { welcome: null, close: null, platform: ["#arch", "#points"], intro: "[data-section=network]", chat: PANEL }[CLIP] === undefined ? ["[data-case-card=prepare-react]", "[data-case-card=plan]"] : { platform: ["#arch", "#points"], intro: "[data-section=network]", chat: PANEL }[CLIP], focus: { uc1: "prepare-react", uc2: "sense", uc3: "plan" }[CLIP] }); await page.waitForTimeout(500);
