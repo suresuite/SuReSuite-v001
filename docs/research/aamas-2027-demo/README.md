@@ -72,8 +72,8 @@ a disruption**, light bands for layers, uppercase small-caps headers, blue badge
   digital shadow; a purple AI badge marks the two agents (risk sensor, planning lead) that
   consult an LLM advisor. The risk advisor's estimate goes to the risk sensor directly;
   only the planning advisor's proposal passes the simulation check.
-- **Numbers.** The paper prints few results, rounded as in the video: the `R...` macros of
-  `numbers.tex`. The exact figures stay in the other macros.
+- **Numbers.** The paper prints no result figures (author's decision). "Significantly" is used
+  only where `control-tower.json` marks the paired difference `significant`.
 - The line palette (blue `#2563EB`, greys `#6B6B6B` and `#A3A3A3`, red `#DC2626`)
   was checked with the dataviz palette validator for colour-vision separation and
   contrast. The light grey sits below 3:1 contrast, so it carries a direct label.
