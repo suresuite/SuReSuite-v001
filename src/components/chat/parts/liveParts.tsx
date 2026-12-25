@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PlanCard, type PlanPartData } from "../PlanCard";
 import { ProposalCard } from "../ProposalCard";
+import { ProcessLine } from "./ProcessLine";
 
 /**
  * The two parts of a message that are LIVE ROWS rather than text
@@ -29,4 +30,15 @@ export interface LiveParts {
 export const CONNECTED_PARTS: LiveParts = {
   plan: (data, toolActivity) => <PlanCard data={data} toolActivity={toolActivity} />,
   proposal: (proposalId, opts) => <ProposalCard proposalId={proposalId} {...opts} />,
+};
+
+/**
+ * The renderers of a replay (ai-agents.md section 34). The plan is the
+ * snapshot its message carries, drawn with no connection: the connected card
+ * posts a paid resume turn when its run ends. The proposal is its row as it
+ * stands now, read only: no Approve, no Reject, no "viewed" event.
+ */
+export const REPLAY_PARTS: LiveParts = {
+  plan: (data, toolActivity) => <ProcessLine plan={data} now={0} toolActivity={toolActivity} />,
+  proposal: (proposalId, { skin }) => <ProposalCard proposalId={proposalId} skin={skin} readOnly />,
 };

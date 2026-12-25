@@ -5180,3 +5180,23 @@ before it, so the other stop came back.
   how to run shows its own choices in place of the usual next steps.
 
 `eval/two_stops_test.ts` walks the thread turn by turn.
+
+## 34. Replay of a saved conversation *(added 2026-12-25)*
+
+For a video or a talk the owner wants the same conversation again without waiting and
+without cost. An answer cache was refused: it could show an old answer as a new one. A
+replay shows a conversation that took place, and says so.
+
+- **What plays.** The thread's own stored messages (`src/lib/chat/replay.ts`), as they stood
+  when Replay was pressed. A question types itself, is sent, and its stored answer appears.
+  A failed question is left out.
+- **The label.** "Recorded <date> · waiting time shortened" stands where the composer
+  would be, from the first frame to the last. There is no way to hide it.
+- **Nothing happens.** No model is asked and no run is started. The plan is the snapshot its
+  message carries (`REPLAY_PARTS`): the connected plan card can post a paid resume turn. A
+  proposal card is its row **as it stands now**, read only, so a card approved since shows
+  as applied. A reply button replays the choice made then; any other does nothing.
+- **Keys.** Right arrow, Page Down or Space: next, or finish the current step at once. Left
+  arrow or Page Up: back. Escape: leave.
+
+Desktop only. `src/components/chat/__tests__/chatReplay.test.tsx` holds these rules.

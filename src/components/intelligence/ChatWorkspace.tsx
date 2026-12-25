@@ -26,7 +26,7 @@
  * agent blurb widens the grid track and pushes the composer off-screen.
  */
 import React from "react";
-import { Brain, Maximize2, Minimize2 } from "lucide-react";
+import { Brain, Maximize2, Minimize2, Play } from "lucide-react";
 import { AGENTS, getAgent } from "@/lib/chat/agents";
 import { useProjectChat, type ChatMessage } from "@/hooks/useProjectChat";
 import type { LiveParts } from "@/components/chat/parts/liveParts";
@@ -35,6 +35,8 @@ import { ChatComposer } from "./ChatComposer";
 import { MessageStream } from "./MessageStream";
 import { ChatError } from "@/components/chat/ChatError";
 import { MemoryPanel } from "./SidebarPanels";
+import { ChatReplay } from "./ChatReplay";
+import { replayTurns } from "@/lib/chat/replay";
 import { SuggestedActions } from "./SuggestedActions";
 import { cn } from "@/lib/utils";
 
@@ -118,6 +120,24 @@ export function ChatWorkspace({
     void send(message, { model, projectId, agentId });
   };
 
+  // Section 34: the messages as they stood when Replay was pressed, so a
+  // reply that lands meanwhile does not change the recording under way.
+  const [replay, setReplay] = React.useState<{ threadId: string | null; messages: ChatMessage[] } | null>(null);
+  const leaveReplay = React.useCallback(() => setReplay(null), []);
+  if (replay && replay.threadId === threadId) {
+    return (
+      <ChatReplay
+        messages={replay.messages}
+        onExit={leaveReplay}
+        agentId={agentId}
+        userName={userName}
+        threadMode={threadMode}
+        fullScreen={fullScreen}
+        onFullScreenChange={onFullScreenChange}
+      />
+    );
+  }
+
   const composer = (
     <ChatComposer
       value={input}
@@ -157,6 +177,7 @@ export function ChatWorkspace({
       threadMode={threadMode}
       onModeChange={onModeChange}
       onSend={sendFromBrief}
+      onReplay={!loading && replayTurns(messages).length > 0 ? () => setReplay({ threadId, messages }) : undefined}
       composer={composer}
       suggestions={suggestions}
       memoryPanel={
@@ -183,6 +204,8 @@ export interface ChatWorkspaceViewProps {
   onModeChange: (m: "ask" | "review") => void;
   /** §30.6: posts a Decision Brief's next step as the user's next message. */
   onSend?: (message: string) => void;
+  /** Section 34: plays this conversation back; absent when there is none. */
+  onReplay?: () => void;
   /** The composer, docked on the bottom edge (see the bottom-pin contract). */
   composer: React.ReactNode;
   /** The server's suggestion chips, above the composer. */
@@ -193,6 +216,8 @@ export interface ChatWorkspaceViewProps {
   onFullScreenChange?: (v: boolean) => void;
   /** Where a plan and a proposal get their rows (chat/parts/liveParts.tsx). */
   liveParts?: LiveParts;
+  /** A replay is on screen: nothing here chooses an agent. */
+  replaying?: boolean;
 }
 
 /**
@@ -213,12 +238,14 @@ export function ChatWorkspaceView({
   threadMode,
   onModeChange,
   onSend,
+  onReplay,
   composer,
   suggestions,
   memoryPanel,
   fullScreen = false,
   onFullScreenChange = () => {},
   liveParts,
+  replaying = false,
 }: ChatWorkspaceViewProps) {
   const agent = agentId ? getAgent(agentId) : null;
   const [memoryOpen, setMemoryOpen] = React.useState(false);
@@ -274,6 +301,18 @@ export function ChatWorkspaceView({
           </button>
         )}
 
+        {onReplay && (
+          <button
+            type="button"
+            onClick={onReplay}
+            title="Play this conversation back, for a presentation or a recording"
+            className="inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-px text-[11px] text-muted-foreground hover:text-foreground"
+          >
+            <Play aria-hidden="true" className="h-[11px] w-[11px]" />
+            Replay
+          </button>
+        )}
+
         <Segmented
           size="icon"
           className="shrink-0"
@@ -286,7 +325,7 @@ export function ChatWorkspaceView({
           ]}
         />
 
-        {agent && (
+        {agent && !replaying && (
           <button
             type="button"
             onClick={() => onAgentChange("")}
@@ -311,7 +350,7 @@ export function ChatWorkspaceView({
               <h2 className="m-0 text-[21px] font-semibold text-foreground">{greeting(userName)}</h2>
             </div>
 
-            {!agent && (
+            {!agent && !replaying && (
               <div className="mb-[18px]">
                 <p className={cn(KX_TIGHT, "mb-2 flex justify-center")}>Choose an agent</p>
                 <div className="grid grid-cols-3 gap-2">
