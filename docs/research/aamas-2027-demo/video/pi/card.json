@@ -1,0 +1,172 @@
+{
+ "id": "00000000-0000-4000-8000-000000000001",
+ "project_id": "11111111-1111-4111-8111-111111111111",
+ "agent_id": "experiment-designer",
+ "artifact_type": "experiment_spec",
+ "title": "Decision study: supplier S-MCU outage (lead-time delay), weeks 30–45",
+ "payload": {
+  "schema_version": 1,
+  "prompt_version": 2,
+  "new_scenario": {
+   "name": "Decision: supplier S-MCU outage (lead-time delay), weeks 30–45",
+   "horizon_days": 560,
+   "disruption_schedule": [
+    {
+     "target": "supplier:S-MCU",
+     "target_type": "node",
+     "start_day": 210,
+     "duration_days": 112,
+     "magnitude_pct": 100
+    }
+   ],
+   "recovery_overrides": {}
+  },
+  "policy_version_id": "44444444-4444-4444-8444-444444444401",
+  "replications": 5,
+  "experiment_type": "comparison",
+  "arms": [
+   {
+    "label": "Baseline (no disruption)",
+    "disruption_schedule": [],
+    "recovery_overrides": {}
+   },
+   {
+    "label": "No recovery",
+    "disruption_schedule": [
+     {
+      "target": "supplier:S-MCU",
+      "target_type": "node",
+      "start_day": 210,
+      "duration_days": 112,
+      "magnitude_pct": 100
+     }
+    ],
+    "recovery_overrides": {}
+   },
+   {
+    "label": "Planning agents",
+    "disruption_schedule": [
+     {
+      "target": "supplier:S-MCU",
+      "target_type": "node",
+      "start_day": 210,
+      "duration_days": 112,
+      "magnitude_pct": 100
+     }
+    ],
+    "recovery_overrides": {
+     "coordination": {
+      "nexus_scores": {
+       "M-LABEL": 16426.522538,
+       "S-PRINT": 16426.522538,
+       "M-SEAL": 15865.969097,
+       "M-SHELL": 15865.969097,
+       "S-PLASTIC": 15865.969097,
+       "S-SEAL": 15865.969097,
+       "M-SCREW": 15376.860337,
+       "S-FAST": 15376.860337,
+       "M-CONNECTOR": 10824.593164,
+       "S-CONN": 10824.593164,
+       "M-MCU": 8626.055986,
+       "S-MCU": 8626.055986,
+       "M-CAP": 6770.068836,
+       "M-HARNESS": 6770.068836,
+       "M-SENSOR": 6770.068836,
+       "S-HARNESS": 6770.068836,
+       "S-PASSIVE": 6770.068836,
+       "S-SENS": 6770.068836,
+       "M-PCB": 3733.306796,
+       "S-PCB": 3733.306796,
+       "S-MCU2": 0
+      },
+      "enabled": true,
+      "key_customers": [
+       "C-ASSEMBLY"
+      ],
+      "exposure_map": [
+       {
+        "upstream_id": "T2-X",
+        "supplier_id": "S-MCU",
+        "confidence": "verified"
+       }
+      ],
+      "managers": true,
+      "prep_ranking": "nexus",
+      "prep_budget": 5000,
+      "overtime": true,
+      "pushout": true,
+      "pullin": true,
+      "early_confirmation": true,
+      "rehearsal": true
+     }
+    }
+   }
+  ],
+  "run_mode": "exploratory",
+  "base_scenario_id": "55555555-5555-4555-8555-555555555502",
+  "acknowledge_warnings": false,
+  "title": "Decision study: supplier S-MCU outage (lead-time delay), weeks 30–45",
+  "question": "What if Kestrel Microsystems is disrupted for 16 weeks from week 30, and what should we do? Include the planning agents, as exploratory.",
+  "policy_version_label": "Control tower demo",
+  "policy_version_created_at": 1,
+  "newer_version_exists": false,
+  "gate_status": "pass",
+  "findings_preview": []
+ },
+ "citations": [
+  {
+   "kind": "table_rows",
+   "ref": "policy_versions",
+   "rows": [
+    "44444444-4444-4444-8444-444444444401"
+   ]
+  },
+  {
+   "kind": "user_message",
+   "ref": "thread:33333333-3333-4333-8333-333333333333",
+   "quote": "What if Kestrel Microsystems is disrupted for 16 weeks from week 30, and what should we do? Include the planning agents, as exploratory."
+  }
+ ],
+ "provenance": "llm_drafted",
+ "grounding": {
+  "policy_hash": "ph-run"
+ },
+ "idempotency_key": "1e15c12f8ee9ce15d367ad5bed52fbf855b5b7c08936e65ed69f85578f199731",
+ "thread_id": "33333333-3333-4333-8333-333333333333",
+ "status": "applied",
+ "apply_attempts": 0,
+ "apply_error": null,
+ "applied_result": {
+  "run_id": "a03c0de3-0000-4000-8000-000000000008",
+  "scenario_id": "00000000-0000-4000-8000-000000000007",
+  "policy_version_id": "44444444-4444-4444-8444-444444444401",
+  "policy_hash": "ph-run",
+  "graph_hash": "graph-hash-1",
+  "dataset_version_id": "77777777-7777-4777-8777-777777777701",
+  "scenario_hash": "scen-00000000-0000-4000-8000-000000000007",
+  "model_validation_id": null,
+  "replications": 5,
+  "experiment_type": "comparison",
+  "arms": [
+   {
+    "label": "Baseline (no disruption)",
+    "scenario_id": "00000000-0000-4000-8000-000000000003",
+    "run_id": "a01c0de1-0000-4000-8000-000000000004"
+   },
+   {
+    "label": "No recovery",
+    "scenario_id": "00000000-0000-4000-8000-000000000005",
+    "run_id": "a02c0de2-0000-4000-8000-000000000006"
+   },
+   {
+    "label": "Planning agents",
+    "scenario_id": "00000000-0000-4000-8000-000000000007",
+    "run_id": "a03c0de3-0000-4000-8000-000000000008"
+   }
+  ]
+ },
+ "created_by": "22222222-2222-4222-8222-222222222222",
+ "reviewed_by": "22222222-2222-4222-8222-222222222222",
+ "applied_at": "2026-12-25T01:29:34.569000+00:00",
+ "expires_at": "2027-01-08T01:29:34.569000+00:00"
+}

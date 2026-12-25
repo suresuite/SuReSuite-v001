@@ -5234,3 +5234,20 @@ names are those of the Control Tower (`TOWER_NAMES`, mirrored and tested).
 
 Tests: `eval/paper_questions_test.ts`, the second question over the recorded run
 `docs/research/control-tower-trace.json`.
+
+## 36. "What did the planning agents do?" (WP CT41)
+
+One run holds hundreds of messages between the agents, and a reader should not
+need to know their format. The `agents` skill (`skills/agents.ts`) reads the
+recorded messages of a run and answers with a few steps in plain words: the week,
+the agent, what it did, and the ref of a message that says so. The steps are the
+preparation, the disruption signal and the reported disruption, the request to another supplier, the
+approvals, the refusals, and the confirmed orders. A step that is not in the
+records is not shown, and no reason is inferred. "What did the agents say to each
+other?" wants the messages themselves and is not claimed.
+
+"In week N" limits the steps to that week. The run is found as in section 35
+(`runWithMessages`): the named run, else the newest one-replication run with
+messages. The natural next question is the refusal question of section 35.
+
+Tests: `eval/paper_questions_test.ts`, over the recorded run.

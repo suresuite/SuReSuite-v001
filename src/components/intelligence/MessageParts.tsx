@@ -81,14 +81,7 @@ export function TablePart({ data }: { data: any }) {
                 // already paints its own opaque header fill, and FROZEN_CELL's
                 // bg-background would repaint it — which is what turned the
                 // first column header into white-on-white on a phone.
-                //
-                // md:bg-transparent is kept deliberately. FROZEN_CELL carried
-                // it, so above md this cell has always rendered transparent
-                // while its neighbours render on ink. That is a desktop defect,
-                // but fixing it is a desktop change and this work is mobile-only
-                // — so the desktop rendering is preserved exactly and the defect
-                // is reported rather than folded in here.
-                <th key={c} className={cn(TH_MESSAGE, i === 0 && FROZEN_CELL_ON_TINT, i === 0 && "md:bg-transparent")}>
+                <th key={c} className={cn(TH_MESSAGE, i === 0 && FROZEN_CELL_ON_TINT)}>
                   {c}
                 </th>
               ))}
