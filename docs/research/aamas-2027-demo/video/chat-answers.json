@@ -1,0 +1,371 @@
+{
+ "Describe my supply chain network.": {
+  "reply": "Your network: 1 product from 10 purchased parts and 3 subassemblies bought from 11 suppliers for 2 customers. Customers order 130 units a week, worth €8,160 a week (€106,080 over 13 weeks). 9 of 10 purchased parts have exactly one supplier. In all: 27 nodes (11 suppliers, 10 materials, 3 subassemblys, 2 customers and 1 product), deepest BOM level 3. Source: the project's node list, lane graph and customer demand rows.",
+  "parts": [
+   {
+    "kind": "answer",
+    "data": {
+     "version": 1,
+     "skill": "describe",
+     "label": "Network",
+     "context": "as stored now",
+     "persona": {
+      "id": "risk-analyst",
+      "name": "Risk Analyst"
+     },
+     "headline": "Your network: 1 product from 10 purchased parts and 3 subassemblies bought from 11 suppliers for 2 customers.",
+     "reason": "Customers order 130 units a week, worth €8,160 a week (€106,080 over 13 weeks). 9 of 10 purchased parts have exactly one supplier.",
+     "interpretation": null,
+     "figures": [
+      {
+       "label": "Suppliers",
+       "text": "11",
+       "sub": "for 10 purchased parts"
+      },
+      {
+       "label": "Single-sourced parts",
+       "text": "9",
+       "sub": "of 10"
+      },
+      {
+       "label": "Demand a week",
+       "text": "€8,160",
+       "sub": "130 units · €106,080 in 13 weeks"
+      }
+     ],
+     "chart": {
+      "form": "bars",
+      "title": "Demand a week, by customer",
+      "bars": [
+       {
+        "label": "C-ASSEMBLY",
+        "text": "€6,000",
+        "raw": 6000,
+        "tone": "pick",
+        "note": "100 units"
+       },
+       {
+        "label": "C-SERVICE",
+        "text": "€2,160",
+        "raw": 2160,
+        "tone": "rest",
+        "note": "30 units"
+       }
+      ],
+      "marker": null,
+      "caption": "Stored demand rate times the stored price, per week."
+     },
+     "table": {
+      "title": "Network",
+      "columns": [
+       "Measure",
+       "Value"
+      ],
+      "rows": [
+       [
+        "Nodes",
+        "27"
+       ],
+       [
+        "  supplier",
+        "11"
+       ],
+       [
+        "  material",
+        "10"
+       ],
+       [
+        "  subassembly",
+        "3"
+       ],
+       [
+        "  customer",
+        "2"
+       ],
+       [
+        "  product",
+        "1"
+       ],
+       [
+        "Lanes: bom",
+        "13"
+       ],
+       [
+        "Lanes: inbound",
+        "11"
+       ],
+       [
+        "Lanes: outbound",
+        "2"
+       ],
+       [
+        "Purchased materials with a supplier",
+        "10"
+       ],
+       [
+        "Suppliers per material (average)",
+        "1.1"
+       ],
+       [
+        "Materials with exactly one supplier",
+        "9"
+       ],
+       [
+        "Deepest BOM level",
+        "3"
+       ],
+       [
+        "Customer demand (units a week)",
+        "130"
+       ],
+       [
+        "Customer demand (EUR a week)",
+        "8160"
+       ]
+      ]
+     },
+     "trust": {
+      "state": "analysis",
+      "text": "Source: the project's node list, lane graph and customer demand rows, as stored now. Nothing here is simulated."
+     },
+     "next_steps": [
+      {
+       "id": "invest",
+       "label": "Where should I invest?",
+       "kind": "send",
+       "primary": true,
+       "message": "Where should I invest to make this supply chain more resilient?"
+      },
+      {
+       "id": "map",
+       "label": "Open the network",
+       "kind": "link",
+       "href": "/network/product-level"
+      }
+     ],
+     "method": [
+      {
+       "id": "count",
+       "label": "Counted the node list and the lanes",
+       "detail": "27 nodes",
+       "status": "done"
+      },
+      {
+       "id": "demand",
+       "label": "Summed the customers' demand rows per week",
+       "detail": "2 rows",
+       "status": "done"
+      }
+     ],
+     "method_summary": "2 steps",
+     "assumptions": [
+      "The 13-week figure is the weekly figure times 13; it is demand placed, not revenue earned.",
+      "Counts are of stored rows. Density, diameter and clustering are not computed on this platform."
+     ],
+     "runs": []
+    }
+   }
+  ],
+  "toolCalls": [
+   {
+    "name": "get_network_structure",
+    "args": {},
+    "ok": true,
+    "row_count": 0
+   }
+  ]
+ },
+ "I have €5,000 for resilience. Where should I invest?": {
+  "reply": "Put €5,000 where a stop costs most: S-PRINT (Neckar Label Print) and the part M-LABEL (Product label). By simulation a delay of S-PRINT (Neckar Label Print) loses €16,427 of sales on average, a delay of M-LABEL (Product label) €16,427 (2–9 week delays). Which response to buy is a comparison I can run: the planning agents with €5,000 as their preparation budget (extra stock and backup capacity for the weakest parts) against this project's recovery playbooks. Source: stress test of 2026-12-25, run study-st, on Validated Model \"Control Tower study, business as usual\", 4 replications, engine scsim-0.8.3. Say \"How do I mitigate a S-PRINT outage for 9 weeks from week 26 with the planning agents and a budget of €5000?\" and I'll draft that comparison as one card.",
+  "parts": [
+   {
+    "kind": "answer",
+    "data": {
+     "version": 1,
+     "skill": "invest",
+     "label": "Where to invest",
+     "context": "budget €5,000",
+     "persona": {
+      "id": "risk-analyst",
+      "name": "Risk Analyst"
+     },
+     "headline": "Put €5,000 where a stop costs most: S-PRINT (Neckar Label Print) and the part M-LABEL (Product label).",
+     "reason": "Next: compare the planning agents (with €5,000 to prepare) against this project's recovery playbooks on S-PRINT.",
+     "interpretation": null,
+     "figures": [
+      {
+       "label": "Budget",
+       "text": "€5,000",
+       "sub": "as you stated it"
+      },
+      {
+       "label": "Costliest supplier stop",
+       "text": "€16,427",
+       "sub": "S-PRINT (Neckar Label Print)"
+      },
+      {
+       "label": "Costliest part delay",
+       "text": "€16,427",
+       "sub": "M-LABEL (Product label)"
+      }
+     ],
+     "chart": {
+      "form": "bars",
+      "title": "Average lost sales when the supplier is delayed",
+      "bars": [
+       {
+        "label": "S-PRINT (Neckar Label Print)",
+        "text": "€16,427",
+        "raw": 16426.52,
+        "tone": "pick",
+        "note": null
+       },
+       {
+        "label": "S-PLASTIC (Brannock Polymers)",
+        "text": "€15,866",
+        "raw": 15865.97,
+        "tone": "rest",
+        "note": null
+       },
+       {
+        "label": "S-SEAL (Moravia Rubber Seals)",
+        "text": "€15,866",
+        "raw": 15865.97,
+        "tone": "rest",
+        "note": null
+       },
+       {
+        "label": "S-FAST (Eisenau Fasteners)",
+        "text": "€15,377",
+        "raw": 15376.86,
+        "tone": "rest",
+        "note": null
+       },
+       {
+        "label": "S-CONN (Tessaro Connectors)",
+        "text": "€10,825",
+        "raw": 10824.59,
+        "tone": "rest",
+        "note": null
+       }
+      ],
+      "marker": null,
+      "caption": "Simulated lost sales, averaged over the delay lengths tested (2–9 week), against the run with no delay."
+     },
+     "table": {
+      "title": "Purchased parts by simulated lost sales",
+      "columns": [
+       "Rank",
+       "Material",
+       "Name",
+       "Average lost sales (EUR)"
+      ],
+      "rows": [
+       [
+        "1",
+        "M-LABEL",
+        "Product label",
+        "16426.52"
+       ],
+       [
+        "2",
+        "M-SEAL",
+        "Gasket",
+        "15865.97"
+       ],
+       [
+        "3",
+        "M-SHELL",
+        "Plastic shell",
+        "15865.97"
+       ],
+       [
+        "4",
+        "M-SCREW",
+        "Fastener (each)",
+        "15376.86"
+       ],
+       [
+        "5",
+        "M-CONNECTOR",
+        "Board connector",
+        "10824.59"
+       ]
+      ]
+     },
+     "trust": {
+      "state": "model",
+      "text": "Source: stress test of 2026-12-25, run study-st, on Validated Model \"Control Tower study, business as usual\", 4 replications, engine scsim-0.8.3."
+     },
+     "next_steps": [
+      {
+       "id": "compare",
+       "label": "Test the responses on S-PRINT",
+       "kind": "send",
+       "primary": true,
+       "message": "How do I mitigate a S-PRINT outage for 9 weeks from week 26 with the planning agents and a budget of €5000?"
+      },
+      {
+       "id": "impact",
+       "label": "See the impact of losing S-PRINT",
+       "kind": "send",
+       "message": "what if S-PRINT is down for 9 weeks from week 26?"
+      },
+      {
+       "id": "tower",
+       "label": "Open the Control Tower",
+       "kind": "link",
+       "href": "/control-tower?case=prepare-react"
+      }
+     ],
+     "method": [
+      {
+       "id": "read",
+       "label": "Read the stored stress test",
+       "detail": "run study-st, 2026-12-25",
+       "status": "done"
+      },
+      {
+       "id": "rank",
+       "label": "Ranked 11 suppliers and the purchased parts by average lost sales",
+       "detail": null,
+       "status": "done"
+      },
+      {
+       "id": "plan",
+       "label": "Budget not allocated",
+       "detail": "what it buys is measured by a run, not estimated",
+       "status": "skipped"
+      }
+     ],
+     "method_summary": "3 steps",
+     "assumptions": [
+      "The ranking says where a delay hurts, not what a euro buys: no budget is allocated until a run compares the responses.",
+      "Lost sales are simulated per delay with the project's own stock and policies; a longer or earlier stop can rank differently."
+     ],
+     "runs": []
+    }
+   }
+  ],
+  "toolCalls": [
+   {
+    "name": "get_stress_results",
+    "args": {
+     "kind": "supplier",
+     "top_n": 5
+    },
+    "ok": true,
+    "row_count": 0
+   },
+   {
+    "name": "get_stress_results",
+    "args": {
+     "kind": "material",
+     "top_n": 5
+    },
+    "ok": true,
+    "row_count": 0
+   }
+  ]
+ }
+}

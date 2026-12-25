@@ -2,8 +2,8 @@
      Edit the text, then run: make_video.sh platform. The bullet points are in POINTS in film-short.mjs.
      The same rules as in short-uc1.md: one sentence per line, keep the number of lines. "(slow)": a slower line; "(slower)": slower still, with a longer pause. -->
 
-# SuReSuite: Supply chain Resilience Suite
-> Welcome to SuReSuite, the Supply chain Resilience Suite.
+# SuReSuite: Platform and agents
+> First, let us look at the platform.
 
 ## Technology | One platform connects agents, LLMs, and simulation.
 It is a web platform for supply chain planners and managers. (slower)

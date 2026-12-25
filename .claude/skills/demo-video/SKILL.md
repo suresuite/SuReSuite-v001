@@ -7,7 +7,7 @@ Everything is in `docs/research/aamas-2027-demo/video/`. Read its `README.md` fi
 edit for which change. Do not build a new recorder and do not read `film.mjs` unless it fails.
 
 1. Edit only the text or storyboard the user asked about. Use the words of `../vocabulary.md`, in short, simple sentences.
-2. Run `make_video.sh` in the background with the smallest target (`deck`, `uc1`, `uc2`, `uc3`, or nothing for all).
+2. Run `make_video.sh` in the background with the smallest target (its first lines list them; the published video has eight parts, joined with `join`).
 3. Look only at the contact sheets (`clips/uc?-sheet.png`, `slides-sheet.png`), fix, and film only that clip again.
 4. Send the files in `send/` to the user. Commit text and code, never the clips or the PowerPoint.
 

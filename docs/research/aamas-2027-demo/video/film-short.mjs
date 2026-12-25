@@ -1,20 +1,24 @@
-// Films the short clip with a voice: film-short.mjs <work-dir> platform|intro|uc1|uc2|uc3   (work-dir holds voice.wav and voice.json from voice.py)
+// Films the short clip with a voice: film-short.mjs <work-dir> welcome|platform|intro|uc1|uc2|uc3|chat|close   (work-dir holds voice.wav and voice.json from voice.py)
 // It films the real Control Tower as a user does: one page, a camera that scrolls, a pointer that clicks. All names
 // and numbers are those of the demo project. On top of the page this file only leaves out messages the story does not need
 // (the others keep the number the page gives them), fades the parties that do not talk, and draws a red frame.
 // Use case 3 runs the simulation live. The film leaves out the waiting time, and says so on the screen.
 // The clip "platform" is the only one without the Control Tower: it shows Fig. 1 of the paper (<work-dir>/architecture.png) and the points for the reviewers.
+// "chat" shows the Project Intelligence page. There is no server here: this file answers its requests, with chat-answers.json.
+// "welcome" and "close" are pages in the style of the author's slides, with pictures cut from the other clips (<work-dir>/pic-*.jpg).
+// The film is real 4K. No computer films that at full speed, so everything runs SLOW times slower and plays at normal speed.
 // PYODIDE_DIR (optional): a folder with the Pyodide release, for a machine that cannot reach the CDN.
 import { chromium } from "playwright";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const out = process.argv[2], CLIP = process.argv[3] ?? "uc1", voice = JSON.parse(readFileSync(join(out, "voice.json"), "utf8")), L = voice.lines;
-const BASE = process.env.DEMO_URL ?? "http://127.0.0.1:5199", W = 1280, H = 720, DSF = 1.5;
+const BASE = process.env.DEMO_URL ?? "http://127.0.0.1:5199", W = 1280, H = 720, DSF = 3, SLOW = Number(process.env.SLOW ?? 4), HERE = dirname(fileURLToPath(import.meta.url));
 const STEPS = [...new Set(L.map((l) => l.name))];
 
-const SETUP = ({ steps }) => {
+const SETUP = ({ steps, SLOW }) => {
   const TOP = 104, BOTTOM = 92, BAND = 320, css = document.createElement("style");
   css.textContent = `
   html{scrollbar-width:none;overflow:hidden!important} ::-webkit-scrollbar{display:none} html,body{background:#ebebeb!important}
@@ -35,19 +39,21 @@ const SETUP = ({ steps }) => {
   #cRip{position:fixed;z-index:100006;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:3px solid #c00000;opacity:0;pointer-events:none}
   [data-testid=agent-card]{zoom:1.45;top:${TOP / 1.45}px!important;bottom:0!important;height:auto!important;padding-bottom:${BOTTOM}px!important;padding-top:18px!important}
   [data-testid=agent-card] input:focus-visible{outline:none!important;box-shadow:none!important}`;
+  // the fades run slower as well, like everything on the film
+  css.textContent = window.slowly(css.textContent, SLOW); document.querySelectorAll("style[data-film]").forEach((e) => { e.textContent = window.slowly(e.textContent, SLOW); });
   document.head.append(css);
   const add = (id, h = "") => { const e = document.createElement("div"); e.id = id; e.innerHTML = h; document.body.append(e); return e; };
   const head = add("cHead", `<p></p><h1></h1><ol>${steps.map((x) => `<li>${x}</li>`).join("")}</ol>`), sub = add("cSub"), veil = add("cVeil"), ring = add("cRing"), note = add("cNote"), rip = add("cRip"), plate = add("cPlate"), title = add("cTitle", "<p></p><h2></h2>");
   const cur = add("cCur", '<svg viewBox="0 0 24 24"><path d="M4 2l15 11.5-6.6.9 3.7 7-2.9 1.5-3.6-7L4 21z" fill="#000" stroke="#fff" stroke-width="1.6"/></svg>');
-  const root = document.getElementById("root"), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const root = document.getElementById("root"), wait = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   const all = (q) => [q].flat().flatMap((s) => { const f = [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length); if (!f.length) throw new Error(`not on the page: ${s}`); return f; });
   const box = (q) => { const b = all(q).map((e) => e.getBoundingClientRect()), x = Math.min(...b.map((r) => r.left)), y = Math.min(...b.map((r) => r.top)); return { x, y, w: Math.max(...b.map((r) => r.right)) - x, h: Math.max(...b.map((r) => r.bottom)) - y }; };
   let cam = { x: 0, y: 0, k: 1 }, home = cam, first = 0, cx = 900, cy = 560;
   const put = (c) => { cam = c; root.style.transform = `translate(${c.x}px,${c.y}px) scale(${c.k})`; };
   /** Before a part, nothing shows above its first element. */
-  const cover = () => { plate.style.height = `${cam.y + first * cam.k - 13}px`; };
+  const cover = () => { if (first) plate.style.height = `${cam.y + first * cam.k - 13}px`; };
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-  const run = (ms, f) => new Promise((r) => { const t0 = performance.now(), k = (n) => { const t = ms ? Math.min(1, (n - t0) / ms) : 1; f(ease(Math.max(0, t))); t < 1 ? requestAnimationFrame(k) : r(); }; requestAnimationFrame(k); });
+  const run = (ms, f) => new Promise((r) => { const t0 = performance.now(), k = (n) => { const t = ms ? Math.min(1, (n - t0) / (ms * SLOW)) : 1; f(ease(Math.max(0, t))); t < 1 ? requestAnimationFrame(k) : r(); }; requestAnimationFrame(k); });
   window.C = {
     words: (a, b, c, step) => { head.querySelectorAll("li").forEach((e) => { e.className = e.textContent === step ? "on" : ""; }); const [n, ...m] = a.split(": "), s = document.createElement("b"); s.textContent = n; head.children[0].replaceChildren(s, `: ${m.join(": ")}`); head.children[1].textContent = b; sub.textContent = c; },
     /** Move the camera: these elements fill the space between header and subtitle, at most `max` times their size. `top`: start at their upper edge. */
@@ -61,16 +67,20 @@ const SETUP = ({ steps }) => {
       await run(ms, (t) => put({ k: a.k + (z.k - a.k) * t, x: a.x + (z.x - a.x) * t, y: a.y + (z.y - a.y) * t }));
     },
     /** The short break before a part: its title on the band of the first slide, the real page below, the other use cases faded. */
-    title: ({ text, focus, grow, q }) => { if (grow) title.style.height = `${TOP}px`; const [a, ...b] = text.split(": "); title.children[0].textContent = a; title.children[1].textContent = b.join(": "); sub.style.opacity = 0; const p = box(q); if (focus) { p.y -= 38; p.h += 38; } first = (p.y - cam.y) / cam.k; const f = Math.min(0.96, (innerHeight - BAND - 40) / p.h); home = cam; put({ k: cam.k * f, x: innerWidth / 2 - (innerWidth / 2 - cam.x) * f, y: BAND + 20 - (p.y - cam.y) * f }); cover(); if (focus) document.querySelectorAll("[data-case-card]").forEach((e) => { e.style.transition = "opacity .5s"; e.classList.toggle("cDim", e.dataset.caseCard !== focus); }); },
+    title: ({ text, focus, grow, q }) => { if (grow) title.style.height = `${TOP}px`; const [a, ...b] = text.split(": "); title.children[0].textContent = a; title.children[1].textContent = b.join(": "); sub.style.opacity = 0; home = cam; if (!q) return; const p = box(q); if (focus) { p.y -= 38; p.h += 38; } first = (p.y - cam.y) / cam.k; const f = Math.min(0.96, (innerHeight - BAND - 40) / p.h); put({ k: cam.k * f, x: innerWidth / 2 - (innerWidth / 2 - cam.x) * f, y: BAND + 20 - (p.y - cam.y) * f }); cover(); if (focus) document.querySelectorAll("[data-case-card]").forEach((e) => { e.style.transition = `opacity ${0.5 * SLOW}s`; e.classList.toggle("cDim", e.dataset.caseCard !== focus); }); },
     grow: () => run(800, (t) => { title.style.height = `${TOP + (BAND - TOP) * t}px`; [...title.children].forEach((e) => { e.style.opacity = Math.max(0, t * 2 - 1); }); }),
     begin: async () => { const a = cam; document.querySelectorAll("[data-case-card]").forEach((e) => e.classList.remove("cDim")); await run(850, (t) => { title.style.height = `${BAND + (TOP - BAND) * t}px`; [...title.children].forEach((e) => { e.style.opacity = Math.max(0, 1 - t * 2); }); title.style.opacity = Math.min(1, 2 - t * 2); sub.style.opacity = t; put({ k: a.k + (home.k - a.k) * t, x: a.x + (home.x - a.x) * t, y: a.y + (home.y - a.y) * t }); cover(); }); plate.remove(); title.style.display = "none"; sub.style.opacity = 1; },
     ring: (q) => { if (!q) { ring.style.opacity = 0; return; } const b = box(q), p = 6; Object.assign(ring.style, { left: `${b.x - p}px`, top: `${b.y - p}px`, width: `${b.w + 2 * p}px`, height: `${b.h + 2 * p}px`, opacity: 1 }); },
-    click: async ({ q, ms = 600, only }) => { const b = box(q), x = b.x + b.w / 2, y = b.y + b.h / 2, a = cx, c = cy; cur.style.opacity = 1; await run(ms, (t) => { cx = a + (x - a) * t; cy = c + (y - c) * t; cur.style.transform = `translate(${cx - 5}px,${cy - 3}px)`; }); rip.style.left = `${x}px`; rip.style.top = `${y}px`; rip.animate([{ opacity: 1, transform: "scale(.6)" }, { opacity: 0, transform: "scale(3)" }], 450); await wait(120); if (!only) all(q)[0].click(); setTimeout(() => { cur.style.opacity = 0; }, 500); },
+    click: async ({ q, ms = 600, only }) => { const b = box(q), x = b.x + b.w / 2, y = b.y + b.h / 2, a = cx, c = cy; cur.style.opacity = 1; await run(ms, (t) => { cx = a + (x - a) * t; cy = c + (y - c) * t; cur.style.transform = `translate(${cx - 5}px,${cy - 3}px)`; }); rip.style.left = `${x}px`; rip.style.top = `${y}px`; rip.animate([{ opacity: 1, transform: "scale(.6)" }, { opacity: 0, transform: "scale(3)" }], 450 * SLOW); await wait(120); if (!only) all(q)[0].click(); setTimeout(() => { cur.style.opacity = 0; }, 500 * SLOW); },
     /** The points beside the architecture: open one block, the others stay as black headings, faded. */
     open: (k) => { ring.style.opacity = 0; const b = [...document.querySelectorAll("#points section")]; b.forEach((e, n) => e.classList.toggle("on", n === k)); return wait(k ? 450 : 0); },
     point: (k, n) => { document.querySelectorAll("#points section")[k].querySelectorAll("li")[n].classList.add("on"); },
     note: (t) => { if (t) note.textContent = t; note.style.opacity = t ? 1 : 0; },
     hideNumber: (on) => document.querySelector("[data-testid=case-number]").classList.toggle("cHide", on),
+    page: (id) => document.querySelectorAll("#root section").forEach((e) => e.classList.toggle("on", e.id === id)),
+    show: (id, ...off) => { document.getElementById(id).classList.add("on"); off.forEach((o) => document.getElementById(o).classList.remove("on")); },
+    /** The chat, a little narrower than on a full screen, without the round button that opens the small chat. */
+    panel: () => { const p = [...document.querySelectorAll("#root div")].filter((e) => e.style.gridTemplateColumns).at(0); if (!p) throw new Error("no chat panel"); p.setAttribute("data-c", "panel"); for (let e = p.parentElement; e && e.id !== "root"; e = e.parentElement) e.style.overflow = "visible"; const menu = document.createElement("div"); menu.style.cssText = `position:absolute;left:-100px;top:0;width:${p.getBoundingClientRect().left + 96}px;height:2000px;background:#ebebeb;z-index:9999`; root.append(menu); Object.assign(p.style, { width: "1168px", height: "490px", flex: "none" }); document.querySelectorAll("body *").forEach((e) => { if (getComputedStyle(e).position === "fixed" && e.querySelector("svg,img") && !/^c[A-Z]/.test(e.id) && e.getBoundingClientRect().width < 120) e.classList.add("cGone"); }); },
     unring: () => { ring.style.transition = "none"; ring.style.opacity = 0; ring.offsetWidth; ring.style.transition = ""; },
     /** Blend from the old picture to the new page. */
     blend: async (src) => { veil.style.background = `url(${src}) 0 0/100% 100%`; await new Promise((r) => { const i = new Image(); i.onload = r; i.src = src; }); veil.style.opacity = 1; await wait(120); return true; },
@@ -84,12 +94,14 @@ const SETUP = ({ steps }) => {
     group: ({ row, keep }) => { const talk = new Set(); document.querySelectorAll(`${row} li[data-line]`).forEach((l) => { const on = keep.includes(Number(l.dataset.line)); l.classList.toggle("cGone", !on); l.classList.toggle("cWait", on); if (on) l.children[0].textContent.match(/^\d+\. (.+) to (.+): $/).slice(1).forEach((p) => talk.add(p)); });
       document.querySelectorAll(`${row} [data-agent],${row} [data-party]`).forEach((e) => { const on = [...talk].some((t) => e.textContent.startsWith(t)); e.classList.toggle("cDim", !on); e.toggleAttribute("data-talk", on); }); if (document.querySelectorAll(`${row} [data-talk]`).length !== talk.size) throw new Error(`parties: ${[...talk]}`); },
     say: ({ row, n }) => { const l = document.querySelector(`${row} li[data-line="${n}"]`); l.classList.remove("cWait"); l.classList.add("cNow"); },
+    /** Scroll the conversation. */
+    scroll: async ({ q, ms, end }) => { ring.style.opacity = 0; const e = all(q)[0]; let o = e.parentElement; while (o && !(o.scrollHeight > o.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(o).overflowY))) o = o.parentElement; if (!o) return; const x = e.getBoundingClientRect(), y = o.getBoundingClientRect(), a = o.scrollTop, b = Math.max(0, Math.min(o.scrollHeight - o.clientHeight, a + (end ? x.bottom - y.bottom : x.top - y.top) / cam.k + (end ? 40 : -14))); await run(ms, (t) => o.scrollTo({ top: a + (b - a) * t, behavior: "instant" })); },
     card: (q) => { document.activeElement?.blur?.(); const c = document.querySelector("[data-testid=agent-card]"), e = all(q)[0], a = c.scrollTop, b = a + (e.getBoundingClientRect().top - c.getBoundingClientRect().top) / 1.45 - 24; return run(600, (t) => c.scrollTo({ top: a + (b - a) * t, behavior: "instant" })); },
     mark: ([q, text, name]) => { const e = [...document.querySelectorAll(q)].filter((x) => x.textContent.includes(text)).at(-1); if (!e) throw new Error(`no ${text}`); e.setAttribute("data-c", name); if (e.tagName === "P") e.style.width = "fit-content"; },
   };
 };
 
-const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DSF });
+const browser = await chromium.launch({ args: [`--force-device-scale-factor=${DSF}`] }), ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DSF });
 if (process.env.PYODIDE_DIR) await ctx.route("https://cdn.jsdelivr.net/pyodide/**", (x) => { const f = join(process.env.PYODIDE_DIR, new URL(x.request().url()).pathname.split("/").pop()); if (!existsSync(f)) return x.abort(); return x.fulfill({ body: readFileSync(f), contentType: /js$/.test(f) ? "text/javascript" : /wasm$/.test(f) ? "application/wasm" : /json$/.test(f) ? "application/json" : "application/octet-stream", headers: { "access-control-allow-origin": "*" } }); });
 const page = await ctx.newPage();
 /** The parts of the architecture picture: left, top, width, height, in pixels of a picture that is 908 px wide. */
@@ -102,14 +114,45 @@ const POINTS = [
   ["Novelty", ["Planners apply agents to their own data", "Agents act before, during, and after a disruption", "Rule-based agents and LLMs in one platform"]],
   ["Impact", ["<b>Shorter planning cycles:</b> a new plan every week", "<b>Fewer lost sales:</b> fill rate 76 % → 100 % (pilot)", "<b>Informed decisions:</b> compare plans first"]],
 ];
+const pic = (n) => `<img src="data:image/jpeg;base64,${readFileSync(join(out, `pic-${n}.jpg`)).toString("base64")}">`;
+const SLIDE = `<style data-film>*{box-sizing:border-box} #root{width:1280px;height:720px;position:relative;font-family:Calibri,Carlito,sans-serif;color:#000;font-size:24px;line-height:1.25} #root section{position:absolute;inset:0;opacity:0;transition:opacity .45s} #root section.on{opacity:1}
+  .hd{position:relative;margin:0;height:44px;padding:0 20px 0 30px;background:#000;color:#fff;font-size:26.7px;line-height:43px;font-weight:700} .hd em{position:absolute;left:-14px;top:-7px;width:29px;height:29px;border-radius:50%;background:#e30615;color:#fff;font:700 18.7px/29px Calibri,Carlito,sans-serif;text-align:center}
+  .col{position:absolute;top:128px;width:350px;opacity:0;transition:opacity .45s} .on .col.on{opacity:1} .col img{display:block;width:350px;height:210px;object-fit:cover;background:#fff} .col ul,.bx ul{margin:0;padding:14px 10px 16px 22px;background:#f2f2f2;list-style:none} .col ul{height:176px} .col li,.bx li{position:relative;padding:4px 0 6px 34px} .col li:before,.bx li:before{content:"—";position:absolute;left:0}
+  .row{position:absolute;left:104px;width:500px;opacity:.3;transition:opacity .4s} .row.on{opacity:1} .row p{margin:0;padding:8px 14px 0 30px;height:48px;background:#f2f2f2;white-space:nowrap}
+  .shot{position:absolute;left:650px;top:128px;width:578px;height:466px;opacity:0;transition:opacity .45s} .shot.on{opacity:1} .shot img{width:578px;height:466px;object-fit:cover;object-position:0 0;display:block} b.c{color:#c00000}
+  .bx{position:absolute;top:350px} .bx p{margin:0;padding:14px 20px 0;background:#f2f2f2;font-size:21.3px} .bx li{font-size:21.3px} .bx i{color:#0e08a0}</style>`;
+/** The pages without a screen of the platform: title page, introduction, content, and the last page. */
+const SLIDES = {
+  welcome: () => { const col = (n, x, h, l) => `<div class="col" id="c${n}" style="left:${x}px"><h3 class="hd"><em>${n}</em>${h}</h3>${pic(`c${n}`)}<ul>${l.map((t) => `<li>${t}</li>`).join("")}</ul></div>`, rows = [["Platform and agents", "Architecture, techniques, novelty, impact", 1], ["Demo supply chain", "One plant, eleven suppliers, two customers", 2], ["Three use cases", "Supplier disruption, signal, business as usual", 3], ["LLM user interface", "Questions in natural language", 4]];
+    return `${SLIDE}<div id="root"><section class="on" id="s0"><div style="position:absolute;left:104px;top:372px"><p style="margin:0;font-size:32px;font-weight:700">Phu Nguyen<br>Prof. Dr. Dmitry Ivanov</p><p style="margin:20px 0 0">Digital Supply Chain AI Lab<br>Berlin School of Economics and Law (HWR Berlin), Germany</p><p style="margin:34px 0 0;color:#c00000;font-weight:700">Demonstration at AAMAS 2027</p></div></section>
+    <section id="s1">${col(1, 104, "Problem", ["Supply chains are often disrupted", "Traditional planning reacts slowly"])}${col(2, 465, "Planning agents", ["Prepare for a disruption", "Respond, negotiate, and replan every week"])}${col(3, 826, "User in control", ["Sets the limits of the agents", "Traces every decision"])}</section>
+    <section id="s2">${rows.map(([h, t, n], i) => `<div class="row" id="r${n}" style="top:${128 + i * 122}px"><h3 class="hd"><em>${n}</em>${h}</h3><p>${t}</p></div>`).join("")}${[1, 2, 3, 4].map((n) => `<div class="shot" id="p${n}">${pic(`p${n}`)}</div>`).join("")}</section></div>`; },
+  close: () => `${SLIDE}<div id="root"><div class="bx" style="left:104px;width:430px"><h3 class="hd">Key takeaways</h3><ul style="height:264px"><li><i><b>Agents</b></i> plan before, during, and after a disruption</li><li><i><b>Simulation</b></i> checks the plans before the agents act</li><li><i><b>The user</b></i> sets the limits and traces every decision</li></ul></div>
+    <div class="bx" style="left:560px;width:310px"><h3 class="hd">Contact</h3><p style="height:264px"><b>Phu Nguyen</b><br>phu.nguyen@hwr-berlin.de<br><br><b>Dmitry Ivanov</b><br>dmitry.ivanov@hwr-berlin.de<br><br><b class="c">suresuite.de/control-tower</b></p></div>
+    <div class="bx" style="left:896px;width:280px"><h3 class="hd">Acknowledgement</h3><p style="height:264px;font-size:20px">This work is part of euroFMX, funded by the European Union under grant agreement 101299128. Views expressed are those of the authors only.</p></div></div>`,
+};
+const PROJECT = "11111111-1111-4111-8111-111111111111", PANEL = "[data-c=panel]";
+/** The real page of the platform. Its answers are those that the chat code of the platform gave for the demo project. */
+async function openChat() {
+  const answers = JSON.parse(readFileSync(join(HERE, "chat-answers.json"), "utf8")), user = "22222222-2222-4222-8222-222222222222";
+  await ctx.addInitScript(([id, project]) => { localStorage.setItem("auth_user", JSON.stringify({ id, name: "Demo user", email: "demo@example.com", role: "super_admin", organization: "Demo" })); localStorage.setItem("globalSelectedProjectId", project); localStorage.setItem("projectIntelligence.sidebarCollapsed.v1", "1"); }, [user, PROJECT]);
+  await ctx.route(/supabase\.co/, (x) => { const q = x.request(), path = new URL(q.url()).pathname, headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }; if (q.method() === "OPTIONS") return x.fulfill({ headers, body: "" });
+    const send = (j, status = 200) => x.fulfill({ status, headers, contentType: "application/json", body: JSON.stringify(j) });
+    if (path.endsWith("project-ai-chat")) { const b = q.postDataJSON(); if (b.message && !answers[b.message]) throw new Error(`no answer to: ${b.message}`); return new Promise((r) => setTimeout(r, b.message ? 500 * SLOW : 0)).then(() => send(answers[b.message] ?? {})); }
+    return path.endsWith("get_my_capabilities") ? send({ message: "none" }, 404) : send(path.endsWith("list_projects") ? [{ id: PROJECT, name: "Demo — Control Unit Supply Network", organization: "Demo", created_at: "2026-12-01T00:00:00Z" }] : []); });
+  await page.goto(`${BASE}/project-intelligence`, { waitUntil: "load" }); await page.getByText("Choose an agent").waitFor(); await page.locator("button[title='New chat'],button[aria-label='New chat']").first().click();
+  await page.getByText("+ Project").click(); await page.getByText("Control Unit Supply Network").last().click(); await page.waitForTimeout(1200); await page.evaluate(() => document.activeElement?.blur?.());
+}
 const K = 0.585;
-if (CLIP === "platform") await page.setContent(`<style>*{box-sizing:border-box} #arch{position:absolute;left:52px;top:125px;width:908px;height:829px;background:#fff;box-shadow:0 0 0 18px #fff;transform:scale(${K});transform-origin:0 0} #arch img{width:908px;height:829px;display:block} #arch i{position:absolute}
+if (CLIP === "platform") await page.setContent(`<style data-film>*{box-sizing:border-box} #arch{position:absolute;left:52px;top:125px;width:908px;height:829px;background:#fff;box-shadow:0 0 0 18px #fff;transform:scale(${K});transform-origin:0 0} #arch img{width:908px;height:829px;display:block} #arch i{position:absolute}
   #points{position:absolute;left:634px;top:115px;width:594px;font-family:Calibri,Carlito,sans-serif} #points section{position:relative;margin-bottom:10px} #points h3{margin:0;height:44px;padding:0 20px 0 30px;background:#000;color:#fff;font-size:26.7px;line-height:43px;font-weight:700;opacity:.25;transition:opacity .4s} #points em{position:absolute;left:-14px;top:-7px;width:29px;height:29px;border-radius:50%;background:#e30615;color:#fff;font:700 18.7px/29px Calibri,Carlito,sans-serif;text-align:center;opacity:.5;transition:opacity .4s}
   #points .on h3,#points .on em{opacity:1} #points ul{margin:0;padding:0 14px 0 24px;height:0;overflow:hidden;background:#f2f2f2;list-style:none;transition:height .4s ease-in-out;outline:0 solid #fff} #points .on ul{height:186px} #points li{font-size:24px;line-height:1.2;padding:17px 0 0 34px;position:relative;white-space:nowrap;opacity:0;transition:opacity .35s} #points li:before{content:"—";position:absolute;left:0} #points li.on{opacity:1} #points b{color:#0e08a0;font-style:italic}</style>
   <div id="root"><div id="arch"><img src="data:image/png;base64,${readFileSync(join(out, "architecture.png")).toString("base64")}">${Object.entries(PARTS).map(([n, [x, y, w, h]]) => `<i data-a="${n}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></i>`).join("")}</div>
   <div id="points">${POINTS.map(([h, l], n) => `<section class="${n ? "" : "on"}"><em>${n + 1}</em><h3>${h}</h3><ul>${l.map((t) => `<li>${t}</li>`).join("")}</ul></section>`).join("")}</div></div>`);
+else if (SLIDES[CLIP]) await page.setContent(SLIDES[CLIP]());
+else if (CLIP === "chat") await openChat();
 else { await page.goto(`${BASE}/control-tower`, { waitUntil: "load" }); await page.getByText("The agent team").waitFor(); } await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(600);
-await page.evaluate(SETUP, { steps: STEPS });
+await page.evaluate(() => { window.slowly = (css, by) => css.replace(/transition:[^;}]+/g, (t) => t.replace(/([\d.]+)s\b/g, (_, n) => `${n * by}s`)); }); await page.evaluate(SETUP, { steps: STEPS, SLOW });
 let t0 = Infinity, frozen = 0, since = 0, resumed = 0, shot = "";
 /** While the clock of the film stands still, the page can change, load or compute: the film does not see it and loses no time. */
 const freeze = () => { if (!frozen++) since = Date.now() / 1000; };
@@ -120,24 +163,25 @@ const C = async (f, ...a) => {
   // a way of more than one screen: blend, because a fast scroll is hard to follow
   if (f === "look" && a[0].ms !== 0 && await call("look", { ...a[0], ask: true })) { await C("veil", true); await call("look", { ...a[0], ms: 0 }); return C("veil", false); }
   if (f !== "veil") return call(f, ...a);
-  if (a[0]) { freeze(); await page.mouse.move(0, 0); shot = `data:image/jpeg;base64,${(await page.screenshot({ type: "jpeg", quality: 94 })).toString("base64")}`; await call("unring"); }
+  if (a[0]) { freeze(); await page.mouse.move(0, 0); shot = `data:image/jpeg;base64,${(await page.screenshot({ type: "jpeg", quality: 96 })).toString("base64")}`; await call("unring"); }
   else { await call("blend", shot); resume(); await call("unblend"); }
 };
 const view = (v) => C("click", { q: `[data-view=${v}]`, ms: 500 });
 const mark = (q, text, name) => C("mark", [q, text, name]);
 /** Another page of the platform, with a short blend. */
 const go = async (u, ready, prepare) => { await C("veil", true); await C("go", u); await page.locator(ready).first().waitFor(); await prepare(); await C("veil", false); };
-if (CLIP === "platform") await C("ring", null);
+if (CLIP === "platform" || SLIDES[CLIP]) await C("ring", null);
+else if (CLIP === "chat") { await C("panel"); await C("look", { q: PANEL, max: 1.1, ms: 0, alone: true }); }
 else if (CLIP === "intro") await C("look", { q: "[data-section=network]", max: 0.98, ms: 0 });
 else await C("look", { q: ["[data-case-card=prepare-react]", "[data-case-card=plan]"], max: 0.98, ms: 0 });
-await C("words", voice.head, L[0].title, "", L[0].name); await C("title", { text: voice.head, grow: CLIP !== "platform", q: { platform: ["#arch", "#points"], intro: "[data-section=network]" }[CLIP] ?? ["[data-case-card=prepare-react]", "[data-case-card=plan]"], focus: { uc1: "prepare-react", uc2: "sense", uc3: "plan" }[CLIP] }); await page.waitForTimeout(500);
+await C("words", voice.head, L[0]?.title ?? "", "", L[0]?.name); await C("title", { text: voice.head, grow: CLIP !== "welcome", q: { welcome: null, close: null, platform: ["#arch", "#points"], intro: "[data-section=network]", chat: PANEL }[CLIP] === undefined ? ["[data-case-card=prepare-react]", "[data-case-card=plan]"] : { platform: ["#arch", "#points"], intro: "[data-section=network]", chat: PANEL }[CLIP], focus: { uc1: "prepare-react", uc2: "sense", uc3: "plan" }[CLIP] }); await page.waitForTimeout(500);
 
 const dir = join(out, "frames"); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
 const frames = [], cdp = await ctx.newCDPSession(page);
-cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => { cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {}); if (frozen || metadata.timestamp < resumed) return; const f = `${String(frames.length).padStart(5, "0")}.jpg`; writeFileSync(join(dir, f), Buffer.from(data, "base64")); frames.push({ f, t: Math.max(0, metadata.timestamp - t0) }); });
-await cdp.send("Page.startScreencast", { format: "jpeg", quality: 94, maxWidth: W * DSF, maxHeight: H * DSF, everyNthFrame: 1 });
-t0 = Date.now() / 1000; if (CLIP !== "platform") await C("grow");
-const at = (t) => new Promise((r) => setTimeout(r, Math.max(0, (t0 + t) * 1000 - Date.now())));
+cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => { cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {}); if (frozen || metadata.timestamp < resumed) return; const f = `${String(frames.length).padStart(5, "0")}.jpg`; writeFileSync(join(dir, f), Buffer.from(data, "base64")); frames.push({ f, t: Math.max(0, metadata.timestamp - t0) / SLOW }); });
+await cdp.send("Page.startScreencast", { format: "jpeg", quality: 96, maxWidth: W * DSF, maxHeight: H * DSF, everyNthFrame: 1 });
+t0 = Date.now() / 1000; if (CLIP !== "welcome") await C("grow");
+const pause = (ms) => page.waitForTimeout(ms * SLOW), at = (t) => new Promise((r) => setTimeout(r, Math.max(0, (t0 + t * SLOW) * 1000 - Date.now())));
 /** Do this without the camera: the clock of the film stands still. */
 const cut = async (f) => { freeze(); await f(); resume(); };
 /** Wait until this share of line i is spoken. */
@@ -185,7 +229,7 @@ const UC1 = [
   async (i) => { await C("ring", input("supplier")); await part(i, 0.6); await C("click", { q: "[data-input=weeks]", ms: 500 }); await C("ring", input("weeks")); },
   async (i) => { await C("look", { q: PREPARE, max: 1.05, ms: 1000 }); await part(i, 0.5); await C("say", { row: PREPARE, n: 1 }); },
   async (i) => { await part(i, 0.15); await C("say", { row: PREPARE, n: 2 }); await part(i, 0.65); await C("say", { row: PREPARE, n: 3 }); },
-  async (i) => { await C("week", 30); await C("look", { q: EX, max: 1, ms: 900, top: true }); for (let w = 31; w <= 34; w++) { await part(i, 0.3 + (w - 31) * 0.06); await C("week", w); } await mark(`${EX} p span`, "orders more", "more"); await C("ring", "[data-c=more]"); await part(i, 0.76); await C("ring", null); await page.waitForTimeout(350); for (let w = 35; w <= 39; w++) { await C("week", w); await page.waitForTimeout(110); } },
+  async (i) => { await C("week", 30); await C("look", { q: EX, max: 1, ms: 900, top: true }); for (let w = 31; w <= 34; w++) { await part(i, 0.3 + (w - 31) * 0.06); await C("week", w); } await mark(`${EX} p span`, "orders more", "more"); await C("ring", "[data-c=more]"); await part(i, 0.76); await C("ring", null); await pause(350); for (let w = 35; w <= 39; w++) { await C("week", w); await pause(110); } },
   (i) => talk(i, [1, 2, 3, 4]), (i) => talk(i, [12, 13, 14]), (i) => talk(i, [15, 16, 18]),
   result,
   async (i) => { await C("veil", true); await C("look", { q: PREPARE, max: 1.05, ms: 0 }); await C("veil", false); await C("click", { q: `${PREPARE} [data-agent=procurement]`, ms: 500 }); await page.locator(CARD).waitFor(); await part(i, 0.42); await C("card", `${CARD} ol`); await C("ring", `${CARD} ol`); await part(i, 0.66); await C("ring", null); await C("card", "[data-setting]:nth-child(2)"); await mark(`${CARD} [data-setting]`, "Highest price", "price"); await C("ring", "[data-c=price]"); },
@@ -210,23 +254,42 @@ const UC3 = [
   async (i) => { await C("ring", null); await C("click", { q: "[data-input=cycle]", ms: 500 }); await C("ring", input("cycle")); await part(i, 0.6); await C("click", { q: "[data-input=horizon]", ms: 450 }); await C("ring", input("horizon")); },
   async (i) => { await C("look", { q: RUN, max: 1.05, ms: 800, top: true }); await C("click", { q: "[data-testid=run-live]", ms: 500 }); await at(L[i].end); },
   async (i) => { await C("note", "Live run: the waiting time is cut"); await C("veil", true);
-    await cut(async () => { await page.locator("[data-testid=live-engine][data-state=done]").waitFor({ timeout: 240000 }); await C("hideNumber", false); const t = await page.locator("[data-testid=live-result]").innerText(), n = await page.locator("[data-testid=case-number]").innerText(); console.log(t.replace(/\n+/g, " | ").slice(0, 300), "||", n.replace(/\n+/g, " ")); if (!t.includes("90.6") || !t.includes("100.0")) throw new Error("the live run gives another result than the script says"); await C("week", 34); await C("look", { q: EX, max: 1, ms: 0, top: true }); });
-    await C("veil", false); await part(i, 0.35); for (let w = 35; w <= 42; w++) { await C("week", w); await page.waitForTimeout(130); } },
+    await cut(async () => { await page.locator("[data-testid=live-engine][data-state=done]").waitFor({ timeout: 900000 }); await C("hideNumber", false); const t = await page.locator("[data-testid=live-result]").innerText(), n = await page.locator("[data-testid=case-number]").innerText(); console.log(t.replace(/\n+/g, " | ").slice(0, 300), "||", n.replace(/\n+/g, " ")); if (!t.includes("90.6") || !t.includes("100.0")) throw new Error("the live run gives another result than the script says"); await C("week", 34); await C("look", { q: EX, max: 1, ms: 0, top: true }); });
+    await C("veil", false); await part(i, 0.35); for (let w = 35; w <= 42; w++) { await C("week", w); await pause(130); } },
   async (i) => { await C("note", ""); await talk(i, [1, 2, 3, 4], 0.3, 0.9); }, (i) => talk(i, [12], 0.4),
   async (i) => { await C("look", { q: TEST, max: 1.05, ms: 900 }); await part(i, 0.7); await C("ring", `${TEST} [data-kept=true]`); },
   result,
   async () => { await C("veil", true); await C("look", { q: RUN, max: 1.05, ms: 0, top: true }); await C("veil", false); await mark("[data-testid=live-result] *", "Computed now", "equal"); await C("ring", "[data-c=equal]"); },
   adopt,
 ];
-const SCREEN = { platform: PLATFORM, intro: INTRO, uc1: UC1, uc2: UC2, uc3: UC3 }[CLIP];
+const ASK = "[data-c=panel] textarea", CARDS = "[data-answer-skill]";
+/** Type a question as a user does, and send it. */
+const type = async (text, ms) => { await C("click", { q: ASK, ms: 450 }); await page.locator(ASK).focus(); for (const c of text) { await page.keyboard.type(c); await pause(ms / text.length); } };
+const QUESTIONS = Object.keys(JSON.parse(readFileSync(join(HERE, "chat-answers.json"), "utf8")));
+const answer = async (skill) => { await cut(async () => { await page.locator(`[data-answer-skill=${skill}]`).waitFor(); }); };
+const CHAT = [
+  async (i) => { await page.getByRole("button", { name: /Risk Analyst/ }).first().evaluate((e) => e.setAttribute("data-c", "agent")); await C("click", { q: "[data-c=agent]", ms: 700 }); await part(i, 0.45); await type(QUESTIONS[0], 1200); await pause(150); await page.keyboard.press("Enter"); await at(L[i].end); },
+  async (i) => { await answer("describe"); await C("scroll", { q: "[data-answer-skill=describe]", ms: 700 }); await part(i, 0.3); await C("ring", "[data-answer-skill=describe] [data-figure='0']"); await part(i, 0.5); await C("ring", "[data-answer-skill=describe] [data-figure='1']"); await part(i, 0.75); await C("ring", "[data-answer-skill=describe] [data-figure='2']"); },
+  async () => { await C("scroll", { q: "[data-answer-skill=describe] [data-trust]", ms: 600, end: true }); await C("ring", "[data-answer-skill=describe] [data-trust]"); },
+  async (i) => { await C("ring", null); await type(QUESTIONS[1], 1500); await pause(150); await page.keyboard.press("Enter"); },
+  async (i) => { await answer("invest"); await C("scroll", { q: "[data-answer-skill=invest]", ms: 700 }); await part(i, 0.45); await C("scroll", { q: "[data-answer-skill=invest] [data-chart]", ms: 700 }); await C("ring", "[data-answer-skill=invest] [data-chart] li:nth-child(1)"); },
+  async (i) => { await page.locator("[data-answer-skill=invest] button", { hasText: "Test the responses" }).evaluate((e) => e.setAttribute("data-c", "next")); await C("ring", null); await C("scroll", { q: "[data-c=next]", ms: 700, end: true }); await C("ring", "[data-c=next]"); },
+];
+const WELCOME = [
+  async () => {}, async () => { await C("show", "c2"); }, async () => { await C("show", "c3"); },
+  async () => { await C("page", "s2"); await C("show", "r1"); await C("show", "p1"); },
+  async (i) => { await C("show", "r2"); await C("show", "p2", "p1"); await part(i, 0.6); await C("show", "r3"); await C("show", "p3", "p2"); },
+  async () => { await C("show", "r4"); await C("show", "p4", "p3"); },
+];
+const SCREEN = { welcome: WELCOME, chat: CHAT, close: [], platform: PLATFORM, intro: INTRO, uc1: UC1, uc2: UC2, uc3: UC3 }[CLIP];
 if (L.length !== SCREEN.length) throw new Error(`the script has ${L.length} lines, the screens need ${SCREEN.length}`);
-await at(voice.begin - 0.1); await C("begin");
+if (CLIP !== "close") { await at(voice.begin - 0.1); if (CLIP === "welcome") { await C("page", "s1"); await C("show", "c1"); } await C("begin"); }
 for (const [i, l] of L.entries()) {
   const next = i && L[i - 1].step !== l.step; await at(l.start - (next ? 0.3 : 0.1));
-  await C("words", voice.head, l.title, l.text, l.name); await SCREEN[i](i); const late = Date.now() / 1000 - t0 - l.end; if (late > 0.25) console.log(`line ${i + 1}: the screen is ${late.toFixed(1)} s late`); await at(l.end);
+  await C("words", voice.head, l.title, l.text, l.name); await SCREEN[i](i); const late = (Date.now() / 1000 - t0) / SLOW - l.end; if (late > 0.25) console.log(`line ${i + 1}: the screen is ${late.toFixed(1)} s late`); if (late > 5) throw new Error("the film stands still"); await at(l.end);
 }
 await at(voice.total); await cdp.send("Page.stopScreencast"); await browser.close();
 const rel = frames.map((x) => x.t);
 writeFileSync(join(out, "frames.txt"), frames.map((x, i) => `file 'frames/${x.f}'\nduration ${Math.max(0.001, (rel[i + 1] ?? voice.total) - rel[i]).toFixed(4)}`).join("\n") + `\nfile 'frames/${frames.at(-1).f}'\n`);
-const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", join(out, "frames.txt"), "-i", join(out, "voice.wav"), "-vf", "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", String(voice.total), "-movflags", "+faststart", join(out, CLIP === "platform" ? "platform.mp4" : CLIP === "intro" ? "introduction.mp4" : `use-case-${CLIP.at(-1)}-short.mp4`)], { stdio: "inherit" });
+const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", join(out, "frames.txt"), "-i", join(out, "voice.wav"), "-vf", "fps=30,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:v", "libx264", "-crf", "12", "-preset", "veryfast", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", String(voice.total), "-movflags", "+faststart", join(out, CLIP === "intro" ? "introduction.mp4" : /^uc/.test(CLIP) ? `use-case-${CLIP.at(-1)}-short.mp4` : `${CLIP}.mp4`)], { stdio: "inherit" });
 console.log(`${frames.length} frames, ${voice.total} s, ffmpeg ${r.status}`); process.exit(r.status);

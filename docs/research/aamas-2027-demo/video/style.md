@@ -6,6 +6,12 @@ video, so that the work looks like theirs. The author dislikes a generic, AI-gen
 A demonstration video shows the real UI, not drawings. Header and subtitle follow this style; the platform stays as it is.
 No logo in the header. The use case is named in the header all the time, with the steps on the right. Show whole screens of the real UI and scroll through them; zoom only lightly. Use the real names of the demo project, not "Supplier A". Say "user", not "planner". Introduce the supply chain and the three use cases first, on one picture. Keep the benefit short and give more time to trust and control. Each use case makes its own point there (1: recorded and traceable, 2: when the agents act, 3: repeatable, and the user adopts the plan); do not repeat a point.
 
+The video has eight parts: title page with introduction and content, platform and agents, demo supply chain, three use cases, LLM user interface, last page. The last page holds the key takeaways, the contact and the acknowledgement.
+
+**Picture quality.** Film in 4K (3840 x 2160). The browser films at 1280 x 720 unless it starts with `--force-device-scale-factor=3`; `deviceScaleFactor` alone gives a blurry video. A 4K picture takes time, so `film-short.mjs` runs everything four times slower (`SLOW`) and plays it at normal speed. Do not slow the animations through the browser (`Animation.setPlaybackRate`): the film then stands still for seconds.
+
+**LLM user interface.** The video shows the real page. Its two answers come from the chat code of the platform (`chat-answers.ts`), over the demo project and a real stress test of the study (`stress-test.py`). The rules of the chat give these answers, without a call to an LLM. So the part is named "in development", and nobody says that an LLM wrote them.
+
 | Element | Style |
 |---|---|
 | Background | White. No dark slides, no teal, no gradients, no shadows |
