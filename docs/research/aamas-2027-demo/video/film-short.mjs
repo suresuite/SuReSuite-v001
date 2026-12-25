@@ -4,7 +4,7 @@
 // (the others keep the number the page gives them), fades the parties that do not talk, and draws a red frame.
 // Use case 3 runs the simulation live. The film leaves out the waiting time, and says so on the screen.
 // The clip "platform" is the only one without the Control Tower: it shows the architecture (<work-dir>/architecture.png) and the points for the reviewers.
-// "chat" shows the Project Intelligence page. There is no server here: this file answers its requests, with chat-answers.json.
+// "chat" shows the Project Intelligence page. There is no server here: this file answers its requests, with pi/film/thread.json.
 // "welcome" and "close" are pages in the style of the author's slides, with pictures cut from the other clips (<work-dir>/pic-*.jpg).
 // The film is real 4K. No computer films that at full speed, so everything runs SLOW times slower and plays at normal speed.
 // PYODIDE_DIR (optional): a folder with the Pyodide release, for a machine that cannot reach the CDN.
@@ -135,14 +135,23 @@ const SLIDES = {
 };
 const PROJECT = "11111111-1111-4111-8111-111111111111", PANEL = "[data-c=panel]";
 /** The real page of the platform. Its answers are those that the chat code of the platform gave for the demo project. */
+const FILM = CLIP === "chat" ? JSON.parse(readFileSync(join(HERE, "pi/film/thread.json"), "utf8")) : { messages: [] }, QUESTIONS = FILM.messages.filter((m) => m.role === "user").map((m) => m.content);
 async function openChat() {
-  const answers = JSON.parse(readFileSync(join(HERE, "chat-answers.json"), "utf8")), user = "22222222-2222-4222-8222-222222222222";
+  const user = "22222222-2222-4222-8222-222222222222", PLAN = "66666666-6666-4666-8666-666666666666", RUN = "77777777-7777-4777-8777-777777777777", said = (n) => ({ reply: FILM.messages[n].content, parts: FILM.messages[n].parts });
+  let thread = null, status = "proposed";
   await ctx.addInitScript(([id, project]) => { localStorage.setItem("auth_user", JSON.stringify({ id, name: "Demo user", email: "demo@example.com", role: "super_admin", organization: "Demo" })); localStorage.setItem("globalSelectedProjectId", project); localStorage.setItem("projectIntelligence.sidebarCollapsed.v1", "1"); }, [user, PROJECT]);
-  await ctx.route(/supabase\.co/, (x) => { const q = x.request(), path = new URL(q.url()).pathname, headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }; if (q.method() === "OPTIONS") return x.fulfill({ headers, body: "" });
-    const send = (j, status = 200) => x.fulfill({ status, headers, contentType: "application/json", body: JSON.stringify(j) });
-    if (path.endsWith("project-ai-chat")) { const b = q.postDataJSON(); if (b.message && !answers[b.message]) throw new Error(`no answer to: ${b.message}`); return new Promise((r) => setTimeout(r, b.message ? 500 * SLOW : 0)).then(() => send(answers[b.message] ?? {})); }
-    return path.endsWith("get_my_capabilities") ? send({ message: "none" }, 404) : send(path.endsWith("list_projects") ? [{ id: PROJECT, name: "Demo — Control Unit Supply Network", organization: "Demo", created_at: "2026-12-01T00:00:00Z" }] : []); });
-  await page.goto(`${BASE}/project-intelligence`, { waitUntil: "load" }); await page.getByText("Choose an agent").waitFor(); await page.locator("button[title='New chat'],button[aria-label='New chat']").first().click();
+  await ctx.route(/supabase\.co/, (x) => { const q = x.request(), url = new URL(q.url()), path = url.pathname.split("/").pop(), headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }; if (q.method() === "OPTIONS") return x.fulfill({ headers, body: "" });
+    const send = (j) => x.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify(j) }), later = (j) => new Promise((r) => setTimeout(r, 500 * SLOW)).then(() => send(j));
+    const card = () => ({ ...FILM.card, thread_id: thread, status, applied_result: status === "applied" ? { run_id: RUN } : null }), one = /object/.test(q.headers().accept ?? "");
+    if (path === "project-ai-chat") { const b = q.postDataJSON(); thread = b.threadId ?? thread; if (process.env.DEBUG) console.log("chat", b.message, b.threadId, b.resume_plan_id); if (b.resume_plan_id) return later(said(4)); if (!b.message) return send({}); const n = FILM.messages.findIndex((m) => m.role === "user" && m.content === b.message); if (n < 0) throw new Error(`no answer to: ${b.message}`); return later(said(n + 1)); }
+    if (process.env.DEBUG) console.log(path, url.search.slice(0, 90));
+    if (path === "proposals") return send(one ? card() : [card()]);
+    if (path === "review_agent_proposal") { status = "approved"; return send(null); }
+    if (path === "agent-apply") { status = "applied"; return send({ ok: true }); }
+    if (path === "list_chat_plans") return send([{ id: PLAN, status: "active", steps: [{ id: "run", status: "awaiting_approval", ref: { proposal_id: FILM.card.id } }] }]);
+    if (path === "get_my_capabilities") return send({ user_id: user, role: "super_admin", is_super_admin: true, pages: Object.fromEntries([...readFileSync(join(HERE, "../../../../src/lib/capabilities.generated.ts"), "utf8").matchAll(/key: '([^']+)', kind: 'page'/g)].map((m) => [m[1], true])), features: { chat_history_sync: true }, models: { all_allowed: true } });
+    return send(path === "list_projects" ? [{ id: PROJECT, name: "Demo — Control Unit Supply Network", organization: "Demo", created_at: "2026-12-01T00:00:00Z" }] : []); });
+  await page.goto(`${BASE}/project-intelligence`, { waitUntil: "load" }); const fresh = page.locator("button[title='New chat'],button[aria-label='New chat']").first(); await fresh.waitFor({ timeout: 12000 }).catch(async (e) => { await page.screenshot({ path: join(out, "open.png") }); throw e; }); await page.waitForTimeout(1500); await fresh.click(); if (process.env.DEBUG) await page.screenshot({ path: join(out, "open.png") });
   await page.getByText("+ Project").click(); await page.getByText("Control Unit Supply Network").last().click(); await page.waitForTimeout(1200); await page.evaluate(() => document.activeElement?.blur?.());
 }
 const K = 0.5;
@@ -173,7 +182,7 @@ const mark = (q, text, name) => C("mark", [q, text, name]);
 /** Another page of the platform, with a short blend. */
 const go = async (u, ready, prepare) => { await C("veil", true); await C("go", u); await page.locator(ready).first().waitFor(); await prepare(); await C("veil", false); };
 if (CLIP === "platform" || SLIDES[CLIP]) await C("ring", null);
-else if (CLIP === "chat") { await C("panel"); await C("look", { q: PANEL, max: 1.1, ms: 0, alone: true }); }
+else if (CLIP === "chat") { await C("panel"); await page.addStyleTag({ content: "#cNote{left:auto;right:56px;bottom:330px}" }); await C("look", { q: PANEL, max: 1.1, ms: 0, alone: true }); }
 else if (CLIP === "intro") await C("look", { q: "[data-section=network]", max: 0.98, ms: 0 });
 else await C("look", { q: ["[data-case-card=prepare-react]", "[data-case-card=plan]"], max: 0.98, ms: 0 });
 await C("words", voice.head, L[0]?.title ?? "", "", L[0]?.name); await C("title", { text: voice.head, grow: CLIP !== "welcome", q: { welcome: null, close: null, platform: ["#arch", "#points"], intro: "[data-section=network]", chat: PANEL }[CLIP] === undefined ? ["[data-case-card=prepare-react]", "[data-case-card=plan]"] : { platform: ["#arch", "#points"], intro: "[data-section=network]", chat: PANEL }[CLIP], focus: { uc1: "prepare-react", uc2: "sense", uc3: "plan" }[CLIP] }); await page.waitForTimeout(500);
@@ -263,15 +272,21 @@ const UC3 = [
 const ASK = "[data-c=panel] textarea", CARDS = "[data-answer-skill]";
 /** Type a question as a user does, and send it. */
 const type = async (text, ms) => { await C("click", { q: ASK, ms: 450 }); await page.locator(ASK).focus(); for (const c of text) { await page.keyboard.type(c); await pause(ms / text.length); } };
-const QUESTIONS = Object.keys(JSON.parse(readFileSync(join(HERE, "chat-answers.json"), "utf8")));
-const answer = async (skill) => { await cut(async () => { await page.locator(`[data-answer-skill=${skill}]`).waitFor(); }); };
+const answer = (skill) => cut(() => page.locator(`[data-answer-skill=${skill}]`).waitFor()), near = (q) => C("look", { q, max: 1.4, ms: 700, alone: true }), send = async (n, ms) => { await C("ring", null); if (n) await C("look", { q: PANEL, max: 1.1, ms: 600, alone: true }); await type(QUESTIONS[n], ms); await pause(150); await page.keyboard.press("Enter"); };
+const SHORT = "[data-c=result]", ORDER = "[data-answer-skill=order]", INVEST = "[data-answer-skill=invest]";
 const CHAT = [
-  async (i) => { await page.getByRole("button", { name: /Risk Analyst/ }).first().evaluate((e) => e.setAttribute("data-c", "agent")); await C("click", { q: "[data-c=agent]", ms: 700 }); await part(i, 0.45); await type(QUESTIONS[0], 1200); await pause(150); await page.keyboard.press("Enter"); await at(L[i].end); },
-  async (i) => { await answer("describe"); await C("scroll", { q: "[data-answer-skill=describe]", ms: 700 }); await part(i, 0.3); await C("ring", "[data-answer-skill=describe] [data-figure='0']"); await part(i, 0.5); await C("ring", "[data-answer-skill=describe] [data-figure='1']"); await part(i, 0.75); await C("ring", "[data-answer-skill=describe] [data-figure='2']"); },
-  async () => { await C("scroll", { q: "[data-answer-skill=describe] [data-trust]", ms: 600, end: true }); await C("ring", "[data-answer-skill=describe] [data-trust]"); },
-  async (i) => { await C("ring", null); await type(QUESTIONS[1], 1500); await pause(150); await page.keyboard.press("Enter"); },
-  async (i) => { await answer("invest"); await C("scroll", { q: "[data-answer-skill=invest]", ms: 700 }); await part(i, 0.45); await C("scroll", { q: "[data-answer-skill=invest] [data-chart]", ms: 700 }); await C("ring", "[data-answer-skill=invest] [data-chart] li:nth-child(1)"); },
-  async (i) => { await page.locator("[data-answer-skill=invest] button", { hasText: "Test the responses" }).evaluate((e) => e.setAttribute("data-c", "next")); await C("ring", null); await C("scroll", { q: "[data-c=next]", ms: 700, end: true }); await C("ring", "[data-c=next]"); },
+  async () => { await send(0, 1300); },
+  async () => { await answer("describe"); await C("scroll", { q: "[data-answer-skill=describe]", ms: 700 }); await near(["[data-answer-skill=describe] h3", "[data-answer-skill=describe] [data-figure]"]); },
+  async () => { await C("ring", "[data-answer-skill=describe] [data-figure='1']"); },
+  async () => { await send(1, 1900); },
+  async (i) => { await cut(() => page.getByRole("button", { name: "Approve and run" }).waitFor()); await page.getByRole("button", { name: "Approve and run" }).evaluate((e) => e.setAttribute("data-c", "approve")); await C("scroll", { q: "[data-c=approve]", ms: 600, end: true }); await C("ring", "[data-c=approve]"); await part(i, 0.8); await C("ring", null); await C("click", { q: "[data-c=approve]", ms: 450 }); await C("note", "The waiting time is cut"); },
+  async () => { await cut(async () => { await page.locator("[data-short-bar]").first().waitFor({ timeout: 15000 }); await page.locator("[data-short-answer]").last().evaluate((e) => e.setAttribute("data-c", "result")); }); await C("scroll", { q: SHORT, ms: 600 }); await near(SHORT); await C("ring", `${SHORT} [data-short-bar="No response"]`); },
+  async () => { await C("note", ""); await C("ring", `${SHORT} [data-short-bar="With the planning agents"]`); },
+  async () => { await send(2, 1300); },
+  async (i) => { await answer("order"); await C("scroll", { q: ORDER, ms: 700 }); await mark(`${ORDER} [role=table],${ORDER} table`, "w30#6", "steps"); await near([`${ORDER} h3`, "[data-c=steps]"]); await C("ring", "[data-c=steps]"); },
+  async () => { await C("ring", `${ORDER} h3`); },
+  async () => { await send(3, 1600); },
+  async (i) => { await answer("invest"); await C("scroll", { q: INVEST, ms: 700 }); await part(i, 0.3); await C("scroll", { q: `${INVEST} [data-chart]`, ms: 600 }); await near(`${INVEST} [data-chart]`); await C("ring", `${INVEST} [data-bar='0']`); },
 ];
 const WELCOME = [
   async () => {}, async () => { await C("show", "c2"); }, async () => { await C("show", "c3"); },

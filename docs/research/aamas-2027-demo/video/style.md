@@ -10,7 +10,7 @@ The video has eight parts: title page with introduction and content, platform an
 
 **Picture quality.** Film in 4K (3840 x 2160). The browser films at 1280 x 720 unless it starts with `--force-device-scale-factor=3`; `deviceScaleFactor` alone gives a blurry video. A 4K picture takes time, so `film-short.mjs` runs everything eight times slower (`SLOW`) and plays it at normal speed. Do not slow the animations through the browser (`Animation.setPlaybackRate`): the film then stands still for seconds.
 
-**LLM user interface.** The video shows the real page. Its two answers come from the chat code of the platform (`chat-answers.ts`), over the demo project and a real stress test of the study (`stress-test.py`). The rules of the chat give these answers, without a call to an LLM. So the part is named "in development", and nobody says that an LLM wrote them.
+**LLM user interface.** The video shows the real page. Its four answers come from the chat code of the platform (`pi/film/thread.ts`), and every number from the engine (`pi/film/run.py`), over a local copy of the demo project. The rules of the chat give these answers, without a call to an LLM. So the part is named "in development", and nobody says that an LLM wrote them. The project of the film has no recovery playbooks, so the study compares the planning agents with no response only. The waiting time of the study is cut, and the screen says so.
 
 | Element | Style |
 |---|---|
