@@ -1910,7 +1910,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "the-screens",
-        "title": "The 10 screens"
+        "title": "The 11 screens"
       },
       {
         "id": "related",
@@ -2317,6 +2317,10 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       {
         "id": "simulation_runs",
         "title": "simulation_runs"
+      },
+      {
+        "id": "site_settings",
+        "title": "site_settings"
       },
       {
         "id": "suppliers",

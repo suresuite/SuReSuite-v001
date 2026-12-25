@@ -5,8 +5,8 @@
 > **GENERATED** — one page per table the data contract covers. Edit the sidecars in
 > `supabase/contract/`, not these pages.
 
-78 of 95 tables are covered,
-1033 columns in all. A table that is not here is listed
+79 of 96 tables are covered,
+1037 columns in all. A table that is not here is listed
 with its reason in [`scripts/data-contract/coverage.yaml`](../../../scripts/data-contract/coverage.yaml);
 `npm run contract:check` fails on a table that is in neither.
 
@@ -83,6 +83,7 @@ with its reason in [`scripts/data-contract/coverage.yaml`](../../../scripts/data
 | [`simulation_performance_metrics`](simulation_performance_metrics.md) | 5 | `engine` | 14 | One telemetry record for one legacy job: how long the RETIRED `ml-service` took, what memory and CPU it used, how many iterations it needed and how many service calls and database queries it made. Operational measurements of a run, not results of the simulated supply chain. Tier 5 — input to nothing. DORMANT IN THE REPOSITORY: no code in `src/`, `supabase/functions/`, `sim-worker/` or `scsim/` reads or writes it; its only writer was the `ml-service`, whose source left this repository with the legacy stack. |
 | [`simulation_results`](simulation_results.md) | 5 | `engine` | 13 | One result of one run of the RETIRED batch pipeline (the "Legacy Sim" path: `simulation-runner` → `external-simulation-processor` → the Render-hosted `ml-service`), for one project, one plant and a set of legacy disruption profiles: a status and a `metrics` blob. Tier 5 — a result, input to nothing. DORMANT IN THE REPOSITORY: no code in `src/`, `supabase/functions/`, `sim-worker/` or `scsim/` reads or inserts it. The current product's results are `simulation_runs` + `run_replications`, which this table predates and which never write here. |
 | [`simulation_runs`](simulation_runs.md) | 5 | `engine` | 40 | One simulation run: what it was bound to (engine, graph version, policy version, scenario run spec, Validated Model, deviations), its status, and the run-level KPIs. Tier 5 — a RESULT. Its replications are `run_replications`. Since WP 10.4 every binding of a NEW run resolves from this row alone (`run_spec`, `run_key`, `engine_id`, `model_validation_id`, `protocol_overrides`, `exploratory`); runs dispatched earlier carry the three content hashes, the seed and the schedule, and say so in the record. |
+| [`site_settings`](site_settings.md) | G | `platform` | 4 | One piece of formal text the app shell prints, as a super admin has set it. A setting with no row is the default built into the app, so an empty table means every text is the built-in one. |
 | [`suppliers`](suppliers.md) | 2 | `data-ingestion` | 12 | One supplier in one project: what the simulation needs to know about them beyond the arcs that connect them to materials. |
 | [`supply_chain_data`](supply_chain_data.md) | 3 | `etl` | 21 | One edge of the project's PRODUCT-LEVEL supply graph — four echelons with the BILL OF MATERIALS COLLAPSED: supplier → purchased material → finished product → customer. A bom edge here runs from a material the plant BUYS to the product it ends up in, however many assemblies lie between them; `supply_chain_data_multi_tier` is the same network with the tree intact. Derived from the four lane tables by `rebuild_supply_chain_lanes` and always safe to drop and rebuild — which since WP 8.2 it IS, on every change to any of those four tables (§4 D142). |
 | [`supply_chain_data_multi_tier`](supply_chain_data_multi_tier.md) | 3 | `etl` | 16 | One edge of the REAL BOM TREE, at the BOM's own depth — where `supply_chain_data` is the same network with the BOM COLLAPSED to purchased-material → finished-product. A bom edge appears once per root product, so `(from_location, to_location, path_root)` is its grain and not `(from_location, to_location)`. Read by the network pages, and NOT propagated into the simulation: the engine models a single focal plant with three echelons (blueprint §2.4). WP 8.2 REWROTE THIS LINE. It said "tier-2 and tier-3 suppliers behind the direct ones", which is `tier2_suppliers` / `tier3_suppliers` and a different node universe — and it is where `level`'s "tiers upstream" claim came from (§4 D140). Nothing has ever written a tier-2 supplier into this table. |
@@ -93,4 +94,4 @@ with its reason in [`scripts/data-contract/coverage.yaml`](../../../scripts/data
 
 ---
 
-*Generated from data contract `45e60a47f532`, engine `0.8.3`.*
+*Generated from data contract `a48565afec2c`, engine `0.8.3`.*

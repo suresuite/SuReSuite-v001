@@ -92,7 +92,7 @@ export type RefTable = {
   columns: RefColumn[];
 };
 
-export const REFERENCE_COLUMN_COUNT = 1033;
+export const REFERENCE_COLUMN_COUNT = 1037;
 
 export const REFERENCE_TABLES: RefTable[] = [
   {
@@ -13902,7 +13902,7 @@ export const REFERENCE_TABLES: RefTable[] = [
       {
         "page": "FirmLevelNetwork.tsx",
         "via": "rpc get_node_list",
-        "evidence": "src/components/MapView.tsx:355"
+        "evidence": "src/components/MapView.tsx:416"
       },
       {
         "page": "ProductLevelNetwork.tsx",
@@ -27160,6 +27160,147 @@ export const REFERENCE_TABLES: RefTable[] = [
         "unitColumn": null,
         "normalizeAtPromotion": null,
         "quantityGrain": "metadata",
+        "computedBy": null
+      }
+    ]
+  },
+  {
+    "table": "site_settings",
+    "tier": "G",
+    "tierName": "governance — identity, capability, delegation, audit",
+    "owner": "platform",
+    "grain": "One piece of formal text the app shell prints, as a super admin has set it. A setting with no row is the default built into the app, so an empty table means every text is the built-in one.",
+    "naturalKey": [
+      "setting_key"
+    ],
+    "naturalKeyIntended": null,
+    "checks": [
+      {
+        "name": "site_settings_known_key",
+        "definition": "CHECK (setting_key IN ('footer_credit'))"
+      },
+      {
+        "name": "site_settings_value_length",
+        "definition": "CHECK (btrim(value) <> '' AND char_length(value) <= 300)"
+      }
+    ],
+    "ingestDataset": null,
+    "surfaces": [],
+    "governance": {
+      "read": null,
+      "write": "super_admin",
+      "minProjectRole": "viewer",
+      "audited": false,
+      "rlsEnabled": true
+    },
+    "rls": {
+      "enabled": true,
+      "determinate": true,
+      "policies": 1,
+      "unrestricted": 1
+    },
+    "columns": [
+      {
+        "name": "setting_key",
+        "type": "text",
+        "nullable": false,
+        "unit": null,
+        "csvHeader": null,
+        "required": false,
+        "validate": "a known setting",
+        "meaning": "Which text this is. CHECK-constrained to the known settings; today only `footer_credit`, the sentence in the bar at the bottom of every page on a desktop screen.",
+        "primaryKey": true,
+        "unique": false,
+        "references": null,
+        "substitutions": [],
+        "engineChain": null,
+        "engineLevel": null,
+        "blank": null,
+        "engineField": null,
+        "engineMissingDefault": null,
+        "engineTransform": null,
+        "unitColumn": null,
+        "normalizeAtPromotion": null,
+        "quantityGrain": "identifier",
+        "computedBy": null
+      },
+      {
+        "name": "value",
+        "type": "text",
+        "nullable": false,
+        "unit": null,
+        "csvHeader": null,
+        "required": false,
+        "validate": "1 to 300 characters",
+        "meaning": "The text, trimmed, 1 to 300 characters. Plain text in which `**two asterisks**` mark bold; nothing else is interpreted.",
+        "primaryKey": false,
+        "unique": false,
+        "references": null,
+        "substitutions": [],
+        "engineChain": null,
+        "engineLevel": null,
+        "blank": null,
+        "engineField": null,
+        "engineMissingDefault": null,
+        "engineTransform": null,
+        "unitColumn": null,
+        "normalizeAtPromotion": null,
+        "quantityGrain": "metadata",
+        "computedBy": null
+      },
+      {
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "unit": null,
+        "csvHeader": null,
+        "required": false,
+        "validate": null,
+        "meaning": "When the text last changed. Server-stamped by the writer.",
+        "primaryKey": false,
+        "unique": false,
+        "references": null,
+        "substitutions": [],
+        "engineChain": null,
+        "engineLevel": null,
+        "blank": null,
+        "engineField": null,
+        "engineMissingDefault": null,
+        "engineTransform": null,
+        "unitColumn": null,
+        "normalizeAtPromotion": null,
+        "quantityGrain": "metadata",
+        "computedBy": null
+      },
+      {
+        "name": "updated_by",
+        "type": "uuid",
+        "nullable": true,
+        "unit": null,
+        "csvHeader": null,
+        "required": false,
+        "validate": null,
+        "meaning": "The super admin who last changed it. NULL after that account is deleted.",
+        "primaryKey": false,
+        "unique": false,
+        "references": {
+          "schema": "public",
+          "table": "approved_users",
+          "columns": [
+            "id"
+          ],
+          "onDelete": "SET NULL"
+        },
+        "substitutions": [],
+        "engineChain": null,
+        "engineLevel": null,
+        "blank": null,
+        "engineField": null,
+        "engineMissingDefault": null,
+        "engineTransform": null,
+        "unitColumn": null,
+        "normalizeAtPromotion": null,
+        "quantityGrain": "identifier",
         "computedBy": null
       }
     ]

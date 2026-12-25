@@ -1,5 +1,7 @@
 import React from "react";
 import { useIsMobile } from "@/hooks/use-is-mobile";
+import { FOOTER_BAR_CLASS, FooterCredit } from "@/components/FooterCredit";
+import { useSiteSettings } from "@/lib/site/siteSettings";
 
 /** Retained for callers that still import it; the bar no longer renders below
  *  `md`, so the mobile reservation it used to describe is zero. */
@@ -12,6 +14,8 @@ interface FooterProps {
 
 const Footer: React.FC<FooterProps> = ({ isCollapsed = false, hasNavBar = true }) => {
   const isMobile = useIsMobile();
+  // Edited by a super admin at /admin/settings (PLAN.md §4 D323).
+  const settings = useSiteSettings();
 
   // The credit bar does not come to mobile (mobile skin spec §4: the chrome
   // budget is status bar, page header, segmented row, action bar, tab bar —
@@ -35,17 +39,15 @@ const Footer: React.FC<FooterProps> = ({ isCollapsed = false, hasNavBar = true }
     // §2.6 rule pointed at real mobile chrome.
     <footer className="fixed left-0 right-0 z-30 md:bottom-0">
       <div
-        className={`relative px-3 py-2 text-center text-xs text-white transition-all duration-500
-          bg-[linear-gradient(to_right,rgba(0,0,0,0.45)_0%,rgba(0,0,0,0.50)_10%,rgba(0,0,0,0.56)_22%,rgba(0,0,0,0.61)_34%,rgba(0,0,0,0.66)_44%,rgba(0,0,0,0.68)_50%,rgba(0,0,0,0.66)_56%,rgba(0,0,0,0.61)_66%,rgba(0,0,0,0.56)_78%,rgba(0,0,0,0.50)_90%,rgba(0,0,0,0.45)_100%)]
-          ${hasNavBar ? (isCollapsed ? "ml-14" : "ml-48") : ""}`}
+        className={`${FOOTER_BAR_CLASS} ${hasNavBar ? (isCollapsed ? "ml-14" : "ml-48") : ""}`}
         style={{
           WebkitBackdropFilter: "blur(8px)",
           backdropFilter: "blur(8px)",
           textShadow: "0 1px 2px rgba(0,0,0,0.55)",
         }}
       >
-        Developed by <span className="font-semibold">Phu Nguyen</span> (supervised by{" "}
-        <span className="font-semibold">Prof. Dmitry Ivanov</span>) in the ACCURATE project, funded by the European Union
+        {/* Blank until the first read answers, so an old sentence never flashes. */}
+        {settings ? <FooterCredit text={settings.footer_credit} /> : "\u00a0"}
       </div>
     </footer>
   );

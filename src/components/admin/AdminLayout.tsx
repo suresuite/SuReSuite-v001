@@ -12,6 +12,7 @@ import {
   Cpu,
   Activity,
   ScrollText,
+  Settings2,
   ShieldCheck,
   RotateCw,
   BookText,
@@ -57,6 +58,7 @@ const ADMIN_NAV = [
   { to: '/admin/models', label: 'AI Models', icon: Cpu },
   { to: '/admin/usage', label: 'AI Usage', icon: Activity },
   { to: '/admin/docs', label: 'Documentation', icon: BookText },
+  { to: '/admin/settings', label: 'Site Settings', icon: Settings2 },
   { to: '/admin/audit', label: 'Audit Log', icon: ScrollText },
 ];
 

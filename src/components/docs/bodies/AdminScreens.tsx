@@ -40,6 +40,10 @@ const WHAT: Record<string, { what: string; care?: string }> = {
     what: "Who may read each section of this manual — Public, Internal or Confidential — and the questions and prepared answers on its Questions & answers page.",
     care: "An audience decides what a reader is shown, not what can be downloaded: page text ships with the app. Confidential means super admins plus the people granted Confidential Documentation on the capability screens, which nobody else holds until you grant it.",
   },
+  "/admin/settings": {
+    what: "The formal text the application prints about itself — today the credit line in the bar at the bottom of every page.",
+    care: "A change is live for everyone on their next page load, signed in or not. The bar does not appear on a phone, and the landing, getting-started and about pages carry their own credits, which this does not change.",
+  },
   "/admin/audit": {
     what: "Who signed in and what they changed, over the last day, week or month — and whether the log itself is intact.",
     care: "Not every table writes here, and the identity is the one the client presented.",
