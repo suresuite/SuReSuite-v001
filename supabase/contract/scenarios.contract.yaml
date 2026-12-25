@@ -3,9 +3,8 @@ table: scenarios
 tier: '4'
 schema_name: public
 grain: >-
-  One what-if a person set up and can run: the horizon, the warm-up, the replications, the seed,
-  the demand model, the disruption schedule and the recovery overrides. The scenario half of
-  `result-binding` (I8) — a run cites one of these rows, and the export reads it back whole.
+  One what-if a person set up and can run: the horizon, the warm-up, the replications, the
+  seed, the demand model, the disruption schedule and the recovery overrides.
 owner: engine
 
 natural_key_unique:
@@ -27,18 +26,20 @@ governance:
   audited: true
   rls_enabled: true
   note: >-
-    Tier 4 — the DECISION plane: what a person or an agent CHOSE, as against the dataset they
-    chose it over and the result it produced. `result-binding` (I8) needs all three, which is
-    why WP 6.3 keeps the results and this package takes the decisions. Audited from WP 6.4: the
-    three statement-grain triggers land beside this sidecar, because `dataPlaneAudit.test.ts`
-    scopes its rule to tables IN the contract and a deferred table's writes are unaudited with
-    nothing to notice (D54). **This is the widest decision row in the product** — twenty-two
-    columns, seven of them the engine reads directly — and it is the one a reproducibility
-    record quotes rather than summarises, because a scenario summarised is a scenario that
-    cannot be re-run. **Three settings are a name rather than an id** (`primary_kpi`,
-    `time_step`, `warmup_mode`), which is legitimate for an enum and is the reason D113's KPI
-    vocabulary mattered: a `primary_kpi` naming a measure the engine never emits is a scenario
-    whose objective no run can report.
+    Tier 4 — the DECISION plane: what a person or an agent CHOSE, as against the dataset
+    they chose it over and the result it produced. `result-binding` (I8) needs all three,
+    which is why WP 6.3 keeps the results and this package takes the decisions. Audited from
+    WP 6.4: the three statement-grain triggers land beside this sidecar, because
+    `dataPlaneAudit.test.ts` scopes its rule to tables IN the contract and a deferred
+    table's writes are unaudited with nothing to notice (D54). **This is the widest decision
+    row in the product** — twenty-two columns, seven of them the engine reads directly — and
+    it is the one a reproducibility record quotes rather than summarises, because a scenario
+    summarised is a scenario that cannot be re-run. **Three settings are a name rather than
+    an id** (`primary_kpi`, `time_step`, `warmup_mode`), which is legitimate for an enum and
+    is the reason D113's KPI vocabulary mattered: a `primary_kpi` naming a measure the
+    engine never emits is a scenario whose objective no run can report. The scenario half of
+    `result-binding` (I8): a run cites one of these rows, and the export reads it back
+    whole.
 
 fields:
   id:
@@ -94,31 +95,35 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      How long the simulated world runs, in days. The engine's own clock is weekly, so this is
-      divided at the boundary rather than stored twice — `normalize-at-promotion` (I3) applied
-      to a decision.
+      How long the simulated time is, in days. The engine works in weeks and divides this
+      number.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      Divided at the boundary rather than stored twice: `normalize-at-promotion` (I3)
+      applied to a decision.
   time_step:
     type: text
     unit: null
     unit_source: none
     meaning: >-
-      A step-size label (`day` by default) that NO run reads: the engine steps in weeks
-      (`run_window.days_per_tick`), and no screen offers the control any more (WP 9.4). Retained
-      because the model card's baseline fingerprint (`_build_scenario_fingerprint`, fingerprint
-      v1) hashes it, so dropping or rewriting it would turn every validated scenario stale. A new
-      scenario copies its baseline's value rather than choosing one (§4 D222).
+      A label that no run reads: the engine always works in weeks. It is kept because the
+      fingerprint of older Validated Models contains it.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      `run_window.days_per_tick` is a week, and no screen offers the control any more (WP
+      9.4). The model card's baseline fingerprint (`_build_scenario_fingerprint`, v1) hashes
+      it, so dropping or rewriting it would turn every validated scenario stale. A new
+      scenario copies its baseline's value rather than choosing one (§4 D222).
   warmup_mode:
     type: text
     unit: null
@@ -204,19 +209,21 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      THE WHAT-IF ITSELF — the events, their timing and their targets. Copied from a template
-      when one is applied and diverging from that moment. §4 D112's unresolvable targets arrive
-      here. Timing is `start_day` (days from run week 0) and `duration_days`; an event whose
-      start was entered as an ISO week or a date also carries `start_anchor` {kind: iso_week |
-      date, value, project_start} — what was typed and the project start it was converted
-      against (§4 D318). The engine never reads `start_anchor`
-      (`scsim/tests/test_start_anchor_ignored.py`); Compare ignores it too.
+      THE WHAT-IF ITSELF: the events, their timing and their targets. The timing is
+      `start_day` (days from run week 0) and `duration_days`. An event whose start was
+      entered as a calendar week or a date also keeps what was typed, in `start_anchor`; the
+      engine does not read that part.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      Copied from a template when one is applied and diverging from that moment; §4 D112's
+      unresolvable targets arrive here. `start_anchor` is {kind: iso_week | date, value,
+      project_start} (§4 D318), proven unread by `scsim/tests/test_start_anchor_ignored.py`;
+      Compare ignores it too.
   recovery_overrides:
     type: jsonb
     unit: null
@@ -234,28 +241,28 @@ fields:
     type: jsonb
     unit: null
     unit_source: none
-    meaning: >-
-      When the run stops — a fixed horizon by default, as JSON so a precision-based rule can be
-      expressed without a migration.
+    meaning: "When the run stops. The default is a fixed horizon."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "JSON, so a precision-based rule can be expressed without a migration."
   primary_kpi:
     type: text
     unit: null
     unit_source: none
     meaning: >-
-      The objective this scenario is judged on. A KEY, not a label, and it must be one the
-      engine emits: `fill_rate` by default (§4 D113).
+      The measure this scenario is judged by, as the internal name of a measure the engine
+      reports. `fill_rate` is the default.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "§4 D113."
   created_by:
     type: uuid
     unit: null
@@ -324,34 +331,37 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      What the scenario is for — `experiment`, a what-if a person set up in the Lab (the default),
-      or `validation_baseline`, the one scenario per project that Run & Validate on /policies runs
-      its validation into (a partial unique index keeps it to one). The Lab pins the baseline,
-      shows it read-only and reuses its run, and every new scenario is seeded from it. It replaced
-      finding that scenario by its display name, which a rename broke (§4 D227). The door a
-      scenario came through is `from_network`, a different fact.
+      What the scenario is for: `experiment`, a what-if a person set up (the default), or
+      `validation_baseline`, the one scenario per project in which Policies › Run & validate
+      does its runs. New scenarios start from the baseline, and the Simulation Lab shows it
+      read-only.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      A partial unique index keeps it to one per project. It replaced finding that scenario
+      by its display name, which a rename broke (§4 D227). The door a scenario came through
+      is `from_network`, a different fact.
   inherited_validation_id:
     type: uuid
     unit: null
     unit_source: none
     meaning: >-
-      The model card (`model_validations.id`) whose adopted warm-up and recommended replication
-      count `apply_validation_to_scenario` wrote into this scenario. NULL where nothing was
-      inherited, or where a person hand-edited either value afterwards — divergence from the
-      validated settings is explicit, never silent. A credibility provenance, not a data-readiness
-      grade, which is what this line said until §4 D222.
+      The Validated Model whose warm-up and number of replications were written into this
+      scenario. Empty where nothing was taken over, or where a person changed one of the two
+      values afterwards.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      `model_validations.id`, written by `apply_validation_to_scenario`. A credibility
+      provenance, not a data-readiness grade, which is what this line said until §4 D222.
 
 surfaces:
   - page: "SimulationLab.tsx"

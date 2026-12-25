@@ -82,12 +82,12 @@ that gap is defect D21. A dash means the column has no CSV origin.
 |---|---|---|---|---|---|
 | `id` 🔑 | — | `uuid` | — | — | The build's id within the ledger. A run names its build by `(engine_id, code_version)`, the table's key, not by this id. |
 | `engine_id` | — | `uuid` | — | — | The registered engine (`sim_engines`) the build belongs to. |
-| `code_version` | — | `text` | — | — | The build, spelled exactly as a run's `code_version` is stamped. Since WP 15.1 it is `scsim-<ENGINE_VERSION>+<12 hex>`, a digest of scsim's source and the worker's compute path, so different code is a different build. A row from before WP 15.1 carries the bare label (`scsim-0.2.8`), which several builds shared; what ran under it is unknown, and the row says so by having no digests. |
+| `code_version` | — | `text` | — | — | The build, written exactly as on a run: `scsim-<engine version>+<12 characters>`. The characters are a digest of the source code, so different code is a different build. An older row holds only the version, for example `scsim-0.2.8`, which several builds shared. |
 | `scsim_digest` | — | `text` | — | — | sha256 over scsim's source files, as the worker reported it. Filled once; NULL for a build no worker reported (a browser run, or history). |
-| `sim_worker_digest` | — | `text` | — | — | sha256 over the worker's compute-path modules (`sim_worker/build.py` `COMPUTE_MODULES`). Filled once; NULL as `scsim_digest`. |
+| `sim_worker_digest` | — | `text` | — | — | The digest of those files of the simulation server that take part in a calculation. Empty for older builds. |
 | `commit_sha` | — | `text` | — | — | The git commit of the first worker deploy that reported this build. Identical source from a later commit is the same build, so the first commit stands. NULL when no deploy stated one. |
 | `image_digest` | — | `text` | — | — | The worker image (Fly) that first reported this build. Filled once. |
-| `first_seen_by` | — | `text` | — | — | How the ledger first learned of the build: `worker_report` (the boot report), `run` (a run row named it — the browser's builds arrive this way), or `backfill` (history, WP 15.2). |
+| `first_seen_by` | — | `text` | — | — | How this list first learned of the build: `worker_report` (the simulation server reported it), `run` (a run named it; builds in the browser arrive this way) or `backfill` (filled in later, from older runs). |
 | `first_seen_at` | — | `timestamp with time zone` | — | — | When the build was first recorded (for backfill, its earliest run). |
 | `last_seen_at` | — | `timestamp with time zone` | — | — | When a report or a run last named the build. Moves forward only. |
 | `withdrawn_at` | — | `timestamp with time zone` | — | — | When a super admin withdrew the build. NULL = not withdrawn. Never cleared. |
@@ -127,7 +127,7 @@ The registered engine (`sim_engines`) the build belongs to.
 
 ### `code_version`
 
-The build, spelled exactly as a run's `code_version` is stamped. Since WP 15.1 it is `scsim-<ENGINE_VERSION>+<12 hex>`, a digest of scsim's source and the worker's compute path, so different code is a different build. A row from before WP 15.1 carries the bare label (`scsim-0.2.8`), which several builds shared; what ran under it is unknown, and the row says so by having no digests.
+The build, written exactly as on a run: `scsim-<engine version>+<12 characters>`. The characters are a digest of the source code, so different code is a different build. An older row holds only the version, for example `scsim-0.2.8`, which several builds shared.
 
 | | |
 |---|---|
@@ -138,6 +138,8 @@ The build, spelled exactly as a run's `code_version` is stamped. Since WP 15.1 i
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Since WP 15.1, a digest of scsim's source and the worker's compute path. What ran under a bare label is unknown, and the row says so by having no digests.
 
 ### `scsim_digest`
 
@@ -155,7 +157,7 @@ sha256 over scsim's source files, as the worker reported it. Filled once; NULL f
 
 ### `sim_worker_digest`
 
-sha256 over the worker's compute-path modules (`sim_worker/build.py` `COMPUTE_MODULES`). Filled once; NULL as `scsim_digest`.
+The digest of those files of the simulation server that take part in a calculation. Empty for older builds.
 
 | | |
 |---|---|
@@ -166,6 +168,8 @@ sha256 over the worker's compute-path modules (`sim_worker/build.py` `COMPUTE_MO
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> sha256 over the modules in `sim_worker/build.py` `COMPUTE_MODULES`. Filled once; NULL as `scsim_digest`.
 
 ### `commit_sha`
 
@@ -197,7 +201,7 @@ The worker image (Fly) that first reported this build. Filled once.
 
 ### `first_seen_by`
 
-How the ledger first learned of the build: `worker_report` (the boot report), `run` (a run row named it — the browser's builds arrive this way), or `backfill` (history, WP 15.2).
+How this list first learned of the build: `worker_report` (the simulation server reported it), `run` (a run named it; builds in the browser arrive this way) or `backfill` (filled in later, from older runs).
 
 | | |
 |---|---|
@@ -208,6 +212,8 @@ How the ledger first learned of the build: `worker_report` (the boot report), `r
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> `worker_report` is the boot report; the backfill is WP 15.2's.
 
 ### `first_seen_at`
 
@@ -282,6 +288,6 @@ The super admin who withdrew the build (`approved_users`). Set to NULL if that u
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/sim_engine_builds.contract.yaml`, table created by `20261004000001_engine_build_ledger.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

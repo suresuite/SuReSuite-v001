@@ -10,10 +10,8 @@ table: analysis_results
 tier: "3"
 schema_name: public
 grain: >-
-  One entity's metrics from one run. `metrics` is jsonb rather than a column per
-  measure on purpose: the set of measures is the analysis's business and adding
-  one must not be a migration — which is the same argument the open `analysis_kind`
-  enum makes, applied to the output side.
+  One entity's metrics from one run. `metrics` is JSON rather than one column per measure,
+  so an analysis can add a measure without a change of the table.
 owner: analysis
 
 natural_key_unique:
@@ -128,9 +126,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The entity's own id within the project, as the analysis names it (a node `uid`,
-      a project id). TEXT because the analyses disagree about what an entity is and
-      forcing one type here would force a migration the first time a new kind lands.
+      The entity's own id within the project, as the analysis names it: a node `uid` or a
+      project id. It is text, because the analyses do not agree on one kind of id.
     grain: identifier
     engine:
       consumed_by: null
@@ -143,14 +140,14 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: "Forcing one type here would force a migration the first time a new kind lands."
   metrics:
     type: "jsonb"
     unit: null
     unit_source: none
     meaning: >-
-      What was computed for this entity. jsonb so a new measure is not a migration.
-      IMMUTABLE — see the governance note; recomputing means a NEW run, which is the
-      point of the key.
+      What was computed for this entity, as JSON. It is never changed: computing it again
+      makes a new run.
     grain: metadata
     engine:
       consumed_by: null
@@ -163,6 +160,8 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: >-
+      IMMUTABLE, see the governance note. JSON so that a new measure is not a migration.
   created_at:
     type: "timestamp with time zone"
     unit: null

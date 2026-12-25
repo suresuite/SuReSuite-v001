@@ -280,10 +280,7 @@ fields:
     type: "uuid"
     unit: null
     unit_source: none
-    meaning: >-
-      The project this analysis ran for. Referenced by uuid and never by a
-      displayable name (`uuid-identity`, G1); cascades on project delete, which is
-      retention rather than mutation of a result.
+    meaning: "The project this analysis ran for. Deleted with the project."
     grain: identifier
     engine:
       consumed_by: null
@@ -296,14 +293,16 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: >-
+      By uuid, never by a displayable name (`uuid-identity`, G1). The cascade is retention
+      rather than mutation of a result.
   analysis_kind:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      WHICH analysis ran. Open enum — the CHECK constrains the shape to a lowercase
-      identifier and the catalog of values is the `analysis_kinds` block above, so a
-      new kind costs a sidecar edit and not a migration.
+      WHICH analysis ran. The known ones are listed in `analysis_kinds`; the database checks
+      only that it is a lowercase name.
     grain: identifier
     engine:
       consumed_by: null
@@ -316,16 +315,16 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: >-
+      An open enum on purpose: a new kind costs a sidecar edit and not a migration. The
+      catalog is the `analysis_kinds` block of this file.
   input_hash:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      WP 4.1's `current_graph_hash(project_id)` at the moment the run was claimed:
-      the world this answer is about. This is the anchor invariant `input-hash` (I5)
-      is about — and I5 is NOT met by this table alone, because I5 is about the
-      DERIVED ROW carrying it. WP 4.3 stamps the same value onto the tier-3 rows the
-      analyzers already write.
+      The hash of the data the run started from, at the level named in `input_scope`: the
+      data this answer is about.
     grain: identifier
     engine:
       consumed_by: null
@@ -338,6 +337,11 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: >-
+      `current_graph_hash(project_id)` when the run was claimed (WP 4.1), by level since WP
+      10.1. The anchor of invariant `input-hash` (I5), which this table alone does not meet:
+      I5 is about the DERIVED ROW carrying it, and WP 4.3 stamps the same value onto the
+      tier-3 rows the analyzers write.
   params_hash:
     type: "text"
     unit: null
@@ -363,9 +367,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      WHICH code produced the answer. Part of the key so that a changed analyzer
-      does not serve its predecessor's numbers, and so two versions can coexist on
-      one input hash and be compared (§11's fourth exit check).
+      WHICH code produced the answer. A changed analysis makes new runs instead of serving
+      the old numbers, and two versions can be compared on the same data.
     grain: identifier
     engine:
       consumed_by: null
@@ -378,6 +381,7 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: "Part of the key (§11's fourth exit check)."
   params:
     type: "jsonb"
     unit: null
@@ -461,16 +465,14 @@ fields:
     type: "integer"
     unit: null
     unit_source: none
-    meaning: >-
-      Wall-clock milliseconds from claim to finish. Reporting only — nothing keys on
-      it, and a staleness rule that compared it to anything would be the timestamp
-      comparison D12 is about.
+    meaning: "Milliseconds from start to finish. For reporting; nothing depends on it."
     grain: level
     note: >-
-      Nothing reads it, deliberately. It is here so a slow analysis is VISIBLE
-      rather than inferred from two timestamps, and the moment anything keys on
-      it we are back to asking whether a clock moved instead of whether the data
-      changed — which is exactly D12.
+      Nothing reads it, deliberately. It is here so a slow analysis is VISIBLE rather than
+      inferred from two timestamps, and the moment anything keys on it we are back to asking
+      whether a clock moved instead of whether the data changed — which is exactly D12. A
+      staleness rule that compared it to anything would be the timestamp comparison D12 is
+      about.
     engine:
       consumed_by: null
       transform: null
@@ -486,9 +488,7 @@ fields:
     type: "jsonb"
     unit: null
     unit_source: none
-    meaning: >-
-      What the run produced, by entity type. Reporting and the Trust Report's input
-      (A3); WP 4.4 assembles it.
+    meaning: "How many rows the run produced, by kind of entity. For reporting."
     grain: metadata
     engine:
       consumed_by: null
@@ -501,6 +501,7 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: "The Trust Report's input (A3), assembled by WP 4.4."
   warnings:
     type: "jsonb"
     unit: null
@@ -526,17 +527,9 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      WHO asked for this run. Required when the run is CREATED — a BEFORE INSERT
-      trigger, `analysis_runs_actor_required`, refuses a run that cannot name its
-      actor, the same stance `assert_writer_may_act` takes for the RPC writers
-      (`20260917000005`). NULL only afterwards, when that person's account is
-      deleted: the key is `ON DELETE SET NULL` and the identity guard admits
-      exactly that change, so the run is kept and its actor becomes unknown
-      (WP 7.2 (a), §4 D213). Until `20260930000007` the column was NOT NULL with
-      no ON DELETE rule, so nobody who had ever run an analysis could be deleted. Note what attribution means here: the application
-      authenticates against `approved_users` and not Supabase Auth, so the id is
-      CLIENT-ASSERTED (D28) — the database refuses a write into a project the user
-      cannot reach, which is a real constraint, but it is not proof of identity.
+      WHO asked for this run. The database refuses a run without a person. The value becomes
+      empty only when that person's account is deleted: the run stays, its author becomes
+      unknown. The id is the one the browser sent, not a proof of identity.
     grain: identifier
     engine:
       consumed_by: null
@@ -549,6 +542,13 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: >-
+      A BEFORE INSERT trigger, `analysis_runs_actor_required`, takes the stance
+      `assert_writer_may_act` takes for the RPC writers (`20260917000005`). The key is `ON
+      DELETE SET NULL` and the identity guard admits exactly that change (WP 7.2 (a), §4
+      D213); until `20260930000007` nobody who had ever run an analysis could be deleted.
+      Client-asserted, because the application authenticates against `approved_users` and
+      not Supabase Auth (D28); a write into a project the user cannot reach is refused.
   created_at:
     type: "timestamp with time zone"
     unit: null
@@ -592,47 +592,49 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Which LEVEL of the graph `input_hash` is the hash of — `product`, `process`,
-      `firm`, `simulation` (the scope the engine reads, WP 11.2), or `all` (the
-      composite). Resolved by `analysis_get_or_start` from
-      `analysis_kinds`, the one place each kind's scope is stated, including
-      `network_metrics`'s fallback to the process level when the deep tier is
-      incomplete (WP 10.1, §4 D235). Every run before WP 10.1 is `all`.
+      Which LEVEL of the project's data `input_hash` stands for: `product`, `process`,
+      `firm`, `simulation` (the tables the engine reads) or `all` (everything). It comes
+      from `analysis_kinds`; `network_metrics` falls back to the process level when the deep
+      tier is incomplete. Older runs are all `all`.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      Resolved by `analysis_get_or_start` (WP 10.1, §4 D235); `simulation` since WP 11.2.
   dataset_version_id:
     type: "uuid"
     unit: null
     unit_source: none
     meaning: >-
-      The graph version this run computed over (WP 10.1). Taken through
-      `snapshot_dataset` at claim time, which returns the existing version of the
-      current content, so this names "Graph vN" rather than a hash a person cannot
-      read. NULL on every run before WP 10.1.
+      The version of the data this run worked on, which the screens call “Graph vN”. Empty
+      on older runs.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      Taken through `snapshot_dataset` at claim time, which returns the existing version of
+      the current content (WP 10.1); NULL on every run before it.
   level_version_id:
     type: "uuid"
     unit: null
     unit_source: none
     meaning: >-
-      The VERSION of the level the run keyed on ("Firm graph v5") — the
-      `graph_level_versions` row whose content is `input_hash` (WP 11.2, §4 D261). Filled
-      by `analysis_get_or_start` from the level row the claim's snapshot has just
-      registered; NULL for scope `all`, whose version is the snapshot (`dataset_version_id`).
-      History learnt it from its own scope and hash where the project's level ever froze that
-      content.
+      The version of the level the run used, for example “Firm graph v5”: the row of
+      `graph_level_versions` whose content is `input_hash`. Empty for the scope `all`, where
+      `dataset_version_id` is the version.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      WP 11.2, §4 D261. Filled by `analysis_get_or_start` from the level row the claim's
+      snapshot has just registered; history learnt it from its own scope and hash where the
+      project's level ever froze that content.

@@ -46,15 +46,15 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
 | `project_id` 🔑 | — | `uuid` | — | — | The project these hashes describe. Cascades with the project. |
-| `schema_version` | — | `integer` | — | — | The snapshot rule the stored hashes were computed under (3 since WP 5.3; WP 10.1 did not bump it — the levels are projections, not new facts). |
-| `level_spec` | — | `integer` | — | — | The level rule the three level hashes were computed under (1 since WP 10.1). A stored row on another spec is recomputed on read rather than trusted. |
+| `schema_version` | — | `integer` | — | — | The version of the rule the stored hashes were computed with. |
+| `level_spec` | — | `integer` | — | — | The version of the rule the three level hashes were computed with. A row from another version is computed again, not trusted. |
 | `graph_hash` | — | `text` | — | — | The composite — identical to `current_graph_hash` and to a `dataset_versions` row of the same content. |
-| `hash_inputs` | — | `text` | — | — | The `inputs` domain hash (WP 4.1). |
-| `hash_network` | — | `text` | — | — | The `network` domain hash (WP 4.1, deep tier since WP 5.3). |
+| `hash_inputs` | — | `text` | — | — | The hash of the tables the engine reads. |
+| `hash_network` | — | `text` | — | — | The hash of the network tables, with the deep-tier network. |
 | `hash_product` | — | `text` | — | — | The PRODUCT level — see `dataset_versions.hash_product`. |
 | `hash_process` | — | `text` | — | — | The PROCESS level — see `dataset_versions.hash_process`. |
 | `hash_firm` | — | `text` | — | — | The FIRM level — see `dataset_versions.hash_firm`. |
-| `dirty` | — | `boolean` | — | — | True when a hashed table changed since the stored hashes were computed. It means "recompute before answering", NEVER "stale": a write of a row's own value back raises it and the recomputed hash is unchanged (`rehearsal/140` §6 holds that line). |
+| `dirty` | — | `boolean` | — | — | True when a hashed table has changed since the hashes were computed. It means “compute again before you answer”, never “out of date”: writing the same value again sets it, and the new hash is the old one. |
 | `generation` | — | `bigint` | — | — | Incremented by every touch. The store step updates only if it still matches the value read before computing — the race guard a boolean alone cannot be. |
 | `computed_at` | — | `timestamp with time zone` | — | — | When the stored hashes were last computed. NULL while a row has only ever been dirtied. |
 | `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed for any reason. |
@@ -78,7 +78,7 @@ The project these hashes describe. Cascades with the project.
 
 ### `schema_version`
 
-The snapshot rule the stored hashes were computed under (3 since WP 5.3; WP 10.1 did not bump it — the levels are projections, not new facts).
+The version of the rule the stored hashes were computed with.
 
 | | |
 |---|---|
@@ -89,10 +89,12 @@ The snapshot rule the stored hashes were computed under (3 since WP 5.3; WP 10.1
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> 3 since WP 5.3; WP 10.1 did not bump it: the levels are projections, not new facts.
 
 ### `level_spec`
 
-The level rule the three level hashes were computed under (1 since WP 10.1). A stored row on another spec is recomputed on read rather than trusted.
+The version of the rule the three level hashes were computed with. A row from another version is computed again, not trusted.
 
 | | |
 |---|---|
@@ -103,6 +105,8 @@ The level rule the three level hashes were computed under (1 since WP 10.1). A s
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> 1 since WP 10.1.
 
 ### `graph_hash`
 
@@ -120,7 +124,7 @@ The composite — identical to `current_graph_hash` and to a `dataset_versions` 
 
 ### `hash_inputs`
 
-The `inputs` domain hash (WP 4.1).
+The hash of the tables the engine reads.
 
 | | |
 |---|---|
@@ -131,10 +135,12 @@ The `inputs` domain hash (WP 4.1).
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> The `inputs` domain hash (WP 4.1).
 
 ### `hash_network`
 
-The `network` domain hash (WP 4.1, deep tier since WP 5.3).
+The hash of the network tables, with the deep-tier network.
 
 | | |
 |---|---|
@@ -145,6 +151,8 @@ The `network` domain hash (WP 4.1, deep tier since WP 5.3).
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> The `network` domain hash (WP 4.1, deep tier since WP 5.3).
 
 ### `hash_product`
 
@@ -190,7 +198,7 @@ The FIRM level — see `dataset_versions.hash_firm`.
 
 ### `dirty`
 
-True when a hashed table changed since the stored hashes were computed. It means "recompute before answering", NEVER "stale": a write of a row's own value back raises it and the recomputed hash is unchanged (`rehearsal/140` §6 holds that line).
+True when a hashed table has changed since the hashes were computed. It means “compute again before you answer”, never “out of date”: writing the same value again sets it, and the new hash is the old one.
 
 | | |
 |---|---|
@@ -201,6 +209,8 @@ True when a hashed table changed since the stored hashes were computed. It means
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> `rehearsal/140` §6 holds that line.
 
 ### `generation`
 
@@ -246,6 +256,6 @@ When the row last changed for any reason.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/project_graph_state.contract.yaml`, table created by `20261001000007_graph_levels_compute_once.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

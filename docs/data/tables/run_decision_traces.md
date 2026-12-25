@@ -9,7 +9,7 @@
 
 **Tier 5** — results — pinned to dataset + policy + engine version · owned by `engine` · `public.run_decision_traces`
 
-**One row is** One week of one INSPECTION run's decision trace: every policy decision the engine recorded that week, in the order it recorded them — among them each message the coordinating agents (P-X.2) sent, recorded as `msg_<performative>`. Written ONLY for an inspection run (exactly one replication, engine trace raised to full debug), because the engine keeps no trace otherwise; every other run has no rows here. Tier 5 — a RESULT of one run, input to nothing; a row is superseded by re-running, never edited.
+**One row is** One week of one INSPECTION run: every decision the engine recorded that week, in the order it recorded them, with each message the coordinating agents sent. Written ONLY for an inspection run (exactly one replication, the engine's full record switched on), because the engine keeps no such record otherwise; every other run has no rows here. A row is replaced by running again, never edited.
 
 ## Uniqueness
 
@@ -44,7 +44,7 @@ partially or get corrected — the write fails.
 | Row-level security | enabled |
 | Policies on the table | **none** |
 
-No API role reads or writes the table: RLS is on with no policy, and `anon`/`authenticated` hold no grant on it. ONE WRITER, the Fly worker with the service role (`_write_decision_trace`, upserting on `(run_id, week)` in chunks, which FAILS an inspection run rather than reporting it green when the rows do not persist — the `run_item_series` rule). The browser engine (Pyodide, as anon) does not write here, so a browser-computed inspection run has no trace and the reader says so. ONE READ, `run_decision_trace(p_user_id, p_run_id)`, SECURITY DEFINER, which names its reader and authorizes it by `has_project_access` on the run's project (the D169 shape) — the reader is client-asserted, as everywhere under this app's custom auth (D28). `sweep_expired_run_series` deletes an expired run's rows with its per-item series; deleting the run or the project removes them (`ON DELETE CASCADE`). NOT AUDITED, and that is the tier: `audit-actor` covers tiers 2–4.
+No API role reads or writes the table: RLS is on with no policy, and `anon`/`authenticated` hold no grant on it. ONE WRITER, the Fly worker with the service role (`_write_decision_trace`, upserting on `(run_id, week)` in chunks, which FAILS an inspection run rather than reporting it green when the rows do not persist — the `run_item_series` rule). The browser engine (Pyodide, as anon) does not write here, so a browser-computed inspection run has no trace and the reader says so. ONE READ, `run_decision_trace(p_user_id, p_run_id)`, SECURITY DEFINER, which names its reader and authorizes it by `has_project_access` on the run's project (the D169 shape) — the reader is client-asserted, as everywhere under this app's custom auth (D28). `sweep_expired_run_series` deletes an expired run's rows with its per-item series; deleting the run or the project removes them (`ON DELETE CASCADE`). NOT AUDITED, and that is the tier: `audit-actor` covers tiers 2–4. Tier 5, a RESULT of one run, input to nothing. A message of the coordinating agents (P-X.2) is recorded as `msg_<performative>`.
 
 > **RLS is on and this table has no policy.** That is deny-all for every role except
 > `service_role`, which bypasses RLS. If a page reads this table directly and gets zero
@@ -72,8 +72,8 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `id` 🔑 | — | `uuid` | — | — | Surrogate key. The row's identity is `natural_key_intended`; nothing reads or joins on this. |
 | `run_id` | — | `uuid` | — | — | The `simulation_runs` row this trace belongs to. ON DELETE CASCADE — the trace of a run that no longer exists is not evidence. Half of the natural key, and what the one read filters on. |
 | `project_id` | — | `uuid` | — | — | The owning project, denormalized from the run so a project's rows can be reached without the join. ON DELETE CASCADE. |
-| `week` | — | `integer` | `week` | — | The engine's absolute week (0-based tick, warm-up included) the records were made in — the same week an event's start and a risk signal's sensed week are stated in. Half of the natural key. |
-| `records` | — | `jsonb` | — | — | That week's decision-trace records, in emission order. Each is one policy decision as `scsim/scsim/core/decisions.py::DecisionLog.record` writes it — the policy, the entity it acted on, a rationale code from that policy's declared closed vocabulary (published in the registry export), the values the rule read and what it did. A coordinating agent's message is a record whose rationale is `msg_<performative>`, whose node is the sender and whose inputs name the receiver, the subject and the negotiation round. |
+| `week` | — | `integer` | `run week, counted from 0` | — | The run week these records were made in. It counts from 0 and includes the warm-up, like the start of a disruption. |
+| `records` | — | `jsonb` | — | — | That week's decisions, in the order in which the engine recorded them. Each names the policy, the item it acted on, a code for the reason, the values the rule read and what it did. A message of a coordinating agent is a record whose code starts with `msg_`; it names the sender, the receiver, the subject and the round of the negotiation. |
 | `run_records_dropped` | — | `integer` | `count` | — | How many records the engine counted but did not keep for the whole RUN, because it caps a run at `MAX_RECORDS`. The same value on every row of a run, so a reader holding any page knows the trace is partial. 0 = complete. |
 | `created_at` | — | `timestamp with time zone` | — | — | When the row was first inserted. An upsert of the same key does not re-stamp it. |
 
@@ -125,13 +125,13 @@ The owning project, denormalized from the run so a project's rows can be reached
 
 ### `week`
 
-The engine's absolute week (0-based tick, warm-up included) the records were made in — the same week an event's start and a risk signal's sensed week are stated in. Half of the natural key.
+The run week these records were made in. It counts from 0 and includes the warm-up, like the start of a disruption.
 
 | | |
 |---|---|
 | Type | `integer`, `NOT NULL` |
 | Grain | `identifier` |
-| Unit | `week` — fixed |
+| Unit | `run week, counted from 0` — fixed |
 | Added by | `20261221000001_run_decision_traces.sql` |
 | Read by the engine | `scsim_bridge.py::compute_run_from_project -> decision_trace.weeks[].week` |
 | Transform | the records of ScenarioResult.decision_trace grouped on their own `week` |
@@ -140,7 +140,7 @@ The engine's absolute week (0-based tick, warm-up included) the records were mad
 
 ### `records`
 
-That week's decision-trace records, in emission order. Each is one policy decision as `scsim/scsim/core/decisions.py::DecisionLog.record` writes it — the policy, the entity it acted on, a rationale code from that policy's declared closed vocabulary (published in the registry export), the values the rule read and what it did. A coordinating agent's message is a record whose rationale is `msg_<performative>`, whose node is the sender and whose inputs name the receiver, the subject and the negotiation round.
+That week's decisions, in the order in which the engine recorded them. Each names the policy, the item it acted on, a code for the reason, the values the rule read and what it did. A message of a coordinating agent is a record whose code starts with `msg_`; it names the sender, the receiver, the subject and the round of the negotiation.
 
 | | |
 |---|---|
@@ -153,7 +153,7 @@ That week's decision-trace records, in emission order. Each is one policy decisi
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> DEFAULT `'[]'` and CHECK an array: a week with no row had no decision; a row is never written empty by the worker.
+> DEFAULT `'[]'` and CHECK an array: a week with no row had no decision; a row is never written empty by the worker. As `scsim/scsim/core/decisions.py::DecisionLog.record` writes them. The rationale codes are each policy's declared closed vocabulary, published in the registry export; a message's is `msg_<performative>`.
 
 ### `run_records_dropped`
 
@@ -193,6 +193,6 @@ When the row was first inserted. An upsert of the same key does not re-stamp it.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/run_decision_traces.contract.yaml`, table created by `20261221000001_run_decision_traces.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

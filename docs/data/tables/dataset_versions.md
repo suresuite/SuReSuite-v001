@@ -422,6 +422,6 @@ Which version of the simulation's data this copy holds. A Validated Model is tie
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/dataset_versions.contract.yaml`, table created by `20260703000001_dataset_versions.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

@@ -75,17 +75,18 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Which level: `product` (item masters, customers, single-level BOM, lanes),
-      `process` (the flow structure the lane graphs are rebuilt from), `firm` (the
-      deep-tier topology and tier 2/3), or `simulation` (the tables the engine reads
-      — the snapshot's `inputs` domain, registered since WP 11.2). The level rules are WP 10.1's; see
-      `dataset_versions.hash_product` and its siblings.
+      Which level: `product` (item lists, customers, single-level BOM, lanes), `process`
+      (the structure the network drawings are built from), `firm` (the deep-tier network and
+      the tier 2 and tier 3 suppliers) or `simulation` (the tables the engine reads).
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      The level rules are WP 10.1's, see `dataset_versions.hash_product` and its siblings.
+      `simulation` is the snapshot's `inputs` domain, registered since WP 11.2.
   level_hash:
     type: "text"
     unit: null
@@ -135,16 +136,15 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The level rule the hash was computed under (1 since WP 10.1). It is inside each
-      level digest, so a later rule makes new hashes and never collides with these.
-      NULL for `simulation`, whose hash is the `inputs` domain digest and carries no
-      level rule.
+      The version of the rule the hash was computed with. A later rule makes new hashes and
+      never collides with these. Empty for `simulation`, which uses no level rule.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "1 since WP 10.1. It is inside each level digest."
   first_dataset_version_id:
     type: "uuid"
     unit: null
@@ -176,12 +176,13 @@ fields:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      When the project's level first had this content — the first snapshot's
-      `created_at`, so a backfilled row is dated by its history, not by the migration.
+    meaning: "When this level of the project first had this content."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      The first snapshot's `created_at`, so a backfilled row is dated by its history, not by
+      the migration.

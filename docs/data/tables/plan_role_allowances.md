@@ -94,7 +94,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `project_role` | — | `text` | — | — | The project role the share applies to — owner, editor, analyst or viewer, as `effective_project_role` resolves it (membership or a live delegation; a super admin is an owner everywhere). |
 | `compute_share_pct` | — | `numeric(5,2)` | `percent of the pool` | — | The percentage of the organization's monthly compute pool (`organizations.compute_quota_rep_weeks_month`) one member holding this role may use, floored to whole replication-weeks. Binds only where the pool has a quota. |
 | `storage_share_pct` | — | `numeric(5,2)` | `percent of the pool` | — | The percentage of the organization's series storage (`organizations.storage_quota_bytes`) one member holding this role may keep. Binds only where the pool has a quota. |
-| `max_concurrent` | — | `integer` | `runs` | — | How many runs one member holding this role may have queued or running. NULL is no role limit. A share of the organization's `max_concurrent_runs`: it binds only where the plan caps concurrency, so an organization with no plan keeps no limits (D207's rule) — whether a role may run at all is the project role's to say. |
+| `max_concurrent` | — | `integer` | `runs` | — | How many runs one member with this role may have waiting or running. Empty means no limit for the role. It counts only where the organization's plan sets a `max_concurrent_runs`. |
 | `created_at` | — | `timestamp with time zone` | — | — | When the row was created. |
 | `updated_at` | — | `timestamp with time zone` | — | — | When `admin_set_role_allowance` last changed it. |
 
@@ -177,7 +177,7 @@ The percentage of the organization's series storage (`organizations.storage_quot
 
 ### `max_concurrent`
 
-How many runs one member holding this role may have queued or running. NULL is no role limit. A share of the organization's `max_concurrent_runs`: it binds only where the plan caps concurrency, so an organization with no plan keeps no limits (D207's rule) — whether a role may run at all is the project role's to say.
+How many runs one member with this role may have waiting or running. Empty means no limit for the role. It counts only where the organization's plan sets a `max_concurrent_runs`.
 
 | | |
 |---|---|
@@ -189,7 +189,7 @@ How many runs one member holding this role may have queued or running. NULL is n
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Not an engine input: read by the dispatcher's admission check (`_capacity_admit`) before a run exists, never by the simulation.
+> Not an engine input: read by the dispatcher's admission check (`_capacity_admit`) before a run exists, never by the simulation. A share of the pool: an organization with no plan keeps no limits (D207's rule). Whether a role may run at all is the project role's to say.
 
 ### `created_at`
 
@@ -221,6 +221,6 @@ When `admin_set_role_allowance` last changed it.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/plan_role_allowances.contract.yaml`, table created by `20261001000012_capacity.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

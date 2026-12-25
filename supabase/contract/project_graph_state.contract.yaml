@@ -49,28 +49,29 @@ fields:
     type: "integer"
     unit: null
     unit_source: none
-    meaning: >-
-      The snapshot rule the stored hashes were computed under (3 since WP 5.3; WP 10.1
-      did not bump it — the levels are projections, not new facts).
+    meaning: "The version of the rule the stored hashes were computed with."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      3 since WP 5.3; WP 10.1 did not bump it: the levels are projections, not new facts.
   level_spec:
     type: "integer"
     unit: null
     unit_source: none
     meaning: >-
-      The level rule the three level hashes were computed under (1 since WP 10.1). A
-      stored row on another spec is recomputed on read rather than trusted.
+      The version of the rule the three level hashes were computed with. A row from another
+      version is computed again, not trusted.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "1 since WP 10.1."
   graph_hash:
     type: "text"
     unit: null
@@ -87,26 +88,26 @@ fields:
     type: "text"
     unit: null
     unit_source: none
-    meaning: >-
-      The `inputs` domain hash (WP 4.1).
+    meaning: "The hash of the tables the engine reads."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "The `inputs` domain hash (WP 4.1)."
   hash_network:
     type: "text"
     unit: null
     unit_source: none
-    meaning: >-
-      The `network` domain hash (WP 4.1, deep tier since WP 5.3).
+    meaning: "The hash of the network tables, with the deep-tier network."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "The `network` domain hash (WP 4.1, deep tier since WP 5.3)."
   hash_product:
     type: "text"
     unit: null
@@ -148,15 +149,16 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      True when a hashed table changed since the stored hashes were computed. It means
-      "recompute before answering", NEVER "stale": a write of a row's own value back raises
-      it and the recomputed hash is unchanged (`rehearsal/140` §6 holds that line).
+      True when a hashed table has changed since the hashes were computed. It means “compute
+      again before you answer”, never “out of date”: writing the same value again sets it,
+      and the new hash is the old one.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "`rehearsal/140` §6 holds that line."
   generation:
     type: "bigint"
     unit: null

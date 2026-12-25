@@ -94,8 +94,8 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `country` | — | `text` | — | — | The country the risk class applies to, spelled as the network pages spell it — `upper(btrim(...))`, matching the last comma-separated segment of a node's `location_text`. A CHECK enforces the spelling so the unique index and the page lookup cannot disagree about whether 'Vietnam' and 'VIETNAM' are one country. |
 | `risk_class` | — | `text` | — | — | The publisher's risk grade for the country, in the five-value vocabulary the map renders — Very Low, Low, Medium, High, Very High. An ordinal label, not a score: it may be compared for order and never averaged. |
 | `source` | — | `text` | — | — | Who published the figure — the named index or provider. NOT NULL because a country-risk grade with no named origin is an assertion the product cannot defend, and its only output is a colour a reader will take for fact. |
-| `vintage` | — | `text` | — | — | The edition the figure is from, as the publisher labels it (e.g. "2025-H1"). This is the table's version axis: reference data is versioned by vintage, not by project (PLAN.md §2). |
-| `licence` | — | `text` | — | — | The licence the row is held under. NOT NULL, and the reason is specific: country-risk indices are mostly commercial, so a row whose licence is unrecorded is a row nobody can tell you may republish — including in an export (§5 T4). |
+| `vintage` | — | `text` | — | — | The edition the figure is from, as the publisher labels it, for example “2025-H1”. Reference data is versioned by edition, not by project. |
+| `licence` | — | `text` | — | — | The licence the row is held under. It may not be empty: country-risk figures are mostly commercial, and without a recorded licence nobody can tell whether a figure may be passed on, for example in an export. |
 | `refreshed_at` | — | `timestamp with time zone` | — | — | When this row was last written from the source. Freshness, not row age. |
 | `created_at` | — | `timestamp with time zone` | — | — | When the row was first inserted. Server-stamped. |
 | `updated_at` | — | `timestamp with time zone` | — | — | When the row was last modified. Server-stamped. |
@@ -177,7 +177,7 @@ Who published the figure — the named index or provider. NOT NULL because a cou
 
 ### `vintage`
 
-The edition the figure is from, as the publisher labels it (e.g. "2025-H1"). This is the table's version axis: reference data is versioned by vintage, not by project (PLAN.md §2).
+The edition the figure is from, as the publisher labels it, for example “2025-H1”. Reference data is versioned by edition, not by project.
 
 | | |
 |---|---|
@@ -188,10 +188,12 @@ The edition the figure is from, as the publisher labels it (e.g. "2025-H1"). Thi
 | Read by the engine | **not traced** |
 | Validated at ingest | non-empty |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> PLAN.md §2.
 
 ### `licence`
 
-The licence the row is held under. NOT NULL, and the reason is specific: country-risk indices are mostly commercial, so a row whose licence is unrecorded is a row nobody can tell you may republish — including in an export (§5 T4).
+The licence the row is held under. It may not be empty: country-risk figures are mostly commercial, and without a recorded licence nobody can tell whether a figure may be passed on, for example in an export.
 
 | | |
 |---|---|
@@ -202,6 +204,8 @@ The licence the row is held under. NOT NULL, and the reason is specific: country
 | Read by the engine | **not traced** |
 | Validated at ingest | non-empty |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> §5 T4.
 
 ### `refreshed_at`
 
@@ -253,6 +257,6 @@ When the row was last modified. Server-stamped.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/risk_data.contract.yaml`, table created by `20260915000003_risk_data.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

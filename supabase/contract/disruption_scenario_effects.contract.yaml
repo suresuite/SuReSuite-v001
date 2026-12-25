@@ -64,7 +64,7 @@ fields:
     resolution: null
   magnitude:
     type: numeric
-    unit: column
+    unit: "the unit named by `unit`"
     unit_source: column
     meaning: >-
       How much. Its meaning depends entirely on `effect_type` and `unit`: a
@@ -86,46 +86,49 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The unit `magnitude` is in. A TEXT column rather than the canonical
-      `UNIT_DAYS` vocabulary that governs tier-2 lead times, because a
-      decision's unit is whatever the person chose and is converted where it is
-      read — `normalize-at-promotion` (I3) governs observations, not decisions.
+      The unit `magnitude` is in, as text. It is the unit the person chose; whatever reads
+      it does the conversion.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      Deliberately not the canonical `UNIT_DAYS` vocabulary that governs tier-2 lead times:
+      `normalize-at-promotion` (I3) governs observations, not decisions.
   organization:
     type: text
     unit: null
     unit_source: none
     meaning: >-
-      The tenant's DISPLAY NAME, carried on every row of this vintage. `uuid-
-      identity` (G1) says a displayable name is never a join key: nothing joins
-      on this, and `organization_id` is the identity. Kept because the rows
-      exist.
+      The organization's name as text, stored on every row of this older model. Nothing
+      joins on it: `organization_id` identifies the organization.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      `uuid-identity` (G1): a displayable name is never a join key. Kept because the rows
+      exist.
   created_by:
     type: uuid
     unit: null
     unit_source: none
     meaning: >-
-      The user who created the row, as a uuid. Client-asserted — this
-      application authenticates against `approved_users` rather than Supabase
-      Auth (D28) — so it names who the client said acted, which is why the audit
-      row added by WP 6.4 is the record that matters.
+      The user who created the row. The id is the one the browser sent, not a proof of
+      identity.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      Client-asserted: the application authenticates against `approved_users` rather than
+      Supabase Auth (D28). The audit row added by WP 6.4 is the record that matters.
   created_at:
     type: timestamp with time zone
     unit: null

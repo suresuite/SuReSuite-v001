@@ -142,6 +142,11 @@ function Unknown({ slug }: { slug: string }) {
   );
 }
 
+/** A long reference is looked up, not read; its reading time would only frighten. */
+const LOOKED_UP_FROM_MINUTES = 20;
+const readingTime = (kind: string, minutes: number | null) =>
+  kind === "reference" && minutes !== null && minutes > LOOKED_UP_FROM_MINUTES ? null : minutes;
+
 export default function DocPage() {
   const params = useParams();
   const slug = params.slug ?? DEFAULT_SLUG;
@@ -159,7 +164,7 @@ export default function DocPage() {
   const indexed = DOCS_INDEX[slug];
   const meta = {
     page,
-    minutes: page.minutes ?? indexed?.minutes ?? null,
+    minutes: readingTime(page.kind, page.minutes ?? indexed?.minutes ?? null),
     sections: indexed?.sections ?? [],
     // An input table's reference opens with how to upload it (§6.3 section 3).
     summaryCard: page.section === 3 && page.table ? <UploadCard table={page.table} /> : undefined,

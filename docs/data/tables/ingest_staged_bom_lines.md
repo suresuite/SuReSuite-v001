@@ -58,10 +58,10 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate key for one staged row. The staging tables carry no natural key on purpose: they hold what a source SAID, including whatever duplicates it said it with, and deduplication is a decision made at promotion (WP 3.3), not a constraint that silently discards a source row before anybody has seen it. |
+| `id` 🔑 | — | `uuid` | — | — | The number of this waiting row. A source may send the same row twice: both are kept here, and what to do with them is decided when the rows are accepted. |
 | `ingest_run_id` | — | `uuid` | — | — | The run that staged this row. The owner: staged rows cascade with their run, and the run is what carries the project, the source kind and the approval. |
-| `link_id` | — | `uuid` | — | — | The ERP link the row came through, or NULL for a source that has none. Redundant with the run's own `link_id` and kept because the connector writes it; the RUN is the authority (I1) and a reader that disagrees should believe the run. |
-| `external_id` | — | `text` | — | — | The row's identifier IN THE SOURCE, exactly as the source spells it. Never trimmed or case-folded here: tier 1 holds what arrived, and normalizing at this tier would destroy the evidence that a source sent `" MAT-1 "` (D8). |
+| `link_id` | — | `uuid` | — | — | The connection the row came through. Empty for a source that has none. Where it differs from the connection of the run (`ingest_runs`), the run is right. |
+| `external_id` | — | `text` | — | — | The row's identifier in the source, spelled exactly as the source sent it, spaces included. |
 | `external_bom_version_id` | — | `text` | — | — | The BOM header this line belongs to, in the source's identifier space — joins to `ingest_staged_bom_versions.external_id` within the run. |
 | `external_component_product_id` | — | `text` | — | — | The component consumed, in the source's identifier space. Becomes the material side of a tier-2 BOM row once a promotion for BOMs exists. |
 | `quantity_per_unit` | — | `numeric` | — | — | How much of the component one unit of the parent consumes, in the component's own unit of measure. The dimensionless-looking number that is not dimensionless: it is per unit of the PARENT, and the parent's unit is on the staged product. |
@@ -70,13 +70,13 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `diff_state` | — | `text` | — | — | new, changed, unchanged or removed_upstream — what the sync decided this row is, relative to the live tier-2 table. `removed_upstream` is the one with teeth: it is NEVER promoted, because a source dropping a row is not authority to delete the project's row. |
 | `staged_at` | — | `timestamp with time zone` | — | — | When the row landed in staging. Server-stamped, and it is what the promotion copies into `products.source_synced_at`, so a live row can say how old the source data behind it is. |
 | `source_kind` | — | `text` | — | — | csv, orbit-mrp or api — where this row came from. CHECK-constrained, and it matches its run's value for every row any current writer produces. |
-| `fact_class` | — | `text` | — | — | master or transactional. Master rows describe things that persist — an item, a BOM, a supplier; transactional rows describe events with a date. Nothing stages transactional rows yet; the vocabulary exists so WP 3.2's parser has one to declare against rather than inventing one per file. |
+| `fact_class` | — | `text` | — | — | `master` or `transactional`. Master rows describe things that last, such as an item or a BOM; transactional rows describe events with a date. Every row here is `master` today. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate key for one staged row. The staging tables carry no natural key on purpose: they hold what a source SAID, including whatever duplicates it said it with, and deduplication is a decision made at promotion (WP 3.3), not a constraint that silently discards a source row before anybody has seen it.
+The number of this waiting row. A source may send the same row twice: both are kept here, and what to do with them is decided when the rows are accepted.
 
 | | |
 |---|---|
@@ -87,6 +87,8 @@ Surrogate key for one staged row. The staging tables carry no natural key on pur
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> The staging tables carry no natural key on purpose; deduplication is a decision of the promotion (WP 3.3), not a constraint that silently discards a source row.
 
 ### `ingest_run_id`
 
@@ -107,7 +109,7 @@ The run that staged this row. The owner: staged rows cascade with their run, and
 
 ### `link_id`
 
-The ERP link the row came through, or NULL for a source that has none. Redundant with the run's own `link_id` and kept because the connector writes it; the RUN is the authority (I1) and a reader that disagrees should believe the run.
+The connection the row came through. Empty for a source that has none. Where it differs from the connection of the run (`ingest_runs`), the run is right.
 
 | | |
 |---|---|
@@ -120,9 +122,11 @@ The ERP link the row came through, or NULL for a source that has none. Redundant
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Redundant with the run's own `link_id` and kept because the connector writes it; the RUN is the authority (I1).
+
 ### `external_id`
 
-The row's identifier IN THE SOURCE, exactly as the source spells it. Never trimmed or case-folded here: tier 1 holds what arrived, and normalizing at this tier would destroy the evidence that a source sent `" MAT-1 "` (D8).
+The row's identifier in the source, spelled exactly as the source sent it, spaces included.
 
 | | |
 |---|---|
@@ -133,6 +137,8 @@ The row's identifier IN THE SOURCE, exactly as the source spells it. Never trimm
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Never trimmed or case-folded here: normalizing at tier 1 would destroy the evidence that a source sent `" MAT-1 "` (D8).
 
 ### `external_bom_version_id`
 
@@ -258,7 +264,7 @@ csv, orbit-mrp or api — where this row came from. CHECK-constrained, and it ma
 
 ### `fact_class`
 
-master or transactional. Master rows describe things that persist — an item, a BOM, a supplier; transactional rows describe events with a date. Nothing stages transactional rows yet; the vocabulary exists so WP 3.2's parser has one to declare against rather than inventing one per file.
+`master` or `transactional`. Master rows describe things that last, such as an item or a BOM; transactional rows describe events with a date. Every row here is `master` today.
 
 | | |
 |---|---|
@@ -270,7 +276,7 @@ master or transactional. Master rows describe things that persist — an item, a
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Every connector row is `master`, which is a fact about the connector and not a placeholder: it pulls products, BOM versions and BOM lines. The backfill therefore states something true, and then the DEFAULT is dropped so the next source has to answer the question itself.
+> Every connector row is `master`, which is a fact about the connector and not a placeholder: it pulls products, BOM versions and BOM lines. The backfill therefore states something true, and then the DEFAULT is dropped so the next source has to answer the question itself. The vocabulary exists so WP 3.2's parser has one to declare against rather than inventing one per file.
 
 ## Indexes
 
@@ -280,6 +286,6 @@ master or transactional. Master rows describe things that persist — an item, a
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/ingest_staged_bom_lines.contract.yaml`, table created by `20260829120000_erp_connector_phase1_2.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

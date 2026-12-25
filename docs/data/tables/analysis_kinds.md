@@ -9,7 +9,7 @@
 
 **Tier reference** — project-independent, versioned by vintage rather than by project · owned by `analysis` · `public.analysis_kinds`
 
-**One row is** One row per analysis kind: which LEVEL of the graph it reads. The one place that is stated — `analysis_get_or_start` reads it to choose the hash a run is keyed on, so a price edit does not invalidate a centrality. What each kind's parameters mean is stated in `analysis_runs.contract.yaml`'s catalog; `analysisKindsParity.test.ts` fails when the two disagree about which kinds exist.
+**One row is** One row per analysis: which LEVEL of the project's data it reads. A run is identified by the hash of that level, so an edited price does not invalidate a centrality.
 
 ## Uniqueness
 
@@ -41,7 +41,7 @@ partially or get corrected — the write fails.
 | Row-level security | enabled |
 | Policies on the table | 1 — **1 with no predicate** |
 
-Reference data authored in a migration and read by everyone; no API role writes it. Not project-scoped. Not audited: a change to a kind's scope is a migration, and the migration is the record.
+Reference data authored in a migration and read by everyone; no API role writes it. Not project-scoped. Not audited: a change to a kind's scope is a migration, and the migration is the record. `analysis_get_or_start` reads the scope here, the one place it is stated. What each kind's parameters mean is in the catalog of `analysis_runs.contract.yaml`; `analysisKindsParity.test.ts` fails when the two disagree about which kinds exist.
 
 > **What the database actually permits is wider than the row above.**
 > 1 policy here grants access with
@@ -70,7 +70,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
 | `kind` 🔑 | — | `text` | — | — | The analysis kind, as `analysis_runs.analysis_kind` names it. |
-| `input_scope` | — | `text` | — | — | The level whose hash keys a run of this kind: `product`, `process`, `firm`, `simulation` (the tables the engine reads — WP 11.2), or `all` (the composite). Which hash names each is stated once, in `_scope_hash_key`. |
+| `input_scope` | — | `text` | — | — | The level whose hash identifies a run of this kind: `product`, `process`, `firm`, `simulation` (the tables the engine reads) or `all` (every table together). |
 | `fallback_scope` | — | `text` | — | — | The level used instead when `fallback_rule` holds — today only `network_metrics`, which reads the lane graph (process level) when the deep tier is incomplete. NULL for a kind with no fallback. |
 | `fallback_rule` | — | `text` | — | — | When the fallback applies. `deep_tier_incomplete`: the project has no `network_nodes` or no `network_edges` — the same condition the analyzer used to test itself, now stated once and returned to it as `input_scope`. |
 | `description` | — | `text` | — | — | What the kind computes, over which table. |
@@ -94,7 +94,7 @@ The analysis kind, as `analysis_runs.analysis_kind` names it.
 
 ### `input_scope`
 
-The level whose hash keys a run of this kind: `product`, `process`, `firm`, `simulation` (the tables the engine reads — WP 11.2), or `all` (the composite). Which hash names each is stated once, in `_scope_hash_key`.
+The level whose hash identifies a run of this kind: `product`, `process`, `firm`, `simulation` (the tables the engine reads) or `all` (every table together).
 
 | | |
 |---|---|
@@ -105,6 +105,8 @@ The level whose hash keys a run of this kind: `product`, `process`, `firm`, `sim
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> `simulation` came with WP 11.2. Which hash names each level is stated once, in `_scope_hash_key`.
 
 ### `fallback_scope`
 
@@ -164,6 +166,6 @@ When the row was first written.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/analysis_kinds.contract.yaml`, table created by `20261001000007_graph_levels_compute_once.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

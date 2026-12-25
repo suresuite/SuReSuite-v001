@@ -9,7 +9,7 @@
 
 **Tier 4** — decisions — policies, overrides, scenarios · owned by `engine` · `public.scenarios`
 
-**One row is** One what-if a person set up and can run: the horizon, the warm-up, the replications, the seed, the demand model, the disruption schedule and the recovery overrides. The scenario half of `result-binding` (I8) — a run cites one of these rows, and the export reads it back whole.
+**One row is** One what-if a person set up and can run: the horizon, the warm-up, the replications, the seed, the demand model, the disruption schedule and the recovery overrides.
 
 ## Uniqueness
 
@@ -38,7 +38,7 @@ partially or get corrected — the write fails.
 | Row-level security | enabled |
 | Policies on the table | 2 — **2 with no predicate** |
 
-Tier 4 — the DECISION plane: what a person or an agent CHOSE, as against the dataset they chose it over and the result it produced. `result-binding` (I8) needs all three, which is why WP 6.3 keeps the results and this package takes the decisions. Audited from WP 6.4: the three statement-grain triggers land beside this sidecar, because `dataPlaneAudit.test.ts` scopes its rule to tables IN the contract and a deferred table's writes are unaudited with nothing to notice (D54). **This is the widest decision row in the product** — twenty-two columns, seven of them the engine reads directly — and it is the one a reproducibility record quotes rather than summarises, because a scenario summarised is a scenario that cannot be re-run. **Three settings are a name rather than an id** (`primary_kpi`, `time_step`, `warmup_mode`), which is legitimate for an enum and is the reason D113's KPI vocabulary mattered: a `primary_kpi` naming a measure the engine never emits is a scenario whose objective no run can report.
+Tier 4 — the DECISION plane: what a person or an agent CHOSE, as against the dataset they chose it over and the result it produced. `result-binding` (I8) needs all three, which is why WP 6.3 keeps the results and this package takes the decisions. Audited from WP 6.4: the three statement-grain triggers land beside this sidecar, because `dataPlaneAudit.test.ts` scopes its rule to tables IN the contract and a deferred table's writes are unaudited with nothing to notice (D54). **This is the widest decision row in the product** — twenty-two columns, seven of them the engine reads directly — and it is the one a reproducibility record quotes rather than summarises, because a scenario summarised is a scenario that cannot be re-run. **Three settings are a name rather than an id** (`primary_kpi`, `time_step`, `warmup_mode`), which is legitimate for an enum and is the reason D113's KPI vocabulary mattered: a `primary_kpi` naming a measure the engine never emits is a scenario whose objective no run can report. The scenario half of `result-binding` (I8): a run cites one of these rows, and the export reads it back whole.
 
 > **What the database actually permits is wider than the row above.**
 > 2 policies here grant access with
@@ -85,25 +85,25 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `project_id` | — | `uuid` | — | — | The project this what-if belongs to. |
 | `name` | — | `text` | — | — | What a person called it. |
 | `description` | — | `text` | — | — | Their own note about it. Defaults to the empty string rather than NULL. |
-| `horizon_days` | — | `integer` | — | — | How long the simulated world runs, in days. The engine's own clock is weekly, so this is divided at the boundary rather than stored twice — `normalize-at-promotion` (I3) applied to a decision. |
-| `time_step` | — | `text` | — | — | A step-size label (`day` by default) that NO run reads: the engine steps in weeks (`run_window.days_per_tick`), and no screen offers the control any more (WP 9.4). Retained because the model card's baseline fingerprint (`_build_scenario_fingerprint`, fingerprint v1) hashes it, so dropping or rewriting it would turn every validated scenario stale. A new scenario copies its baseline's value rather than choosing one (§4 D222). |
+| `horizon_days` | — | `integer` | — | — | How long the simulated time is, in days. The engine works in weeks and divides this number. |
+| `time_step` | — | `text` | — | — | A label that no run reads: the engine always works in weeks. It is kept because the fingerprint of older Validated Models contains it. |
 | `warmup_mode` | — | `text` | — | — | Whether the warm-up is detected or fixed. `auto` means the run decides and writes `warmup_detected_at`; `fixed` means `warmup_days` below is used verbatim. |
 | `warmup_days` | — | `integer` | — | — | The fixed warm-up, in days. Read only when `warmup_mode` is not `auto` — so a non-default value here with `auto` set is a setting that does nothing, and nothing says so. |
 | `replications` | — | `integer` | — | — | How many independent runs. The KPI table's `n` column is the count that ACTUALLY completed, which is a different number whenever a replication fails. |
 | `seed` | — | `bigint` | — | — | The root seed. With `crn` below, this is what makes two runs of one scenario comparable rather than merely similar. |
 | `crn` | — | `boolean` | — | — | Common random numbers: whether two scenarios draw the same randomness so their difference is the POLICY and not the dice. Default true, and turning it off makes a comparison a different kind of claim. |
 | `demand_model` | — | `jsonb` | — | — | How demand is generated when the project's own data does not supply it — kind plus parameters, as JSON. A DECLARED substitution (T2) rather than a silent default, and the default is a Poisson. |
-| `disruption_schedule` | — | `jsonb` | — | — | THE WHAT-IF ITSELF — the events, their timing and their targets. Copied from a template when one is applied and diverging from that moment. §4 D112's unresolvable targets arrive here. Timing is `start_day` (days from run week 0) and `duration_days`; an event whose start was entered as an ISO week or a date also carries `start_anchor` {kind: iso_week \| date, value, project_start} — what was typed and the project start it was converted against (§4 D318). The engine never reads `start_anchor` (`scsim/tests/test_start_anchor_ignored.py`); Compare ignores it too. |
+| `disruption_schedule` | — | `jsonb` | — | — | THE WHAT-IF ITSELF: the events, their timing and their targets. The timing is `start_day` (days from run week 0) and `duration_days`. An event whose start was entered as a calendar week or a date also keeps what was typed, in `start_anchor`; the engine does not read that part. |
 | `recovery_overrides` | — | `jsonb` | — | — | Per-lever changes to the chosen playbook, so a scenario can adjust a strategy without forking the playbook. |
-| `stopping_rule` | — | `jsonb` | — | — | When the run stops — a fixed horizon by default, as JSON so a precision-based rule can be expressed without a migration. |
-| `primary_kpi` | — | `text` | — | — | The objective this scenario is judged on. A KEY, not a label, and it must be one the engine emits: `fill_rate` by default (§4 D113). |
+| `stopping_rule` | — | `jsonb` | — | — | When the run stops. The default is a fixed horizon. |
+| `primary_kpi` | — | `text` | — | — | The measure this scenario is judged by, as the internal name of a measure the engine reports. `fill_rate` is the default. |
 | `created_by` | — | `uuid` | — | — | The user who set it up, where recorded. NULL is unknown, not nobody. |
 | `created_at` | — | `timestamp with time zone` | — | — | When it was created. Server-stamped. |
 | `updated_at` | — | `timestamp with time zone` | — | — | When it was last changed, server-stamped. A scenario is mutable, which is why a run binds to a scenario ID AND carries its own copy of what it ran. |
 | `recovery_playbook_id` | — | `uuid` | — | — | The playbook this scenario applies, by id. The one place a playbook is referenced by key rather than by name, which is what `scenario_templates.suggested_playbook_name` is not. |
 | `from_network` | — | `boolean` | — | — | TRUE when the scenario was created from a network screen rather than from the simulation lab. It records the door a decision came through, which nothing else does. |
-| `inherited_validation_id` | — | `uuid` | — | — | The model card (`model_validations.id`) whose adopted warm-up and recommended replication count `apply_validation_to_scenario` wrote into this scenario. NULL where nothing was inherited, or where a person hand-edited either value afterwards — divergence from the validated settings is explicit, never silent. A credibility provenance, not a data-readiness grade, which is what this line said until §4 D222. |
-| `role` | — | `text` | — | — | What the scenario is for — `experiment`, a what-if a person set up in the Lab (the default), or `validation_baseline`, the one scenario per project that Run & Validate on /policies runs its validation into (a partial unique index keeps it to one). The Lab pins the baseline, shows it read-only and reuses its run, and every new scenario is seeded from it. It replaced finding that scenario by its display name, which a rename broke (§4 D227). The door a scenario came through is `from_network`, a different fact. |
+| `inherited_validation_id` | — | `uuid` | — | — | The Validated Model whose warm-up and number of replications were written into this scenario. Empty where nothing was taken over, or where a person changed one of the two values afterwards. |
+| `role` | — | `text` | — | — | What the scenario is for: `experiment`, a what-if a person set up (the default), or `validation_baseline`, the one scenario per project in which Policies › Run & validate does its runs. New scenarios start from the baseline, and the Simulation Lab shows it read-only. |
 
 ## Each column in full
 
@@ -166,7 +166,7 @@ Their own note about it. Defaults to the empty string rather than NULL.
 
 ### `horizon_days`
 
-How long the simulated world runs, in days. The engine's own clock is weekly, so this is divided at the boundary rather than stored twice — `normalize-at-promotion` (I3) applied to a decision.
+How long the simulated time is, in days. The engine works in weeks and divides this number.
 
 | | |
 |---|---|
@@ -178,9 +178,11 @@ How long the simulated world runs, in days. The engine's own clock is weekly, so
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Divided at the boundary rather than stored twice: `normalize-at-promotion` (I3) applied to a decision.
+
 ### `time_step`
 
-A step-size label (`day` by default) that NO run reads: the engine steps in weeks (`run_window.days_per_tick`), and no screen offers the control any more (WP 9.4). Retained because the model card's baseline fingerprint (`_build_scenario_fingerprint`, fingerprint v1) hashes it, so dropping or rewriting it would turn every validated scenario stale. A new scenario copies its baseline's value rather than choosing one (§4 D222).
+A label that no run reads: the engine always works in weeks. It is kept because the fingerprint of older Validated Models contains it.
 
 | | |
 |---|---|
@@ -191,6 +193,8 @@ A step-size label (`day` by default) that NO run reads: the engine steps in week
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> `run_window.days_per_tick` is a week, and no screen offers the control any more (WP 9.4). The model card's baseline fingerprint (`_build_scenario_fingerprint`, v1) hashes it, so dropping or rewriting it would turn every validated scenario stale. A new scenario copies its baseline's value rather than choosing one (§4 D222).
 
 ### `warmup_mode`
 
@@ -278,7 +282,7 @@ How demand is generated when the project's own data does not supply it — kind 
 
 ### `disruption_schedule`
 
-THE WHAT-IF ITSELF — the events, their timing and their targets. Copied from a template when one is applied and diverging from that moment. §4 D112's unresolvable targets arrive here. Timing is `start_day` (days from run week 0) and `duration_days`; an event whose start was entered as an ISO week or a date also carries `start_anchor` {kind: iso_week \| date, value, project_start} — what was typed and the project start it was converted against (§4 D318). The engine never reads `start_anchor` (`scsim/tests/test_start_anchor_ignored.py`); Compare ignores it too.
+THE WHAT-IF ITSELF: the events, their timing and their targets. The timing is `start_day` (days from run week 0) and `duration_days`. An event whose start was entered as a calendar week or a date also keeps what was typed, in `start_anchor`; the engine does not read that part.
 
 | | |
 |---|---|
@@ -289,6 +293,8 @@ THE WHAT-IF ITSELF — the events, their timing and their targets. Copied from a
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Copied from a template when one is applied and diverging from that moment; §4 D112's unresolvable targets arrive here. `start_anchor` is {kind: iso_week \| date, value, project_start} (§4 D318), proven unread by `scsim/tests/test_start_anchor_ignored.py`; Compare ignores it too.
 
 ### `recovery_overrides`
 
@@ -306,7 +312,7 @@ Per-lever changes to the chosen playbook, so a scenario can adjust a strategy wi
 
 ### `stopping_rule`
 
-When the run stops — a fixed horizon by default, as JSON so a precision-based rule can be expressed without a migration.
+When the run stops. The default is a fixed horizon.
 
 | | |
 |---|---|
@@ -318,9 +324,11 @@ When the run stops — a fixed horizon by default, as JSON so a precision-based 
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> JSON, so a precision-based rule can be expressed without a migration.
+
 ### `primary_kpi`
 
-The objective this scenario is judged on. A KEY, not a label, and it must be one the engine emits: `fill_rate` by default (§4 D113).
+The measure this scenario is judged by, as the internal name of a measure the engine reports. `fill_rate` is the default.
 
 | | |
 |---|---|
@@ -331,6 +339,8 @@ The objective this scenario is judged on. A KEY, not a label, and it must be one
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> §4 D113.
 
 ### `created_by`
 
@@ -406,7 +416,7 @@ TRUE when the scenario was created from a network screen rather than from the si
 
 ### `inherited_validation_id`
 
-The model card (`model_validations.id`) whose adopted warm-up and recommended replication count `apply_validation_to_scenario` wrote into this scenario. NULL where nothing was inherited, or where a person hand-edited either value afterwards — divergence from the validated settings is explicit, never silent. A credibility provenance, not a data-readiness grade, which is what this line said until §4 D222.
+The Validated Model whose warm-up and number of replications were written into this scenario. Empty where nothing was taken over, or where a person changed one of the two values afterwards.
 
 | | |
 |---|---|
@@ -419,9 +429,11 @@ The model card (`model_validations.id`) whose adopted warm-up and recommended re
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> `model_validations.id`, written by `apply_validation_to_scenario`. A credibility provenance, not a data-readiness grade, which is what this line said until §4 D222.
+
 ### `role`
 
-What the scenario is for — `experiment`, a what-if a person set up in the Lab (the default), or `validation_baseline`, the one scenario per project that Run & Validate on /policies runs its validation into (a partial unique index keeps it to one). The Lab pins the baseline, shows it read-only and reuses its run, and every new scenario is seeded from it. It replaced finding that scenario by its display name, which a rename broke (§4 D227). The door a scenario came through is `from_network`, a different fact.
+What the scenario is for: `experiment`, a what-if a person set up (the default), or `validation_baseline`, the one scenario per project in which Policies › Run & validate does its runs. New scenarios start from the baseline, and the Simulation Lab shows it read-only.
 
 | | |
 |---|---|
@@ -433,6 +445,8 @@ What the scenario is for — `experiment`, a what-if a person set up in the Lab 
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> A partial unique index keeps it to one per project. It replaced finding that scenario by its display name, which a rename broke (§4 D227). The door a scenario came through is `from_network`, a different fact.
+
 ## Indexes
 
 | Index | Columns | Unique | Added by |
@@ -442,6 +456,6 @@ What the scenario is for — `experiment`, a what-if a person set up in the Lab 
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/scenarios.contract.yaml`, table created by `20260607121406_fcbd47e9-93de-4b3b-988f-7f4718159c91.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

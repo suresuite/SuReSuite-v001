@@ -9,7 +9,7 @@
 
 **Tier 4** — decisions — policies, overrides, scenarios · owned by `policy-ui` · `public.model_validation_evidence`
 
-**One row is** The evidence one Validated Model rests on, kept beside it rather than summarised into it: per-KPI warm-up series and detector outputs, the replication analysis, the per-KPI tests, the face-validation statement and the evidence runs. One row per model, written with it, never edited (WP 10.3, §4 D243).
+**One row is** The evidence one Validated Model rests on, kept beside it rather than summarised into it: the warm-up series and detector outputs of each measure, the replication analysis, the tests of each measure, the face-validation statement and the evidence runs. One row per model, written with it, never edited.
 
 ## Uniqueness
 
@@ -29,7 +29,7 @@
 | Row-level security | enabled |
 | Policies on the table | 1 — all carry a predicate |
 
-Written only by `_insert_validated_model`, inside the same transaction as its model; a BEFORE UPDATE trigger refuses every edit. Read through `has_project_access`, and by the browser through `get_validated_model_evidence`, which is no wider than the model row it belongs to (readable by every API role). Audited at statement grain.
+Written only by `_insert_validated_model`, inside the same transaction as its model; a BEFORE UPDATE trigger refuses every edit. Read through `has_project_access`, and by the browser through `get_validated_model_evidence`, which is no wider than the model row it belongs to (readable by every API role). Audited at statement grain. WP 10.3, §4 D243.
 
 <details><summary>1 RLS policy</summary>
 
@@ -203,6 +203,6 @@ When it was written.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/model_validation_evidence.contract.yaml`, table created by `20261001000008_validated_model.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

@@ -9,7 +9,7 @@
 
 **Tier 5** — results — pinned to dataset + policy + engine version · owned by `engine` · `public.simulation_runs`
 
-**One row is** One simulation run: what it was bound to (engine, graph version, policy version, scenario run spec, Validated Model, deviations), its status, and the run-level KPIs. Tier 5 — a RESULT. Its replications are `run_replications`. Since WP 10.4 every binding of a NEW run resolves from this row alone (`run_spec`, `run_key`, `engine_id`, `model_validation_id`, `protocol_overrides`, `exploratory`); runs dispatched earlier carry the three content hashes, the seed and the schedule, and say so in the record.
+**One row is** One simulation run: what it was bound to (engine, data, policies, scenario, Validated Model, deviations), its status, and the figures of the whole run. Its replications are in `run_replications`. A recent run names all of this on its own row (`run_spec`, `run_key`, `engine_id`, `model_validation_id`, `protocol_overrides`, `exploratory`). An older run carries only the three content hashes, the seed and the schedule, and its record says so.
 
 ## Uniqueness
 
@@ -43,7 +43,7 @@ partially or get corrected — the write fails.
 | Row-level security | enabled |
 | Policies on the table | 2 — **2 with no predicate** |
 
-`write: simulation_lab` is the capability behind the one user action that creates a run. The row itself is created by the dispatcher through `create_simulation_run` (service role only — §4 D248 keeps it off the API) and moved on by the worker, or by the browser engine for a browser-computed run. BUT the table carries two predicate-less policies (`sim_runs_auth_all`, `sim_runs_anon_all`), so any holder of the table grant can write a row directly, RunKey and class included — one of the tables §4 D154 measured as writable from the browser's `anon` role, D28's standing decision and WP 7.1's to close. `min_project_role` is `viewer` because nothing here enforces a role, not because a viewer ought to write results. NOT AUDITED: tier 5 is output, and a re-run writes a new row rather than mutating this one.
+`write: simulation_lab` is the capability behind the one user action that creates a run. The row itself is created by the dispatcher through `create_simulation_run` (service role only — §4 D248 keeps it off the API) and moved on by the worker, or by the browser engine for a browser-computed run. BUT the table carries two predicate-less policies (`sim_runs_auth_all`, `sim_runs_anon_all`), so any holder of the table grant can write a row directly, RunKey and class included — one of the tables §4 D154 measured as writable from the browser's `anon` role, D28's standing decision and WP 7.1's to close. `min_project_role` is `viewer` because nothing here enforces a role, not because a viewer ought to write results. NOT AUDITED: tier 5 is output, and a re-run writes a new row rather than mutating this one. Tier 5, a RESULT. The bindings on the row itself date from WP 10.4.
 
 > **What the database actually permits is wider than the row above.**
 > 2 policies here grant access with
@@ -92,40 +92,40 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `status` | — | `text` | — | — | `queued` → `running` → `done` \| `failed` \| `cancelled`. Only the dispatcher writes `queued`; the worker (or the browser engine for a browser-computed run) moves it on, through guarded transitions. |
 | `started_at` | — | `timestamp with time zone` | — | — | When the engine started the run. |
 | `ended_at` | — | `timestamp with time zone` | — | — | When the run reached a terminal status. |
-| `policy_hash` | — | `text` | — | — | The `policy_hash` of the saved policy version the run used — content, not id (WP 10.2). Part of the RunKey. |
+| `policy_hash` | — | `text` | — | — | The content of the policies the run used, as a hash. Part of the run's identity. |
 | `code_version` | — | `text` | — | — | The engine build that computed the run, as the WRITER of the results stamped it: `scsim-<ENGINE_VERSION>` from the worker or the browser wheel, `worker-legacy` from the frozen engine. Empty while queued. The dispatch-time build is `run_spec.engine.code_version`; the two differ only when the worker was redeployed between dispatch and run. |
 | `aggregate_kpis` | — | `jsonb` | — | — | The run-level KPI aggregates the engine computed over the replications. |
 | `ci_half_widths` | — | `jsonb` | — | — | Per-KPI confidence-interval half-widths over the replications. |
 | `warmup_detected_at` | — | `integer` | — | — | The engine's own detected warm-up, in weeks. |
 | `rep_count_target` | — | `integer` | — | — | Replications requested. |
 | `rep_count_done` | — | `integer` | — | — | Replications persisted so far — the counter the worker's cancel check writes. |
-| `error_message` | — | `text` | — | — | Why a failed run failed — including a worker refusing a run bound to an engine it does not run (WP 10.4). |
-| `created_by` | — | `uuid` | — | — | The Supabase Auth user who dispatched it, when there is one (`auth.users`); this application's own accounts are not Supabase Auth users (D28), so it is usually NULL. |
+| `error_message` | — | `text` | — | — | Why a failed run failed. Also filled when the simulation server refuses a run that belongs to another engine. |
+| `created_by` | — | `uuid` | — | — | The sign-in account that started the run, where there is one. Usually empty, because people sign in with the application's own accounts. |
 | `created_at` | — | `timestamp with time zone` | — | — | When the run row was created. |
 | `updated_at` | — | `timestamp with time zone` | — | — | Last write to the row. |
 | `policy_version_id` | — | `uuid` | — | — | The saved policy version the run used. The run never reads live policies. |
 | `mapping_warnings` | — | `jsonb` | — | — | What the project-to-engine mapper could not map, as the engine reported it. |
 | `dataset_version_id` | — | `uuid` | — | — | The graph version the run was bound to (`dataset_versions`), snapshotted at dispatch. |
-| `graph_hash` | — | `text` | — | — | The composite graph hash of that version. It was part of the RunKey until WP 11.2; RunKey v2 hashes `hash_simulation` instead, and the composite stays on the row as the frozen world the run can be re-executed against. |
+| `graph_hash` | — | `text` | — | — | The hash of all data of the version the run used: the copy with which the run can be repeated. The run's identity uses `hash_simulation` instead. |
 | `gate_skipped` | — | `boolean` | — | — | The pre-run required-data gate could not load its data and dispatch proceeded unchecked. |
 | `scenario_hash` | — | `text` | — | — | The scenario's baseline fingerprint hash (horizon, time step, demand model) at dispatch — what a Validated Model is matched on. |
-| `model_validation_id` | — | `uuid` | — | — | The Validated Model the run follows: the one the caller chose (WP 10.4 — it must be this project's and not revoked), else the one in force for this policy, graph and scenario by content. NULL = the run followed no model, and is then exploratory. This is the binding the brief called `validated_model_id`; it is not a second column (§16 · WP 10.4). |
-| `seed` | — | `bigint` | — | — | The root seed that ran, stamped at dispatch (audit WP 8). |
-| `disruption_schedule` | — | `jsonb` | — | — | The disruption schedule that ran, stamped at dispatch (audit WP 8). |
+| `model_validation_id` | — | `uuid` | — | — | The Validated Model the run follows: the one the person chose, otherwise the one that fits the policies, the data and the scenario. Empty means that the run follows none; it is then exploratory. |
+| `seed` | — | `bigint` | — | — | The seed the run used, written down when it was started. |
+| `disruption_schedule` | — | `jsonb` | — | — | The disruptions the run used, written down when it was started. |
 | `engine_id` | — | `uuid` | — | — | The registered engine the run was dispatched to (`sim_engines`). Dispatch refuses a retired engine and defaults to the single active one; the worker refuses a run bound to an engine it does not run. Backfilled for history from `code_version`, and derived the same way for a writer that does not state it. |
-| `run_spec` | — | `jsonb` | — | — | Everything the RunKey hashes, as data: the engine (id, slug, version, code_version as registered at dispatch), `policy_hash`, the graph term, the scenario row minus its identity and presentation columns, and `protocol_overrides`. Every binding of the run resolves from here with no live read. NULL for runs dispatched before WP 10.4. `run_key_version` says which graph term: 1 is `graph_hash` (the composite), 2 — every run since WP 11.2 — is `simulation_hash`, the scope the engine reads. A spec is never rewritten, so a v1 key never equals a v2 key. |
-| `run_key` | — | `text` | — | — | sha256 of `run_spec` — the run's identity. Identical submissions share it: `create_simulation_run` offers a completed run with this key for reuse and attaches a second submission to one in flight. NULL before WP 10.4. |
+| `run_spec` | — | `jsonb` | — | — | Everything that identifies the run, as data: the engine and its build, the hash of the policies, the hash of the data the engine reads, the settings of the scenario and the deviations from the Validated Model. It is never rewritten. Empty for older runs. |
+| `run_key` | — | `text` | — | — | The identity of the run: a hash of `run_spec`. The same request has the same key, so a finished run is offered again instead of being calculated twice. Empty for older runs. |
 | `protocol_overrides` | — | `jsonb` | — | — | Deviations from the Validated Model's protocol, as the caller stated them; `{}` = faithful. Part of the RunKey, and shown on results and exports (T2, T4). |
-| `exploratory` | — | `boolean` | — | — | The run followed no Validated Model, or was dispatched explicitly as exploratory. Never false for a run with no model. Badged everywhere and excluded from surrogate training (WP 10.5, 10.8). Backfilled as `model_validation_id IS NULL`. |
-| `series_object` | — | `text` | — | — | The run's weekly series object in the private `run-results` bucket, `<project_id>/<run_id>/series.parquet` — zstd Parquet, long form (one row per replication and week, one column per series). When set, the replication rows hold `time_series = {}` and `runSeries.ts` hydrates them through a signed URL `sim- command` mints. NULL for a run whose series are in its rows (before WP 10.6, browser-computed runs, or a failed upload — the worker keeps the JSONB rather than lose it) and for a run whose series expired. |
+| `exploratory` | — | `boolean` | — | — | True when the run follows no Validated Model, or when a person asked for an exploratory run. The screens mark such a run. |
+| `series_object` | — | `text` | — | — | The file with the run's weekly values, in a private store: `<project_id>/<run_id>/series.parquet`, one row per replication and week, one column per measure. Empty when the values are in `run_replications` (older runs, runs in the browser, a failed upload) or when they were deleted. |
 | `series_bytes` | — | `bigint` | — | — | What the run's series cost: the object's size when there is one (written by the worker), else the JSONB series in its rows, measured when the run completed. |
 | `retention` | — | `text` | — | — | `standard` (the series expire after `run_series_retention`), `pinned` (an editor or owner keeps them — `set_run_retention`), or `evidence` (the run a Validated Model rests on — set when the model is saved, never released here). |
 | `series_expires_at` | — | `timestamp with time zone` | — | — | When a standard run's series expire — set when the run completes. NULL for pinned and evidence runs (a CHECK holds it so). |
 | `series_expired_at` | — | `timestamp with time zone` | — | — | When `sweep_expired_run_series` removed the series (object, JSONB, per-item rows). The run row, its aggregates and every replication's KPI row are kept; the screen says the series expired and which RunKey reproduces them. |
-| `hash_simulation` | — | `text` | — | — | The simulation scope's hash — the `inputs` domain of the run's snapshot, what the engine read (WP 11.2, §4 D260). RunKey v2 hashes it, so a deep-tier upload no run reads does not make an identical simulation a new key. Read by `create_simulation_run` off the snapshot row itself; history learnt it from its own snapshot. NULL where the run has no snapshot that carries one. |
+| `hash_simulation` | — | `text` | — | — | The hash of the data the engine read. It is part of the run's identity, so a new deep-tier file, which no run reads, does not turn the same simulation into another run. Empty where the run's copy of the data carries none. |
 | `simulation_version_id` | — | `uuid` | — | — | The simulation scope's level version the run computed over ("simulation inputs v4", `graph_level_versions`). NULL exactly where `hash_simulation` names no version. |
-| `calendar_start` | — | `date` | — | — | Run week 0's calendar date — `projects.simulation_start` as it stood when the run was inserted, stamped by the `simulation_runs_calendar_ins` trigger and never changed after (PLAN.md §4 D318). Every date shown for this run's weeks reads it, never the project's current start. NULL when the project had no start. The engine never reads a calendar date, so it is not in `run_spec` and moves no RunKey. |
-| `calendar_start_source` | — | `text` | — | — | How `calendar_start` was recorded: 'dispatch' (stamped at insert) or 'backfill' (filled by `20261101000001` for a run that predates the column, from the project's start as of that day — the run itself recorded none, and the reproducibility record and Compare say so). NULL exactly when `calendar_start` is (CHECK). |
+| `calendar_start` | — | `date` | — | — | The date of run week 0: the project's start date at the moment the run was started. It never changes, and every date shown for this run uses it. Empty when the project had no start date. The engine reads no dates. |
+| `calendar_start_source` | — | `text` | — | — | How `calendar_start` was recorded: `dispatch` (when the run was started) or `backfill` (filled in later for an older run, from the start date the project had on that day). |
 
 ## Each column in full
 
@@ -217,7 +217,7 @@ When the run reached a terminal status.
 
 ### `policy_hash`
 
-The `policy_hash` of the saved policy version the run used — content, not id (WP 10.2). Part of the RunKey.
+The content of the policies the run used, as a hash. Part of the run's identity.
 
 | | |
 |---|---|
@@ -228,6 +228,8 @@ The `policy_hash` of the saved policy version the run used — content, not id (
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> The saved policy version's `policy_hash`: content, not id (WP 10.2). Part of the RunKey.
 
 ### `code_version`
 
@@ -315,7 +317,7 @@ Replications persisted so far — the counter the worker's cancel check writes.
 
 ### `error_message`
 
-Why a failed run failed — including a worker refusing a run bound to an engine it does not run (WP 10.4).
+Why a failed run failed. Also filled when the simulation server refuses a run that belongs to another engine.
 
 | | |
 |---|---|
@@ -327,9 +329,11 @@ Why a failed run failed — including a worker refusing a run bound to an engine
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> WP 10.4.
+
 ### `created_by`
 
-The Supabase Auth user who dispatched it, when there is one (`auth.users`); this application's own accounts are not Supabase Auth users (D28), so it is usually NULL.
+The sign-in account that started the run, where there is one. Usually empty, because people sign in with the application's own accounts.
 
 | | |
 |---|---|
@@ -341,6 +345,8 @@ The Supabase Auth user who dispatched it, when there is one (`auth.users`); this
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> `auth.users`; this application's own accounts are not Supabase Auth users (D28).
 
 ### `created_at`
 
@@ -416,7 +422,7 @@ The graph version the run was bound to (`dataset_versions`), snapshotted at disp
 
 ### `graph_hash`
 
-The composite graph hash of that version. It was part of the RunKey until WP 11.2; RunKey v2 hashes `hash_simulation` instead, and the composite stays on the row as the frozen world the run can be re-executed against.
+The hash of all data of the version the run used: the copy with which the run can be repeated. The run's identity uses `hash_simulation` instead.
 
 | | |
 |---|---|
@@ -427,6 +433,8 @@ The composite graph hash of that version. It was part of the RunKey until WP 11.
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> The composite. Part of the RunKey until WP 11.2; RunKey v2 hashes `hash_simulation`.
 
 ### `gate_skipped`
 
@@ -458,7 +466,7 @@ The scenario's baseline fingerprint hash (horizon, time step, demand model) at d
 
 ### `model_validation_id`
 
-The Validated Model the run follows: the one the caller chose (WP 10.4 — it must be this project's and not revoked), else the one in force for this policy, graph and scenario by content. NULL = the run followed no model, and is then exploratory. This is the binding the brief called `validated_model_id`; it is not a second column (§16 · WP 10.4).
+The Validated Model the run follows: the one the person chose, otherwise the one that fits the policies, the data and the scenario. Empty means that the run follows none; it is then exploratory.
 
 | | |
 |---|---|
@@ -471,9 +479,11 @@ The Validated Model the run follows: the one the caller chose (WP 10.4 — it mu
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> The caller's choice must be this project's and not revoked (WP 10.4). This is the binding the brief called `validated_model_id`; it is not a second column (§16 · WP 10.4).
+
 ### `seed`
 
-The root seed that ran, stamped at dispatch (audit WP 8).
+The seed the run used, written down when it was started.
 
 | | |
 |---|---|
@@ -485,9 +495,11 @@ The root seed that ran, stamped at dispatch (audit WP 8).
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> The root seed, stamped at dispatch (audit WP 8).
+
 ### `disruption_schedule`
 
-The disruption schedule that ran, stamped at dispatch (audit WP 8).
+The disruptions the run used, written down when it was started.
 
 | | |
 |---|---|
@@ -498,6 +510,8 @@ The disruption schedule that ran, stamped at dispatch (audit WP 8).
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Stamped at dispatch (audit WP 8).
 
 ### `engine_id`
 
@@ -515,7 +529,7 @@ The registered engine the run was dispatched to (`sim_engines`). Dispatch refuse
 
 ### `run_spec`
 
-Everything the RunKey hashes, as data: the engine (id, slug, version, code_version as registered at dispatch), `policy_hash`, the graph term, the scenario row minus its identity and presentation columns, and `protocol_overrides`. Every binding of the run resolves from here with no live read. NULL for runs dispatched before WP 10.4. `run_key_version` says which graph term: 1 is `graph_hash` (the composite), 2 — every run since WP 11.2 — is `simulation_hash`, the scope the engine reads. A spec is never rewritten, so a v1 key never equals a v2 key.
+Everything that identifies the run, as data: the engine and its build, the hash of the policies, the hash of the data the engine reads, the settings of the scenario and the deviations from the Validated Model. It is never rewritten. Empty for older runs.
 
 | | |
 |---|---|
@@ -527,9 +541,11 @@ Everything the RunKey hashes, as data: the engine (id, slug, version, code_versi
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> What the RunKey hashes; every binding resolves from here with no live read. The scenario row goes in minus its identity and presentation columns. NULL before WP 10.4. `run_key_version` says which graph term: 1 is `graph_hash` (the composite), 2, every run since WP 11.2, is `simulation_hash`; a v1 key never equals a v2 key.
+
 ### `run_key`
 
-sha256 of `run_spec` — the run's identity. Identical submissions share it: `create_simulation_run` offers a completed run with this key for reuse and attaches a second submission to one in flight. NULL before WP 10.4.
+The identity of the run: a hash of `run_spec`. The same request has the same key, so a finished run is offered again instead of being calculated twice. Empty for older runs.
 
 | | |
 |---|---|
@@ -540,6 +556,8 @@ sha256 of `run_spec` — the run's identity. Identical submissions share it: `cr
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> sha256. `create_simulation_run` offers a completed run with this key for reuse and attaches a second submission to one in flight. NULL before WP 10.4.
 
 ### `protocol_overrides`
 
@@ -557,7 +575,7 @@ Deviations from the Validated Model's protocol, as the caller stated them; `{}` 
 
 ### `exploratory`
 
-The run followed no Validated Model, or was dispatched explicitly as exploratory. Never false for a run with no model. Badged everywhere and excluded from surrogate training (WP 10.5, 10.8). Backfilled as `model_validation_id IS NULL`.
+True when the run follows no Validated Model, or when a person asked for an exploratory run. The screens mark such a run.
 
 | | |
 |---|---|
@@ -569,9 +587,11 @@ The run followed no Validated Model, or was dispatched explicitly as exploratory
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Never false for a run with no model. Excluded from surrogate training (WP 10.5, 10.8). Backfilled as `model_validation_id IS NULL`.
+
 ### `series_object`
 
-The run's weekly series object in the private `run-results` bucket, `<project_id>/<run_id>/series.parquet` — zstd Parquet, long form (one row per replication and week, one column per series). When set, the replication rows hold `time_series = {}` and `runSeries.ts` hydrates them through a signed URL `sim- command` mints. NULL for a run whose series are in its rows (before WP 10.6, browser-computed runs, or a failed upload — the worker keeps the JSONB rather than lose it) and for a run whose series expired.
+The file with the run's weekly values, in a private store: `<project_id>/<run_id>/series.parquet`, one row per replication and week, one column per measure. Empty when the values are in `run_replications` (older runs, runs in the browser, a failed upload) or when they were deleted.
 
 | | |
 |---|---|
@@ -582,6 +602,8 @@ The run's weekly series object in the private `run-results` bucket, `<project_id
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> zstd Parquet in the `run-results` bucket. When set, the replication rows hold `time_series = {}` and `runSeries.ts` hydrates them through a signed URL `sim-command` mints. Runs before WP 10.6 keep them in their rows; after a failed upload the worker keeps the JSONB rather than lose it.
 
 ### `series_bytes`
 
@@ -641,7 +663,7 @@ When `sweep_expired_run_series` removed the series (object, JSONB, per-item rows
 
 ### `hash_simulation`
 
-The simulation scope's hash — the `inputs` domain of the run's snapshot, what the engine read (WP 11.2, §4 D260). RunKey v2 hashes it, so a deep-tier upload no run reads does not make an identical simulation a new key. Read by `create_simulation_run` off the snapshot row itself; history learnt it from its own snapshot. NULL where the run has no snapshot that carries one.
+The hash of the data the engine read. It is part of the run's identity, so a new deep-tier file, which no run reads, does not turn the same simulation into another run. Empty where the run's copy of the data carries none.
 
 | | |
 |---|---|
@@ -652,6 +674,8 @@ The simulation scope's hash — the `inputs` domain of the run's snapshot, what 
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> The `inputs` domain of the run's snapshot (WP 11.2, §4 D260), hashed by RunKey v2. Read by `create_simulation_run` off the snapshot row itself; history learnt it from its own snapshot.
 
 ### `simulation_version_id`
 
@@ -670,7 +694,7 @@ The simulation scope's level version the run computed over ("simulation inputs v
 
 ### `calendar_start`
 
-Run week 0's calendar date — `projects.simulation_start` as it stood when the run was inserted, stamped by the `simulation_runs_calendar_ins` trigger and never changed after (PLAN.md §4 D318). Every date shown for this run's weeks reads it, never the project's current start. NULL when the project had no start. The engine never reads a calendar date, so it is not in `run_spec` and moves no RunKey.
+The date of run week 0: the project's start date at the moment the run was started. It never changes, and every date shown for this run uses it. Empty when the project had no start date. The engine reads no dates.
 
 | | |
 |---|---|
@@ -682,9 +706,11 @@ Run week 0's calendar date — `projects.simulation_start` as it stood when the 
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> `projects.simulation_start`, stamped by the `simulation_runs_calendar_ins` trigger (PLAN.md §4 D318). Not in `run_spec`, so it moves no RunKey.
+
 ### `calendar_start_source`
 
-How `calendar_start` was recorded: 'dispatch' (stamped at insert) or 'backfill' (filled by `20261101000001` for a run that predates the column, from the project's start as of that day — the run itself recorded none, and the reproducibility record and Compare say so). NULL exactly when `calendar_start` is (CHECK).
+How `calendar_start` was recorded: `dispatch` (when the run was started) or `backfill` (filled in later for an older run, from the start date the project had on that day).
 
 | | |
 |---|---|
@@ -695,6 +721,8 @@ How `calendar_start` was recorded: 'dispatch' (stamped at insert) or 'backfill' 
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> The backfill is `20261101000001`; the run itself recorded none, and the reproducibility record and Compare say so. NULL exactly when `calendar_start` is (CHECK).
 
 ## Indexes
 
@@ -707,6 +735,6 @@ How `calendar_start` was recorded: 'dispatch' (stamped at insert) or 'backfill' 
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/simulation_runs.contract.yaml`, table created by `20260607121406_fcbd47e9-93de-4b3b-988f-7f4718159c91.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

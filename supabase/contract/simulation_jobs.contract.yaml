@@ -105,15 +105,14 @@ fields:
     type: "uuid"
     unit: null
     unit_source: none
-    meaning: >-
-      The owning project. `REFERENCES projects ON DELETE CASCADE`, declared
-      inline in `20250913085427`.
+    meaning: "The project. Deleted with it."
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "`REFERENCES projects ON DELETE CASCADE`, declared inline in `20250913085427`."
   simulation_result_id:
     type: "uuid"
     unit: null
@@ -291,7 +290,7 @@ fields:
     resolution: null
   estimated_duration_seconds:
     type: "integer"
-    unit: "second"
+    unit: "seconds"
     unit_source: fixed
     meaning: >-
       The runner's guess at how long the job would take — the last runner
@@ -393,13 +392,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The external `ml-service`'s text key for the job — the column that
-      service updated rows BY. Added by `20250914113757` (nullable), which
-      backfilled it with `id::text` for every row existing at that moment, then
-      gave it `simulation_jobs_job_id_key UNIQUE`. Rows queued afterwards by
-      `simulation-runner` did not set it, so it is NULL wherever the service
-      never claimed the job — and a plain unique constraint permits any number
-      of NULLs.
+      The name the former simulation service gave the job. Empty wherever that service never
+      took the job.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -408,20 +402,24 @@ fields:
     resolution: null
     note: >-
       This is the column the shadowed definition disagreed about: the aborted
-      `20250914113723` declared it `TEXT UNIQUE NOT NULL`. The resolution and
-      its evidence are in the table note. NOT the key
-      `simulation_job_magnitudes.job_id` holds — that one is a uuid and points
-      at `id`.
+      `20250914113723` declared it `TEXT UNIQUE NOT NULL`. The resolution and its evidence
+      are in the table note. NOT the key `simulation_job_magnitudes.job_id` holds — that one
+      is a uuid and points at `id`. The external `ml-service`'s text key, the column that
+      service updated rows BY. Added by `20250914113757` (nullable), which backfilled it
+      with `id::text` for every row existing at that moment, then gave it
+      `simulation_jobs_job_id_key UNIQUE`; a plain unique constraint permits any number of
+      NULLs.
   current_stage:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      A human-readable stage label the external service reported while the job
-      ran ("Initializing", …, "Completed"). Added by `20250914113757`.
+      The stage the former simulation service reported while the job ran, from
+      “Initializing” to “Completed”.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "Added by `20250914113757`."

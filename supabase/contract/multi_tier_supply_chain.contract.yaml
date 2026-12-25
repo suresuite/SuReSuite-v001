@@ -80,13 +80,14 @@ fields:
     type: uuid
     unit: null
     unit_source: none
-    meaning: The project this edge belongs to, by uuid (G1).
+    meaning: "The project this connection belongs to."
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: "set by the writer from the project, never from a file"}
     surfaces: []
     resolution: null
+    note: "By uuid (G1)."
   plant_name:
     type: text
     unit: null

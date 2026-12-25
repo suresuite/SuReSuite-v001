@@ -91,7 +91,7 @@ fields:
     resolution: null
   execution_time_seconds:
     type: "numeric"
-    unit: "second"
+    unit: "seconds"
     unit_source: fixed
     meaning: "Wall-clock time the legacy run took, as the service measured it."
     grain: level
@@ -127,7 +127,7 @@ fields:
     note: "NOT TRACED: telemetry from the retired `ml-service`, read by nothing that still runs."
   data_processing_time_seconds:
     type: "numeric"
-    unit: "second"
+    unit: "seconds"
     unit_source: fixed
     meaning: "The part of the run spent loading and preparing project data."
     grain: level

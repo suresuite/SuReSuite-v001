@@ -1,237 +1,174 @@
 // The unit table is READ, not restated (§6.3 marks this page G).
 //
-// `UNIT_DAYS` is imported live from the one table this repository has —
+// `UNIT_DAYS` is imported live from the one table this repository has,
 // `supabase/functions/_shared/grading.ts`, which is dependency-free TypeScript
 // precisely so that the browser, the edge functions and the tests can all read
 // the same object. `contract:units -- --check` generates the SQL mirror from it
 // and `unitTableParity.test.ts` pins TypeScript, SQL and Python against each
 // other, so a unit added to one and not the others fails the build.
 //
-// The alternative — a table of spellings typed into this page — is D10 with
-// extra steps: the defect where `quarter` matched none of three SQL branches
-// and a quarterly rate was silently read as a weekly one, 13x its real value.
+// Which column takes which unit is the planner's question and belongs to
+// "Units and time periods". This page keeps the complete lists.
 
 import { useMemo } from "react";
-import { Badge } from "@/components/ui/badge";
-import { PageTitle, Section, P, Key, Callout, Defs, Prose, Provenance, Term, DocLink } from "@/components/docs/prose";
+import {
+  Callout, Defs, DocLink, DocPageTitle, DocTable, P, Prose, Provenance, RelatedCards, Section, Term,
+} from "@/components/docs/prose";
 import { UNIT_DAYS } from "../../../../supabase/functions/_shared/grading";
 import { REFERENCE_TABLES } from "@/components/docs/generated/reference.generated";
 
-/** Spellings grouped by the period they mean. */
+/** The word a reader would call each period by; the other spellings follow it. */
+const NAMES = ["day", "week", "month", "quarter", "year"];
+
+/** Spellings grouped by the period they mean, shortest period first. */
 function periods() {
-  const byDays = new Map<number, string[]>();
-  for (const [spelling, days] of Object.entries(UNIT_DAYS)) {
-    if (!byDays.has(days)) byDays.set(days, []);
-    byDays.get(days)!.push(spelling);
-  }
-  return [...byDays.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([days, spellings]) => ({ days, spellings: spellings.sort() }));
+  return NAMES.map((name) => ({
+    name,
+    days: UNIT_DAYS[name],
+    spellings: Object.keys(UNIT_DAYS).filter((s) => UNIT_DAYS[s] === UNIT_DAYS[name]),
+  }));
 }
 
-/** Every described column that declares a unit, from the contract. */
-function unitedColumns() {
-  const out: { table: string; column: string; unit: string }[] = [];
+/** Every described column that has a unit, grouped by the unit. */
+function columnsByUnit() {
+  const by = new Map<string, { table: string; column: string }[]>();
   for (const t of REFERENCE_TABLES) {
     for (const c of t.columns) {
-      if (c.unit) out.push({ table: t.table, column: c.csvHeader ?? c.name, unit: c.unit });
+      if (!c.unit) continue;
+      if (!by.has(c.unit)) by.set(c.unit, []);
+      by.get(c.unit)!.push({ table: t.table, column: c.name });
     }
   }
-  return out.sort((a, b) => a.unit.localeCompare(b.unit) || a.table.localeCompare(b.table));
+  return [...by.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 }
 
 export default function UnitsAndConventions() {
   const rows = useMemo(periods, []);
-  const united = useMemo(unitedColumns, []);
-  const spellingCount = Object.keys(UNIT_DAYS).length;
+  const units = useMemo(columnsByUnit, []);
+  const count = units.reduce((n, [, cols]) => n + cols.length, 0);
 
   return (
     <>
-      <PageTitle lead="Every unit the system understands, what each one means, and where the definition lives.">
-        Units &amp; conventions
-      </PageTitle>
+      <DocPageTitle slug="units-and-conventions" />
 
-      <Section id="time-periods" title="Time periods">
+      <Section id="time-periods" title="How to spell a period">
         <P>
-          Wherever you give a period — a lead time, a rate, a window — you may spell it any of
-          the ways below. They are understood identically, and anything not on this list is
-          rejected at upload rather than guessed at.
+          In a file, the period stands in a column of its own, for example <Term>week</Term> in <Term>time_unit</Term>. These
+          words are accepted, in small or capital letters:
         </P>
-        <Key>
-          {spellingCount} accepted spellings, {rows.length} distinct periods. One table, read by
-          the browser, the database and the engine alike.
-        </Key>
-
-        <div className="overflow-x-auto rounded-sm border border-border bg-card shadow-xs">
-          <table className="w-full min-w-[520px] border-collapse">
-            <caption className="sr-only">Accepted unit spellings and their length in days</caption>
-            <thead>
-              <tr>
-                {["Period", "In days", "Ways you may write it"].map((h, i) => (
-                  <th
-                    key={i}
-                    scope="col"
-                    className={`p-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground ${
-                      i === 1 ? "text-right" : "text-left"
-                    }`}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.days} className="border-t border-border align-top">
-                  <th
-                    scope="row"
-                    className="sticky left-0 z-[1] bg-card p-3 text-left font-medium md:static md:bg-transparent"
-                  >
-                    {r.spellings[0]}
-                  </th>
-                  <td className="whitespace-nowrap p-3 text-right font-mono text-[12px] tabular-nums text-muted-foreground">
-                    {r.days}
-                  </td>
-                  <td className="p-3">
-                    <ul className="flex flex-wrap gap-1.5">
-                      {r.spellings.map((s) => (
-                        <li key={s}>
-                          <span className="rounded-sm border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                            {s}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <Callout title="Why a month is 30.4375 days">
-          <p>
-            It is a year divided by twelve, and a year is 365.25 days — the average that accounts
-            for leap years. Using 30 or 31 would make a monthly rate drift against a yearly one,
-            and the drift would show up as a small unexplained difference in a result nobody
-            could trace. The quarter follows from the same arithmetic.
-          </p>
-        </Callout>
+        <DocTable
+          caption="Accepted words for a period"
+          head={["Period", "Days", "You may write"]}
+          rows={rows.map((r) => [
+            r.name.charAt(0).toUpperCase() + r.name.slice(1),
+            String(r.days),
+            <span key="s" className="flex flex-wrap gap-1.5">
+              {r.spellings.map((s) => <Term key={s}>{s}</Term>)}
+            </span>,
+          ])}
+        />
+        <P>
+          The upload refuses any other word. Only the <DocLink to="demand-forecasts">forecast file</DocLink> is stricter: it
+          takes <Term>week</Term> and <Term>month</Term>, and it uses the real calendar months.
+        </P>
+        <P>
+          A year counts as 365.25 days, because every fourth year is one day longer. A month is a twelfth of that, and a
+          quarter is a fourth of it.
+        </P>
       </Section>
 
-      <Section id="one-table" title="One table, three languages">
+      <Section id="one-table" title="What happens to the number">
         <P>
-          Conversion is defined exactly once, in TypeScript. The database's version is{" "}
-          <strong className="text-foreground">generated</strong> from it, and the engine's Python
-          copy is checked against it on every build. Adding a unit to one and not the others
-          fails CI.
+          When you accept a file, every amount becomes an amount per week, and every time becomes weeks. The converted number
+          is the one the application stores and shows. 433 units per month become 433 ÷ 30.4375 × 7 = 99.58 per week. Only a
+          forecast keeps its months.
         </P>
-        <Callout tone="law" title="This is a fix, not a design flourish">
+        <Callout tone="note" title="A run rounds times to whole weeks">
           <p>
-            There used to be three conversions. Two agreed; the third lived in a database view as
-            a handful of pattern matches with a catch-all, so a row quoted in{" "}
-            <Term>quarter</Term> matched none of them, fell through to the catch-all, and was
-            read as weekly — thirteen times its real value, silently, on that product's demand.
-            Nothing failed. The number was simply wrong.
+            10 days are stored as 1.43 weeks, but a run waits 1 week. A delivery takes at least one week, however short its
+            time is.
           </p>
         </Callout>
         <P>
-          Conversion happens once, when data is promoted into your project, and nothing
-          downstream converts anything again. That is what stops a value being converted twice —
-          the failure that turns a week into a month and looks entirely ordinary on screen. See{" "}
-          <DocLink to="how-your-data-flows">How your data flows</DocLink>.
+          <DocLink to="units-and-time-periods">Units and time periods</DocLink> says which column of a file takes which unit.
         </P>
       </Section>
 
-      <Section id="fields-with-units" title="Fields that carry a unit">
-        <P>
-          {united.length} described fields declare a unit. Where a field's unit is set by another
-          column — a lane's lead time reading its own <Term>lead_time_unit</Term> — that is
-          recorded against the field in <DocLink to="all-tables">All tables</DocLink>.
-        </P>
-        <div className="overflow-x-auto rounded-sm border border-border bg-card shadow-xs">
-          <table className="w-full min-w-[480px] border-collapse">
-            <caption className="sr-only">Described fields that declare a unit</caption>
-            <thead>
-              <tr>
-                {["Field", "Table", "Unit"].map((h) => (
-                  <th
-                    key={h}
-                    scope="col"
-                    className="p-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {united.map((u) => (
-                <tr key={`${u.table}.${u.column}`} className="border-t border-border">
-                  <th
-                    scope="row"
-                    className="sticky left-0 z-[1] bg-card p-3 text-left font-normal md:static md:bg-transparent"
-                  >
-                    <span className="font-mono text-[12px] text-foreground">{u.column}</span>
-                  </th>
-                  <td className="p-3 font-mono text-[12px] text-muted-foreground">{u.table}</td>
-                  <td className="p-3 text-[12px] text-muted-foreground"><Prose text={u.unit} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Section>
-
-      <Section id="other-conventions" title="Other conventions">
+      <Section id="other-conventions" title="Money, shares, numbers and dates">
         <Defs
           items={[
             {
               term: "Money",
-              def: "Prices and costs are plain numbers in one currency of your choosing, consistently across a project. The system does no conversion and holds no exchange rates — a project mixing currencies produces arithmetic nobody should act on.",
+              def: "Use one currency in all files. No column names it and nothing converts it. The screens print € whatever you use.",
             },
             {
-              term: "Percentages",
-              def: "Fields named as a percentage are given as a percentage, not a fraction: a holding cost of 20% is 20, not 0.2. The field's own entry in All tables states which it expects.",
+              term: "Shares",
+              def: (
+                <>
+                  In a file, write a number from 0 to 1: a holding cost of 20% is <Term>0.2</Term>. The upload refuses{" "}
+                  <Term>20</Term>. One column is different: <Term>sla_fill_floor_pct</Term> in the customers file takes 95 for
+                  95%. On a screen, the label says whether it wants % or a number such as 0.2.
+                </>
+              ),
             },
             {
-              term: "Quantities",
-              def: "Counts of physical units, consistent within a material. The system does not convert kilograms to units or pallets to cases.",
+              term: "Numbers",
+              def: (
+                <>
+                  The decimal sign is a point: <Term>12.5</Term>. Do not separate thousands. <Term>12.000</Term> is read as 12,
+                  without a message. See <DocLink to="uploading-data#file-format">How the file must look</DocLink>.
+                </>
+              ),
             },
             {
-              term: "The simulation clock",
-              def: "The engine advances one week at a time. Periods you supply in other units are converted to weeks on the way in, so a lead time of 10 days becomes a lead time the engine reads in weeks.",
+              term: "Amounts",
+              def: "Count one material in one unit everywhere. Nothing converts kilograms into pieces or pallets into boxes.",
             },
+            { term: "Dates", def: <>Year, month, day: <Term>2026-01-31</Term>.</> },
             {
-              term: "Dates",
-              def: "Calendar dates are ISO — four-digit year, two-digit month, two-digit day.",
+              term: "Weeks of a run",
+              def: (
+                <>
+                  A run counts its weeks from 0. Week 0 begins on the start date of the project. See{" "}
+                  <DocLink to="glossary#run-week">run week</DocLink>.
+                </>
+              ),
             },
           ]}
         />
-        <Callout tone="limit" title="Consistency is yours to keep">
-          <p>
-            Nothing checks that every price in a project is in the same currency, or that every
-            quantity counts the same kind of thing. The unit table settles time; money and
-            quantity are conventions the software trusts you to hold. That is a real limit and it
-            belongs on <DocLink to="known-limits">Known limits</DocLink> rather than in a
-            footnote.
-          </p>
-        </Callout>
       </Section>
 
-      <Section id="where-defined" title="Where this is defined">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className="font-mono text-[10px]">
-            supabase/functions/_shared/grading.ts
-          </Badge>
-          <Badge variant="secondary" className="text-[10px]">UNIT_DAYS</Badge>
-        </div>
+      <Section id="fields-with-units" title="Every column that has a unit">
         <P>
-          This page imports that object directly rather than copying it, so the table above is
-          the table the software uses — not a description of it. For the narrative difference
-          between a lane's time unit and its lead time, see{" "}
-          <DocLink to="units-and-time-periods">Units and time periods</DocLink>.
+          {count} columns have a unit. The name leads to the column in <DocLink to="all-tables">All tables</DocLink>. This is
+          the stored unit: a file may use another period, as described above.
         </P>
+        <Defs
+          items={units.map(([unit, cols]) => ({
+            term: <Prose text={unit} />,
+            def: (
+              <ul className="flex flex-wrap gap-x-3 gap-y-1">
+                {cols.map((c) => (
+                  <li key={`${c.table}.${c.column}`} className="min-w-0 font-mono text-[12px] [overflow-wrap:anywhere]">
+                    <DocLink to={`all-tables#${c.table}.${c.column}`}>{c.table}.{c.column}</DocLink>
+                  </li>
+                ))}
+              </ul>
+            ),
+          }))}
+        />
+      </Section>
+
+      <Section id="where-defined" title="For developers">
+        <P>
+          The words and their days are defined once, as <Term>UNIT_DAYS</Term> in{" "}
+          <Term>supabase/functions/_shared/grading.ts</Term>. The first table on this page is read from there. The database and
+          the engine have copies, and a test fails when one of them differs.
+        </P>
+      </Section>
+
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["units-and-time-periods", "uploading-data"]} />
       </Section>
 
       <Provenance from="grading.ts::UNIT_DAYS, read directly, and the unit declarations in the data contract" />

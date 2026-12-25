@@ -107,17 +107,16 @@ fields:
     type: uuid
     unit: null
     unit_source: none
-    meaning: >-
-      The user whose preset this is, or NULL for a system preset. Half the
-      natural key — and the NULL half, which is why the pair behaves the way
-      `NULLS NOT DISTINCT` indexes elsewhere in this contract had to be made to
-      behave (§4 D5): without that, two system presets could share a slug.
+    meaning: "The user whose preset this is. Empty for a preset of the system."
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      Half the natural key, and the NULL half: without `NULLS NOT DISTINCT` (§4 D5) two
+      system presets could share a slug.
   bundle:
     type: jsonb
     unit: null
@@ -149,14 +148,15 @@ fields:
     type: timestamp with time zone
     unit: null
     unit_source: none
-    meaning: >-
-      When it was last changed. Maintained by a trigger where one exists; with no
-      writer at all today (D126) it equals `created_at` on every row.
+    meaning: "When it was last changed."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      Maintained by a trigger where one exists. Nothing in the application writes or reads
+      the table today (D126).
 
 surfaces: []

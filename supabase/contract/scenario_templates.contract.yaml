@@ -88,16 +88,16 @@ fields:
     type: text
     unit: null
     unit_source: none
-    meaning: >-
-      Which family of disruption this is. Free text with no vocabulary table behind it, so a
-      typo creates a category rather than failing — the same shape
-      `disruption_scenario_settings.key` carries (§16 · WP 6.4 slice 13).
+    meaning: "The family of the disruption, as free text."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      No vocabulary table behind it, so a typo creates a category rather than failing: the
+      same shape `disruption_scenario_settings.key` carries (§16 · WP 6.4 slice 13).
   severity:
     type: text
     unit: null
@@ -128,30 +128,34 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      THE DECISION SHAPE — the events, their timing and their targets, copied into a scenario
-      when the template is applied. **This is where D112 lives**: six of seven name a target
-      `_map_events` cannot resolve.
+      The events, their timing and their targets, copied into a scenario when the template
+      is used. The targets are placeholders such as `primary_supplier`. The engine skips an
+      event whose target is neither a supplier of the project nor the plant.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      THE DECISION SHAPE. `_map_events` in `project_map.py` resolves targets; §4 D112 is the
+      same defect in the shipped stress presets.
   suggested_playbook_name:
     type: text
     unit: null
     unit_source: none
     meaning: >-
-      The recovery playbook this scenario is usually paired with, BY NAME rather than by id. A
-      name is not a join key (G1) and this one is resolved at apply time, so a renamed playbook
-      silently stops matching — recorded here rather than fixed, because the fix is a decision
-      about what a suggestion IS.
+      The recovery playbook this scenario is usually paired with, by name. A renamed
+      playbook is no longer found.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      A name is not a join key (G1) and this one is resolved at apply time. Recorded here
+      rather than fixed, because the fix is a decision about what a suggestion IS.
   horizon_days:
     type: integer
     unit: null

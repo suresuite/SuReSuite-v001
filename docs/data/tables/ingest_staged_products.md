@@ -58,31 +58,31 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate key for one staged row. The staging tables carry no natural key on purpose: they hold what a source SAID, including whatever duplicates it said it with, and deduplication is a decision made at promotion (WP 3.3), not a constraint that silently discards a source row before anybody has seen it. |
+| `id` 🔑 | — | `uuid` | — | — | The number of this waiting row. A source may send the same row twice: both are kept here, and what to do with them is decided when the rows are accepted. |
 | `ingest_run_id` | — | `uuid` | — | — | The run that staged this row. The owner: staged rows cascade with their run, and the run is what carries the project, the source kind and the approval. |
-| `link_id` | — | `uuid` | — | — | The ERP link the row came through, or NULL for a source that has none. Redundant with the run's own `link_id` and kept because the connector writes it; the RUN is the authority (I1) and a reader that disagrees should believe the run. |
-| `external_id` | — | `text` | — | — | The row's identifier IN THE SOURCE, exactly as the source spells it. Never trimmed or case-folded here: tier 1 holds what arrived, and normalizing at this tier would destroy the evidence that a source sent `" MAT-1 "` (D8). |
-| `sku` | — | `text` | — | — | The source's stock-keeping unit. Becomes `products.product_id` at promotion when present, which is why a source with no SKU falls back to `external_id` — stated here because a silent fallback is exactly what I6 forbids. |
-| `name` | — | `text` | — | — | The item's display name in the source. Never a join key (G1). |
+| `link_id` | — | `uuid` | — | — | The connection the row came through. Empty for a source that has none. Where it differs from the connection of the run (`ingest_runs`), the run is right. |
+| `external_id` | — | `text` | — | — | The row's identifier in the source, spelled exactly as the source sent it, spaces included. |
+| `sku` | — | `text` | — | — | The source's stock-keeping unit. It becomes the product's code when the row is accepted. A source without one uses `external_id` instead. |
+| `name` | — | `text` | — | — | The item's name in the source. For display only. |
 | `product_type` | — | `text` | — | — | finished_good, subassembly or raw_material as the SOURCE classifies it. Not CHECK-constrained: the vocabulary is the source's, and forcing it into ours at tier 1 would be normalizing before anybody has looked. |
-| `unit_of_measure` | — | `text` | — | — | The unit the source quotes quantities in, in the source's own vocabulary (EA, KG, M). Recorded, NOT converted: `normalize-at-promotion` (I3) says units normalize on the way into tier 2 and nowhere else. |
-| `lead_time_days` | — | `numeric` | `day` | — | The source's replenishment lead time for the item, in DAYS as the source states it. |
+| `unit_of_measure` | — | `text` | — | — | The unit in which the source states quantities, in its own words (EA, KG, M). It is recorded, not converted. |
+| `lead_time_days` | — | `numeric` | `days` | — | The source's replenishment lead time for the item, in DAYS as the source states it. |
 | `moq` | — | `numeric` | — | — | Minimum order quantity in the source's own unit of measure. |
 | `unit_cost` | — | `numeric` | — | — | The source's unit cost, in the source's currency. No currency column exists — the connector never sent one — so a multi-currency source would need one before this value could be compared with anything. |
-| `supplier_name` | — | `text` | — | — | The supplier the source names for this item, as free text. A NAME, and therefore never a join key (G1) — resolving it to a `suppliers` row is a decision the review screen will have to surface, not one to make silently. |
+| `supplier_name` | — | `text` | — | — | The supplier the source names for this item, as text. It is not matched with your suppliers. |
 | `supplier_number` | — | `text` | — | — | The supplier's identifier in the source system. This is the one that can resolve to a supplier, and it still does not today. |
-| `cycle_time_seconds` | — | `numeric` | `second` | — | Production cycle time per unit, in seconds, as the source states it. |
+| `cycle_time_seconds` | — | `numeric` | `seconds` | — | Production cycle time per unit, in seconds, as the source states it. |
 | `raw` | — | `jsonb` | — | — | The complete source row, verbatim. The reason a field the mapper does not yet understand is not lost: when a column turns out to matter, the answer for rows already staged is in here rather than in a re-sync. |
 | `diff_state` | — | `text` | — | — | new, changed, unchanged or removed_upstream — what the sync decided this row is, relative to the live tier-2 table. `removed_upstream` is the one with teeth: it is NEVER promoted, because a source dropping a row is not authority to delete the project's row. |
 | `staged_at` | — | `timestamp with time zone` | — | — | When the row landed in staging. Server-stamped, and it is what the promotion copies into `products.source_synced_at`, so a live row can say how old the source data behind it is. |
 | `source_kind` | — | `text` | — | — | csv, orbit-mrp or api — where this row came from. CHECK-constrained, and it matches its run's value for every row any current writer produces. |
-| `fact_class` | — | `text` | — | — | master or transactional. Master rows describe things that persist — an item, a BOM, a supplier; transactional rows describe events with a date. Nothing stages transactional rows yet; the vocabulary exists so WP 3.2's parser has one to declare against rather than inventing one per file. |
+| `fact_class` | — | `text` | — | — | `master` or `transactional`. Master rows describe things that last, such as an item or a BOM; transactional rows describe events with a date. Every row here is `master` today. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate key for one staged row. The staging tables carry no natural key on purpose: they hold what a source SAID, including whatever duplicates it said it with, and deduplication is a decision made at promotion (WP 3.3), not a constraint that silently discards a source row before anybody has seen it.
+The number of this waiting row. A source may send the same row twice: both are kept here, and what to do with them is decided when the rows are accepted.
 
 | | |
 |---|---|
@@ -93,6 +93,8 @@ Surrogate key for one staged row. The staging tables carry no natural key on pur
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> The staging tables carry no natural key on purpose; deduplication is a decision of the promotion (WP 3.3), not a constraint that silently discards a source row.
 
 ### `ingest_run_id`
 
@@ -113,7 +115,7 @@ The run that staged this row. The owner: staged rows cascade with their run, and
 
 ### `link_id`
 
-The ERP link the row came through, or NULL for a source that has none. Redundant with the run's own `link_id` and kept because the connector writes it; the RUN is the authority (I1) and a reader that disagrees should believe the run.
+The connection the row came through. Empty for a source that has none. Where it differs from the connection of the run (`ingest_runs`), the run is right.
 
 | | |
 |---|---|
@@ -126,9 +128,11 @@ The ERP link the row came through, or NULL for a source that has none. Redundant
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Redundant with the run's own `link_id` and kept because the connector writes it; the RUN is the authority (I1).
+
 ### `external_id`
 
-The row's identifier IN THE SOURCE, exactly as the source spells it. Never trimmed or case-folded here: tier 1 holds what arrived, and normalizing at this tier would destroy the evidence that a source sent `" MAT-1 "` (D8).
+The row's identifier in the source, spelled exactly as the source sent it, spaces included.
 
 | | |
 |---|---|
@@ -140,9 +144,11 @@ The row's identifier IN THE SOURCE, exactly as the source spells it. Never trimm
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Never trimmed or case-folded here: normalizing at tier 1 would destroy the evidence that a source sent `" MAT-1 "` (D8).
+
 ### `sku`
 
-The source's stock-keeping unit. Becomes `products.product_id` at promotion when present, which is why a source with no SKU falls back to `external_id` — stated here because a silent fallback is exactly what I6 forbids.
+The source's stock-keeping unit. It becomes the product's code when the row is accepted. A source without one uses `external_id` instead.
 
 | | |
 |---|---|
@@ -154,9 +160,11 @@ The source's stock-keeping unit. Becomes `products.product_id` at promotion when
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> `products.product_id` at promotion. Stated here because a silent fallback is exactly what I6 forbids.
+
 ### `name`
 
-The item's display name in the source. Never a join key (G1).
+The item's name in the source. For display only.
 
 | | |
 |---|---|
@@ -167,6 +175,8 @@ The item's display name in the source. Never a join key (G1).
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Never a join key (G1).
 
 ### `product_type`
 
@@ -186,7 +196,7 @@ finished_good, subassembly or raw_material as the SOURCE classifies it. Not CHEC
 
 ### `unit_of_measure`
 
-The unit the source quotes quantities in, in the source's own vocabulary (EA, KG, M). Recorded, NOT converted: `normalize-at-promotion` (I3) says units normalize on the way into tier 2 and nowhere else.
+The unit in which the source states quantities, in its own words (EA, KG, M). It is recorded, not converted.
 
 | | |
 |---|---|
@@ -198,7 +208,7 @@ The unit the source quotes quantities in, in the source's own vocabulary (EA, KG
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Nothing converts it yet. The promotion this sits behind writes only identity and name, so no quantity crosses the tier boundary and no conversion can be silently wrong. WP 3.3 is where the conversion lands, and this column is its input.
+> Nothing converts it yet. The promotion this sits behind writes only identity and name, so no quantity crosses the tier boundary and no conversion can be silently wrong. WP 3.3 is where the conversion lands, and this column is its input. `normalize-at-promotion` (I3): units normalize on the way into tier 2 and nowhere else.
 
 ### `lead_time_days`
 
@@ -208,7 +218,7 @@ The source's replenishment lead time for the item, in DAYS as the source states 
 |---|---|
 | Type | `numeric` |
 | Grain | `level` |
-| Unit | `day` — fixed |
+| Unit | `days` — fixed |
 | Added by | `20260829120000_erp_connector_phase1_2.sql` |
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
@@ -250,7 +260,7 @@ The source's unit cost, in the source's currency. No currency column exists — 
 
 ### `supplier_name`
 
-The supplier the source names for this item, as free text. A NAME, and therefore never a join key (G1) — resolving it to a `suppliers` row is a decision the review screen will have to surface, not one to make silently.
+The supplier the source names for this item, as text. It is not matched with your suppliers.
 
 | | |
 |---|---|
@@ -261,6 +271,8 @@ The supplier the source names for this item, as free text. A NAME, and therefore
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> A NAME, never a join key (G1): resolving it to a `suppliers` row is a decision the review screen will have to surface, not one to make silently.
 
 ### `supplier_number`
 
@@ -284,7 +296,7 @@ Production cycle time per unit, in seconds, as the source states it.
 |---|---|
 | Type | `numeric` |
 | Grain | `level` |
-| Unit | `second` — fixed |
+| Unit | `seconds` — fixed |
 | Added by | `20260829120000_erp_connector_phase1_2.sql` |
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
@@ -356,7 +368,7 @@ csv, orbit-mrp or api — where this row came from. CHECK-constrained, and it ma
 
 ### `fact_class`
 
-master or transactional. Master rows describe things that persist — an item, a BOM, a supplier; transactional rows describe events with a date. Nothing stages transactional rows yet; the vocabulary exists so WP 3.2's parser has one to declare against rather than inventing one per file.
+`master` or `transactional`. Master rows describe things that last, such as an item or a BOM; transactional rows describe events with a date. Every row here is `master` today.
 
 | | |
 |---|---|
@@ -368,7 +380,7 @@ master or transactional. Master rows describe things that persist — an item, a
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Every connector row is `master`, which is a fact about the connector and not a placeholder: it pulls products, BOM versions and BOM lines. The backfill therefore states something true, and then the DEFAULT is dropped so the next source has to answer the question itself.
+> Every connector row is `master`, which is a fact about the connector and not a placeholder: it pulls products, BOM versions and BOM lines. The backfill therefore states something true, and then the DEFAULT is dropped so the next source has to answer the question itself. The vocabulary exists so WP 3.2's parser has one to declare against rather than inventing one per file.
 
 ## Indexes
 
@@ -378,6 +390,6 @@ master or transactional. Master rows describe things that persist — an item, a
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/ingest_staged_products.contract.yaml`, table created by `20260829120000_erp_connector_phase1_2.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

@@ -12,13 +12,11 @@ table: run_decision_traces
 tier: "5"
 schema_name: public
 grain: >-
-  One week of one INSPECTION run's decision trace: every policy decision the
-  engine recorded that week, in the order it recorded them — among them each
-  message the coordinating agents (P-X.2) sent, recorded as `msg_<performative>`.
-  Written ONLY for an inspection run (exactly one replication, engine trace
-  raised to full debug), because the engine keeps no trace otherwise; every
-  other run has no rows here. Tier 5 — a RESULT of one run, input to nothing; a
-  row is superseded by re-running, never edited.
+  One week of one INSPECTION run: every decision the engine recorded that week, in the order
+  it recorded them, with each message the coordinating agents sent. Written ONLY for an
+  inspection run (exactly one replication, the engine's full record switched on), because
+  the engine keeps no such record otherwise; every other run has no rows here. A row is
+  replaced by running again, never edited.
 owner: engine
 
 natural_key_unique:
@@ -39,18 +37,19 @@ governance:
   rls_enabled: true
   note: >-
     No API role reads or writes the table: RLS is on with no policy, and
-    `anon`/`authenticated` hold no grant on it. ONE WRITER, the Fly worker with
-    the service role (`_write_decision_trace`, upserting on `(run_id, week)` in
-    chunks, which FAILS an inspection run rather than reporting it green when
-    the rows do not persist — the `run_item_series` rule). The browser engine
-    (Pyodide, as anon) does not write here, so a browser-computed inspection run
-    has no trace and the reader says so. ONE READ, `run_decision_trace(p_user_id,
-    p_run_id)`, SECURITY DEFINER, which names its reader and authorizes it by
-    `has_project_access` on the run's project (the D169 shape) — the reader is
-    client-asserted, as everywhere under this app's custom auth (D28).
-    `sweep_expired_run_series` deletes an expired run's rows with its per-item
-    series; deleting the run or the project removes them (`ON DELETE CASCADE`).
-    NOT AUDITED, and that is the tier: `audit-actor` covers tiers 2–4.
+    `anon`/`authenticated` hold no grant on it. ONE WRITER, the Fly worker with the service
+    role (`_write_decision_trace`, upserting on `(run_id, week)` in chunks, which FAILS an
+    inspection run rather than reporting it green when the rows do not persist — the
+    `run_item_series` rule). The browser engine (Pyodide, as anon) does not write here, so a
+    browser-computed inspection run has no trace and the reader says so. ONE READ,
+    `run_decision_trace(p_user_id, p_run_id)`, SECURITY DEFINER, which names its reader and
+    authorizes it by `has_project_access` on the run's project (the D169 shape) — the reader
+    is client-asserted, as everywhere under this app's custom auth (D28).
+    `sweep_expired_run_series` deletes an expired run's rows with its per-item series;
+    deleting the run or the project removes them (`ON DELETE CASCADE`). NOT AUDITED, and
+    that is the tier: `audit-actor` covers tiers 2–4. Tier 5, a RESULT of one run, input to
+    nothing. A message of the coordinating agents (P-X.2) is recorded as
+    `msg_<performative>`.
 
 surfaces:
   - page: "SimulationLab.tsx"
@@ -109,12 +108,11 @@ fields:
     resolution: null
   week:
     type: "integer"
-    unit: "week"
+    unit: "run week, counted from 0"
     unit_source: fixed
     meaning: >-
-      The engine's absolute week (0-based tick, warm-up included) the records
-      were made in — the same week an event's start and a risk signal's sensed
-      week are stated in. Half of the natural key.
+      The run week these records were made in. It counts from 0 and includes the
+      warm-up, like the start of a disruption.
     grain: identifier
     engine:
       consumed_by: "scsim_bridge.py::compute_run_from_project -> decision_trace.weeks[].week"
@@ -129,13 +127,10 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      That week's decision-trace records, in emission order. Each is one policy
-      decision as `scsim/scsim/core/decisions.py::DecisionLog.record` writes it —
-      the policy, the entity it acted on, a rationale code from that policy's
-      declared closed vocabulary (published in the registry export), the values
-      the rule read and what it did. A coordinating agent's message is a record
-      whose rationale is `msg_<performative>`, whose node is the sender and
-      whose inputs name the receiver, the subject and the negotiation round.
+      That week's decisions, in the order in which the engine recorded them. Each names the
+      policy, the item it acted on, a code for the reason, the values the rule read and what
+      it did. A message of a coordinating agent is a record whose code starts with `msg_`;
+      it names the sender, the receiver, the subject and the round of the negotiation.
     grain: level
     engine:
       consumed_by: "scsim_bridge.py::compute_run_from_project -> decision_trace.weeks[].records"
@@ -146,8 +141,10 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      DEFAULT `'[]'` and CHECK an array: a week with no row had no decision; a
-      row is never written empty by the worker.
+      DEFAULT `'[]'` and CHECK an array: a week with no row had no decision; a row is never
+      written empty by the worker. As `scsim/scsim/core/decisions.py::DecisionLog.record`
+      writes them. The rationale codes are each policy's declared closed vocabulary,
+      published in the registry export; a message's is `msg_<performative>`.
   run_records_dropped:
     type: "integer"
     unit: "count"

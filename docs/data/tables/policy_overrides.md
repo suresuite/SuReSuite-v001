@@ -97,11 +97,11 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `scope` | — | `text` | — | — | What KIND of thing the override targets — a supplier, a material, a plant, a customer/product pair. Decides how `target_key` is read. |
 | `target_key` | — | `text` | — | — | WHICH thing, in the scope's own spelling — a supplier_id, a material_id, or a composite like `customer::product`. |
 | `family` | — | `text` | — | — | Which policy family this patch belongs to — the same vocabulary as policy_defaults' jsonb columns. |
-| `patch` | — | `jsonb` | — | — | The fields this target overrides, and only those. A field absent from the patch keeps the bundle's value — which is exactly why D1 mattered: writing a field the user never supplied turned a default into a decision. |
+| `patch` | — | `jsonb` | — | — | The fields this target overrides, and only those. A field that is not in it keeps the project's default. |
 | `updated_by` | — | `uuid` | — | — | Who last wrote this patch. |
 | `updated_at` | — | `timestamp with time zone` | — | — | When the patch last changed. Server-set. |
 | `created_at` | — | `timestamp with time zone` | — | — | When the patch was created. Server-set. |
-| `seeded_from_hash` | — | `text` | — | — | WP 4.4 · the `current_graph_hash` of the moment this override was SEEDED from project data. NULL means a person TYPED it, and the NULL is meaningful rather than missing: a seeded override is a COPY of a number the dataset held, and a typed one is a DECISION. A copy goes stale when the dataset moves; a decision does not, and marking it stale would tell the engine to distrust the one number somebody actually chose. Written by `bulk_upsert_policy_overrides`, which reads the hash from the project ITSELF rather than taking one from the caller — a caller that can supply provenance can supply the wrong provenance. ON CONFLICT it is overwritten, so typing over a seeded override clears it. Freshness is COMPUTED from it by `freshness_of` and never written back (§4 D70). **THE ENGINE READS OVERRIDES, NOT THE GRID**, so a stale value here is a simulation-correctness problem rather than a display one. |
+| `seeded_from_hash` | — | `text` | — | — | For a value that was copied from the project's data: the hash of the data at that moment. Empty means that a person typed the value. A copy can go out of date when the data changes; a typed value is a decision and cannot. Typing over a copied value empties this column. |
 
 ## Each column in full
 
@@ -181,7 +181,7 @@ Which policy family this patch belongs to — the same vocabulary as policy_defa
 
 ### `patch`
 
-The fields this target overrides, and only those. A field absent from the patch keeps the bundle's value — which is exactly why D1 mattered: writing a field the user never supplied turned a default into a decision.
+The fields this target overrides, and only those. A field that is not in it keeps the project's default.
 
 | | |
 |---|---|
@@ -195,7 +195,7 @@ The fields this target overrides, and only those. A field absent from the patch 
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> What may be written here is one rule, `isPrefillPersistable`: an unsaved edit or a value the project data actually said. Never a default. Not every override the engine would honour is reachable from the grid — most per-node fields fall back to project defaults in the mapping (blueprint G1).
+> What may be written here is one rule, `isPrefillPersistable`: an unsaved edit or a value the project data actually said. Never a default. Not every override the engine would honour is reachable from the grid — most per-node fields fall back to project defaults in the mapping (blueprint G1). Which is exactly why D1 mattered: writing a field the user never supplied turned a default into a decision.
 
 ### `updated_by`
 
@@ -243,7 +243,7 @@ When the patch was created. Server-set.
 
 ### `seeded_from_hash`
 
-WP 4.4 · the `current_graph_hash` of the moment this override was SEEDED from project data. NULL means a person TYPED it, and the NULL is meaningful rather than missing: a seeded override is a COPY of a number the dataset held, and a typed one is a DECISION. A copy goes stale when the dataset moves; a decision does not, and marking it stale would tell the engine to distrust the one number somebody actually chose. Written by `bulk_upsert_policy_overrides`, which reads the hash from the project ITSELF rather than taking one from the caller — a caller that can supply provenance can supply the wrong provenance. ON CONFLICT it is overwritten, so typing over a seeded override clears it. Freshness is COMPUTED from it by `freshness_of` and never written back (§4 D70). **THE ENGINE READS OVERRIDES, NOT THE GRID**, so a stale value here is a simulation-correctness problem rather than a display one.
+For a value that was copied from the project's data: the hash of the data at that moment. Empty means that a person typed the value. A copy can go out of date when the data changes; a typed value is a decision and cannot. Typing over a copied value empties this column.
 
 | | |
 |---|---|
@@ -255,7 +255,7 @@ WP 4.4 · the `current_graph_hash` of the moment this override was SEEDED from p
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Provenance, not an engine input: it records where the patch beside it came from. The PATCH is what the engine reads.
+> Provenance, not an engine input: it records where the patch beside it came from. The PATCH is what the engine reads. WP 4.4. The `current_graph_hash` of the moment of seeding. Written by `bulk_upsert_policy_overrides`, which reads the hash from the project ITSELF rather than taking one from the caller: a caller that can supply provenance can supply the wrong provenance. Freshness is COMPUTED from it by `freshness_of` and never written back (§4 D70). THE ENGINE READS OVERRIDES, NOT THE GRID, so a stale value here is a simulation-correctness problem rather than a display one.
 
 ## Indexes
 
@@ -266,6 +266,6 @@ WP 4.4 · the `current_graph_hash` of the moment this override was SEEDED from p
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/policy_overrides.contract.yaml`, table created by `20260607055908_b3e74750-d55a-4eb6-8bdc-460bc4cb90a6.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

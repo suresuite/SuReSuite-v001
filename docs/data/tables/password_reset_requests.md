@@ -9,7 +9,7 @@
 
 **Tier G** — governance — identity, capability, delegation, audit · owned by `platform` · `public.password_reset_requests`
 
-**One row is** One "Forgot password?" request for one account, from the moment the person asks until a super admin resets the password or dismisses the request (PLAN.md §4 D251).
+**One row is** One “Forgot password?” request for one account, from the moment the person asks until a super admin resets the password or dismisses the request.
 
 ## Uniqueness
 
@@ -39,7 +39,7 @@ partially or get corrected — the write fails.
 | Row-level security | enabled |
 | Policies on the table | **none** |
 
-RLS on, NO policy and no table grant: which accounts asked for a reset is not one PostgREST query away. The one writer for a NEW row is `request_password_reset(p_email)`, callable by anyone signed out — it records a row only for an ACTIVE account, at most one open per account, and answers identically in every case so it cannot be used to discover which emails exist; it writes an access-plane `auth.password_reset_requested` audit row naming the account as TARGET and no actor, because whoever typed the email is not proven to be its holder. A request changes nothing about the account. Super admins list open requests through `admin_list_password_reset_requests`, close one as `dismissed` through `admin_dismiss_password_reset_request`, and `admin_reset_user_password` closes the account's open request as `resolved`; both write an `admin_audit_logs` row. The super admin's identity is client-asserted (§4 D28).
+RLS on, NO policy and no table grant: which accounts asked for a reset is not one PostgREST query away. The one writer for a NEW row is `request_password_reset(p_email)`, callable by anyone signed out — it records a row only for an ACTIVE account, at most one open per account, and answers identically in every case so it cannot be used to discover which emails exist; it writes an access-plane `auth.password_reset_requested` audit row naming the account as TARGET and no actor, because whoever typed the email is not proven to be its holder. A request changes nothing about the account. Super admins list open requests through `admin_list_password_reset_requests`, close one as `dismissed` through `admin_dismiss_password_reset_request`, and `admin_reset_user_password` closes the account's open request as `resolved`; both write an `admin_audit_logs` row. The super admin's identity is client-asserted (§4 D28). PLAN.md §4 D251.
 
 > **RLS is on and this table has no policy.** That is deny-all for every role except
 > `service_role`, which bypasses RLS. If a page reads this table directly and gets zero
@@ -155,6 +155,6 @@ The super admin who closed it; NULL while open, or once that account is deleted 
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/password_reset_requests.contract.yaml`, table created by `20261001000011_password_reset_requests.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

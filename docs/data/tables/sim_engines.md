@@ -9,7 +9,7 @@
 
 **Tier reference** — project-independent, versioned by vintage rather than by project · owned by `engine` · `public.sim_engines`
 
-**One row is** One row per simulation engine the platform knows: whether dispatch may use it (`status`) and which build the worker last reported running. scsim is the one active engine; the legacy worker engine is registered RETIRED — it stays frozen (CLAUDE.md's standing law) and is never offered. A run row names its engine (`simulation_runs.engine_id`) and the build is part of its RunKey.
+**One row is** One row per simulation engine the platform knows: whether runs may use it (`status`) and which build the simulation server last reported. `scsim` is the one active engine; the former engine is registered as retired and is never offered. A run names its engine (`simulation_runs.engine_id`), and the build is part of the run's identity.
 
 ## Uniqueness
 
@@ -46,7 +46,7 @@ partially or get corrected — the write fails.
 | Row-level security | enabled |
 | Policies on the table | 1 — **1 with no predicate** |
 
-A registry, not project data: read by everyone through `sim_engines_read` (`USING (true)`, select only), written by no API role. Rows are seeded by the migration; the one runtime writer is `sim_engine_report`, executable by the service role alone (the worker, at boot), which updates the row the worker runs and never creates one. Not audited: a reference table whose rows change by migration, and whose one runtime write is a build report stamped with `reported_at`.
+A registry, not project data: read by everyone through `sim_engines_read` (`USING (true)`, select only), written by no API role. Rows are seeded by the migration; the one runtime writer is `sim_engine_report`, executable by the service role alone (the worker, at boot), which updates the row the worker runs and never creates one. Not audited: a reference table whose rows change by migration, and whose one runtime write is a build report stamped with `reported_at`. The legacy worker engine stays frozen (CLAUDE.md's standing law). The build is part of the RunKey.
 
 > **What the database actually permits is wider than the row above.**
 > 1 policy here grants access with
@@ -88,9 +88,9 @@ that gap is defect D21. A dash means the column has no CSV origin.
 |---|---|---|---|---|---|
 | `id` 🔑 | — | `uuid` | — | — | The engine's id — what `simulation_runs.engine_id` and `model_validations.engine_id` reference. |
 | `slug` | — | `text` | — | — | The engine's stable name: `scsim`, `legacy-worker`. The worker reports under it; `_engine_for_code_version` maps a recorded code version to it. |
-| `name` | — | `text` | — | — | The display name the Lab's engine selector shows (WP 10.5). |
+| `name` | — | `text` | — | — | The name the Simulation Lab shows. |
 | `version` | — | `text` | — | — | The engine's version as the worker last reported it (scsim's `ENGINE_VERSION`). NULL until a worker has reported — the registry does not restate a version the engine's own code authors. |
-| `code_version` | — | `text` | — | — | The build string, spelled exactly as a run's `code_version` is stamped (`scsim-0.2.8`). Part of every RunKey: a new build makes a new key, so a run on another build is never offered as identical (§4 D245). |
+| `code_version` | — | `text` | — | — | The build, written exactly as on a run. It is part of a run's identity, so a run on another build is never offered as the same run. |
 | `status` | — | `text` | — | — | `active` (dispatch may use it) or `retired` (dispatch refuses it). |
 | `capabilities` | — | `jsonb` | — | — | What the engine can do — where it computes (`worker`, `browser`) and its replication limit. Declared at seed; a report may refresh it. |
 | `reported_at` | — | `timestamp with time zone` | — | — | When a worker last reported this engine's build. NULL = never reported. |
@@ -128,7 +128,7 @@ The engine's stable name: `scsim`, `legacy-worker`. The worker reports under it;
 
 ### `name`
 
-The display name the Lab's engine selector shows (WP 10.5).
+The name the Simulation Lab shows.
 
 | | |
 |---|---|
@@ -139,6 +139,8 @@ The display name the Lab's engine selector shows (WP 10.5).
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Its engine selector (WP 10.5).
 
 ### `version`
 
@@ -156,7 +158,7 @@ The engine's version as the worker last reported it (scsim's `ENGINE_VERSION`). 
 
 ### `code_version`
 
-The build string, spelled exactly as a run's `code_version` is stamped (`scsim-0.2.8`). Part of every RunKey: a new build makes a new key, so a run on another build is never offered as identical (§4 D245).
+The build, written exactly as on a run. It is part of a run's identity, so a run on another build is never offered as the same run.
 
 | | |
 |---|---|
@@ -167,6 +169,8 @@ The build string, spelled exactly as a run's `code_version` is stamped (`scsim-0
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Part of every RunKey (§4 D245).
 
 ### `status`
 
@@ -226,6 +230,6 @@ When the row was seeded.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/sim_engines.contract.yaml`, table created by `20261001000009_engines_runkey.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

@@ -82,10 +82,10 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `run_id` | — | `uuid` | — | — | The `simulation_runs` row this replication belongs to. ON DELETE CASCADE: deleting a run takes its replications with it, which is right for a result — a replication of a run that no longer exists is not evidence. |
 | `project_id` | — | `uuid` | — | — | The owning project. Denormalized from `simulation_runs` so RLS and the per-project reads do not need the join. |
 | `rep_index` | — | `integer` | — | — | This replication's position in the run, from 0. Half of the natural key, and the order the convergence plot walks. |
-| `seed_used` | — | `bigint` | — | — | The run's ROOT seed since WP 10.6 (§4 D246). The engine draws every stream from a keyed SeedSequence tree on (root seed, `model_rep`, `event_rep`), so a replication is reproduced by re-running with this root seed and is identified by `rep_index` and its cell (`kpis.model_rep`, `kpis.event_rep`). Before WP 10.6 the bridge wrote `project_seed * 1000 + model_rep` here — not a seed (typing it in reproduced nothing) and shared by every event draw of one world — and this description called it "the seed this replication actually ran with", which it never was. |
+| `seed_used` | — | `bigint` | — | — | The run's ROOT seed. To repeat a replication, run again with this seed; `rep_index` and the two numbers `kpis.model_rep` and `kpis.event_rep` say which one it was. In older runs this column holds another number, with which nothing can be repeated. |
 | `status` | — | `text` | — | — | Lifecycle of the one replication — 'queued' until the engine returns it, 'done' once its KPI row and series are written. The result surfaces filter on 'done' so a partially-streamed run does not render half-written rows as if they were results. |
 | `kpis` | — | `jsonb` | — | — | This replication's KPI row, exactly as `compute_replication_kpis` built it: fill rate, revenue, lost sales, peak backlog, the inventory window averages, capacity utilization and one `cost_<component>` key per entry of scsim's COST_COMPONENTS. Units are per-key and follow the engine's definition of each measure, which is why `unit_source` is `derived` rather than a single token. |
-| `time_series` | — | `jsonb` | — | — | This replication's weekly series, one array per key, each as long as the horizon in weeks — OR `{}` when they are kept elsewhere: since WP 10.6 a worker run writes them to ONE Parquet object per run (`simulation_runs.series_object`, private `run-results` bucket) and `runSeries.ts` hydrates the rows from it, and the retention sweep empties them when a standard run's series expire (`series_expired_at`). `{}` and not NULL because the column is NOT NULL DEFAULT `{}`, the value every reader already treats as "no series". The keys are scsim's PUBLISHED weekly series and are declared in ONE place — `WEEKLY_SERIES` in scsim/scsim/core/context.py — which also fixes each series' unit and how it may be aggregated across weeks (`level` = a stock, average it; `flow` = a weekly quantity, sum it; `ratio` = neither). `unit_source` is `derived` because the unit is per-key, from that declaration, not one token for the column. The four inventory series (`on_hand_value`, `fg_value`, `on_hand_units`, `fg_units`) are what WP 9.1 added to a user's view; `fg_value` had been computed on every replication since the trace was written and published by nothing, because the vocabulary was authored six times and it was present in only two of them (§4 D164). |
+| `time_series` | — | `jsonb` | — | — | This replication's weekly values, one list per measure, each as long as the run in weeks. `{}` means that they are kept elsewhere, in one file per run (`simulation_runs.series_object`), or that they were deleted when their time was over (`series_expired_at`). A measure is a stock (average it), a weekly amount (add it up) or a ratio (do neither). |
 | `warmup_at` | — | `integer` | `weeks` | — | The week the run's warm-up was detected to end, copied onto every replication of the run. Nullable because it is known only at run end: the rows streamed live during a run carry null and the final upsert fills it. |
 | `started_at` | — | `timestamp with time zone` | — | — | When this replication began executing. Null until it starts. |
 | `ended_at` | — | `timestamp with time zone` | — | — | When this replication finished. Null while it is queued or running. |
@@ -156,7 +156,7 @@ This replication's position in the run, from 0. Half of the natural key, and the
 
 ### `seed_used`
 
-The run's ROOT seed since WP 10.6 (§4 D246). The engine draws every stream from a keyed SeedSequence tree on (root seed, `model_rep`, `event_rep`), so a replication is reproduced by re-running with this root seed and is identified by `rep_index` and its cell (`kpis.model_rep`, `kpis.event_rep`). Before WP 10.6 the bridge wrote `project_seed * 1000 + model_rep` here — not a seed (typing it in reproduced nothing) and shared by every event draw of one world — and this description called it "the seed this replication actually ran with", which it never was.
+The run's ROOT seed. To repeat a replication, run again with this seed; `rep_index` and the two numbers `kpis.model_rep` and `kpis.event_rep` say which one it was. In older runs this column holds another number, with which nothing can be repeated.
 
 | | |
 |---|---|
@@ -169,7 +169,7 @@ The run's ROOT seed since WP 10.6 (§4 D246). The engine draws every stream from
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The per-seed explorer addresses replications by this value (`ReplicationSeedExplorer`), but the read that fetches it is the hook's `select *` cited at table grain — there is no column-grain read to point at, and inventing one would be the shape D21 and D22 warn about.
+> The per-seed explorer addresses replications by this value (`ReplicationSeedExplorer`), but the read that fetches it is the hook's `select *` cited at table grain — there is no column-grain read to point at, and inventing one would be the shape D21 and D22 warn about. Since WP 10.6 (§4 D246). The engine draws every stream from a keyed SeedSequence tree on (root seed, `model_rep`, `event_rep`). Before WP 10.6 the bridge wrote `project_seed * 1000 + model_rep` here, shared by every event draw of one world.
 
 ### `status`
 
@@ -206,7 +206,7 @@ This replication's KPI row, exactly as `compute_replication_kpis` built it: fill
 
 ### `time_series`
 
-This replication's weekly series, one array per key, each as long as the horizon in weeks — OR `{}` when they are kept elsewhere: since WP 10.6 a worker run writes them to ONE Parquet object per run (`simulation_runs.series_object`, private `run-results` bucket) and `runSeries.ts` hydrates the rows from it, and the retention sweep empties them when a standard run's series expire (`series_expired_at`). `{}` and not NULL because the column is NOT NULL DEFAULT `{}`, the value every reader already treats as "no series". The keys are scsim's PUBLISHED weekly series and are declared in ONE place — `WEEKLY_SERIES` in scsim/scsim/core/context.py — which also fixes each series' unit and how it may be aggregated across weeks (`level` = a stock, average it; `flow` = a weekly quantity, sum it; `ratio` = neither). `unit_source` is `derived` because the unit is per-key, from that declaration, not one token for the column. The four inventory series (`on_hand_value`, `fg_value`, `on_hand_units`, `fg_units`) are what WP 9.1 added to a user's view; `fg_value` had been computed on every replication since the trace was written and published by nothing, because the vocabulary was authored six times and it was present in only two of them (§4 D164).
+This replication's weekly values, one list per measure, each as long as the run in weeks. `{}` means that they are kept elsewhere, in one file per run (`simulation_runs.series_object`), or that they were deleted when their time was over (`series_expired_at`). A measure is a stock (average it), a weekly amount (add it up) or a ratio (do neither).
 
 | | |
 |---|---|
@@ -219,7 +219,7 @@ This replication's weekly series, one array per key, each as long as the horizon
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Rendered on BOTH result surfaces — `InventoryOverTime` (materials and finished goods, units or value), `WeeklySeriesChart` and `ReplicationSeedExplorer` — all fed by the hook's `select *` cited at table grain, so there is no column-grain read to cite. A run made before a series existed carries a row WITHOUT that key. The inventory panel states that rather than drawing a zero line, because a missing measurement and a measured zero are different facts and T1 does not allow one to stand in for the other. NO `computed_by`, for the reason given on `kpis`: the producer is scsim, which R18 cannot resolve. `engine.consumed_by` carries the path.
+> Rendered on BOTH result surfaces — `InventoryOverTime` (materials and finished goods, units or value), `WeeklySeriesChart` and `ReplicationSeedExplorer` — all fed by the hook's `select *` cited at table grain, so there is no column-grain read to cite. A run made before a series existed carries a row WITHOUT that key. The inventory panel states that rather than drawing a zero line, because a missing measurement and a measured zero are different facts and T1 does not allow one to stand in for the other. NO `computed_by`, for the reason given on `kpis`: the producer is scsim, which R18 cannot resolve. `engine.consumed_by` carries the path. Since WP 10.6 a worker run writes ONE Parquet object per run into the private `run-results` bucket and `runSeries.ts` hydrates the rows from it. `{}` and not NULL because the column is NOT NULL DEFAULT `{}`. The keys, their units and how each may be aggregated are declared in ONE place, `WEEKLY_SERIES` in scsim/scsim/core/context.py (`level`, `flow`, `ratio`); `unit_source` is `derived` because the unit is per key. The four inventory series (`on_hand_value`, `fg_value`, `on_hand_units`, `fg_units`) are what WP 9.1 added to a user's view (§4 D164).
 
 ### `warmup_at`
 
@@ -291,6 +291,6 @@ When the row was inserted.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/run_replications.contract.yaml`, table created by `20260607121406_fcbd47e9-93de-4b3b-988f-7f4718159c91.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

@@ -2920,103 +2920,59 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "all-tables": {
-    "minutes": 200,
+    "minutes": 180,
     "sections": [
       {
         "id": "how-to-read-this",
         "title": "How to read this page"
       },
       {
-        "id": "analysis_kinds",
-        "title": "analysis_kinds"
-      },
-      {
-        "id": "analysis_results",
-        "title": "analysis_results"
-      },
-      {
-        "id": "analysis_runs",
-        "title": "analysis_runs"
-      },
-      {
-        "id": "approved_users",
-        "title": "approved_users"
-      },
-      {
-        "id": "audit_logs",
-        "title": "audit_logs"
-      },
-      {
-        "id": "bom_multi_level",
-        "title": "bom_multi_level"
+        "id": "find-a-table",
+        "title": "Find a table"
       },
       {
         "id": "bom_single_level",
         "title": "bom_single_level"
       },
       {
-        "id": "capabilities",
-        "title": "capabilities"
+        "id": "bom_multi_level",
+        "title": "bom_multi_level"
+      },
+      {
+        "id": "inbound_logistics",
+        "title": "inbound_logistics"
+      },
+      {
+        "id": "outbound_logistics",
+        "title": "outbound_logistics"
+      },
+      {
+        "id": "materials",
+        "title": "materials"
+      },
+      {
+        "id": "products",
+        "title": "products"
+      },
+      {
+        "id": "suppliers",
+        "title": "suppliers"
       },
       {
         "id": "customers",
         "title": "customers"
       },
       {
-        "id": "dataset_versions",
-        "title": "dataset_versions"
+        "id": "node_list",
+        "title": "node_list"
       },
       {
-        "id": "delegation_grants",
-        "title": "delegation_grants"
+        "id": "network_nodes",
+        "title": "network_nodes"
       },
       {
-        "id": "demand_forecasts",
-        "title": "demand_forecasts"
-      },
-      {
-        "id": "disruption_scenario_effects",
-        "title": "disruption_scenario_effects"
-      },
-      {
-        "id": "disruption_scenario_profiles",
-        "title": "disruption_scenario_profiles"
-      },
-      {
-        "id": "disruption_scenario_settings",
-        "title": "disruption_scenario_settings"
-      },
-      {
-        "id": "disruption_scenario_targets",
-        "title": "disruption_scenario_targets"
-      },
-      {
-        "id": "disruption_scenarios",
-        "title": "disruption_scenarios"
-      },
-      {
-        "id": "docs_faq",
-        "title": "docs_faq"
-      },
-      {
-        "id": "docs_section_releases",
-        "title": "docs_section_releases"
-      },
-      {
-        "id": "experiments",
-        "title": "experiments"
-      },
-      {
-        "id": "external_evidence",
-        "title": "external_evidence"
-      },
-      {
-        "id": "graph_level_versions",
-        "title": "graph_level_versions"
-      },
-      {
-        "id": "inbound_logistics",
-        "title": "inbound_logistics"
+        "id": "network_edges",
+        "title": "network_edges"
       },
       {
         "id": "ingest_files",
@@ -3043,8 +2999,76 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
         "title": "ingest_staged_rows"
       },
       {
-        "id": "materials",
-        "title": "materials"
+        "id": "demand_forecasts",
+        "title": "demand_forecasts"
+      },
+      {
+        "id": "multi_tier_supply_chain",
+        "title": "multi_tier_supply_chain"
+      },
+      {
+        "id": "tier2_suppliers",
+        "title": "tier2_suppliers"
+      },
+      {
+        "id": "tier3_suppliers",
+        "title": "tier3_suppliers"
+      },
+      {
+        "id": "analysis_results",
+        "title": "analysis_results"
+      },
+      {
+        "id": "analysis_runs",
+        "title": "analysis_runs"
+      },
+      {
+        "id": "dataset_versions",
+        "title": "dataset_versions"
+      },
+      {
+        "id": "graph_level_versions",
+        "title": "graph_level_versions"
+      },
+      {
+        "id": "network_summary",
+        "title": "network_summary"
+      },
+      {
+        "id": "project_graph_state",
+        "title": "project_graph_state"
+      },
+      {
+        "id": "supply_chain_data",
+        "title": "supply_chain_data"
+      },
+      {
+        "id": "supply_chain_data_multi_tier",
+        "title": "supply_chain_data_multi_tier"
+      },
+      {
+        "id": "disruption_scenario_effects",
+        "title": "disruption_scenario_effects"
+      },
+      {
+        "id": "disruption_scenario_profiles",
+        "title": "disruption_scenario_profiles"
+      },
+      {
+        "id": "disruption_scenario_settings",
+        "title": "disruption_scenario_settings"
+      },
+      {
+        "id": "disruption_scenario_targets",
+        "title": "disruption_scenario_targets"
+      },
+      {
+        "id": "disruption_scenarios",
+        "title": "disruption_scenarios"
+      },
+      {
+        "id": "external_evidence",
+        "title": "external_evidence"
       },
       {
         "id": "model_validation_evidence",
@@ -3053,46 +3077,6 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       {
         "id": "model_validations",
         "title": "model_validations"
-      },
-      {
-        "id": "multi_tier_supply_chain",
-        "title": "multi_tier_supply_chain"
-      },
-      {
-        "id": "network_edges",
-        "title": "network_edges"
-      },
-      {
-        "id": "network_nodes",
-        "title": "network_nodes"
-      },
-      {
-        "id": "network_summary",
-        "title": "network_summary"
-      },
-      {
-        "id": "node_list",
-        "title": "node_list"
-      },
-      {
-        "id": "org_capabilities",
-        "title": "org_capabilities"
-      },
-      {
-        "id": "organization_members",
-        "title": "organization_members"
-      },
-      {
-        "id": "organizations",
-        "title": "organizations"
-      },
-      {
-        "id": "outbound_logistics",
-        "title": "outbound_logistics"
-      },
-      {
-        "id": "password_reset_requests",
-        "title": "password_reset_requests"
       },
       {
         "id": "plan_role_allowances",
@@ -3115,40 +3099,20 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
         "title": "policy_versions"
       },
       {
-        "id": "products",
-        "title": "products"
-      },
-      {
-        "id": "project_erp_links",
-        "title": "project_erp_links"
-      },
-      {
-        "id": "project_graph_state",
-        "title": "project_graph_state"
-      },
-      {
-        "id": "project_members",
-        "title": "project_members"
-      },
-      {
-        "id": "project_role_capabilities",
-        "title": "project_role_capabilities"
-      },
-      {
-        "id": "projects",
-        "title": "projects"
-      },
-      {
         "id": "recovery_playbooks",
         "title": "recovery_playbooks"
       },
       {
-        "id": "risk_data",
-        "title": "risk_data"
+        "id": "scenario_templates",
+        "title": "scenario_templates"
       },
       {
-        "id": "role_capabilities",
-        "title": "role_capabilities"
+        "id": "scenarios",
+        "title": "scenarios"
+      },
+      {
+        "id": "experiments",
+        "title": "experiments"
       },
       {
         "id": "run_decision_traces",
@@ -3169,22 +3133,6 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       {
         "id": "run_usage",
         "title": "run_usage"
-      },
-      {
-        "id": "scenario_templates",
-        "title": "scenario_templates"
-      },
-      {
-        "id": "scenarios",
-        "title": "scenarios"
-      },
-      {
-        "id": "sim_engine_builds",
-        "title": "sim_engine_builds"
-      },
-      {
-        "id": "sim_engines",
-        "title": "sim_engines"
       },
       {
         "id": "simulation_cache",
@@ -3211,28 +3159,68 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
         "title": "simulation_runs"
       },
       {
+        "id": "approved_users",
+        "title": "approved_users"
+      },
+      {
+        "id": "audit_logs",
+        "title": "audit_logs"
+      },
+      {
+        "id": "capabilities",
+        "title": "capabilities"
+      },
+      {
+        "id": "delegation_grants",
+        "title": "delegation_grants"
+      },
+      {
+        "id": "docs_faq",
+        "title": "docs_faq"
+      },
+      {
+        "id": "docs_section_releases",
+        "title": "docs_section_releases"
+      },
+      {
+        "id": "org_capabilities",
+        "title": "org_capabilities"
+      },
+      {
+        "id": "organization_members",
+        "title": "organization_members"
+      },
+      {
+        "id": "organizations",
+        "title": "organizations"
+      },
+      {
+        "id": "password_reset_requests",
+        "title": "password_reset_requests"
+      },
+      {
+        "id": "project_erp_links",
+        "title": "project_erp_links"
+      },
+      {
+        "id": "project_members",
+        "title": "project_members"
+      },
+      {
+        "id": "project_role_capabilities",
+        "title": "project_role_capabilities"
+      },
+      {
+        "id": "projects",
+        "title": "projects"
+      },
+      {
+        "id": "role_capabilities",
+        "title": "role_capabilities"
+      },
+      {
         "id": "site_settings",
         "title": "site_settings"
-      },
-      {
-        "id": "suppliers",
-        "title": "suppliers"
-      },
-      {
-        "id": "supply_chain_data",
-        "title": "supply_chain_data"
-      },
-      {
-        "id": "supply_chain_data_multi_tier",
-        "title": "supply_chain_data_multi_tier"
-      },
-      {
-        "id": "tier2_suppliers",
-        "title": "tier2_suppliers"
-      },
-      {
-        "id": "tier3_suppliers",
-        "title": "tier3_suppliers"
       },
       {
         "id": "user_ai_permissions",
@@ -3243,38 +3231,62 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
         "title": "user_capabilities"
       },
       {
+        "id": "analysis_kinds",
+        "title": "analysis_kinds"
+      },
+      {
+        "id": "risk_data",
+        "title": "risk_data"
+      },
+      {
+        "id": "sim_engine_builds",
+        "title": "sim_engine_builds"
+      },
+      {
+        "id": "sim_engines",
+        "title": "sim_engines"
+      },
+      {
         "id": "not-yet-described",
-        "title": "Not yet described"
+        "title": "Tables without a description"
+      },
+      {
+        "id": "related",
+        "title": "Next"
       }
     ]
   },
   "units-and-conventions": {
-    "minutes": 6,
+    "minutes": 4,
     "sections": [
       {
         "id": "time-periods",
-        "title": "Time periods"
+        "title": "How to spell a period"
       },
       {
         "id": "one-table",
-        "title": "One table, three languages"
-      },
-      {
-        "id": "fields-with-units",
-        "title": "Fields that carry a unit"
+        "title": "What happens to the number"
       },
       {
         "id": "other-conventions",
-        "title": "Other conventions"
+        "title": "Money, shares, numbers and dates"
+      },
+      {
+        "id": "fields-with-units",
+        "title": "Every column that has a unit"
       },
       {
         "id": "where-defined",
-        "title": "Where this is defined"
+        "title": "For developers"
+      },
+      {
+        "id": "related",
+        "title": "Next"
       }
     ]
   },
   "glossary": {
-    "minutes": 11,
+    "minutes": 12,
     "sections": [
       {
         "id": "supply-chain",
@@ -3290,7 +3302,11 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "disruptions",
-        "title": "Disruptions and responses"
+        "title": "Disruptions"
+      },
+      {
+        "id": "responses",
+        "title": "Responses and their cost"
       },
       {
         "id": "simulation",
@@ -3327,7 +3343,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "field-index": {
-    "minutes": 25,
+    "minutes": 73,
     "sections": [
       {
         "id": "how-to-use-this",
@@ -3336,6 +3352,10 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       {
         "id": "the-index",
         "title": "The index"
+      },
+      {
+        "id": "related",
+        "title": "Next"
       }
     ]
   },

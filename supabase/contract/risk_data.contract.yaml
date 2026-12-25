@@ -153,30 +153,30 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The edition the figure is from, as the publisher labels it (e.g. "2025-H1").
-      This is the table's version axis: reference data is versioned by vintage,
-      not by project (PLAN.md §2).
+      The edition the figure is from, as the publisher labels it, for example “2025-H1”.
+      Reference data is versioned by edition, not by project.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: non-empty}
     surfaces: []
     resolution: null
+    note: "PLAN.md §2."
   licence:
     type: text
     unit: null
     unit_source: none
     meaning: >-
-      The licence the row is held under. NOT NULL, and the reason is specific:
-      country-risk indices are mostly commercial, so a row whose licence is
-      unrecorded is a row nobody can tell you may republish — including in an
-      export (§5 T4).
+      The licence the row is held under. It may not be empty: country-risk figures are
+      mostly commercial, and without a recorded licence nobody can tell whether a figure may
+      be passed on, for example in an export.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: non-empty}
     surfaces: []
     resolution: null
+    note: "§5 T4."
   refreshed_at:
     type: timestamp with time zone
     unit: null

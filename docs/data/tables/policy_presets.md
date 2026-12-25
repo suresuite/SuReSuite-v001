@@ -72,10 +72,10 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `name` | — | `text` | — | — | What a person reads — "Lean / JIT". The slug is the key; this is the label. |
 | `description` | — | `text` | — | — | One sentence on what the preset does to a project. NULL where nobody wrote one; there is no default sentence, because an invented description of a decision is worse than none. |
 | `is_system` | — | `boolean` | — | — | TRUE for a preset that ships with the product and FALSE for one a user saved. It is the only thing separating a catalog entry from somebody's own work, and `owner_id` is NULL on the system rows. |
-| `owner_id` | — | `uuid` | — | — | The user whose preset this is, or NULL for a system preset. Half the natural key — and the NULL half, which is why the pair behaves the way `NULLS NOT DISTINCT` indexes elsewhere in this contract had to be made to behave (§4 D5): without that, two system presets could share a slug. |
+| `owner_id` | — | `uuid` | — | — | The user whose preset this is. Empty for a preset of the system. |
 | `bundle` | — | `jsonb` | — | — | THE DECISION ITSELF — a partial policy bundle, keyed by family, merged over a project's defaults when the preset is applied. Partial on purpose: a preset that carried every field would overwrite choices it has no opinion about. |
 | `created_at` | — | `timestamp with time zone` | — | — | When the row was written. Server-stamped, never the client's clock. |
-| `updated_at` | — | `timestamp with time zone` | — | — | When it was last changed. Maintained by a trigger where one exists; with no writer at all today (D126) it equals `created_at` on every row. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When it was last changed. |
 
 ## Each column in full
 
@@ -151,7 +151,7 @@ TRUE for a preset that ships with the product and FALSE for one a user saved. It
 
 ### `owner_id`
 
-The user whose preset this is, or NULL for a system preset. Half the natural key — and the NULL half, which is why the pair behaves the way `NULLS NOT DISTINCT` indexes elsewhere in this contract had to be made to behave (§4 D5): without that, two system presets could share a slug.
+The user whose preset this is. Empty for a preset of the system.
 
 | | |
 |---|---|
@@ -163,6 +163,8 @@ The user whose preset this is, or NULL for a system preset. Half the natural key
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Half the natural key, and the NULL half: without `NULLS NOT DISTINCT` (§4 D5) two system presets could share a slug.
 
 ### `bundle`
 
@@ -194,7 +196,7 @@ When the row was written. Server-stamped, never the client's clock.
 
 ### `updated_at`
 
-When it was last changed. Maintained by a trigger where one exists; with no writer at all today (D126) it equals `created_at` on every row.
+When it was last changed.
 
 | | |
 |---|---|
@@ -206,8 +208,10 @@ When it was last changed. Maintained by a trigger where one exists; with no writ
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Maintained by a trigger where one exists. Nothing in the application writes or reads the table today (D126).
+
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/policy_presets.contract.yaml`, table created by `20260607115833_78440629-51bc-4ad3-9934-f6c2f357ff86.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

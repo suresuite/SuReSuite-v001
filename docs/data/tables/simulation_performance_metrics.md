@@ -51,10 +51,10 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `id` 🔑 | — | `uuid` | — | — | Surrogate key. One row per report; nothing enforces one per job. |
 | `simulation_job_id` | — | `uuid` | — | — | The `simulation_jobs.id` the measurements describe. `REFERENCES simulation_jobs ON DELETE CASCADE`, inline. |
 | `project_id` | — | `uuid` | — | — | The owning project, looked up from the job by the writer. `REFERENCES projects ON DELETE CASCADE`, inline. |
-| `execution_time_seconds` | — | `numeric` | `second` | — | Wall-clock time the legacy run took, as the service measured it. |
+| `execution_time_seconds` | — | `numeric` | `seconds` | — | Wall-clock time the legacy run took, as the service measured it. |
 | `memory_usage_mb` | — | `numeric` | `megabytes` | — | Memory the legacy run used, as the service reported it. |
 | `cpu_usage_percent` | — | `numeric` | `percent` | — | CPU utilisation during the legacy run, as the service reported it. |
-| `data_processing_time_seconds` | — | `numeric` | `second` | — | The part of the run spent loading and preparing project data. |
+| `data_processing_time_seconds` | — | `numeric` | `seconds` | — | The part of the run spent loading and preparing project data. |
 | `cache_hit_ratio` | — | `numeric` | — | — | Share of the run's lookups served from `simulation_cache`, as the service reported it. Dimensionless; whether it was stated as a fraction or a percentage was the service's choice and is not recoverable. |
 | `convergence_iterations` | — | `integer` | — | — | How many iterations the legacy engine took to meet its convergence threshold. |
 | `accuracy_score` | — | `numeric` | — | — | A quality score the legacy service attached to its own run. Its definition lived in that service and is not in this repository, so the number cannot be interpreted — it is NOT a validation result (that is `model_validations`). |
@@ -117,7 +117,7 @@ Wall-clock time the legacy run took, as the service measured it.
 |---|---|
 | Type | `numeric` |
 | Grain | `level` |
-| Unit | `second` — fixed |
+| Unit | `seconds` — fixed |
 | Added by | `20250913085427_4fb4acfc-fb3c-4021-8851-ffe01adf9d76.sql` |
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
@@ -165,7 +165,7 @@ The part of the run spent loading and preparing project data.
 |---|---|
 | Type | `numeric` |
 | Grain | `level` |
-| Unit | `second` — fixed |
+| Unit | `seconds` — fixed |
 | Added by | `20250913085427_4fb4acfc-fb3c-4021-8851-ffe01adf9d76.sql` |
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
@@ -283,6 +283,6 @@ The organization's NAME at write time, DEFAULT 'default_org'. Legacy tenancy tex
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/simulation_performance_metrics.contract.yaml`, table created by `20250913085427_4fb4acfc-fb3c-4021-8851-ffe01adf9d76.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

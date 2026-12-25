@@ -73,7 +73,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 |---|---|---|---|---|---|
 | `id` 🔑 | — | `uuid` | — | — | The row's surrogate id. |
 | `org_id` | — | `uuid` | — | — | The organization whose pool the run drew on — its project's `organization_id` when it was dispatched. NULL for an account with no organization, which has no plan. |
-| `user_id` | — | `uuid` | — | — | The member whose role share the run drew on: the app's asserted user the dispatcher passed in (D28 — client-asserted, `approved_users.id`). NULL when the caller named nobody (/v1, whose principal is an API key); such a run is held to the pool alone. |
+| `user_id` | — | `uuid` | — | — | The member whose share of the organization's capacity the run used. Empty when the run was not started by a member, for example with an API key. |
 | `project_id` | — | `uuid` | — | — | The run's project. |
 | `run_id` | — | `uuid` | — | — | The run. Kept as NULL when the run is deleted, so the month's compute it used stays counted. |
 | `rep_weeks` | — | `bigint` | `replication-weeks` | — | Compute, in replication-weeks: at `dispatch` the reservation (replications × ceil(horizon days / 7)); at `complete` what actually ran (replications done × the same weeks — a cancelled or failed run counts what it computed); 0 at `expire`. A month's use counts each run once, at its actual if it completed. |
@@ -114,7 +114,7 @@ The organization whose pool the run drew on — its project's `organization_id` 
 
 ### `user_id`
 
-The member whose role share the run drew on: the app's asserted user the dispatcher passed in (D28 — client-asserted, `approved_users.id`). NULL when the caller named nobody (/v1, whose principal is an API key); such a run is held to the pool alone.
+The member whose share of the organization's capacity the run used. Empty when the run was not started by a member, for example with an API key.
 
 | | |
 |---|---|
@@ -125,6 +125,8 @@ The member whose role share the run drew on: the app's asserted user the dispatc
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> The app's asserted user the dispatcher passed in (D28: client-asserted, `approved_users.id`). Such a run without a user is held to the pool alone.
 
 ### `project_id`
 
@@ -225,6 +227,6 @@ When the event happened; the month a reservation counts in.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/run_usage.contract.yaml`, table created by `20261001000012_capacity.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

@@ -69,13 +69,19 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The build, spelled exactly as a run's `code_version` is stamped. Since WP 15.1 it is `scsim-<ENGINE_VERSION>+<12 hex>`, a digest of scsim's source and the worker's compute path, so different code is a different build. A row from before WP 15.1 carries the bare label (`scsim-0.2.8`), which several builds shared; what ran under it is unknown, and the row says so by having no digests.
+      The build, written exactly as on a run: `scsim-<engine version>+<12 characters>`. The
+      characters are a digest of the source code, so different code is a different build. An
+      older row holds only the version, for example `scsim-0.2.8`, which several builds
+      shared.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      Since WP 15.1, a digest of scsim's source and the worker's compute path. What ran
+      under a bare label is unknown, and the row says so by having no digests.
   scsim_digest:
     type: "text"
     unit: null
@@ -93,13 +99,17 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      sha256 over the worker's compute-path modules (`sim_worker/build.py` `COMPUTE_MODULES`). Filled once; NULL as `scsim_digest`.
+      The digest of those files of the simulation server that take part in a calculation.
+      Empty for older builds.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      sha256 over the modules in `sim_worker/build.py` `COMPUTE_MODULES`. Filled once; NULL
+      as `scsim_digest`.
   commit_sha:
     type: "text"
     unit: null
@@ -129,13 +139,16 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      How the ledger first learned of the build: `worker_report` (the boot report), `run` (a run row named it — the browser's builds arrive this way), or `backfill` (history, WP 15.2).
+      How this list first learned of the build: `worker_report` (the simulation server
+      reported it), `run` (a run named it; builds in the browser arrive this way) or
+      `backfill` (filled in later, from older runs).
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "`worker_report` is the boot report; the backfill is WP 15.2's."
   first_seen_at:
     type: "timestamp with time zone"
     unit: null

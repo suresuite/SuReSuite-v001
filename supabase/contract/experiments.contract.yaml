@@ -12,13 +12,10 @@ table: experiments
 tier: "5"
 schema_name: public
 grain: >-
-  One designed experiment over a project: a name, a design (full factorial or
-  Latin hypercube), the factors and levels it varies, and the `scenarios` it
-  cloned — one per design row — to run. A design a person authors, grouping
-  runs that were MADE to be compared. UNREACHABLE TODAY: the only screen that
-  writes or reads it, `ExperimentDesigner.tsx`, is mounted by no route (§4
-  D115), so although `useExperiments` reads and writes the table, no page a user
-  can open reaches that code.
+  One designed experiment over a project: a name, a design (full factorial or Latin
+  hypercube), the factors and levels it varies, and the `scenarios` it cloned, one per
+  design row, to run. No screen reaches it today: the designer that writes it exists in the
+  source code, but no page opens it.
 owner: engine
 
 natural_key_unique:
@@ -34,31 +31,30 @@ governance:
   rls_enabled: true
   note: >-
     `write: simulation_lab`, not `null`, because the table's one policy,
-    `experiments_auth_all` (`FOR ALL TO authenticated USING (true) WITH CHECK
-    (true)`), has no predicate, and `governanceEnforcement.test.ts` refuses a
-    `null` write claim on a table any grant-holder may write. The capability is
-    the one that gates designing and running simulations, which is what the
-    unmounted designer does. §4 D154 lists `experiments` among the eleven tables
-    probe 0.8 measured as writable by `anon`, and that listing deserves a
-    qualifier: the probe intersects `anon`'s GRANT with "a write policy that
-    refuses nothing" without asking which ROLES that policy names, and the only
-    policy the migrations give this table is `TO authenticated`. So as far as the
-    repository can see, `anon` holds the grant and RLS refuses it; whether
-    production carries an `anon` policy no migration declares is D158's class of
-    question and only `pg_policies` can answer it. Either way it is D28's standing
-    decision and WP 7.1's to close. `min_project_role` is `viewer` because nothing
-    enforces a role here today, not because a viewer ought to design experiments.
-    Deleting a project removes its experiments (`ON DELETE CASCADE`). A BEFORE
-    UPDATE trigger (`experiments_updated_at`) re-stamps `updated_at`.
-    NOT AUDITED — AND BY MEANING IT SHOULD BE. A row is what a person chose,
-    like `scenarios` and `disruption_scenarios` beside it, and those are tier 4
-    and audited at statement grain. This one has no audit triggers in any
-    migration, so claiming tier 4 would fail `dataPlaneAudit.test.ts` on the day
-    the contract regenerates. It is held at tier 5 with `audited: false` as the
-    truthful description of the database; moving it to tier 4 means a migration
-    adding the three `audit_tier_write('4')` triggers in the same commit as the
-    tier change — owed by whichever package mounts the designer, because until a
-    page writes it there is no write to attribute.
+    `experiments_auth_all` (`FOR ALL TO authenticated USING (true) WITH CHECK (true)`), has
+    no predicate, and `governanceEnforcement.test.ts` refuses a `null` write claim on a
+    table any grant-holder may write. The capability is the one that gates designing and
+    running simulations, which is what the unmounted designer does. §4 D154 lists
+    `experiments` among the eleven tables probe 0.8 measured as writable by `anon`, and that
+    listing deserves a qualifier: the probe intersects `anon`'s GRANT with "a write policy
+    that refuses nothing" without asking which ROLES that policy names, and the only policy
+    the migrations give this table is `TO authenticated`. So as far as the repository can
+    see, `anon` holds the grant and RLS refuses it; whether production carries an `anon`
+    policy no migration declares is D158's class of question and only `pg_policies` can
+    answer it. Either way it is D28's standing decision and WP 7.1's to close.
+    `min_project_role` is `viewer` because nothing enforces a role here today, not because a
+    viewer ought to design experiments. Deleting a project removes its experiments (`ON
+    DELETE CASCADE`). A BEFORE UPDATE trigger (`experiments_updated_at`) re-stamps
+    `updated_at`. NOT AUDITED — AND BY MEANING IT SHOULD BE. A row is what a person chose,
+    like `scenarios` and `disruption_scenarios` beside it, and those are tier 4 and audited
+    at statement grain. This one has no audit triggers in any migration, so claiming tier 4
+    would fail `dataPlaneAudit.test.ts` on the day the contract regenerates. It is held at
+    tier 5 with `audited: false` as the truthful description of the database; moving it to
+    tier 4 means a migration adding the three `audit_tier_write('4')` triggers in the same
+    commit as the tier change — owed by whichever package mounts the designer, because until
+    a page writes it there is no write to attribute. `ExperimentDesigner.tsx` is mounted by
+    no route (§4 D115), so although `useExperiments` reads and writes the table, no page a
+    user can open reaches that code.
 
 note: >-
   A TABLE WITH A HOOK AND NO PAGE. `src/hooks/useExperiments.tsx` selects,

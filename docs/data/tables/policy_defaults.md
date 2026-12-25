@@ -91,7 +91,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `project_id` 🔑 | — | `uuid` | — | — | The project these defaults belong to. It is the PRIMARY KEY — one bundle per project, enforced. |
 | `sourcing` | — | `jsonb` | — | — | The sourcing family's parameters — how supply is split across suppliers, and what happens when one fails. |
 | `inventory` | — | `jsonb` | — | — | The inventory family's parameters — reorder points, order-up-to levels, safety stock and holding cost. |
-| `transport` | — | `jsonb` | — | — | The transport family's parameters. Stored and versioned; consumed by no engine mapping today (blueprint G1/G7). |
+| `transport` | — | `jsonb` | — | — | The project's transport settings. Stored and versioned; no run reads them today. |
 | `fulfillment` | — | `jsonb` | — | — | The fulfillment family's parameters — how demand is allocated when it cannot all be met. |
 | `updated_by` | — | `uuid` | — | — | Who last changed the bundle. |
 | `updated_at` | — | `timestamp with time zone` | — | — | When the bundle last changed. Server-set. |
@@ -99,7 +99,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `production` | — | `jsonb` | — | — | The production family's parameters — capacity and lot sizing at the plant. |
 | `recovery` | — | `jsonb` | — | — | The recovery family's parameters — the response list a disruption triggers. |
 | `preset_id` | — | `uuid` | — | — | The policy preset this bundle was seeded from, if any. |
-| `demand` | — | `jsonb` | — | — | The demand family's parameters. Stored and versioned; the engine takes demand from product data and outbound volume instead (blueprint §2.4). |
+| `demand` | — | `jsonb` | — | — | The project's demand settings. Stored and versioned; a run takes the demand from the products and the outbound lanes instead. |
 | `fulfillment_strategy` | — | `text` | — | — | The project-wide make-to-order / make-to-stock choice, used when a product does not state its own `fulfillment_mode`. |
 | `active_preset` | — | `text` | — | — | The name of the preset currently applied, for display beside the grid. |
 | `preset_applied_at` | — | `timestamp with time zone` | — | — | When the preset was last applied. |
@@ -155,7 +155,7 @@ The inventory family's parameters — reorder points, order-up-to levels, safety
 
 ### `transport`
 
-The transport family's parameters. Stored and versioned; consumed by no engine mapping today (blueprint G1/G7).
+The project's transport settings. Stored and versioned; no run reads them today.
 
 | | |
 |---|---|
@@ -168,6 +168,8 @@ The transport family's parameters. Stored and versioned; consumed by no engine m
 | When NULL, the engine uses | {} — the engine's own defaults for every plugin in the family |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Blueprint G1/G7.
 
 ### `fulfillment`
 
@@ -279,7 +281,7 @@ The policy preset this bundle was seeded from, if any.
 
 ### `demand`
 
-The demand family's parameters. Stored and versioned; the engine takes demand from product data and outbound volume instead (blueprint §2.4).
+The project's demand settings. Stored and versioned; a run takes the demand from the products and the outbound lanes instead.
 
 | | |
 |---|---|
@@ -292,6 +294,8 @@ The demand family's parameters. Stored and versioned; the engine takes demand fr
 | When NULL, the engine uses | {} — the engine's own defaults for every plugin in the family |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Blueprint §2.4.
 
 ### `fulfillment_strategy`
 
@@ -343,6 +347,6 @@ When the preset was last applied.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/policy_defaults.contract.yaml`, table created by `20260607055908_b3e74750-d55a-4eb6-8bdc-460bc4cb90a6.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

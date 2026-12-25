@@ -9,7 +9,7 @@
 
 **Tier 3** — derived — a pure function of tier 2 · owned by `analysis` · `public.analysis_results`
 
-**One row is** One entity's metrics from one run. `metrics` is jsonb rather than a column per measure on purpose: the set of measures is the analysis's business and adding one must not be a migration — which is the same argument the open `analysis_kind` enum makes, applied to the output side.
+**One row is** One entity's metrics from one run. `metrics` is JSON rather than one column per measure, so an analysis can add a measure without a change of the table.
 
 ## Uniqueness
 
@@ -77,8 +77,8 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `id` 🔑 | — | `uuid` | — | — | Surrogate row identifier. Carries no meaning. |
 | `run_id` | — | `uuid` | — | — | The run that computed this. Every result reaches its dataset, its parameters and its code version through here — which is what makes a stored metric reproducible (T4) instead of a number with no provenance. |
 | `entity_type` | — | `text` | — | — | What kind of thing the metrics are about — `node`, `project`, and whatever a later `analysis_kind` declares. Shape-checked only, for the same reason `analysis_kind` is: the catalog belongs in the contract, not in a CHECK. |
-| `entity_id` | — | `text` | — | — | The entity's own id within the project, as the analysis names it (a node `uid`, a project id). TEXT because the analyses disagree about what an entity is and forcing one type here would force a migration the first time a new kind lands. |
-| `metrics` | — | `jsonb` | — | — | What was computed for this entity. jsonb so a new measure is not a migration. IMMUTABLE — see the governance note; recomputing means a NEW run, which is the point of the key. |
+| `entity_id` | — | `text` | — | — | The entity's own id within the project, as the analysis names it: a node `uid` or a project id. It is text, because the analyses do not agree on one kind of id. |
+| `metrics` | — | `jsonb` | — | — | What was computed for this entity, as JSON. It is never changed: computing it again makes a new run. |
 | `created_at` | — | `timestamp with time zone` | — | — | Row insert time, maintained by the database. |
 
 ## Each column in full
@@ -128,7 +128,7 @@ What kind of thing the metrics are about — `node`, `project`, and whatever a l
 
 ### `entity_id`
 
-The entity's own id within the project, as the analysis names it (a node `uid`, a project id). TEXT because the analyses disagree about what an entity is and forcing one type here would force a migration the first time a new kind lands.
+The entity's own id within the project, as the analysis names it: a node `uid` or a project id. It is text, because the analyses do not agree on one kind of id.
 
 | | |
 |---|---|
@@ -140,9 +140,11 @@ The entity's own id within the project, as the analysis names it (a node `uid`, 
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Forcing one type here would force a migration the first time a new kind lands.
+
 ### `metrics`
 
-What was computed for this entity. jsonb so a new measure is not a migration. IMMUTABLE — see the governance note; recomputing means a NEW run, which is the point of the key.
+What was computed for this entity, as JSON. It is never changed: computing it again makes a new run.
 
 | | |
 |---|---|
@@ -153,6 +155,8 @@ What was computed for this entity. jsonb so a new measure is not a migration. IM
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> IMMUTABLE, see the governance note. JSON so that a new measure is not a migration.
 
 ### `created_at`
 
@@ -176,6 +180,6 @@ Row insert time, maintained by the database.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/analysis_results.contract.yaml`, table created by `20260917000006_analysis_store.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

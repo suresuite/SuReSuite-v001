@@ -89,14 +89,14 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `created_by` | — | `uuid` | — | — | The user who saved it, by uuid. The three `author_*` columns beside it are the denormalised copy that survives the account. |
 | `created_at` | — | `timestamp with time zone` | — | — | When it was saved. Server-stamped, never the client's clock. |
 | `author_user_id` | — | `uuid` | — | — | The author's uuid, recorded a second time. It duplicates `created_by` by design — one of the two came first and neither was removed, and a version row is append-only, so they cannot drift after the write. |
-| `author_email` | — | `text` | — | — | The author's email AT THE MOMENT OF SAVING. A denormalised copy, not a join key (G1): the account may be renamed or deleted and the decision still has to say who made it. |
+| `author_email` | — | `text` | — | — | The author's e-mail address at the moment of saving. It stays the same when the account is renamed or deleted, so the decision still says who made it. |
 | `author_name` | — | `text` | — | — | The author's display name at the moment of saving, for the same reason as `author_email`. |
 | `parent_version_id` | — | `uuid` | — | — | The version this one followed, so the chain can be walked. NULL on the first version of a project — and NULL is also what a version saved before this column existed carries, so an absent parent is `unknown`, not `first`. |
 | `previous_snapshot` | — | `jsonb` | — | — | The bundle this version REPLACED, stored beside the new one. It makes a diff readable from one row rather than two, and it is what lets a restore know what it is undoing. |
-| `policy_hash` | — | `text` | — | — | The hash of `snapshot`. What a reproducibility record carries so a reader can check that a bundle they hold is the one a run used, without trusting the id. SINCE WP 10.2 IT IS THE VERSION'S IDENTITY: `snapshot_policy` returns the existing row when the project already has this hash (§4 D241), and a model card is matched by it, never by `id` (D242). |
+| `policy_hash` | — | `text` | — | — | The hash of `snapshot`, and the identity of the version: saving the same content again returns the existing version. A reproducibility record carries it, so that a reader can check whether the policies they hold are the ones a run used. |
 | `notes` | — | `text` | — | — | Free text a person wrote about why. The only column here that carries a REASON rather than a state, and nothing reads it today. |
-| `version_no` | — | `integer` | — | — | "Policy v4" — one number per CONTENT per project, in order of first appearance, assigned by a BEFORE INSERT trigger (so a direct insert numbers too). Rows saved before WP 10.2 that share a `policy_hash` share the number, because they are one model saved twice (§4 D241). |
-| `version_code` | — | `text` | — | — | "Policy 20261004" — the code a person says. The UTC day this CONTENT was first saved (`YYYYMMDD`), and `-n` for the n-th distinct content first saved that day. Rows of one content share it, as they share `version_no`. Assigned by the numbering trigger and STORED, so deleting an older same-day version never moves a surviving code; the suffix is one past the highest ever stored that day (WP 10.5 follow-up, `20261004000002`). |
+| `version_no` | — | `integer` | — | — | “Policy v4”: one number per content and project, in the order in which the contents first appeared. Older rows with the same content share the number. |
+| `version_code` | — | `text` | — | — | “Policy 20261004”: the code a person says. It is the day (UTC) on which this content was first saved, with `-n` for the n-th different content of that day. Deleting an older version never changes the code of another one. |
 
 ## Each column in full
 
@@ -201,7 +201,7 @@ The author's uuid, recorded a second time. It duplicates `created_by` by design 
 
 ### `author_email`
 
-The author's email AT THE MOMENT OF SAVING. A denormalised copy, not a join key (G1): the account may be renamed or deleted and the decision still has to say who made it.
+The author's e-mail address at the moment of saving. It stays the same when the account is renamed or deleted, so the decision still says who made it.
 
 | | |
 |---|---|
@@ -212,6 +212,8 @@ The author's email AT THE MOMENT OF SAVING. A denormalised copy, not a join key 
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> A denormalised copy, not a join key (G1).
 
 ### `author_name`
 
@@ -258,7 +260,7 @@ The bundle this version REPLACED, stored beside the new one. It makes a diff rea
 
 ### `policy_hash`
 
-The hash of `snapshot`. What a reproducibility record carries so a reader can check that a bundle they hold is the one a run used, without trusting the id. SINCE WP 10.2 IT IS THE VERSION'S IDENTITY: `snapshot_policy` returns the existing row when the project already has this hash (§4 D241), and a model card is matched by it, never by `id` (D242).
+The hash of `snapshot`, and the identity of the version: saving the same content again returns the existing version. A reproducibility record carries it, so that a reader can check whether the policies they hold are the ones a run used.
 
 | | |
 |---|---|
@@ -269,6 +271,8 @@ The hash of `snapshot`. What a reproducibility record carries so a reader can ch
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Since WP 10.2: `snapshot_policy` returns the existing row when the project already has this hash (§4 D241), and a model card is matched by it, never by `id` (D242).
 
 ### `notes`
 
@@ -286,7 +290,7 @@ Free text a person wrote about why. The only column here that carries a REASON r
 
 ### `version_no`
 
-"Policy v4" — one number per CONTENT per project, in order of first appearance, assigned by a BEFORE INSERT trigger (so a direct insert numbers too). Rows saved before WP 10.2 that share a `policy_hash` share the number, because they are one model saved twice (§4 D241).
+“Policy v4”: one number per content and project, in the order in which the contents first appeared. Older rows with the same content share the number.
 
 | | |
 |---|---|
@@ -298,9 +302,11 @@ Free text a person wrote about why. The only column here that carries a REASON r
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Assigned by a BEFORE INSERT trigger, so a direct insert numbers too (WP 10.2, §4 D241).
+
 ### `version_code`
 
-"Policy 20261004" — the code a person says. The UTC day this CONTENT was first saved (`YYYYMMDD`), and `-n` for the n-th distinct content first saved that day. Rows of one content share it, as they share `version_no`. Assigned by the numbering trigger and STORED, so deleting an older same-day version never moves a surviving code; the suffix is one past the highest ever stored that day (WP 10.5 follow-up, `20261004000002`).
+“Policy 20261004”: the code a person says. It is the day (UTC) on which this content was first saved, with `-n` for the n-th different content of that day. Deleting an older version never changes the code of another one.
 
 | | |
 |---|---|
@@ -312,6 +318,8 @@ Free text a person wrote about why. The only column here that carries a REASON r
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Assigned by the numbering trigger and STORED; the suffix is one past the highest ever stored that day (WP 10.5 follow-up, `20261004000002`).
+
 ## Indexes
 
 | Index | Columns | Unique | Added by |
@@ -321,6 +329,6 @@ Free text a person wrote about why. The only column here that carries a REASON r
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/policy_versions.contract.yaml`, table created by `20260609000002_policy_versions.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

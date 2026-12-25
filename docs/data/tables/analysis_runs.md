@@ -82,24 +82,24 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
 | `id` 🔑 | — | `uuid` | — | — | Surrogate row identifier. Carries no meaning — the IDENTITY of a run is the five-column natural key, not this. |
-| `project_id` | — | `uuid` | — | — | The project this analysis ran for. Referenced by uuid and never by a displayable name (`uuid-identity`, G1); cascades on project delete, which is retention rather than mutation of a result. |
-| `analysis_kind` | — | `text` | — | — | WHICH analysis ran. Open enum — the CHECK constrains the shape to a lowercase identifier and the catalog of values is the `analysis_kinds` block above, so a new kind costs a sidecar edit and not a migration. |
-| `input_hash` | — | `text` | — | — | WP 4.1's `current_graph_hash(project_id)` at the moment the run was claimed: the world this answer is about. This is the anchor invariant `input-hash` (I5) is about — and I5 is NOT met by this table alone, because I5 is about the DERIVED ROW carrying it. WP 4.3 stamps the same value onto the tier-3 rows the analyzers already write. |
+| `project_id` | — | `uuid` | — | — | The project this analysis ran for. Deleted with the project. |
+| `analysis_kind` | — | `text` | — | — | WHICH analysis ran. The known ones are listed in `analysis_kinds`; the database checks only that it is a lowercase name. |
+| `input_hash` | — | `text` | — | — | The hash of the data the run started from, at the level named in `input_scope`: the data this answer is about. |
 | `params_hash` | — | `text` | — | — | SHA-256 of `params` as canonical `jsonb` text. Over jsonb and never over the text a caller sent, because jsonb normalises key order and duplicate keys — so the same parameters written two ways are one cache key rather than two. |
-| `code_version` | — | `text` | — | — | WHICH code produced the answer. Part of the key so that a changed analyzer does not serve its predecessor's numbers, and so two versions can coexist on one input hash and be compared (§11's fourth exit check). |
+| `code_version` | — | `text` | — | — | WHICH code produced the answer. A changed analysis makes new runs instead of serving the old numbers, and two versions can be compared on the same data. |
 | `params` | — | `jsonb` | — | — | The parameters as sent, beside the hash of them, so a run can be read without reversing a digest. Immutable: re-pointing a stored run at different parameters would re-attribute an answer to a question it never answered. |
 | `status` | — | `text` | — | — | `running`, `succeeded` or `failed`. Only a `succeeded` run is ever served as a hit — a `running` row is a claim somebody else is still working on and holds no results, and handing it back would render an empty analysis as a complete one. `failed` sits OUTSIDE the unique index on purpose (see `natural_key_unique`): otherwise the first crash would own that cache key forever and the analysis could never be retried on that input. |
 | `started_at` | — | `timestamp with time zone` | — | — | When the key was claimed. Part of the run's frozen identity, not of its state. |
 | `finished_at` | — | `timestamp with time zone` | — | — | When the run reached `succeeded` or `failed`. Null while running. |
-| `duration_ms` | — | `integer` | — | — | Wall-clock milliseconds from claim to finish. Reporting only — nothing keys on it, and a staleness rule that compared it to anything would be the timestamp comparison D12 is about. |
-| `row_counts` | — | `jsonb` | — | — | What the run produced, by entity type. Reporting and the Trust Report's input (A3); WP 4.4 assembles it. |
+| `duration_ms` | — | `integer` | — | — | Milliseconds from start to finish. For reporting; nothing depends on it. |
+| `row_counts` | — | `jsonb` | — | — | How many rows the run produced, by kind of entity. For reporting. |
 | `warnings` | — | `jsonb` | — | — | The run's own account of its blind spots, carried with the result rather than left in a log — transparency commitment T3, which says every report states the known limits of its own computation. |
-| `actor_user_id` | — | `uuid` | — | — | WHO asked for this run. Required when the run is CREATED — a BEFORE INSERT trigger, `analysis_runs_actor_required`, refuses a run that cannot name its actor, the same stance `assert_writer_may_act` takes for the RPC writers (`20260917000005`). NULL only afterwards, when that person's account is deleted: the key is `ON DELETE SET NULL` and the identity guard admits exactly that change, so the run is kept and its actor becomes unknown (WP 7.2 (a), §4 D213). Until `20260930000007` the column was NOT NULL with no ON DELETE rule, so nobody who had ever run an analysis could be deleted. Note what attribution means here: the application authenticates against `approved_users` and not Supabase Auth, so the id is CLIENT-ASSERTED (D28) — the database refuses a write into a project the user cannot reach, which is a real constraint, but it is not proof of identity. |
+| `actor_user_id` | — | `uuid` | — | — | WHO asked for this run. The database refuses a run without a person. The value becomes empty only when that person's account is deleted: the run stays, its author becomes unknown. The id is the one the browser sent, not a proof of identity. |
 | `created_at` | — | `timestamp with time zone` | — | — | Row insert time, maintained by the database. |
 | `updated_at` | — | `timestamp with time zone` | — | — | Last lifecycle change. The IDENTITY columns are frozen by `analysis_runs_identity_is_immutable`; only status, finish and reporting columns move, which is the line between what a run IS and what it is DOING. |
-| `input_scope` | — | `text` | — | — | Which LEVEL of the graph `input_hash` is the hash of — `product`, `process`, `firm`, `simulation` (the scope the engine reads, WP 11.2), or `all` (the composite). Resolved by `analysis_get_or_start` from `analysis_kinds`, the one place each kind's scope is stated, including `network_metrics`'s fallback to the process level when the deep tier is incomplete (WP 10.1, §4 D235). Every run before WP 10.1 is `all`. |
-| `dataset_version_id` | — | `uuid` | — | — | The graph version this run computed over (WP 10.1). Taken through `snapshot_dataset` at claim time, which returns the existing version of the current content, so this names "Graph vN" rather than a hash a person cannot read. NULL on every run before WP 10.1. |
-| `level_version_id` | — | `uuid` | — | — | The VERSION of the level the run keyed on ("Firm graph v5") — the `graph_level_versions` row whose content is `input_hash` (WP 11.2, §4 D261). Filled by `analysis_get_or_start` from the level row the claim's snapshot has just registered; NULL for scope `all`, whose version is the snapshot (`dataset_version_id`). History learnt it from its own scope and hash where the project's level ever froze that content. |
+| `input_scope` | — | `text` | — | — | Which LEVEL of the project's data `input_hash` stands for: `product`, `process`, `firm`, `simulation` (the tables the engine reads) or `all` (everything). It comes from `analysis_kinds`; `network_metrics` falls back to the process level when the deep tier is incomplete. Older runs are all `all`. |
+| `dataset_version_id` | — | `uuid` | — | — | The version of the data this run worked on, which the screens call “Graph vN”. Empty on older runs. |
+| `level_version_id` | — | `uuid` | — | — | The version of the level the run used, for example “Firm graph v5”: the row of `graph_level_versions` whose content is `input_hash`. Empty for the scope `all`, where `dataset_version_id` is the version. |
 
 ## Each column in full
 
@@ -119,7 +119,7 @@ Surrogate row identifier. Carries no meaning — the IDENTITY of a run is the fi
 
 ### `project_id`
 
-The project this analysis ran for. Referenced by uuid and never by a displayable name (`uuid-identity`, G1); cascades on project delete, which is retention rather than mutation of a result.
+The project this analysis ran for. Deleted with the project.
 
 | | |
 |---|---|
@@ -132,9 +132,11 @@ The project this analysis ran for. Referenced by uuid and never by a displayable
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> By uuid, never by a displayable name (`uuid-identity`, G1). The cascade is retention rather than mutation of a result.
+
 ### `analysis_kind`
 
-WHICH analysis ran. Open enum — the CHECK constrains the shape to a lowercase identifier and the catalog of values is the `analysis_kinds` block above, so a new kind costs a sidecar edit and not a migration.
+WHICH analysis ran. The known ones are listed in `analysis_kinds`; the database checks only that it is a lowercase name.
 
 | | |
 |---|---|
@@ -145,10 +147,12 @@ WHICH analysis ran. Open enum — the CHECK constrains the shape to a lowercase 
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> An open enum on purpose: a new kind costs a sidecar edit and not a migration. The catalog is the `analysis_kinds` block of this file.
 
 ### `input_hash`
 
-WP 4.1's `current_graph_hash(project_id)` at the moment the run was claimed: the world this answer is about. This is the anchor invariant `input-hash` (I5) is about — and I5 is NOT met by this table alone, because I5 is about the DERIVED ROW carrying it. WP 4.3 stamps the same value onto the tier-3 rows the analyzers already write.
+The hash of the data the run started from, at the level named in `input_scope`: the data this answer is about.
 
 | | |
 |---|---|
@@ -159,6 +163,8 @@ WP 4.1's `current_graph_hash(project_id)` at the moment the run was claimed: the
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> `current_graph_hash(project_id)` when the run was claimed (WP 4.1), by level since WP 10.1. The anchor of invariant `input-hash` (I5), which this table alone does not meet: I5 is about the DERIVED ROW carrying it, and WP 4.3 stamps the same value onto the tier-3 rows the analyzers write.
 
 ### `params_hash`
 
@@ -176,7 +182,7 @@ SHA-256 of `params` as canonical `jsonb` text. Over jsonb and never over the tex
 
 ### `code_version`
 
-WHICH code produced the answer. Part of the key so that a changed analyzer does not serve its predecessor's numbers, and so two versions can coexist on one input hash and be compared (§11's fourth exit check).
+WHICH code produced the answer. A changed analysis makes new runs instead of serving the old numbers, and two versions can be compared on the same data.
 
 | | |
 |---|---|
@@ -187,6 +193,8 @@ WHICH code produced the answer. Part of the key so that a changed analyzer does 
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Part of the key (§11's fourth exit check).
 
 ### `params`
 
@@ -246,7 +254,7 @@ When the run reached `succeeded` or `failed`. Null while running.
 
 ### `duration_ms`
 
-Wall-clock milliseconds from claim to finish. Reporting only — nothing keys on it, and a staleness rule that compared it to anything would be the timestamp comparison D12 is about.
+Milliseconds from start to finish. For reporting; nothing depends on it.
 
 | | |
 |---|---|
@@ -258,11 +266,11 @@ Wall-clock milliseconds from claim to finish. Reporting only — nothing keys on
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Nothing reads it, deliberately. It is here so a slow analysis is VISIBLE rather than inferred from two timestamps, and the moment anything keys on it we are back to asking whether a clock moved instead of whether the data changed — which is exactly D12.
+> Nothing reads it, deliberately. It is here so a slow analysis is VISIBLE rather than inferred from two timestamps, and the moment anything keys on it we are back to asking whether a clock moved instead of whether the data changed — which is exactly D12. A staleness rule that compared it to anything would be the timestamp comparison D12 is about.
 
 ### `row_counts`
 
-What the run produced, by entity type. Reporting and the Trust Report's input (A3); WP 4.4 assembles it.
+How many rows the run produced, by kind of entity. For reporting.
 
 | | |
 |---|---|
@@ -273,6 +281,8 @@ What the run produced, by entity type. Reporting and the Trust Report's input (A
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> The Trust Report's input (A3), assembled by WP 4.4.
 
 ### `warnings`
 
@@ -290,7 +300,7 @@ The run's own account of its blind spots, carried with the result rather than le
 
 ### `actor_user_id`
 
-WHO asked for this run. Required when the run is CREATED — a BEFORE INSERT trigger, `analysis_runs_actor_required`, refuses a run that cannot name its actor, the same stance `assert_writer_may_act` takes for the RPC writers (`20260917000005`). NULL only afterwards, when that person's account is deleted: the key is `ON DELETE SET NULL` and the identity guard admits exactly that change, so the run is kept and its actor becomes unknown (WP 7.2 (a), §4 D213). Until `20260930000007` the column was NOT NULL with no ON DELETE rule, so nobody who had ever run an analysis could be deleted. Note what attribution means here: the application authenticates against `approved_users` and not Supabase Auth, so the id is CLIENT-ASSERTED (D28) — the database refuses a write into a project the user cannot reach, which is a real constraint, but it is not proof of identity.
+WHO asked for this run. The database refuses a run without a person. The value becomes empty only when that person's account is deleted: the run stays, its author becomes unknown. The id is the one the browser sent, not a proof of identity.
 
 | | |
 |---|---|
@@ -301,6 +311,8 @@ WHO asked for this run. Required when the run is CREATED — a BEFORE INSERT tri
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> A BEFORE INSERT trigger, `analysis_runs_actor_required`, takes the stance `assert_writer_may_act` takes for the RPC writers (`20260917000005`). The key is `ON DELETE SET NULL` and the identity guard admits exactly that change (WP 7.2 (a), §4 D213); until `20260930000007` nobody who had ever run an analysis could be deleted. Client-asserted, because the application authenticates against `approved_users` and not Supabase Auth (D28); a write into a project the user cannot reach is refused.
 
 ### `created_at`
 
@@ -332,7 +344,7 @@ Last lifecycle change. The IDENTITY columns are frozen by `analysis_runs_identit
 
 ### `input_scope`
 
-Which LEVEL of the graph `input_hash` is the hash of — `product`, `process`, `firm`, `simulation` (the scope the engine reads, WP 11.2), or `all` (the composite). Resolved by `analysis_get_or_start` from `analysis_kinds`, the one place each kind's scope is stated, including `network_metrics`'s fallback to the process level when the deep tier is incomplete (WP 10.1, §4 D235). Every run before WP 10.1 is `all`.
+Which LEVEL of the project's data `input_hash` stands for: `product`, `process`, `firm`, `simulation` (the tables the engine reads) or `all` (everything). It comes from `analysis_kinds`; `network_metrics` falls back to the process level when the deep tier is incomplete. Older runs are all `all`.
 
 | | |
 |---|---|
@@ -344,9 +356,11 @@ Which LEVEL of the graph `input_hash` is the hash of — `product`, `process`, `
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Resolved by `analysis_get_or_start` (WP 10.1, §4 D235); `simulation` since WP 11.2.
+
 ### `dataset_version_id`
 
-The graph version this run computed over (WP 10.1). Taken through `snapshot_dataset` at claim time, which returns the existing version of the current content, so this names "Graph vN" rather than a hash a person cannot read. NULL on every run before WP 10.1.
+The version of the data this run worked on, which the screens call “Graph vN”. Empty on older runs.
 
 | | |
 |---|---|
@@ -359,9 +373,11 @@ The graph version this run computed over (WP 10.1). Taken through `snapshot_data
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Taken through `snapshot_dataset` at claim time, which returns the existing version of the current content (WP 10.1); NULL on every run before it.
+
 ### `level_version_id`
 
-The VERSION of the level the run keyed on ("Firm graph v5") — the `graph_level_versions` row whose content is `input_hash` (WP 11.2, §4 D261). Filled by `analysis_get_or_start` from the level row the claim's snapshot has just registered; NULL for scope `all`, whose version is the snapshot (`dataset_version_id`). History learnt it from its own scope and hash where the project's level ever froze that content.
+The version of the level the run used, for example “Firm graph v5”: the row of `graph_level_versions` whose content is `input_hash`. Empty for the scope `all`, where `dataset_version_id` is the version.
 
 | | |
 |---|---|
@@ -374,6 +390,8 @@ The VERSION of the level the run keyed on ("Firm graph v5") — the `graph_level
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> WP 11.2, §4 D261. Filled by `analysis_get_or_start` from the level row the claim's snapshot has just registered; history learnt it from its own scope and hash where the project's level ever froze that content.
+
 ## Indexes
 
 | Index | Columns | Unique | Added by |
@@ -383,6 +401,6 @@ The VERSION of the level the run keyed on ("Firm graph v5") — the `graph_level
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/analysis_runs.contract.yaml`, table created by `20260917000006_analysis_store.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

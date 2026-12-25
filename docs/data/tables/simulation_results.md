@@ -53,7 +53,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `plant_name` | — | `text` | — | — | The plant the legacy run was scoped to, copied from the project's own `plant_name` when the result was written. A name, not a key — the pipeline that read it predates `uuid-identity`. |
 | `scenario_ids` | — | `uuid[]` | — | — | The legacy disruption scenarios the run applied — ids of `disruption_scenario_profiles`, which is what `simulation_result_scenarios` explodes this array against. NOT `scenarios` ids: the current scenario table is a different thing with a different key space. |
 | `status` | — | `text` | — | — | Lifecycle of the legacy result — DEFAULT 'pending'; the processor wrote the external service's own status ('completed' or otherwise). No CHECK constraint, so the vocabulary was the writer's convention. |
-| `result_data` | — | `jsonb` | — | — | A free-form payload slot for the legacy run's output. The retired `ml-service` wrote it on its own direct insert path and 2025-09 seed migrations filled it with synthetic demo data; `external-simulation-processor` did NOT — it folded the service's payload into `metrics` instead, so which of the two columns holds a legacy row's output depends on which path wrote the row. |
+| `result_data` | — | `jsonb` | — | — | A result of the former simulation service, in free form. Some results are in `metrics` instead, depending on which program wrote the row. |
 | `metrics` | — | `jsonb` | — | — | The legacy run's KPI blob, as `external-simulation-processor` transformed the external service's response. Units were per-key and defined by a service that no longer exists in this repository. |
 | `started_at` | — | `timestamp with time zone` | — | — | When the legacy run began, as the writer stamped it. |
 | `completed_at` | — | `timestamp with time zone` | — | — | When the legacy run completed. Null for a run that did not. |
@@ -138,7 +138,7 @@ Lifecycle of the legacy result — DEFAULT 'pending'; the processor wrote the ex
 
 ### `result_data`
 
-A free-form payload slot for the legacy run's output. The retired `ml-service` wrote it on its own direct insert path and 2025-09 seed migrations filled it with synthetic demo data; `external-simulation-processor` did NOT — it folded the service's payload into `metrics` instead, so which of the two columns holds a legacy row's output depends on which path wrote the row.
+A result of the former simulation service, in free form. Some results are in `metrics` instead, depending on which program wrote the row.
 
 | | |
 |---|---|
@@ -150,7 +150,7 @@ A free-form payload slot for the legacy run's output. The retired `ml-service` w
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> NOT TRACED to scsim, because scsim never produced it — the producer was the retired `ml-service`, whose source left this repository with the legacy stack. Its shape is whatever that service returned.
+> NOT TRACED to scsim, because scsim never produced it — the producer was the retired `ml-service`, whose source left this repository with the legacy stack. Its shape is whatever that service returned. The retired `ml-service` wrote it on its own direct insert path and 2025-09 seed migrations filled it with synthetic demo data; `external-simulation-processor` folded the service's payload into `metrics` instead.
 
 ### `metrics`
 
@@ -260,6 +260,6 @@ When the row was last changed.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/simulation_results.contract.yaml`, table created by `20250826180749_e9181074-55e6-4724-98c3-3c4b648aa891.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

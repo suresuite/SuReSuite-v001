@@ -419,10 +419,10 @@ export const DOC_GROUPS: DocGroup[] = [
     audience: "Everyone",
     blurb: "The lookup section — every table, every field, every term.",
     pages: [
-      { ...live, slug: "all-tables", kind: "reference", title: "All tables", summary: "The detailed index — every column of every described table, and the package that owes the rest.", keywords: "all tables index columns reference schema complete", source: "contract" },
-      { ...live, slug: "units-and-conventions", kind: "reference", title: "Units & conventions", summary: "Every unit the system uses, and the one place it is defined.", keywords: "units conventions days weeks currency percent normalization", source: "contract" },
+      { ...live, slug: "all-tables", kind: "reference", title: "All tables", summary: "What every column of the database means, which values it takes, and what replaces a blank.", keywords: "all tables index columns reference schema complete", source: "contract" },
+      { ...live, slug: "units-and-conventions", kind: "reference", title: "Units & conventions", summary: "How to spell a period, how to write money, shares and dates, and the unit of every column.", keywords: "units conventions days weeks currency percent normalization", source: "contract" },
       { ...live, slug: "glossary", kind: "reference", title: "Glossary", summary: "Plain-language definitions across all domains.", keywords: "glossary definitions terms vocabulary jargon" },
-      { ...live, slug: "field-index", kind: "reference", title: "Field index", summary: "Every field, A to Z, linking to the table it belongs to.", keywords: "field index alphabetical a to z columns lookup", source: "contract" },
+      { ...live, slug: "field-index", kind: "reference", title: "Field index", summary: "Every column from A to Z, with one sentence on what it holds and a link to its page.", keywords: "field index alphabetical a to z columns lookup", source: "contract" },
     ],
   },
   {

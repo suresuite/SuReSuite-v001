@@ -64,7 +64,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
 | `id` 🔑 | — | `uuid` | — | — | Surrogate key, and the job's identity as the Supabase half of the legacy pipeline saw it: `simulation_job_magnitudes.job_id` and `simulation_performance_metrics.simulation_job_id` both point here. |
-| `project_id` | — | `uuid` | — | — | The owning project. `REFERENCES projects ON DELETE CASCADE`, declared inline in `20250913085427`. |
+| `project_id` | — | `uuid` | — | — | The project. Deleted with it. |
 | `simulation_result_id` | — | `uuid` | — | — | The `simulation_results` row this job produced, set by the processor when the external run returned. Null for a job that never completed. `REFERENCES simulation_results ON DELETE CASCADE`, inline. |
 | `job_type` | — | `text` | — | — | What the legacy job ran. DEFAULT 'baseline_scenario'; the last runner wrote 'baseline' for an availability check and 'scenarios' otherwise. No CHECK — the one that would have constrained it was in the aborted re-declaration. |
 | `status` | — | `text` | — | — | Queue state: one of 'pending', 'queued', 'running', 'completed', 'failed', 'cancelled' (CHECK `simulation_jobs_status_check`). A change of status fires `update_simulation_job_timing`, which stamps `started_at` on 'running' and `completed_at` on a terminal state. |
@@ -78,7 +78,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `queued_at` | — | `timestamp with time zone` | — | — | When the job entered the queue. DEFAULT now(). |
 | `started_at` | — | `timestamp with time zone` | — | — | When the job started running — stamped by the timing trigger on the transition to 'running' if the writer did not set it. |
 | `completed_at` | — | `timestamp with time zone` | — | — | When the job reached 'completed', 'failed' or 'cancelled' — stamped by the timing trigger if the writer did not set it. |
-| `estimated_duration_seconds` | — | `integer` | `second` | — | The runner's guess at how long the job would take — the last runner wrote a constant 60. An estimate, never a measurement. |
+| `estimated_duration_seconds` | — | `integer` | `seconds` | — | The runner's guess at how long the job would take — the last runner wrote a constant 60. An estimate, never a measurement. |
 | `error_message` | — | `text` | — | — | Why the job failed, in one line, when it did. |
 | `error_details` | — | `jsonb` | — | — | The failure's structured detail — the processor wrote the error and its stack. |
 | `partial_results` | — | `jsonb` | — | — | Progress payload the external service posted while the job ran — in the last version, only `{current_stage}`. Never a result. |
@@ -86,8 +86,8 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `organization` | — | `text` | — | — | The organization's NAME at write time, DEFAULT 'default_org'. Legacy tenancy text; the policies read the project's organization instead. |
 | `created_at` | — | `timestamp with time zone` | — | — | When the row was inserted. |
 | `updated_at` | — | `timestamp with time zone` | — | — | When the row was last changed — re-stamped by both BEFORE triggers on every write. |
-| `job_id` | — | `text` | — | — | The external `ml-service`'s text key for the job — the column that service updated rows BY. Added by `20250914113757` (nullable), which backfilled it with `id::text` for every row existing at that moment, then gave it `simulation_jobs_job_id_key UNIQUE`. Rows queued afterwards by `simulation-runner` did not set it, so it is NULL wherever the service never claimed the job — and a plain unique constraint permits any number of NULLs. |
-| `current_stage` | — | `text` | — | — | A human-readable stage label the external service reported while the job ran ("Initializing", …, "Completed"). Added by `20250914113757`. |
+| `job_id` | — | `text` | — | — | The name the former simulation service gave the job. Empty wherever that service never took the job. |
+| `current_stage` | — | `text` | — | — | The stage the former simulation service reported while the job ran, from “Initializing” to “Completed”. |
 
 ## Each column in full
 
@@ -107,7 +107,7 @@ Surrogate key, and the job's identity as the Supabase half of the legacy pipelin
 
 ### `project_id`
 
-The owning project. `REFERENCES projects ON DELETE CASCADE`, declared inline in `20250913085427`.
+The project. Deleted with it.
 
 | | |
 |---|---|
@@ -119,6 +119,8 @@ The owning project. `REFERENCES projects ON DELETE CASCADE`, declared inline in 
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> `REFERENCES projects ON DELETE CASCADE`, declared inline in `20250913085427`.
 
 ### `simulation_result_id`
 
@@ -313,7 +315,7 @@ The runner's guess at how long the job would take — the last runner wrote a co
 |---|---|
 | Type | `integer` |
 | Grain | `level` |
-| Unit | `second` — fixed |
+| Unit | `seconds` — fixed |
 | Added by | `20250913085427_4fb4acfc-fb3c-4021-8851-ffe01adf9d76.sql` |
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
@@ -421,7 +423,7 @@ When the row was last changed — re-stamped by both BEFORE triggers on every wr
 
 ### `job_id`
 
-The external `ml-service`'s text key for the job — the column that service updated rows BY. Added by `20250914113757` (nullable), which backfilled it with `id::text` for every row existing at that moment, then gave it `simulation_jobs_job_id_key UNIQUE`. Rows queued afterwards by `simulation-runner` did not set it, so it is NULL wherever the service never claimed the job — and a plain unique constraint permits any number of NULLs.
+The name the former simulation service gave the job. Empty wherever that service never took the job.
 
 | | |
 |---|---|
@@ -433,11 +435,11 @@ The external `ml-service`'s text key for the job — the column that service upd
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> This is the column the shadowed definition disagreed about: the aborted `20250914113723` declared it `TEXT UNIQUE NOT NULL`. The resolution and its evidence are in the table note. NOT the key `simulation_job_magnitudes.job_id` holds — that one is a uuid and points at `id`.
+> This is the column the shadowed definition disagreed about: the aborted `20250914113723` declared it `TEXT UNIQUE NOT NULL`. The resolution and its evidence are in the table note. NOT the key `simulation_job_magnitudes.job_id` holds — that one is a uuid and points at `id`. The external `ml-service`'s text key, the column that service updated rows BY. Added by `20250914113757` (nullable), which backfilled it with `id::text` for every row existing at that moment, then gave it `simulation_jobs_job_id_key UNIQUE`; a plain unique constraint permits any number of NULLs.
 
 ### `current_stage`
 
-A human-readable stage label the external service reported while the job ran ("Initializing", …, "Completed"). Added by `20250914113757`.
+The stage the former simulation service reported while the job ran, from “Initializing” to “Completed”.
 
 | | |
 |---|---|
@@ -448,6 +450,8 @@ A human-readable stage label the external service reported while the job ran ("I
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Added by `20250914113757`.
 
 ## Indexes
 
@@ -462,6 +466,6 @@ A human-readable stage label the external service reported while the job ran ("I
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/simulation_jobs.contract.yaml`, table created by `20250913085427_4fb4acfc-fb3c-4021-8851-ffe01adf9d76.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

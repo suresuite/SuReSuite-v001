@@ -43,17 +43,17 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Surrogate key for one staged row. The staging tables carry no natural
-      key on purpose: they hold what a source SAID, including whatever
-      duplicates it said it with, and deduplication is a decision made at
-      promotion (WP 3.3), not a constraint that silently discards a source row
-      before anybody has seen it.
+      The number of this waiting row. A source may send the same row twice: both are kept
+      here, and what to do with them is decided when the rows are accepted.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      The staging tables carry no natural key on purpose; deduplication is a decision of the
+      promotion (WP 3.3), not a constraint that silently discards a source row.
   ingest_run_id:
     type: uuid
     unit: null
@@ -77,16 +77,17 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The ERP link the row came through, or NULL for a source that has none.
-      Redundant with the run's own `link_id` and kept because the connector
-      writes it; the RUN is the authority (I1) and a reader that disagrees
-      should believe the run.
+      The connection the row came through. Empty for a source that has none. Where it
+      differs from the connection of the run (`ingest_runs`), the run is right.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      Redundant with the run's own `link_id` and kept because the connector writes it; the
+      RUN is the authority (I1).
   source_kind:
     type: text
     unit: null
@@ -110,10 +111,9 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      master or transactional. Master rows describe things that persist — an
-      item, a BOM, a supplier; transactional rows describe events with a date.
-      Nothing stages transactional rows yet; the vocabulary exists so WP 3.2's
-      parser has one to declare against rather than inventing one per file.
+      `master` or `transactional`. Master rows describe things that last, such as an item or
+      a BOM; transactional rows describe events with a date. Every row here is `master`
+      today.
     grain: level
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -121,52 +121,55 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      Every connector row is `master`, which is a fact about the connector and
-      not a placeholder: it pulls products, BOM versions and BOM lines. The
-      backfill therefore states something true, and then the DEFAULT is
-      dropped so the next source has to answer the question itself.
+      Every connector row is `master`, which is a fact about the connector and not a
+      placeholder: it pulls products, BOM versions and BOM lines. The backfill therefore
+      states something true, and then the DEFAULT is dropped so the next source has to
+      answer the question itself. The vocabulary exists so WP 3.2's parser has one to
+      declare against rather than inventing one per file.
   external_id:
     type: text
     unit: null
     unit_source: none
     meaning: >-
-      The row's identifier IN THE SOURCE, exactly as the source spells it.
-      Never trimmed or case-folded here: tier 1 holds what arrived, and
-      normalizing at this tier would destroy the evidence that a source sent
-      `" MAT-1 "` (D8).
+      The row's identifier in the source, spelled exactly as the source sent it, spaces
+      included.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: true, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      Never trimmed or case-folded here: normalizing at tier 1 would destroy the evidence
+      that a source sent `" MAT-1 "` (D8).
   sku:
     type: text
     unit: null
     unit_source: none
     meaning: >-
-      The source's stock-keeping unit. Becomes `products.product_id` at
-      promotion when present, which is why a source with no SKU falls back to
-      `external_id` — stated here because a silent fallback is exactly what I6
-      forbids.
+      The source's stock-keeping unit. It becomes the product's code when the row is
+      accepted. A source without one uses `external_id` instead.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      `products.product_id` at promotion. Stated here because a silent fallback is exactly
+      what I6 forbids.
   name:
     type: text
     unit: null
     unit_source: none
-    meaning: >-
-      The item's display name in the source. Never a join key (G1).
+    meaning: "The item's name in the source. For display only."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "Never a join key (G1)."
   product_type:
     type: text
     unit: null
@@ -190,9 +193,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The unit the source quotes quantities in, in the source's own vocabulary
-      (EA, KG, M). Recorded, NOT converted: `normalize-at-promotion` (I3) says
-      units normalize on the way into tier 2 and nowhere else.
+      The unit in which the source states quantities, in its own words (EA, KG, M). It is
+      recorded, not converted.
     grain: level
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -200,13 +202,14 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      Nothing converts it yet. The promotion this sits behind writes only
-      identity and name, so no quantity crosses the tier boundary and no
-      conversion can be silently wrong. WP 3.3 is where the conversion lands,
-      and this column is its input.
+      Nothing converts it yet. The promotion this sits behind writes only identity and name,
+      so no quantity crosses the tier boundary and no conversion can be silently wrong. WP
+      3.3 is where the conversion lands, and this column is its input.
+      `normalize-at-promotion` (I3): units normalize on the way into tier 2 and nowhere
+      else.
   lead_time_days:
     type: numeric
-    unit: day
+    unit: "days"
     unit_source: fixed
     meaning: >-
       The source's replenishment lead time for the item, in DAYS as the source
@@ -260,16 +263,17 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The supplier the source names for this item, as free text. A NAME, and
-      therefore never a join key (G1) — resolving it to a `suppliers` row is a
-      decision the review screen will have to surface, not one to make
-      silently.
+      The supplier the source names for this item, as text. It is not matched with your
+      suppliers.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      A NAME, never a join key (G1): resolving it to a `suppliers` row is a decision the
+      review screen will have to surface, not one to make silently.
   supplier_number:
     type: text
     unit: null
@@ -285,7 +289,7 @@ fields:
     resolution: null
   cycle_time_seconds:
     type: numeric
-    unit: second
+    unit: "seconds"
     unit_source: fixed
     meaning: >-
       Production cycle time per unit, in seconds, as the source states it.

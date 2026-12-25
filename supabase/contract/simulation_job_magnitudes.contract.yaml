@@ -86,14 +86,14 @@ fields:
     type: "uuid"
     unit: null
     unit_source: none
-    meaning: >-
-      The owning project. Foreign key with ON DELETE CASCADE since `20260919000005`.
+    meaning: "The project. Deleted with it."
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "Foreign key with ON DELETE CASCADE since `20260919000005`."
   scenario_id:
     type: "uuid"
     unit: null

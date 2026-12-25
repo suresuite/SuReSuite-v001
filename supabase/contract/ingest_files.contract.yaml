@@ -109,10 +109,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The file's name as the user's machine gave it, verbatim. For display and
-      for the person's own recognition — never a key, and never parsed for
-      meaning: two projects upload `inbound.csv` on the same afternoon (G1's
-      rule, applied to filenames).
+      The file's name as the person's computer gave it. For display only: two projects may
+      upload files of the same name.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -124,6 +122,7 @@ fields:
         evidence: "src/components/ingest/RowProvenance.tsx:65"
         confirmed: true
     resolution: null
+    note: "Never a key and never parsed for meaning (G1's rule, applied to filenames)."
   storage_bucket:
     type: text
     unit: null
@@ -156,16 +155,16 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The MIME type as reported at upload. NULLABLE and not trusted: browsers
-      report `application/vnd.ms-excel` for CSVs often enough that a parser
-      keying on it would reject real files. WP 3.2's parser decides from the
-      bytes.
+      The file type the browser reported. It may be empty and is not relied on, because
+      browsers often report a CSV file as an Excel file. The upload looks at the content
+      instead.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "WP 3.2's parser decides from the bytes."
   byte_size:
     type: bigint
     unit: null
@@ -210,18 +209,18 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The person who uploaded the file, in `approved_users`. NULL when the
-      landing had no human — an API push or a scheduled pull — which is stated
-      rather than filled with a service account — or when the uploader's account
-      has since been DELETED: `ON DELETE SET NULL`, and the one change the
-      write-once guard admits (WP 7.2 (a), §4 D161). The file itself is not
-      touched.
+      The person who uploaded the file. Empty when no person did, or when that person's
+      account has been deleted since. The file itself is kept.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      References `approved_users`. NULL for an API push or a scheduled pull, stated rather
+      than filled with a service account; `ON DELETE SET NULL` is the one change the
+      write-once guard admits (WP 7.2 (a), §4 D161).
   received_at:
     type: timestamp with time zone
     unit: null

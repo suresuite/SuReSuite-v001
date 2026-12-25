@@ -102,15 +102,15 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      THE DECISION ITSELF — which levers, in what order, with what parameters. Free-form JSON:
-      the levers are validated where they are USED rather than where they are stored, which is
-      why D114's two unmapped strategies can be saved at all.
+      THE DECISION ITSELF: which levers, in what order, with what parameters. They are
+      checked where they are used, not where they are stored.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "Free-form JSON, which is why D114's two unmapped strategies can be saved at all."
   created_by:
     type: uuid
     unit: null

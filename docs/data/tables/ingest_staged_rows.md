@@ -84,7 +84,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `source_row_number` | — | `integer` | — | — | The physical line in the file, 1-based, counting the header as line 1 — so the first data row is 2, and the number matches what a spreadsheet shows the person who made the file. CHECK > 1 for that reason: line 1 is the header and can never be a staged row. |
 | `raw` | — | `jsonb` | — | — | The cells exactly as the file gave them, keyed by the header the file carried — untrimmed, untyped, verbatim, including columns the contract does not know. The left-hand side of every parse claim. |
 | `parsed` | — | `jsonb` | — | — | What validation made of the cells, keyed by TIER-2 COLUMN NAME rather than by CSV header — the two differ, and the mapping is the contract's `ingest.csv_header`. |
-| `findings` | — | `jsonb` | — | — | [{level, field, code, message}] — the same four-key shape as `ingest_runs.mapping_warnings` and scsim's MappingWarning, so WP 3.4 renders it with `MappingWarningsCard` unmodified. |
+| `findings` | — | `jsonb` | — | — | What the check found in this row, as a list of {level, field, code, message}. |
 | `diff_state` | — | `text` | — | — | What this row is relative to the CURRENT tier-2 table — new, changed or unchanged — computed by `ingest_diff_run` at landing, again when the review screen is opened and again inside `ingest_apply_run` immediately before the upsert. NULL means the diff has not been computed for this row: a row held back by an `error` finding may have failed on a key field and so has nothing to compare. The CHECK also admits `removed_upstream`, which is the same vocabulary the three connector staging tables use so that one review component serves both sources; nothing writing THIS table ever sets it. |
 | `staged_at` | — | `timestamp with time zone` | — | — | When the row was staged. Server-stamped, never the client's clock. |
 
@@ -223,7 +223,7 @@ What validation made of the cells, keyed by TIER-2 COLUMN NAME rather than by CS
 
 ### `findings`
 
-[{level, field, code, message}] — the same four-key shape as `ingest_runs.mapping_warnings` and scsim's MappingWarning, so WP 3.4 renders it with `MappingWarningsCard` unmodified.
+What the check found in this row, as a list of {level, field, code, message}.
 
 | | |
 |---|---|
@@ -235,7 +235,7 @@ What validation made of the cells, keyed by TIER-2 COLUMN NAME rather than by CS
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> A row carrying any `error` finding is never promoted — that is what "rejected with a row-level finding" means, and it is enforced in `ingest_apply_run`'s WHERE clause rather than hoped for. `warn` and `info` rows ARE promoted and shown, which is §5 T2: a substitution is visible at the point of display, not withheld by rejecting the row it is about.
+> A row carrying any `error` finding is never promoted — that is what "rejected with a row-level finding" means, and it is enforced in `ingest_apply_run`'s WHERE clause rather than hoped for. `warn` and `info` rows ARE promoted and shown, which is §5 T2: a substitution is visible at the point of display, not withheld by rejecting the row it is about. The same four-key shape as `ingest_runs.mapping_warnings` and scsim's MappingWarning, so WP 3.4 renders it with `MappingWarningsCard` unmodified.
 
 ### `diff_state`
 
@@ -276,6 +276,6 @@ When the row was staged. Server-stamped, never the client's clock.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/ingest_staged_rows.contract.yaml`, table created by `20260916000014_ingest_staged_rows.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

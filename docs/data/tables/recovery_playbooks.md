@@ -76,7 +76,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `name` | — | `text` | — | — | What a person reads in the picker. Not a key; see `id`. |
 | `description` | — | `text` | — | — | One sentence on what the playbook does. Defaults to the empty string rather than NULL, so a reader gets a blank rather than the word `null` — and a blank here means nobody wrote one, not that the playbook does nothing. |
 | `is_system` | — | `boolean` | — | — | TRUE for a playbook that ships with the product. The only thing separating the catalog from a user's own work, and the first sort key in the picker. |
-| `config` | — | `jsonb` | — | — | THE DECISION ITSELF — which levers, in what order, with what parameters. Free-form JSON: the levers are validated where they are USED rather than where they are stored, which is why D114's two unmapped strategies can be saved at all. |
+| `config` | — | `jsonb` | — | — | THE DECISION ITSELF: which levers, in what order, with what parameters. They are checked where they are used, not where they are stored. |
 | `created_by` | — | `uuid` | — | — | The user who created it, where one is recorded. NULL on system rows and on anything written before the column existed — unknown, not nobody. |
 | `created_at` | — | `timestamp with time zone` | — | — | When the row was created. Server-stamped, never the client's clock. |
 | `updated_at` | — | `timestamp with time zone` | — | — | When it was last changed, server-stamped. |
@@ -156,7 +156,7 @@ TRUE for a playbook that ships with the product. The only thing separating the c
 
 ### `config`
 
-THE DECISION ITSELF — which levers, in what order, with what parameters. Free-form JSON: the levers are validated where they are USED rather than where they are stored, which is why D114's two unmapped strategies can be saved at all.
+THE DECISION ITSELF: which levers, in what order, with what parameters. They are checked where they are used, not where they are stored.
 
 | | |
 |---|---|
@@ -167,6 +167,8 @@ THE DECISION ITSELF — which levers, in what order, with what parameters. Free-
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Free-form JSON, which is why D114's two unmapped strategies can be saved at all.
 
 ### `created_by`
 
@@ -220,6 +222,6 @@ When it was last changed, server-stamped.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/recovery_playbooks.contract.yaml`, table created by `20260607125247_efb67f7c-335b-482c-8292-59a47554251d.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

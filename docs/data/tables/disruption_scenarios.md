@@ -56,8 +56,8 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `capacity_reduction_percent` | — | `numeric` | `percent` | — | How much of the node's capacity the scenario removes. A PERCENT, not a fraction: the column name says so and the default of 0 means 'no reduction'. |
 | `time_delay_days` | — | `numeric` | `days` | — | Additional delay the scenario imposes at this node. DAYS, and it is NOT normalised at promotion the way a tier-2 lead time is — this is a decision the user typed, not an observation, so it is stored as entered and converted where it is read. |
 | `description` | — | `text` | — | — | Free text the person wrote. Never parsed. |
-| `created_by` | — | `uuid` | — | — | The user who created the row, as a uuid. Client-asserted — this application authenticates against `approved_users` rather than Supabase Auth (D28) — so it names who the client said acted, which is why the audit row added by WP 6.4 is the record that matters. |
-| `organization` | — | `text` | — | — | The tenant's DISPLAY NAME, carried on every row of this vintage. `uuid- identity` (G1) says a displayable name is never a join key: nothing joins on this, and `organization_id` is the identity. Kept because the rows exist. |
+| `created_by` | — | `uuid` | — | — | The user who created the row. The id is the one the browser sent, not a proof of identity. |
+| `organization` | — | `text` | — | — | The organization's name as text, stored on every row of this older model. Nothing joins on it: `organization_id` identifies the organization. |
 | `created_at` | — | `timestamp with time zone` | — | — | When the row was created. Server-stamped, never the client's clock. |
 | `updated_at` | — | `timestamp with time zone` | — | — | When it was last changed. Server-stamped by the `update_*_updated_at` trigger. |
 | `sim_payload` | — | `jsonb` | — | — | The scenario as the simulator receives it, frozen at save time. A denormalised copy of the columns above plus whatever the caller added; nothing reads it back into the columns, so a divergence between the two is possible and unnoticed. |
@@ -183,7 +183,7 @@ Free text the person wrote. Never parsed.
 
 ### `created_by`
 
-The user who created the row, as a uuid. Client-asserted — this application authenticates against `approved_users` rather than Supabase Auth (D28) — so it names who the client said acted, which is why the audit row added by WP 6.4 is the record that matters.
+The user who created the row. The id is the one the browser sent, not a proof of identity.
 
 | | |
 |---|---|
@@ -195,9 +195,11 @@ The user who created the row, as a uuid. Client-asserted — this application au
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Client-asserted: the application authenticates against `approved_users` rather than Supabase Auth (D28). The audit row added by WP 6.4 is the record that matters.
+
 ### `organization`
 
-The tenant's DISPLAY NAME, carried on every row of this vintage. `uuid- identity` (G1) says a displayable name is never a join key: nothing joins on this, and `organization_id` is the identity. Kept because the rows exist.
+The organization's name as text, stored on every row of this older model. Nothing joins on it: `organization_id` identifies the organization.
 
 | | |
 |---|---|
@@ -208,6 +210,8 @@ The tenant's DISPLAY NAME, carried on every row of this vintage. `uuid- identity
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> `uuid-identity` (G1): a displayable name is never a join key. Kept because the rows exist.
 
 ### `created_at`
 
@@ -267,6 +271,6 @@ Whether the scenario was created by clicking a node on a network page (true) or 
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/disruption_scenarios.contract.yaml`, table created by `20250826180749_e9181074-55e6-4724-98c3-3c4b648aa891.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

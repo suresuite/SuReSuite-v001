@@ -1,44 +1,62 @@
 // GENERATED CONTENT (§6.3 section 15 marks this page G).
 //
-// Every entry is derived from `reference.generated.ts` at render time — the same
+// Every entry is derived from `reference.generated.ts` at render time: the same
 // data "All tables" renders, flattened and sorted. There is no second list to
-// fall out of step with the first, which is the point: a field index maintained
+// fall out of step with the first, which is the point. A field index maintained
 // by hand is a field index that is wrong about exactly the field you looked up.
+//
+// A column of a file links to the page of that file, where it is explained with
+// examples; every other column links to its row in "All tables". Which columns
+// belong to a file is asked of `typed()` (see `AllTables.tsx`).
 
-import { Link } from "react-router-dom";
 import { useMemo, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { PageTitle, Section, P, Key, Prose, Provenance, Term, DocLink } from "@/components/docs/prose";
+import {
+  DocLink, DocPageTitle, P, Prose, Provenance, RelatedCards, Section, Term,
+} from "@/components/docs/prose";
+import { ALL_PAGES } from "@/components/docs/registry";
 import { REFERENCE_TABLES, REFERENCE_COLUMN_COUNT } from "@/components/docs/generated/reference.generated";
+import { typed, uploadAssetFor, UPLOAD_ROUTES } from "@/components/docs/tableFacts";
 
 type Entry = {
-  /** The name the reader is most likely to search for — the CSV header where there is one. */
   name: string;
-  stored: string;
   table: string;
   type: string;
   unit: string | null;
-  uploaded: boolean;
+  /** The first sentence of what the column means. */
+  means: string;
+  /** The title of the page about the file it belongs to; `null` for a column no file fills. */
+  file: string | null;
+  to: string;
 };
 
-/** Flatten every column of every described table, A to Z. */
+/** The first sentence of a description; an abbreviation does not end it. */
+const firstSentence = (text: string) => text.split(/(?<=[.?!])(?<!\b(?:e\.g|i\.e)\.)\s+(?=[A-Z`“"(\d])/)[0];
+
+/** Every column of every described table, A to Z. */
 function buildIndex(): Entry[] {
   const out: Entry[] = [];
   for (const t of REFERENCE_TABLES) {
+    const asset = uploadAssetFor(t);
+    const page = asset && UPLOAD_ROUTES[asset.id] ? ALL_PAGES.find((p) => p.table === t.table) : undefined;
+    const file = new Set(page ? typed(t).map((c) => c.name) : []);
     for (const c of t.columns) {
+      const mine = page && file.has(c.name);
       out.push({
         name: c.csvHeader ?? c.name,
-        stored: c.name,
         table: t.table,
         type: c.type,
         unit: c.unit,
-        uploaded: Boolean(c.csvHeader),
+        means: firstSentence(c.meaning),
+        file: mine ? page.title : null,
+        to: mine ? `${page.slug}#${c.csvHeader ?? c.name}` : `all-tables#${t.table}.${c.name}`,
       });
     }
   }
+  // A file's own columns first: whoever looks up `lead_time` holds a file.
   return out.sort(
-    (a, b) => a.name.localeCompare(b.name) || a.table.localeCompare(b.table),
+    (a, b) =>
+      a.name.localeCompare(b.name) || Number(b.file !== null) - Number(a.file !== null) || a.table.localeCompare(b.table),
   );
 }
 
@@ -49,39 +67,22 @@ export default function FieldIndex() {
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
     if (!needle) return all;
-    return all.filter(
-      (e) =>
-        e.name.toLowerCase().includes(needle) ||
-        e.stored.toLowerCase().includes(needle) ||
-        e.table.toLowerCase().includes(needle),
-    );
+    return all.filter((e) => e.name.toLowerCase().includes(needle) || e.table.toLowerCase().includes(needle));
   }, [all, q]);
-
-  const letters = useMemo(() => {
-    const seen = new Set<string>();
-    for (const e of shown) seen.add(e.name[0].toUpperCase());
-    return [...seen].sort();
-  }, [shown]);
 
   return (
     <>
-      <PageTitle lead="Every field the contract describes, alphabetically, with the table it belongs to.">
-        Field index
-      </PageTitle>
+      <DocPageTitle slug="field-index" />
 
       <Section id="how-to-use-this" title="How to use this page">
         <P>
-          You have a column name and you want to know what it is. Start typing — the list
-          filters on the name you type, the name it is stored under, and the table.
+          Type a column name, or a part of it. Each line says in one sentence what the column holds, and the name leads to
+          the full description.
         </P>
-        <Key>
-          {REFERENCE_COLUMN_COUNT} fields across {REFERENCE_TABLES.length} described tables.
-        </Key>
         <P>
-          Entries are listed under the name <strong className="text-foreground">you type</strong>{" "}
-          where the field is one you upload, with the stored name beside it when the two differ.
-          Fields the system fills in itself are marked <Term>internal</Term>. Every row links to
-          that exact column in <DocLink to="all-tables">All tables</DocLink>.
+          A line marked with a file, for example <strong>Products</strong>, is a column of that file. Every other column is
+          filled on a screen or by the application itself. The list has {REFERENCE_COLUMN_COUNT.toLocaleString("en-US")} columns of {REFERENCE_TABLES.length}{" "}
+          tables; <DocLink to="data-model">The data model at a glance</DocLink> shows how the tables belong together.
         </P>
       </Section>
 
@@ -90,78 +91,48 @@ export default function FieldIndex() {
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Filter fields…"
-            aria-label="Filter fields"
+            placeholder="Column or table name"
+            aria-label="Filter the columns by name"
             className="h-11 md:h-9"
           />
-          <div className="mt-2 flex flex-wrap gap-1 text-[11px] text-muted-foreground">
-            <span>{shown.length} shown</span>
-            {letters.length > 0 && <span>· {letters.join(" ")}</span>}
-          </div>
+          <p className="mt-2 text-[12px] text-muted-foreground" aria-live="polite">
+            {shown.length.toLocaleString("en-US")} of {all.length.toLocaleString("en-US")} columns
+          </p>
         </div>
 
         {shown.length === 0 ? (
           <P>
-            Nothing matches “{q}”. If it is a field you have in a file, it may belong to a table
-            the contract does not describe yet — those are listed at the foot of{" "}
-            <DocLink to="all-tables">All tables</DocLink>.
+            No column or table is called “{q}”. A few tables have no description yet; their names are{" "}
+            <DocLink to="all-tables#not-yet-described">at the end of All tables</DocLink>.
           </P>
         ) : (
-          <div className="overflow-x-auto rounded-sm border border-border bg-card shadow-xs">
-            <table className="w-full min-w-[560px] border-collapse">
-              <caption className="sr-only">Every described field, alphabetically</caption>
-              <thead>
-                <tr>
-                  {["Field", "Table", "Type", ""].map((h, i) => (
-                    <th
-                      key={i}
-                      scope="col"
-                      className={`p-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground ${
-                        i === 3 ? "text-right" : "text-left"
-                      }`}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((e) => (
-                  <tr key={`${e.table}.${e.stored}`} className="border-t border-border align-top">
-                    <th
-                      scope="row"
-                      className="sticky left-0 z-[1] bg-card p-3 text-left font-normal md:static md:bg-transparent"
-                    >
-                      <Link
-                        to={`/docs/all-tables#${e.table}.${e.stored}`}
-                        className="font-mono text-[12px] font-medium text-primary underline-offset-2 hover:underline"
-                      >
-                        {e.name}
-                      </Link>
-                      {e.name !== e.stored && (
-                        <span className="mt-0.5 block font-mono text-[11px] text-muted-foreground">
-                          stored as {e.stored}
-                        </span>
-                      )}
-                    </th>
-                    <td className="p-3 font-mono text-[12px] text-muted-foreground">{e.table}</td>
-                    <td className="whitespace-nowrap p-3 text-[12px] text-muted-foreground">
-                      <span className="font-mono">{e.type}</span>
-                      {e.unit && <span className="mt-0.5 block">in <Prose text={e.unit} /></span>}
-                    </td>
-                    <td className="whitespace-nowrap p-3 text-right">
-                      {!e.uploaded && (
-                        <Badge variant="outline" className="text-[10px]">
-                          internal
-                        </Badge>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <dl className="divide-y divide-[--hair-divider] rounded-lg border border-border">
+            {shown.map((e) => (
+              <div
+                key={`${e.table}.${e.name}`}
+                className="grid grid-cols-1 gap-1 px-4 py-2.5 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-6"
+              >
+                <dt className="min-w-0">
+                  <DocLink to={e.to}><span className="break-words font-mono text-[12.5px]">{e.name}</span></DocLink>
+                  <span className="block text-[12px] leading-[1.5] text-muted-foreground">
+                    {e.file ? <strong className="font-medium text-foreground">{e.file}</strong> : <Term>{e.table}</Term>}
+                  </span>
+                </dt>
+                <dd className="min-w-0 text-[13.5px] leading-[1.6] text-gray-600">
+                  <Prose text={e.means} />{" "}
+                  <span className="text-[12px] text-muted-foreground">
+                    <span className="font-mono">{e.type}</span>
+                    {e.unit && <>, <Prose text={e.unit} /></>}
+                  </span>
+                </dd>
+              </div>
+            ))}
+          </dl>
         )}
+      </Section>
+
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["all-tables", "uploading-data"]} />
       </Section>
 
       <Provenance from="every column of every sidecar in the data contract" />

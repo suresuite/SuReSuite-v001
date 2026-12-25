@@ -90,7 +90,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `project_id` | — | `uuid` | — | — | The owning project, denormalized from the run so a project's rows can be reached without the join. ON DELETE CASCADE. |
 | `kind` | — | `text` | — | — | Whether `item_id` names a material or a product — 'material' or 'product' (CHECK `run_item_series_kind_check`). It decides which measures `series` carries. |
 | `item_id` | — | `text` | — | — | The material or product id, exactly as the engine's compiled model carries it — the ids the run's dataset supplied. Text, not a foreign key: the series is evidence about the run's world, and must survive an edit to the item master that came after it. |
-| `series` | — | `jsonb` | — | — | The item's weekly series, one array per measure, each as long as the run's horizon in weeks. The measures are the engine's per-item trace matrices, declared once as the `item_series` dict in scsim/scsim/core/engine.py and keyed `<kind>.<measure>` there; this column carries the part after the dot. Every measure is in units of the item. `unit_source` is `derived` because some measures are stocks (on hand, in transit, backlog) and some are weekly flows (orders, demand, production, fulfillment, lost units), and that follows from the measure, not from one token for the column. |
+| `series` | — | `jsonb` | — | — | The item's weekly values, one list per measure, each as long as the run in weeks. Every measure is in units of the item. Some are stocks (on hand, in transit, backlog), others are weekly amounts (orders, demand, production, fulfillment, lost units). |
 | `created_at` | — | `timestamp with time zone` | — | — | When the row was first inserted. An upsert of the same key does not re-stamp it. |
 
 ## Each column in full
@@ -179,7 +179,7 @@ is about the column and not only about the table.
 
 ### `series`
 
-The item's weekly series, one array per measure, each as long as the run's horizon in weeks. The measures are the engine's per-item trace matrices, declared once as the `item_series` dict in scsim/scsim/core/engine.py and keyed `<kind>.<measure>` there; this column carries the part after the dot. Every measure is in units of the item. `unit_source` is `derived` because some measures are stocks (on hand, in transit, backlog) and some are weekly flows (orders, demand, production, fulfillment, lost units), and that follows from the measure, not from one token for the column.
+The item's weekly values, one list per measure, each as long as the run in weeks. Every measure is in units of the item. Some are stocks (on hand, in transit, backlog), others are weekly amounts (orders, demand, production, fulfillment, lost units).
 
 | | |
 |---|---|
@@ -196,7 +196,7 @@ The item's weekly series, one array per measure, each as long as the run's horiz
 each of these names this column in an explicit `select` list, so the claim
 is about the column and not only about the table.
 
-> The explorer's legend names the measures for display; it is a label map, not a second declaration, and a measure it does not know still renders under its key. The migration's header comment also lists them — written when the table was created and not maintained since, so the engine is the authority. NO `computed_by`, for `run_replications`' reason: the producer is scsim (Python, in the Fly worker or in Pyodide), which `contract:check` R18 cannot resolve; `engine.consumed_by` carries the path instead. DEFAULT `'{}'` — a row whose series is empty is a row the engine produced no measures for, not a row of zeros.
+> The explorer's legend names the measures for display; it is a label map, not a second declaration, and a measure it does not know still renders under its key. The migration's header comment also lists them — written when the table was created and not maintained since, so the engine is the authority. NO `computed_by`, for `run_replications`' reason: the producer is scsim (Python, in the Fly worker or in Pyodide), which `contract:check` R18 cannot resolve; `engine.consumed_by` carries the path instead. DEFAULT `'{}'` — a row whose series is empty is a row the engine produced no measures for, not a row of zeros. The measures are the engine's per-item trace matrices, declared once as the `item_series` dict in scsim/scsim/core/engine.py and keyed `<kind>.<measure>` there; this column carries the part after the dot. `unit_source` is `derived` because stock or flow follows from the measure, not from one token for the column.
 
 ### `created_at`
 
@@ -221,6 +221,6 @@ When the row was first inserted. An upsert of the same key does not re-stamp it.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/run_item_series.contract.yaml`, table created by `20260720000001_run_item_series.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

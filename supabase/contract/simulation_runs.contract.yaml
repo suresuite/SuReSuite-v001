@@ -7,13 +7,11 @@ table: simulation_runs
 tier: "5"
 schema_name: public
 grain: >-
-  One simulation run: what it was bound to (engine, graph version, policy
-  version, scenario run spec, Validated Model, deviations), its status, and the
-  run-level KPIs. Tier 5 — a RESULT. Its replications are `run_replications`.
-  Since WP 10.4 every binding of a NEW run resolves from this row alone
-  (`run_spec`, `run_key`, `engine_id`, `model_validation_id`,
-  `protocol_overrides`, `exploratory`); runs dispatched earlier carry the three
-  content hashes, the seed and the schedule, and say so in the record.
+  One simulation run: what it was bound to (engine, data, policies, scenario, Validated
+  Model, deviations), its status, and the figures of the whole run. Its replications are in
+  `run_replications`. A recent run names all of this on its own row (`run_spec`, `run_key`,
+  `engine_id`, `model_validation_id`, `protocol_overrides`, `exploratory`). An older run
+  carries only the three content hashes, the seed and the schedule, and its record says so.
 owner: engine
 
 natural_key_unique:
@@ -28,17 +26,17 @@ governance:
   audited: false
   rls_enabled: true
   note: >-
-    `write: simulation_lab` is the capability behind the one user action that
-    creates a run. The row itself is created by the dispatcher through
-    `create_simulation_run` (service role only — §4 D248 keeps it off the API)
-    and moved on by the worker, or by the browser engine for a browser-computed
-    run. BUT the table carries two predicate-less policies (`sim_runs_auth_all`,
-    `sim_runs_anon_all`), so any holder of the table grant can write a row
-    directly, RunKey and class included — one of the tables §4 D154 measured as
-    writable from the browser's `anon` role, D28's standing decision and WP 7.1's
-    to close. `min_project_role` is `viewer` because nothing here enforces a role,
-    not because a viewer ought to write results. NOT AUDITED: tier 5 is output,
-    and a re-run writes a new row rather than mutating this one.
+    `write: simulation_lab` is the capability behind the one user action that creates a run.
+    The row itself is created by the dispatcher through `create_simulation_run` (service
+    role only — §4 D248 keeps it off the API) and moved on by the worker, or by the browser
+    engine for a browser-computed run. BUT the table carries two predicate-less policies
+    (`sim_runs_auth_all`, `sim_runs_anon_all`), so any holder of the table grant can write a
+    row directly, RunKey and class included — one of the tables §4 D154 measured as writable
+    from the browser's `anon` role, D28's standing decision and WP 7.1's to close.
+    `min_project_role` is `viewer` because nothing here enforces a role, not because a
+    viewer ought to write results. NOT AUDITED: tier 5 is output, and a re-run writes a new
+    row rather than mutating this one. Tier 5, a RESULT. The bindings on the row itself date
+    from WP 10.4.
 
 surfaces:
   - page: "SimulationLab.tsx"
@@ -136,14 +134,16 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The `policy_hash` of the saved policy version the run used — content, not id (WP
-      10.2). Part of the RunKey.
+      The content of the policies the run used, as a hash. Part of the run's identity.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      The saved policy version's `policy_hash`: content, not id (WP 10.2). Part of the
+      RunKey.
   code_version:
     type: "text"
     unit: null
@@ -225,27 +225,29 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Why a failed run failed — including a worker refusing a run bound to an engine it
-      does not run (WP 10.4).
+      Why a failed run failed. Also filled when the simulation server refuses a run that
+      belongs to another engine.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "WP 10.4."
   created_by:
     type: "uuid"
     unit: null
     unit_source: none
     meaning: >-
-      The Supabase Auth user who dispatched it, when there is one (`auth.users`); this
-      application's own accounts are not Supabase Auth users (D28), so it is usually NULL.
+      The sign-in account that started the run, where there is one. Usually empty, because
+      people sign in with the application's own accounts.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "`auth.users`; this application's own accounts are not Supabase Auth users (D28)."
   created_at:
     type: "timestamp with time zone"
     unit: null
@@ -312,31 +314,34 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The composite graph hash of that version. It was part of the RunKey until WP 11.2;
-      RunKey v2 hashes `hash_simulation` instead, and the composite stays on the row as
-      the frozen world the run can be re-executed against.
+      The hash of all data of the version the run used: the copy with which the run can be
+      repeated. The run's identity uses `hash_simulation` instead.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      The composite. Part of the RunKey until WP 11.2; RunKey v2 hashes `hash_simulation`.
   hash_simulation:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      The simulation scope's hash — the `inputs` domain of the run's snapshot, what the
-      engine read (WP 11.2, §4 D260). RunKey v2 hashes it, so a deep-tier upload no run
-      reads does not make an identical simulation a new key. Read by
-      `create_simulation_run` off the snapshot row itself; history learnt it from its own
-      snapshot. NULL where the run has no snapshot that carries one.
+      The hash of the data the engine read. It is part of the run's identity, so a new
+      deep-tier file, which no run reads, does not turn the same simulation into another
+      run. Empty where the run's copy of the data carries none.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      The `inputs` domain of the run's snapshot (WP 11.2, §4 D260), hashed by RunKey v2.
+      Read by `create_simulation_run` off the snapshot row itself; history learnt it from
+      its own snapshot.
   simulation_version_id:
     type: "uuid"
     unit: null
@@ -381,41 +386,43 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The Validated Model the run follows: the one the caller chose (WP 10.4 — it must be
-      this project's and not revoked), else the one in force for this policy, graph and
-      scenario by content. NULL = the run followed no model, and is then exploratory. This
-      is the binding the brief called `validated_model_id`; it is not a second column (§16
-      · WP 10.4).
+      The Validated Model the run follows: the one the person chose, otherwise the one that
+      fits the policies, the data and the scenario. Empty means that the run follows none;
+      it is then exploratory.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      The caller's choice must be this project's and not revoked (WP 10.4). This is the
+      binding the brief called `validated_model_id`; it is not a second column (§16 · WP
+      10.4).
   seed:
     type: "bigint"
     unit: null
     unit_source: none
-    meaning: >-
-      The root seed that ran, stamped at dispatch (audit WP 8).
+    meaning: "The seed the run used, written down when it was started."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "The root seed, stamped at dispatch (audit WP 8)."
   disruption_schedule:
     type: "jsonb"
     unit: null
     unit_source: none
-    meaning: >-
-      The disruption schedule that ran, stamped at dispatch (audit WP 8).
+    meaning: "The disruptions the run used, written down when it was started."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "Stamped at dispatch (audit WP 8)."
   engine_id:
     type: "uuid"
     unit: null
@@ -436,33 +443,36 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Everything the RunKey hashes, as data: the engine (id, slug, version, code_version
-      as registered at dispatch), `policy_hash`, the graph term, the scenario row minus
-      its identity and presentation columns, and `protocol_overrides`. Every binding of the
-      run resolves from here with no live read. NULL for runs dispatched before WP 10.4.
-      `run_key_version` says which graph term: 1 is `graph_hash` (the composite), 2 —
-      every run since WP 11.2 — is `simulation_hash`, the scope the engine reads. A spec is
-      never rewritten, so a v1 key never equals a v2 key.
+      Everything that identifies the run, as data: the engine and its build, the hash of the
+      policies, the hash of the data the engine reads, the settings of the scenario and the
+      deviations from the Validated Model. It is never rewritten. Empty for older runs.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      What the RunKey hashes; every binding resolves from here with no live read. The
+      scenario row goes in minus its identity and presentation columns. NULL before WP 10.4.
+      `run_key_version` says which graph term: 1 is `graph_hash` (the composite), 2, every
+      run since WP 11.2, is `simulation_hash`; a v1 key never equals a v2 key.
   run_key:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      sha256 of `run_spec` — the run's identity. Identical submissions share it:
-      `create_simulation_run` offers a completed run with this key for reuse and attaches
-      a second submission to one in flight. NULL before WP 10.4.
+      The identity of the run: a hash of `run_spec`. The same request has the same key, so a
+      finished run is offered again instead of being calculated twice. Empty for older runs.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      sha256. `create_simulation_run` offers a completed run with this key for reuse and
+      attaches a second submission to one in flight. NULL before WP 10.4.
   protocol_overrides:
     type: "jsonb"
     unit: null
@@ -481,33 +491,37 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The run followed no Validated Model, or was dispatched explicitly as exploratory.
-      Never false for a run with no model. Badged everywhere and excluded from surrogate
-      training (WP 10.5, 10.8). Backfilled as `model_validation_id IS NULL`.
+      True when the run follows no Validated Model, or when a person asked for an
+      exploratory run. The screens mark such a run.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      Never false for a run with no model. Excluded from surrogate training (WP 10.5, 10.8).
+      Backfilled as `model_validation_id IS NULL`.
   series_object:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      The run's weekly series object in the private `run-results` bucket,
-      `<project_id>/<run_id>/series.parquet` — zstd Parquet, long form (one row per
-      replication and week, one column per series). When set, the replication rows hold
-      `time_series = {}` and `runSeries.ts` hydrates them through a signed URL `sim-
-      command` mints. NULL for a run whose series are in its rows (before WP 10.6,
-      browser-computed runs, or a failed upload — the worker keeps the JSONB rather than
-      lose it) and for a run whose series expired.
+      The file with the run's weekly values, in a private store:
+      `<project_id>/<run_id>/series.parquet`, one row per replication and week, one column
+      per measure. Empty when the values are in `run_replications` (older runs, runs in the
+      browser, a failed upload) or when they were deleted.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      zstd Parquet in the `run-results` bucket. When set, the replication rows hold
+      `time_series = {}` and `runSeries.ts` hydrates them through a signed URL `sim-command`
+      mints. Runs before WP 10.6 keep them in their rows; after a failed upload the worker
+      keeps the JSONB rather than lose it.
   series_bytes:
     type: "bigint"
     unit: null
@@ -567,29 +581,32 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Run week 0's calendar date — `projects.simulation_start` as it stood when the run was
-      inserted, stamped by the `simulation_runs_calendar_ins` trigger and never changed after
-      (PLAN.md §4 D318). Every date shown for this run's weeks reads it, never the project's
-      current start. NULL when the project had no start. The engine never reads a calendar
-      date, so it is not in `run_spec` and moves no RunKey.
+      The date of run week 0: the project's start date at the moment the run was started. It
+      never changes, and every date shown for this run uses it. Empty when the project had
+      no start date. The engine reads no dates.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      `projects.simulation_start`, stamped by the `simulation_runs_calendar_ins` trigger
+      (PLAN.md §4 D318). Not in `run_spec`, so it moves no RunKey.
   calendar_start_source:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      How `calendar_start` was recorded: 'dispatch' (stamped at insert) or 'backfill' (filled by
-      `20261101000001` for a run that predates the column, from the project's start as of that
-      day — the run itself recorded none, and the reproducibility record and Compare say so).
-      NULL exactly when `calendar_start` is (CHECK).
+      How `calendar_start` was recorded: `dispatch` (when the run was started) or `backfill`
+      (filled in later for an older run, from the start date the project had on that day).
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      The backfill is `20261101000001`; the run itself recorded none, and the
+      reproducibility record and Compare say so. NULL exactly when `calendar_start` is
+      (CHECK).

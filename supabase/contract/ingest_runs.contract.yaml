@@ -83,10 +83,7 @@ fields:
     type: uuid
     unit: null
     unit_source: none
-    meaning: >-
-      The project this run ingests into. Added in WP 3.1 and NOT NULL: it is
-      what the RLS policy reads, so a run is governed by the project it writes
-      to rather than by the credential it happened to use.
+    meaning: "The project the rows go to. Who may see the run follows from this project."
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -94,10 +91,11 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      Backfilled from `project_erp_links.project_id` for every row that
-      existed. The backfill was total by construction — `link_id` was NOT NULL
-      with a foreign key — which is why the migration sets NOT NULL without
-      the guard `customers` needed.
+      Backfilled from `project_erp_links.project_id` for every row that existed. The
+      backfill was total by construction — `link_id` was NOT NULL with a foreign key — which
+      is why the migration sets NOT NULL without the guard `customers` needed. Added in WP
+      3.1 and NOT NULL: it is what the RLS policy reads, so a run is governed by the project
+      it writes to rather than by the credential it happened to use.
   link_id:
     type: uuid
     unit: null
@@ -119,10 +117,7 @@ fields:
     type: text
     unit: null
     unit_source: none
-    meaning: >-
-      Where this run's rows came from: csv, orbit-mrp or api.
-      CHECK-constrained, so a fourth source cannot appear without a migration
-      that decides what it is.
+    meaning: "Where the rows came from: `csv`, `orbit-mrp` or `api`."
     grain: level
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -135,12 +130,12 @@ fields:
         confirmed: true
     resolution: null
     note: >-
-      NO DEFAULT, deliberately. The column is backfilled to 'orbit-mrp' for
-      the runs that existed and the default is then dropped, so the next
-      writer must state its source. A default here would record a CSV upload
-      as a connector sync and nobody would be told, which is the §5 T1 failure
-      — a value with no provenance — inside the table that exists to record
-      provenance.
+      NO DEFAULT, deliberately. The column is backfilled to 'orbit-mrp' for the runs that
+      existed and the default is then dropped, so the next writer must state its source. A
+      default here would record a CSV upload as a connector sync and nobody would be told,
+      which is the §5 T1 failure — a value with no provenance — inside the table that exists
+      to record provenance. CHECK-constrained, so a fourth source cannot appear without a
+      migration that decides what it is.
   triggered_by:
     type: text
     unit: null
@@ -165,16 +160,16 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The person who asked for a manual run, in `auth.users`. NULL for a
-      scheduled run, where there is no person — stated rather than back-filled
-      to a service account, because 'nobody asked, the schedule did' is the
-      true answer (G4).
+      The person who asked for a manual run. Empty for a scheduled run, because nobody asked
+      for it.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      References `auth.users`. Stated rather than back-filled to a service account (G4).
   status:
     type: text
     unit: null
@@ -266,14 +261,9 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Rows present in the live table under this source and absent from the
-      pull (`diff_state = removed_upstream`). Never promoted by the connector:
-      a source dropping a row is not authority to delete the project's row.
-      ALWAYS 0 FOR A FILE RUN, and that zero is a statement rather than a
-      measurement: a connector pull speaks for the whole source, a CSV speaks
-      only for the rows it contains, so an upload can never mark anything
-      removed. The review screen says so in those words rather than rendering
-      the zero (§5 T1).
+      Rows of this source that are still in the project and no longer in the source. They
+      are never deleted automatically. Always 0 for a file: a file speaks only for the rows
+      it contains.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -281,10 +271,12 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      WP 3.3's `ingest_apply_run` wrote the count of rows HELD BACK by an error
-      finding into this column — two unrelated facts in one place, and the one
-      that was there was not the one the column is documented to hold. PLAN.md
-      §4 D64. WP 3.4 gave the held-back count its own column, `rows_held`.
+      WP 3.3's `ingest_apply_run` wrote the count of rows HELD BACK by an error finding into
+      this column — two unrelated facts in one place, and the one that was there was not the
+      one the column is documented to hold. PLAN.md §4 D64. WP 3.4 gave the held-back count
+      its own column, `rows_held`. `diff_state = removed_upstream`. A connector pull speaks
+      for the whole source. The review screen says so in those words rather than rendering
+      the zero (§5 T1).
   rows_held:
     type: integer
     unit: null
@@ -378,15 +370,15 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The rendered diff the review UI reads, kept until the run is applied or
-      rejected. WP 3.4 builds that screen; the column is the connector's own
-      and predates it.
+      The comparison with the current data that the review shows. Kept until the run is
+      accepted or rejected.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "WP 3.4 builds that screen; the column is the connector's own and predates it."
   applied_at:
     type: timestamp with time zone
     unit: null

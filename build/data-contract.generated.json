@@ -30,7 +30,7 @@
       "schema_name": "public",
       "tier": "reference",
       "tier_name": "project-independent, versioned by vintage rather than by project",
-      "grain": "One row per analysis kind: which LEVEL of the graph it reads. The one place that is stated — `analysis_get_or_start` reads it to choose the hash a run is keyed on, so a price edit does not invalidate a centrality. What each kind's parameters mean is stated in `analysis_runs.contract.yaml`'s catalog; `analysisKindsParity.test.ts` fails when the two disagree about which kinds exist.",
+      "grain": "One row per analysis: which LEVEL of the project's data it reads. A run is identified by the hash of that level, so an edited price does not invalidate a centrality.",
       "owner": "analysis",
       "created_by": "20261001000007_graph_levels_compute_once.sql",
       "sidecar": "supabase/contract/analysis_kinds.contract.yaml",
@@ -52,7 +52,7 @@
         "min_project_role": "viewer",
         "audited": false,
         "rls_enabled": true,
-        "note": "Reference data authored in a migration and read by everyone; no API role writes it. Not project-scoped. Not audited: a change to a kind's scope is a migration, and the migration is the record."
+        "note": "Reference data authored in a migration and read by everyone; no API role writes it. Not project-scoped. Not audited: a change to a kind's scope is a migration, and the migration is the record. `analysis_get_or_start` reads the scope here, the one place it is stated. What each kind's parameters mean is in the catalog of `analysis_runs.contract.yaml`; `analysisKindsParity.test.ts` fails when the two disagree about which kinds exist."
       },
       "rls": {
         "enabled": true,
@@ -169,7 +169,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The level whose hash keys a run of this kind: `product`, `process`, `firm`, `simulation` (the tables the engine reads — WP 11.2), or `all` (the composite). Which hash names each is stated once, in `_scope_hash_key`.",
+          "meaning": "The level whose hash identifies a run of this kind: `product`, `process`, `firm`, `simulation` (the tables the engine reads) or `all` (every table together).",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -185,7 +185,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`simulation` came with WP 11.2. Which hash names each level is stated once, in `_scope_hash_key`.",
           "engine_requirement": null
         },
         {
@@ -325,7 +325,7 @@
       "schema_name": "public",
       "tier": "3",
       "tier_name": "derived — a pure function of tier 2",
-      "grain": "One entity's metrics from one run. `metrics` is jsonb rather than a column per measure on purpose: the set of measures is the analysis's business and adding one must not be a migration — which is the same argument the open `analysis_kind` enum makes, applied to the output side.",
+      "grain": "One entity's metrics from one run. `metrics` is JSON rather than one column per measure, so an analysis can add a measure without a change of the table.",
       "owner": "analysis",
       "created_by": "20260917000006_analysis_store.sql",
       "sidecar": "supabase/contract/analysis_results.contract.yaml",
@@ -560,7 +560,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The entity's own id within the project, as the analysis names it (a node `uid`, a project id). TEXT because the analyses disagree about what an entity is and forcing one type here would force a migration the first time a new kind lands.",
+          "meaning": "The entity's own id within the project, as the analysis names it: a node `uid` or a project id. It is text, because the analyses do not agree on one kind of id.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -576,7 +576,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Forcing one type here would force a migration the first time a new kind lands.",
           "engine_requirement": null
         },
         {
@@ -592,7 +592,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "What was computed for this entity. jsonb so a new measure is not a migration. IMMUTABLE — see the governance note; recomputing means a NEW run, which is the point of the key.",
+          "meaning": "What was computed for this entity, as JSON. It is never changed: computing it again makes a new run.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -608,7 +608,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "IMMUTABLE, see the governance note. JSON so that a new measure is not a migration.",
           "engine_requirement": null
         },
         {
@@ -876,7 +876,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The project this analysis ran for. Referenced by uuid and never by a displayable name (`uuid-identity`, G1); cascades on project delete, which is retention rather than mutation of a result.",
+          "meaning": "The project this analysis ran for. Deleted with the project.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -892,7 +892,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "By uuid, never by a displayable name (`uuid-identity`, G1). The cascade is retention rather than mutation of a result.",
           "engine_requirement": null
         },
         {
@@ -908,7 +908,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "WHICH analysis ran. Open enum — the CHECK constrains the shape to a lowercase identifier and the catalog of values is the `analysis_kinds` block above, so a new kind costs a sidecar edit and not a migration.",
+          "meaning": "WHICH analysis ran. The known ones are listed in `analysis_kinds`; the database checks only that it is a lowercase name.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -924,7 +924,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "An open enum on purpose: a new kind costs a sidecar edit and not a migration. The catalog is the `analysis_kinds` block of this file.",
           "engine_requirement": null
         },
         {
@@ -940,7 +940,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "WP 4.1's `current_graph_hash(project_id)` at the moment the run was claimed: the world this answer is about. This is the anchor invariant `input-hash` (I5) is about — and I5 is NOT met by this table alone, because I5 is about the DERIVED ROW carrying it. WP 4.3 stamps the same value onto the tier-3 rows the analyzers already write.",
+          "meaning": "The hash of the data the run started from, at the level named in `input_scope`: the data this answer is about.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -956,7 +956,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`current_graph_hash(project_id)` when the run was claimed (WP 4.1), by level since WP 10.1. The anchor of invariant `input-hash` (I5), which this table alone does not meet: I5 is about the DERIVED ROW carrying it, and WP 4.3 stamps the same value onto the tier-3 rows the analyzers write.",
           "engine_requirement": null
         },
         {
@@ -1004,7 +1004,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "WHICH code produced the answer. Part of the key so that a changed analyzer does not serve its predecessor's numbers, and so two versions can coexist on one input hash and be compared (§11's fourth exit check).",
+          "meaning": "WHICH code produced the answer. A changed analysis makes new runs instead of serving the old numbers, and two versions can be compared on the same data.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -1020,7 +1020,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Part of the key (§11's fourth exit check).",
           "engine_requirement": null
         },
         {
@@ -1164,7 +1164,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Wall-clock milliseconds from claim to finish. Reporting only — nothing keys on it, and a staleness rule that compared it to anything would be the timestamp comparison D12 is about.",
+          "meaning": "Milliseconds from start to finish. For reporting; nothing depends on it.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -1180,7 +1180,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "Nothing reads it, deliberately. It is here so a slow analysis is VISIBLE rather than inferred from two timestamps, and the moment anything keys on it we are back to asking whether a clock moved instead of whether the data changed — which is exactly D12.",
+          "note": "Nothing reads it, deliberately. It is here so a slow analysis is VISIBLE rather than inferred from two timestamps, and the moment anything keys on it we are back to asking whether a clock moved instead of whether the data changed — which is exactly D12. A staleness rule that compared it to anything would be the timestamp comparison D12 is about.",
           "engine_requirement": null
         },
         {
@@ -1196,7 +1196,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "What the run produced, by entity type. Reporting and the Trust Report's input (A3); WP 4.4 assembles it.",
+          "meaning": "How many rows the run produced, by kind of entity. For reporting.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -1212,7 +1212,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The Trust Report's input (A3), assembled by WP 4.4.",
           "engine_requirement": null
         },
         {
@@ -1260,7 +1260,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "WHO asked for this run. Required when the run is CREATED — a BEFORE INSERT trigger, `analysis_runs_actor_required`, refuses a run that cannot name its actor, the same stance `assert_writer_may_act` takes for the RPC writers (`20260917000005`). NULL only afterwards, when that person's account is deleted: the key is `ON DELETE SET NULL` and the identity guard admits exactly that change, so the run is kept and its actor becomes unknown (WP 7.2 (a), §4 D213). Until `20260930000007` the column was NOT NULL with no ON DELETE rule, so nobody who had ever run an analysis could be deleted. Note what attribution means here: the application authenticates against `approved_users` and not Supabase Auth, so the id is CLIENT-ASSERTED (D28) — the database refuses a write into a project the user cannot reach, which is a real constraint, but it is not proof of identity.",
+          "meaning": "WHO asked for this run. The database refuses a run without a person. The value becomes empty only when that person's account is deleted: the run stays, its author becomes unknown. The id is the one the browser sent, not a proof of identity.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -1276,7 +1276,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "A BEFORE INSERT trigger, `analysis_runs_actor_required`, takes the stance `assert_writer_may_act` takes for the RPC writers (`20260917000005`). The key is `ON DELETE SET NULL` and the identity guard admits exactly that change (WP 7.2 (a), §4 D213); until `20260930000007` nobody who had ever run an analysis could be deleted. Client-asserted, because the application authenticates against `approved_users` and not Supabase Auth (D28); a write into a project the user cannot reach is refused.",
           "engine_requirement": null
         },
         {
@@ -1356,7 +1356,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Which LEVEL of the graph `input_hash` is the hash of — `product`, `process`, `firm`, `simulation` (the scope the engine reads, WP 11.2), or `all` (the composite). Resolved by `analysis_get_or_start` from `analysis_kinds`, the one place each kind's scope is stated, including `network_metrics`'s fallback to the process level when the deep tier is incomplete (WP 10.1, §4 D235). Every run before WP 10.1 is `all`.",
+          "meaning": "Which LEVEL of the project's data `input_hash` stands for: `product`, `process`, `firm`, `simulation` (the tables the engine reads) or `all` (everything). It comes from `analysis_kinds`; `network_metrics` falls back to the process level when the deep tier is incomplete. Older runs are all `all`.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -1372,7 +1372,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Resolved by `analysis_get_or_start` (WP 10.1, §4 D235); `simulation` since WP 11.2.",
           "engine_requirement": null
         },
         {
@@ -1395,7 +1395,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The graph version this run computed over (WP 10.1). Taken through `snapshot_dataset` at claim time, which returns the existing version of the current content, so this names \"Graph vN\" rather than a hash a person cannot read. NULL on every run before WP 10.1.",
+          "meaning": "The version of the data this run worked on, which the screens call “Graph vN”. Empty on older runs.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -1411,7 +1411,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Taken through `snapshot_dataset` at claim time, which returns the existing version of the current content (WP 10.1); NULL on every run before it.",
           "engine_requirement": null
         },
         {
@@ -1434,7 +1434,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The VERSION of the level the run keyed on (\"Firm graph v5\") — the `graph_level_versions` row whose content is `input_hash` (WP 11.2, §4 D261). Filled by `analysis_get_or_start` from the level row the claim's snapshot has just registered; NULL for scope `all`, whose version is the snapshot (`dataset_version_id`). History learnt it from its own scope and hash where the project's level ever froze that content.",
+          "meaning": "The version of the level the run used, for example “Firm graph v5”: the row of `graph_level_versions` whose content is `input_hash`. Empty for the scope `all`, where `dataset_version_id` is the version.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -1450,7 +1450,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "WP 11.2, §4 D261. Filled by `analysis_get_or_start` from the level row the claim's snapshot has just registered; history learnt it from its own scope and hash where the project's level ever froze that content.",
           "engine_requirement": null
         }
       ],
@@ -5966,7 +5966,7 @@
       "schema_name": "public",
       "tier": "G",
       "tier_name": "governance — identity, capability, delegation, audit",
-      "grain": "One temporary, subtractive grant of project access from one person to another. `subtractive-delegation` (§2.1 G3) made real: a grant may never exceed what the grantor holds, and it always ends.",
+      "grain": "One temporary, subtractive grant of project access from one person to another. A grant may never exceed what the person who gives it holds, and it always ends.",
       "owner": "platform",
       "created_by": "20260915000005_project_membership_and_delegation.sql",
       "sidecar": "supabase/contract/delegation_grants.contract.yaml",
@@ -5990,7 +5990,7 @@
         "min_project_role": "owner",
         "audited": false,
         "rls_enabled": true,
-        "note": "`write: null` again literal. SELECT is limited to the grantor, the grantee and super admins; there is NO write policy, so RLS denies writes and `grant_project_delegation()` / `revoke_project_delegation()` are the only way in. That is forced rather than chosen: subtraction has to be CHECKED against the grantor's own level, and a PERMISSIVE policy cannot subtract (D28) — it can only add another OR'd way to say yes. `audited: false` is the uncomfortable one: a privilege grant that writes no audit row is exactly what `audit-actor` (§2.1 G4) exists to prevent, and WP 2.3 owns it. Recorded here rather than left to be noticed. One further writer since D212: `admin_transfer_project` sets `revoked_at` on the live delegations the previous owner granted (the grantor no longer holds a level to subtract from) and, on an organization change, on those held by accounts outside the target organization — logged in its `admin_audit_logs` row."
+        "note": "`write: null` again literal. SELECT is limited to the grantor, the grantee and super admins; there is NO write policy, so RLS denies writes and `grant_project_delegation()` / `revoke_project_delegation()` are the only way in. That is forced rather than chosen: subtraction has to be CHECKED against the grantor's own level, and a PERMISSIVE policy cannot subtract (D28) — it can only add another OR'd way to say yes. `audited: false` is the uncomfortable one: a privilege grant that writes no audit row is exactly what `audit-actor` (§2.1 G4) exists to prevent, and WP 2.3 owns it. Recorded here rather than left to be noticed. One further writer since D212: `admin_transfer_project` sets `revoked_at` on the live delegations the previous owner granted (the grantor no longer holds a level to subtract from) and, on an organization change, on those held by accounts outside the target organization — logged in its `admin_audit_logs` row. The invariant `subtractive-delegation` (§2.1 G3) made real."
       },
       "rls": {
         "enabled": true,
@@ -7162,7 +7162,7 @@
           "unique": false,
           "references": null,
           "added_by": "20250827171106_00d577a4-5496-4e8d-8775-bbe357746c20.sql",
-          "unit": "column",
+          "unit": "the unit named by `unit`",
           "unit_source": "column",
           "unit_column": null,
           "normalize_at_promotion": null,
@@ -7198,7 +7198,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The unit `magnitude` is in. A TEXT column rather than the canonical `UNIT_DAYS` vocabulary that governs tier-2 lead times, because a decision's unit is whatever the person chose and is converted where it is read — `normalize-at-promotion` (I3) governs observations, not decisions.",
+          "meaning": "The unit `magnitude` is in, as text. It is the unit the person chose; whatever reads it does the conversion.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -7214,7 +7214,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Deliberately not the canonical `UNIT_DAYS` vocabulary that governs tier-2 lead times: `normalize-at-promotion` (I3) governs observations, not decisions.",
           "engine_requirement": null
         },
         {
@@ -7230,7 +7230,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The tenant's DISPLAY NAME, carried on every row of this vintage. `uuid- identity` (G1) says a displayable name is never a join key: nothing joins on this, and `organization_id` is the identity. Kept because the rows exist.",
+          "meaning": "The organization's name as text, stored on every row of this older model. Nothing joins on it: `organization_id` identifies the organization.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -7246,7 +7246,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`uuid-identity` (G1): a displayable name is never a join key. Kept because the rows exist.",
           "engine_requirement": null
         },
         {
@@ -7262,7 +7262,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The user who created the row, as a uuid. Client-asserted — this application authenticates against `approved_users` rather than Supabase Auth (D28) — so it names who the client said acted, which is why the audit row added by WP 6.4 is the record that matters.",
+          "meaning": "The user who created the row. The id is the one the browser sent, not a proof of identity.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -7278,7 +7278,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Client-asserted: the application authenticates against `approved_users` rather than Supabase Auth (D28). The audit row added by WP 6.4 is the record that matters.",
           "engine_requirement": null
         },
         {
@@ -7686,7 +7686,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The tenant's DISPLAY NAME, carried on every row of this vintage. `uuid- identity` (G1) says a displayable name is never a join key: nothing joins on this, and `organization_id` is the identity. Kept because the rows exist.",
+          "meaning": "The organization's name as text, stored on every row of this older model. Nothing joins on it: `organization_id` identifies the organization.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -7702,7 +7702,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`uuid-identity` (G1): a displayable name is never a join key. Kept because the rows exist.",
           "engine_requirement": null
         },
         {
@@ -7718,7 +7718,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The user who created the row, as a uuid. Client-asserted — this application authenticates against `approved_users` rather than Supabase Auth (D28) — so it names who the client said acted, which is why the audit row added by WP 6.4 is the record that matters.",
+          "meaning": "The user who created the row. The id is the one the browser sent, not a proof of identity.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -7734,7 +7734,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Client-asserted: the application authenticates against `approved_users` rather than Supabase Auth (D28). The audit row added by WP 6.4 is the record that matters.",
           "engine_requirement": null
         },
         {
@@ -8125,7 +8125,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The tenant's DISPLAY NAME, carried on every row of this vintage. `uuid- identity` (G1) says a displayable name is never a join key: nothing joins on this, and `organization_id` is the identity. Kept because the rows exist.",
+          "meaning": "The organization's name as text, stored on every row of this older model. Nothing joins on it: `organization_id` identifies the organization.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -8141,7 +8141,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`uuid-identity` (G1): a displayable name is never a join key. Kept because the rows exist.",
           "engine_requirement": null
         },
         {
@@ -8157,7 +8157,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The user who created the row, as a uuid. Client-asserted — this application authenticates against `approved_users` rather than Supabase Auth (D28) — so it names who the client said acted, which is why the audit row added by WP 6.4 is the record that matters.",
+          "meaning": "The user who created the row. The id is the one the browser sent, not a proof of identity.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -8173,7 +8173,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Client-asserted: the application authenticates against `approved_users` rather than Supabase Auth (D28). The audit row added by WP 6.4 is the record that matters.",
           "engine_requirement": null
         },
         {
@@ -8546,7 +8546,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The tenant's DISPLAY NAME, carried on every row of this vintage. `uuid- identity` (G1) says a displayable name is never a join key: nothing joins on this, and `organization_id` is the identity. Kept because the rows exist.",
+          "meaning": "The organization's name as text, stored on every row of this older model. Nothing joins on it: `organization_id` identifies the organization.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -8562,7 +8562,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`uuid-identity` (G1): a displayable name is never a join key. Kept because the rows exist.",
           "engine_requirement": null
         },
         {
@@ -8578,7 +8578,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The user who created the row, as a uuid. Client-asserted — this application authenticates against `approved_users` rather than Supabase Auth (D28) — so it names who the client said acted, which is why the audit row added by WP 6.4 is the record that matters.",
+          "meaning": "The user who created the row. The id is the one the browser sent, not a proof of identity.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -8594,7 +8594,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Client-asserted: the application authenticates against `approved_users` rather than Supabase Auth (D28). The audit row added by WP 6.4 is the record that matters.",
           "engine_requirement": null
         },
         {
@@ -9000,7 +9000,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The user who created the row, as a uuid. Client-asserted — this application authenticates against `approved_users` rather than Supabase Auth (D28) — so it names who the client said acted, which is why the audit row added by WP 6.4 is the record that matters.",
+          "meaning": "The user who created the row. The id is the one the browser sent, not a proof of identity.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -9016,7 +9016,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Client-asserted: the application authenticates against `approved_users` rather than Supabase Auth (D28). The audit row added by WP 6.4 is the record that matters.",
           "engine_requirement": null
         },
         {
@@ -9032,7 +9032,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The tenant's DISPLAY NAME, carried on every row of this vintage. `uuid- identity` (G1) says a displayable name is never a join key: nothing joins on this, and `organization_id` is the identity. Kept because the rows exist.",
+          "meaning": "The organization's name as text, stored on every row of this older model. Nothing joins on it: `organization_id` identifies the organization.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -9048,7 +9048,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`uuid-identity` (G1): a displayable name is never a join key. Kept because the rows exist.",
           "engine_requirement": null
         },
         {
@@ -9742,7 +9742,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The registry's stable section key (`DocGroup.key` in `src/components/docs/registry.ts`), not §6.3's section number, so renumbering a section cannot hand its audience to another. CHECK-constrained to a lowercase slug shape; the key SET is the registry's, and `docsRelease.test.ts` compares the seed against it.",
+          "meaning": "The key of a section of this manual. It is not the section's number, so a new order cannot give one section's audience to another.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -9758,7 +9758,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`DocGroup.key` in `src/components/docs/registry.ts`, not §6.3's number. CHECK-constrained to a lowercase slug shape; the key SET is the registry's, and `docsRelease.test.ts` compares the seed against it.",
           "engine_requirement": null
         },
         {
@@ -9873,7 +9873,7 @@
       "schema_name": "public",
       "tier": "5",
       "tier_name": "results — pinned to dataset + policy + engine version",
-      "grain": "One designed experiment over a project: a name, a design (full factorial or Latin hypercube), the factors and levels it varies, and the `scenarios` it cloned — one per design row — to run. A design a person authors, grouping runs that were MADE to be compared. UNREACHABLE TODAY: the only screen that writes or reads it, `ExperimentDesigner.tsx`, is mounted by no route (§4 D115), so although `useExperiments` reads and writes the table, no page a user can open reaches that code.",
+      "grain": "One designed experiment over a project: a name, a design (full factorial or Latin hypercube), the factors and levels it varies, and the `scenarios` it cloned, one per design row, to run. No screen reaches it today: the designer that writes it exists in the source code, but no page opens it.",
       "owner": "engine",
       "created_by": "20260607121406_fcbd47e9-93de-4b3b-988f-7f4718159c91.sql",
       "sidecar": "supabase/contract/experiments.contract.yaml",
@@ -9895,7 +9895,7 @@
         "min_project_role": "viewer",
         "audited": false,
         "rls_enabled": true,
-        "note": "`write: simulation_lab`, not `null`, because the table's one policy, `experiments_auth_all` (`FOR ALL TO authenticated USING (true) WITH CHECK (true)`), has no predicate, and `governanceEnforcement.test.ts` refuses a `null` write claim on a table any grant-holder may write. The capability is the one that gates designing and running simulations, which is what the unmounted designer does. §4 D154 lists `experiments` among the eleven tables probe 0.8 measured as writable by `anon`, and that listing deserves a qualifier: the probe intersects `anon`'s GRANT with \"a write policy that refuses nothing\" without asking which ROLES that policy names, and the only policy the migrations give this table is `TO authenticated`. So as far as the repository can see, `anon` holds the grant and RLS refuses it; whether production carries an `anon` policy no migration declares is D158's class of question and only `pg_policies` can answer it. Either way it is D28's standing decision and WP 7.1's to close. `min_project_role` is `viewer` because nothing enforces a role here today, not because a viewer ought to design experiments. Deleting a project removes its experiments (`ON DELETE CASCADE`). A BEFORE UPDATE trigger (`experiments_updated_at`) re-stamps `updated_at`. NOT AUDITED — AND BY MEANING IT SHOULD BE. A row is what a person chose, like `scenarios` and `disruption_scenarios` beside it, and those are tier 4 and audited at statement grain. This one has no audit triggers in any migration, so claiming tier 4 would fail `dataPlaneAudit.test.ts` on the day the contract regenerates. It is held at tier 5 with `audited: false` as the truthful description of the database; moving it to tier 4 means a migration adding the three `audit_tier_write('4')` triggers in the same commit as the tier change — owed by whichever package mounts the designer, because until a page writes it there is no write to attribute."
+        "note": "`write: simulation_lab`, not `null`, because the table's one policy, `experiments_auth_all` (`FOR ALL TO authenticated USING (true) WITH CHECK (true)`), has no predicate, and `governanceEnforcement.test.ts` refuses a `null` write claim on a table any grant-holder may write. The capability is the one that gates designing and running simulations, which is what the unmounted designer does. §4 D154 lists `experiments` among the eleven tables probe 0.8 measured as writable by `anon`, and that listing deserves a qualifier: the probe intersects `anon`'s GRANT with \"a write policy that refuses nothing\" without asking which ROLES that policy names, and the only policy the migrations give this table is `TO authenticated`. So as far as the repository can see, `anon` holds the grant and RLS refuses it; whether production carries an `anon` policy no migration declares is D158's class of question and only `pg_policies` can answer it. Either way it is D28's standing decision and WP 7.1's to close. `min_project_role` is `viewer` because nothing enforces a role here today, not because a viewer ought to design experiments. Deleting a project removes its experiments (`ON DELETE CASCADE`). A BEFORE UPDATE trigger (`experiments_updated_at`) re-stamps `updated_at`. NOT AUDITED — AND BY MEANING IT SHOULD BE. A row is what a person chose, like `scenarios` and `disruption_scenarios` beside it, and those are tier 4 and audited at statement grain. This one has no audit triggers in any migration, so claiming tier 4 would fail `dataPlaneAudit.test.ts` on the day the contract regenerates. It is held at tier 5 with `audited: false` as the truthful description of the database; moving it to tier 4 means a migration adding the three `audit_tier_write('4')` triggers in the same commit as the tier change — owed by whichever package mounts the designer, because until a page writes it there is no write to attribute. `ExperimentDesigner.tsx` is mounted by no route (§4 D115), so although `useExperiments` reads and writes the table, no page a user can open reaches that code."
       },
       "rls": {
         "enabled": true,
@@ -10938,7 +10938,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Which level: `product` (item masters, customers, single-level BOM, lanes), `process` (the flow structure the lane graphs are rebuilt from), `firm` (the deep-tier topology and tier 2/3), or `simulation` (the tables the engine reads — the snapshot's `inputs` domain, registered since WP 11.2). The level rules are WP 10.1's; see `dataset_versions.hash_product` and its siblings.",
+          "meaning": "Which level: `product` (item lists, customers, single-level BOM, lanes), `process` (the structure the network drawings are built from), `firm` (the deep-tier network and the tier 2 and tier 3 suppliers) or `simulation` (the tables the engine reads).",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -10954,7 +10954,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The level rules are WP 10.1's, see `dataset_versions.hash_product` and its siblings. `simulation` is the snapshot's `inputs` domain, registered since WP 11.2.",
           "engine_requirement": null
         },
         {
@@ -11034,7 +11034,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The level rule the hash was computed under (1 since WP 10.1). It is inside each level digest, so a later rule makes new hashes and never collides with these. NULL for `simulation`, whose hash is the `inputs` domain digest and carries no level rule.",
+          "meaning": "The version of the rule the hash was computed with. A later rule makes new hashes and never collides with these. Empty for `simulation`, which uses no level rule.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -11050,7 +11050,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "1 since WP 10.1. It is inside each level digest.",
           "engine_requirement": null
         },
         {
@@ -11137,7 +11137,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "When the project's level first had this content — the first snapshot's `created_at`, so a backfilled row is dated by its history, not by the migration.",
+          "meaning": "When this level of the project first had this content.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -11153,7 +11153,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The first snapshot's `created_at`, so a backfilled row is dated by its history, not by the migration.",
           "engine_requirement": null
         },
         {
@@ -12504,7 +12504,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The file's name as the user's machine gave it, verbatim. For display and for the person's own recognition — never a key, and never parsed for meaning: two projects upload `inbound.csv` on the same afternoon (G1's rule, applied to filenames).",
+          "meaning": "The file's name as the person's computer gave it. For display only: two projects may upload files of the same name.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -12528,7 +12528,7 @@
             }
           ],
           "resolution": null,
-          "note": null,
+          "note": "Never a key and never parsed for meaning (G1's rule, applied to filenames).",
           "engine_requirement": null
         },
         {
@@ -12608,7 +12608,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The MIME type as reported at upload. NULLABLE and not trusted: browsers report `application/vnd.ms-excel` for CSVs often enough that a parser keying on it would reject real files. WP 3.2's parser decides from the bytes.",
+          "meaning": "The file type the browser reported. It may be empty and is not relied on, because browsers often report a CSV file as an Excel file. The upload looks at the content instead.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -12624,7 +12624,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "WP 3.2's parser decides from the bytes.",
           "engine_requirement": null
         },
         {
@@ -12719,7 +12719,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The person who uploaded the file, in `approved_users`. NULL when the landing had no human — an API push or a scheduled pull — which is stated rather than filled with a service account — or when the uploader's account has since been DELETED: `ON DELETE SET NULL`, and the one change the write-once guard admits (WP 7.2 (a), §4 D161). The file itself is not touched.",
+          "meaning": "The person who uploaded the file. Empty when no person did, or when that person's account has been deleted since. The file itself is kept.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -12735,7 +12735,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "References `approved_users`. NULL for an API push or a scheduled pull, stated rather than filled with a service account; `ON DELETE SET NULL` is the one change the write-once guard admits (WP 7.2 (a), §4 D161).",
           "engine_requirement": null
         },
         {
@@ -13050,7 +13050,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The person who asked for a manual run, in `auth.users`. NULL for a scheduled run, where there is no person — stated rather than back-filled to a service account, because 'nobody asked, the schedule did' is the true answer (G4).",
+          "meaning": "The person who asked for a manual run. Empty for a scheduled run, because nobody asked for it.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -13066,7 +13066,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "References `auth.users`. Stated rather than back-filled to a service account (G4).",
           "engine_requirement": null
         },
         {
@@ -13250,7 +13250,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Rows present in the live table under this source and absent from the pull (`diff_state = removed_upstream`). Never promoted by the connector: a source dropping a row is not authority to delete the project's row. ALWAYS 0 FOR A FILE RUN, and that zero is a statement rather than a measurement: a connector pull speaks for the whole source, a CSV speaks only for the rows it contains, so an upload can never mark anything removed. The review screen says so in those words rather than rendering the zero (§5 T1).",
+          "meaning": "Rows of this source that are still in the project and no longer in the source. They are never deleted automatically. Always 0 for a file: a file speaks only for the rows it contains.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -13266,7 +13266,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "WP 3.3's `ingest_apply_run` wrote the count of rows HELD BACK by an error finding into this column — two unrelated facts in one place, and the one that was there was not the one the column is documented to hold. PLAN.md §4 D64. WP 3.4 gave the held-back count its own column, `rows_held`.",
+          "note": "WP 3.3's `ingest_apply_run` wrote the count of rows HELD BACK by an error finding into this column — two unrelated facts in one place, and the one that was there was not the one the column is documented to hold. PLAN.md §4 D64. WP 3.4 gave the held-back count its own column, `rows_held`. `diff_state = removed_upstream`. A connector pull speaks for the whole source. The review screen says so in those words rather than rendering the zero (§5 T1).",
           "engine_requirement": null
         },
         {
@@ -13410,7 +13410,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The rendered diff the review UI reads, kept until the run is applied or rejected. WP 3.4 builds that screen; the column is the connector's own and predates it.",
+          "meaning": "The comparison with the current data that the review shows. Kept until the run is accepted or rejected.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -13426,7 +13426,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "WP 3.4 builds that screen; the column is the connector's own and predates it.",
           "engine_requirement": null
         },
         {
@@ -13593,7 +13593,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The project this run ingests into. Added in WP 3.1 and NOT NULL: it is what the RLS policy reads, so a run is governed by the project it writes to rather than by the credential it happened to use.",
+          "meaning": "The project the rows go to. Who may see the run follows from this project.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -13609,7 +13609,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "Backfilled from `project_erp_links.project_id` for every row that existed. The backfill was total by construction — `link_id` was NOT NULL with a foreign key — which is why the migration sets NOT NULL without the guard `customers` needed.",
+          "note": "Backfilled from `project_erp_links.project_id` for every row that existed. The backfill was total by construction — `link_id` was NOT NULL with a foreign key — which is why the migration sets NOT NULL without the guard `customers` needed. Added in WP 3.1 and NOT NULL: it is what the RLS policy reads, so a run is governed by the project it writes to rather than by the credential it happened to use.",
           "engine_requirement": null
         },
         {
@@ -13625,7 +13625,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Where this run's rows came from: csv, orbit-mrp or api. CHECK-constrained, so a fourth source cannot appear without a migration that decides what it is.",
+          "meaning": "Where the rows came from: `csv`, `orbit-mrp` or `api`.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -13649,7 +13649,7 @@
             }
           ],
           "resolution": null,
-          "note": "NO DEFAULT, deliberately. The column is backfilled to 'orbit-mrp' for the runs that existed and the default is then dropped, so the next writer must state its source. A default here would record a CSV upload as a connector sync and nobody would be told, which is the §5 T1 failure — a value with no provenance — inside the table that exists to record provenance.",
+          "note": "NO DEFAULT, deliberately. The column is backfilled to 'orbit-mrp' for the runs that existed and the default is then dropped, so the next writer must state its source. A default here would record a CSV upload as a connector sync and nobody would be told, which is the §5 T1 failure — a value with no provenance — inside the table that exists to record provenance. CHECK-constrained, so a fourth source cannot appear without a migration that decides what it is.",
           "engine_requirement": null
         },
         {
@@ -13829,7 +13829,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Surrogate key for one staged row. The staging tables carry no natural key on purpose: they hold what a source SAID, including whatever duplicates it said it with, and deduplication is a decision made at promotion (WP 3.3), not a constraint that silently discards a source row before anybody has seen it.",
+          "meaning": "The number of this waiting row. A source may send the same row twice: both are kept here, and what to do with them is decided when the rows are accepted.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -13845,7 +13845,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The staging tables carry no natural key on purpose; deduplication is a decision of the promotion (WP 3.3), not a constraint that silently discards a source row.",
           "engine_requirement": null
         },
         {
@@ -13907,7 +13907,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The ERP link the row came through, or NULL for a source that has none. Redundant with the run's own `link_id` and kept because the connector writes it; the RUN is the authority (I1) and a reader that disagrees should believe the run.",
+          "meaning": "The connection the row came through. Empty for a source that has none. Where it differs from the connection of the run (`ingest_runs`), the run is right.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -13923,7 +13923,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Redundant with the run's own `link_id` and kept because the connector writes it; the RUN is the authority (I1).",
           "engine_requirement": null
         },
         {
@@ -13939,7 +13939,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The row's identifier IN THE SOURCE, exactly as the source spells it. Never trimmed or case-folded here: tier 1 holds what arrived, and normalizing at this tier would destroy the evidence that a source sent `\" MAT-1 \"` (D8).",
+          "meaning": "The row's identifier in the source, spelled exactly as the source sent it, spaces included.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -13955,7 +13955,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Never trimmed or case-folded here: normalizing at tier 1 would destroy the evidence that a source sent `\" MAT-1 \"` (D8).",
           "engine_requirement": null
         },
         {
@@ -14227,7 +14227,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "master or transactional. Master rows describe things that persist — an item, a BOM, a supplier; transactional rows describe events with a date. Nothing stages transactional rows yet; the vocabulary exists so WP 3.2's parser has one to declare against rather than inventing one per file.",
+          "meaning": "`master` or `transactional`. Master rows describe things that last, such as an item or a BOM; transactional rows describe events with a date. Every row here is `master` today.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -14243,7 +14243,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "Every connector row is `master`, which is a fact about the connector and not a placeholder: it pulls products, BOM versions and BOM lines. The backfill therefore states something true, and then the DEFAULT is dropped so the next source has to answer the question itself.",
+          "note": "Every connector row is `master`, which is a fact about the connector and not a placeholder: it pulls products, BOM versions and BOM lines. The backfill therefore states something true, and then the DEFAULT is dropped so the next source has to answer the question itself. The vocabulary exists so WP 3.2's parser has one to declare against rather than inventing one per file.",
           "engine_requirement": null
         }
       ],
@@ -14359,7 +14359,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Surrogate key for one staged row. The staging tables carry no natural key on purpose: they hold what a source SAID, including whatever duplicates it said it with, and deduplication is a decision made at promotion (WP 3.3), not a constraint that silently discards a source row before anybody has seen it.",
+          "meaning": "The number of this waiting row. A source may send the same row twice: both are kept here, and what to do with them is decided when the rows are accepted.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -14375,7 +14375,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The staging tables carry no natural key on purpose; deduplication is a decision of the promotion (WP 3.3), not a constraint that silently discards a source row.",
           "engine_requirement": null
         },
         {
@@ -14437,7 +14437,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The ERP link the row came through, or NULL for a source that has none. Redundant with the run's own `link_id` and kept because the connector writes it; the RUN is the authority (I1) and a reader that disagrees should believe the run.",
+          "meaning": "The connection the row came through. Empty for a source that has none. Where it differs from the connection of the run (`ingest_runs`), the run is right.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -14453,7 +14453,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Redundant with the run's own `link_id` and kept because the connector writes it; the RUN is the authority (I1).",
           "engine_requirement": null
         },
         {
@@ -14469,7 +14469,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The row's identifier IN THE SOURCE, exactly as the source spells it. Never trimmed or case-folded here: tier 1 holds what arrived, and normalizing at this tier would destroy the evidence that a source sent `\" MAT-1 \"` (D8).",
+          "meaning": "The row's identifier in the source, spelled exactly as the source sent it, spaces included.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -14485,7 +14485,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Never trimmed or case-folded here: normalizing at tier 1 would destroy the evidence that a source sent `\" MAT-1 \"` (D8).",
           "engine_requirement": null
         },
         {
@@ -14725,7 +14725,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "master or transactional. Master rows describe things that persist — an item, a BOM, a supplier; transactional rows describe events with a date. Nothing stages transactional rows yet; the vocabulary exists so WP 3.2's parser has one to declare against rather than inventing one per file.",
+          "meaning": "`master` or `transactional`. Master rows describe things that last, such as an item or a BOM; transactional rows describe events with a date. Every row here is `master` today.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -14741,7 +14741,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "Every connector row is `master`, which is a fact about the connector and not a placeholder: it pulls products, BOM versions and BOM lines. The backfill therefore states something true, and then the DEFAULT is dropped so the next source has to answer the question itself.",
+          "note": "Every connector row is `master`, which is a fact about the connector and not a placeholder: it pulls products, BOM versions and BOM lines. The backfill therefore states something true, and then the DEFAULT is dropped so the next source has to answer the question itself. The vocabulary exists so WP 3.2's parser has one to declare against rather than inventing one per file.",
           "engine_requirement": null
         }
       ],
@@ -14857,7 +14857,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Surrogate key for one staged row. The staging tables carry no natural key on purpose: they hold what a source SAID, including whatever duplicates it said it with, and deduplication is a decision made at promotion (WP 3.3), not a constraint that silently discards a source row before anybody has seen it.",
+          "meaning": "The number of this waiting row. A source may send the same row twice: both are kept here, and what to do with them is decided when the rows are accepted.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -14873,7 +14873,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The staging tables carry no natural key on purpose; deduplication is a decision of the promotion (WP 3.3), not a constraint that silently discards a source row.",
           "engine_requirement": null
         },
         {
@@ -14935,7 +14935,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The ERP link the row came through, or NULL for a source that has none. Redundant with the run's own `link_id` and kept because the connector writes it; the RUN is the authority (I1) and a reader that disagrees should believe the run.",
+          "meaning": "The connection the row came through. Empty for a source that has none. Where it differs from the connection of the run (`ingest_runs`), the run is right.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -14951,7 +14951,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Redundant with the run's own `link_id` and kept because the connector writes it; the RUN is the authority (I1).",
           "engine_requirement": null
         },
         {
@@ -14967,7 +14967,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The row's identifier IN THE SOURCE, exactly as the source spells it. Never trimmed or case-folded here: tier 1 holds what arrived, and normalizing at this tier would destroy the evidence that a source sent `\" MAT-1 \"` (D8).",
+          "meaning": "The row's identifier in the source, spelled exactly as the source sent it, spaces included.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -14983,7 +14983,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Never trimmed or case-folded here: normalizing at tier 1 would destroy the evidence that a source sent `\" MAT-1 \"` (D8).",
           "engine_requirement": null
         },
         {
@@ -14999,7 +14999,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The source's stock-keeping unit. Becomes `products.product_id` at promotion when present, which is why a source with no SKU falls back to `external_id` — stated here because a silent fallback is exactly what I6 forbids.",
+          "meaning": "The source's stock-keeping unit. It becomes the product's code when the row is accepted. A source without one uses `external_id` instead.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -15015,7 +15015,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`products.product_id` at promotion. Stated here because a silent fallback is exactly what I6 forbids.",
           "engine_requirement": null
         },
         {
@@ -15031,7 +15031,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The item's display name in the source. Never a join key (G1).",
+          "meaning": "The item's name in the source. For display only.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -15047,7 +15047,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Never a join key (G1).",
           "engine_requirement": null
         },
         {
@@ -15095,7 +15095,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The unit the source quotes quantities in, in the source's own vocabulary (EA, KG, M). Recorded, NOT converted: `normalize-at-promotion` (I3) says units normalize on the way into tier 2 and nowhere else.",
+          "meaning": "The unit in which the source states quantities, in its own words (EA, KG, M). It is recorded, not converted.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -15111,7 +15111,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "Nothing converts it yet. The promotion this sits behind writes only identity and name, so no quantity crosses the tier boundary and no conversion can be silently wrong. WP 3.3 is where the conversion lands, and this column is its input.",
+          "note": "Nothing converts it yet. The promotion this sits behind writes only identity and name, so no quantity crosses the tier boundary and no conversion can be silently wrong. WP 3.3 is where the conversion lands, and this column is its input. `normalize-at-promotion` (I3): units normalize on the way into tier 2 and nowhere else.",
           "engine_requirement": null
         },
         {
@@ -15123,7 +15123,7 @@
           "unique": false,
           "references": null,
           "added_by": "20260829120000_erp_connector_phase1_2.sql",
-          "unit": "day",
+          "unit": "days",
           "unit_source": "fixed",
           "unit_column": null,
           "normalize_at_promotion": null,
@@ -15223,7 +15223,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The supplier the source names for this item, as free text. A NAME, and therefore never a join key (G1) — resolving it to a `suppliers` row is a decision the review screen will have to surface, not one to make silently.",
+          "meaning": "The supplier the source names for this item, as text. It is not matched with your suppliers.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -15239,7 +15239,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "A NAME, never a join key (G1): resolving it to a `suppliers` row is a decision the review screen will have to surface, not one to make silently.",
           "engine_requirement": null
         },
         {
@@ -15283,7 +15283,7 @@
           "unique": false,
           "references": null,
           "added_by": "20260829120000_erp_connector_phase1_2.sql",
-          "unit": "second",
+          "unit": "seconds",
           "unit_source": "fixed",
           "unit_column": null,
           "normalize_at_promotion": null,
@@ -15447,7 +15447,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "master or transactional. Master rows describe things that persist — an item, a BOM, a supplier; transactional rows describe events with a date. Nothing stages transactional rows yet; the vocabulary exists so WP 3.2's parser has one to declare against rather than inventing one per file.",
+          "meaning": "`master` or `transactional`. Master rows describe things that last, such as an item or a BOM; transactional rows describe events with a date. Every row here is `master` today.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -15463,7 +15463,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "Every connector row is `master`, which is a fact about the connector and not a placeholder: it pulls products, BOM versions and BOM lines. The backfill therefore states something true, and then the DEFAULT is dropped so the next source has to answer the question itself.",
+          "note": "Every connector row is `master`, which is a fact about the connector and not a placeholder: it pulls products, BOM versions and BOM lines. The backfill therefore states something true, and then the DEFAULT is dropped so the next source has to answer the question itself. The vocabulary exists so WP 3.2's parser has one to declare against rather than inventing one per file.",
           "engine_requirement": null
         }
       ],
@@ -15903,7 +15903,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "[{level, field, code, message}] — the same four-key shape as `ingest_runs.mapping_warnings` and scsim's MappingWarning, so WP 3.4 renders it with `MappingWarningsCard` unmodified.",
+          "meaning": "What the check found in this row, as a list of {level, field, code, message}.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -15919,7 +15919,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "A row carrying any `error` finding is never promoted — that is what \"rejected with a row-level finding\" means, and it is enforced in `ingest_apply_run`'s WHERE clause rather than hoped for. `warn` and `info` rows ARE promoted and shown, which is §5 T2: a substitution is visible at the point of display, not withheld by rejecting the row it is about.",
+          "note": "A row carrying any `error` finding is never promoted — that is what \"rejected with a row-level finding\" means, and it is enforced in `ingest_apply_run`'s WHERE clause rather than hoped for. `warn` and `info` rows ARE promoted and shown, which is §5 T2: a substitution is visible at the point of display, not withheld by rejecting the row it is about. The same four-key shape as `ingest_runs.mapping_warnings` and scsim's MappingWarning, so WP 3.4 renders it with `MappingWarningsCard` unmodified.",
           "engine_requirement": null
         },
         {
@@ -16805,7 +16805,7 @@
       "schema_name": "public",
       "tier": "4",
       "tier_name": "decisions — policies, overrides, scenarios",
-      "grain": "The evidence one Validated Model rests on, kept beside it rather than summarised into it: per-KPI warm-up series and detector outputs, the replication analysis, the per-KPI tests, the face-validation statement and the evidence runs. One row per model, written with it, never edited (WP 10.3, §4 D243).",
+      "grain": "The evidence one Validated Model rests on, kept beside it rather than summarised into it: the warm-up series and detector outputs of each measure, the replication analysis, the tests of each measure, the face-validation statement and the evidence runs. One row per model, written with it, never edited.",
       "owner": "policy-ui",
       "created_by": "20261001000008_validated_model.sql",
       "sidecar": "supabase/contract/model_validation_evidence.contract.yaml",
@@ -16834,7 +16834,7 @@
         "min_project_role": "analyst",
         "audited": true,
         "rls_enabled": true,
-        "note": "Written only by `_insert_validated_model`, inside the same transaction as its model; a BEFORE UPDATE trigger refuses every edit. Read through `has_project_access`, and by the browser through `get_validated_model_evidence`, which is no wider than the model row it belongs to (readable by every API role). Audited at statement grain."
+        "note": "Written only by `_insert_validated_model`, inside the same transaction as its model; a BEFORE UPDATE trigger refuses every edit. Read through `has_project_access`, and by the browser through `get_validated_model_evidence`, which is no wider than the model row it belongs to (readable by every API role). Audited at statement grain. WP 10.3, §4 D243."
       },
       "rls": {
         "enabled": true,
@@ -17218,7 +17218,7 @@
       "schema_name": "public",
       "tier": "4",
       "tier_name": "decisions — policies, overrides, scenarios",
-      "grain": "One VALIDATED MODEL: a decision about how a project's model may be used, bound to the exact policy content, graph version and scenario world it was established on and stating the run protocol every decision-grade run must follow — how many seeds, the week steady state begins, horizon, analysis window, CI level and stopping rule — with who validated it and when. Immutable: only its lifecycle (status, supersession, revocation) changes. Matched by CONTENT, never by id (WP 10.2).",
+      "grain": "One VALIDATED MODEL: a decision about how a project's model may be used, bound to the exact content of the policies, the data and the scenario it was established on. It states how every run for a decision must be made: how many replications, from which week the figures count, how long the run is, the confidence level and the stopping rule, with who validated it and when. Only its status can change later. A run finds its model by content, never by id.",
       "owner": "policy-ui",
       "created_by": "20260710000001_model_validations.sql",
       "sidecar": "supabase/contract/model_validations.contract.yaml",
@@ -17274,7 +17274,7 @@
         "min_project_role": "analyst",
         "audited": true,
         "rls_enabled": true,
-        "note": "Tier 4 — a DECISION. Readable by every API role (`model_validations_read_all`, D28's pinned list); written only through SECURITY DEFINER functions: `record_validated_model` (Save Validated Model — authenticates the actor through the shared preamble and enforces the adoption rule: every selected KPI passed, or a recorded face-validation statement), the legacy `record_model_validation` (its agent caller), and `revoke_model_validation`; all three reach one insert path. Audited at statement grain since WP 10.3. A BEFORE UPDATE trigger refuses every change but the lifecycle — and three fill-once completions: the engine id, the simulation hash (WP 11.2), and the planning period with its code, set by `set_model_planning_period` (same writer gate as saving the model) on a model saved without one (WP 10.5 follow-up)."
+        "note": "Tier 4 — a DECISION. Readable by every API role (`model_validations_read_all`, D28's pinned list); written only through SECURITY DEFINER functions: `record_validated_model` (Save Validated Model — authenticates the actor through the shared preamble and enforces the adoption rule: every selected KPI passed, or a recorded face-validation statement), the legacy `record_model_validation` (its agent caller), and `revoke_model_validation`; all three reach one insert path. Audited at statement grain since WP 10.3. A BEFORE UPDATE trigger refuses every change but the lifecycle — and three fill-once completions: the engine id, the simulation hash (WP 11.2), and the planning period with its code, set by `set_model_planning_period` (same writer gate as saving the model) on a model saved without one (WP 10.5 follow-up). Immutable except its lifecycle (status, supersession, revocation). Matched by CONTENT since WP 10.2."
       },
       "rls": {
         "enabled": true,
@@ -17526,7 +17526,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The policy version row it was recorded under — for display and the foreign key only. Matching is by `policy_hash` (WP 10.2, §4 D242).",
+          "meaning": "The saved policies it was recorded under, for display. What decides is `policy_hash`, the content.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -17542,7 +17542,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "For the foreign key and display only (WP 10.2, §4 D242).",
           "engine_requirement": null
         },
         {
@@ -17597,7 +17597,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The graph version (\"Graph vN\") it was validated on. Required on every model written since WP 10.3 (a BEFORE INSERT trigger); NULL only on cards older than that.",
+          "meaning": "The version of the data it was validated on (“Graph vN”). Empty only on older models.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -17613,7 +17613,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Required on every model written since WP 10.3 (a BEFORE INSERT trigger).",
           "engine_requirement": null
         },
         {
@@ -17629,7 +17629,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The composite graph it was validated on — the whole snapshot, kept beside `hash_simulation`. Since WP 11.2 it is the data half of a model's identity only for a card with no simulation hash (one no snapshot could teach); every other card is matched on its simulation inputs, so a deep-tier upload the engine never reads does not make it a different model (§4 D259).",
+          "meaning": "The hash of all data it was validated on. It decides whether the model is stale only where `hash_simulation` is empty. Otherwise the data the engine reads decides, so a new deep-tier file does not make the model stale.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -17645,7 +17645,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "WP 11.2, §4 D259. A card without a simulation hash is one no snapshot could teach.",
           "engine_requirement": null
         },
         {
@@ -17661,7 +17661,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The baseline scenario fingerprint's hash (horizon, time step, demand model). NOT widened with the protocol: a new stress scenario is matched on it BEFORE it inherits the protocol, so widening it would end inheritance (§16 · WP 10.3). The protocol is in `model_hash` instead.",
+          "meaning": "The fingerprint of the baseline scenario: horizon, time step and demand model. The protocol is not in it, but in `model_hash`.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -17677,7 +17677,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "NOT widened with the protocol: a new stress scenario is matched on it BEFORE it inherits the protocol, so widening it would end inheritance (§16 · WP 10.3).",
           "engine_requirement": null
         },
         {
@@ -17725,7 +17725,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The evidence run's engine `code_version`, when it had one. Advisory until the engine registry lands (WP 10.4).",
+          "meaning": "The engine build of the evidence run, where it had one. For information.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -17741,7 +17741,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The evidence run's `code_version`; advisory. The engine registry came with WP 10.4.",
           "engine_requirement": null
         },
         {
@@ -17757,7 +17757,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The adopted warm-up in days — `protocol.warmup_week × 7` for a model written since WP 10.3. Kept because Lab scenarios inherit it (`apply_validation_to_scenario`).",
+          "meaning": "The adopted warm-up in days, seven times `protocol.warmup_week`. New scenarios in the Simulation Lab take it over.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -17773,7 +17773,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "For a model written since WP 10.3. Inherited through `apply_validation_to_scenario`.",
           "engine_requirement": null
         },
         {
@@ -17821,7 +17821,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The replications a run should use — `protocol.replications` for a model written since WP 10.3; inherited by Lab scenarios.",
+          "meaning": "The number of replications a run should use. New scenarios in the Simulation Lab take it over.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -17837,7 +17837,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`protocol.replications` for a model written since WP 10.3.",
           "engine_requirement": null
         },
         {
@@ -18020,7 +18020,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The run whose replications are the evidence; its series never expire (WP 10.6).",
+          "meaning": "The run whose replications are the evidence. Its weekly values are never deleted.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -18036,7 +18036,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "WP 10.6.",
           "engine_requirement": null
         },
         {
@@ -18315,7 +18315,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "THE RUN PROTOCOL — `replications`, `root_seed`, `crn`, `warmup_week`, `horizon_weeks`, `analysis_window_weeks`, `ci_level`, `ci_halfwidth_target`, `stopping_rule` (`fixed_horizon` | `ci_halfwidth`). `validated_model_protocol_problems` is its one statement and a CHECK holds it. Cards older than WP 10.3 carry a BACKFILLED protocol (`\"backfilled\": true`) whose `unknown` list names what no column recorded — CRN and the stopping rule always, the seed where no evidence run stamped one.",
+          "meaning": "THE RUN PROTOCOL: `replications`, `root_seed`, `crn`, `warmup_week`, `horizon_weeks`, `analysis_window_weeks`, `ci_level`, `ci_halfwidth_target` and `stopping_rule` (`fixed_horizon` or `ci_halfwidth`). The database checks that it is complete. For an older model it was filled in later (`\"backfilled\": true`); its `unknown` list then names what nobody had recorded.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -18331,7 +18331,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`validated_model_protocol_problems` is its one statement and a CHECK holds it. The backfilled cards are those older than WP 10.3: CRN and the stopping rule are always unknown, the seed where no evidence run stamped one.",
           "engine_requirement": null
         },
         {
@@ -18379,7 +18379,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The Validated Model's identity: policy content, the SIMULATION'S inputs (`hash_simulation`, since WP 11.2 — the composite before), scenario world, protocol hash and engine — what makes two models that would instruct different experiments two models. Recomputed once for existing cards from their own snapshot, through the immutability trigger's completion rule; a card with no snapshot keeps the hash it had.",
+          "meaning": "The identity of the Validated Model: the content of the policies, the data the engine reads, the baseline scenario, the protocol and the engine. Two models that would lead to different experiments have different hashes.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -18395,7 +18395,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The data half is `hash_simulation` since WP 11.2, the composite before. Recomputed once for existing cards from their own snapshot, through the immutability trigger's completion rule; a card with no snapshot keeps the hash it had.",
           "engine_requirement": null
         },
         {
@@ -18411,7 +18411,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The engine it was validated on; its foreign key lands with the engine registry (WP 10.4).",
+          "meaning": "The engine it was validated on.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -18427,7 +18427,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Its foreign key landed with the engine registry (WP 10.4).",
           "engine_requirement": null
         },
         {
@@ -18443,7 +18443,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The statement a face-validated model rests on; required for basis `face` since WP 10.3.",
+          "meaning": "The statement a face-validated model rests on. Required when the basis is `face`.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -18459,7 +18459,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Since WP 10.3.",
           "engine_requirement": null
         },
         {
@@ -18571,7 +18571,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The hash of what the ENGINE reads — the simulation scope, the `inputs` domain of the snapshot it was validated on (WP 11.2, §4 D259). The model is stale when THIS moves, not when the composite does; the supersede, the active-model unique key, dispatch stamping and inheritance all compare it. NULL on a card whose snapshot cannot be read (no `dataset_version_id`), which keeps the composite rule — said, not defaulted.",
+          "meaning": "The hash of the data the ENGINE reads, taken from the copy it was validated on. The model becomes stale when this changes. Empty where that copy cannot be read; then `graph_hash` decides.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -18587,7 +18587,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The simulation scope, the `inputs` domain of the snapshot (WP 11.2, §4 D259). The supersede, the active-model unique key, dispatch stamping and inheritance all compare it.",
           "engine_requirement": null
         },
         {
@@ -18889,7 +18889,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The project this edge belongs to, by uuid (G1).",
+          "meaning": "The project this connection belongs to.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -18905,7 +18905,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "By uuid (G1).",
           "engine_requirement": null
         },
         {
@@ -24603,7 +24603,7 @@
       "schema_name": "public",
       "tier": "G",
       "tier_name": "governance — identity, capability, delegation, audit",
-      "grain": "One \"Forgot password?\" request for one account, from the moment the person asks until a super admin resets the password or dismisses the request (PLAN.md §4 D251).",
+      "grain": "One “Forgot password?” request for one account, from the moment the person asks until a super admin resets the password or dismisses the request.",
       "owner": "platform",
       "created_by": "20261001000011_password_reset_requests.sql",
       "sidecar": "supabase/contract/password_reset_requests.contract.yaml",
@@ -24633,7 +24633,7 @@
         "min_project_role": "viewer",
         "audited": false,
         "rls_enabled": true,
-        "note": "RLS on, NO policy and no table grant: which accounts asked for a reset is not one PostgREST query away. The one writer for a NEW row is `request_password_reset(p_email)`, callable by anyone signed out — it records a row only for an ACTIVE account, at most one open per account, and answers identically in every case so it cannot be used to discover which emails exist; it writes an access-plane `auth.password_reset_requested` audit row naming the account as TARGET and no actor, because whoever typed the email is not proven to be its holder. A request changes nothing about the account. Super admins list open requests through `admin_list_password_reset_requests`, close one as `dismissed` through `admin_dismiss_password_reset_request`, and `admin_reset_user_password` closes the account's open request as `resolved`; both write an `admin_audit_logs` row. The super admin's identity is client-asserted (§4 D28)."
+        "note": "RLS on, NO policy and no table grant: which accounts asked for a reset is not one PostgREST query away. The one writer for a NEW row is `request_password_reset(p_email)`, callable by anyone signed out — it records a row only for an ACTIVE account, at most one open per account, and answers identically in every case so it cannot be used to discover which emails exist; it writes an access-plane `auth.password_reset_requested` audit row naming the account as TARGET and no actor, because whoever typed the email is not proven to be its holder. A request changes nothing about the account. Super admins list open requests through `admin_list_password_reset_requests`, close one as `dismissed` through `admin_dismiss_password_reset_request`, and `admin_reset_user_password` closes the account's open request as `resolved`; both write an `admin_audit_logs` row. The super admin's identity is client-asserted (§4 D28). PLAN.md §4 D251."
       },
       "rls": {
         "enabled": true,
@@ -25204,7 +25204,7 @@
           "unit_source": "fixed",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "How many runs one member holding this role may have queued or running. NULL is no role limit. A share of the organization's `max_concurrent_runs`: it binds only where the plan caps concurrency, so an organization with no plan keeps no limits (D207's rule) — whether a role may run at all is the project role's to say.",
+          "meaning": "How many runs one member with this role may have waiting or running. Empty means no limit for the role. It counts only where the organization's plan sets a `max_concurrent_runs`.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -25220,7 +25220,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "Not an engine input: read by the dispatcher's admission check (`_capacity_admit`) before a run exists, never by the simulation.",
+          "note": "Not an engine input: read by the dispatcher's admission check (`_capacity_admit`) before a run exists, never by the simulation. A share of the pool: an organization with no plan keeps no limits (D207's rule). Whether a role may run at all is the project role's to say.",
           "engine_requirement": null
         },
         {
@@ -25539,7 +25539,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The transport family's parameters. Stored and versioned; consumed by no engine mapping today (blueprint G1/G7).",
+          "meaning": "The project's transport settings. Stored and versioned; no run reads them today.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -25555,7 +25555,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Blueprint G1/G7.",
           "engine_requirement": null
         },
         {
@@ -25795,7 +25795,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The demand family's parameters. Stored and versioned; the engine takes demand from product data and outbound volume instead (blueprint §2.4).",
+          "meaning": "The project's demand settings. Stored and versioned; a run takes the demand from the products and the outbound lanes instead.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -25811,7 +25811,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Blueprint §2.4.",
           "engine_requirement": null
         },
         {
@@ -26289,7 +26289,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The fields this target overrides, and only those. A field absent from the patch keeps the bundle's value — which is exactly why D1 mattered: writing a field the user never supplied turned a default into a decision.",
+          "meaning": "The fields this target overrides, and only those. A field that is not in it keeps the project's default.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -26305,7 +26305,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "What may be written here is one rule, `isPrefillPersistable`: an unsaved edit or a value the project data actually said. Never a default. Not every override the engine would honour is reachable from the grid — most per-node fields fall back to project defaults in the mapping (blueprint G1).",
+          "note": "What may be written here is one rule, `isPrefillPersistable`: an unsaved edit or a value the project data actually said. Never a default. Not every override the engine would honour is reachable from the grid — most per-node fields fall back to project defaults in the mapping (blueprint G1). Which is exactly why D1 mattered: writing a field the user never supplied turned a default into a decision.",
           "engine_requirement": null
         },
         {
@@ -26417,7 +26417,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "WP 4.4 · the `current_graph_hash` of the moment this override was SEEDED from project data. NULL means a person TYPED it, and the NULL is meaningful rather than missing: a seeded override is a COPY of a number the dataset held, and a typed one is a DECISION. A copy goes stale when the dataset moves; a decision does not, and marking it stale would tell the engine to distrust the one number somebody actually chose. Written by `bulk_upsert_policy_overrides`, which reads the hash from the project ITSELF rather than taking one from the caller — a caller that can supply provenance can supply the wrong provenance. ON CONFLICT it is overwritten, so typing over a seeded override clears it. Freshness is COMPUTED from it by `freshness_of` and never written back (§4 D70). **THE ENGINE READS OVERRIDES, NOT THE GRID**, so a stale value here is a simulation-correctness problem rather than a display one.",
+          "meaning": "For a value that was copied from the project's data: the hash of the data at that moment. Empty means that a person typed the value. A copy can go out of date when the data changes; a typed value is a decision and cannot. Typing over a copied value empties this column.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -26433,7 +26433,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "Provenance, not an engine input: it records where the patch beside it came from. The PATCH is what the engine reads.",
+          "note": "Provenance, not an engine input: it records where the patch beside it came from. The PATCH is what the engine reads. WP 4.4. The `current_graph_hash` of the moment of seeding. Written by `bulk_upsert_policy_overrides`, which reads the hash from the project ITSELF rather than taking one from the caller: a caller that can supply provenance can supply the wrong provenance. Freshness is COMPUTED from it by `freshness_of` and never written back (§4 D70). THE ENGINE READS OVERRIDES, NOT THE GRID, so a stale value here is a simulation-correctness problem rather than a display one.",
           "engine_requirement": null
         }
       ],
@@ -26739,7 +26739,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The user whose preset this is, or NULL for a system preset. Half the natural key — and the NULL half, which is why the pair behaves the way `NULLS NOT DISTINCT` indexes elsewhere in this contract had to be made to behave (§4 D5): without that, two system presets could share a slug.",
+          "meaning": "The user whose preset this is. Empty for a preset of the system.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -26755,7 +26755,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Half the natural key, and the NULL half: without `NULLS NOT DISTINCT` (§4 D5) two system presets could share a slug.",
           "engine_requirement": null
         },
         {
@@ -26835,7 +26835,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "When it was last changed. Maintained by a trigger where one exists; with no writer at all today (D126) it equals `created_at` on every row.",
+          "meaning": "When it was last changed.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -26851,7 +26851,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Maintained by a trigger where one exists. Nothing in the application writes or reads the table today (D126).",
           "engine_requirement": null
         }
       ],
@@ -27232,7 +27232,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The author's email AT THE MOMENT OF SAVING. A denormalised copy, not a join key (G1): the account may be renamed or deleted and the decision still has to say who made it.",
+          "meaning": "The author's e-mail address at the moment of saving. It stays the same when the account is renamed or deleted, so the decision still says who made it.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -27248,7 +27248,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "A denormalised copy, not a join key (G1).",
           "engine_requirement": null
         },
         {
@@ -27367,7 +27367,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The hash of `snapshot`. What a reproducibility record carries so a reader can check that a bundle they hold is the one a run used, without trusting the id. SINCE WP 10.2 IT IS THE VERSION'S IDENTITY: `snapshot_policy` returns the existing row when the project already has this hash (§4 D241), and a model card is matched by it, never by `id` (D242).",
+          "meaning": "The hash of `snapshot`, and the identity of the version: saving the same content again returns the existing version. A reproducibility record carries it, so that a reader can check whether the policies they hold are the ones a run used.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -27383,7 +27383,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Since WP 10.2: `snapshot_policy` returns the existing row when the project already has this hash (§4 D241), and a model card is matched by it, never by `id` (D242).",
           "engine_requirement": null
         },
         {
@@ -27431,7 +27431,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "\"Policy v4\" — one number per CONTENT per project, in order of first appearance, assigned by a BEFORE INSERT trigger (so a direct insert numbers too). Rows saved before WP 10.2 that share a `policy_hash` share the number, because they are one model saved twice (§4 D241).",
+          "meaning": "“Policy v4”: one number per content and project, in the order in which the contents first appeared. Older rows with the same content share the number.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -27447,7 +27447,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Assigned by a BEFORE INSERT trigger, so a direct insert numbers too (WP 10.2, §4 D241).",
           "engine_requirement": null
         },
         {
@@ -27463,7 +27463,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "\"Policy 20261004\" — the code a person says. The UTC day this CONTENT was first saved (`YYYYMMDD`), and `-n` for the n-th distinct content first saved that day. Rows of one content share it, as they share `version_no`. Assigned by the numbering trigger and STORED, so deleting an older same-day version never moves a surviving code; the suffix is one past the highest ever stored that day (WP 10.5 follow-up, `20261004000002`).",
+          "meaning": "“Policy 20261004”: the code a person says. It is the day (UTC) on which this content was first saved, with `-n` for the n-th different content of that day. Deleting an older version never changes the code of another one.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -27479,7 +27479,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Assigned by the numbering trigger and STORED; the suffix is one past the highest ever stored that day (WP 10.5 follow-up, `20261004000002`).",
           "engine_requirement": null
         }
       ],
@@ -29738,7 +29738,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The snapshot rule the stored hashes were computed under (3 since WP 5.3; WP 10.1 did not bump it — the levels are projections, not new facts).",
+          "meaning": "The version of the rule the stored hashes were computed with.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -29754,7 +29754,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "3 since WP 5.3; WP 10.1 did not bump it: the levels are projections, not new facts.",
           "engine_requirement": null
         },
         {
@@ -29770,7 +29770,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The level rule the three level hashes were computed under (1 since WP 10.1). A stored row on another spec is recomputed on read rather than trusted.",
+          "meaning": "The version of the rule the three level hashes were computed with. A row from another version is computed again, not trusted.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -29786,7 +29786,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "1 since WP 10.1.",
           "engine_requirement": null
         },
         {
@@ -29834,7 +29834,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The `inputs` domain hash (WP 4.1).",
+          "meaning": "The hash of the tables the engine reads.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -29850,7 +29850,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The `inputs` domain hash (WP 4.1).",
           "engine_requirement": null
         },
         {
@@ -29866,7 +29866,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The `network` domain hash (WP 4.1, deep tier since WP 5.3).",
+          "meaning": "The hash of the network tables, with the deep-tier network.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -29882,7 +29882,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The `network` domain hash (WP 4.1, deep tier since WP 5.3).",
           "engine_requirement": null
         },
         {
@@ -29994,7 +29994,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "True when a hashed table changed since the stored hashes were computed. It means \"recompute before answering\", NEVER \"stale\": a write of a row's own value back raises it and the recomputed hash is unchanged (`rehearsal/140` §6 holds that line).",
+          "meaning": "True when a hashed table has changed since the hashes were computed. It means “compute again before you answer”, never “out of date”: writing the same value again sets it, and the new hash is the old one.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -30010,7 +30010,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`rehearsal/140` §6 holds that line.",
           "engine_requirement": null
         },
         {
@@ -30118,7 +30118,7 @@
       "schema_name": "public",
       "tier": "G",
       "tier_name": "governance — identity, capability, delegation, audit",
-      "grain": "One person's standing on one project. This is the level of access the platform did not have until WP 2.2 — between \"in the organization\" (sees every project) and \"not in it\" (sees none).",
+      "grain": "One person's standing on one project. It lies between belonging to the organization (sees every project) and not belonging to it (sees none).",
       "owner": "platform",
       "created_by": "20260915000005_project_membership_and_delegation.sql",
       "sidecar": "supabase/contract/project_members.contract.yaml",
@@ -30141,7 +30141,7 @@
         "min_project_role": "owner",
         "audited": false,
         "rls_enabled": true,
-        "note": "`write: null` is LITERAL and load-bearing. The table has a SELECT policy and NO insert/update/delete policy, so RLS denies writes by default and the SECURITY DEFINER RPCs are the only way in. That is not an oversight to be tidied up later: D28 says every policy here is PERMISSIVE and permissive policies OR, so a \"deny writes\" policy added beside anything else would deny nothing. The ABSENCE of a policy is the enforcement. `audited: false` — a membership change writes no audit row; WP 2.3 is where that becomes true, and this table is one of the reasons it matters. Since D211 the writers are the WP 3.4 owner trigger and `admin_set_project_member` / `admin_remove_project_member` (active super admin, /admin/users/:userId), which log to `admin_audit_logs` and refuse to change the project modeler's own row. Since D212 `admin_transfer_project` writes it too, because ownership is this row as well as `projects.modeler_id`: the owner becomes a standing `owner`, the previous owner's row is removed, and on an organization change so is the row of every account outside the target organization."
+        "note": "`write: null` is LITERAL and load-bearing. The table has a SELECT policy and NO insert/update/delete policy, so RLS denies writes by default and the SECURITY DEFINER RPCs are the only way in. That is not an oversight to be tidied up later: D28 says every policy here is PERMISSIVE and permissive policies OR, so a \"deny writes\" policy added beside anything else would deny nothing. The ABSENCE of a policy is the enforcement. `audited: false` — a membership change writes no audit row; WP 2.3 is where that becomes true, and this table is one of the reasons it matters. Since D211 the writers are the WP 3.4 owner trigger and `admin_set_project_member` / `admin_remove_project_member` (active super admin, /admin/users/:userId), which log to `admin_audit_logs` and refuse to change the project modeler's own row. Since D212 `admin_transfer_project` writes it too, because ownership is this row as well as `projects.modeler_id`: the owner becomes a standing `owner`, the previous owner's row is removed, and on an organization change so is the row of every account outside the target organization. The level of access the platform did not have until WP 2.2."
       },
       "rls": {
         "enabled": true,
@@ -31907,7 +31907,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "THE DECISION ITSELF — which levers, in what order, with what parameters. Free-form JSON: the levers are validated where they are USED rather than where they are stored, which is why D114's two unmapped strategies can be saved at all.",
+          "meaning": "THE DECISION ITSELF: which levers, in what order, with what parameters. They are checked where they are used, not where they are stored.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -31923,7 +31923,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Free-form JSON, which is why D114's two unmapped strategies can be saved at all.",
           "engine_requirement": null
         },
         {
@@ -32332,7 +32332,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The edition the figure is from, as the publisher labels it (e.g. \"2025-H1\"). This is the table's version axis: reference data is versioned by vintage, not by project (PLAN.md §2).",
+          "meaning": "The edition the figure is from, as the publisher labels it, for example “2025-H1”. Reference data is versioned by edition, not by project.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -32348,7 +32348,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "PLAN.md §2.",
           "engine_requirement": null
         },
         {
@@ -32364,7 +32364,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The licence the row is held under. NOT NULL, and the reason is specific: country-risk indices are mostly commercial, so a row whose licence is unrecorded is a row nobody can tell you may republish — including in an export (§5 T4).",
+          "meaning": "The licence the row is held under. It may not be empty: country-risk figures are mostly commercial, and without a recorded licence nobody can tell whether a figure may be passed on, for example in an export.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -32380,7 +32380,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "§5 T4.",
           "engine_requirement": null
         },
         {
@@ -32743,7 +32743,7 @@
       "schema_name": "public",
       "tier": "5",
       "tier_name": "results — pinned to dataset + policy + engine version",
-      "grain": "One week of one INSPECTION run's decision trace: every policy decision the engine recorded that week, in the order it recorded them — among them each message the coordinating agents (P-X.2) sent, recorded as `msg_<performative>`. Written ONLY for an inspection run (exactly one replication, engine trace raised to full debug), because the engine keeps no trace otherwise; every other run has no rows here. Tier 5 — a RESULT of one run, input to nothing; a row is superseded by re-running, never edited.",
+      "grain": "One week of one INSPECTION run: every decision the engine recorded that week, in the order it recorded them, with each message the coordinating agents sent. Written ONLY for an inspection run (exactly one replication, the engine's full record switched on), because the engine keeps no such record otherwise; every other run has no rows here. A row is replaced by running again, never edited.",
       "owner": "engine",
       "created_by": "20261221000001_run_decision_traces.sql",
       "sidecar": "supabase/contract/run_decision_traces.contract.yaml",
@@ -32785,7 +32785,7 @@
         "min_project_role": "viewer",
         "audited": false,
         "rls_enabled": true,
-        "note": "No API role reads or writes the table: RLS is on with no policy, and `anon`/`authenticated` hold no grant on it. ONE WRITER, the Fly worker with the service role (`_write_decision_trace`, upserting on `(run_id, week)` in chunks, which FAILS an inspection run rather than reporting it green when the rows do not persist — the `run_item_series` rule). The browser engine (Pyodide, as anon) does not write here, so a browser-computed inspection run has no trace and the reader says so. ONE READ, `run_decision_trace(p_user_id, p_run_id)`, SECURITY DEFINER, which names its reader and authorizes it by `has_project_access` on the run's project (the D169 shape) — the reader is client-asserted, as everywhere under this app's custom auth (D28). `sweep_expired_run_series` deletes an expired run's rows with its per-item series; deleting the run or the project removes them (`ON DELETE CASCADE`). NOT AUDITED, and that is the tier: `audit-actor` covers tiers 2–4."
+        "note": "No API role reads or writes the table: RLS is on with no policy, and `anon`/`authenticated` hold no grant on it. ONE WRITER, the Fly worker with the service role (`_write_decision_trace`, upserting on `(run_id, week)` in chunks, which FAILS an inspection run rather than reporting it green when the rows do not persist — the `run_item_series` rule). The browser engine (Pyodide, as anon) does not write here, so a browser-computed inspection run has no trace and the reader says so. ONE READ, `run_decision_trace(p_user_id, p_run_id)`, SECURITY DEFINER, which names its reader and authorizes it by `has_project_access` on the run's project (the D169 shape) — the reader is client-asserted, as everywhere under this app's custom auth (D28). `sweep_expired_run_series` deletes an expired run's rows with its per-item series; deleting the run or the project removes them (`ON DELETE CASCADE`). NOT AUDITED, and that is the tier: `audit-actor` covers tiers 2–4. Tier 5, a RESULT of one run, input to nothing. A message of the coordinating agents (P-X.2) is recorded as `msg_<performative>`."
       },
       "rls": {
         "enabled": true,
@@ -32969,11 +32969,11 @@
           "unique": false,
           "references": null,
           "added_by": "20261221000001_run_decision_traces.sql",
-          "unit": "week",
+          "unit": "run week, counted from 0",
           "unit_source": "fixed",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The engine's absolute week (0-based tick, warm-up included) the records were made in — the same week an event's start and a risk signal's sensed week are stated in. Half of the natural key.",
+          "meaning": "The run week these records were made in. It counts from 0 and includes the warm-up, like the start of a disruption.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -33005,7 +33005,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "That week's decision-trace records, in emission order. Each is one policy decision as `scsim/scsim/core/decisions.py::DecisionLog.record` writes it — the policy, the entity it acted on, a rationale code from that policy's declared closed vocabulary (published in the registry export), the values the rule read and what it did. A coordinating agent's message is a record whose rationale is `msg_<performative>`, whose node is the sender and whose inputs name the receiver, the subject and the negotiation round.",
+          "meaning": "That week's decisions, in the order in which the engine recorded them. Each names the policy, the item it acted on, a code for the reason, the values the rule read and what it did. A message of a coordinating agent is a record whose code starts with `msg_`; it names the sender, the receiver, the subject and the round of the negotiation.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -33021,7 +33021,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "DEFAULT `'[]'` and CHECK an array: a week with no row had no decision; a row is never written empty by the worker.",
+          "note": "DEFAULT `'[]'` and CHECK an array: a week with no row had no decision; a row is never written empty by the worker. As `scsim/scsim/core/decisions.py::DecisionLog.record` writes them. The rationale codes are each policy's declared closed vocabulary, published in the registry export; a message's is `msg_<performative>`.",
           "engine_requirement": null
         },
         {
@@ -33445,7 +33445,7 @@
           "unit_source": "derived",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The item's weekly series, one array per measure, each as long as the run's horizon in weeks. The measures are the engine's per-item trace matrices, declared once as the `item_series` dict in scsim/scsim/core/engine.py and keyed `<kind>.<measure>` there; this column carries the part after the dot. Every measure is in units of the item. `unit_source` is `derived` because some measures are stocks (on hand, in transit, backlog) and some are weekly flows (orders, demand, production, fulfillment, lost units), and that follows from the measure, not from one token for the column.",
+          "meaning": "The item's weekly values, one list per measure, each as long as the run in weeks. Every measure is in units of the item. Some are stocks (on hand, in transit, backlog), others are weekly amounts (orders, demand, production, fulfillment, lost units).",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -33476,7 +33476,7 @@
             }
           ],
           "resolution": null,
-          "note": "The explorer's legend names the measures for display; it is a label map, not a second declaration, and a measure it does not know still renders under its key. The migration's header comment also lists them — written when the table was created and not maintained since, so the engine is the authority. NO `computed_by`, for `run_replications`' reason: the producer is scsim (Python, in the Fly worker or in Pyodide), which `contract:check` R18 cannot resolve; `engine.consumed_by` carries the path instead. DEFAULT `'{}'` — a row whose series is empty is a row the engine produced no measures for, not a row of zeros.",
+          "note": "The explorer's legend names the measures for display; it is a label map, not a second declaration, and a measure it does not know still renders under its key. The migration's header comment also lists them — written when the table was created and not maintained since, so the engine is the authority. NO `computed_by`, for `run_replications`' reason: the producer is scsim (Python, in the Fly worker or in Pyodide), which `contract:check` R18 cannot resolve; `engine.consumed_by` carries the path instead. DEFAULT `'{}'` — a row whose series is empty is a row the engine produced no measures for, not a row of zeros. The measures are the engine's per-item trace matrices, declared once as the `item_series` dict in scsim/scsim/core/engine.py and keyed `<kind>.<measure>` there; this column carries the part after the dot. `unit_source` is `derived` because stock or flow follows from the measure, not from one token for the column.",
           "engine_requirement": null
         },
         {
@@ -33820,7 +33820,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The run's ROOT seed since WP 10.6 (§4 D246). The engine draws every stream from a keyed SeedSequence tree on (root seed, `model_rep`, `event_rep`), so a replication is reproduced by re-running with this root seed and is identified by `rep_index` and its cell (`kpis.model_rep`, `kpis.event_rep`). Before WP 10.6 the bridge wrote `project_seed * 1000 + model_rep` here — not a seed (typing it in reproduced nothing) and shared by every event draw of one world — and this description called it \"the seed this replication actually ran with\", which it never was.",
+          "meaning": "The run's ROOT seed. To repeat a replication, run again with this seed; `rep_index` and the two numbers `kpis.model_rep` and `kpis.event_rep` say which one it was. In older runs this column holds another number, with which nothing can be repeated.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -33836,7 +33836,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "The per-seed explorer addresses replications by this value (`ReplicationSeedExplorer`), but the read that fetches it is the hook's `select *` cited at table grain — there is no column-grain read to point at, and inventing one would be the shape D21 and D22 warn about.",
+          "note": "The per-seed explorer addresses replications by this value (`ReplicationSeedExplorer`), but the read that fetches it is the hook's `select *` cited at table grain — there is no column-grain read to point at, and inventing one would be the shape D21 and D22 warn about. Since WP 10.6 (§4 D246). The engine draws every stream from a keyed SeedSequence tree on (root seed, `model_rep`, `event_rep`). Before WP 10.6 the bridge wrote `project_seed * 1000 + model_rep` here, shared by every event draw of one world.",
           "engine_requirement": null
         },
         {
@@ -33916,7 +33916,7 @@
           "unit_source": "derived",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "This replication's weekly series, one array per key, each as long as the horizon in weeks — OR `{}` when they are kept elsewhere: since WP 10.6 a worker run writes them to ONE Parquet object per run (`simulation_runs.series_object`, private `run-results` bucket) and `runSeries.ts` hydrates the rows from it, and the retention sweep empties them when a standard run's series expire (`series_expired_at`). `{}` and not NULL because the column is NOT NULL DEFAULT `{}`, the value every reader already treats as \"no series\". The keys are scsim's PUBLISHED weekly series and are declared in ONE place — `WEEKLY_SERIES` in scsim/scsim/core/context.py — which also fixes each series' unit and how it may be aggregated across weeks (`level` = a stock, average it; `flow` = a weekly quantity, sum it; `ratio` = neither). `unit_source` is `derived` because the unit is per-key, from that declaration, not one token for the column. The four inventory series (`on_hand_value`, `fg_value`, `on_hand_units`, `fg_units`) are what WP 9.1 added to a user's view; `fg_value` had been computed on every replication since the trace was written and published by nothing, because the vocabulary was authored six times and it was present in only two of them (§4 D164).",
+          "meaning": "This replication's weekly values, one list per measure, each as long as the run in weeks. `{}` means that they are kept elsewhere, in one file per run (`simulation_runs.series_object`), or that they were deleted when their time was over (`series_expired_at`). A measure is a stock (average it), a weekly amount (add it up) or a ratio (do neither).",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -33932,7 +33932,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "Rendered on BOTH result surfaces — `InventoryOverTime` (materials and finished goods, units or value), `WeeklySeriesChart` and `ReplicationSeedExplorer` — all fed by the hook's `select *` cited at table grain, so there is no column-grain read to cite. A run made before a series existed carries a row WITHOUT that key. The inventory panel states that rather than drawing a zero line, because a missing measurement and a measured zero are different facts and T1 does not allow one to stand in for the other. NO `computed_by`, for the reason given on `kpis`: the producer is scsim, which R18 cannot resolve. `engine.consumed_by` carries the path.",
+          "note": "Rendered on BOTH result surfaces — `InventoryOverTime` (materials and finished goods, units or value), `WeeklySeriesChart` and `ReplicationSeedExplorer` — all fed by the hook's `select *` cited at table grain, so there is no column-grain read to cite. A run made before a series existed carries a row WITHOUT that key. The inventory panel states that rather than drawing a zero line, because a missing measurement and a measured zero are different facts and T1 does not allow one to stand in for the other. NO `computed_by`, for the reason given on `kpis`: the producer is scsim, which R18 cannot resolve. `engine.consumed_by` carries the path. Since WP 10.6 a worker run writes ONE Parquet object per run into the private `run-results` bucket and `runSeries.ts` hydrates the rows from it. `{}` and not NULL because the column is NOT NULL DEFAULT `{}`. The keys, their units and how each may be aggregated are declared in ONE place, `WEEKLY_SERIES` in scsim/scsim/core/context.py (`level`, `flow`, `ratio`); `unit_source` is `derived` because the unit is per key. The four inventory series (`on_hand_value`, `fg_value`, `on_hand_units`, `fg_units`) are what WP 9.1 added to a user's view (§4 D164).",
           "engine_requirement": null
         },
         {
@@ -34447,7 +34447,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The member whose role share the run drew on: the app's asserted user the dispatcher passed in (D28 — client-asserted, `approved_users.id`). NULL when the caller named nobody (/v1, whose principal is an API key); such a run is held to the pool alone.",
+          "meaning": "The member whose share of the organization's capacity the run used. Empty when the run was not started by a member, for example with an API key.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -34463,7 +34463,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The app's asserted user the dispatcher passed in (D28: client-asserted, `approved_users.id`). Such a run without a user is held to the pool alone.",
           "engine_requirement": null
         },
         {
@@ -34922,7 +34922,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Which family of disruption this is. Free text with no vocabulary table behind it, so a typo creates a category rather than failing — the same shape `disruption_scenario_settings.key` carries (§16 · WP 6.4 slice 13).",
+          "meaning": "The family of the disruption, as free text.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -34938,7 +34938,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "No vocabulary table behind it, so a typo creates a category rather than failing: the same shape `disruption_scenario_settings.key` carries (§16 · WP 6.4 slice 13).",
           "engine_requirement": null
         },
         {
@@ -35018,7 +35018,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "THE DECISION SHAPE — the events, their timing and their targets, copied into a scenario when the template is applied. **This is where D112 lives**: six of seven name a target `_map_events` cannot resolve.",
+          "meaning": "The events, their timing and their targets, copied into a scenario when the template is used. The targets are placeholders such as `primary_supplier`. The engine skips an event whose target is neither a supplier of the project nor the plant.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -35034,7 +35034,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "THE DECISION SHAPE. `_map_events` in `project_map.py` resolves targets; §4 D112 is the same defect in the shipped stress presets.",
           "engine_requirement": null
         },
         {
@@ -35050,7 +35050,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The recovery playbook this scenario is usually paired with, BY NAME rather than by id. A name is not a join key (G1) and this one is resolved at apply time, so a renamed playbook silently stops matching — recorded here rather than fixed, because the fix is a decision about what a suggestion IS.",
+          "meaning": "The recovery playbook this scenario is usually paired with, by name. A renamed playbook is no longer found.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -35066,7 +35066,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "A name is not a join key (G1) and this one is resolved at apply time. Recorded here rather than fixed, because the fix is a decision about what a suggestion IS.",
           "engine_requirement": null
         },
         {
@@ -35270,7 +35270,7 @@
       "schema_name": "public",
       "tier": "4",
       "tier_name": "decisions — policies, overrides, scenarios",
-      "grain": "One what-if a person set up and can run: the horizon, the warm-up, the replications, the seed, the demand model, the disruption schedule and the recovery overrides. The scenario half of `result-binding` (I8) — a run cites one of these rows, and the export reads it back whole.",
+      "grain": "One what-if a person set up and can run: the horizon, the warm-up, the replications, the seed, the demand model, the disruption schedule and the recovery overrides.",
       "owner": "engine",
       "created_by": "20260607121406_fcbd47e9-93de-4b3b-988f-7f4718159c91.sql",
       "sidecar": "supabase/contract/scenarios.contract.yaml",
@@ -35315,7 +35315,7 @@
         "min_project_role": "editor",
         "audited": true,
         "rls_enabled": true,
-        "note": "Tier 4 — the DECISION plane: what a person or an agent CHOSE, as against the dataset they chose it over and the result it produced. `result-binding` (I8) needs all three, which is why WP 6.3 keeps the results and this package takes the decisions. Audited from WP 6.4: the three statement-grain triggers land beside this sidecar, because `dataPlaneAudit.test.ts` scopes its rule to tables IN the contract and a deferred table's writes are unaudited with nothing to notice (D54). **This is the widest decision row in the product** — twenty-two columns, seven of them the engine reads directly — and it is the one a reproducibility record quotes rather than summarises, because a scenario summarised is a scenario that cannot be re-run. **Three settings are a name rather than an id** (`primary_kpi`, `time_step`, `warmup_mode`), which is legitimate for an enum and is the reason D113's KPI vocabulary mattered: a `primary_kpi` naming a measure the engine never emits is a scenario whose objective no run can report."
+        "note": "Tier 4 — the DECISION plane: what a person or an agent CHOSE, as against the dataset they chose it over and the result it produced. `result-binding` (I8) needs all three, which is why WP 6.3 keeps the results and this package takes the decisions. Audited from WP 6.4: the three statement-grain triggers land beside this sidecar, because `dataPlaneAudit.test.ts` scopes its rule to tables IN the contract and a deferred table's writes are unaudited with nothing to notice (D54). **This is the widest decision row in the product** — twenty-two columns, seven of them the engine reads directly — and it is the one a reproducibility record quotes rather than summarises, because a scenario summarised is a scenario that cannot be re-run. **Three settings are a name rather than an id** (`primary_kpi`, `time_step`, `warmup_mode`), which is legitimate for an enum and is the reason D113's KPI vocabulary mattered: a `primary_kpi` naming a measure the engine never emits is a scenario whose objective no run can report. The scenario half of `result-binding` (I8): a run cites one of these rows, and the export reads it back whole."
       },
       "rls": {
         "enabled": true,
@@ -35537,7 +35537,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "How long the simulated world runs, in days. The engine's own clock is weekly, so this is divided at the boundary rather than stored twice — `normalize-at-promotion` (I3) applied to a decision.",
+          "meaning": "How long the simulated time is, in days. The engine works in weeks and divides this number.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -35553,7 +35553,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Divided at the boundary rather than stored twice: `normalize-at-promotion` (I3) applied to a decision.",
           "engine_requirement": null
         },
         {
@@ -35569,7 +35569,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "A step-size label (`day` by default) that NO run reads: the engine steps in weeks (`run_window.days_per_tick`), and no screen offers the control any more (WP 9.4). Retained because the model card's baseline fingerprint (`_build_scenario_fingerprint`, fingerprint v1) hashes it, so dropping or rewriting it would turn every validated scenario stale. A new scenario copies its baseline's value rather than choosing one (§4 D222).",
+          "meaning": "A label that no run reads: the engine always works in weeks. It is kept because the fingerprint of older Validated Models contains it.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -35585,7 +35585,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`run_window.days_per_tick` is a week, and no screen offers the control any more (WP 9.4). The model card's baseline fingerprint (`_build_scenario_fingerprint`, v1) hashes it, so dropping or rewriting it would turn every validated scenario stale. A new scenario copies its baseline's value rather than choosing one (§4 D222).",
           "engine_requirement": null
         },
         {
@@ -35793,7 +35793,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "THE WHAT-IF ITSELF — the events, their timing and their targets. Copied from a template when one is applied and diverging from that moment. §4 D112's unresolvable targets arrive here. Timing is `start_day` (days from run week 0) and `duration_days`; an event whose start was entered as an ISO week or a date also carries `start_anchor` {kind: iso_week | date, value, project_start} — what was typed and the project start it was converted against (§4 D318). The engine never reads `start_anchor` (`scsim/tests/test_start_anchor_ignored.py`); Compare ignores it too.",
+          "meaning": "THE WHAT-IF ITSELF: the events, their timing and their targets. The timing is `start_day` (days from run week 0) and `duration_days`. An event whose start was entered as a calendar week or a date also keeps what was typed, in `start_anchor`; the engine does not read that part.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -35809,7 +35809,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Copied from a template when one is applied and diverging from that moment; §4 D112's unresolvable targets arrive here. `start_anchor` is {kind: iso_week | date, value, project_start} (§4 D318), proven unread by `scsim/tests/test_start_anchor_ignored.py`; Compare ignores it too.",
           "engine_requirement": null
         },
         {
@@ -35857,7 +35857,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "When the run stops — a fixed horizon by default, as JSON so a precision-based rule can be expressed without a migration.",
+          "meaning": "When the run stops. The default is a fixed horizon.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -35873,7 +35873,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "JSON, so a precision-based rule can be expressed without a migration.",
           "engine_requirement": null
         },
         {
@@ -35889,7 +35889,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The objective this scenario is judged on. A KEY, not a label, and it must be one the engine emits: `fill_rate` by default (§4 D113).",
+          "meaning": "The measure this scenario is judged by, as the internal name of a measure the engine reports. `fill_rate` is the default.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -35905,7 +35905,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "§4 D113.",
           "engine_requirement": null
         },
         {
@@ -36102,7 +36102,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The model card (`model_validations.id`) whose adopted warm-up and recommended replication count `apply_validation_to_scenario` wrote into this scenario. NULL where nothing was inherited, or where a person hand-edited either value afterwards — divergence from the validated settings is explicit, never silent. A credibility provenance, not a data-readiness grade, which is what this line said until §4 D222.",
+          "meaning": "The Validated Model whose warm-up and number of replications were written into this scenario. Empty where nothing was taken over, or where a person changed one of the two values afterwards.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -36118,7 +36118,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`model_validations.id`, written by `apply_validation_to_scenario`. A credibility provenance, not a data-readiness grade, which is what this line said until §4 D222.",
           "engine_requirement": null
         },
         {
@@ -36134,7 +36134,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "What the scenario is for — `experiment`, a what-if a person set up in the Lab (the default), or `validation_baseline`, the one scenario per project that Run & Validate on /policies runs its validation into (a partial unique index keeps it to one). The Lab pins the baseline, shows it read-only and reuses its run, and every new scenario is seeded from it. It replaced finding that scenario by its display name, which a rename broke (§4 D227). The door a scenario came through is `from_network`, a different fact.",
+          "meaning": "What the scenario is for: `experiment`, a what-if a person set up (the default), or `validation_baseline`, the one scenario per project in which Policies › Run & validate does its runs. New scenarios start from the baseline, and the Simulation Lab shows it read-only.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -36150,7 +36150,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "A partial unique index keeps it to one per project. It replaced finding that scenario by its display name, which a rename broke (§4 D227). The door a scenario came through is `from_network`, a different fact.",
           "engine_requirement": null
         }
       ],
@@ -36387,7 +36387,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The build, spelled exactly as a run's `code_version` is stamped. Since WP 15.1 it is `scsim-<ENGINE_VERSION>+<12 hex>`, a digest of scsim's source and the worker's compute path, so different code is a different build. A row from before WP 15.1 carries the bare label (`scsim-0.2.8`), which several builds shared; what ran under it is unknown, and the row says so by having no digests.",
+          "meaning": "The build, written exactly as on a run: `scsim-<engine version>+<12 characters>`. The characters are a digest of the source code, so different code is a different build. An older row holds only the version, for example `scsim-0.2.8`, which several builds shared.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -36403,7 +36403,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Since WP 15.1, a digest of scsim's source and the worker's compute path. What ran under a bare label is unknown, and the row says so by having no digests.",
           "engine_requirement": null
         },
         {
@@ -36451,7 +36451,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "sha256 over the worker's compute-path modules (`sim_worker/build.py` `COMPUTE_MODULES`). Filled once; NULL as `scsim_digest`.",
+          "meaning": "The digest of those files of the simulation server that take part in a calculation. Empty for older builds.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -36467,7 +36467,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "sha256 over the modules in `sim_worker/build.py` `COMPUTE_MODULES`. Filled once; NULL as `scsim_digest`.",
           "engine_requirement": null
         },
         {
@@ -36547,7 +36547,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "How the ledger first learned of the build: `worker_report` (the boot report), `run` (a run row named it — the browser's builds arrive this way), or `backfill` (history, WP 15.2).",
+          "meaning": "How this list first learned of the build: `worker_report` (the simulation server reported it), `run` (a run named it; builds in the browser arrive this way) or `backfill` (filled in later, from older runs).",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -36563,7 +36563,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`worker_report` is the boot report; the backfill is WP 15.2's.",
           "engine_requirement": null
         },
         {
@@ -36742,7 +36742,7 @@
       "schema_name": "public",
       "tier": "reference",
       "tier_name": "project-independent, versioned by vintage rather than by project",
-      "grain": "One row per simulation engine the platform knows: whether dispatch may use it (`status`) and which build the worker last reported running. scsim is the one active engine; the legacy worker engine is registered RETIRED — it stays frozen (CLAUDE.md's standing law) and is never offered. A run row names its engine (`simulation_runs.engine_id`) and the build is part of its RunKey.",
+      "grain": "One row per simulation engine the platform knows: whether runs may use it (`status`) and which build the simulation server last reported. `scsim` is the one active engine; the former engine is registered as retired and is never offered. A run names its engine (`simulation_runs.engine_id`), and the build is part of the run's identity.",
       "owner": "engine",
       "created_by": "20261001000009_engines_runkey.sql",
       "sidecar": "supabase/contract/sim_engines.contract.yaml",
@@ -36781,7 +36781,7 @@
         "min_project_role": "viewer",
         "audited": false,
         "rls_enabled": true,
-        "note": "A registry, not project data: read by everyone through `sim_engines_read` (`USING (true)`, select only), written by no API role. Rows are seeded by the migration; the one runtime writer is `sim_engine_report`, executable by the service role alone (the worker, at boot), which updates the row the worker runs and never creates one. Not audited: a reference table whose rows change by migration, and whose one runtime write is a build report stamped with `reported_at`."
+        "note": "A registry, not project data: read by everyone through `sim_engines_read` (`USING (true)`, select only), written by no API role. Rows are seeded by the migration; the one runtime writer is `sim_engine_report`, executable by the service role alone (the worker, at boot), which updates the row the worker runs and never creates one. Not audited: a reference table whose rows change by migration, and whose one runtime write is a build report stamped with `reported_at`. The legacy worker engine stays frozen (CLAUDE.md's standing law). The build is part of the RunKey."
       },
       "rls": {
         "enabled": true,
@@ -36911,7 +36911,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The display name the Lab's engine selector shows (WP 10.5).",
+          "meaning": "The name the Simulation Lab shows.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -36927,7 +36927,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Its engine selector (WP 10.5).",
           "engine_requirement": null
         },
         {
@@ -36975,7 +36975,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The build string, spelled exactly as a run's `code_version` is stamped (`scsim-0.2.8`). Part of every RunKey: a new build makes a new key, so a run on another build is never offered as identical (§4 D245).",
+          "meaning": "The build, written exactly as on a run. It is part of a run's identity, so a run on another build is never offered as the same run.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -36991,7 +36991,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Part of every RunKey (§4 D245).",
           "engine_requirement": null
         },
         {
@@ -37859,7 +37859,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The owning project. Foreign key with ON DELETE CASCADE since `20260919000005`.",
+          "meaning": "The project. Deleted with it.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -37875,7 +37875,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Foreign key with ON DELETE CASCADE since `20260919000005`.",
           "engine_requirement": null
         },
         {
@@ -38426,7 +38426,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The owning project. `REFERENCES projects ON DELETE CASCADE`, declared inline in `20250913085427`.",
+          "meaning": "The project. Deleted with it.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -38442,7 +38442,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`REFERENCES projects ON DELETE CASCADE`, declared inline in `20250913085427`.",
           "engine_requirement": null
         },
         {
@@ -38877,7 +38877,7 @@
           "unique": false,
           "references": null,
           "added_by": "20250913085427_4fb4acfc-fb3c-4021-8851-ffe01adf9d76.sql",
-          "unit": "second",
+          "unit": "seconds",
           "unit_source": "fixed",
           "unit_column": null,
           "normalize_at_promotion": null,
@@ -39137,7 +39137,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The external `ml-service`'s text key for the job — the column that service updated rows BY. Added by `20250914113757` (nullable), which backfilled it with `id::text` for every row existing at that moment, then gave it `simulation_jobs_job_id_key UNIQUE`. Rows queued afterwards by `simulation-runner` did not set it, so it is NULL wherever the service never claimed the job — and a plain unique constraint permits any number of NULLs.",
+          "meaning": "The name the former simulation service gave the job. Empty wherever that service never took the job.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -39153,7 +39153,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "This is the column the shadowed definition disagreed about: the aborted `20250914113723` declared it `TEXT UNIQUE NOT NULL`. The resolution and its evidence are in the table note. NOT the key `simulation_job_magnitudes.job_id` holds — that one is a uuid and points at `id`.",
+          "note": "This is the column the shadowed definition disagreed about: the aborted `20250914113723` declared it `TEXT UNIQUE NOT NULL`. The resolution and its evidence are in the table note. NOT the key `simulation_job_magnitudes.job_id` holds — that one is a uuid and points at `id`. The external `ml-service`'s text key, the column that service updated rows BY. Added by `20250914113757` (nullable), which backfilled it with `id::text` for every row existing at that moment, then gave it `simulation_jobs_job_id_key UNIQUE`; a plain unique constraint permits any number of NULLs.",
           "engine_requirement": null
         },
         {
@@ -39169,7 +39169,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "A human-readable stage label the external service reported while the job ran (\"Initializing\", …, \"Completed\"). Added by `20250914113757`.",
+          "meaning": "The stage the former simulation service reported while the job ran, from “Initializing” to “Completed”.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -39185,7 +39185,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Added by `20250914113757`.",
           "engine_requirement": null
         }
       ],
@@ -39377,7 +39377,7 @@
           "unique": false,
           "references": null,
           "added_by": "20250913085427_4fb4acfc-fb3c-4021-8851-ffe01adf9d76.sql",
-          "unit": "second",
+          "unit": "seconds",
           "unit_source": "fixed",
           "unit_column": null,
           "normalize_at_promotion": null,
@@ -39473,7 +39473,7 @@
           "unique": false,
           "references": null,
           "added_by": "20250913085427_4fb4acfc-fb3c-4021-8851-ffe01adf9d76.sql",
-          "unit": "second",
+          "unit": "seconds",
           "unit_source": "fixed",
           "unit_column": null,
           "normalize_at_promotion": null,
@@ -39975,7 +39975,7 @@
           "unit_source": "derived",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "A free-form payload slot for the legacy run's output. The retired `ml-service` wrote it on its own direct insert path and 2025-09 seed migrations filled it with synthetic demo data; `external-simulation-processor` did NOT — it folded the service's payload into `metrics` instead, so which of the two columns holds a legacy row's output depends on which path wrote the row.",
+          "meaning": "A result of the former simulation service, in free form. Some results are in `metrics` instead, depending on which program wrote the row.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -39991,7 +39991,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "NOT TRACED to scsim, because scsim never produced it — the producer was the retired `ml-service`, whose source left this repository with the legacy stack. Its shape is whatever that service returned.",
+          "note": "NOT TRACED to scsim, because scsim never produced it — the producer was the retired `ml-service`, whose source left this repository with the legacy stack. Its shape is whatever that service returned. The retired `ml-service` wrote it on its own direct insert path and 2025-09 seed migrations filled it with synthetic demo data; `external-simulation-processor` folded the service's payload into `metrics` instead.",
           "engine_requirement": null
         },
         {
@@ -40227,7 +40227,7 @@
       "schema_name": "public",
       "tier": "5",
       "tier_name": "results — pinned to dataset + policy + engine version",
-      "grain": "One simulation run: what it was bound to (engine, graph version, policy version, scenario run spec, Validated Model, deviations), its status, and the run-level KPIs. Tier 5 — a RESULT. Its replications are `run_replications`. Since WP 10.4 every binding of a NEW run resolves from this row alone (`run_spec`, `run_key`, `engine_id`, `model_validation_id`, `protocol_overrides`, `exploratory`); runs dispatched earlier carry the three content hashes, the seed and the schedule, and say so in the record.",
+      "grain": "One simulation run: what it was bound to (engine, data, policies, scenario, Validated Model, deviations), its status, and the figures of the whole run. Its replications are in `run_replications`. A recent run names all of this on its own row (`run_spec`, `run_key`, `engine_id`, `model_validation_id`, `protocol_overrides`, `exploratory`). An older run carries only the three content hashes, the seed and the schedule, and its record says so.",
       "owner": "engine",
       "created_by": "20260607121406_fcbd47e9-93de-4b3b-988f-7f4718159c91.sql",
       "sidecar": "supabase/contract/simulation_runs.contract.yaml",
@@ -40265,7 +40265,7 @@
         "min_project_role": "viewer",
         "audited": false,
         "rls_enabled": true,
-        "note": "`write: simulation_lab` is the capability behind the one user action that creates a run. The row itself is created by the dispatcher through `create_simulation_run` (service role only — §4 D248 keeps it off the API) and moved on by the worker, or by the browser engine for a browser-computed run. BUT the table carries two predicate-less policies (`sim_runs_auth_all`, `sim_runs_anon_all`), so any holder of the table grant can write a row directly, RunKey and class included — one of the tables §4 D154 measured as writable from the browser's `anon` role, D28's standing decision and WP 7.1's to close. `min_project_role` is `viewer` because nothing here enforces a role, not because a viewer ought to write results. NOT AUDITED: tier 5 is output, and a re-run writes a new row rather than mutating this one."
+        "note": "`write: simulation_lab` is the capability behind the one user action that creates a run. The row itself is created by the dispatcher through `create_simulation_run` (service role only — §4 D248 keeps it off the API) and moved on by the worker, or by the browser engine for a browser-computed run. BUT the table carries two predicate-less policies (`sim_runs_auth_all`, `sim_runs_anon_all`), so any holder of the table grant can write a row directly, RunKey and class included — one of the tables §4 D154 measured as writable from the browser's `anon` role, D28's standing decision and WP 7.1's to close. `min_project_role` is `viewer` because nothing here enforces a role, not because a viewer ought to write results. NOT AUDITED: tier 5 is output, and a re-run writes a new row rather than mutating this one. Tier 5, a RESULT. The bindings on the row itself date from WP 10.4."
       },
       "rls": {
         "enabled": true,
@@ -40604,7 +40604,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The `policy_hash` of the saved policy version the run used — content, not id (WP 10.2). Part of the RunKey.",
+          "meaning": "The content of the policies the run used, as a hash. Part of the run's identity.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -40620,7 +40620,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The saved policy version's `policy_hash`: content, not id (WP 10.2). Part of the RunKey.",
           "engine_requirement": null
         },
         {
@@ -40828,7 +40828,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Why a failed run failed — including a worker refusing a run bound to an engine it does not run (WP 10.4).",
+          "meaning": "Why a failed run failed. Also filled when the simulation server refuses a run that belongs to another engine.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -40844,7 +40844,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "WP 10.4.",
           "engine_requirement": null
         },
         {
@@ -40867,7 +40867,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The Supabase Auth user who dispatched it, when there is one (`auth.users`); this application's own accounts are not Supabase Auth users (D28), so it is usually NULL.",
+          "meaning": "The sign-in account that started the run, where there is one. Usually empty, because people sign in with the application's own accounts.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -40883,7 +40883,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`auth.users`; this application's own accounts are not Supabase Auth users (D28).",
           "engine_requirement": null
         },
         {
@@ -41073,7 +41073,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The composite graph hash of that version. It was part of the RunKey until WP 11.2; RunKey v2 hashes `hash_simulation` instead, and the composite stays on the row as the frozen world the run can be re-executed against.",
+          "meaning": "The hash of all data of the version the run used: the copy with which the run can be repeated. The run's identity uses `hash_simulation` instead.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -41089,7 +41089,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The composite. Part of the RunKey until WP 11.2; RunKey v2 hashes `hash_simulation`.",
           "engine_requirement": null
         },
         {
@@ -41176,7 +41176,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The Validated Model the run follows: the one the caller chose (WP 10.4 — it must be this project's and not revoked), else the one in force for this policy, graph and scenario by content. NULL = the run followed no model, and is then exploratory. This is the binding the brief called `validated_model_id`; it is not a second column (§16 · WP 10.4).",
+          "meaning": "The Validated Model the run follows: the one the person chose, otherwise the one that fits the policies, the data and the scenario. Empty means that the run follows none; it is then exploratory.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -41192,7 +41192,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The caller's choice must be this project's and not revoked (WP 10.4). This is the binding the brief called `validated_model_id`; it is not a second column (§16 · WP 10.4).",
           "engine_requirement": null
         },
         {
@@ -41208,7 +41208,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The root seed that ran, stamped at dispatch (audit WP 8).",
+          "meaning": "The seed the run used, written down when it was started.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -41224,7 +41224,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The root seed, stamped at dispatch (audit WP 8).",
           "engine_requirement": null
         },
         {
@@ -41240,7 +41240,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The disruption schedule that ran, stamped at dispatch (audit WP 8).",
+          "meaning": "The disruptions the run used, written down when it was started.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -41256,7 +41256,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Stamped at dispatch (audit WP 8).",
           "engine_requirement": null
         },
         {
@@ -41304,7 +41304,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Everything the RunKey hashes, as data: the engine (id, slug, version, code_version as registered at dispatch), `policy_hash`, the graph term, the scenario row minus its identity and presentation columns, and `protocol_overrides`. Every binding of the run resolves from here with no live read. NULL for runs dispatched before WP 10.4. `run_key_version` says which graph term: 1 is `graph_hash` (the composite), 2 — every run since WP 11.2 — is `simulation_hash`, the scope the engine reads. A spec is never rewritten, so a v1 key never equals a v2 key.",
+          "meaning": "Everything that identifies the run, as data: the engine and its build, the hash of the policies, the hash of the data the engine reads, the settings of the scenario and the deviations from the Validated Model. It is never rewritten. Empty for older runs.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -41320,7 +41320,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "What the RunKey hashes; every binding resolves from here with no live read. The scenario row goes in minus its identity and presentation columns. NULL before WP 10.4. `run_key_version` says which graph term: 1 is `graph_hash` (the composite), 2, every run since WP 11.2, is `simulation_hash`; a v1 key never equals a v2 key.",
           "engine_requirement": null
         },
         {
@@ -41336,7 +41336,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "sha256 of `run_spec` — the run's identity. Identical submissions share it: `create_simulation_run` offers a completed run with this key for reuse and attaches a second submission to one in flight. NULL before WP 10.4.",
+          "meaning": "The identity of the run: a hash of `run_spec`. The same request has the same key, so a finished run is offered again instead of being calculated twice. Empty for older runs.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -41352,7 +41352,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "sha256. `create_simulation_run` offers a completed run with this key for reuse and attaches a second submission to one in flight. NULL before WP 10.4.",
           "engine_requirement": null
         },
         {
@@ -41400,7 +41400,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The run followed no Validated Model, or was dispatched explicitly as exploratory. Never false for a run with no model. Badged everywhere and excluded from surrogate training (WP 10.5, 10.8). Backfilled as `model_validation_id IS NULL`.",
+          "meaning": "True when the run follows no Validated Model, or when a person asked for an exploratory run. The screens mark such a run.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -41416,7 +41416,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Never false for a run with no model. Excluded from surrogate training (WP 10.5, 10.8). Backfilled as `model_validation_id IS NULL`.",
           "engine_requirement": null
         },
         {
@@ -41432,7 +41432,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The run's weekly series object in the private `run-results` bucket, `<project_id>/<run_id>/series.parquet` — zstd Parquet, long form (one row per replication and week, one column per series). When set, the replication rows hold `time_series = {}` and `runSeries.ts` hydrates them through a signed URL `sim- command` mints. NULL for a run whose series are in its rows (before WP 10.6, browser-computed runs, or a failed upload — the worker keeps the JSONB rather than lose it) and for a run whose series expired.",
+          "meaning": "The file with the run's weekly values, in a private store: `<project_id>/<run_id>/series.parquet`, one row per replication and week, one column per measure. Empty when the values are in `run_replications` (older runs, runs in the browser, a failed upload) or when they were deleted.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -41448,7 +41448,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "zstd Parquet in the `run-results` bucket. When set, the replication rows hold `time_series = {}` and `runSeries.ts` hydrates them through a signed URL `sim-command` mints. Runs before WP 10.6 keep them in their rows; after a failed upload the worker keeps the JSONB rather than lose it.",
           "engine_requirement": null
         },
         {
@@ -41592,7 +41592,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The simulation scope's hash — the `inputs` domain of the run's snapshot, what the engine read (WP 11.2, §4 D260). RunKey v2 hashes it, so a deep-tier upload no run reads does not make an identical simulation a new key. Read by `create_simulation_run` off the snapshot row itself; history learnt it from its own snapshot. NULL where the run has no snapshot that carries one.",
+          "meaning": "The hash of the data the engine read. It is part of the run's identity, so a new deep-tier file, which no run reads, does not turn the same simulation into another run. Empty where the run's copy of the data carries none.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -41608,7 +41608,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The `inputs` domain of the run's snapshot (WP 11.2, §4 D260), hashed by RunKey v2. Read by `create_simulation_run` off the snapshot row itself; history learnt it from its own snapshot.",
           "engine_requirement": null
         },
         {
@@ -41663,7 +41663,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Run week 0's calendar date — `projects.simulation_start` as it stood when the run was inserted, stamped by the `simulation_runs_calendar_ins` trigger and never changed after (PLAN.md §4 D318). Every date shown for this run's weeks reads it, never the project's current start. NULL when the project had no start. The engine never reads a calendar date, so it is not in `run_spec` and moves no RunKey.",
+          "meaning": "The date of run week 0: the project's start date at the moment the run was started. It never changes, and every date shown for this run uses it. Empty when the project had no start date. The engine reads no dates.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -41679,7 +41679,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`projects.simulation_start`, stamped by the `simulation_runs_calendar_ins` trigger (PLAN.md §4 D318). Not in `run_spec`, so it moves no RunKey.",
           "engine_requirement": null
         },
         {
@@ -41695,7 +41695,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "How `calendar_start` was recorded: 'dispatch' (stamped at insert) or 'backfill' (filled by `20261101000001` for a run that predates the column, from the project's start as of that day — the run itself recorded none, and the reproducibility record and Compare say so). NULL exactly when `calendar_start` is (CHECK).",
+          "meaning": "How `calendar_start` was recorded: `dispatch` (when the run was started) or `backfill` (filled in later for an older run, from the start date the project had on that day).",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -41711,7 +41711,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The backfill is `20261101000001`; the run itself recorded none, and the reproducibility record and Compare say so. NULL exactly when `calendar_start` is (CHECK).",
           "engine_requirement": null
         }
       ],
@@ -41848,7 +41848,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The value, trimmed, 1 to 300 characters. For `footer_credit`, plain text in which `**two asterisks**` mark bold. For `logo_package`, the key of a package in `src/lib/site/logoPackages.ts`, CHECK-constrained to a lowercase slug shape; the client reads a key it does not have as the default package.",
+          "meaning": "The value, 1 to 300 characters. For `footer_credit` it is plain text in which `**two asterisks**` mark bold; for `logo_package` it is the name of a set of logos.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -41864,7 +41864,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Trimmed. A `logo_package` is a key in `src/lib/site/logoPackages.ts`, CHECK-constrained to a lowercase slug shape; the client reads a key it does not have as the default package.",
           "engine_requirement": null
         },
         {
@@ -46111,5 +46111,5 @@
   },
   "orphans": [],
   "phantom_tables": [],
-  "contract_version": "d5c3db6e1d62"
+  "contract_version": "8b44c7c61788"
 }

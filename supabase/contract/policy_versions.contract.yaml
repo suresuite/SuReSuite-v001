@@ -129,14 +129,15 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The author's email AT THE MOMENT OF SAVING. A denormalised copy, not a join key (G1): the
-      account may be renamed or deleted and the decision still has to say who made it.
+      The author's e-mail address at the moment of saving. It stays the same when the
+      account is renamed or deleted, so the decision still says who made it.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "A denormalised copy, not a join key (G1)."
   author_name:
     type: text
     unit: null
@@ -181,46 +182,51 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The hash of `snapshot`. What a reproducibility record carries so a reader can check that a
-      bundle they hold is the one a run used, without trusting the id. SINCE WP 10.2 IT IS THE
-      VERSION'S IDENTITY: `snapshot_policy` returns the existing row when the project already
-      has this hash (§4 D241), and a model card is matched by it, never by `id` (D242).
+      The hash of `snapshot`, and the identity of the version: saving the same content again
+      returns the existing version. A reproducibility record carries it, so that a reader
+      can check whether the policies they hold are the ones a run used.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      Since WP 10.2: `snapshot_policy` returns the existing row when the project already has
+      this hash (§4 D241), and a model card is matched by it, never by `id` (D242).
   version_no:
     type: integer
     unit: null
     unit_source: none
     meaning: >-
-      "Policy v4" — one number per CONTENT per project, in order of first appearance, assigned
-      by a BEFORE INSERT trigger (so a direct insert numbers too). Rows saved before WP 10.2 that
-      share a `policy_hash` share the number, because they are one model saved twice (§4 D241).
+      “Policy v4”: one number per content and project, in the order in which the contents
+      first appeared. Older rows with the same content share the number.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      Assigned by a BEFORE INSERT trigger, so a direct insert numbers too (WP 10.2, §4
+      D241).
   version_code:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      "Policy 20261004" — the code a person says. The UTC day this CONTENT was first saved
-      (`YYYYMMDD`), and `-n` for the n-th distinct content first saved that day. Rows of one
-      content share it, as they share `version_no`. Assigned by the numbering trigger and
-      STORED, so deleting an older same-day version never moves a surviving code; the suffix
-      is one past the highest ever stored that day (WP 10.5 follow-up, `20261004000002`).
+      “Policy 20261004”: the code a person says. It is the day (UTC) on which this content
+      was first saved, with `-n` for the n-th different content of that day. Deleting an
+      older version never changes the code of another one.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      Assigned by the numbering trigger and STORED; the suffix is one past the highest ever
+      stored that day (WP 10.5 follow-up, `20261004000002`).
   notes:
     type: text
     unit: null

@@ -66,7 +66,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `section_key` 🔑 | — | `text` | — | — | The registry's stable section key (`DocGroup.key` in `src/components/docs/registry.ts`), not §6.3's section number, so renumbering a section cannot hand its audience to another. CHECK-constrained to a lowercase slug shape; the key SET is the registry's, and `docsRelease.test.ts` compares the seed against it. |
+| `section_key` 🔑 | — | `text` | — | — | The key of a section of this manual. It is not the section's number, so a new order cannot give one section's audience to another. |
 | `audience` | — | `text` | — | — | `public` (anyone, signed in or not), `internal` (any signed-in account) or `confidential` (super admins and accounts holding the `docs_confidential` capability). CHECK-constrained; no DEFAULT, so a row always states its audience. |
 | `updated_at` | — | `timestamp with time zone` | — | — | When the audience last changed. Server-stamped by the writer. |
 | `updated_by` | — | `uuid` | — | — | The super admin who last changed it. NULL for the seeded rows and after that account is deleted. |
@@ -75,7 +75,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 ### `section_key`
 
-The registry's stable section key (`DocGroup.key` in `src/components/docs/registry.ts`), not §6.3's section number, so renumbering a section cannot hand its audience to another. CHECK-constrained to a lowercase slug shape; the key SET is the registry's, and `docsRelease.test.ts` compares the seed against it.
+The key of a section of this manual. It is not the section's number, so a new order cannot give one section's audience to another.
 
 | | |
 |---|---|
@@ -86,6 +86,8 @@ The registry's stable section key (`DocGroup.key` in `src/components/docs/regist
 | Read by the engine | **not traced** |
 | Validated at ingest | lowercase slug |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> `DocGroup.key` in `src/components/docs/registry.ts`, not §6.3's number. CHECK-constrained to a lowercase slug shape; the key SET is the registry's, and `docsRelease.test.ts` compares the seed against it.
 
 ### `audience`
 
@@ -132,6 +134,6 @@ The super admin who last changed it. NULL for the seeded rows and after that acc
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/docs_section_releases.contract.yaml`, table created by `20261001000002_docs_release_and_questions.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

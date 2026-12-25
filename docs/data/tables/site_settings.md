@@ -68,7 +68,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
 | `setting_key` | — | `text` | — | — | Which setting this is. CHECK-constrained to the known settings; `footer_credit`, the sentence in the bar at the bottom of every page on a desktop screen, and `logo_package`, which logo and browser icon the app wears. |
-| `value` | — | `text` | — | — | The value, trimmed, 1 to 300 characters. For `footer_credit`, plain text in which `**two asterisks**` mark bold. For `logo_package`, the key of a package in `src/lib/site/logoPackages.ts`, CHECK-constrained to a lowercase slug shape; the client reads a key it does not have as the default package. |
+| `value` | — | `text` | — | — | The value, 1 to 300 characters. For `footer_credit` it is plain text in which `**two asterisks**` mark bold; for `logo_package` it is the name of a set of logos. |
 | `updated_at` | — | `timestamp with time zone` | — | — | When the setting last changed. Server-stamped by the writer. |
 | `updated_by` | — | `uuid` | — | — | The super admin who last changed it. NULL after that account is deleted. |
 
@@ -90,7 +90,7 @@ Which setting this is. CHECK-constrained to the known settings; `footer_credit`,
 
 ### `value`
 
-The value, trimmed, 1 to 300 characters. For `footer_credit`, plain text in which `**two asterisks**` mark bold. For `logo_package`, the key of a package in `src/lib/site/logoPackages.ts`, CHECK-constrained to a lowercase slug shape; the client reads a key it does not have as the default package.
+The value, 1 to 300 characters. For `footer_credit` it is plain text in which `**two asterisks**` mark bold; for `logo_package` it is the name of a set of logos.
 
 | | |
 |---|---|
@@ -101,6 +101,8 @@ The value, trimmed, 1 to 300 characters. For `footer_credit`, plain text in whic
 | Read by the engine | **not traced** |
 | Validated at ingest | 1 to 300 characters |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Trimmed. A `logo_package` is a key in `src/lib/site/logoPackages.ts`, CHECK-constrained to a lowercase slug shape; the client reads a key it does not have as the default package.
 
 ### `updated_at`
 
@@ -133,6 +135,6 @@ The super admin who last changed it. NULL after that account is deleted.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/site_settings.contract.yaml`, table created by `20261225000001_site_settings.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

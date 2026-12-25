@@ -186,14 +186,9 @@ fields:
     unit: null
     unit_source: derived
     meaning: >-
-      The item's weekly series, one array per measure, each as long as the run's
-      horizon in weeks. The measures are the engine's per-item trace matrices,
-      declared once as the `item_series` dict in scsim/scsim/core/engine.py
-      and keyed `<kind>.<measure>` there; this column carries the part after the
-      dot. Every measure is in units of the item. `unit_source` is `derived`
-      because some measures are stocks (on hand, in transit, backlog) and some
-      are weekly flows (orders, demand, production, fulfillment, lost units),
-      and that follows from the measure, not from one token for the column.
+      The item's weekly values, one list per measure, each as long as the run in weeks.
+      Every measure is in units of the item. Some are stocks (on hand, in transit, backlog),
+      others are weekly amounts (orders, demand, production, fulfillment, lost units).
     grain: level
     engine:
       consumed_by: "scsim_bridge.py::compute_run_from_project -> item_series[].series"
@@ -214,16 +209,18 @@ fields:
         confirmed: true
     resolution: null
     note: >-
-      The explorer's legend names the measures for display; it is a label map,
-      not a second declaration, and a measure it does not know still renders
-      under its key. The migration's header comment also lists them — written
-      when the table was created and not maintained since, so the engine is the
-      authority.
-      NO `computed_by`, for `run_replications`' reason: the producer is scsim
-      (Python, in the Fly worker or in Pyodide), which `contract:check` R18 cannot
-      resolve; `engine.consumed_by` carries the path instead.
-      DEFAULT `'{}'` — a row whose series is empty is a row the engine produced
-      no measures for, not a row of zeros.
+      The explorer's legend names the measures for display; it is a label map, not a second
+      declaration, and a measure it does not know still renders under its key. The
+      migration's header comment also lists them — written when the table was created and
+      not maintained since, so the engine is the authority. NO `computed_by`, for
+      `run_replications`' reason: the producer is scsim (Python, in the Fly worker or in
+      Pyodide), which `contract:check` R18 cannot resolve; `engine.consumed_by` carries the
+      path instead. DEFAULT `'{}'` — a row whose series is empty is a row the engine
+      produced no measures for, not a row of zeros. The measures are the engine's per-item
+      trace matrices, declared once as the `item_series` dict in scsim/scsim/core/engine.py
+      and keyed `<kind>.<measure>` there; this column carries the part after the dot.
+      `unit_source` is `derived` because stock or flow follows from the measure, not from
+      one token for the column.
   created_at:
     type: "timestamp with time zone"
     unit: null

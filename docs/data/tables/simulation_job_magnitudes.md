@@ -56,7 +56,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 |---|---|---|---|---|---|
 | `id` 🔑 | — | `uuid` | — | — | Surrogate key. One row per effect per job; nothing enforces that grain. |
 | `job_id` | — | `uuid` | — | — | The `simulation_jobs.id` this magnitude was recorded for — a UUID, NOT the job's text `simulation_jobs.job_id`, despite the name. No foreign key, so deleting a job did not delete these rows; the legacy job-deletion function removed them by hand. |
-| `project_id` | — | `uuid` | — | — | The owning project. Foreign key with ON DELETE CASCADE since `20260919000005`. |
+| `project_id` | — | `uuid` | — | — | The project. Deleted with it. |
 | `scenario_id` | — | `uuid` | — | — | The legacy disruption profile (`disruption_scenario_profiles.id`) the effect belongs to. Not a `scenarios` id. No foreign key. |
 | `magnitude` | — | `numeric` | `the unit named by unit` *(from `unit`)* | — | How large the effect was, as the job applied it — a capacity reduction, a delay, a demand change, in whatever unit `unit` names. |
 | `magnitude_source` | — | `text` | — | — | Where `magnitude` came from: 'database' (DEFAULT — the stored profile's effect) or 'ui_current' (a value the user had set on a slider for that run and that the profile did not hold). A legacy provenance flag, and the only record that a run used a number no table stored. |
@@ -100,7 +100,7 @@ The `simulation_jobs.id` this magnitude was recorded for — a UUID, NOT the job
 
 ### `project_id`
 
-The owning project. Foreign key with ON DELETE CASCADE since `20260919000005`.
+The project. Deleted with it.
 
 | | |
 |---|---|
@@ -111,6 +111,8 @@ The owning project. Foreign key with ON DELETE CASCADE since `20260919000005`.
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Foreign key with ON DELETE CASCADE since `20260919000005`.
 
 ### `scenario_id`
 
@@ -264,6 +266,6 @@ When the row was last changed. The legacy writer only inserted; no trigger re-st
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/simulation_job_magnitudes.contract.yaml`, table created by `20250917214434_0124e19b-fd0b-4bb1-9dad-0a449d321c0a.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

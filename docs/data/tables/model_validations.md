@@ -9,7 +9,7 @@
 
 **Tier 4** — decisions — policies, overrides, scenarios · owned by `policy-ui` · `public.model_validations`
 
-**One row is** One VALIDATED MODEL: a decision about how a project's model may be used, bound to the exact policy content, graph version and scenario world it was established on and stating the run protocol every decision-grade run must follow — how many seeds, the week steady state begins, horizon, analysis window, CI level and stopping rule — with who validated it and when. Immutable: only its lifecycle (status, supersession, revocation) changes. Matched by CONTENT, never by id (WP 10.2).
+**One row is** One VALIDATED MODEL: a decision about how a project's model may be used, bound to the exact content of the policies, the data and the scenario it was established on. It states how every run for a decision must be made: how many replications, from which week the figures count, how long the run is, the confidence level and the stopping rule, with who validated it and when. Only its status can change later. A run finds its model by content, never by id.
 
 ## Uniqueness
 
@@ -52,7 +52,7 @@ partially or get corrected — the write fails.
 | Row-level security | enabled |
 | Policies on the table | 1 — **1 with no predicate** |
 
-Tier 4 — a DECISION. Readable by every API role (`model_validations_read_all`, D28's pinned list); written only through SECURITY DEFINER functions: `record_validated_model` (Save Validated Model — authenticates the actor through the shared preamble and enforces the adoption rule: every selected KPI passed, or a recorded face-validation statement), the legacy `record_model_validation` (its agent caller), and `revoke_model_validation`; all three reach one insert path. Audited at statement grain since WP 10.3. A BEFORE UPDATE trigger refuses every change but the lifecycle — and three fill-once completions: the engine id, the simulation hash (WP 11.2), and the planning period with its code, set by `set_model_planning_period` (same writer gate as saving the model) on a model saved without one (WP 10.5 follow-up).
+Tier 4 — a DECISION. Readable by every API role (`model_validations_read_all`, D28's pinned list); written only through SECURITY DEFINER functions: `record_validated_model` (Save Validated Model — authenticates the actor through the shared preamble and enforces the adoption rule: every selected KPI passed, or a recorded face-validation statement), the legacy `record_model_validation` (its agent caller), and `revoke_model_validation`; all three reach one insert path. Audited at statement grain since WP 10.3. A BEFORE UPDATE trigger refuses every change but the lifecycle — and three fill-once completions: the engine id, the simulation hash (WP 11.2), and the planning period with its code, set by `set_model_planning_period` (same writer gate as saving the model) on a model saved without one (WP 10.5 follow-up). Immutable except its lifecycle (status, supersession, revocation). Matched by CONTENT since WP 10.2.
 
 > **What the database actually permits is wider than the row above.**
 > 1 policy here grants access with
@@ -95,22 +95,22 @@ that gap is defect D21. A dash means the column has no CSV origin.
 |---|---|---|---|---|---|
 | `id` 🔑 | — | `uuid` | — | — | The model. Runs stamp it (`simulation_runs.model_validation_id`); a person sees `name` and `version_no`. |
 | `project_id` | — | `uuid` | — | — | The project it validates. |
-| `policy_version_id` | — | `uuid` | — | — | The policy version row it was recorded under — for display and the foreign key only. Matching is by `policy_hash` (WP 10.2, §4 D242). |
+| `policy_version_id` | — | `uuid` | — | — | The saved policies it was recorded under, for display. What decides is `policy_hash`, the content. |
 | `policy_hash` | — | `text` | — | — | The policy CONTENT it was validated on — the policy half of its identity. |
-| `dataset_version_id` | — | `uuid` | — | — | The graph version ("Graph vN") it was validated on. Required on every model written since WP 10.3 (a BEFORE INSERT trigger); NULL only on cards older than that. |
-| `graph_hash` | — | `text` | — | — | The composite graph it was validated on — the whole snapshot, kept beside `hash_simulation`. Since WP 11.2 it is the data half of a model's identity only for a card with no simulation hash (one no snapshot could teach); every other card is matched on its simulation inputs, so a deep-tier upload the engine never reads does not make it a different model (§4 D259). |
-| `scenario_hash` | — | `text` | — | — | The baseline scenario fingerprint's hash (horizon, time step, demand model). NOT widened with the protocol: a new stress scenario is matched on it BEFORE it inherits the protocol, so widening it would end inheritance (§16 · WP 10.3). The protocol is in `model_hash` instead. |
+| `dataset_version_id` | — | `uuid` | — | — | The version of the data it was validated on (“Graph vN”). Empty only on older models. |
+| `graph_hash` | — | `text` | — | — | The hash of all data it was validated on. It decides whether the model is stale only where `hash_simulation` is empty. Otherwise the data the engine reads decides, so a new deep-tier file does not make the model stale. |
+| `scenario_hash` | — | `text` | — | — | The fingerprint of the baseline scenario: horizon, time step and demand model. The protocol is not in it, but in `model_hash`. |
 | `scenario_fingerprint` | — | `jsonb` | — | — | The fingerprint itself, so the world a model was validated in can be read without a hash. |
-| `engine_fingerprint` | — | `text` | — | — | The evidence run's engine `code_version`, when it had one. Advisory until the engine registry lands (WP 10.4). |
-| `adopted_warmup_days` | — | `integer` | — | — | The adopted warm-up in days — `protocol.warmup_week × 7` for a model written since WP 10.3. Kept because Lab scenarios inherit it (`apply_validation_to_scenario`). |
+| `engine_fingerprint` | — | `text` | — | — | The engine build of the evidence run, where it had one. For information. |
+| `adopted_warmup_days` | — | `integer` | — | — | The adopted warm-up in days, seven times `protocol.warmup_week`. New scenarios in the Simulation Lab take it over. |
 | `warmup_method` | — | `text` | — | — | Which detector the adopted warm-up came from: engine, welch or mser5. |
-| `recommended_replications` | — | `integer` | — | — | The replications a run should use — `protocol.replications` for a model written since WP 10.3; inherited by Lab scenarios. |
+| `recommended_replications` | — | `integer` | — | — | The number of replications a run should use. New scenarios in the Simulation Lab take it over. |
 | `replication_basis` | — | `jsonb` | — | — | The replication analysis summary (confidence, target precision, per-KPI mean, half-width, n*). |
 | `validation_tests` | — | `jsonb` | — | — | The per-KPI KS / Welch results the verdict rests on; empty for a face-validated model. |
 | `findings_snapshot` | — | `jsonb` | — | — | The verification findings at the moment of adoption. |
 | `verdict` | — | `text` | — | — | validated or rejected. |
 | `basis` | — | `text` | — | — | statistical (every selected KPI passed) or face (a recorded statement). |
-| `evidence_run_id` | — | `uuid` | — | — | The run whose replications are the evidence; its series never expire (WP 10.6). |
+| `evidence_run_id` | — | `uuid` | — | — | The run whose replications are the evidence. Its weekly values are never deleted. |
 | `status` | — | `text` | — | — | active, superseded or revoked — the lifecycle, the one part a model may change. |
 | `superseded_by` | — | `uuid` | — | — | The model that replaced this one on the same content triple. |
 | `validated_at` | — | `timestamp with time zone` | — | — | When it was validated. |
@@ -119,15 +119,15 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `created_at` | — | `timestamp with time zone` | — | — | When the row was written. |
 | `name` | — | `text` | — | — | What the person who validated it called it. |
 | `version_no` | — | `integer` | — | — | "Model v3" — one number per model per project, assigned on insert. |
-| `protocol` | — | `jsonb` | — | — | THE RUN PROTOCOL — `replications`, `root_seed`, `crn`, `warmup_week`, `horizon_weeks`, `analysis_window_weeks`, `ci_level`, `ci_halfwidth_target`, `stopping_rule` (`fixed_horizon` \| `ci_halfwidth`). `validated_model_protocol_problems` is its one statement and a CHECK holds it. Cards older than WP 10.3 carry a BACKFILLED protocol (`"backfilled": true`) whose `unknown` list names what no column recorded — CRN and the stopping rule always, the seed where no evidence run stamped one. |
+| `protocol` | — | `jsonb` | — | — | THE RUN PROTOCOL: `replications`, `root_seed`, `crn`, `warmup_week`, `horizon_weeks`, `analysis_window_weeks`, `ci_level`, `ci_halfwidth_target` and `stopping_rule` (`fixed_horizon` or `ci_halfwidth`). The database checks that it is complete. For an older model it was filled in later (`"backfilled": true`); its `unknown` list then names what nobody had recorded. |
 | `protocol_hash` | — | `text` | — | — | SHA-256 of `protocol`. |
-| `model_hash` | — | `text` | — | — | The Validated Model's identity: policy content, the SIMULATION'S inputs (`hash_simulation`, since WP 11.2 — the composite before), scenario world, protocol hash and engine — what makes two models that would instruct different experiments two models. Recomputed once for existing cards from their own snapshot, through the immutability trigger's completion rule; a card with no snapshot keeps the hash it had. |
-| `engine_id` | — | `uuid` | — | — | The engine it was validated on; its foreign key lands with the engine registry (WP 10.4). |
-| `face_validation` | — | `text` | — | — | The statement a face-validated model rests on; required for basis `face` since WP 10.3. |
+| `model_hash` | — | `text` | — | — | The identity of the Validated Model: the content of the policies, the data the engine reads, the baseline scenario, the protocol and the engine. Two models that would lead to different experiments have different hashes. |
+| `engine_id` | — | `uuid` | — | — | The engine it was validated on. |
+| `face_validation` | — | `text` | — | — | The statement a face-validated model rests on. Required when the basis is `face`. |
 | `revoked_at` | — | `timestamp with time zone` | — | — | When it was revoked. |
 | `revoked_by` | — | `uuid` | — | — | Who revoked it. |
 | `revoke_reason` | — | `text` | — | — | Why, in their words. |
-| `hash_simulation` | — | `text` | — | — | The hash of what the ENGINE reads — the simulation scope, the `inputs` domain of the snapshot it was validated on (WP 11.2, §4 D259). The model is stale when THIS moves, not when the composite does; the supersede, the active-model unique key, dispatch stamping and inheritance all compare it. NULL on a card whose snapshot cannot be read (no `dataset_version_id`), which keeps the composite rule — said, not defaulted. |
+| `hash_simulation` | — | `text` | — | — | The hash of the data the ENGINE reads, taken from the copy it was validated on. The model becomes stale when this changes. Empty where that copy cannot be read; then `graph_hash` decides. |
 | `simulation_version_id` | — | `uuid` | — | — | The simulation scope's level version ("simulation inputs v4") — `graph_level_versions`, from the same snapshot. NULL exactly where `hash_simulation` is. |
 | `planning_period` | — | `text` | — | — | The planning period the model is FOR (`2026Q3`), chosen by the modeller when the model is saved and never derived from a date — a model validated in October may be the Q3 model. CHECK `^[0-9]{4}Q[1-4]$`. Not part of `model_hash`: it names the model, it is not what the model is. NULL on a model saved before it existed, until it is set ONCE through `set_model_planning_period` (the immutability trigger's fill-once completion). |
 | `model_code` | — | `text` | — | — | "2026Q3", or "2026Q3-2" for the second model of that period in the project — the code a person says. Assigned by trigger whenever the period is set, unique per project, and never re-issued: the suffix is one past the highest stored for that period. |
@@ -165,7 +165,7 @@ The project it validates.
 
 ### `policy_version_id`
 
-The policy version row it was recorded under — for display and the foreign key only. Matching is by `policy_hash` (WP 10.2, §4 D242).
+The saved policies it was recorded under, for display. What decides is `policy_hash`, the content.
 
 | | |
 |---|---|
@@ -177,6 +177,8 @@ The policy version row it was recorded under — for display and the foreign key
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> For the foreign key and display only (WP 10.2, §4 D242).
 
 ### `policy_hash`
 
@@ -194,7 +196,7 @@ The policy CONTENT it was validated on — the policy half of its identity.
 
 ### `dataset_version_id`
 
-The graph version ("Graph vN") it was validated on. Required on every model written since WP 10.3 (a BEFORE INSERT trigger); NULL only on cards older than that.
+The version of the data it was validated on (“Graph vN”). Empty only on older models.
 
 | | |
 |---|---|
@@ -207,9 +209,11 @@ The graph version ("Graph vN") it was validated on. Required on every model writ
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Required on every model written since WP 10.3 (a BEFORE INSERT trigger).
+
 ### `graph_hash`
 
-The composite graph it was validated on — the whole snapshot, kept beside `hash_simulation`. Since WP 11.2 it is the data half of a model's identity only for a card with no simulation hash (one no snapshot could teach); every other card is matched on its simulation inputs, so a deep-tier upload the engine never reads does not make it a different model (§4 D259).
+The hash of all data it was validated on. It decides whether the model is stale only where `hash_simulation` is empty. Otherwise the data the engine reads decides, so a new deep-tier file does not make the model stale.
 
 | | |
 |---|---|
@@ -220,10 +224,12 @@ The composite graph it was validated on — the whole snapshot, kept beside `has
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> WP 11.2, §4 D259. A card without a simulation hash is one no snapshot could teach.
 
 ### `scenario_hash`
 
-The baseline scenario fingerprint's hash (horizon, time step, demand model). NOT widened with the protocol: a new stress scenario is matched on it BEFORE it inherits the protocol, so widening it would end inheritance (§16 · WP 10.3). The protocol is in `model_hash` instead.
+The fingerprint of the baseline scenario: horizon, time step and demand model. The protocol is not in it, but in `model_hash`.
 
 | | |
 |---|---|
@@ -234,6 +240,8 @@ The baseline scenario fingerprint's hash (horizon, time step, demand model). NOT
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> NOT widened with the protocol: a new stress scenario is matched on it BEFORE it inherits the protocol, so widening it would end inheritance (§16 · WP 10.3).
 
 ### `scenario_fingerprint`
 
@@ -251,7 +259,7 @@ The fingerprint itself, so the world a model was validated in can be read withou
 
 ### `engine_fingerprint`
 
-The evidence run's engine `code_version`, when it had one. Advisory until the engine registry lands (WP 10.4).
+The engine build of the evidence run, where it had one. For information.
 
 | | |
 |---|---|
@@ -263,9 +271,11 @@ The evidence run's engine `code_version`, when it had one. Advisory until the en
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> The evidence run's `code_version`; advisory. The engine registry came with WP 10.4.
+
 ### `adopted_warmup_days`
 
-The adopted warm-up in days — `protocol.warmup_week × 7` for a model written since WP 10.3. Kept because Lab scenarios inherit it (`apply_validation_to_scenario`).
+The adopted warm-up in days, seven times `protocol.warmup_week`. New scenarios in the Simulation Lab take it over.
 
 | | |
 |---|---|
@@ -276,6 +286,8 @@ The adopted warm-up in days — `protocol.warmup_week × 7` for a model written 
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> For a model written since WP 10.3. Inherited through `apply_validation_to_scenario`.
 
 ### `warmup_method`
 
@@ -293,7 +305,7 @@ Which detector the adopted warm-up came from: engine, welch or mser5.
 
 ### `recommended_replications`
 
-The replications a run should use — `protocol.replications` for a model written since WP 10.3; inherited by Lab scenarios.
+The number of replications a run should use. New scenarios in the Simulation Lab take it over.
 
 | | |
 |---|---|
@@ -304,6 +316,8 @@ The replications a run should use — `protocol.replications` for a model writte
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> `protocol.replications` for a model written since WP 10.3.
 
 ### `replication_basis`
 
@@ -377,7 +391,7 @@ statistical (every selected KPI passed) or face (a recorded statement).
 
 ### `evidence_run_id`
 
-The run whose replications are the evidence; its series never expire (WP 10.6).
+The run whose replications are the evidence. Its weekly values are never deleted.
 
 | | |
 |---|---|
@@ -389,6 +403,8 @@ The run whose replications are the evidence; its series never expire (WP 10.6).
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> WP 10.6.
 
 ### `status`
 
@@ -505,7 +521,7 @@ What the person who validated it called it.
 
 ### `protocol`
 
-THE RUN PROTOCOL — `replications`, `root_seed`, `crn`, `warmup_week`, `horizon_weeks`, `analysis_window_weeks`, `ci_level`, `ci_halfwidth_target`, `stopping_rule` (`fixed_horizon` \| `ci_halfwidth`). `validated_model_protocol_problems` is its one statement and a CHECK holds it. Cards older than WP 10.3 carry a BACKFILLED protocol (`"backfilled": true`) whose `unknown` list names what no column recorded — CRN and the stopping rule always, the seed where no evidence run stamped one.
+THE RUN PROTOCOL: `replications`, `root_seed`, `crn`, `warmup_week`, `horizon_weeks`, `analysis_window_weeks`, `ci_level`, `ci_halfwidth_target` and `stopping_rule` (`fixed_horizon` or `ci_halfwidth`). The database checks that it is complete. For an older model it was filled in later (`"backfilled": true`); its `unknown` list then names what nobody had recorded.
 
 | | |
 |---|---|
@@ -516,6 +532,8 @@ THE RUN PROTOCOL — `replications`, `root_seed`, `crn`, `warmup_week`, `horizon
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> `validated_model_protocol_problems` is its one statement and a CHECK holds it. The backfilled cards are those older than WP 10.3: CRN and the stopping rule are always unknown, the seed where no evidence run stamped one.
 
 ### `protocol_hash`
 
@@ -533,7 +551,7 @@ SHA-256 of `protocol`.
 
 ### `model_hash`
 
-The Validated Model's identity: policy content, the SIMULATION'S inputs (`hash_simulation`, since WP 11.2 — the composite before), scenario world, protocol hash and engine — what makes two models that would instruct different experiments two models. Recomputed once for existing cards from their own snapshot, through the immutability trigger's completion rule; a card with no snapshot keeps the hash it had.
+The identity of the Validated Model: the content of the policies, the data the engine reads, the baseline scenario, the protocol and the engine. Two models that would lead to different experiments have different hashes.
 
 | | |
 |---|---|
@@ -545,9 +563,11 @@ The Validated Model's identity: policy content, the SIMULATION'S inputs (`hash_s
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> The data half is `hash_simulation` since WP 11.2, the composite before. Recomputed once for existing cards from their own snapshot, through the immutability trigger's completion rule; a card with no snapshot keeps the hash it had.
+
 ### `engine_id`
 
-The engine it was validated on; its foreign key lands with the engine registry (WP 10.4).
+The engine it was validated on.
 
 | | |
 |---|---|
@@ -559,9 +579,11 @@ The engine it was validated on; its foreign key lands with the engine registry (
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Its foreign key landed with the engine registry (WP 10.4).
+
 ### `face_validation`
 
-The statement a face-validated model rests on; required for basis `face` since WP 10.3.
+The statement a face-validated model rests on. Required when the basis is `face`.
 
 | | |
 |---|---|
@@ -572,6 +594,8 @@ The statement a face-validated model rests on; required for basis `face` since W
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Since WP 10.3.
 
 ### `revoked_at`
 
@@ -617,7 +641,7 @@ Why, in their words.
 
 ### `hash_simulation`
 
-The hash of what the ENGINE reads — the simulation scope, the `inputs` domain of the snapshot it was validated on (WP 11.2, §4 D259). The model is stale when THIS moves, not when the composite does; the supersede, the active-model unique key, dispatch stamping and inheritance all compare it. NULL on a card whose snapshot cannot be read (no `dataset_version_id`), which keeps the composite rule — said, not defaulted.
+The hash of the data the ENGINE reads, taken from the copy it was validated on. The model becomes stale when this changes. Empty where that copy cannot be read; then `graph_hash` decides.
 
 | | |
 |---|---|
@@ -628,6 +652,8 @@ The hash of what the ENGINE reads — the simulation scope, the `inputs` domain 
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> The simulation scope, the `inputs` domain of the snapshot (WP 11.2, §4 D259). The supersede, the active-model unique key, dispatch stamping and inheritance all compare it.
 
 ### `simulation_version_id`
 
@@ -681,6 +707,6 @@ The planning period the model is FOR (`2026Q3`), chosen by the modeller when the
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/model_validations.contract.yaml`, table created by `20260710000001_model_validations.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

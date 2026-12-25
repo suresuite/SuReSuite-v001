@@ -25,7 +25,7 @@ export type UndescribedGroup = {
 };
 
 /** The contract version these figures came from. §6.4: a version, never a date. */
-export const CONTRACT_VERSION = "d5c3db6e1d62";
+export const CONTRACT_VERSION = "8b44c7c61788";
 export const ENGINE_VERSION = "0.8.3";
 export const LAST_MIGRATION = "20261226000001_site_logo_package.sql";
 
@@ -170,7 +170,7 @@ export const TIERS: GlanceTier[] = [
     "tables": [
       {
         "table": "analysis_results",
-        "grain": "One entity's metrics from one run. `metrics` is jsonb rather than a column per measure on purpose: the set of measures is the analysis's business and adding one must not be a migration — which is the same argument the open `analysis_kind` enum makes, applied to the output side.",
+        "grain": "One entity's metrics from one run. `metrics` is JSON rather than one column per measure, so an analysis can add a measure without a change of the table.",
         "columns": 6,
         "owner": "analysis"
       },
@@ -278,13 +278,13 @@ export const TIERS: GlanceTier[] = [
       },
       {
         "table": "model_validation_evidence",
-        "grain": "The evidence one Validated Model rests on, kept beside it rather than summarised into it: per-KPI warm-up series and detector outputs, the replication analysis, the per-KPI tests, the face-validation statement and the evidence runs. One row per model, written with it, never edited (WP 10.3, §4 D243).",
+        "grain": "The evidence one Validated Model rests on, kept beside it rather than summarised into it: the warm-up series and detector outputs of each measure, the replication analysis, the tests of each measure, the face-validation statement and the evidence runs. One row per model, written with it, never edited.",
         "columns": 10,
         "owner": "policy-ui"
       },
       {
         "table": "model_validations",
-        "grain": "One VALIDATED MODEL: a decision about how a project's model may be used, bound to the exact policy content, graph version and scenario world it was established on and stating the run protocol every decision-grade run must follow — how many seeds, the week steady state begins, horizon, analysis window, CI level and stopping rule — with who validated it and when. Immutable: only its lifecycle (status, supersession, revocation) changes. Matched by CONTENT, never by id (WP 10.2).",
+        "grain": "One VALIDATED MODEL: a decision about how a project's model may be used, bound to the exact content of the policies, the data and the scenario it was established on. It states how every run for a decision must be made: how many replications, from which week the figures count, how long the run is, the confidence level and the stopping rule, with who validated it and when. Only its status can change later. A run finds its model by content, never by id.",
         "columns": 38,
         "owner": "policy-ui"
       },
@@ -332,7 +332,7 @@ export const TIERS: GlanceTier[] = [
       },
       {
         "table": "scenarios",
-        "grain": "One what-if a person set up and can run: the horizon, the warm-up, the replications, the seed, the demand model, the disruption schedule and the recovery overrides. The scenario half of `result-binding` (I8) — a run cites one of these rows, and the export reads it back whole.",
+        "grain": "One what-if a person set up and can run: the horizon, the warm-up, the replications, the seed, the demand model, the disruption schedule and the recovery overrides.",
         "columns": 23,
         "owner": "engine"
       }
@@ -344,13 +344,13 @@ export const TIERS: GlanceTier[] = [
     "tables": [
       {
         "table": "experiments",
-        "grain": "One designed experiment over a project: a name, a design (full factorial or Latin hypercube), the factors and levels it varies, and the `scenarios` it cloned — one per design row — to run. A design a person authors, grouping runs that were MADE to be compared. UNREACHABLE TODAY: the only screen that writes or reads it, `ExperimentDesigner.tsx`, is mounted by no route (§4 D115), so although `useExperiments` reads and writes the table, no page a user can open reaches that code.",
+        "grain": "One designed experiment over a project: a name, a design (full factorial or Latin hypercube), the factors and levels it varies, and the `scenarios` it cloned, one per design row, to run. No screen reaches it today: the designer that writes it exists in the source code, but no page opens it.",
         "columns": 10,
         "owner": "engine"
       },
       {
         "table": "run_decision_traces",
-        "grain": "One week of one INSPECTION run's decision trace: every policy decision the engine recorded that week, in the order it recorded them — among them each message the coordinating agents (P-X.2) sent, recorded as `msg_<performative>`. Written ONLY for an inspection run (exactly one replication, engine trace raised to full debug), because the engine keeps no trace otherwise; every other run has no rows here. Tier 5 — a RESULT of one run, input to nothing; a row is superseded by re-running, never edited.",
+        "grain": "One week of one INSPECTION run: every decision the engine recorded that week, in the order it recorded them, with each message the coordinating agents sent. Written ONLY for an inspection run (exactly one replication, the engine's full record switched on), because the engine keeps no such record otherwise; every other run has no rows here. A row is replaced by running again, never edited.",
         "columns": 7,
         "owner": "engine"
       },
@@ -410,7 +410,7 @@ export const TIERS: GlanceTier[] = [
       },
       {
         "table": "simulation_runs",
-        "grain": "One simulation run: what it was bound to (engine, graph version, policy version, scenario run spec, Validated Model, deviations), its status, and the run-level KPIs. Tier 5 — a RESULT. Its replications are `run_replications`. Since WP 10.4 every binding of a NEW run resolves from this row alone (`run_spec`, `run_key`, `engine_id`, `model_validation_id`, `protocol_overrides`, `exploratory`); runs dispatched earlier carry the three content hashes, the seed and the schedule, and say so in the record.",
+        "grain": "One simulation run: what it was bound to (engine, data, policies, scenario, Validated Model, deviations), its status, and the figures of the whole run. Its replications are in `run_replications`. A recent run names all of this on its own row (`run_spec`, `run_key`, `engine_id`, `model_validation_id`, `protocol_overrides`, `exploratory`). An older run carries only the three content hashes, the seed and the schedule, and its record says so.",
         "columns": 40,
         "owner": "engine"
       }
@@ -440,7 +440,7 @@ export const TIERS: GlanceTier[] = [
       },
       {
         "table": "delegation_grants",
-        "grain": "One temporary, subtractive grant of project access from one person to another. `subtractive-delegation` (§2.1 G3) made real: a grant may never exceed what the grantor holds, and it always ends.",
+        "grain": "One temporary, subtractive grant of project access from one person to another. A grant may never exceed what the person who gives it holds, and it always ends.",
         "columns": 9,
         "owner": "platform"
       },
@@ -476,7 +476,7 @@ export const TIERS: GlanceTier[] = [
       },
       {
         "table": "password_reset_requests",
-        "grain": "One \"Forgot password?\" request for one account, from the moment the person asks until a super admin resets the password or dismisses the request (PLAN.md §4 D251).",
+        "grain": "One “Forgot password?” request for one account, from the moment the person asks until a super admin resets the password or dismisses the request.",
         "columns": 6,
         "owner": "platform"
       },
@@ -488,7 +488,7 @@ export const TIERS: GlanceTier[] = [
       },
       {
         "table": "project_members",
-        "grain": "One person's standing on one project. This is the level of access the platform did not have until WP 2.2 — between \"in the organization\" (sees every project) and \"not in it\" (sees none).",
+        "grain": "One person's standing on one project. It lies between belonging to the organization (sees every project) and not belonging to it (sees none).",
         "columns": 8,
         "owner": "platform"
       },
@@ -536,7 +536,7 @@ export const TIERS: GlanceTier[] = [
     "tables": [
       {
         "table": "analysis_kinds",
-        "grain": "One row per analysis kind: which LEVEL of the graph it reads. The one place that is stated — `analysis_get_or_start` reads it to choose the hash a run is keyed on, so a price edit does not invalidate a centrality. What each kind's parameters mean is stated in `analysis_runs.contract.yaml`'s catalog; `analysisKindsParity.test.ts` fails when the two disagree about which kinds exist.",
+        "grain": "One row per analysis: which LEVEL of the project's data it reads. A run is identified by the hash of that level, so an edited price does not invalidate a centrality.",
         "columns": 6,
         "owner": "analysis"
       },
@@ -554,7 +554,7 @@ export const TIERS: GlanceTier[] = [
       },
       {
         "table": "sim_engines",
-        "grain": "One row per simulation engine the platform knows: whether dispatch may use it (`status`) and which build the worker last reported running. scsim is the one active engine; the legacy worker engine is registered RETIRED — it stays frozen (CLAUDE.md's standing law) and is never offered. A run row names its engine (`simulation_runs.engine_id`) and the build is part of its RunKey.",
+        "grain": "One row per simulation engine the platform knows: whether runs may use it (`status`) and which build the simulation server last reported. `scsim` is the one active engine; the former engine is registered as retired and is never offered. A run names its engine (`simulation_runs.engine_id`), and the build is part of the run's identity.",
         "columns": 9,
         "owner": "engine"
       }

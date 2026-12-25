@@ -4,9 +4,8 @@ table: project_members
 tier: G
 schema_name: public
 grain: >-
-  One person's standing on one project. This is the level of access the platform
-  did not have until WP 2.2 — between "in the organization" (sees every project)
-  and "not in it" (sees none).
+  One person's standing on one project. It lies between belonging to the organization (sees
+  every project) and not belonging to it (sees none).
 owner: platform
 
 natural_key_unique:
@@ -21,21 +20,20 @@ governance:
   audited: false
   rls_enabled: true
   note: >-
-    `write: null` is LITERAL and load-bearing. The table has a SELECT policy and
-    NO insert/update/delete policy, so RLS denies writes by default and the
-    SECURITY DEFINER RPCs are the only way in. That is not an oversight to be
-    tidied up later: D28 says every policy here is PERMISSIVE and permissive
-    policies OR, so a "deny writes" policy added beside anything else would deny
-    nothing. The ABSENCE of a policy is the enforcement. `audited: false` — a
-    membership change writes no audit row; WP 2.3 is where that becomes true, and
-    this table is one of the reasons it matters. Since D211 the writers are the
-    WP 3.4 owner trigger and `admin_set_project_member` /
-    `admin_remove_project_member` (active super admin, /admin/users/:userId), which
-    log to `admin_audit_logs` and refuse to change the project modeler's own row.
-    Since D212 `admin_transfer_project` writes it too, because ownership is this
-    row as well as `projects.modeler_id`: the owner becomes a standing `owner`,
-    the previous owner's row is removed, and on an organization change so is the
-    row of every account outside the target organization.
+    `write: null` is LITERAL and load-bearing. The table has a SELECT policy and NO
+    insert/update/delete policy, so RLS denies writes by default and the SECURITY DEFINER
+    RPCs are the only way in. That is not an oversight to be tidied up later: D28 says every
+    policy here is PERMISSIVE and permissive policies OR, so a "deny writes" policy added
+    beside anything else would deny nothing. The ABSENCE of a policy is the enforcement.
+    `audited: false` — a membership change writes no audit row; WP 2.3 is where that becomes
+    true, and this table is one of the reasons it matters. Since D211 the writers are the WP
+    3.4 owner trigger and `admin_set_project_member` / `admin_remove_project_member` (active
+    super admin, /admin/users/:userId), which log to `admin_audit_logs` and refuse to change
+    the project modeler's own row. Since D212 `admin_transfer_project` writes it too,
+    because ownership is this row as well as `projects.modeler_id`: the owner becomes a
+    standing `owner`, the previous owner's row is removed, and on an organization change so
+    is the row of every account outside the target organization. The level of access the
+    platform did not have until WP 2.2.
 
 fields:
   project_id:

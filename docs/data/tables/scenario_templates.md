@@ -72,11 +72,11 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `slug` | — | `text` | — | — | The template's stable name, UNIQUE across the catalog. What a preset is cited by. |
 | `name` | — | `text` | — | — | What a person reads. |
 | `description` | — | `text` | — | — | One sentence on the scenario it sets up. Defaults to the empty string rather than NULL. |
-| `category` | — | `text` | — | — | Which family of disruption this is. Free text with no vocabulary table behind it, so a typo creates a category rather than failing — the same shape `disruption_scenario_settings.key` carries (§16 · WP 6.4 slice 13). |
+| `category` | — | `text` | — | — | The family of the disruption, as free text. |
 | `severity` | — | `text` | — | — | How hard the shipped version of this scenario hits. A label on the template, not a parameter the engine reads. |
 | `icon` | — | `text` | — | — | The glyph the picker draws. NULL where none was chosen. |
-| `disruption_schedule` | — | `jsonb` | — | — | THE DECISION SHAPE — the events, their timing and their targets, copied into a scenario when the template is applied. **This is where D112 lives**: six of seven name a target `_map_events` cannot resolve. |
-| `suggested_playbook_name` | — | `text` | — | — | The recovery playbook this scenario is usually paired with, BY NAME rather than by id. A name is not a join key (G1) and this one is resolved at apply time, so a renamed playbook silently stops matching — recorded here rather than fixed, because the fix is a decision about what a suggestion IS. |
+| `disruption_schedule` | — | `jsonb` | — | — | The events, their timing and their targets, copied into a scenario when the template is used. The targets are placeholders such as `primary_supplier`. The engine skips an event whose target is neither a supplier of the project nor the plant. |
+| `suggested_playbook_name` | — | `text` | — | — | The recovery playbook this scenario is usually paired with, by name. A renamed playbook is no longer found. |
 | `horizon_days` | — | `integer` | — | — | How long the shipped run covers, in days. The scenario gets its own copy and may be changed after. |
 | `warmup_days` | — | `integer` | — | — | How much of that horizon is discarded before measurement. |
 | `replications` | — | `integer` | — | — | How many replications the shipped version runs. |
@@ -144,7 +144,7 @@ One sentence on the scenario it sets up. Defaults to the empty string rather tha
 
 ### `category`
 
-Which family of disruption this is. Free text with no vocabulary table behind it, so a typo creates a category rather than failing — the same shape `disruption_scenario_settings.key` carries (§16 · WP 6.4 slice 13).
+The family of the disruption, as free text.
 
 | | |
 |---|---|
@@ -155,6 +155,8 @@ Which family of disruption this is. Free text with no vocabulary table behind it
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> No vocabulary table behind it, so a typo creates a category rather than failing: the same shape `disruption_scenario_settings.key` carries (§16 · WP 6.4 slice 13).
 
 ### `severity`
 
@@ -186,7 +188,7 @@ The glyph the picker draws. NULL where none was chosen.
 
 ### `disruption_schedule`
 
-THE DECISION SHAPE — the events, their timing and their targets, copied into a scenario when the template is applied. **This is where D112 lives**: six of seven name a target `_map_events` cannot resolve.
+The events, their timing and their targets, copied into a scenario when the template is used. The targets are placeholders such as `primary_supplier`. The engine skips an event whose target is neither a supplier of the project nor the plant.
 
 | | |
 |---|---|
@@ -198,9 +200,11 @@ THE DECISION SHAPE — the events, their timing and their targets, copied into a
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> THE DECISION SHAPE. `_map_events` in `project_map.py` resolves targets; §4 D112 is the same defect in the shipped stress presets.
+
 ### `suggested_playbook_name`
 
-The recovery playbook this scenario is usually paired with, BY NAME rather than by id. A name is not a join key (G1) and this one is resolved at apply time, so a renamed playbook silently stops matching — recorded here rather than fixed, because the fix is a decision about what a suggestion IS.
+The recovery playbook this scenario is usually paired with, by name. A renamed playbook is no longer found.
 
 | | |
 |---|---|
@@ -211,6 +215,8 @@ The recovery playbook this scenario is usually paired with, BY NAME rather than 
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> A name is not a join key (G1) and this one is resolved at apply time. Recorded here rather than fixed, because the fix is a decision about what a suggestion IS.
 
 ### `horizon_days`
 
@@ -298,6 +304,6 @@ When the row was created. Server-stamped.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/scenario_templates.contract.yaml`, table created by `20260609000022_scenario_templates.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

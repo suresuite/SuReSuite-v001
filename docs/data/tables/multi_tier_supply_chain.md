@@ -68,7 +68,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
 | `id` 🔑 | — | `uuid` | — | — | Surrogate key. Not the grain: the row that means something is the from/to pair within a project. |
-| `project_id` | — | `uuid` | — | — | The project this edge belongs to, by uuid (G1). |
+| `project_id` | — | `uuid` | — | — | The project this connection belongs to. |
 | `plant_name` | — | `text` | — | — | The project's plant, copied onto every row and enforced by `ensure_dataset_plant_matches_project`. |
 | `from_firm_id` | — | `text` | — | — | The firm the edge points FROM, as the user's own systems spell it. A text identifier with no referential integrity to anything — there is no firm table for it to point at. |
 | `to_firm_id` | — | `text` | — | — | The firm the edge points TO. Direction is the whole content of the row and nothing in the schema defends it: swapping the two columns produces a valid row that says the opposite thing. |
@@ -95,7 +95,7 @@ Surrogate key. Not the grain: the row that means something is the from/to pair w
 
 ### `project_id`
 
-The project this edge belongs to, by uuid (G1).
+The project this connection belongs to.
 
 | | |
 |---|---|
@@ -107,6 +107,8 @@ The project this edge belongs to, by uuid (G1).
 | Read by the engine | **not traced** |
 | Validated at ingest | set by the writer from the project, never from a file |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> By uuid (G1).
 
 ### `plant_name`
 
@@ -218,6 +220,6 @@ When the row was last written. Server-stamped by trigger.
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/multi_tier_supply_chain.contract.yaml`, table created by `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

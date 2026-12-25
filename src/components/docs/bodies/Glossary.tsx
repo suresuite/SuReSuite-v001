@@ -58,13 +58,17 @@ const DISRUPTIONS: Entry[] = [
   { id: "disruption", term: "Disruption", def: "A problem you plan into a run: from a week you choose, a supplier or the plant loses capacity, or deliveries take longer." },
   { id: "scenario", term: "Scenario", def: "One saved setup of an experiment: the run window, the replications, the disruptions and the responses." },
   { id: "baseline", term: "Baseline", def: "The scenario the others are compared with, usually the one without a disruption." },
+  { id: "time-to-recover", term: "Time to recover", def: "The weeks from the start of a disruption until the fill rate is back for at least three weeks. Back means at most 2 percentage points below its average before the disruption." },
+  { id: "time-to-survive", term: "Time to survive", def: "The weeks from the start of a disruption until the fill rate first drops by more than those 2 percentage points. When it never does, there is no number." },
+  { id: "nexus-node", term: "Nexus material, Nexus node", def: "A material or a supplier whose failure, on its own, costs you the most sales. The application finds them by simulating each failure." },
+];
+
+const RESPONSES: Entry[] = [
   { id: "recovery-playbook", term: "Recovery playbook", def: "A named set of responses a scenario can switch on, such as a backup supplier or extra safety stock." },
   { id: "backup-supplier", term: "Backup supplier", def: "A second supplier that takes over orders while a disruption lasts. You pay its extra price only for the orders it takes over." },
   { id: "expediting", term: "Expediting", def: "Speeding up goods that are already on their way, at extra cost." },
-  { id: "time-to-recover", term: "Time to recover", def: "The weeks from the start of a disruption until the fill rate is back for at least three weeks. Back means at most 2 percentage points below its average before the disruption." },
-  { id: "time-to-survive", term: "Time to survive", def: "The weeks from the start of a disruption until the fill rate first drops by more than those 2 percentage points. When it never does, there is no number." },
+  { id: "coordinating-agents", term: "Coordinating agents", def: "Small programs that play your departments and your suppliers inside a run. They warn each other and agree on a new plan every week. A scenario can switch them on; the Control Tower shows what they do." },
   { id: "cost-of-resilience", term: "Cost of resilience", def: "What protection and failures cost you, in one number: extra stock, backup suppliers, faster freight, overtime, late deliveries and lost sales. It is not the total cost of your supply chain." },
-  { id: "nexus-node", term: "Nexus material, Nexus node", def: "A material or a supplier whose failure, on its own, costs you the most sales. The application finds them by simulating each failure." },
 ];
 
 const SIMULATION: Entry[] = [
@@ -119,6 +123,8 @@ const NETWORK: Entry[] = [
   { id: "betweenness-centrality", term: "Betweenness centrality", def: "How often a node lies on the shortest path between two others. A high value marks a bottleneck, even when the node has few connections." },
   { id: "eigenvector-centrality", term: "Eigenvector centrality", def: "Importance that comes from the neighbours: a node connected to important nodes counts as important." },
   { id: "closeness-centrality", term: "Closeness centrality", def: "How near a node is to the other nodes it can reach. A problem there spreads in few steps." },
+  { id: "prominence", term: "Prominence", def: "One number from 0 to 1 that says how central a node is, made of several other scores. The product view and the firm view calculate it differently. It knows nothing about money." },
+  { id: "demand-at-risk", term: "Demand at risk", def: "The share of your customers' demand you cannot serve if one node fails and nothing replaces it. Stock is not counted. From 50% on, the node is called critical." },
   { id: "multi-tier-network", term: "Multi-tier network", def: "A supply chain drawn beyond your direct suppliers, with the companies that supply them." },
 ];
 
@@ -129,6 +135,7 @@ const PLATFORM: Entry[] = [
   { id: "realtime", term: "Realtime", def: "The channel through which a running simulation reports its progress to your browser." },
   { id: "graph-cache", term: "Graph cache", def: "The worker keeps a project's network in memory for a short time so that network views open faster. A simulation does not use it: it calculates from the run's frozen data." },
   { id: "data-contract", term: "Data contract", def: "The written description of the project's tables: what each column means, its unit, its name in the file, and what stands in for a blank. The reference pages are generated from it. Some internal tables, such as chat messages and API keys, are not described there yet." },
+  { id: "api-key", term: "API key, scope", def: "A key is a secret text that a program sends instead of a password. Its scopes say what the program may do, for example read projects or start runs." },
   { id: "accurate", term: "ACCURATE", def: "The European research project (Horizon Europe) this application is developed in." },
 ];
 
@@ -159,8 +166,11 @@ export default function Glossary() {
       <Section id="demand-and-service" title="Demand and service">
         <Entries items={DEMAND_AND_SERVICE} />
       </Section>
-      <Section id="disruptions" title="Disruptions and responses">
+      <Section id="disruptions" title="Disruptions">
         <Entries items={DISRUPTIONS} />
+      </Section>
+      <Section id="responses" title="Responses and their cost">
+        <Entries items={RESPONSES} />
       </Section>
       <Section id="simulation" title="Running a simulation">
         <Entries items={SIMULATION} />

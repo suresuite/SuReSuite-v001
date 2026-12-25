@@ -45,13 +45,18 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The value, trimmed, 1 to 300 characters. For `footer_credit`, plain text in which `**two asterisks**` mark bold. For `logo_package`, the key of a package in `src/lib/site/logoPackages.ts`, CHECK-constrained to a lowercase slug shape; the client reads a key it does not have as the default package.
+      The value, 1 to 300 characters. For `footer_credit` it is plain text in which `**two
+      asterisks**` mark bold; for `logo_package` it is the name of a set of logos.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: 1 to 300 characters}
     surfaces: []
     resolution: null
+    note: >-
+      Trimmed. A `logo_package` is a key in `src/lib/site/logoPackages.ts`,
+      CHECK-constrained to a lowercase slug shape; the client reads a key it does not have
+      as the default package.
   updated_at:
     type: timestamp with time zone
     unit: null

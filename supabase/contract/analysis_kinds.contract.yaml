@@ -4,11 +4,8 @@ table: analysis_kinds
 tier: reference
 schema_name: public
 grain: >-
-  One row per analysis kind: which LEVEL of the graph it reads. The one place that
-  is stated — `analysis_get_or_start` reads it to choose the hash a run is keyed on,
-  so a price edit does not invalidate a centrality. What each kind's parameters mean
-  is stated in `analysis_runs.contract.yaml`'s catalog; `analysisKindsParity.test.ts`
-  fails when the two disagree about which kinds exist.
+  One row per analysis: which LEVEL of the project's data it reads. A run is identified by
+  the hash of that level, so an edited price does not invalidate a centrality.
 owner: analysis
 
 natural_key_unique:
@@ -23,9 +20,12 @@ governance:
   audited: false
   rls_enabled: true
   note: >-
-    Reference data authored in a migration and read by everyone; no API role writes
-    it. Not project-scoped. Not audited: a change to a kind's scope is a migration,
-    and the migration is the record.
+    Reference data authored in a migration and read by everyone; no API role writes it. Not
+    project-scoped. Not audited: a change to a kind's scope is a migration, and the
+    migration is the record. `analysis_get_or_start` reads the scope here, the one place it
+    is stated. What each kind's parameters mean is in the catalog of
+    `analysis_runs.contract.yaml`; `analysisKindsParity.test.ts` fails when the two disagree
+    about which kinds exist.
 
 fields:
   kind:
@@ -45,15 +45,17 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The level whose hash keys a run of this kind: `product`, `process`, `firm`,
-      `simulation` (the tables the engine reads — WP 11.2), or `all` (the composite).
-      Which hash names each is stated once, in `_scope_hash_key`.
+      The level whose hash identifies a run of this kind: `product`, `process`, `firm`,
+      `simulation` (the tables the engine reads) or `all` (every table together).
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      `simulation` came with WP 11.2. Which hash names each level is stated once, in
+      `_scope_hash_key`.
   fallback_scope:
     type: "text"
     unit: null

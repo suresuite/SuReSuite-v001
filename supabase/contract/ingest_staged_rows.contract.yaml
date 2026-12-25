@@ -195,10 +195,7 @@ fields:
     type: jsonb
     unit: null
     unit_source: none
-    meaning: >-
-      [{level, field, code, message}] — the same four-key shape as
-      `ingest_runs.mapping_warnings` and scsim's MappingWarning, so WP 3.4
-      renders it with `MappingWarningsCard` unmodified.
+    meaning: "What the check found in this row, as a list of {level, field, code, message}."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -206,11 +203,12 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      A row carrying any `error` finding is never promoted — that is what
-      "rejected with a row-level finding" means, and it is enforced in
-      `ingest_apply_run`'s WHERE clause rather than hoped for. `warn` and `info`
-      rows ARE promoted and shown, which is §5 T2: a substitution is visible at
-      the point of display, not withheld by rejecting the row it is about.
+      A row carrying any `error` finding is never promoted — that is what "rejected with a
+      row-level finding" means, and it is enforced in `ingest_apply_run`'s WHERE clause
+      rather than hoped for. `warn` and `info` rows ARE promoted and shown, which is §5 T2:
+      a substitution is visible at the point of display, not withheld by rejecting the row
+      it is about. The same four-key shape as `ingest_runs.mapping_warnings` and scsim's
+      MappingWarning, so WP 3.4 renders it with `MappingWarningsCard` unmodified.
   diff_state:
     type: text
     unit: null

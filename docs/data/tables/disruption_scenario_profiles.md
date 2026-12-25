@@ -61,8 +61,8 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `status` | — | `public.disruption_status` | — | — | `draft`, `active` or `archived`, as the `disruption_status` enum. CHECKed by the type rather than by a constraint, so an unknown value is refused at cast time. |
 | `description` | — | `text` | — | — | Free text the person wrote. Never parsed. |
 | `tags` | — | `text[]` | — | — | Free-form labels. No vocabulary and no validation — a tag is whatever was typed. |
-| `organization` | — | `text` | — | — | The tenant's DISPLAY NAME, carried on every row of this vintage. `uuid- identity` (G1) says a displayable name is never a join key: nothing joins on this, and `organization_id` is the identity. Kept because the rows exist. |
-| `created_by` | — | `uuid` | — | — | The user who created the row, as a uuid. Client-asserted — this application authenticates against `approved_users` rather than Supabase Auth (D28) — so it names who the client said acted, which is why the audit row added by WP 6.4 is the record that matters. |
+| `organization` | — | `text` | — | — | The organization's name as text, stored on every row of this older model. Nothing joins on it: `organization_id` identifies the organization. |
+| `created_by` | — | `uuid` | — | — | The user who created the row. The id is the one the browser sent, not a proof of identity. |
 | `created_at` | — | `timestamp with time zone` | — | — | When the row was created. Server-stamped, never the client's clock. |
 | `updated_at` | — | `timestamp with time zone` | — | — | When it was last changed. Server-stamped by the `update_*_updated_at` trigger. |
 | `disruption_start` | — | `date` | `date` | — | First day the disruption applies, inclusive. NULLABLE and unconstrained against `disruption_end`: nothing stops an end before a start. |
@@ -170,7 +170,7 @@ Free-form labels. No vocabulary and no validation — a tag is whatever was type
 
 ### `organization`
 
-The tenant's DISPLAY NAME, carried on every row of this vintage. `uuid- identity` (G1) says a displayable name is never a join key: nothing joins on this, and `organization_id` is the identity. Kept because the rows exist.
+The organization's name as text, stored on every row of this older model. Nothing joins on it: `organization_id` identifies the organization.
 
 | | |
 |---|---|
@@ -182,9 +182,11 @@ The tenant's DISPLAY NAME, carried on every row of this vintage. `uuid- identity
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> `uuid-identity` (G1): a displayable name is never a join key. Kept because the rows exist.
+
 ### `created_by`
 
-The user who created the row, as a uuid. Client-asserted — this application authenticates against `approved_users` rather than Supabase Auth (D28) — so it names who the client said acted, which is why the audit row added by WP 6.4 is the record that matters.
+The user who created the row. The id is the one the browser sent, not a proof of identity.
 
 | | |
 |---|---|
@@ -195,6 +197,8 @@ The user who created the row, as a uuid. Client-asserted — this application au
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Client-asserted: the application authenticates against `approved_users` rather than Supabase Auth (D28). The audit row added by WP 6.4 is the record that matters.
 
 ### `created_at`
 
@@ -265,6 +269,6 @@ Last day the disruption applies, inclusive. See `disruption_start` — the pair 
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/disruption_scenario_profiles.contract.yaml`, table created by `20250827171106_00d577a4-5496-4e8d-8775-bbe357746c20.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

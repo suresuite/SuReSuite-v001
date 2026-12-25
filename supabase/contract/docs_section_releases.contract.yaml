@@ -35,13 +35,18 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The registry's stable section key (`DocGroup.key` in `src/components/docs/registry.ts`), not §6.3's section number, so renumbering a section cannot hand its audience to another. CHECK-constrained to a lowercase slug shape; the key SET is the registry's, and `docsRelease.test.ts` compares the seed against it.
+      The key of a section of this manual. It is not the section's number, so a new order
+      cannot give one section's audience to another.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: lowercase slug}
     surfaces: []
     resolution: null
+    note: >-
+      `DocGroup.key` in `src/components/docs/registry.ts`, not §6.3's number.
+      CHECK-constrained to a lowercase slug shape; the key SET is the registry's, and
+      `docsRelease.test.ts` compares the seed against it.
   audience:
     type: text
     unit: null

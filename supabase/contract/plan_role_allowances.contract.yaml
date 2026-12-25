@@ -126,10 +126,9 @@ fields:
     unit: "runs"
     unit_source: fixed
     meaning: >-
-      How many runs one member holding this role may have queued or running. NULL
-      is no role limit. A share of the organization's `max_concurrent_runs`: it binds
-      only where the plan caps concurrency, so an organization with no plan keeps no
-      limits (D207's rule) — whether a role may run at all is the project role's to say.
+      How many runs one member with this role may have waiting or running. Empty means no
+      limit for the role. It counts only where the organization's plan sets a
+      `max_concurrent_runs`.
     grain: level
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -137,8 +136,10 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      Not an engine input: read by the dispatcher's admission check
-      (`_capacity_admit`) before a run exists, never by the simulation.
+      Not an engine input: read by the dispatcher's admission check (`_capacity_admit`)
+      before a run exists, never by the simulation. A share of the pool: an organization
+      with no plan keeps no limits (D207's rule). Whether a role may run at all is the
+      project role's to say.
   created_at:
     type: "timestamp with time zone"
     unit: null

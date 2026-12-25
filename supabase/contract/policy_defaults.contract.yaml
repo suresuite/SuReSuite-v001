@@ -112,8 +112,7 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The transport family's parameters. Stored and versioned; consumed by no
-      engine mapping today (blueprint G1/G7).
+      The project's transport settings. Stored and versioned; no run reads them today.
     grain: metadata
     engine:
       consumed_by: "project_map.py::_map_policies -> no plugin — stored, not read"
@@ -126,6 +125,7 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: "Blueprint G1/G7."
   fulfillment:
     type: "jsonb"
     unit: null
@@ -264,8 +264,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The demand family's parameters. Stored and versioned; the engine takes
-      demand from product data and outbound volume instead (blueprint §2.4).
+      The project's demand settings. Stored and versioned; a run takes the demand from the
+      products and the outbound lanes instead.
     grain: metadata
     engine:
       consumed_by: "project_map.py::_map_policies -> no plugin — stored, not read"
@@ -278,6 +278,7 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: "Blueprint §2.4."
   fulfillment_strategy:
     type: "text"
     unit: null

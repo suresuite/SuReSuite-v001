@@ -80,24 +80,24 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `id` 🔑 | — | `uuid` | — | — | Surrogate key. Not the grain: a run is identified by what it did, and nothing joins to this except the staging rows and the landed files. |
 | `link_id` | — | `uuid` | — | — | The ERP link this run used, or NULL for a source that has none. NULL means 'this source needs no link', never 'the link was lost' — a CSV upload and an API push have no credential to point at. |
 | `triggered_by` | — | `text` | — | — | manual or scheduled. A manual run was asked for by a person; a scheduled one was started by the cron sweep against the link's `sync_schedule_cron`. |
-| `triggered_by_user_id` | — | `uuid` | — | — | The person who asked for a manual run, in `auth.users`. NULL for a scheduled run, where there is no person — stated rather than back-filled to a service account, because 'nobody asked, the schedule did' is the true answer (G4). |
+| `triggered_by_user_id` | — | `uuid` | — | — | The person who asked for a manual run. Empty for a scheduled run, because nobody asked for it. |
 | `status` | — | `text` | — | — | running, staged, applied, failed or skipped. `staged` is the state that matters: rows are in tier 1 and a human has not approved them. Nothing reaches tier 2 before `applied`. |
 | `rows_fetched` | — | `jsonb` | — | — | Row counts pulled from the source, per entity — {"products": 1007, "bom_versions": 25}. What the source OFFERED, which is not what was staged and not what was promoted. |
 | `rows_new` | — | `integer` | — | — | Staged rows the diff classified as new: no live row carries this source identifier yet. For a file run this is `ingest_diff_run`'s count of rows whose natural key is absent from the tier-2 table, and it excludes the rows a later line of the same file superseded. |
 | `rows_changed` | — | `integer` | — | — | Staged rows whose live counterpart exists and differs. For a connector run it counts every product that is already there, because no values are compared. |
 | `rows_unchanged` | — | `integer` | — | — | Staged rows identical to their live counterpart. Counted rather than dropped: 'nothing changed' is a result, and a report that omits it cannot be distinguished from one that failed. |
-| `rows_removed` | — | `integer` | — | — | Rows present in the live table under this source and absent from the pull (`diff_state = removed_upstream`). Never promoted by the connector: a source dropping a row is not authority to delete the project's row. ALWAYS 0 FOR A FILE RUN, and that zero is a statement rather than a measurement: a connector pull speaks for the whole source, a CSV speaks only for the rows it contains, so an upload can never mark anything removed. The review screen says so in those words rather than rendering the zero (§5 T1). |
+| `rows_removed` | — | `integer` | — | — | Rows of this source that are still in the project and no longer in the source. They are never deleted automatically. Always 0 for a file: a file speaks only for the rows it contains. |
 | `mapping_warnings` | — | `jsonb` | — | — | The per-field mapping report: [{level, entity, field, reason}], the same shape as `simulation_runs.mapping_warnings` and scsim's MappingWarning, so MappingWarningsCard renders it unmodified. |
 | `fields_mapped` | — | `integer` | — | — | Source fields that landed in a staged column with a value. |
 | `fields_defaulted` | — | `integer` | — | — | Fields of a connector run that the other system left empty. They stay empty in the staged row. The promotion of a connector run writes only the code and the name of a product, so nothing is filled in for them. |
 | `fields_failed` | — | `integer` | — | — | Source fields that could not be mapped at all. A run with any failure never auto-applies, whatever the link's threshold says. |
-| `diff_summary` | — | `jsonb` | — | — | The rendered diff the review UI reads, kept until the run is applied or rejected. WP 3.4 builds that screen; the column is the connector's own and predates it. |
+| `diff_summary` | — | `jsonb` | — | — | The comparison with the current data that the review shows. Kept until the run is accepted or rejected. |
 | `applied_at` | — | `timestamp with time zone` | — | — | When the staged rows were promoted to tier 2. NULL for every run that has not been approved — which is most of them, by design. |
 | `applied_by_user_id` | — | `uuid` | — | — | Who approved the promotion. For a connector run that applied itself, the person who created the connection. |
 | `error_detail` | — | `text` | — | — | Why a failed run failed, in the source's own words. Kept verbatim: a paraphrased error is a second source for a fact that already had one. |
 | `created_at` | — | `timestamp with time zone` | — | — | When the run opened. Server-stamped. |
-| `project_id` | — | `uuid` | — | — | The project this run ingests into. Added in WP 3.1 and NOT NULL: it is what the RLS policy reads, so a run is governed by the project it writes to rather than by the credential it happened to use. |
-| `source_kind` | — | `text` | — | — | Where this run's rows came from: csv, orbit-mrp or api. CHECK-constrained, so a fourth source cannot appear without a migration that decides what it is. |
+| `project_id` | — | `uuid` | — | — | The project the rows go to. Who may see the run follows from this project. |
+| `source_kind` | — | `text` | — | — | Where the rows came from: `csv`, `orbit-mrp` or `api`. |
 | `rows_held` | — | `integer` | — | — | Staged rows carrying an `error` finding. They are never promoted and they stay in tier 1 with their reason attached, which is what makes a partial upload reviewable instead of a failure. |
 | `rows_superseded` | — | `integer` | — | — | Staged rows that a LATER line of the same file repeats on the natural key. The promotion collapses them (`DISTINCT ON`, so one statement cannot affect one row twice) and each one carries a `superseded_by_later_line` finding naming the line that beat it — the one case where the uploader's own file disagreed with itself. |
 
@@ -156,7 +156,7 @@ manual or scheduled. A manual run was asked for by a person; a scheduled one was
 
 ### `triggered_by_user_id`
 
-The person who asked for a manual run, in `auth.users`. NULL for a scheduled run, where there is no person — stated rather than back-filled to a service account, because 'nobody asked, the schedule did' is the true answer (G4).
+The person who asked for a manual run. Empty for a scheduled run, because nobody asked for it.
 
 | | |
 |---|---|
@@ -167,6 +167,8 @@ The person who asked for a manual run, in `auth.users`. NULL for a scheduled run
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> References `auth.users`. Stated rather than back-filled to a service account (G4).
 
 ### `status`
 
@@ -248,7 +250,7 @@ Staged rows identical to their live counterpart. Counted rather than dropped: 'n
 
 ### `rows_removed`
 
-Rows present in the live table under this source and absent from the pull (`diff_state = removed_upstream`). Never promoted by the connector: a source dropping a row is not authority to delete the project's row. ALWAYS 0 FOR A FILE RUN, and that zero is a statement rather than a measurement: a connector pull speaks for the whole source, a CSV speaks only for the rows it contains, so an upload can never mark anything removed. The review screen says so in those words rather than rendering the zero (§5 T1).
+Rows of this source that are still in the project and no longer in the source. They are never deleted automatically. Always 0 for a file: a file speaks only for the rows it contains.
 
 | | |
 |---|---|
@@ -260,7 +262,7 @@ Rows present in the live table under this source and absent from the pull (`diff
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> WP 3.3's `ingest_apply_run` wrote the count of rows HELD BACK by an error finding into this column — two unrelated facts in one place, and the one that was there was not the one the column is documented to hold. PLAN.md §4 D64. WP 3.4 gave the held-back count its own column, `rows_held`.
+> WP 3.3's `ingest_apply_run` wrote the count of rows HELD BACK by an error finding into this column — two unrelated facts in one place, and the one that was there was not the one the column is documented to hold. PLAN.md §4 D64. WP 3.4 gave the held-back count its own column, `rows_held`. `diff_state = removed_upstream`. A connector pull speaks for the whole source. The review screen says so in those words rather than rendering the zero (§5 T1).
 
 ### `mapping_warnings`
 
@@ -320,7 +322,7 @@ Source fields that could not be mapped at all. A run with any failure never auto
 
 ### `diff_summary`
 
-The rendered diff the review UI reads, kept until the run is applied or rejected. WP 3.4 builds that screen; the column is the connector's own and predates it.
+The comparison with the current data that the review shows. Kept until the run is accepted or rejected.
 
 | | |
 |---|---|
@@ -331,6 +333,8 @@ The rendered diff the review UI reads, kept until the run is applied or rejected
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> WP 3.4 builds that screen; the column is the connector's own and predates it.
 
 ### `applied_at`
 
@@ -398,7 +402,7 @@ When the run opened. Server-stamped.
 
 ### `project_id`
 
-The project this run ingests into. Added in WP 3.1 and NOT NULL: it is what the RLS policy reads, so a run is governed by the project it writes to rather than by the credential it happened to use.
+The project the rows go to. Who may see the run follows from this project.
 
 | | |
 |---|---|
@@ -411,11 +415,11 @@ The project this run ingests into. Added in WP 3.1 and NOT NULL: it is what the 
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Backfilled from `project_erp_links.project_id` for every row that existed. The backfill was total by construction — `link_id` was NOT NULL with a foreign key — which is why the migration sets NOT NULL without the guard `customers` needed.
+> Backfilled from `project_erp_links.project_id` for every row that existed. The backfill was total by construction — `link_id` was NOT NULL with a foreign key — which is why the migration sets NOT NULL without the guard `customers` needed. Added in WP 3.1 and NOT NULL: it is what the RLS policy reads, so a run is governed by the project it writes to rather than by the credential it happened to use.
 
 ### `source_kind`
 
-Where this run's rows came from: csv, orbit-mrp or api. CHECK-constrained, so a fourth source cannot appear without a migration that decides what it is.
+Where the rows came from: `csv`, `orbit-mrp` or `api`.
 
 | | |
 |---|---|
@@ -431,7 +435,7 @@ Where this run's rows came from: csv, orbit-mrp or api. CHECK-constrained, so a 
 each of these names this column in an explicit `select` list, so the claim
 is about the column and not only about the table.
 
-> NO DEFAULT, deliberately. The column is backfilled to 'orbit-mrp' for the runs that existed and the default is then dropped, so the next writer must state its source. A default here would record a CSV upload as a connector sync and nobody would be told, which is the §5 T1 failure — a value with no provenance — inside the table that exists to record provenance.
+> NO DEFAULT, deliberately. The column is backfilled to 'orbit-mrp' for the runs that existed and the default is then dropped, so the next writer must state its source. A default here would record a CSV upload as a connector sync and nobody would be told, which is the §5 T1 failure — a value with no provenance — inside the table that exists to record provenance. CHECK-constrained, so a fourth source cannot appear without a migration that decides what it is.
 
 ### `rows_held`
 
@@ -472,6 +476,6 @@ Staged rows that a LATER line of the same file repeats on the natural key. The p
 
 ---
 
-*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
+*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
 sidecar `supabase/contract/ingest_runs.contract.yaml`, table created by `20260829120000_erp_connector_phase1_2.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

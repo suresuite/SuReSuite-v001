@@ -4,11 +4,10 @@ table: sim_engines
 tier: reference
 schema_name: public
 grain: >-
-  One row per simulation engine the platform knows: whether dispatch may use it
-  (`status`) and which build the worker last reported running. scsim is the one
-  active engine; the legacy worker engine is registered RETIRED — it stays frozen
-  (CLAUDE.md's standing law) and is never offered. A run row names its engine
-  (`simulation_runs.engine_id`) and the build is part of its RunKey.
+  One row per simulation engine the platform knows: whether runs may use it (`status`) and
+  which build the simulation server last reported. `scsim` is the one active engine; the
+  former engine is registered as retired and is never offered. A run names its engine
+  (`simulation_runs.engine_id`), and the build is part of the run's identity.
 owner: engine
 
 natural_key_unique:
@@ -28,13 +27,13 @@ governance:
   audited: false
   rls_enabled: true
   note: >-
-    A registry, not project data: read by everyone through `sim_engines_read`
-    (`USING (true)`, select only), written by no API role. Rows are seeded by the
-    migration; the one runtime writer is `sim_engine_report`, executable by the
-    service role alone (the worker, at boot), which updates the row the worker
-    runs and never creates one. Not audited: a reference table whose rows change
-    by migration, and whose one runtime write is a build report stamped with
-    `reported_at`.
+    A registry, not project data: read by everyone through `sim_engines_read` (`USING
+    (true)`, select only), written by no API role. Rows are seeded by the migration; the one
+    runtime writer is `sim_engine_report`, executable by the service role alone (the worker,
+    at boot), which updates the row the worker runs and never creates one. Not audited: a
+    reference table whose rows change by migration, and whose one runtime write is a build
+    report stamped with `reported_at`. The legacy worker engine stays frozen (CLAUDE.md's
+    standing law). The build is part of the RunKey.
 
 surfaces:
   - page: "SimulationLab.tsx"
@@ -74,14 +73,14 @@ fields:
     type: "text"
     unit: null
     unit_source: none
-    meaning: >-
-      The display name the Lab's engine selector shows (WP 10.5).
+    meaning: "The name the Simulation Lab shows."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "Its engine selector (WP 10.5)."
   version:
     type: "text"
     unit: null
@@ -101,15 +100,15 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The build string, spelled exactly as a run's `code_version` is stamped
-      (`scsim-0.2.8`). Part of every RunKey: a new build makes a new key, so a
-      run on another build is never offered as identical (§4 D245).
+      The build, written exactly as on a run. It is part of a run's identity, so a run on
+      another build is never offered as the same run.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: "Part of every RunKey (§4 D245)."
   status:
     type: "text"
     unit: null
