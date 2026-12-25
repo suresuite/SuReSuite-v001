@@ -104,7 +104,7 @@ describe("WP 6.2 · D49 · a column rename follows the column into its dependent
 
 /** Every inline `CHECK (...)` a live CREATE TABLE or ADD COLUMN writes. */
 function inlineChecksInMigrations() {
-  const out: { migration: string; table: string; text: string }[] = [];
+  const out: { migration: string; table: string; text: string; name?: string }[] = [];
   const TABLE_CONSTRAINT = /^(CONSTRAINT\b|PRIMARY\s+KEY\b|UNIQUE\b|FOREIGN\s+KEY\b|CHECK\b|EXCLUDE\b)/i;
   for (const [file, sql] of files) {
     if (aborted.has(file)) continue;          // its transaction rolled back
@@ -121,7 +121,9 @@ function inlineChecksInMigrations() {
         const at = /\bCHECK\s*\(/i.exec(def);
         if (!at) continue;
         const b = parenBody(def, at.index);
-        if (b) out.push({ migration: file, table: id.name, text: squash(b.body) });
+        // `<col> … CONSTRAINT <name> CHECK (…)`: the name a later DROP will use.
+        const name = /\bCONSTRAINT\s+"?([a-z_][a-z0-9_]*)"?\s*$/i.exec(def.slice(0, at.index))?.[1].toLowerCase();
+        if (b) out.push({ migration: file, table: id.name, text: squash(b.body), name });
       }
     }
   }
@@ -169,7 +171,7 @@ describe("WP 6.2 · D59 · an inline column CHECK is a constraint the artifact r
     const missing = inMigrations
       .filter((c) => artifact.tables.some((t) => t.name === c.table))     // the table still exists
       .filter((c) => !recorded.has(`${c.table}::${c.text}`))
-      .filter((c) => !dropped.has(autoName(c.table, c.text)))
+      .filter((c) => !dropped.has(c.name ?? autoName(c.table, c.text)))
       .map((c) => `${c.table} · CHECK (${c.text.slice(0, 70)}) · ${c.migration}`);
     expect(
       [...new Set(missing)],

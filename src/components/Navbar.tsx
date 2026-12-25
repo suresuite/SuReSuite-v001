@@ -36,6 +36,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { ProjectLogo } from "@/components/ProjectLogo";
 import NavItem, { type NavItemConfig } from "./NavItem";
 
 interface NavbarProps {
@@ -203,13 +204,7 @@ const Navbar = ({ isCollapsed, setIsCollapsed }: NavbarProps) => {
           {!isCollapsed ? (
             <>
               <div className="absolute left-2 right-10 top-0 h-full flex items-center justify-center">
-                <img
-                  src="/logo.png"
-                  alt="ACCURATE"
-                  className="object-contain h-6 w-auto"
-                  width={105}
-                  height={24}
-                />
+                <ProjectLogo className="h-6 w-auto max-w-full" />
               </div>
               <div className="absolute right-2 top-0 h-full flex items-center">
                 <button
@@ -230,11 +225,7 @@ const Navbar = ({ isCollapsed, setIsCollapsed }: NavbarProps) => {
                 title="Expand navigation bar"
                 className="group relative p-2 rounded-md hover:bg-muted hover:text-foreground"
               >
-                <img
-                  src="/logo1.png"
-                  alt="ACCURATE compact"
-                  className="h-6 w-6 object-contain transition-opacity group-hover:opacity-0"
-                />
+                <ProjectLogo compact className="h-6 w-6 transition-opacity group-hover:opacity-0" />
                 <ChevronRight
                   size={14}
                   className="absolute inset-0 m-auto opacity-0 transition-opacity group-hover:opacity-100"

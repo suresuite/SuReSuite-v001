@@ -41,8 +41,8 @@ const WHAT: Record<string, { what: string; care?: string }> = {
     care: "An audience decides what a reader is shown, not what can be downloaded: page text ships with the app. Confidential means super admins plus the people granted Confidential Documentation on the capability screens, which nobody else holds until you grant it.",
   },
   "/admin/settings": {
-    what: "The formal text the application prints about itself — today the credit line in the bar at the bottom of every page.",
-    care: "A change is live for everyone on their next page load, signed in or not. The bar does not appear on a phone, and the landing, getting-started and about pages carry their own credits, which this does not change.",
+    what: "How the application presents itself: which logo package it wears (the sidebar logo, the browser tab icon and the first logo on the landing and about pages) and the credit line in the bar at the bottom of every page.",
+    care: "A change is live for everyone on their next page load, signed in or not. The credit bar does not appear on a phone. SuReSuite's own logo on the sign-in page and in this manual, and the funding logos and credits on the landing, getting-started and about pages, do not follow these settings. A browser may keep showing the old tab icon for a while.",
   },
   "/admin/audit": {
     what: "Who signed in and what they changed, over the last day, week or month — and whether the log itself is intact.",

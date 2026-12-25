@@ -1,7 +1,7 @@
 /**
- * Formal text the app shell prints, editable by a super admin at /admin/settings
- * (`20261225000001`, PLAN.md §4 D323). A setting with no stored row is the default
- * below, which is the only place today's wording is written.
+ * What the app shell says and wears — footer text, logo — editable by a super admin at /admin/settings
+ * (`20261225000001`, `20261226000001`; PLAN.md §4 D323, D324). A setting with no stored row is the default
+ * below, which is the only place today's values are written.
  */
 import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -13,6 +13,8 @@ const db = supabase as any;
 export const SITE_SETTING_DEFAULTS = {
   footer_credit:
     'Developed by **Phu Nguyen** (supervised by **Prof. Dmitry Ivanov**) in the ACCURATE project, funded by the European Union',
+  /** A key of `LOGO_PACKAGES` (`logoPackages.ts`). */
+  logo_package: 'accurate',
 } as const;
 export type SiteSettingKey = keyof typeof SITE_SETTING_DEFAULTS;
 export type SiteSettings = Record<SiteSettingKey, string>;

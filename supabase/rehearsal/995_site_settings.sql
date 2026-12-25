@@ -6,6 +6,8 @@
 --   §3 NO SIDE DOOR: anon cannot write the table, nor read who changed it.
 --   §4 AUDIT: one row per change naming the super admin; a no-op writes none.
 --   §5 RESET: a blank value removes the row, and is audited.
+--   §6 LOGO (`20261226000001`, D324): a package key is stored; one that is not a slug is refused
+--      by the function, and by the table itself.
 
 DO $site$
 DECLARE
@@ -99,6 +101,29 @@ BEGIN
   SELECT count(*) INTO v_n FROM public.admin_audit_logs
    WHERE action = 'site.setting' AND target_id = 'footer_credit' AND actor_user_id = v_super;
   IF v_n <> 2 THEN RAISE EXCEPTION 'SITE/995 §5: % audit rows after the reset, expected 2', v_n; END IF;
+
+  -- ══ §6 · the logo package ══
+  SET LOCAL ROLE anon;
+  PERFORM public.admin_set_site_setting(v_super, 'site-s@example.invalid', 'logo_package', 'eurofmx');
+  SELECT value INTO v_text FROM public.site_settings WHERE setting_key = 'logo_package';
+  RESET ROLE;
+  IF v_text IS DISTINCT FROM 'eurofmx' THEN RAISE EXCEPTION 'SITE/995 §6: the package read %', v_text; END IF;
+  v_code := NULL;
+  BEGIN
+    SET LOCAL ROLE anon;
+    PERFORM public.admin_set_site_setting(v_super, 'site-s@example.invalid', 'logo_package', '../x');
+    RESET ROLE;
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; v_code := SQLERRM;
+  END;
+  IF v_code IS DISTINCT FROM 'invalid logo package ../x' THEN
+    RAISE EXCEPTION 'SITE/995 §6: a bad package key got %', COALESCE(v_code, 'success');
+  END IF;
+  v_code := NULL;
+  BEGIN
+    UPDATE public.site_settings SET value = '../x' WHERE setting_key = 'logo_package';
+  EXCEPTION WHEN check_violation THEN v_code := 'refused';
+  END;
+  IF v_code IS DISTINCT FROM 'refused' THEN RAISE EXCEPTION 'SITE/995 §6: the table took a bad package key'; END IF;
 
   RAISE NOTICE 'SITE/995: site settings hold';
 END $site$;

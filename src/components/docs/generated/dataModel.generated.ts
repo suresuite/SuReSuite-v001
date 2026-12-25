@@ -25,9 +25,9 @@ export type UndescribedGroup = {
 };
 
 /** The contract version these figures came from. §6.4: a version, never a date. */
-export const CONTRACT_VERSION = "a48565afec2c";
+export const CONTRACT_VERSION = "943918c2831c";
 export const ENGINE_VERSION = "0.8.3";
-export const LAST_MIGRATION = "20261225000001_site_settings.sql";
+export const LAST_MIGRATION = "20261226000001_site_logo_package.sql";
 
 export const COUNTS = {
   "tablesInSchema": 96,
@@ -512,7 +512,7 @@ export const TIERS: GlanceTier[] = [
       },
       {
         "table": "site_settings",
-        "grain": "One piece of formal text the app shell prints, as a super admin has set it. A setting with no row is the default built into the app, so an empty table means every text is the built-in one.",
+        "grain": "One setting for how the app shell presents itself, as a super admin has set it. A setting with no row is the default built into the app, so an empty table means every setting is the built-in one.",
         "columns": 4,
         "owner": "platform"
       },

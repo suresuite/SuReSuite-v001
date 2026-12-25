@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { SiteIcons } from '@/components/ProjectLogo';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Suspense, useState, type ReactNode } from 'react';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
@@ -118,6 +119,7 @@ function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <SiteIcons />
       {/* Light-locked: the product has no dark design. forcedTheme pins the class
           regardless of the OS setting or a stale localStorage value. The .dark block
           in index.css is legacy and inert once this is set — do not delete it. */}

@@ -1,6 +1,7 @@
 // Public marketing landing at `/`. No sidebar, no auth required.
 // Authenticated users are redirected to their app home (`/app` when granted).
 
+import { LeadingProjectLogo } from '@/components/ProjectLogo';
 import { Link, Navigate } from 'react-router-dom';
 import { Suspense, useState, useEffect, useRef } from 'react';
 import { lazyChunk } from '@/lib/lazyChunk';
@@ -316,19 +317,9 @@ export default function Landing() {
       {/* Top bar */}
       <header className="sticky top-0 z-40 border-b border-[--hair-rule] bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[min(100%,1152px)] min-[1920px]:max-w-[1320px] min-[2560px]:max-w-[1500px] items-center justify-between px-5 md:h-16 md:px-6">
-          {/* ACCURATE first, then SuReSuite — the project logo leads. */}
+          {/* The project logo chosen at /admin/settings leads, then SuReSuite. */}
           <Link to="/" className="flex items-center gap-2.5 md:gap-4">
-            <img
-              src="/logo1.png"
-              alt="ACCURATE"
-              className="h-[22px] w-auto object-contain md:hidden"
-            />
-            <img
-              src="/logo.png"
-              alt="ACCURATE"
-              className="hidden h-8 w-auto object-contain md:block"
-            />
-            <span aria-hidden className="h-5 w-px bg-border md:h-9" />
+            <LeadingProjectLogo />
             <img
               src="/logo-mark.png"
               alt="SuReSuite — Supply Chain Resilience Suite"

@@ -22,7 +22,7 @@ describe('site settings (§4 D323)', () => {
     select.mockResolvedValueOnce({
       data: [{ setting_key: 'footer_credit', value: 'New' }, { setting_key: 'other', value: 'x' }], error: null,
     });
-    expect(await fetchSiteSettings()).toEqual({ footer_credit: 'New' });
+    expect(await fetchSiteSettings()).toEqual({ ...SITE_SETTING_DEFAULTS, footer_credit: 'New' });
   });
 
   it('the built-in text fits the limit an edited one is held to', () => {
