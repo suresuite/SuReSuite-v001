@@ -91,7 +91,7 @@ const tableData = (env: { kind: string; data: unknown }): Any | null =>
 const pct = (share: number): string => `${(share * 100).toFixed(1)}%`;
 const who = (n: { node_id: string; name?: string | null }): string =>
   n.name && n.name !== n.node_id ? `${n.node_id} (${n.name})` : n.node_id;
-const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+const plural = (n: number, one: string, many = one.endsWith("y") ? `${one.slice(0, -1)}ies` : `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
 // ── N1 · critical nodes ─────────────────────────────────────────────────────
 
@@ -149,7 +149,7 @@ export const criticalSkill: Skill = {
     const drivers = (n: typeof top): string => {
       const bits: string[] = [];
       if (n.sole_source_of.length) bits.push(`it is the only source of ${plural(n.sole_source_of.length, "material")}`);
-      if (n.products_affected) bits.push(`${plural(n.products_affected, "product")} depend on it`);
+      if (n.products_affected) bits.push(`${plural(n.products_affected, "product")} ${n.products_affected === 1 ? "depends" : "depend"} on it`);
       return bits.length ? `; ${bits.join(" and ")}` : "";
     };
     const threshold = pct(s.threshold).replace(".0%", "%");
@@ -212,7 +212,7 @@ function criticalCard(a: {
   const [top, second] = a.nodes;
   const drivers: string[] = [];
   if (top.sole_source_of.length) drivers.push(`it is the only source of ${plural(top.sole_source_of.length, "material")}`);
-  if (top.products_affected) drivers.push(`${plural(top.products_affected, "product")} depend on it`);
+  if (top.products_affected) drivers.push(`${plural(top.products_affected, "product")} ${top.products_affected === 1 ? "depends" : "depend"} on it`);
   const nexus = `${a.summary.nexus_nodes} of ${a.summary.nodes_scored} scored nodes ${a.summary.nexus_nodes === 1 ? "is" : "are"} nexus (at least ${a.threshold} of demand at risk).`;
   const stale = a.prov.is_current === false;
   const steps: BriefAction[] = [
@@ -529,7 +529,7 @@ export const networkSkill: Skill = {
     const data = tableData(env);
     if (!data) return { reply: String(env.data ?? "I couldn't read the network."), parts: [], calls, outcome: env.meta.note === "empty" ? "empty" : "error" };
     const s = data.summary as { nodes: number; by_echelon: Record<string, number>; lanes: Record<string, number>; materials_with_supplier: number; suppliers_per_material: number | null; single_sourced_materials: number; bom_depth: number | null };
-    const roles = Object.entries(s.by_echelon).sort((a, b) => b[1] - a[1]).map(([e, n]) => `${n} ${e}${n === 1 ? "" : "s"}`).join(", ");
+    const roles = Object.entries(s.by_echelon).sort((a, b) => b[1] - a[1]).map(([e, n]) => plural(n, e)).join(", ");
     const lanes = Object.values(s.lanes).reduce((a, b) => a + b, 0);
     let reply = `Your network has ${plural(s.nodes, "node")} (${roles}) and ${plural(lanes, "lane")}.`;
     if (s.suppliers_per_material != null) {

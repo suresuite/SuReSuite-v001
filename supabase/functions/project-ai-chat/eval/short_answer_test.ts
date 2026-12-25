@@ -35,6 +35,11 @@ Deno.test("no recommendation: the headline with its reason, the disruption's bar
   assertEquals(s.actions?.map((a) => a.id), ["retry"]);
 });
 
+Deno.test("a disruption moved in time is compared with the run it was moved from, not with no disruption", () => {
+  const s = of(brief({ outcome: "impact_only", arms: [arm("baseline", "Original run (weeks 30\u201345)", 0.9), arm("reference", "With the disruption", 0.8)] }));
+  assertEquals(s.bars?.rows.map((r) => r.label), ["Original run (weeks 30\u201345)", "With the change"]);
+});
+
 Deno.test("the trust line says the model and its deviations", () => {
   const s = of(brief({ trust: { mode: "model", text: 'follows Validated Model "Q4"', deviations: ["x"] } as never }));
   assertEquals(s.note, 'Follows Validated Model "Q4" \u00b7 1 protocol deviation');

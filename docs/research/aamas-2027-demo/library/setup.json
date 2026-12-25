@@ -1,0 +1,96 @@
+{
+ "name": "One bad quarter",
+ "horizon_days": 560,
+ "replications": 12,
+ "seed": 2027,
+ "crn": true,
+ "warmup_mode": "manual",
+ "warmup_days": 70,
+ "demand_model": {
+  "kind": "triangular"
+ },
+ "disruption_schedule": [
+  {
+   "target": "supplier:S-MCU",
+   "start_day": 210,
+   "duration_days": 112,
+   "magnitude_pct": 99.9
+  }
+ ],
+ "recovery_overrides": {
+  "enabled": true,
+  "detection_lag_days": 7,
+  "coordination": {
+   "nexus_scores": {
+    "M-LABEL": 16426.522538,
+    "S-PRINT": 16426.522538,
+    "M-SEAL": 15865.969097,
+    "M-SHELL": 15865.969097,
+    "S-PLASTIC": 15865.969097,
+    "S-SEAL": 15865.969097,
+    "M-SCREW": 15376.860337,
+    "S-FAST": 15376.860337,
+    "M-CONNECTOR": 10824.593164,
+    "S-CONN": 10824.593164,
+    "M-MCU": 8626.055986,
+    "S-MCU": 8626.055986,
+    "M-CAP": 6770.068836,
+    "M-HARNESS": 6770.068836,
+    "M-SENSOR": 6770.068836,
+    "S-HARNESS": 6770.068836,
+    "S-PASSIVE": 6770.068836,
+    "S-SENS": 6770.068836,
+    "M-PCB": 3733.306796,
+    "S-PCB": 3733.306796,
+    "S-MCU2": 0
+   },
+   "enabled": true,
+   "key_customers": [
+    "C-ASSEMBLY"
+   ],
+   "risk_signals": [
+    {
+     "target_id": "T2-X",
+     "sensed_week": 22,
+     "status": "verified",
+     "duration_weeks": 14,
+     "onset_delay_weeks": 8
+    }
+   ],
+   "exposure_map": [
+    {
+     "upstream_id": "T2-X",
+     "supplier_id": "S-MCU",
+     "confidence": "verified"
+    }
+   ],
+   "demand_signals": [
+    {
+     "product_id": "P-CONTROL",
+     "customer_id": "C-ASSEMBLY",
+     "sensed_week": 26,
+     "start_week": 34,
+     "duration_weeks": 12,
+     "factor_estimate": 1.7
+    }
+   ],
+   "managers": true,
+   "prep_ranking": "nexus",
+   "prep_budget": 5000,
+   "overtime": true,
+   "pushout": true,
+   "pullin": true,
+   "early_confirmation": true,
+   "rehearsal": true
+  },
+  "demand_shocks": [
+   {
+    "product_id": "P-CONTROL",
+    "customer_id": "C-ASSEMBLY",
+    "start_week": 34,
+    "duration_weeks": 12,
+    "factor": 1.8
+   }
+  ]
+ }
+}

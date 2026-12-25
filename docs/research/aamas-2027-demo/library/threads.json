@@ -1,0 +1,234 @@
+[
+ {
+  "topic": "Network",
+  "ask": [
+   "Describe my supply chain network.",
+   "How big is my supply chain?",
+   "How many suppliers per material do we have?",
+   "Which supplier is most critical?",
+   "Is Kestrel Microsystems critical?",
+   "Is Orrin Semiconductor critical?",
+   "Which parts are most critical?",
+   "What does nexus mean?",
+   "Who is the biggest hub in my network?",
+   "Which material has the highest betweenness?"
+  ]
+ },
+ {
+  "topic": "Stress test",
+  "ask": [
+   "What did the stress test show?",
+   "Which material hurts most in the stress test?",
+   "What does the stress test say about a 4-week disruption?",
+   "What does the stress test say about a 9-week disruption?",
+   "Does the stress test agree with the critical node ranking?",
+   "I have €5,000 for resilience. Where should I invest?",
+   "How should I spend my budget to protect the supply chain?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
+   "What if Kestrel is disrupted for 16 weeks from week 30?"
+  ]
+ },
+ {
+  "topic": "Agents",
+  "ask": [
+   "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
+   "What did the agents do?",
+   "Why did they refuse more?",
+   "Why did procurement order from Orrin?",
+   "What did the agents do in week 10?",
+   "What did the agents do in week 30?",
+   "What did the agents do in week 31?",
+   "What did the agents do in week 37?",
+   "What did the agents do in week 38?",
+   "What did the agents do in week 40?",
+   "What did the agents do in week 41?",
+   "Why did financial control refuse in week 31?",
+   "What if the disruption at Kestrel started two weeks earlier?",
+   "What if the disruption at Kestrel lasted four weeks longer?"
+  ]
+ },
+ {
+  "topic": "Evidence",
+  "inspect": false,
+  "ask": [
+   "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
+   "Is the difference real?",
+   "How confident are you?",
+   "What did the last run show?",
+   "Compare the last two runs",
+   "Why did fill rate drop?",
+   "How many replications do I need?",
+   "How long should the warm-up be?",
+   "Is my run done?",
+   "Which runs were exploratory?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Kestrel is disrupted for 4 weeks from week 30. What should we do?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Kestrel is disrupted for 8 weeks from week 30. What should we do?",
+   "What if Kestrel is disrupted for 8 weeks from week 30?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Kestrel is disrupted for 12 weeks from week 30. What should we do?",
+   "What if Kestrel is disrupted for 12 weeks from week 30?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Lumora Circuit Works is disrupted for 12 weeks from week 30. What should we do?",
+   "What if Lumora Circuit Works is disrupted for 12 weeks from week 30?",
+   "How did the agents respond to the disruption?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Vantor Passive Components is disrupted for 12 weeks from week 30. What should we do?",
+   "What if Vantor Passive Components is disrupted for 12 weeks from week 30?",
+   "What did the agents do?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Tessaro Connectors is disrupted for 12 weeks from week 30. What should we do?",
+   "What if Tessaro Connectors is disrupted for 12 weeks from week 30?",
+   "What did the agents do?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Halong Cable Systems is disrupted for 12 weeks from week 30. What should we do?",
+   "What if Halong Cable Systems is disrupted for 12 weeks from week 30?",
+   "What did the agents do?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Dorado Sensor Tech is disrupted for 12 weeks from week 30. What should we do?",
+   "What if Dorado Sensor Tech is disrupted for 12 weeks from week 30?",
+   "What did the agents do?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Brannock Polymers is disrupted for 12 weeks from week 30. What should we do?",
+   "What if Brannock Polymers is disrupted for 12 weeks from week 30?",
+   "What did the agents do?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Moravia Rubber Seals is disrupted for 12 weeks from week 30. What should we do?",
+   "What if Moravia Rubber Seals is disrupted for 12 weeks from week 30?",
+   "What did the agents do?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Eisenau Fasteners is disrupted for 12 weeks from week 30. What should we do?",
+   "What if Eisenau Fasteners is disrupted for 12 weeks from week 30?",
+   "What did the agents do?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Neckar Label Print is disrupted for 12 weeks from week 30. What should we do?",
+   "What if Neckar Label Print is disrupted for 12 weeks from week 30?",
+   "What did the agents do?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Orrin Semiconductor is disrupted for 12 weeks from week 30. What should we do?",
+   "What if Orrin Semiconductor is disrupted for 12 weeks from week 30?",
+   "What did the agents do?"
+  ]
+ },
+ {
+  "topic": "Sensitivity",
+  "ask": [
+   "How sensitive are we to the length of the Kestrel disruption from week 30?"
+  ]
+ },
+ {
+  "topic": "Sensitivity",
+  "ask": [
+   "How sensitive are we to the length of the Neckar Label Print disruption from week 30?"
+  ]
+ },
+ {
+  "topic": "Sensitivity",
+  "ask": [
+   "How sensitive are we to the length of the Lumora Circuit Works disruption from week 30?"
+  ]
+ },
+ {
+  "topic": "Evidence",
+  "ask": [
+   "Can I run a simulation?",
+   "What can you do?",
+   "What is the optimal safety stock?",
+   "What is fill rate?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Kestrel is disrupted for 20 weeks from week 30. What should we do?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Kestrel is disrupted for 26 weeks from week 30. What should we do?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "Kestrel is disrupted for 12 weeks from week 50. What should we do?"
+  ]
+ },
+ {
+  "topic": "Budget",
+  "ask": [
+   "How do I mitigate a Neckar Label Print outage for 9 weeks from week 26 with the planning agents and a budget of €5000?"
+  ]
+ },
+ {
+  "topic": "Decision",
+  "ask": [
+   "What happens if we lose our most critical supplier for 12 weeks from week 30, and what should we do?"
+  ]
+ },
+ {
+  "topic": "Sensitivity",
+  "ask": [
+   "How sensitive are we to the start of the Kestrel disruption for 12 weeks?"
+  ]
+ }
+]

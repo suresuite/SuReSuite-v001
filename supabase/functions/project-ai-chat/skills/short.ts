@@ -36,9 +36,11 @@ export function percents(values: number[]): string[] {
 function bars(brief: DecisionBriefData): ShortAnswerData["bars"] {
   const by = (role: "baseline" | "reference") => brief.arms.find((a) => a.role === role && a.state === "done")?.value ?? null;
   const pick = brief.outcome === "recommend" ? brief.arms.find((a) => a.recommended) : undefined;
+  // "What if it started two weeks earlier?" is measured against the disrupted run it was moved from.
+  const moved = brief.arms.find((a) => a.role === "baseline" && /^Original run\b/.test(a.label));
   const rows: Array<[string, BriefFigure | null]> = pick
     ? [["No response", by("reference")], [`With ${pick.label === PLANNING_AGENTS_LABEL ? "the planning agents" : pick.label}`, pick.value]]
-    : [["No disruption", by("baseline")], ["With the disruption", by("reference")]];
+    : [[moved?.label ?? "No disruption", by("baseline")], [moved ? "With the change" : "With the disruption", by("reference")]];
   const raws = rows.map(([, f]) => f?.raw ?? null);
   if (raws.some((v) => v === null || v < 0)) return undefined;
   const values = raws as number[], share = VOCABULARY.kpi.find((k) => k.key === brief.question.kpi.key)?.unit === "fraction" && values.every((v) => v <= 1);
