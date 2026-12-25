@@ -106,7 +106,7 @@
   "base_scenario_id": "55555555-5555-4555-8555-555555555502",
   "acknowledge_warnings": false,
   "title": "Decision study: supplier S-MCU outage (lead-time delay), weeks 30–45",
-  "question": "What if Kestrel Microsystems is disrupted for 16 weeks from week 30, and what should we do? Include the planning agents, as exploratory.",
+  "question": "Kestrel is disrupted for 16 weeks from week 30. What should we do? — Run it anyway as exploratory",
   "policy_version_label": "Control tower demo",
   "policy_version_created_at": 1,
   "newer_version_exists": false,
@@ -124,7 +124,7 @@
   {
    "kind": "user_message",
    "ref": "thread:33333333-3333-4333-8333-333333333333",
-   "quote": "What if Kestrel Microsystems is disrupted for 16 weeks from week 30, and what should we do? Include the planning agents, as exploratory."
+   "quote": "Kestrel is disrupted for 16 weeks from week 30. What should we do? — Run it anyway as exploratory"
   }
  ],
  "provenance": "llm_drafted",
@@ -167,6 +167,6 @@
  },
  "created_by": "22222222-2222-4222-8222-222222222222",
  "reviewed_by": "22222222-2222-4222-8222-222222222222",
- "applied_at": "2026-12-25T01:29:34.569000+00:00",
- "expires_at": "2027-01-08T01:29:34.569000+00:00"
+ "applied_at": "2026-12-25T01:56:56.269499+00:00",
+ "expires_at": "2027-01-08T01:56:56.269499+00:00"
 }
