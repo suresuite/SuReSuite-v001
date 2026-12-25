@@ -7,9 +7,9 @@ from kokoro_onnx import Kokoro
 script, out, models = map(Path, sys.argv[1:4])
 steps = [[h.strip(), [l.strip() for l in body.splitlines() if l.strip()]] for h, body in
          re.findall(r"^## (.+)\n((?:(?!## ).*\n?)*)", re.sub(r"<!--.*?-->", "", script.read_text(), flags=re.S), flags=re.M)]
-voice, speed = os.environ.get("VOICE", "af_heart"), float(os.environ.get("VOICE_SPEED", "1.18"))
+voice, speed = os.environ.get("VOICE", "am_michael"), float(os.environ.get("VOICE_SPEED", "1.25"))
 tts, rate = Kokoro(str(models / "kokoro-v1.0.onnx"), str(models / "voices-v1.0.bin")), 24000
-SAY = {"SuReSuite": "Sure Suite", "Replan": "Re-plan", "replan": "re-plan", "FIPA": "Feepa", "LLM": "L L M"}  # how a name is spoken; the subtitle keeps the written form
+SAY = {"SuReSuite": "Sure Suite", "Replan": "Re-plan", "replan": "re-plan", "FIPA": "Feepa", "an LLM": "a language model", "LLM": "language model"}  # how a name is spoken; the subtitle keeps the written form
 SLOW, HOLD = 0.93, 0.35  # a line that ends with "(slow)": spoken 7% slower, then the picture stays a little longer
 silence = lambda s: np.zeros(int(s * rate), dtype=np.float32)
 LEAD, GAP = 1.1, 0.45  # the short break before a part, and the pause after the sentence that leads to it ("> ..." below the heading)

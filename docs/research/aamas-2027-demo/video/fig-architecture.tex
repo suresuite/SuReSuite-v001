@@ -1,0 +1,97 @@
+% Fig. 1, the SuReSuite platform: four components, named as in the System
+% Architecture section. House style of the INCOM paper: a grey card is an AI model, a white card with
+% an ink border is deterministic code, black is a person, blue is a test in the digital
+% shadow, red is a rejection. The purple AI badge marks the two agents that consult an
+% LLM advisor in the agentic AI option; without it the team is rule-based.
+% The multi-agent system is the core of the paper: its band alone has a warm tint and an outline.
+\definecolor{ssTeam}{HTML}{C98A00}
+\definecolor{ssTeamFill}{HTML}{FFF4D6}
+\definecolor{ssAgentic}{HTML}{7C3AED}
+\providecommand{\aibadge}[1]{%
+  \node[circle,fill=ssAgentic,text=white,inner sep=0pt,minimum size=0.28cm,
+        font=\sffamily\fontsize{4.5}{5}\selectfont\bfseries] at (#1) {AI};}
+\begin{tikzpicture}[ss]
+  % ---- the platform
+  \draw[frame] (0.0,0.3) rectangle (10.9,9.55);
+
+  \begin{scope}[shift={(0,0.3)}]
+  % ================= data and governance
+  \fill[band] (0.1,0.3) rectangle (10.8,1.65);
+  \node[head,text=ssInk] at (0.3,1.53) {\sshead{Data and governance}};
+  \ssbox{code}{dat}{0.3}{0.42}{3.0}{0.8}{\sst{Supply chain data}\\ \sss{versioned}}
+  \ssbox{code}{gov}{3.6}{0.42}{3.7}{0.8}{\sst{Role-based access}\\ \sss{user, data owner, modeler}}
+  \ssbox{code}{aud}{7.6}{0.42}{3.0}{0.8}{\sst{Audit log}\\ \sss{records data changes}}
+
+  % ================= simulation engine
+  \fill[band] (0.1,1.8) rectangle (10.8,4.15);
+  \node[head,text=ssInk] at (0.3,4.03) {\sshead{Simulation engine}};
+  \ssbox{world}{sup}{0.3}{2.9}{2.0}{0.8}{\sst{Suppliers}\\ \sss{agents}}
+  \ssbox{world}{plant}{2.8}{2.9}{2.0}{0.8}{\sst{Focal plant}}
+  \ssbox{world}{cus}{5.3}{2.9}{2.0}{0.8}{\sst{Customers}\\ \sss{agents}}
+  % physical flow downstream (solid), information flow back upstream (dashed): quiet
+  \tikzset{quiet/.style={-{Stealth[length=3pt,width=2.4pt]},line width=0.35pt,draw=ssGrey,
+    shorten >=1.5pt,shorten <=1.5pt}}
+  \foreach \a/\b in {sup/plant, plant/cus} {
+    \draw[quiet] ([yshift=3.5pt]\a.east) -- ([yshift=3.5pt]\b.west);
+    \draw[quiet,dash pattern=on 1.6pt off 1.2pt] ([yshift=-3.5pt]\b.west) -- ([yshift=-3.5pt]\a.east);
+  }
+  % the planning policies the engine applies, quiet
+  \foreach \t [count=\i from 0] in {{sourcing\\policies}, {production\\policies},
+      {inventory\\control policies}, {demand mgmt.\\policies}}
+    \node[card,fill=white,draw=ssHair,line width=0.4pt,minimum width=1.66cm,
+          minimum height=0.64cm,text width=1.6cm,inner sep=1pt,font=\sffamily\tiny,
+          text=ssMute] at (0.3+1.78*\i,2.0) {\t};
+  \ssbox{code,used}{shadow}{8.1}{2.0}{2.5}{1.7}{\sst{Digital shadow}\\[2pt]
+    \sss{uses the agents'}\\ \sss{current estimates}}
+
+  % ================= the weekly planning cycle joins the agents and the engine
+  \draw[-{Stealth[length=5pt,width=4.4pt]},line width=1.1pt,draw=ssInk] (0.75,4.15) -- (0.75,4.8);
+  \node[lab,anchor=west] at (0.8,4.475) {state, signals};
+  \node[ask,font=\sffamily\scriptsize\bfseries,inner sep=2.5pt,anchor=center] at (4.05,4.475) {weekly planning cycle};
+  \draw[-{Stealth[length=5pt,width=4.4pt]},line width=1.1pt,draw=ssInk] (6.95,4.8) -- (6.95,4.15);
+  \node[lab,anchor=east] at (6.9,4.475) {plan, orders};
+
+  \end{scope}
+
+  % ================= multi-agent system
+  \draw[band,fill=ssTeamFill,draw=ssTeam,line width=1.2pt] (0.1,5.1) rectangle (10.8,7.3);
+  \node[head,text=ssInk] at (2.7,7.18) {\sshead{Multi-agent system}};
+  \ssbox{code}{risk}{0.3}{6.15}{2.2}{0.65}{\sst{Risk sensor}}
+  \ssbox{code}{net}{2.7}{6.15}{2.2}{0.65}{\sst{Network analyst}}
+  \ssbox{code}{fin}{5.1}{6.15}{2.2}{0.65}{\sst{\mbox{Financial control}}}
+  \ssbox{code}{proc}{0.3}{5.3}{2.2}{0.65}{\sst{Procurement}}
+  \ssbox{code}{prod}{2.7}{5.3}{2.2}{0.65}{\sst{Production}}
+  \ssbox{code}{ful}{5.1}{5.3}{2.2}{0.65}{\sst{Fulfillment}}
+  \ssbox{code}{lead}{8.1}{5.3}{2.5}{1.5}{\sst{Planning lead}\\ \sss{coordinates}}
+  \draw[both] (7.3,6.05) -- (8.1,6.05);
+  \aibadge{$(risk.north east)+(-0.05,-0.05)$}
+  \aibadge{$(lead.north east)+(-0.05,-0.05)$}
+  % the weekly test of alternative plans
+  \draw[both,draw=ssAccent] (9.35,5.3) -- (9.35,4.0)
+    node[lab,pos=0.52,anchor=east,align=right,text=ssAccent] {tests plans};
+
+  % ================= LLM advisors
+  \fill[band] (0.1,7.95) rectangle (10.8,9.4);
+  \node[head,text=ssInk] at (0.3,9.28) {\sshead{LLM advisors}};
+  \aibadge{2.55,9.19}
+  \node[lab,anchor=west,inner sep=0pt] at (2.75,9.19) {agentic AI option};
+  \ssbox{ai}{radv}{0.3}{8.07}{2.5}{0.85}{\sst{Risk advisor}\\ \sss{estimates impact}}
+  \ssbox{ai}{padv}{3.5}{8.07}{2.7}{0.85}{\sst{Planning advisor}\\ \sss{selects parameters}}
+  \ssbox{code,used}{gate}{7.6}{8.07}{3.0}{0.85}{\sst{Simulation check}\\ \sss{in the digital shadow}}
+  \draw[flow] (1.4,8.07) -- (1.4,6.8) node[lab,pos=0.45,anchor=west] {estimate};
+  \draw[flow] ([yshift=5pt]padv.east) -- ([yshift=5pt]gate.west) node[lab,midway,above] {proposal};
+  \draw[stop] ([yshift=-5pt]gate.west) -- ([yshift=-5pt]padv.east) node[rlab,midway,below] {rejected};
+  \draw[flow] (9.35,8.07) -- (9.35,6.8) node[lab,pos=0.45,anchor=east] {accepted};
+
+  % ================= the user and the LLM assistant, above the platform
+  \ssbox{person}{plan}{0.3}{10.05}{4.4}{0.9}{\sst{User}\\ \sss{supply chain planner or manager}}
+  \ssbox{ai}{asst}{6.2}{10.05}{4.4}{0.9}{\sst{LLM assistant}\\ \sss{answers why and what-if questions}}
+  \draw[both] (plan.east) -- (asst.west) node[lab,midway,above] {asks};
+  \draw[flow] (2.5,10.05) -- (2.5,9.55) node[lab,midway,right] {scenario};
+  % every message and decision goes to the trace the assistant reads
+  \draw[flow] (10.8,6.05) -- (11.25,6.05) -- (11.25,10.5) -- (asst.east);
+  \node[lab,rotate=90,fill=white,inner sep=1pt] at (11.25,8.3) {decision trace};
+
+  \node[anchor=east,fill=ssInk,text=white,rounded corners=1.6pt,inner xsep=6pt,inner ysep=3pt,
+        font=\sffamily\scriptsize\bfseries] at (10.6,0.3) {SuReSuite platform};
+\end{tikzpicture}

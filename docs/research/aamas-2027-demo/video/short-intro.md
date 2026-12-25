@@ -11,15 +11,8 @@ The plant serves two customers, one of them a key customer.
 If one material is missing, the plant cannot produce.
 Only the microcontroller has an alternative supplier. (slow)
 
-## Use case 1 | A supplier is disrupted.
-Use case 1: Kestrel, the main supplier of the microcontroller, is disrupted. (slow)
-
-## Use case 2 | A disruption signal arrives.
-Use case 2: a tier-2 supplier sends a disruption signal, eight weeks ahead. (slow)
-
-## Use case 3 | A key customer orders more.
-Use case 3: no supplier is disrupted, but the key customer orders 80 percent more. (slow)
+## Use cases | Three use cases show how the agents plan.
+We show three use cases: a supplier disruption, an early signal, and business as usual. (slow)
 
 ## Agents | Seven planning agents support the user.
 In each use case, seven planning agents work together.
-The user selects a use case and follows every decision.

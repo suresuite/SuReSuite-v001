@@ -18,7 +18,8 @@ The video has eight parts: title page with introduction and content, platform an
 | Font | Calibri (Carlito on Linux) |
 | Size | On a slide of 13.33 inches: section name 16 pt, title 24 pt bold, text 18 to 20 pt; first page 24 and 32 pt bold, dark red, on a pink band. In a video of 1280 px, 1 pt = 1.33 px |
 | Break | Before each part of a video: the title of the part on a high pink band (320 of 720 px), while the voice leads to it ("Now let us move to use case 2. In this use case, we ..."), the real page below, the other use cases faded. One part blends into the next (0.8 s); a page changes with a blend (0.3 s), never with a stop, a flash or a very long scroll |
-| Header | Small black section name; below it a red bold title (`E30615`), left, a full sentence |
+| Header | Small black section name; below it a red bold title (`E30615`), left, a full sentence. Left of it, a large white number of the part, as in the content slide: 1 platform, 2 demo supply chain, 3 use cases, 4 LLM user interface; no number in the introduction. The steps at the top right: 12 pt, not bold, the active one red |
+| Voice | Male (`am_michael`). "LLM" on the screen is spoken as "language model" |
 | Band | Pink `FFEBF0`: title band and the part that matters |
 | Boxes | Black heading with white bold text on a light grey body `F2F2F2`; square corners |
 | Numbers | Small red circle on the corner of the box |

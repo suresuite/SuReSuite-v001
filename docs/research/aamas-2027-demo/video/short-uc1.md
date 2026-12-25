@@ -26,5 +26,4 @@ The fill rate rises from 76 to 100 percent.
 
 ## Control | The user sets the limits and traces every decision.
 The user sets the rules and limits of each agent, such as the highest price. (slow)
-Every message and decision is recorded.
-So the user can trace each result back to the agents. (slow)
+Every message is recorded, so the user can trace each result back to the agents. (slow)

@@ -8,6 +8,6 @@ In SuReSuite, planning agents prepare for a disruption and respond to it. (slow)
 The user sets their limits, and traces every decision. (slow)
 
 ## Content | Content of this video
-First, we show the platform and its agents. (slow)
-Then, we introduce the demo supply chain and three use cases. (slow)
+First, we show the platform and its agents.
+Then, we introduce the demo supply chain and three use cases.
 Finally, we show an LLM user interface, and the key takeaways. (slow)

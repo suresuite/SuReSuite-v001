@@ -3,7 +3,7 @@
 // and numbers are those of the demo project. On top of the page this file only leaves out messages the story does not need
 // (the others keep the number the page gives them), fades the parties that do not talk, and draws a red frame.
 // Use case 3 runs the simulation live. The film leaves out the waiting time, and says so on the screen.
-// The clip "platform" is the only one without the Control Tower: it shows Fig. 1 of the paper (<work-dir>/architecture.png) and the points for the reviewers.
+// The clip "platform" is the only one without the Control Tower: it shows the architecture (<work-dir>/architecture.png) and the points for the reviewers.
 // "chat" shows the Project Intelligence page. There is no server here: this file answers its requests, with chat-answers.json.
 // "welcome" and "close" are pages in the style of the author's slides, with pictures cut from the other clips (<work-dir>/pic-*.jpg).
 // The film is real 4K. No computer films that at full speed, so everything runs SLOW times slower and plays at normal speed.
@@ -18,7 +18,7 @@ const out = process.argv[2], CLIP = process.argv[3] ?? "uc1", voice = JSON.parse
 const BASE = process.env.DEMO_URL ?? "http://127.0.0.1:5199", W = 1280, H = 720, DSF = 3, SLOW = Number(process.env.SLOW ?? 8), HERE = dirname(fileURLToPath(import.meta.url));
 const STEPS = [...new Set(L.map((l) => l.name))];
 
-const SETUP = ({ steps, SLOW }) => {
+const SETUP = ({ steps, SLOW, number }) => {
   const TOP = 104, BOTTOM = 92, BAND = 320, css = document.createElement("style");
   css.textContent = `
   html{scrollbar-width:none;overflow:hidden!important} ::-webkit-scrollbar{display:none} html,body{background:#ebebeb!important}
@@ -28,7 +28,9 @@ const SETUP = ({ steps, SLOW }) => {
   #cHead{position:fixed;inset:0 0 auto 0;height:${TOP}px;background:#ffebf0;z-index:100010;padding:17px 104px}
   /* the sizes of the slides: 1 pt = 1.333 px. Section 16 pt, title 24 pt bold, text 20 pt, first page 24 and 32 pt, here a quarter larger */
   #cHead p{margin:0;font-size:21.3px;line-height:1.25;color:#000} #cHead h1{letter-spacing:0;margin:5px 0 0;font-size:32px;line-height:1.1;font-weight:700;color:#e30615}
-  #cHead ol{position:absolute;right:104px;top:17px;margin:0;padding:0;list-style:none;display:flex;gap:20px;line-height:1.25;font-size:18.7px;color:#8c7a7e} #cHead li.on{color:#c00000;font-weight:700;border-bottom:3px solid #c00000}
+  #cHead ol{position:absolute;right:52px;top:14px;margin:0;padding:0;list-style:none;display:flex;gap:20px;line-height:1.4;font-size:16px;color:#7f7f7f} #cHead li.on{color:#c00000}
+  /* the large white number of the part, as on the slides */
+  #cHead em{position:absolute;left:20px;top:0;width:78px;font:700 106.7px/104px Calibri,Carlito,sans-serif;text-align:center;color:#fff}
   [data-state].fixed.inset-0:not([data-testid]){background:rgba(235,235,235,.8)!important}
   #cSub{position:fixed;inset:auto 0 0 0;height:${BOTTOM + 24}px;z-index:100010;display:flex;align-items:flex-end;justify-content:center;padding:0 60px 24px;text-align:center;font-size:26.7px;line-height:1.2;color:#000;background:linear-gradient(rgba(235,235,235,0),#ebebeb 26px)}
   #cNote{position:fixed;left:56px;bottom:112px;z-index:100011;padding:4px 12px;background:#fff;border:1px solid #c00000;color:#c00000;font:700 21.3px Calibri,Carlito,sans-serif;opacity:0;transition:opacity .25s} .cHide{visibility:hidden}
@@ -43,7 +45,7 @@ const SETUP = ({ steps, SLOW }) => {
   css.textContent = window.slowly(css.textContent, SLOW); document.querySelectorAll("style[data-film]").forEach((e) => { e.textContent = window.slowly(e.textContent, SLOW); });
   document.head.append(css);
   const add = (id, h = "") => { const e = document.createElement("div"); e.id = id; e.innerHTML = h; document.body.append(e); return e; };
-  const head = add("cHead", `<p></p><h1></h1><ol>${steps.map((x) => `<li>${x}</li>`).join("")}</ol>`), sub = add("cSub"), veil = add("cVeil"), ring = add("cRing"), note = add("cNote"), rip = add("cRip"), plate = add("cPlate"), title = add("cTitle", "<p></p><h2></h2>");
+  const head = add("cHead", `<p></p><h1></h1><ol>${steps.map((x) => `<li>${x}</li>`).join("")}</ol><em>${number}</em>`), sub = add("cSub"), veil = add("cVeil"), ring = add("cRing"), note = add("cNote"), rip = add("cRip"), plate = add("cPlate"), title = add("cTitle", "<p></p><h2></h2>");
   const cur = add("cCur", '<svg viewBox="0 0 24 24"><path d="M4 2l15 11.5-6.6.9 3.7 7-2.9 1.5-3.6-7L4 21z" fill="#000" stroke="#fff" stroke-width="1.6"/></svg>');
   const root = document.getElementById("root"), wait = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   const all = (q) => [q].flat().flatMap((s) => { const f = [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length); if (!f.length) throw new Error(`not on the page: ${s}`); return f; });
@@ -104,8 +106,8 @@ const SETUP = ({ steps, SLOW }) => {
 const browser = await chromium.launch({ args: [`--force-device-scale-factor=${DSF}`] }), ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DSF });
 if (process.env.PYODIDE_DIR) await ctx.route("https://cdn.jsdelivr.net/pyodide/**", (x) => { const f = join(process.env.PYODIDE_DIR, new URL(x.request().url()).pathname.split("/").pop()); if (!existsSync(f)) return x.abort(); return x.fulfill({ body: readFileSync(f), contentType: /js$/.test(f) ? "text/javascript" : /wasm$/.test(f) ? "application/wasm" : /json$/.test(f) ? "application/json" : "application/octet-stream", headers: { "access-control-allow-origin": "*" } }); });
 const page = await ctx.newPage();
-/** The parts of the architecture picture: left, top, width, height, in pixels of a picture that is 908 px wide. */
-const PARTS = { all: [0, 0, 908, 829], user: [42, 6, 331, 82], assistant: [515, 6, 339, 82], trace: [857, 40, 46, 363], advisors: [28, 143, 841, 130], propose: [42, 182, 395, 80], check: [515, 182, 339, 80], team: [28, 305, 841, 196], agents: [42, 355, 810, 84], fipa: [462, 468, 394, 24], cycle: [28, 503, 841, 58], week: [353, 517, 190, 32], engine: [28, 565, 841, 215], chain: [42, 611, 536, 68], suppliers: [42, 611, 158, 68], customers: [420, 611, 158, 68], access: [613, 611, 241, 158] };
+/** The parts of the architecture picture: left, top, width, height, in pixels of a picture that is 1026 px wide. */
+const PARTS = { user: [60, 6, 382, 78], assistant: [572, 6, 382, 78], advisors: [43, 140, 929, 126], propose: [60, 182, 513, 75], check: [693, 182, 262, 75], team: [42, 322, 930, 193], agents: [60, 365, 895, 132], week: [282, 524, 208, 36], engine: [43, 570, 929, 204], suppliers: [66, 619, 163, 54], customers: [500, 619, 163, 54], shadow: [736, 608, 219, 150], access: [346, 824, 323, 70] };
 /** The points for the reviewers, in the author's style: black headings with a red number, a grey body, long dashes, dark blue emphasis. */
 const POINTS = [
   ["Technology", ["Web platform for planners and managers", "LLM advisors, agent team, simulation engine", "Role-based access and versioned data"]],
@@ -115,21 +117,21 @@ const POINTS = [
   ["Impact", ["<b>Shorter planning cycles:</b> a new plan every week", "<b>Fewer lost sales:</b> fill rate 76 % → 100 % (pilot)", "<b>Informed decisions:</b> compare plans first"]],
 ];
 const pic = (n) => `<img src="data:image/jpeg;base64,${readFileSync(join(out, `pic-${n}.jpg`)).toString("base64")}">`;
-const SLIDE = `<style data-film>*{box-sizing:border-box} #root{width:1280px;height:720px;position:relative;font-family:Calibri,Carlito,sans-serif;color:#000;font-size:24px;line-height:1.25} #root section{position:absolute;inset:0;opacity:0;transition:opacity .45s} #root section.on{opacity:1}
+const SLIDE = `<style data-film>*{box-sizing:border-box} body{margin:0} #root{width:1280px;height:720px;position:relative;font-family:Calibri,Carlito,sans-serif;color:#000;font-size:24px;line-height:1.25} #root section{position:absolute;inset:0;opacity:0;transition:opacity .45s} #root section.on{opacity:1}
   .hd{position:relative;margin:0;height:44px;padding:0 20px 0 30px;background:#000;color:#fff;font-size:26.7px;line-height:43px;font-weight:700} .hd em{position:absolute;left:-14px;top:-7px;width:29px;height:29px;border-radius:50%;background:#e30615;color:#fff;font:700 18.7px/29px Calibri,Carlito,sans-serif;text-align:center}
-  .col{position:absolute;top:128px;width:350px;opacity:0;transition:opacity .45s} .on .col.on{opacity:1} .col img{display:block;width:350px;height:210px;object-fit:cover;background:#fff} .col ul,.bx ul{margin:0;padding:14px 10px 16px 22px;background:#f2f2f2;list-style:none} .col ul{height:176px} .col li,.bx li{position:relative;padding:4px 0 6px 34px} .col li:before,.bx li:before{content:"—";position:absolute;left:0}
+  .col{position:absolute;top:172px;width:330px;opacity:.3;transition:opacity .45s} .on .col.on{opacity:1} .col img{display:block;width:330px;height:198px;object-fit:cover;background:#fff} .col ul,.bx ul{margin:0;padding:14px 10px 16px 22px;background:#f2f2f2;list-style:none} .col ul{height:110px;padding-top:16px} .col li{white-space:nowrap} .col li,.bx li{position:relative;padding:4px 0 6px 34px} .col li:before,.bx li:before{content:"—";position:absolute;left:0}
   .row{position:absolute;left:104px;width:500px;opacity:.3;transition:opacity .4s} .row.on{opacity:1} .row p{margin:0;padding:8px 14px 0 30px;height:48px;background:#f2f2f2;white-space:nowrap}
-  .shot{position:absolute;left:650px;top:128px;width:578px;height:466px;opacity:0;transition:opacity .45s} .shot.on{opacity:1} .shot img{width:578px;height:466px;object-fit:cover;object-position:0 0;display:block} b.c{color:#c00000}
+  .shot{position:absolute;left:650px;width:578px;display:block}
   .bx{position:absolute;top:350px} .bx p{margin:0;padding:14px 20px 0;background:#f2f2f2;font-size:21.3px} .bx li{font-size:21.3px} .bx i{color:#0e08a0}</style>`;
 /** The pages without a screen of the platform: title page, introduction, content, and the last page. */
 const SLIDES = {
   welcome: () => { const col = (n, x, h, l) => `<div class="col" id="c${n}" style="left:${x}px"><h3 class="hd"><em>${n}</em>${h}</h3>${pic(`c${n}`)}<ul>${l.map((t) => `<li>${t}</li>`).join("")}</ul></div>`, rows = [["Platform and agents", "Architecture, techniques, novelty, impact", 1], ["Demo supply chain", "One plant, eleven suppliers, two customers", 2], ["Three use cases", "Supplier disruption, signal, business as usual", 3], ["LLM user interface", "Questions in natural language", 4]];
     return `${SLIDE}<div id="root"><section class="on" id="s0"><div style="position:absolute;left:104px;top:372px"><p style="margin:0;font-size:32px;font-weight:700">Phu Nguyen<br>Prof. Dr. Dmitry Ivanov</p><p style="margin:20px 0 0">Digital Supply Chain AI Lab<br>Berlin School of Economics and Law (HWR Berlin), Germany</p><p style="margin:34px 0 0;color:#c00000;font-weight:700">Demonstration at AAMAS 2027</p></div></section>
-    <section id="s1">${col(1, 104, "Problem", ["Supply chains are often disrupted", "Traditional planning reacts slowly"])}${col(2, 465, "Planning agents", ["Prepare for a disruption", "Respond, negotiate, and replan every week"])}${col(3, 826, "User in control", ["Sets the limits of the agents", "Traces every decision"])}</section>
-    <section id="s2">${rows.map(([h, t, n], i) => `<div class="row" id="r${n}" style="top:${128 + i * 122}px"><h3 class="hd"><em>${n}</em>${h}</h3><p>${t}</p></div>`).join("")}${[1, 2, 3, 4].map((n) => `<div class="shot" id="p${n}">${pic(`p${n}`)}</div>`).join("")}</section></div>`; },
-  close: () => `${SLIDE}<div id="root"><div class="bx" style="left:104px;width:430px"><h3 class="hd">Key takeaways</h3><ul style="height:264px"><li><i><b>Agents</b></i> plan before, during, and after a disruption</li><li><i><b>Simulation</b></i> checks the plans before the agents act</li><li><i><b>The user</b></i> sets the limits and traces every decision</li></ul></div>
-    <div class="bx" style="left:560px;width:310px"><h3 class="hd">Contact</h3><p style="height:264px"><b>Phu Nguyen</b><br>phu.nguyen@hwr-berlin.de<br><br><b>Dmitry Ivanov</b><br>dmitry.ivanov@hwr-berlin.de<br><br><b class="c">suresuite.de/control-tower</b></p></div>
-    <div class="bx" style="left:896px;width:280px"><h3 class="hd">Acknowledgement</h3><p style="height:264px;font-size:20px">This work is part of euroFMX, funded by the European Union under grant agreement 101299128. Views expressed are those of the authors only.</p></div></div>`,
+    <section id="s1">${col(1, 104, "Problem", ["Frequent disruptions", "Slow traditional planning"])}${col(2, 475, "Planning agents", ["Prepare for a disruption", "Negotiate and replan"])}${col(3, 846, "User in control", ["Sets the agents' limits", "Traces every decision"])}</section>
+    <section id="s2">${rows.map(([h, t, n], i) => `<div class="row" id="r${n}" style="top:${136 + i * 122}px"><h3 class="hd"><em>${n}</em>${h}</h3><p>${t}</p></div>`).join("")}${pic("net").replace("<img", `<img class="shot" style="top:136px"`)}${pic("cases").replace("<img", `<img class="shot" style="top:382px"`)}</section></div>`; },
+  close: () => `${SLIDE}<div id="root"><div class="bx" style="left:104px;width:360px"><h3 class="hd">Key takeaways</h3><ul style="height:256px"><li><i><b>Agents</b></i> plan before, during, and after a disruption</li><li><i><b>Simulation</b></i> checks the plans before the agents act</li><li><i><b>The user</b></i> sets the limits and traces every decision</li></ul></div>
+    <div class="bx" style="left:488px;width:290px"><h3 class="hd">Contact</h3><p style="height:256px;padding-right:0"><b>Phu Nguyen</b><br>phu.nguyen@hwr-berlin.de<br><br><b>Dmitry Ivanov</b><br>dmitry.ivanov@hwr-berlin.de</p></div>
+    <div class="bx" style="left:802px;width:374px"><h3 class="hd">Acknowledgement</h3><p style="height:256px;font-size:18.7px;line-height:1.2">This work is part of euroFMX, funded by the European Union under grant agreement 101299128. Views expressed are those of the authors only. The authors thank Ngan Ho for useful feedback. The authors used Claude Opus 5.6 (Anthropic) for code assistance and demo video assistance. They reviewed all output and are responsible for the content.</p></div></div>`,
 };
 const PROJECT = "11111111-1111-4111-8111-111111111111", PANEL = "[data-c=panel]";
 /** The real page of the platform. Its answers are those that the chat code of the platform gave for the demo project. */
@@ -143,16 +145,16 @@ async function openChat() {
   await page.goto(`${BASE}/project-intelligence`, { waitUntil: "load" }); await page.getByText("Choose an agent").waitFor(); await page.locator("button[title='New chat'],button[aria-label='New chat']").first().click();
   await page.getByText("+ Project").click(); await page.getByText("Control Unit Supply Network").last().click(); await page.waitForTimeout(1200); await page.evaluate(() => document.activeElement?.blur?.());
 }
-const K = 0.585;
-if (CLIP === "platform") await page.setContent(`<style data-film>*{box-sizing:border-box} #arch{position:absolute;left:52px;top:125px;width:908px;height:829px;background:#fff;box-shadow:0 0 0 18px #fff;transform:scale(${K});transform-origin:0 0} #arch img{width:908px;height:829px;display:block} #arch i{position:absolute}
-  #points{position:absolute;left:634px;top:115px;width:594px;font-family:Calibri,Carlito,sans-serif} #points section{position:relative;margin-bottom:10px} #points h3{margin:0;height:44px;padding:0 20px 0 30px;background:#000;color:#fff;font-size:26.7px;line-height:43px;font-weight:700;opacity:.25;transition:opacity .4s} #points em{position:absolute;left:-14px;top:-7px;width:29px;height:29px;border-radius:50%;background:#e30615;color:#fff;font:700 18.7px/29px Calibri,Carlito,sans-serif;text-align:center;opacity:.5;transition:opacity .4s}
-  #points .on h3,#points .on em{opacity:1} #points ul{margin:0;padding:0 14px 0 24px;height:0;overflow:hidden;background:#f2f2f2;list-style:none;transition:height .4s ease-in-out;outline:0 solid #fff} #points .on ul{height:186px} #points li{font-size:24px;line-height:1.2;padding:17px 0 0 34px;position:relative;white-space:nowrap;opacity:0;transition:opacity .35s} #points li:before{content:"—";position:absolute;left:0} #points li.on{opacity:1} #points b{color:#0e08a0;font-style:italic}</style>
+const K = 0.5;
+if (CLIP === "platform") await page.setContent(`<style data-film>*{box-sizing:border-box} body{margin:0} #arch{position:absolute;left:52px;top:122px;width:1026px;height:955px;background:#fff;box-shadow:0 0 0 14px #fff;transform:scale(${K});transform-origin:0 0} #arch img{width:1026px;height:955px;display:block} #arch i{position:absolute}
+  #points{position:absolute;left:638px;top:122px;width:590px;font-family:Calibri,Carlito,sans-serif} #points section{position:relative;margin-bottom:10px} #points h3{margin:0;height:44px;padding:0 20px 0 30px;background:#7f7f7f;color:#fff;font-size:26.7px;line-height:43px;font-weight:700;transition:background .4s} #points em{position:absolute;left:-14px;top:-7px;width:29px;height:29px;border-radius:50%;background:#e30615;color:#fff;font:700 18.7px/29px Calibri,Carlito,sans-serif;text-align:center}
+  #points .on h3{background:#000} #points ul{margin:0;padding:0 14px 0 24px;height:0;overflow:hidden;background:#f2f2f2;list-style:none;transition:height .4s ease-in-out;outline:0 solid #fff} #points .on ul{height:186px} #points li{font-size:24px;line-height:1.2;padding:17px 0 0 34px;position:relative;white-space:nowrap;opacity:0;transition:opacity .35s} #points li:before{content:"—";position:absolute;left:0} #points li.on{opacity:1} #points b{color:#0e08a0;font-style:italic}</style>
   <div id="root"><div id="arch"><img src="data:image/png;base64,${readFileSync(join(out, "architecture.png")).toString("base64")}">${Object.entries(PARTS).map(([n, [x, y, w, h]]) => `<i data-a="${n}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></i>`).join("")}</div>
   <div id="points">${POINTS.map(([h, l], n) => `<section class="${n ? "" : "on"}"><em>${n + 1}</em><h3>${h}</h3><ul>${l.map((t) => `<li>${t}</li>`).join("")}</ul></section>`).join("")}</div></div>`);
 else if (SLIDES[CLIP]) await page.setContent(SLIDES[CLIP]());
 else if (CLIP === "chat") await openChat();
 else { await page.goto(`${BASE}/control-tower`, { waitUntil: "load" }); await page.getByText("The agent team").waitFor(); } await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(600);
-await page.evaluate(() => { window.slowly = (css, by) => css.replace(/transition:[^;}]+/g, (t) => t.replace(/([\d.]+)s\b/g, (_, n) => `${n * by}s`)); }); await page.evaluate(SETUP, { steps: STEPS, SLOW });
+await page.evaluate(() => { window.slowly = (css, by) => css.replace(/transition:[^;}]+/g, (t) => t.replace(/([\d.]+)s\b/g, (_, n) => `${n * by}s`)); }); await page.evaluate(SETUP, { steps: STEPS, SLOW, number: { platform: 1, intro: 2, uc1: 3, uc2: 3, uc3: 3, chat: 4 }[CLIP] ?? "" });
 let t0 = Infinity, frozen = 0, since = 0, resumed = 0, shot = "";
 /** While the clock of the film stands still, the page can change, load or compute: the film does not see it and loses no time. */
 const freeze = () => { if (!frozen++) since = Date.now() / 1000; };
@@ -205,7 +207,7 @@ const PLATFORM = [
   async (i) => { await point(i, 0.15, 0, 1, "propose"); await part(i, 0.42); await C("ring", ["[data-a=agents]"]); await part(i, 0.7); await C("ring", ["[data-a=engine]"]); await point(i, 0.88, 0, 2, "access"); },
   async (i) => { await C("open", 1); await point(i, 0.15, 1, 0, "agents"); await part(i, 0.5); await C("ring", ["[data-a=suppliers]"]); await part(i, 0.72); await C("ring", ["[data-a=customers]"]); await point(i, 0.88, 1, 1, "team"); },
   async (i) => { await point(i, 0.35, 1, 2, "week"); },
-  async (i) => { await C("open", 2); await point(i, 0.25, 2, 0, "engine"); },
+  async (i) => { await C("open", 2); await point(i, 0.25, 2, 0, "shadow"); },
   async (i) => { await point(i, 0.05, 2, 1, "propose"); await part(i, 0.45); await C("ring", ["[data-a=check]"]); await point(i, 0.88, 2, 2, "assistant"); },
   async (i) => { await C("open", 3); await point(i, 0.2, 3, 0, "user"); await point(i, 0.65, 3, 1, "agents"); await point(i, 0.88, 3, 2, "advisors"); },
   async (i) => { await C("open", 4); await point(i, 0.3, 4, 0, "week"); await point(i, 0.72, 4, 1, "customers"); },
@@ -217,11 +219,8 @@ const INTRO = [
   async (i) => { await C("ring", "[data-col=customer] [data-node]"); await part(i, 0.6); await C("ring", node("C-ASSEMBLY")); },
   async (i) => { await C("ring", ["[data-col=material] [data-node]", node("PLANT")]); },
   async () => { await C("ring", [node("S-MCU"), node("S-MCU2"), node("M-MCU")]); },
-  async () => { await C("ring", null); await view("prepare-react"); },
-  async () => { await view("sense"); },
-  async () => { await view("plan"); },
-  async (i) => { await C("look", { q: "[data-section=team]", max: 1, ms: 1000 }); await part(i, 0.4); await C("ring", "[data-testid=team]"); },
-  async () => { await C("look", { q: ["[data-case-card=prepare-react]", "[data-case-card=plan]"], max: 0.98, ms: 900 }); },
+  async (i) => { await C("ring", null); await view("prepare-react"); await part(i, 0.52); await view("sense"); await part(i, 0.74); await view("plan"); },
+  async (i) => { await C("look", { q: "[data-section=team]", max: 1, ms: 1000 }); await part(i, 0.5); await C("ring", "[data-testid=team]"); },
 ];
 const UC1 = [
   open("prepare-react"),
@@ -233,8 +232,7 @@ const UC1 = [
   (i) => talk(i, [1, 2, 3, 4]), (i) => talk(i, [12, 13, 14]), (i) => talk(i, [15, 16, 18]),
   result,
   async (i) => { await C("veil", true); await C("look", { q: PREPARE, max: 1.05, ms: 0 }); await C("veil", false); await C("click", { q: `${PREPARE} [data-agent=procurement]`, ms: 500 }); await page.locator(CARD).waitFor(); await part(i, 0.42); await C("card", `${CARD} ol`); await C("ring", `${CARD} ol`); await part(i, 0.66); await C("ring", null); await C("card", "[data-setting]:nth-child(2)"); await mark(`${CARD} [data-setting]`, "Highest price", "price"); await C("ring", "[data-c=price]"); },
-  openLog,
-  async (i) => { await C("log", "asks Orrin for 785"); await mark("[data-testid=log] li", "asks Orrin for 785", "trace"); await C("ring", "[data-c=trace]"); },
+  async (i) => { await openLog(); await part(i, 0.5); await C("log", "asks Orrin for 785"); await mark("[data-testid=log] li", "asks Orrin for 785", "trace"); await C("ring", "[data-c=trace]"); },
 ];
 const SENSE = "[data-phase=sense]", TEST = "[data-phase=test]";
 const UC2 = [
@@ -277,9 +275,9 @@ const CHAT = [
 ];
 const WELCOME = [
   async () => {}, async () => { await C("show", "c2"); }, async () => { await C("show", "c3"); },
-  async () => { await C("page", "s2"); await C("show", "r1"); await C("show", "p1"); },
-  async (i) => { await C("show", "r2"); await C("show", "p2", "p1"); await part(i, 0.6); await C("show", "r3"); await C("show", "p3", "p2"); },
-  async () => { await C("show", "r4"); await C("show", "p4", "p3"); },
+  async () => { await C("page", "s2"); await C("show", "r1"); },
+  async (i) => { await C("show", "r2"); await part(i, 0.6); await C("show", "r3"); },
+  async () => { await C("show", "r4"); },
 ];
 const SCREEN = { welcome: WELCOME, chat: CHAT, close: [], platform: PLATFORM, intro: INTRO, uc1: UC1, uc2: UC2, uc3: UC3 }[CLIP];
 if (L.length !== SCREEN.length) throw new Error(`the script has ${L.length} lines, the screens need ${SCREEN.length}`);

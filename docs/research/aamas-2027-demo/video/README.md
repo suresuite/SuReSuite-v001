@@ -20,7 +20,7 @@ preview of the whole video. They are not in the repository.
 | Length of a step | `seconds` in `storyboard.mjs` | the same |
 | The 50-second clip with a voice: text, title, subtitle | `short-uc1.md` | `make_video.sh short` |
 | Its screens: which part of the real UI, where the camera looks, what is clicked | `film-short.mjs` | `make_video.sh short` |
-| Its voice | `VOICE=am_michael make_video.sh short` | – |
+| Its voice | `VOICE=af_heart VOICE_SPEED=1.18 make_video.sh short` (standard: `am_michael`, 1.25) | – |
 | Look of a slide | `make_deck.cjs` | `make_video.sh deck` |
 | Speed of the waiting time in the live run | `SPEED=25 make_video.sh uc3` | – |
 
