@@ -44,8 +44,8 @@ export default function Scenarios() {
               body: (
                 <>
                   Leave <strong>Start from</strong> on <strong>Validated baseline</strong>. The scenario then has the
-                  same run settings as your model, and the two can be compared. This works as long as your policies are
-                  still the ones you validated; if not, copy a scenario instead.
+                  same run settings as your model, and the two can be compared. This works as long as your data and
+                  your policies are still the ones you validated; if not, copy a scenario instead.
                 </>
               ),
               check: <>the new name in the list. Click it to open it.</>,
@@ -154,7 +154,7 @@ export default function Scenarios() {
               def: (
                 <>
                   Which measure is put first in the results. Leave it on <strong>Fill rate</strong>: the run does not
-                  measure OTIF, lead time, profit or utilization under these names.
+                  measure <DocLink to="glossary#otif">OTIF</DocLink>, lead time, profit or utilization under these names.
                 </>
               ),
             },
@@ -173,8 +173,8 @@ export default function Scenarios() {
               q: <>“A different horizon is a different world: this scenario will not inherit the validation and its badge will read stale.”</>,
               a: (
                 <>
-                  You are about to make a scenario with another length than your model. Its results cannot be compared
-                  one to one. If you need a longer run, make a new{" "}
+                  You are about to make a scenario with another length (“horizon”) than your model. Its results cannot be
+                  compared one to one. If you need a longer run, make a new{" "}
                   <DocLink to="model-validation">Validated Model</DocLink> with that length.
                 </>
               ),
@@ -183,8 +183,8 @@ export default function Scenarios() {
               q: <>My model has 3 repeats, the new scenario has 10</>,
               a: (
                 <>
-                  You changed your policies after saving the model. Then a new scenario starts with 10 repeats and an
-                  automatic warm-up, although the window promises the settings “from the validation”. The box above the
+                  You changed your data or your policies after saving the model. Then a new scenario starts with 10
+                  repeats and an automatic warm-up, although the window promises the settings “from the validation”. The box above the
                   stages lists the difference: “Deviations (recorded on the run): Replications: 3 → 10”. Delete the
                   scenario and copy one that has the right settings (⧉), or{" "}
                   <DocLink to="simulation-lab#change-settings">unlock the settings</DocLink> and type them.

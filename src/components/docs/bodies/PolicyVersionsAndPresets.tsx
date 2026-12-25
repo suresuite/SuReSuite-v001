@@ -37,7 +37,7 @@ export default function PolicyVersionsAndPresets() {
             },
             {
               title: "Save the version",
-              where: "A Model version",
+              where: "Above the grid, box A: Model version",
               body: (
                 <>
                   Choose <strong>Save model version</strong>. Type a name under <strong>Label</strong>, and under{" "}
@@ -63,7 +63,7 @@ export default function PolicyVersionsAndPresets() {
           steps={[
             {
               title: "Keep what you have",
-              where: "A Model version",
+              where: "Above the grid, box A: Model version",
               body: <>Save the current policies as a version first. Loading another one replaces them.</>,
             },
             {

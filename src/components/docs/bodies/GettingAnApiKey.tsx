@@ -183,6 +183,10 @@ export default function GettingAnApiKey() {
       <Section id="scopes" title="What each right allows">
         <Defs items={Object.entries(SCOPE_TEXT).map(([id, text]) => ({ term: <Term>{id}</Term>, def: text }))} />
         <P>
+          These rights alone decide what a key may do. Your role on a project does not limit it: a{" "}
+          <DocLink to="project-access#no-setting">Viewer&apos;s key</DocLink> reads the data as well.
+        </P>
+        <P>
           Which address needs which right is on{" "}
           <DocLink to="endpoints-and-schemas#the-routes">Endpoints &amp; schemas</DocLink>.
         </P>
@@ -284,12 +288,13 @@ export default function GettingAnApiKey() {
               where: "write:runs",
               body: (
                 <>
-                  <P>Send the same command again with this last line:</P>
+                  <P>Send the same command again, only with this last line. The rest stays as it is:</P>
                   <Code>{ACCEPT}</Code>
                   <P>
-                    If you did the tutorial, the answer is 409 <Term>reuse_available</Term>: this result exists, and{" "}
-                    <Term>run_id</Term> names it. For a new run, the answer is 202 with a <Term>run_id</Term>. It means
-                    that the run was accepted, not that it is finished.
+                    If you did the tutorial, the answer is 409 <Term>reuse_available</Term>: this result exists already.
+                    Take its id from <Term>error.details.reuse_candidate.run_id</Term> for the next step. For a new run,
+                    the answer is 202 with a <Term>run_id</Term>. It means that the run was accepted, not that it is
+                    finished.
                   </P>
                 </>
               ),
@@ -319,7 +324,8 @@ export default function GettingAnApiKey() {
         <Callout tone="warning" title="Check that the event was used">
           <p>
             The engine skips an event it cannot use, for example one for a supplier that does not exist. The API does not
-            tell you. Look at the run in the Simulation Lab under <strong>Engine mapping report</strong>, or simulate in{" "}
+            tell you. Look at the run in the Simulation Lab under <strong>3 Run</strong>, in the{" "}
+            <DocLink to="glossary#engine-mapping-report">Engine mapping report</DocLink>, or simulate in{" "}
             <DocLink to="python-library#what-goes-wrong">Python</DocLink>, which stops with an error.
           </p>
         </Callout>

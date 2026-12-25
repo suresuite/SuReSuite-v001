@@ -5,7 +5,7 @@
 // results are runs of the example project, 65 weeks, warm-up 8.
 
 import {
-  DocPageTitle, Section, P, Bullets, Callout, Defs, QA, Steps, DocLink, RelatedCards, Term,
+  Code, Details, DocPageTitle, Section, P, Bullets, Callout, Defs, QA, Steps, DocLink, RelatedCards, Term,
 } from "@/components/docs/prose";
 import { STRESS_PRESETS, STRESS_TESTS } from "@/components/docs/generated/policy.generated";
 
@@ -47,8 +47,8 @@ const BY_HAND: Record<string, { by: JSX.Element; result: string }> = {
   nexus_attack: {
     by: (
       <>
-        <strong>Lead-time delay</strong>, 2 weeks from week 17, on the supplier that is most important in your{" "}
-        <DocLink to="network-science-metrics">network</DocLink>
+        <strong>Lead-time delay</strong>, 2 weeks from week 17, on the supplier whose failure costs you most (
+        <a href="#weakest-supplier" className="docs-link">how to find it</a>)
       </>
     ),
     result: "98.1%, when it is S-BOARD",
@@ -99,8 +99,8 @@ export default function StressTests() {
         />
         <Callout tone="warning" title="Look at the number of repeats first">
           <p>
-            If you changed your policies after saving your model, the new scenario has 10 repeats and an automatic
-            warm-up instead of the settings of your model.{" "}
+            If you changed your data or your policies after saving your model, the new scenario has 10 repeats and an
+            automatic warm-up instead of the settings of your model.{" "}
             <DocLink to="scenarios#what-goes-wrong">What to do then</DocLink>.
           </p>
         </Callout>
@@ -147,18 +147,76 @@ export default function StressTests() {
         </P>
       </Section>
 
+      <Section id="weakest-supplier" title="Find your weakest supplier">
+        <P>
+          Make one scenario per supplier, all with the same disruption, and compare what they cost. No button does this for
+          all suppliers at once. The <DocLink to="network-science-metrics#what-they-are">scores on the network pages</DocLink>{" "}
+          cannot replace it, because they know nothing about stock, capacity or delivery times.
+        </P>
+        <Steps
+          steps={[
+            {
+              title: "Build the first scenario",
+              where: "Simulation Lab › 2 Recovery playbook",
+              body: (
+                <P>
+                  <DocLink to="disruptions#the-live-one">Add the disruption</DocLink> for one supplier, for example{" "}
+                  <strong>Capacity reduction</strong>, 80%, for four weeks.
+                </P>
+              ),
+            },
+            {
+              title: "Copy it for the next supplier",
+              where: "The symbol ⧉ in its row",
+              body: (
+                <P>
+                  Click the copy, open <strong>2 Recovery playbook</strong> and change only <strong>Disrupted node</strong>.
+                  Do this for every supplier you want to test.
+                </P>
+              ),
+            },
+            {
+              title: "Run each of them",
+              where: "3 Run",
+              body: <P>Every scenario needs a run of its own.</P>,
+            },
+            {
+              title: "Put them in order",
+              where: "5 Compare › Rank by",
+              body: (
+                <P>
+                  Choose <strong>Policy validation (auto)</strong> as <strong>Baseline</strong> and{" "}
+                  <strong>Lost sales (value)</strong> under <strong>Rank by</strong>. The best scenario comes first, so the
+                  last column is the supplier whose failure costs you most.
+                </P>
+              ),
+            },
+          ]}
+        />
+        <P>
+          In the example project the two suppliers come out equal: whichever of them delivers 80% less for four weeks, sales
+          of €12,600 are lost. That could not be seen in the network, where S-CASE looks twice as important.
+        </P>
+        <Details title="For many suppliers: the same in Python">
+          <P>
+            Put this below the example of <DocLink to="python-library#first-run">the Python library</DocLink>. It takes the
+            disruption of your scenario and moves it from supplier to supplier.
+          </P>
+          <Code>{`event = scenario["disruption_schedule"][0]
+for supplier in data.tables["suppliers"]["supplier_id"]:
+    moved = {**event, "target": f"supplier:{supplier}"}
+    cut = ss.simulate(data, policy, scenario, disruptions=[moved], **settings)
+    kpis = cut["run"]["aggregate_kpis"]
+    print(supplier, kpis["fill_rate"], kpis["lost_sales_value"])`}</Code>
+        </Details>
+      </Section>
+
       <Section id="what-the-numbers-mean" title="Good to know">
         <Bullets
           items={[
             <>
               <strong>One test answers one question:</strong> what happens if exactly this fails for exactly this long.
-              It does not tell you which failure is the worst.
-            </>,
-            <>
-              <strong>To find your weakest supplier</strong>, make one scenario per supplier with the same disruption, run
-              them all and put them side by side in{" "}
-              <DocLink to="experiments-and-comparison">Compare</DocLink>. There is no button that does this for all
-              suppliers at once.
+              It does not tell you <a href="#weakest-supplier" className="docs-link">which failure is the worst</a>.
             </>,
             <>
               <strong>Start weeks matter.</strong> The same outage can cost more or less when it hits just before or

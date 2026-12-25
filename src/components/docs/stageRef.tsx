@@ -12,7 +12,7 @@
 
 import { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Section, P, Term, Details, DocTable } from "@/components/docs/prose";
+import { Section, P, Term, Details, DocLink, DocTable } from "@/components/docs/prose";
 import { columnFacts, stageColumns } from "@/components/docs/stageFacts";
 import { STAGE_GROUPS, STAGE_TEXT, type ColumnGroup, type PolicyStage } from "@/components/docs/stageText";
 import type { ColSpec } from "@/lib/policies/columnSpecs";
@@ -101,7 +101,7 @@ export function StageNames({ stage }: { stage: PolicyStage }) {
     <Section id="stored-names" title="For technical readers">
       <P>
         You do not need this part to use the page. It gives the names you meet in an Excel export, in
-        the API and in the Engine mapping report.
+        the API and in the <DocLink to="glossary#engine-mapping-report">Engine mapping report</DocLink> of a run.
       </P>
       <Details title="What each column is called when it is stored">
         <DocTable
@@ -116,6 +116,12 @@ export function StageNames({ stage }: { stage: PolicyStage }) {
             ];
           })}
         />
+        {cols.some((c) => c.field === "reliability_score") && (
+          <p>
+            “Yes” means that a run receives the value. For <strong>Reliability</strong> nothing follows from it, because no
+            rule uses it.
+          </p>
+        )}
         <p>
           A value you type is stored on the row, as part of the project&apos;s policy. Your uploaded
           files are never changed by this page.

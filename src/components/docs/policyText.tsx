@@ -154,8 +154,8 @@ export const CATALOG_TEXT: Record<string, CatalogText> = {
       "of them fails. The higher price is paid all the time.",
     where: (
       <>
-        Policies › 1 Supplier › <strong>Share</strong>. The column is on screen only in projects that already
-        use this.
+        Policies › 1 Supplier › <strong>Share</strong>. The column is on screen only after you have{" "}
+        <DocLink to="supplier-stage#split">switched the split on</DocLink>.
       </>
     ),
   },

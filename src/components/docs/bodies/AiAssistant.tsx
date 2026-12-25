@@ -167,7 +167,7 @@ export default function AiAssistant() {
         <P>
           That is a correct answer, but only about these strategies. A strategy is a ready-made set of responses with fixed
           settings. The same disruption costs no sales at all when you switch on the response Safety stock yourself, with 28
-          days of boards from week 10. See <DocLink to="recovery-playbooks">Recovery playbooks</DocLink>.
+          days of boards in weeks 10 to 19. See <DocLink to="recovery-playbooks">Recovery playbooks</DocLink>.
         </P>
         <Defs
           items={[
@@ -278,8 +278,8 @@ export default function AiAssistant() {
               a: (
                 <>
                   This is the answer to “which supplier is most critical?”. No screen starts that analysis, so ignore the
-                  advice in the message. Use{" "}
-                  <DocLink to="product-level-network#questions">the questions on Product-Level Network</DocLink> instead.
+                  advice in the message. Test your suppliers one by one instead:{" "}
+                  <DocLink to="stress-tests#weakest-supplier">Find your weakest supplier</DocLink>.
                 </>
               ),
             },

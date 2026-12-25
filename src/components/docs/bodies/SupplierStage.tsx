@@ -2,7 +2,7 @@
 // sentences from `stageText.tsx`; this file holds what is true of the stage as a whole.
 
 import {
-  DocPageTitle, Section, P, Callout, DocTable, QA, DocLink, AppLink, RelatedCards, Term,
+  AppLink, Bullets, Callout, DocLink, DocPageTitle, DocTable, P, QA, RelatedCards, Section, Steps, Term,
 } from "@/components/docs/prose";
 import { StageColumnSections, StageNames } from "@/components/docs/stageRef";
 
@@ -49,8 +49,8 @@ export default function SupplierStage() {
         <Callout tone="warning" title="Give both rows of a material the same stock rule">
           <p>
             If two rows of one material disagree, for example on Safety stock, the run keeps one value and
-            ignores the other. The grid shows both as if both counted. Only the run&apos;s Engine mapping
-            report tells you:{" "}
+            ignores the other. The grid shows both as if both counted. Only the run&apos;s{" "}
+            <DocLink to="glossary#engine-mapping-report">Engine mapping report</DocLink> tells you:{" "}
             <Term>conflicting per-supplier values for one material — kept 7, ignored 28 (from S-BOARD)</Term>.
           </p>
         </Callout>
@@ -68,7 +68,8 @@ export default function SupplierStage() {
           "varying-lead-time": (
             <P>
               <strong>LT</strong> is short for lead time. Only the numbers the chosen shape needs are on
-              screen. Leave all of this alone if deliveries always take the same time.
+              screen. Leave all of this alone if deliveries always take the same time. If a number is missing, the run
+              says so in its <DocLink to="glossary#engine-mapping-report">Engine mapping report</DocLink>.
             </P>
           ),
           inventory: (
@@ -79,6 +80,114 @@ export default function SupplierStage() {
           ),
         }}
       />
+
+      <Section id="split" title="Buy from two suppliers at the same time">
+        <P>
+          Two rows in the inbound file are not enough: a run then buys everything from one of the two. You
+          can split the orders, for example 70 to 30, but no button on this page switches that on. You do
+          it once, with an Excel file.
+        </P>
+        <P>
+          The example: the housings <Term>M-CASE</Term> come from <Term>S-CASE</Term> for €5, and from a
+          second supplier <Term>S-CASE-B</Term> for €5.50.
+        </P>
+        <Steps
+          steps={[
+            {
+              title: "Export the settings",
+              where: "Policies › 1 Supplier › Excel ▾ › Export",
+              body: (
+                <P>
+                  Choose <strong>Save changes</strong> before that if the button is not grey.
+                </P>
+              ),
+              check: <>a file with a name like <Term>policies-supplier-2026-12-25.xlsx</Term> in your downloads.</>,
+            },
+            {
+              title: "Change one word in the file",
+              where: "Excel",
+              body: (
+                <>
+                  <P>
+                    Delete the sheets <Term>inventory</Term> and <Term>production</Term>. In the sheet{" "}
+                    <Term>sourcing</Term>, keep the headings and the line that begins with{" "}
+                    <Term>default</Term>, and delete every line below it.
+                  </P>
+                  <P>
+                    In the column <strong>Sourcing strategy</strong>, change <Term>single</Term> to{" "}
+                    <Term>multi</Term>. Save the file.
+                  </P>
+                </>
+              ),
+            },
+            {
+              title: "Import the file",
+              where: "Excel ▾ › Import",
+              body: <P>Choose the file you have just saved.</P>,
+              check: (
+                <>
+                  the message <strong>Imported: 1 default(s), 0 override(s)</strong> and a new column,{" "}
+                  <strong>Share</strong>.
+                </>
+              ),
+            },
+            {
+              title: "Type the shares",
+              where: "Share",
+              body: (
+                <P>
+                  0.7 in the row of S-CASE and 0.3 in the row of S-CASE-B. Together they make 1. Then choose{" "}
+                  <strong>Save changes</strong>.
+                </P>
+              ),
+              check: <>the message <strong>Saved 2 line(s)</strong>.</>,
+            },
+          ]}
+        />
+        <Callout tone="warning" title="Do not import the other lines">
+          <p>
+            For every line in the file, an import replaces what you typed in that row before. Some columns of
+            this page are not in the file, for example Lead time, and what you typed there is lost. With only
+            the line <Term>default</Term>, everything you typed stays.
+          </p>
+        </Callout>
+        <P>In the tutorial&apos;s model, with S-CASE delivering 80% less in run weeks 16 to 19:</P>
+        <DocTable
+          caption="What the split does. One year, in euros."
+          head={["Housings from", "Lost sales", "Cost of resilience"]}
+          rows={[
+            ["S-CASE only", "12,600", "12,600"],
+            ["70% S-CASE, 30% S-CASE-B", "0", "1,830"],
+          ]}
+        />
+        <P>
+          The second supplier takes over while the first one fails. You pay for that in a normal year too:
+          the higher price for 30% of the housings costs 1,620, also if nothing goes wrong. It works because
+          S-CASE-B can deliver 300 housings a week and the plant needs 200. It does not help if the boards
+          fail.
+        </P>
+        <Bullets
+          items={[
+            <>
+              <strong>It counts for all materials.</strong> Every other material with two suppliers is now
+              split as well, into equal parts, unless you type shares for it.
+            </>,
+            <>
+              <strong>The smallest share is 0.2.</strong> With less, the run fails:{" "}
+              “… share(s) below min_share_pct=20.0% …”.
+            </>,
+            <>
+              <strong>To go back</strong>, import a file with <Term>single</Term> in the same way. Before
+              that, clear the shares with ↺: a typed share goes on counting.
+            </>,
+            <>
+              <strong>If you need the second supplier only in a failure,</strong> you do not need a split.
+              Use the response{" "}
+              <DocLink to="recovery-playbooks#the-levers">Backup supplier</DocLink> in the Simulation Lab.
+            </>,
+          ]}
+        />
+      </Section>
 
       <Section id="what-goes-wrong" title="Rows that need you">
         <QA

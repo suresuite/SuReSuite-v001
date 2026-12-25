@@ -38,7 +38,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "how-suresuite-is-designed": {
-    "minutes": 3,
+    "minutes": 4,
     "sections": [
       {
         "id": "the-journey",
@@ -112,7 +112,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "what-happens-to-your-data": {
-    "minutes": 3,
+    "minutes": 4,
     "sections": [
       {
         "id": "ownership",
@@ -149,7 +149,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "system-boundary": {
-    "minutes": 4,
+    "minutes": 5,
     "sections": [
       {
         "id": "who-this-is-for",
@@ -276,7 +276,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "your-first-project": {
-    "minutes": 11,
+    "minutes": 12,
     "sections": [
       {
         "id": "before-you-start",
@@ -370,7 +370,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "uploading-data": {
-    "minutes": 8,
+    "minutes": 10,
     "sections": [
       {
         "id": "where",
@@ -383,6 +383,10 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       {
         "id": "dependencies",
         "title": "Which files you need"
+      },
+      {
+        "id": "from-excel",
+        "title": "From an Excel workbook to CSV files"
       },
       {
         "id": "file-format",
@@ -584,7 +588,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "bom-multi-level": {
-    "minutes": 6,
+    "minutes": 7,
     "sections": [
       {
         "id": "what-it-is",
@@ -609,6 +613,10 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       {
         "id": "what-reads-it",
         "title": "What the application does with these rows"
+      },
+      {
+        "id": "own-step",
+        "title": "If your own step takes time or slows you down"
       },
       {
         "id": "related",
@@ -1075,11 +1083,11 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "how-planning-works": {
-    "minutes": 4,
+    "minutes": 5,
     "sections": [
       {
         "id": "the-flow",
-        "title": "Four steps, every week"
+        "title": "Five steps, every week"
       },
       {
         "id": "worked-example",
@@ -1104,7 +1112,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "supplier-stage": {
-    "minutes": 11,
+    "minutes": 14,
     "sections": [
       {
         "id": "the-grain",
@@ -1129,6 +1137,10 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       {
         "id": "transport",
         "title": "Transport: not simulated yet"
+      },
+      {
+        "id": "split",
+        "title": "Buy from two suppliers at the same time"
       },
       {
         "id": "what-goes-wrong",
@@ -1486,7 +1498,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "model-validation": {
-    "minutes": 6,
+    "minutes": 7,
     "sections": [
       {
         "id": "what-it-is",
@@ -1523,7 +1535,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "simulation-lab": {
-    "minutes": 5,
+    "minutes": 6,
     "sections": [
       {
         "id": "the-rail",
@@ -1602,6 +1614,10 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       {
         "id": "the-original",
         "title": "How much and how long"
+      },
+      {
+        "id": "two-events",
+        "title": "When two things go wrong"
       },
       {
         "id": "start-week",
@@ -1758,7 +1774,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "stress-tests": {
-    "minutes": 4,
+    "minutes": 6,
     "sections": [
       {
         "id": "what-the-button-does",
@@ -1771,6 +1787,10 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       {
         "id": "making-one-real",
         "title": "Build the others by hand"
+      },
+      {
+        "id": "weakest-supplier",
+        "title": "Find your weakest supplier"
       },
       {
         "id": "what-the-numbers-mean",
@@ -2187,7 +2207,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "reading-your-results": {
-    "minutes": 6,
+    "minutes": 9,
     "sections": [
       {
         "id": "the-order",
@@ -2210,6 +2230,10 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
         "title": "What a result cannot tell you"
       },
       {
+        "id": "lost-without-disruption",
+        "title": "Sales are lost, although nothing was disrupted"
+      },
+      {
         "id": "what-goes-wrong",
         "title": "What goes wrong"
       },
@@ -2220,7 +2244,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "kpis-and-resilience-index": {
-    "minutes": 12,
+    "minutes": 13,
     "sections": [
       {
         "id": "how-to-read",
@@ -2372,7 +2396,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "verifiable-exports": {
-    "minutes": 4,
+    "minutes": 5,
     "sections": [
       {
         "id": "where",
@@ -2521,7 +2545,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "roles-and-capabilities": {
-    "minutes": 5,
+    "minutes": 6,
     "sections": [
       {
         "id": "layers",
@@ -2554,7 +2578,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "project-access": {
-    "minutes": 5,
+    "minutes": 7,
     "sections": [
       {
         "id": "roles",
@@ -2570,7 +2594,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "why-separate",
-        "title": "Hide a project from a colleague"
+        "title": "Hide a project, or show only one"
       },
       {
         "id": "delegation",
@@ -2578,7 +2602,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "remove",
-        "title": "Take access away"
+        "title": "When somebody leaves, or should do less"
       },
       {
         "id": "errors",
@@ -2619,7 +2643,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "operators",
-        "title": "The people who run the system"
+        "title": "Super admins and the operator"
       },
       {
         "id": "questions",
@@ -2717,6 +2741,10 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
         "title": "Sign out"
       },
       {
+        "id": "single-sign-on",
+        "title": "Single sign-on and a second factor"
+      },
+      {
         "id": "what-goes-wrong",
         "title": "What goes wrong"
       },
@@ -2731,7 +2759,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "getting-an-api-key": {
-    "minutes": 8,
+    "minutes": 9,
     "sections": [
       {
         "id": "what-a-key-is",
@@ -2784,7 +2812,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "python-library": {
-    "minutes": 10,
+    "minutes": 12,
     "sections": [
       {
         "id": "notebooks",
@@ -2800,7 +2828,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "what-if",
-        "title": "Try several values"
+        "title": "Try many combinations"
       },
       {
         "id": "same-numbers",
@@ -2899,7 +2927,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "request-log": {
-    "minutes": 3,
+    "minutes": 2,
     "sections": [
       {
         "id": "what-it-is-for",
@@ -2924,7 +2952,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "all-tables": {
-    "minutes": 180,
+    "minutes": 179,
     "sections": [
       {
         "id": "how-to-read-this",

@@ -144,9 +144,11 @@ export default function InboundLogistics() {
             </>,
             <>
               <strong>Volumes do not divide the orders.</strong> Buying 70 from one supplier and 30
-              from another in this file does not split a run&apos;s orders 70 to 30. You set such
-              shares on the Supplier stage. The volumes only decide how much weight each price gets
-              when the material&apos;s cost is worked out from this file.
+              from another in this file does not split a run&apos;s orders 70 to 30: it buys
+              everything from one of them. If you want the split,{" "}
+              <DocLink to="supplier-stage#split">switch it on for the run</DocLink>. The volumes only
+              decide how much weight each price gets when the material&apos;s cost is worked out from this
+              file.
             </>,
           ]}
         />

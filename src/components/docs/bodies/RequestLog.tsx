@@ -30,7 +30,8 @@ export default function RequestLog() {
 
       <P>
         The platform notes every request, but there is no screen that shows this log. You can see how often each key was
-        used. For a single request, keep its number: the people who run the platform find the request with it.
+        used. For a single request, keep its number: the <DocLink to="glossary#operator">operator</DocLink> finds the request
+        with it.
       </P>
 
       <Section id="what-it-is-for" title="See how often a key is used">
@@ -74,7 +75,7 @@ export default function RequestLog() {
               ),
             },
             {
-              title: "Ask the people who run the platform",
+              title: "Ask the operator",
               body: (
                 <>
                   Give them the number, the time and the first characters of the key, as the list shows them. Never send

@@ -84,14 +84,20 @@ export default function Customers() {
             },
             {
               q: "A customer is missing from the results.",
-              a: "The customer has no row in the outbound file. Without a product and a volume there is nothing to deliver. The run's Engine mapping report says how many customer rows it left out.",
+              a: (
+                <>
+                  The customer has no row in the outbound file. Without a product and a volume there is nothing to deliver.
+                  The run&apos;s <DocLink to="glossary#engine-mapping-report">Engine mapping report</DocLink> says how many
+                  customer rows it left out.
+                </>
+              ),
             },
             {
               q: "The promise changes nothing.",
               a: (
                 <>
-                  Only the rule <strong>SLA tier (row targets)</strong> reads{" "}
-                  <Term>sla_fill_floor_pct</Term>. Only this rule and{" "}
+                  Only the rule <strong>SLA tier (row targets)</strong> reads <Term>sla_fill_floor_pct</Term>. (SLA is short
+                  for service level agreement: the service you promised a customer.) Only this rule and{" "}
                   <strong>priority (row weights)</strong> read <Term>priority_weight</Term>.
                 </>
               ),

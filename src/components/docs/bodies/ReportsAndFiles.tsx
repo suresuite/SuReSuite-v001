@@ -149,7 +149,8 @@ export default function ReportsAndFiles() {
       <Section id="who-can-open-it" title="Who can open a file">
         <P>
           Only you. Your colleagues do not see your files, not even in a project you share, and there is no button to
-          share them. Download the file and send it. The administrators of the platform can open every file.
+          share them. Download the file and send it. Apart from you, only the{" "}
+          <DocLink to="glossary#operator">operator</DocLink> can open it, because the operator runs the storage.
         </P>
       </Section>
 

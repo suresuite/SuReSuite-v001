@@ -11581,7 +11581,7 @@
             "conversion": "rate",
             "canonical": "week"
           },
-          "meaning": "How much of this material you buy from this supplier in one period. The period is in `time_unit`, so 100 with `week` means 100 per week. The network views divide a material's flow between its suppliers by these volumes. A simulation run does not: you set each supplier's share on the Policies page.",
+          "meaning": "How much of this material you buy from this supplier in one period. The period is in `time_unit`, so 100 with `week` means 100 per week. The network views divide a material's flow between its suppliers by these volumes. A simulation run does not: it buys everything from one supplier, unless you have split the orders in your policies.",
           "grain": "rate",
           "computed_by": null,
           "engine": {
@@ -18850,7 +18850,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Surrogate key. Not the grain: the row that means something is the from/to pair within a project.",
+          "meaning": "The number of the row, given by the database.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -18921,7 +18921,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The project's plant, copied onto every row and enforced by `ensure_dataset_plant_matches_project`.",
+          "meaning": "The project's plant. It is the same on every row.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -18953,7 +18953,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The firm the edge points FROM, as the user's own systems spell it. A text identifier with no referential integrity to anything — there is no firm table for it to point at.",
+          "meaning": "The code of the company at one end of the connection.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -18985,7 +18985,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The firm the edge points TO. Direction is the whole content of the row and nothing in the schema defends it: swapping the two columns produces a valid row that says the opposite thing.",
+          "meaning": "The code of the company at the other end. The columns `to_firm_tier` and `to_firm_relationship` describe this company.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -19017,7 +19017,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "How many hops from the project's own plant the TO firm sits — 1 for a direct supplier, 2 for its supplier, and so on. NULLABLE, and a NULL says the depth was never established rather than that it is zero.",
+          "meaning": "How many steps this company is away from your plant: 1 for a direct supplier, 2 for a supplier of that supplier. Blank means that nobody has said so.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -19049,7 +19049,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "What the TO firm is to the FROM firm, in the user's own words. No CHECK, no closed vocabulary, no code that branches on it.",
+          "meaning": "What the two companies are to each other, in your own words. Nothing reads it.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -19081,7 +19081,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "When the row was written. Server-stamped.",
+          "meaning": "When the row was written.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -19113,7 +19113,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "When the row was last written. Server-stamped by trigger.",
+          "meaning": "When the row was last changed.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -21973,7 +21973,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Whether losing this node alone would put at least half of your finished-goods demand at risk. The nexus analysis works it out. Blank when the latest analysis did not score the node.",
+          "meaning": "Whether losing this node alone would put at least half of your finished-goods demand at risk. The critical-node analysis works it out, and no button starts it at the moment. Blank as long as the node has no result.",
           "grain": "level",
           "computed_by": "analysis_apply_critical_nodes (called by predict-critical-nodes)",
           "engine": {
@@ -24425,7 +24425,7 @@
             "conversion": "rate",
             "canonical": "week"
           },
-          "meaning": "This row's average demand in one `time_unit`. For `triangular` it is the most likely demand instead. When you also uploaded a demand forecast for this customer and product, a run uses this value only after the forecast ends.",
+          "meaning": "This row's average demand in one `time_unit`. For `triangular` it is the most likely demand instead. If the project holds a demand forecast for this customer and product, a run uses this value only after the forecast ends.",
           "grain": "rate",
           "computed_by": null,
           "engine": {
@@ -46111,5 +46111,5 @@
   },
   "orphans": [],
   "phantom_tables": [],
-  "contract_version": "8b44c7c61788"
+  "contract_version": "1e22e61c8231"
 }

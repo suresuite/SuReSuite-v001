@@ -41,7 +41,7 @@ export default function Projects() {
           be typed; every other answer is preset.
         </P>
         <DocTable
-          caption="The form “Create New Project”. All of it can be changed later under More actions › Edit project."
+          caption="The form “Create New Project”. You can change every answer later under More actions › Edit project. For the plant and the BOM level that means uploading files again."
           head={["Field", "What it decides"]}
           rows={[
             ["Project Name", "The title on the card. Renaming it later breaks nothing."],
@@ -169,7 +169,12 @@ export default function Projects() {
           rows={[
             ["Create a project", "A modeler or an administrator, or an owner or admin of your organization"],
             ["See the project", "Any member of its organization"],
-            ["Upload files, change item values and rules", "An editor or owner of the project, or an administrator"],
+            [
+              "Upload files, change values and policies, run, export",
+              <>
+                Decided by <DocLink to="roles-and-capabilities#project-rights">your role on the project</DocLink>
+              </>,
+            ],
             ["Upload the Node List or the deep-tier files", "Its creator, or an administrator"],
             ["Change the project's own settings", "Its creator, or an administrator working in its organization"],
             ["Delete the project or its stored data", "Its creator, an administrator, or an admin of its organization"],

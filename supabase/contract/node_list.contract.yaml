@@ -306,8 +306,8 @@ fields:
     unit_source: none
     meaning: >-
       Whether losing this node alone would put at least half of your finished-goods
-      demand at risk. The nexus analysis works it out. Blank when the latest
-      analysis did not score the node.
+      demand at risk. The critical-node analysis works it out, and no button starts
+      it at the moment. Blank as long as the node has no result.
     grain: level
     computed_by: "analysis_apply_critical_nodes (called by predict-critical-nodes)"
     engine:

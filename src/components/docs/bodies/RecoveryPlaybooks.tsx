@@ -50,7 +50,7 @@ export default function RecoveryPlaybooks() {
             ["None", "€12,600", "€0"],
             ["Backup supplier, 1 week away", "€0", "€1,200"],
             ["Backup supplier, 2 weeks away", "€6,000", "€1,200"],
-            ["Safety stock, 28 days of boards from week 10", "€0", "€308"],
+            ["Safety stock, 28 days of boards in weeks 10 to 19", "€0", "€308"],
             ["Overtime production", "€12,600", "€0"],
             ["Expedite shipments", "€12,600", "€0"],
           ]}
@@ -113,7 +113,8 @@ export default function RecoveryPlaybooks() {
                 <>
                   Extra stock of one material between two weeks, on top of the safety stock in your policies. Type{" "}
                   <strong>Days of cover</strong> (up to 84), then <strong>Start week</strong> and{" "}
-                  <strong>End week</strong>; the end week itself does not count any more. You pay for holding it only in
+                  <strong>End week (excl.)</strong>; the end week itself does not count any more, so 10 and 20 mean the
+                  weeks 10 to 19. You pay for holding it only in
                   these weeks. It does nothing for a material that is ordered by MRP.
                 </>
               ),

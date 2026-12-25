@@ -126,7 +126,12 @@ export default function AuditLog() {
             },
             {
               q: "“Chain broken at entry #…”",
-              a: "An entry was changed, removed or inserted outside the application. Tell the people who run the database, and give them this number and your last copied line.",
+              a: (
+                <>
+                  An entry was changed, removed or inserted outside the application. Tell the{" "}
+                  <DocLink to="glossary#operator">operator</DocLink>, and give them this number and your last copied line.
+                </>
+              ),
             },
           ]}
         />

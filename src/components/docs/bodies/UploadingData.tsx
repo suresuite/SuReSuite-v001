@@ -10,7 +10,7 @@
 // input pages link to `file-format` and `uploading-twice`.
 
 import {
-  DocPageTitle, InShort, Section, P, Callout, Steps, DocTable, QA, Details, DocLink, AppLink,
+  DocPageTitle, InShort, Section, P, Callout, Steps, DocTable, QA, Details, DocLink, AppLink, Term,
 } from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
 import { RowKeyTable } from "@/components/docs/tableRef";
@@ -28,13 +28,14 @@ export default function Guide() { return <>
     { title: "Open the upload panel", where: "Project Manager", body: <>In <AppLink to="/project-manager">Project Manager</AppLink> click the card of your project, then <strong>Upload</strong> on that card. The panel opens below it.</> },
     { title: "Choose the tab", where: "upload panel", body: <><strong>BOM</strong>, <strong>Inbound</strong>, <strong>Outbound</strong> or <strong>Item Master</strong>. Under Item Master also choose Materials, Products, Suppliers or Customers.</> },
     { title: "Get the template", where: "upload panel", body: <>Choose <strong>Template</strong> at the top right. Keep its first line, delete the example rows and put your own below.</> },
-    { title: "Choose your file", where: "upload panel", body: <>The file is checked at once.</>, check: <>a preview and “… rows ready for upload”. If a red box appears instead, see <DocLink to="uploading-data#what-is-checked">When the file is refused</DocLink>.</> },
+    { title: "Choose your file", where: "upload panel", body: <>The file is checked at once.</>, check: <>“… rows ready for upload”, and for BOM, Inbound and Outbound a preview of the first rows. If a red box appears instead, see <DocLink to="uploading-data#what-is-checked">When the file is refused</DocLink>.</> },
     { title: "Send it", where: "upload panel", body: <>Choose the green <strong>Upload</strong> button. The rows now wait for your decision.</>, check: <>a review marked <strong>staged — nothing has been written yet</strong>.</> },
     { title: "Accept it", where: "review", body: <>Read the review, then choose <strong>Promote … rows</strong>. The panel closes without a message.</>, check: <>the badge of the file in green on the project card. <strong>View data</strong> shows the stored rows.</> },
   ]} />
   <Callout tone="note" title="Closing the panel is not accepting">
     <p>If you close the panel before <strong>Promote</strong>, nothing is stored, and the review cannot be opened again. Upload the file once more.</p>
   </Callout>
+  <P>For the four files under <strong>Item Master</strong> the box for the preview stays empty. That is a known fault of the page and says nothing about your file. Go by the number of rows.</P>
 </Section>
 
 <Section id="review" title="Read the review">
@@ -65,12 +66,22 @@ export default function Guide() { return <>
       [<DocLink key="p" to="products">Products</DocLink>, "Price, weekly capacity, how demand varies", "Price and demand come from Outbound; the capacity is assumed"],
       [<DocLink key="m" to="materials">Materials</DocLink>, "Cost, stock, smallest order", "Cost comes from the inbound price; stock is assumed"],
       [<DocLink key="s" to="suppliers">Suppliers</DocLink>, "How much a supplier can deliver per week", "Unlimited, so a partial capacity cut cannot be tested"],
-      [<DocLink key="c" to="customers">Customers</DocLink>, "Who is served first", "Nobody has priority"],
+      [<DocLink key="c" to="customers">Customers</DocLink>, "Who is served first", "No priorities: if something runs short, the order of the codes decides"],
     ]}
   />
   <P>You may send them in any order. The upload does not compare one file with another. If a code is spelled S-BOARD in one file and SBOARD in the other, both files are accepted, and the gap shows up later on the Policies page. So keep codes identical, capital letters included.</P>
   <P>Two more files are optional: the <DocLink to="node-list">Node List</DocLink> puts places on a map, and the <DocLink to="deep-tier-nodes">deep-tier files</DocLink> describe the companies behind your suppliers. Both are stored at once, without a review.</P>
-  <P>Is your data in an ERP system? <DocLink to="connecting-erp#which-list">Which list goes into which file</DocLink>.</P>
+</Section>
+
+<Section id="from-excel" title="From an Excel workbook to CSV files">
+  <P>SuReSuite does not read workbooks. A CSV file holds one table, so each kind of data becomes a file of its own.</P>
+  <Steps steps={[
+    { title: "Sort your data into the files", where: "on paper", body: <><DocLink to="connecting-erp#which-list">Which list goes into which file</DocLink> shows where bills of materials, prices, sales and stock belong.</> },
+    { title: "Use the column names of the template", where: "Excel", body: <>One sheet for each file. The first line is the first line of the template, and your rows follow below it. No title above and no total below: a line “Total” would be stored as one more supplier.</> },
+    { title: "Format the cells as plain numbers and text", where: "Excel", body: <>Numbers without thousands separator, currency or percent sign. Codes as text, or 000123 becomes 123.</> },
+    { title: "Save every sheet as its own file", where: "Excel: Save As", body: <>Choose the type <strong>CSV UTF-8 (Comma delimited)</strong>. It saves only the sheet you are looking at, so repeat this for each one.</> },
+  ]} />
+  <P>A workbook with suppliers, parts and prices fills only the Inbound file. Two things are still missing: how much of each part goes into a product (BOM), and who buys how much of the product (Outbound).</P>
 </Section>
 
 <Section id="file-format" title="How the file must look">
@@ -86,6 +97,8 @@ export default function Guide() { return <>
       ["Money", "20", "€20"],
       ["Shares", "0.2", "20%"],
       ["Dates", "2026-01-05", "05.01.2026"],
+      ["Codes", "000123, the same in every file", "123, after a spreadsheet dropped the zeros"],
+      ["ä, é, ß", "Saved as CSV UTF-8", "Saved as plain “CSV”: they arrive as �"],
     ]}
   />
   <P>Spaces around a value are removed. Columns the app does not know are allowed: they are kept with the file and not used. Two columns are refused, because the project already sets them: <strong>project_id</strong> and <strong>plant_name</strong>.</P>
@@ -93,15 +106,16 @@ export default function Guide() { return <>
     <p>A point is always a decimal point. If your computer writes twelve thousand as 12.000, the file is accepted without a message and the number is a thousand times too small. Remove thousands separators before you save.</p>
   </Callout>
   <Callout tone="tip" title="Excel writes semicolons and decimal commas?">
-    <p>That depends on the language settings of your computer. Open the CSV in a text editor. First replace every comma with a point, then every semicolon with a comma, and save.</p>
+    <p>That depends on the region set on your computer. Where a comma is the decimal sign, as in Germany or France, it is normal, also for the type CSV UTF-8. Repair the file in a text editor, for example Notepad: first replace every comma with a point, then every semicolon with a comma, and save. A comma inside a name becomes a point too, which does no harm. Do not save the repaired file in Excel again, or the semicolons are back.</p>
   </Callout>
 </Section>
 
 <Section id="what-is-checked" title="When the file is refused">
   <P>A red box lists every problem with its row and column. Row 2 is the first line below the column names. One bad row is enough: the <strong>Upload</strong> button stays away until the file is clean. Correct the file, save it and choose it again.</P>
   <QA items={[
-    { q: '“This file is semicolon-separated, not comma-separated.”', a: <>See the tip about Excel under <DocLink to="uploading-data#file-format">How the file must look</DocLink>.</> },
-    { q: '“The file has no "lead_time" column, and inbound_logistics requires it.”', a: <>The column is missing, or its name is spelled differently. The message lists the names it found. Copy the first line from the template.</> },
+    { q: '“This file is semicolon-separated, not comma-separated.”', a: <>The message recommends <strong>CSV UTF-8 (Comma delimited)</strong>. If your Excel writes semicolons there too, use the tip under <DocLink to="uploading-data#file-format">How the file must look</DocLink>. The message can also say “tab-separated”; then save the sheet as CSV instead of text.</> },
+    { q: '“The file has no "lead_time" column, and inbound_logistics requires it.”', a: <>Compare the names after “Columns found” with the template. Capital letters and spaces count: <Term>Lead_time</Term> and <Term>lead time</Term> are other names. If your own title stands there, delete the lines above the column names.</> },
+    { q: "“Please upload a CSV file”", a: <>The name of the file does not end in .csv. An Excel workbook must be <DocLink to="uploading-data#from-excel">saved as CSV</DocLink>; renaming it is not enough.</> },
     { q: '“Row 2, column "unit_price": "20,50" is not a number.”', a: <>Write 20.50. Remove thousands separators, currency signs and percent signs.</> },
     { q: '“Row 4, column "supplier_id": required and blank.”', a: <>Fill the cell. If row 4 lies below your last entry, Excel has saved empty rows: delete those rows completely.</> },
     { q: '“Row 2, column "lead_time": 0 must be greater than 0”', a: <>The number is outside its limits. The rest of the message names the limits, and the page of the file explains them.</> },
@@ -139,7 +153,8 @@ export default function Guide() { return <>
     { title: "Run again", where: "Run & validate", body: <>Results you already have are kept, but they belong to the data before the upload. Validate the model again before you compare.</> },
   ]} />
   <Details title="Who may upload and accept">
-    <p>You need the project role editor or owner. Without it there is no <strong>Upload</strong> button on the card. If your role was changed in the meantime, the review says “Promoting needs the project role editor or higher”. Ask the owner of the project.</p>
+    <p>You need the project role editor or owner. Without it there is no <strong>Upload</strong> button on the card. If your role was changed in the meantime, the review says “Promoting needs the project role editor or higher”.</p>
+    <p>You also need an account that may open <strong>Project Manager</strong>. With the account role User you read “Access restricted” there. Only a super admin can change either of the two: <DocLink to="roles-and-capabilities#project-rights">what to ask for</DocLink>.</p>
   </Details>
 </Section>
 

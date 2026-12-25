@@ -95,7 +95,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `location_text` | — | `text` | — | — | Where the node is, from your file: a town and a country, such as `Hamburg, Germany`. The `Enhance Locations` button on the map of the product-level page looks up the coordinates for it. |
 | `longitude` | — | `numeric` | — | — | The node's longitude, from -180 to 180. Type it in the file, or leave it blank and let `Enhance Locations` on the product-level map look it up from `location_text`. The map shows only nodes that have both a longitude and a latitude. |
 | `latitude` | — | `numeric` | — | — | The node's latitude, from -90 to 90. Type it in the file, or leave it blank and let `Enhance Locations` on the product-level map look it up from `location_text`. The map shows only nodes that have both a latitude and a longitude. |
-| `is_critical_node` | — | `boolean` | — | — | Whether losing this node alone would put at least half of your finished-goods demand at risk. The nexus analysis works it out. Blank when the latest analysis did not score the node. |
+| `is_critical_node` | — | `boolean` | — | — | Whether losing this node alone would put at least half of your finished-goods demand at risk. The critical-node analysis works it out, and no button starts it at the moment. Blank as long as the node has no result. |
 | `critical_node_score` | — | `numeric` | — | — | The share of your finished-goods demand that could not be served if this node alone were lost, from 0 to 1. It assumes that nobody reroutes and that there is no stock. |
 | `prediction_timestamp` | — | `timestamp with time zone` | — | — | When the two values above were last written. |
 | `created_by` | — | `uuid` | — | — | The account that added the row. |
@@ -279,7 +279,7 @@ The node's latitude, from -90 to 90. Type it in the file, or leave it blank and 
 
 ### `is_critical_node`
 
-Whether losing this node alone would put at least half of your finished-goods demand at risk. The nexus analysis works it out. Blank when the latest analysis did not score the node.
+Whether losing this node alone would put at least half of your finished-goods demand at risk. The critical-node analysis works it out, and no button starts it at the moment. Blank as long as the node has no result.
 
 | | |
 |---|---|
@@ -479,6 +479,6 @@ How many steps the node is upstream of your plant: 0 is the plant, 1 a direct su
 
 ---
 
-*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
+*Generated from data contract `1e22e61c8231`, engine `0.8.3`,
 sidecar `supabase/contract/node_list.contract.yaml`, table created by `20250829101944_b2ded57f-be29-4ae7-afff-38b3712e92e5.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

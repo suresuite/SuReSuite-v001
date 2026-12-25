@@ -143,7 +143,8 @@ export default function ExperimentsAndComparison() {
               q: <>“both runs share the same data, policies, world and disruptions — nothing to compare”</>,
               a: (
                 <>
-                  You see this when the two scenarios differ only in a{" "}
+                  “World” is the application&apos;s word for the run window: length, warm-up and measured weeks. You see the
+                  message when the two scenarios differ only in a{" "}
                   <DocLink to="recovery-playbooks">response</DocLink> or in a change of demand. The averages and the
                   differences are right; the application only does not count this as one of the four things. It shows a
                   wider range than necessary and leaves the scenario out when it marks the best one.
@@ -154,8 +155,9 @@ export default function ExperimentsAndComparison() {
               q: <>“seed spec differs (1 vs 42) — the runs are not CRN-paired”, or “common random numbers are off”</>,
               a: (
                 <>
-                  The two scenarios met a different random demand. Give both the same seed and leave{" "}
-                  <strong>Common random numbers</strong> on (<DocLink to="scenarios#each-setting">settings</DocLink>),
+                  The two scenarios met a different random demand. CRN is short for{" "}
+                  <DocLink to="glossary#common-random-numbers">common random numbers</DocLink>. Give both the same seed and
+                  leave <strong>Common random numbers</strong> on (<DocLink to="scenarios#each-setting">settings</DocLink>),
                   then run again.
                 </>
               ),

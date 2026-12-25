@@ -60,7 +60,7 @@ const DISRUPTIONS: Entry[] = [
   { id: "baseline", term: "Baseline", def: "The scenario the others are compared with, usually the one without a disruption." },
   { id: "time-to-recover", term: "Time to recover", def: "The weeks from the start of a disruption until the fill rate is back for at least three weeks. Back means at most 2 percentage points below its average before the disruption." },
   { id: "time-to-survive", term: "Time to survive", def: "The weeks from the start of a disruption until the fill rate first drops by more than those 2 percentage points. When it never does, there is no number." },
-  { id: "nexus-node", term: "Nexus material, Nexus node", def: "A material or a supplier whose failure, on its own, costs you the most sales. The application finds them by simulating each failure." },
+  { id: "nexus-node", term: "Nexus material, Nexus node", def: "A material or a supplier whose failure, on its own, costs you the most sales. It is found by simulating each failure, outside the application." },
 ];
 
 const RESPONSES: Entry[] = [
@@ -81,7 +81,7 @@ const SIMULATION: Entry[] = [
   { id: "replication", term: "Replication", def: "One complete pass through the simulated time, with its own random numbers. Ten replications are ten possible years of the same supply chain." },
   { id: "monte-carlo", term: "Monte Carlo", def: "Running the same scenario many times with different random numbers, to see a range of results instead of a single one." },
   { id: "seed", term: "Seed", def: "The number the random draws start from. The same seed with the same inputs, rules and engine gives the same result." },
-  { id: "weekly-cycle", term: "The weekly cycle", def: "The fixed order of steps in every simulated week: demand comes in, the plant produces, customers are served, materials are ordered, deliveries move on." },
+  { id: "weekly-cycle", term: "The weekly cycle", def: "The fixed order of steps in every simulated week: demand comes in, the plant produces, customers are served, materials are ordered, and at the end of the week deliveries arrive. The plant can use them from the next week on." },
 ];
 
 const STATISTICS: Entry[] = [
@@ -113,7 +113,7 @@ const VERSIONS: Entry[] = [
   { id: "override", term: "Override", def: "A value you typed on the Policies page for one row. It replaces the value from your file in a run. The file's value stays stored." },
   { id: "validated-model", term: "Validated Model", def: "A project whose data, policies and run settings you have checked and saved together. The Simulation Lab runs experiments on it." },
   { id: "exploratory-run", term: "Exploratory run", def: "A run of your present data and policies without a Validated Model behind it. It is marked “unvalidated”, and so is its result." },
-  { id: "engine-mapping-report", term: "Engine mapping report", def: "The list a run shows of the values the engine had to replace, round or leave out, each with the reason." },
+  { id: "engine-mapping-report", term: "Engine mapping report", def: "The list a run shows of the values the engine had to replace, round or leave out, each with the reason. You find it after a run in the Simulation Lab, under 3 Run." },
   { id: "hash", term: "Hash, fingerprint", def: "A short code calculated from some content. The same content always gives the same code, so two versions can be compared without opening them." },
 ];
 
@@ -136,6 +136,7 @@ const PLATFORM: Entry[] = [
   { id: "graph-cache", term: "Graph cache", def: "The worker keeps a project's network in memory for a short time so that network views open faster. A simulation does not use it: it calculates from the run's frozen data." },
   { id: "data-contract", term: "Data contract", def: "The written description of the project's tables: what each column means, its unit, its name in the file, and what stands in for a blank. The reference pages are generated from it. Some internal tables, such as chat messages and API keys, are not described there yet." },
   { id: "api-key", term: "API key, scope", def: "A key is a secret text that a program sends instead of a password. Its scopes say what the program may do, for example read projects or start runs." },
+  { id: "operator", term: "Operator", def: "The people who run your installation of SuReSuite: its servers, its database and the settings behind the screens. The sign-in page names their address." },
   { id: "accurate", term: "ACCURATE", def: "The European research project (Horizon Europe) this application is developed in." },
 ];
 

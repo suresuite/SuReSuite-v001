@@ -389,7 +389,8 @@ export function DocTable({
                   key={h}
                   scope="col"
                   className={cn(
-                    "whitespace-nowrap bg-[--hair-th] px-4 py-2 font-mono text-[11px] font-medium text-[--ledger-quiet]",
+                    // Less space at the sides on a phone: most three-column tables then fit without scrolling.
+                    "whitespace-nowrap bg-[--hair-th] px-2.5 py-2 font-mono text-[11px] font-medium text-[--ledger-quiet] sm:px-4",
                     verbatimHead ? "normal-case" : "uppercase tracking-[0.04em]",
                     // §2.7: the first column names the row; it stays put when a phone scrolls sideways.
                     j === 0 && FROZEN_CELL_ON_TINT,
@@ -407,7 +408,7 @@ export function DocTable({
                   <td
                     key={j}
                     className={cn(
-                      "border-t border-[--hair-divider] px-4 py-2.5 align-top text-[13px] leading-[1.5] tabular-nums text-foreground",
+                      "border-t border-[--hair-divider] px-2.5 py-2.5 align-top text-[13px] leading-[1.5] tabular-nums text-foreground sm:px-4",
                       j === 0 && cn("font-medium", FROZEN_CELL),
                     )}
                   >

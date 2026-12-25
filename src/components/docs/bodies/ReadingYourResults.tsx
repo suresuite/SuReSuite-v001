@@ -7,7 +7,8 @@
 
 import { REPLICATION_SERIES_FACTS as SERIES } from "@/components/docs/generated/policy.generated";
 import {
-  DocPageTitle, InShort, Section, P, Callout, Steps, Defs, Details, DocTable, QA, DocLink, AppLink, Term, RelatedCards,
+  AppLink, Bullets, Callout, Defs, Details, DocLink, DocPageTitle, DocTable, InShort, P, QA, RelatedCards, Section, Steps,
+  Term,
 } from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
 
@@ -75,13 +76,20 @@ export default function ReadingYourResults() {
               where: "The column ± 95% CI",
               body: (
                 <>
-                  If two scenarios differ by less than this range, the difference may be chance. Then{" "}
-                  <DocLink to="seeds-replications-confidence#how-many">run more repeats</DocLink>.
+                  It says how far the true average may lie from this one. To decide which of two scenarios is better, do
+                  not lay two of these ranges side by side. Open <strong>5 Compare</strong>: there{" "}
+                  <DocLink to="experiments-and-comparison#reading-the-table">the difference has a range of its own</DocLink>.
+                  If that range contains 0, the difference may be chance, and you need{" "}
+                  <DocLink to="seeds-replications-confidence#how-many">more repeats</DocLink>.
                 </>
               ),
             },
           ]}
         />
+        <P>
+          To save a result or send it to somebody, open <strong>Policies</strong> › <strong>History</strong> and choose{" "}
+          <strong>Export results</strong>: <DocLink to="verifiable-exports#where">Download the files</DocLink>.
+        </P>
       </Section>
 
       <Section id="worked-reading" title="The results of the tutorial, read aloud">
@@ -198,6 +206,104 @@ export default function ReadingYourResults() {
         </P>
       </Section>
 
+      <Section id="lost-without-disruption" title="Sales are lost, although nothing was disrupted">
+        <P>
+          Then the plant, a supplier or an ordering rule is too small for your demand, or a number in a file is wrong. One
+          run shows you where. You do not need a Validated Model for it.
+        </P>
+        <Steps
+          steps={[
+            {
+              title: "Start an inspection run",
+              where: "Policies › 4 Run & validate › 2 Run simulation › Single run",
+              body: (
+                <P>
+                  Switch on <strong>Inspection mode</strong> and choose <strong>Run single</strong>. If the button stays
+                  grey, choose <strong>Run checks</strong> in <strong>1 Verification</strong> first. Then scroll to the end
+                  of the result.
+                </P>
+              ),
+              check: (
+                <>
+                  <strong>Plant capacity utilization</strong> and, below it, the <strong>Inventory explorer</strong>.
+                </>
+              ),
+            },
+            {
+              title: "Is the plant full?",
+              where: "Plant capacity utilization",
+              body: (
+                <P>
+                  Close to 100% means that the plant cannot make what is ordered. Compare <strong>Prod. capacity</strong> on{" "}
+                  <strong>2 Focal plant</strong> with your weekly demand. If the number is right, the loss is real.
+                </P>
+              ),
+            },
+            {
+              title: "If not, a material is missing",
+              where: "Inventory explorer",
+              body: (
+                <>
+                  <P>
+                    It usually stands in the first row. The plant uses it up as fast as it comes in, while the others pile
+                    up. Look for the reason in this order:
+                  </P>
+                  <Bullets
+                    items={[
+                      <>
+                        <strong>The amount.</strong> Compare <strong>Qty / assy</strong> on <strong>1 Supplier</strong> with
+                        your recipe. Typical slips: 12.000 was read as 12, or a multi-level BOM holds{" "}
+                        <DocLink to="bom-multi-level#amounts-per-parent">the amount per product</DocLink> instead of per
+                        parent.
+                      </>,
+                      <>
+                        <strong>The supplier.</strong> Its <strong>Capacity</strong> must be larger than what you need in a
+                        week, for all its materials together.
+                      </>,
+                      <>
+                        <strong>The order rule.</strong> With{" "}
+                        <DocLink to="policy-types#type-rop">(R, Q)</DocLink>, Q must not be smaller than the weekly need. With{" "}
+                        <DocLink to="policy-types#type-periodic_review">Periodic review</DocLink>, T must not be longer than
+                        κ.
+                      </>,
+                      <>
+                        <strong>The variation.</strong> If demand or delivery times go up and down, the material needs a{" "}
+                        <strong>Safety stock</strong>.
+                      </>,
+                    ]}
+                  />
+                </>
+              ),
+            },
+          ]}
+        />
+        <DocTable
+          caption="The tutorial's model without a disruption, each time with one thing wrong. Demand is 100 a week, and what is missing is lost."
+          head={["What is wrong", "Fill rate", "Plant utilization"]}
+          rows={[
+            ["Nothing", "100%", "67%"],
+            ["The plant can make 80 a week, not 150", "80%", "100%"],
+            ["S-BOARD can deliver 80 a week, not 150", "80%", "53%"],
+            ["A product needs 4 housings, not 2", "75%", "50%"],
+            ["Boards are ordered 80 at a time", "80%", "53%"],
+            ["Boards are ordered every 4 weeks, with κ 2", "75%", "50%"],
+            ["Boards take 1 to 4 weeks, without safety stock", "86%", "57%"],
+          ]}
+        />
+        <Callout tone="note" title="A fill rate near 0% can come from a small gap">
+          <p>
+            In a new project, <DocLink to="customer-stage#backorders">customers wait</DocLink> up to 14 days. If the plant is
+            always a little too small, the queue grows until every order is late, and late deliveries do not count in the fill
+            rate. In the tutorial&apos;s model, a plant that makes 95 of 100 units a week then shows a fill rate of 6%,
+            although 95% of the revenue comes in. With <strong>Backorder</strong> off it shows 95%.
+          </p>
+          <p>
+            If customers wait, do not use the list <strong>Capacity held these products back</strong> either. It counts the
+            waiting orders as well, so it names a product even when only a material was missing.
+          </p>
+        </Callout>
+      </Section>
+
       <Section id="what-goes-wrong" title="What goes wrong">
         <QA
           items={[
@@ -234,8 +340,26 @@ export default function ReadingYourResults() {
               q: <>The numbers are the same as before my change</>,
               a: (
                 <>
-                  You are looking at the old run. Nothing marks it when you change a disruption or a setting. The words{" "}
-                  <strong>older version</strong> appear only when your policies have changed. Run again.
+                  <P>There are three possible reasons. Check them in this order:</P>
+                  <Bullets
+                    items={[
+                      <>
+                        <strong>You are looking at the old run.</strong> A result does not change by itself. Nothing marks
+                        it when you change a disruption or a setting; the words <strong>older version</strong> appear only
+                        after a change of the policies. Run again.
+                      </>,
+                      <>
+                        <strong>The run uses your Validated Model.</strong> The model keeps the data and the policies it was
+                        saved with, so a new upload or a changed policy does not reach it. Tick{" "}
+                        <strong>Exploratory run (unvalidated)</strong>, or save a new model:{" "}
+                        <DocLink to="simulation-lab#the-gate">both ways</DocLink>.
+                      </>,
+                      <>
+                        <strong>Your change makes no difference here,</strong> or a run does not read the value:{" "}
+                        <DocLink to="how-policies-work#what-reaches-the-engine">what reaches the engine</DocLink>.
+                      </>,
+                    ]}
+                  />
                 </>
               ),
             },

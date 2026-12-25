@@ -160,7 +160,7 @@ export default function ExportingAndDeleting() {
           items={[
             {
               term: "The CSV files you uploaded",
-              def: "The original files stay in the storage of the platform. No screen shows or removes them. Only the operator of the platform can.",
+              def: "The original files stay in the storage of the platform. No screen shows or removes them. Only the operator can.",
             },
             {
               term: "Jobs of earlier runs",
@@ -210,8 +210,9 @@ export default function ExportingAndDeleting() {
         />
         <Callout tone="limit" title="If data must be removed completely">
           <p>
-            Delete the project on its card and your conversations in Project Intelligence. Then ask the operator to
-            remove the uploaded files and the old jobs, and ask how long backups are kept. This manual cannot tell you that.
+            Delete the project on its card and your conversations in Project Intelligence. Then ask the{" "}
+            <DocLink to="glossary#operator">operator</DocLink> to remove the uploaded files and the old jobs, and ask how long
+            backups are kept. This manual cannot tell you that.
           </p>
         </Callout>
       </Section>

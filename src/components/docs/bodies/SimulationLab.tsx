@@ -16,10 +16,12 @@ export default function SimulationLab() {
 
       <Section id="the-rail" title="The five stages">
         <P>
-          The <AppLink to="/simulation-lab">Simulation Lab</AppLink> needs a saved{" "}
+          The <AppLink to="/simulation-lab">Simulation Lab</AppLink> works from a saved{" "}
           <DocLink to="model-validation">Validated Model</DocLink>. It is the starting point: a run without a
           disruption whose result you accepted. Everything you try here is a{" "}
-          <DocLink to="glossary#scenario">scenario</DocLink>, a copy of that model with one change.
+          <DocLink to="glossary#scenario">scenario</DocLink>: it says what is different, for example a disruption, and runs
+          on the model that is chosen in the box <strong>Model</strong> above the stages. If you have no model yet, you can
+          still take a first look with an <a href="#the-gate" className="docs-link">exploratory run</a>.
         </P>
         <DocFigure id="run-sequence" />
       </Section>
@@ -142,6 +144,12 @@ export default function SimulationLab() {
         <P>
           The third run of the tutorial works like this. The mark stays with the result, so that nobody takes a trial
           for a checked model.
+        </P>
+        <P>
+          Do you want to keep the change? Then <DocLink to="model-validation">save a new model</DocLink>. You need not
+          make your scenarios again: open one, check that the box <strong>Model</strong> shows the new model, and run it
+          again. The scenario keeps its own repeats and its own warm-up; the box lists them if they differ from the
+          model.
         </P>
       </Section>
 

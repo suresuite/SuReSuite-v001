@@ -31,9 +31,25 @@ export default function ProjectAccess() {
         </P>
         <Defs
           items={[
-            { term: "Only look at it", def: "No role is needed. Being in the organization is enough, and it allows downloads too. The role Viewer shows the same and stops downloads." },
+            {
+              term: "Only look at it",
+              def: (
+                <>
+                  No role is needed. Being in the organization is enough, and it allows downloads too. The role Viewer takes
+                  away the download buttons. It does not stop everything: a Viewer can still create, change and delete
+                  scenarios, and <a href="#no-setting" className="docs-link">read the project with an API key</a>.
+                </>
+              ),
+            },
             { term: "Run scenarios of a model that is ready", def: "Analyst" },
-            { term: "Upload data, change policies, validate a model", def: "Editor" },
+            {
+              term: "Upload data, change policies, validate a model",
+              def: (
+                <>
+                  Editor. An account with the role User cannot open the page for the upload by itself: see step 2 below.
+                </>
+              ),
+            },
             { term: "The same, listed as an owner", def: "Owner. It allows no more than Editor." },
           ]}
         />
@@ -78,11 +94,18 @@ export default function ProjectAccess() {
               title: "Give the role",
               where: "Super Admin › Projects › Members & access",
               body: (
-                <P>
-                  Skip this step if your colleague should only look. Otherwise click the icon with the people in the row of the
-                  project. Under <strong>ADD A MEMBER</strong>, choose the person and the role. The date is the last day of the
-                  role; leave it empty if there is none. Then choose <strong>Add</strong>.
-                </P>
+                <>
+                  <P>
+                    Skip this step if your colleague should only look. Otherwise click the icon with the people in the row of
+                    the project. Under <strong>ADD A MEMBER</strong>, choose the person and the role. The date is the last day of
+                    the role; leave it empty if there is none. Then choose <strong>Add</strong>.
+                  </P>
+                  <P>
+                    If an Editor or Owner is to upload files and the role of the account is user, one more click is needed:{" "}
+                    <strong>Users</strong> › their name › <strong>Pages</strong> › <strong>Project Manager</strong> ›{" "}
+                    <strong>Allow</strong>. Without it they read “Access restricted” where the upload is.
+                  </P>
+                </>
               ),
               check: (
                 <>
@@ -129,11 +152,54 @@ export default function ProjectAccess() {
         </P>
       </Section>
 
-      <Section id="why-separate" title="Hide a project from a colleague">
+      <Section id="why-separate" title="Hide a project, or show only one">
         <P>
-          That is not possible inside one organization. A role decides what somebody may do, not what they see: all members see
-          all projects. If a project must stay hidden, a super admin puts it into another organization, to which only the right
-          people belong. See <DocLink to="organizations-and-members">Organizations and members</DocLink>.
+          Inside one organization that is not possible. A role decides what somebody may do, not what they see: all members see
+          all projects. The way round it is a second organization. An example: an outside consultant should see one project and
+          nothing else. A super admin does this:
+        </P>
+        <Steps
+          steps={[
+            {
+              title: "Create an organization",
+              where: "Super Admin › Organizations › Add organization",
+              body: (
+                <P>
+                  It starts with one month, one user and one project, so raise <strong>Users</strong> now. When the period is
+                  over, nobody in it can sign in any more. <DocLink to="organizations-and-members#manage">All steps</DocLink>
+                </P>
+              ),
+            },
+            {
+              title: "Add the people",
+              where: "Super Admin › Users",
+              body: (
+                <P>
+                  The consultant, your own people who work on this project, and in any case the person it belongs to. Everybody
+                  works in one organization at a time and changes it in the account menu.
+                </P>
+              ),
+            },
+            {
+              title: "Move the project",
+              where: "Super Admin › Projects › Transfer or change owner…",
+              body: (
+                <P>
+                  From now on only the members of the new organization see it. Everybody else loses the project and their role on
+                  it.
+                </P>
+              ),
+            },
+            {
+              title: "Give the consultant the role Viewer",
+              where: "Super Admin › Projects › Members & access",
+              body: <P>Do not leave this out: without a role on the project, every account may download.</P>,
+            },
+          ]}
+        />
+        <P>
+          This hides the project on the screens. It does not protect it from somebody who knows the technology:{" "}
+          <DocLink to="who-can-see-your-data">Who can see your data</DocLink>.
         </P>
       </Section>
 
@@ -141,34 +207,88 @@ export default function ProjectAccess() {
         <P>
           Set the date when you add the person, or later under <strong>UNTIL</strong> in their row. The role works to the end of
           that day. After it, the person is treated like somebody without a role on the project: they still see it, and the role
-          of their account decides what they may do.
+          of their account decides what they may do. So a Viewer can download again from the next day. If that must not happen,
+          suspend the account, or click the name under <strong>Users</strong> and set <strong>Export</strong> to{" "}
+          <strong>Deny</strong>.
         </P>
         <P>An Editor or Owner of a project cannot pass their role on to somebody else.</P>
       </Section>
 
-      <Section id="remove" title="Take access away">
+      <Section id="remove" title="When somebody leaves, or should do less">
+        <P>When a person leaves, a super admin does three things, in this order:</P>
+        <Steps
+          steps={[
+            {
+              title: "Suspend the account",
+              where: "Super Admin › Users",
+              body: (
+                <P>
+                  Choose <strong>Suspend</strong> in the person&apos;s row. An open page signs out as soon as they return to it,
+                  or within five minutes. Their personal API keys stop too. <strong>Enable</strong> gives everything back.
+                </P>
+              ),
+            },
+            {
+              title: "Revoke the keys of the organization that they knew",
+              where: "Developer API › API keys",
+              body: (
+                <P>
+                  A key that <DocLink to="getting-an-api-key#personal-keys">acts as the organization</DocLink> goes on working
+                  without them. Give your programs a new key, then{" "}
+                  <DocLink to="getting-an-api-key#losing-one">revoke the old one</DocLink>.
+                </P>
+              ),
+            },
+            {
+              title: "Hand over their projects",
+              where: "Super Admin › Projects",
+              body: (
+                <P>
+                  Choose <strong>Transfer or change owner…</strong> in the menu of the row. Until then, only Admin accounts can
+                  change the settings of these projects.
+                </P>
+              ),
+            },
+          ]}
+        />
+        <P>
+          Projects, uploads, policies and results stay, and all members see them as before. You need not delete the account.{" "}
+          <strong>Delete permanently…</strong> cannot be undone, it is refused while the person owns projects, and the audit log
+          then says only “deleted user”.
+        </P>
+        <P>If somebody stays but should do less:</P>
         <Defs
           items={[
             {
-              term: "Stop only the work in one project",
-              def: "In Members & access, choose Viewer. The person can still look, but not run, change or download. If you choose Remove instead, the role of their account decides again, and that can be more than before.",
+              term: "Stop the work in one project",
+              def: "In Members & access, choose Viewer. The person can still look, but not run, not change data or policies, and not download. If you choose Remove instead, the role of their account decides again, and that can be more than before.",
             },
             {
               term: "Hide all projects of the organization",
               def: "Remove the person from it: Super Admin › Users, the icon Organizations in their row.",
             },
-            {
-              term: "Stop the person completely",
-              def: "Suspend the account in Users. An open page signs out as soon as they return to it, or within five minutes. Enable gives everything back.",
-            },
-            {
-              term: "Delete the account",
-              def: "Delete permanently… in Users. It cannot be undone, and it is refused while the person owns projects. What they uploaded stays.",
-            },
           ]}
         />
-        <Callout tone="note" title="Files on their computer stay">
-          <p>What a person has downloaded is outside the application. No setting takes it back.</p>
+        <span id="no-setting" className="block scroll-mt-20" />
+        <Callout tone="note" title="What no setting here reaches">
+          <Bullets
+            items={[
+              <>
+                <strong>API keys.</strong> The roles and rights on this page do not limit them. Everybody with an account can
+                make <DocLink to="getting-an-api-key#personal-keys">a key of their own</DocLink> that reads the data, policies
+                and results of every project of the organization, also a Viewer. An admin or a modeler can revoke the key, but
+                the person can make a new one. What stops it is suspending the account, or removing the person from the
+                organization.
+              </>,
+              <>
+                <strong>Files</strong> the person has downloaded.
+              </>,
+              <>
+                The <DocLink to="who-can-see-your-data#what-is-open">open part of the data</DocLink>, which somebody with
+                technical knowledge can read without an account.
+              </>,
+            ]}
+          />
         </Callout>
       </Section>
 

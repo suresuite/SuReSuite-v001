@@ -363,7 +363,7 @@ fields:
     normalize_at_promotion: {conversion: rate, canonical: week}
     meaning: >-
       This row's average demand in one `time_unit`. For `triangular` it is the most
-      likely demand instead. When you also uploaded a demand forecast for this
+      likely demand instead. If the project holds a demand forecast for this
       customer and product, a run uses this value only after the forecast ends.
     grain: rate
     engine:

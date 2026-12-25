@@ -32,8 +32,15 @@ import {
 
 const REFUSAL = `{
   "error": {
-    "code": "missing_scope",
-    "message": "this key does not have the write:runs scope"
+    "code": "validation_failed",
+    "message": "run rejected by the required-data manifest",
+    "details": {
+      "ack_required": true,
+      "findings": [
+        { "severity": "warn", "field": "products.demand_cv", "rows": ["P-CONTROL"], … }
+      ],
+      …
+    }
   }
 }`;
 
@@ -144,7 +151,10 @@ export default function EndpointsAndSchemas() {
           For <Term>{"{id}"}</Term>, put in the id of a project, a run or a key. The ids of your projects, scenarios and
           versions are under <strong>Developer API › Notebook</strong>: choose the project, then click an id to copy it.
         </P>
-        <P>A refused request always answers like this. Let your program decide by the code; the message is for people.</P>
+        <P>
+          A refused request always answers like this. Let your program decide by <Term>code</Term>; <Term>message</Term> is for
+          people. <Term>details</Term> is only there when there is more to say, as here.
+        </P>
         <Code>{REFUSAL}</Code>
         <Callout tone="limit" title="What the API cannot do">
           <p>

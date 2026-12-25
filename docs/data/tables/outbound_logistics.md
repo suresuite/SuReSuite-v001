@@ -108,7 +108,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `ingest_run_id` | — | `uuid` | — | — | The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. |
 | `source_row_id` | — | `uuid` | — | — | The line of the uploaded file this row came from. Blank when that upload was deleted. |
 | `demand_distribution` | `demand_distribution` | `text` | — | no | The shape of this customer's weekly demand for this product. `deterministic` is the same every week. `normal` varies around the average. `triangular_av` stays within a range around the average. `triangular` runs between a lowest and a highest value. `poisson` counts orders that arrive at random. |
-| `demand_mean` | `demand_mean` | `numeric` | `units per period (time_unit)` *(from `time_unit`)* | no | This row's average demand in one `time_unit`. For `triangular` it is the most likely demand instead. When you also uploaded a demand forecast for this customer and product, a run uses this value only after the forecast ends. |
+| `demand_mean` | `demand_mean` | `numeric` | `units per period (time_unit)` *(from `time_unit`)* | no | This row's average demand in one `time_unit`. For `triangular` it is the most likely demand instead. If the project holds a demand forecast for this customer and product, a run uses this value only after the forecast ends. |
 | `demand_variation` | `demand_variation` | `numeric` | `share of the average (0.2 = 20%)` | no | How much the demand varies. For `normal` it is the typical spread as a share of the average: 0.2 means 20%. For `triangular_av` it is the range around the average: 0.3 turns 100 into 70 to 130. The other shapes ignore it. |
 | `demand_min` | `demand_min` | `numeric` | `units per period (time_unit)` *(from `time_unit`)* | no | The lowest demand in one `time_unit`. Only `triangular` reads it. Leave it blank for every other shape: a value there stops the check before a run. |
 | `demand_max` | `demand_max` | `numeric` | `units per period (time_unit)` *(from `time_unit`)* | no | The highest demand in one `time_unit`. Only `triangular` reads it. Leave it blank for every other shape: a value there stops the check before a run. |
@@ -402,7 +402,7 @@ for one you did.
 
 ### `demand_mean`
 
-This row's average demand in one `time_unit`. For `triangular` it is the most likely demand instead. When you also uploaded a demand forecast for this customer and product, a run uses this value only after the forecast ends.
+This row's average demand in one `time_unit`. For `triangular` it is the most likely demand instead. If the project holds a demand forecast for this customer and product, a run uses this value only after the forecast ends.
 
 | | |
 |---|---|
@@ -508,6 +508,6 @@ for one you did.
 
 ---
 
-*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
+*Generated from data contract `1e22e61c8231`, engine `0.8.3`,
 sidecar `supabase/contract/outbound_logistics.contract.yaml`, table created by `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

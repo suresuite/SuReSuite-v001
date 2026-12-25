@@ -102,7 +102,13 @@ export const KPI_TEXT: Record<string, KpiText> = {
     example: [312000, 299400, 312000],
   },
   lost_sales_value: {
-    what: <>Price × units that customers ordered and never got (<DocLink to="glossary#lost-sales">lost sales</DocLink>).</>,
+    what: (
+      <>
+        Price × units that customers ordered and never got (<DocLink to="glossary#lost-sales">lost sales</DocLink>). If it
+        is above 0 without any disruption,{" "}
+        <DocLink to="reading-your-results#lost-without-disruption">find the reason first</DocLink>.
+      </>
+    ),
     example: [0, 12600, 0],
   },
   lost_units: {
@@ -175,7 +181,13 @@ export const KPI_TEXT: Record<string, KpiText> = {
     example: [0.673077, 0.66623, 0.667539],
   },
   products_capacity_bound: {
-    what: <>For how many products the plant wanted to make more than it could, in at least one week.</>,
+    what: (
+      <>
+        For how many products the plant wanted to make more than it could, in at least one week. If customers wait (
+        <DocLink to="customer-stage#backorders">Backorder</DocLink> on), the waiting orders count as well, so the number
+        can rise even when only a material was missing.
+      </>
+    ),
     example: [0, 0, 0],
   },
   suppliers_capacity_bound: {
@@ -252,8 +264,9 @@ export const KPI_TEXT: Record<string, KpiText> = {
     what: (
       <>
         Weeks from the start of the disruption until service is back to normal and stays there (
-        <DocLink to="glossary#time-to-recover">time to recover</DocLink>). 0.0 means that it never left normal.
-        “never recovered inside the window” means that it was still not back at the end.
+        <DocLink to="glossary#time-to-recover">time to recover</DocLink>). It counts from the start, also when service holds
+        at first: in the example it holds for 2 weeks, is down for 3, and so has recovered after 5. 0.0 means that it never
+        left normal. “never recovered inside the window” means that it was still not back at the end.
       </>
     ),
     example: [undefined, 5, 0],

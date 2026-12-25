@@ -55,7 +55,7 @@ export default function PerItemTimeSeries() {
           steps={[
             {
               title: "Check the data",
-              where: "Policies › D Run & validate › 1 Verification",
+              where: "Policies › 4 Run & validate › 1 Verification",
               body: (
                 <>
                   Choose <strong>Run checks</strong>. Without it the run does not start.
@@ -67,7 +67,7 @@ export default function PerItemTimeSeries() {
               where: "2 Run simulation › Single run",
               body: (
                 <>
-                  Enter the seed and the weeks of your model, in the tutorial 42 and 65. Switch on{" "}
+                  Enter the seed and the weeks of your model, in the tutorial 1 and 65. Switch on{" "}
                   <strong>Inspection mode</strong> and choose <strong>Run single</strong>.
                 </>
               ),
@@ -215,9 +215,10 @@ export default function PerItemTimeSeries() {
 
       <Section id="with-a-disruption" title="With a disruption">
         <P>
-          The Simulation Lab shows the weeks of a disruption only while the{" "}
-          <DocLink to="control-tower#read-the-decisions">coordinating agents</DocLink> are on. For every other scenario
-          use the notebook <strong>04 · Component inventory</strong>: open{" "}
+          For the whole chain, <DocLink to="reading-your-results#the-panels">Weekly traces by replication</DocLink> always
+          shows the weeks of a disruption. For a single material the Simulation Lab shows them only while the{" "}
+          <DocLink to="control-tower#read-the-decisions">coordinating agents</DocLink> are on. For every other scenario use
+          the notebook <strong>04 · Component inventory</strong>: open{" "}
           <AppLink to="/developer">Developer API</AppLink>, tab <strong>Notebook</strong>. It follows the materials you
           choose with and without a failing supplier.{" "}
           <DocLink to="python-library#notebooks">Python library &amp; notebooks</DocLink> says how to start it.

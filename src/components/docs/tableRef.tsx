@@ -71,6 +71,19 @@ function Names({ names }: { names: string[] }) {
 
 // ── one column ─────────────────────────────────────────────────────────────
 
+/** Where the reader sees a substitution. The report's name is a link, because a file's page is often its first use. */
+function WhereSeen({ text }: { text: string }) {
+  const [before, after] = sentence(text).split("Engine mapping report");
+  if (after === undefined) return <Prose text={before} />;
+  return (
+    <>
+      <Prose text={before} />
+      <DocLink to="glossary#engine-mapping-report">Engine mapping report</DocLink>
+      <Prose text={after} />
+    </>
+  );
+}
+
 function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div>
@@ -107,7 +120,7 @@ function ColumnFacts({ table, c }: { table: RefTable; c: RefColumn }) {
           {r.visibleAs && (
             <>
               {" "}
-              Where you see it: <Prose text={sentence(r.visibleAs)} />
+              Where you see it: <WhereSeen text={r.visibleAs} />
             </>
           )}
         </Fact>

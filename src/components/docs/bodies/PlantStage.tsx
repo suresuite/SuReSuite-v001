@@ -24,7 +24,8 @@ export default function PlantStage() {
         <Callout tone="note" title="Sub-assemblies are not planned">
           <p>
             The simulation plans one production step. If one of your products is also a part of another
-            product, the run leaves it out as a product of its own and says so in the Engine mapping report.
+            product, the run leaves it out as a product of its own and says so in its{" "}
+            <DocLink to="glossary#engine-mapping-report">Engine mapping report</DocLink>.
             More on this in <DocLink to="known-limits#model-limits">Known limits</DocLink>.
           </p>
         </Callout>
@@ -42,7 +43,8 @@ export default function PlantStage() {
           "varying-lead-time": (
             <P>
               <strong>LT</strong> is short for lead time. Only the numbers the chosen shape needs are on
-              screen. Leave all of this alone if production always takes the same time.
+              screen. Leave all of this alone if production always takes the same time. If a number is missing, the run
+              says so in its <DocLink to="glossary#engine-mapping-report">Engine mapping report</DocLink>.
             </P>
           ),
           "finished-goods": (

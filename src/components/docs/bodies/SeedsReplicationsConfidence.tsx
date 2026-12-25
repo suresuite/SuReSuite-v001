@@ -73,16 +73,19 @@ export default function SeedsReplicationsConfidence() {
           answer is clear.
         </P>
         <P>
-          You set the number in Policies, in step 2 of <DocLink to="model-validation">Run &amp; validate</DocLink>, and
-          new scenarios take it over. To change it in one scenario,{" "}
-          <DocLink to="simulation-lab#change-settings">unlock its settings</DocLink>.
+          In Policies, in step 2 of <DocLink to="model-validation">Run &amp; validate</DocLink>, you set how many repeats
+          are used to check the model. From them the application{" "}
+          <DocLink to="model-validation#what-a-card-adopts">works out the number</DocLink> that new scenarios start with. To
+          change it in one scenario, <DocLink to="simulation-lab#change-settings">unlock its settings</DocLink>.
         </P>
       </Section>
 
       <Section id="seeds" title="What the seed does">
         <P>
           The seed is the number from which the random values are made. <strong>The same seed gives the same result</strong>,
-          today and next month, as long as data, policies and engine are the same. So write it down with your result.
+          today and next month, as long as everything else is the same too: data, policies, engine, length of the run,
+          warm-up and number of repeats. So write the seed down with your result.{" "}
+          <DocLink to="reproducibility-record">The reproducibility record</DocLink> lists all of it for a finished run.
         </P>
         <P>
           Give all scenarios you compare the same seed. Then each of them meets the same good and bad weeks, and the

@@ -105,9 +105,13 @@ export default function KpisAndResilienceIndex() {
 
       <Section id="window-and-availability" title="Which weeks count">
         <P>
-          Only the measured weeks. The weeks before them, the <DocLink to="glossary#warm-up">warm-up</DocLink>, are
-          left out. In the example 52 weeks are measured. Money and lost units are totals over these weeks. Stock is
-          the average of all weeks, and the backlog is that of the worst week.
+          Only the measured weeks. The weeks before them, the <DocLink to="glossary#warm-up">warm-up</DocLink>, are left
+          out, and so is what is left at the end: a run measures 52 weeks at most. The example runs for 65 weeks. 8 are
+          warm-up, 52 are measured, and 5 are not. <DocLink to="scenarios#the-settings">How to choose these weeks</DocLink>
+        </P>
+        <P>
+          Money and lost units are totals over the measured weeks. Stock is their average, and the backlog is that of the
+          worst week.
         </P>
         <P>
           The lines “Example” below give the three runs of{" "}
@@ -162,7 +166,8 @@ export default function KpisAndResilienceIndex() {
         intro={
           <P>
             These rows appear only if the scenario has a disruption. “Normal” means at most 2 percentage points below
-            the average before it began, and “stays there” means three weeks in a row.
+            the average before it began. The screen calls this range the <strong>band</strong>. “Stays there” means three
+            weeks in a row.
           </P>
         }
         after={
@@ -235,13 +240,25 @@ export default function KpisAndResilienceIndex() {
             items={[
               <>
                 <strong>Fill rate</strong>: Σ price × units delivered in the week of the order ÷ Σ price × units
-                ordered, over all measured weeks and customers. The screen adds an α, but it is a quantity-based
-                measure, which most textbooks call β.
+                ordered, over all measured weeks and customers. The screen adds an α. Most textbooks would call it a β
+                measure, because it asks how much was delivered on time, not in how many weeks nothing was missing. Unlike
+                the usual β, it weighs every unit with its price.
               </>,
               <>
-                <strong>Time to recover</strong>: the first week, counted from the start of the first disruption, from
-                which the weekly fill rate stays within the band for three weeks (fewer at the end of the window). The
-                band is the mean weekly fill rate before the disruption less 2 percentage points.
+                <strong>Weekly fill rate</strong>: the same for one week. A week without any order counts as 100%.
+              </>,
+              <>
+                <strong>The band</strong>: the mean weekly fill rate from the end of the warm-up to the start of the first
+                disruption, less 2 percentage points.
+              </>,
+              <>
+                <strong>Time to survive</strong>: the weeks from the start of the first disruption to the first week below
+                the band. It has no value if service never falls below it.
+              </>,
+              <>
+                <strong>Time to recover</strong>: the weeks from the start of the first disruption to the first week from
+                which the weekly fill rate stays in the band for three weeks (fewer at the end of the measured weeks). It is
+                0 if service never falls below the band, and has no value if it does not come back.
               </>,
               <>
                 Repeats without a value for time to recover or time to survive are left out of the mean, and the note

@@ -47,8 +47,9 @@ export default function Disruptions() {
               title: "How much",
               body: (
                 <>
-                  Only for a capacity reduction: <strong>Capacity lost</strong> in percent. The line below repeats it
-                  the other way round: “20% of the node's weekly capacity remains.”
+                  Only for a capacity reduction: <strong>Capacity lost</strong>, from 1 to 99%. The line below repeats it
+                  the other way round: “20% of the node's weekly capacity remains.” For a complete stop choose{" "}
+                  <strong>Lead-time delay</strong>.
                 </>
               ),
               check: <>the event as one line, for example “Capacity reduction 80% · Supplier S-BOARD · weeks 16–19”.</>,
@@ -56,8 +57,7 @@ export default function Disruptions() {
           ]}
         />
         <P>
-          A scenario can have up to five events. If two of them hit the same place in the same week, only the stronger
-          one counts; they are not added up.
+          A scenario can have up to five events: <a href="#two-events" className="docs-link">when two things go wrong</a>.
         </P>
       </Section>
 
@@ -69,7 +69,8 @@ export default function Disruptions() {
               def: (
                 <>
                   A closed port, a strike, a border. Nothing arrives in these weeks, and in the first week afterwards
-                  everything arrives at once. For the plant it means that nothing is produced in these weeks.
+                  everything arrives at once. For the plant it means that it stands still: nothing is produced in these
+                  weeks.
                 </>
               ),
             },
@@ -121,6 +122,30 @@ export default function Disruptions() {
             ["12 weeks", "85.2%", "€46,200", "13 weeks"],
           ]}
         />
+      </Section>
+
+      <Section id="two-events" title="When two things go wrong">
+        <P>
+          Put both events into <strong>one</strong> scenario. Do not add up the results of two scenarios, because the losses
+          can overlap. Here S-BOARD delivers 50% less in weeks 16 to 23, and the plant stands still for one week:
+        </P>
+        <DocTable
+          head={["What happens", "Fill rate", "Lost sales"]}
+          rows={[
+            ["Only S-BOARD", "96.6%", "€10,500"],
+            ["Only the plant", "98.1%", "€6,000"],
+            ["Both, the plant stops in week 20", "96.6%", "€10,500"],
+            ["Both, the plant stops in week 26", "94.7%", "€16,500"],
+          ]}
+        />
+        <P>
+          In week 20 boards are short anyway. They pile up while the plant stands still, and it uses them afterwards, because
+          it can make 150 a week and needs 100. In week 26 S-BOARD delivers in full again, and the stop costs its full
+          €6,000.
+        </P>
+        <P>
+          If two events hit the same place in the same week, only the stronger one counts.
+        </P>
       </Section>
 
       <Section id="start-week" title="Choose the start week">

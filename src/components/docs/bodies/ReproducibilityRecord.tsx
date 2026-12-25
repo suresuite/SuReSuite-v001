@@ -125,8 +125,9 @@ export default function ReproducibilityRecord() {
       <Section id="verdict" title="Why it says “NOT reproducible”">
         <P>
           Every file says at the moment: “NOT reproducible: 1 required binding(s) missing
-          (dataset.hash_schema_version).” The application looks for the number of its calculation method in the wrong
-          place.
+          (dataset.hash_schema_version).” A binding is one entry of the list, something that the result depends on. The
+          missing one is the number of the method by which the code of your data was calculated. The application looks for
+          it in the wrong place.
         </P>
         <P>
           The number itself is not lost. It is in the data file, sheet <Term>_meta</Term>, row{" "}
@@ -157,17 +158,24 @@ export default function ReproducibilityRecord() {
         </P>
         <Code>{PYTHON}</Code>
         <P>For the tutorial this prints a fill rate of 0.9596 and lost sales of 12,600, as in the exported file.</P>
+        <P>
+          <strong>A group without an account:</strong> <DocLink to="getting-an-api-key#creating-one">create a key</DocLink>{" "}
+          only for them, with the rights <Term>read:data</Term> and <Term>read:policies</Term>, only for this project, and
+          with a last day. Send it separately from the file, and{" "}
+          <DocLink to="getting-an-api-key#losing-one">revoke it</DocLink> when they are done. The Excel files alone are not
+          enough: they are made for reading and checking, and the library cannot load them.
+        </P>
       </Section>
 
       <Section id="what-goes-wrong" title="When the numbers differ">
         <QA
           items={[
             {
-              q: "The scenario has a response strategy",
+              q: "The scenario has a response, or a change in customer demand",
               a: (
                 <>
-                  The file does not name the responses you chose in stage 2 of the Simulation Lab. Tell the other person
-                  which ones you used. In Python you find them with <Term>api.scenarios(project)</Term> under{" "}
+                  The file names neither the responses nor the changes in demand that you chose in stage 2 of the
+                  Simulation Lab. Tell the other person which ones you used. In Python you find them with <Term>api.scenarios(project)</Term> under{" "}
                   <Term>recovery_overrides</Term>, and pass them on as <Term>recovery_overrides=…</Term>.
                 </>
               ),

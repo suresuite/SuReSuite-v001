@@ -143,9 +143,9 @@ export default function PerformanceAndCaching() {
               q: "I changed something, and the result is still the same",
               a: (
                 <>
-                  A result belongs to the last run and does not change by itself. Run the scenario again. If the numbers
-                  then stay the same, your change has no effect on this chain, or a run does not read it:{" "}
-                  <DocLink to="how-policies-work#what-reaches-the-engine">what reaches the engine</DocLink>.
+                  After an upload or a changed policy, the usual reason is the Validated Model: it keeps the data and the
+                  policies it was saved with. <DocLink to="reading-your-results#what-goes-wrong">Reading your results</DocLink>{" "}
+                  goes through all the reasons and says what to do.
                 </>
               ),
             },

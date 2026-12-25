@@ -193,7 +193,10 @@ export default function KnownLimits() {
       <Section id="documentation-limits" title="What this manual cannot tell you">
         <Bullets
           items={[
-            "It describes the software, not your installation. Where your data is stored and how long backups are kept, only the operator can say.",
+            <>
+              It describes the software, not your installation. Where your data is stored and how long backups are kept, only
+              the <DocLink to="glossary#operator">operator</DocLink> can say.
+            </>,
             "Lists of columns, addresses and engine versions are generated from the software. The explanations are written by people: if a page and your screen disagree, trust the screen.",
           ]}
         />

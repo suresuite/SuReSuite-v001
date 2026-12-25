@@ -284,9 +284,9 @@ export default function ProductLevelNetwork() {
           and then the run lacks it too.
         </P>
         <P>
-          One number can differ. The amount on a supplier&apos;s line is a share of the demand. In a run{" "}
-          <DocLink to="inbound-logistics#what-reads-it">the cheapest supplier gets the orders</DocLink>, unless you set
-          shares yourself.
+          One number can differ. If a material has two suppliers, their lines show a part of the demand each. In a run{" "}
+          <DocLink to="inbound-logistics#what-reads-it">the cheapest supplier gets all the orders</DocLink>, unless you have{" "}
+          <DocLink to="supplier-stage#split">split them</DocLink>.
         </P>
       </Section>
 

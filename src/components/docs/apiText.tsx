@@ -229,8 +229,9 @@ export const ROUTE_TEXT: Record<string, { what: ReactNode; answer: ReactNode }> 
     ),
     answer: (
       <>
-        <Term>status</Term> is <Term>validated</Term>, <Term>stale</Term> (the model was replaced or revoked, or the run
-        used other data, policies or settings) or <Term>unvalidated</Term>.
+        <Term>status</Term> is <Term>validated</Term>, <Term>stale</Term> or <Term>unvalidated</Term>. Here,{" "}
+        <Term>stale</Term> means that a newer model has replaced this one, or that the run used other data, policies or
+        settings than the model. On the screen, the same word beside a result means another version of the engine.
       </>
     ),
   },
@@ -268,8 +269,8 @@ export const ROUTE_TEXT: Record<string, { what: ReactNode; answer: ReactNode }> 
     what: "What your key may do at this moment. A good first line of a program: it can stop at once and say which right is missing.",
     answer: (
       <>
-        <Term>scopes</Term>, <Term>project_ids</Term> (<Term>null</Term> means all projects), <Term>env</Term>,{" "}
-        <Term>principal</Term>.
+        <Term>scopes</Term>, <Term>project_ids</Term> (<Term>null</Term> means all projects), <Term>env</Term>, and in{" "}
+        <Term>principal</Term> whose key it is: a person&apos;s or the organization&apos;s.
       </>
     ),
   },
@@ -495,7 +496,7 @@ export const ERROR_TEXT: Record<string, { means: ReactNode; repeat?: "wait" | "l
   write_failed: { means: "The change could not be saved. Try again.", repeat: "later" },
   auth_unavailable: { means: "The key could not be checked. Try again.", repeat: "later" },
   authz_unavailable: { means: "Access to the project could not be checked. Try again.", repeat: "later" },
-  engine_unpublished: { means: "The engine cannot be downloaded at the moment. Ask the people who run the platform.", repeat: "later" },
+  engine_unpublished: { means: "The engine cannot be downloaded at the moment. Ask the operator.", repeat: "later" },
   rate_limiter_unavailable: { means: "Your requests could not be counted, so none is accepted. Try again.", repeat: "later" },
   read_failed: {
     means: (

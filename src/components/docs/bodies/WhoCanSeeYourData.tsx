@@ -45,7 +45,8 @@ export default function WhoCanSeeYourData() {
               reach the site can read it without an account.
             </>,
             <>
-              <strong>The people who run the servers</strong> can read everything.
+              <strong>The <DocLink to="glossary#operator">operator</DocLink></strong>, who runs the servers, can read
+              everything.
             </>,
           ]}
         />
@@ -107,6 +108,11 @@ export default function WhoCanSeeYourData() {
       </Section>
 
       <Section id="outside" title="What leaves the installation">
+        <P>
+          The installation itself runs at three companies: the database at Supabase, the queue of the runs at Upstash, and the
+          simulations at Fly.io in Virginia (USA). <DocLink to="system-boundary#the-layers">System boundary</DocLink> says what
+          each of them holds. From there, data goes out in these ways:
+        </P>
         <Defs
           items={[
             {
@@ -127,8 +133,9 @@ export default function WhoCanSeeYourData() {
               term: "API keys",
               def: (
                 <>
-                  A key lets a program read data without anybody signing in. A key of the organization reaches all its projects,
-                  unless it was limited to some. See <DocLink to="getting-an-api-key">Getting an API key</DocLink>.
+                  A key lets a program read data without anybody signing in. It reaches all projects of the organization,
+                  unless it was limited to some, and a role such as Viewer does not limit it. See{" "}
+                  <DocLink to="getting-an-api-key">Getting an API key</DocLink>.
                 </>
               ),
             },
@@ -147,10 +154,10 @@ export default function WhoCanSeeYourData() {
         </P>
       </Section>
 
-      <Section id="operators" title="The people who run the system">
+      <Section id="operators" title="Super admins and the operator">
         <P>
-          A super admin sees the names of all projects and can add themselves to every organization. Whoever runs the database and
-          the servers can read everything in it. No setting in the application prevents that, and the data is not encrypted
+          A super admin sees the names of all projects and can add themselves to every organization. The operator, who runs the
+          database and the servers, can read everything in it. No setting in the application prevents that, and the data is not encrypted
           against them.
         </P>
       </Section>
@@ -167,13 +174,13 @@ export default function WhoCanSeeYourData() {
               a: (
                 <>
                   Not inside one organization. See{" "}
-                  <DocLink to="project-access#why-separate">Hide a project from a colleague</DocLink>.
+                  <DocLink to="project-access#why-separate">Hide a project, or show only one</DocLink>.
                 </>
               ),
             },
             {
               q: "Who can read my conversations with the assistant?",
-              a: "On the screens only you, not even a super admin. The people who run the database can.",
+              a: "On the screens only you, not even a super admin. The operator can read them in the database.",
             },
             {
               q: "Is everything gone when I delete the project?",

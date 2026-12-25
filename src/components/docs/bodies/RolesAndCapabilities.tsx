@@ -7,6 +7,7 @@
 // `roleGloss.ts`, the text the role picker under Super Admin › Users shows too.
 
 import {
+  Bullets,
   Callout,
   Defs,
   Details,
@@ -105,9 +106,22 @@ export default function RolesAndCapabilities() {
           ]}
         />
         <P>
-          One exception: an Admin without a role on the project can upload a file, but the last step, <strong>Promote</strong>,
-          is refused. For that they need the role Editor or Owner.
+          Two cases are different when it comes to uploading files:
         </P>
+        <Bullets
+          items={[
+            <>
+              <strong>An Editor or Owner whose account has the role User</strong> may upload, but cannot open the page{" "}
+              <strong>Project Manager</strong>, where the upload is. A super admin opens it for them: <strong>Users</strong> ›
+              their name › <strong>Pages</strong> › <strong>Project Manager</strong> › <strong>Allow</strong>. The account role
+              Modeler opens it too, but it also allows changes in every other project of the organization.
+            </>,
+            <>
+              <strong>An Admin without a role on the project</strong> can upload a file, but the last step,{" "}
+              <strong>Promote</strong>, is refused. For that they need the role Editor or Owner.
+            </>,
+          ]}
+        />
         <P>
           The settings of a project (name, plant, dates) are a right of their own. Only the person the project belongs to and Admin accounts may change them. That person is the one who created it, unless it was handed to somebody else. These people, and the admins and owners of the organization, may also delete the project.
         </P>

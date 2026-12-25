@@ -180,7 +180,7 @@ export default function VerifyYourInputs() {
             },
             {
               term: "“Mean / mode · Customer stage is unset”",
-              def: "The run has no demand for the product, so nobody orders it.",
+              def: "The application found no demand for this product: no volume in the outbound file and no mean in the products file. The run sells none of it.",
             },
             {
               term: "“Lead time · Supplier stage is unset”",
@@ -190,8 +190,9 @@ export default function VerifyYourInputs() {
               term: '“"P-CONTROL" has no Variation · Customer stage”',
               def: (
                 <>
-                  The run has no figure for how much demand goes up and down. You can ignore this when your
-                  customers always order the same amount, as in the tutorial.
+                  If the cell is empty, the run assumes 0.3: demand goes up and down by about 30%. If your file says 0, the
+                  run uses 0, and you can ignore the message. That is so in the tutorial, where the customer always orders
+                  the same amount.
                 </>
               ),
             },

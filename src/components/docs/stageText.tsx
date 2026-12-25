@@ -144,8 +144,8 @@ export const STAGE_TEXT: Record<PolicyStage, Record<string, ColumnText>> = {
       blank: "no share of its own.",
       shown: (
         <>
-          only when the project&apos;s stored policy already splits a material between suppliers. No
-          control on this page switches the split on.
+          only after you have <DocLink to="supplier-stage#split">switched the split on</DocLink>. No button
+          on this page does that.
         </>
       ),
     },
@@ -251,22 +251,22 @@ export const STAGE_TEXT: Record<PolicyStage, Record<string, ColumnText>> = {
           of 2 weeks.
         </>
       ),
-      blank: "the delivery time does not vary, and the Engine mapping report says so.",
+      blank: "the delivery time does not vary.",
       shown: "with the shapes normal, lognormal and gamma.",
     },
     lane_lead_time_min_weeks: {
       what: "The shortest delivery time, in weeks.",
-      blank: "with a limit missing, the delivery time does not vary, and the Engine mapping report says so.",
+      blank: "with a limit missing, the delivery time does not vary.",
       shown: "with the shapes triangular and uniform.",
     },
     lane_lead_time_mode_weeks: {
       what: "The most likely delivery time, in weeks. It must lie between LT min and LT max.",
-      blank: "the delivery time does not vary, and the Engine mapping report says so.",
+      blank: "the delivery time does not vary.",
       shown: "with the shape triangular.",
     },
     lane_lead_time_max_weeks: {
       what: "The longest delivery time, in weeks. It can be at most 51.",
-      blank: "with a limit missing, the delivery time does not vary, and the Engine mapping report says so.",
+      blank: "with a limit missing, the delivery time does not vary.",
       shown: "with the shapes triangular and uniform.",
     },
     type: {
@@ -474,22 +474,22 @@ export const STAGE_TEXT: Record<PolicyStage, Record<string, ColumnText>> = {
     },
     prod_lead_time_cv: {
       what: "How much the production time varies, as a share of its average.",
-      blank: "the production time does not vary, and the Engine mapping report says so.",
+      blank: "the production time does not vary.",
       shown: "with the shapes normal, lognormal and gamma.",
     },
     prod_lead_time_min_weeks: {
       what: "The shortest production time, in weeks.",
-      blank: "with a limit missing, the production time does not vary, and the Engine mapping report says so.",
+      blank: "with a limit missing, the production time does not vary.",
       shown: "with the shapes triangular and uniform.",
     },
     prod_lead_time_mode_weeks: {
       what: "The most likely production time, in weeks.",
-      blank: "the production time does not vary, and the Engine mapping report says so.",
+      blank: "the production time does not vary.",
       shown: "with the shape triangular.",
     },
     prod_lead_time_max_weeks: {
       what: "The longest production time, in weeks.",
-      blank: "with a limit missing, the production time does not vary, and the Engine mapping report says so.",
+      blank: "with a limit missing, the production time does not vary.",
       shown: "with the shapes triangular and uniform.",
     },
     fulfillment_mode: {
@@ -596,7 +596,8 @@ export const STAGE_TEXT: Record<PolicyStage, Record<string, ColumnText>> = {
       what: (
         <>
           A summary of the uploaded forecast: how many periods, when it starts and its first weekly
-          values. To change it, upload the <DocLink to="demand-forecasts">forecast file</DocLink> again.
+          values. You cannot change it here, and the upload panel has no tab for the{" "}
+          <DocLink to="demand-forecasts">forecast file</DocLink> yet.
         </>
       ),
       shown: "on a row that has a forecast.",

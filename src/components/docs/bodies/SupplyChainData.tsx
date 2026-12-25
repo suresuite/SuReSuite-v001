@@ -75,8 +75,9 @@ export default function SupplyChainData() {
           same proportion as the volumes in your file.
         </P>
         <P>
-          <strong>A simulation does not use these shares.</strong> In a run the cheapest supplier gets the orders, unless you
-          set shares yourself. See <DocLink to="inbound-logistics#what-reads-it">what a run does with the inbound file</DocLink>.
+          <strong>A simulation does not use these shares.</strong> In a run, one supplier gets all the orders:{" "}
+          <DocLink to="inbound-logistics#what-reads-it">the cheapest one</DocLink>, unless you choose another. If the run
+          should split them too, <DocLink to="supplier-stage#split">switch that on</DocLink>.
         </P>
       </Section>
 

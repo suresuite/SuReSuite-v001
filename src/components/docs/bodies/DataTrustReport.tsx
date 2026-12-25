@@ -115,8 +115,8 @@ export default function DataTrustReport() {
               q: <>“No server-side ingestion is recorded for this project.”</>,
               a: (
                 <>
-                  This also appears after successful uploads, because the report cannot read the list of uploads at
-                  the moment. It does not mean that a file was lost. Look at your rows under{" "}
+                  Your files are not lost. This line also appears after successful uploads, because the report cannot
+                  read the list of uploads at the moment. To check that an upload arrived, look at your rows under{" "}
                   <strong>View data</strong> in the Project Manager.
                 </>
               ),
@@ -125,10 +125,10 @@ export default function DataTrustReport() {
               q: <>“This copy has no coverage section — ask for the “Data trust report” document to include it.”</>,
               a: (
                 <>
-                  The report in the Lab does not count how many values came from your files. The document version
-                  does; <DocLink to="reports-and-files">Reports &amp; files</DocLink> says who can order one. For a
-                  single value, look at the coloured mark in the policy grid (
-                  <DocLink to="where-a-number-came-from">Where a number came from</DocLink>).
+                  The report in the Lab does not count how many values came from your files. Only a report made as a
+                  file does, and <DocLink to="reports-and-files">that is switched off at the moment</DocLink>. For a
+                  single value, look at the coloured mark in the policy grid:{" "}
+                  <DocLink to="where-a-number-came-from">Where a number came from</DocLink>.
                 </>
               ),
             },

@@ -76,7 +76,7 @@ export default function Suppliers() {
               a: (
                 <>
                   Leave the cell blank for a supplier without a limit. To test a supplier that delivers
-                  nothing, use a <DocLink to="scenarios">disruption</DocLink>.
+                  nothing, add a <DocLink to="disruptions">disruption</DocLink>.
                 </>
               ),
             },

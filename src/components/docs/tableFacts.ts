@@ -126,6 +126,12 @@ export function blankRules(c: RefColumn): BlankRule[] {
   if (!rules.length && c.engineMissingDefault) {
     rules.push({ when: null, value: c.engineMissingDefault, visibleAs: null });
   }
+  // Where the upload refuses a blank cell, the rule can only meet a row that was
+  // stored before it did. Without saying so, two lines under each other would give
+  // the same blank cell two different answers.
+  if (c.blank === "reject" || c.required) {
+    return rules.map((r) => (r.when === null ? { ...r, when: "it is blank in a row stored before the upload refused that" } : r));
+  }
   return rules;
 }
 

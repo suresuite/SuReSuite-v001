@@ -150,7 +150,7 @@ export default function ProcessLevelNetwork() {
         <Callout tone="notsim" title="A run knows no sub-assemblies">
           <p>
             It reduces the recipe to purchased materials and finished products. A-SHELL has no stock, no capacity and no
-            production time of its own. <DocLink to="bom-multi-level#what-reads-it">Why</DocLink>
+            production time of its own. <DocLink to="bom-multi-level#own-step">What you can do about it</DocLink>
           </p>
         </Callout>
       </Section>

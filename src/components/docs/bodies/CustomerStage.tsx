@@ -64,7 +64,7 @@ export default function CustomerStage() {
                   ["revenue max (row price)", "The customer who pays most", "Price"],
                   [
                     "SLA tier (row targets)",
-                    "Everyone gets their target first; the rest goes by priority",
+                    "Everyone gets their service target first (SLA is short for service level agreement); the rest goes by priority",
                     "Service target, Priority",
                   ],
                 ]}

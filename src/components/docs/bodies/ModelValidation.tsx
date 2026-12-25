@@ -5,7 +5,7 @@
 // results the application gave for them.
 
 import {
-  DocPageTitle, Section, P, Bullets, Callout, Code, Defs, Details, QA, Steps, DocLink, AppLink, RelatedCards,
+  DocPageTitle, Section, P, Bullets, Callout, Code, Defs, Details, QA, Steps, DocLink, AppLink, RelatedCards, Term,
 } from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
 
@@ -38,7 +38,7 @@ export default function ModelValidation() {
                 <>
                   Choose <strong>Multiple runs</strong>. Type the number of repeats beside <strong>auto</strong> (10
                   is a good start; 3 are enough when nothing varies), and the length of the run in weeks. Under{" "}
-                  <strong>Focal KPIs</strong> keep only the measures you want to check. Choose{" "}
+                  <strong>Focal KPIs</strong> keep only the measures by which you want to judge the model. Choose{" "}
                   <strong>Run replications</strong>.
                 </>
               ),
@@ -118,7 +118,7 @@ export default function ModelValidation() {
             <>
               <strong>The run settings</strong>: number of repeats, seed, warm-up, length of the run. A new scenario in
               the Simulation Lab starts with them, as long as you did not{" "}
-              <DocLink to="scenarios#what-goes-wrong">change your policies</DocLink> since.
+              <DocLink to="scenarios#what-goes-wrong">change your data or your policies</DocLink> since.
             </>,
             <>
               <strong>The engine version</strong>, the results of the check, your sentence, your name and the date.
@@ -137,8 +137,9 @@ export default function ModelValidation() {
 
       <Section id="the-badge" title="Valid or stale?">
         <P>
-          After you saved a model you may change policies or upload new files. Two marks say whether the model still
-          fits. They look at different things, so the same model can be “valid” and “stale” at the same time.
+          After you saved a model you may change policies or upload new files. Two marks then say whether the model still
+          fits. One asks only about your data, the other about your data and your policies. So after a changed policy you
+          read “valid” beside the model and “stale” beside the Run button, and both are right.
         </P>
         <Defs
           items={[
@@ -156,8 +157,9 @@ export default function ModelValidation() {
               term: "stale, beside the Run button and in step 1 on Policies",
               def: (
                 <>
-                  Your present policies or data are not the ones of the model. Point at the word to see which. Beside a
-                  result it means that the run used another engine version than your model.
+                  Your present policies or data are not the ones of the model, or your last run on Policies used another
+                  engine version. Point at the word to see which. Beside a result it always means the engine:{" "}
+                  <DocLink to="engine-versions#how-to-read">does that change my result?</DocLink>
                 </>
               ),
             },
@@ -169,8 +171,9 @@ export default function ModelValidation() {
         />
         <P>
           You can go on working with a stale model; it answers with the old policies and data. To work with the new ones,
-          go through the four steps again and save a new model. If you change the values back, the word “stale” goes
-          away. Only saved changes count, not a cell you typed and did not save.
+          go through the four steps again and save a new model.{" "}
+          <DocLink to="simulation-lab#the-gate">Your scenarios can then run on it</DocLink>. If you change the values
+          back, the word “stale” goes away. Only saved changes count, not a cell you typed and did not save.
         </P>
         <P>
           A Validated Model cannot be deleted. The Lab lists them all, and a second model of the same data and policies
@@ -195,7 +198,8 @@ export default function ModelValidation() {
               q: <>“max_backlog has no test — every selected KPI must pass, or be deselected.”</>,
               a: (
                 <>
-                  You uploaded figures for one measure only. Go back to step 2 and switch the other one off under{" "}
+                  <Term>max_backlog</Term> is the measure <strong>Peak backlog (units)</strong>. You uploaded figures for
+                  another measure only. Go back to step 2 and switch the other one off under{" "}
                   <strong>Focal KPIs</strong>, or upload figures for it too.
                 </>
               ),

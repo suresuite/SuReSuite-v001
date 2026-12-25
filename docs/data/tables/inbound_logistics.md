@@ -100,7 +100,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `plant_name` | — | `text` | — | — | The name of the project's plant. The system sets it from the project you upload into. |
 | `supplier_id` | `supplier_id` | `text` | — | **yes** | The supplier's code. Spell it the same way in the suppliers file. |
 | `material_id` | `material_id` | `text` | — | **yes** | The material's code. Spell it the same way in the bill of materials and in the materials file. |
-| `volume` | `volume` | `numeric` | `units per period (time_unit)` *(from `time_unit`)* | no | How much of this material you buy from this supplier in one period. The period is in `time_unit`, so 100 with `week` means 100 per week. The network views divide a material's flow between its suppliers by these volumes. A simulation run does not: you set each supplier's share on the Policies page. |
+| `volume` | `volume` | `numeric` | `units per period (time_unit)` *(from `time_unit`)* | no | How much of this material you buy from this supplier in one period. The period is in `time_unit`, so 100 with `week` means 100 per week. The network views divide a material's flow between its suppliers by these volumes. A simulation run does not: it buys everything from one supplier, unless you have split the orders in your policies. |
 | `time_unit` | `time_unit` | `text` | — | no | The period of `volume`: `day`, `week`, `month`, `quarter` or `year`. It says nothing about `lead_time`, which has its own unit column. |
 | `lead_time` | `lead_time` | `numeric` | `weeks` *(from `lead_time_unit`)* | **yes** | How long this supplier takes to deliver this material, from the order to its arrival. The unit is in `lead_time_unit`. A run works in whole weeks: it rounds the value and keeps it between 1 and 51 weeks. |
 | `unit_price` | `unit_price` | `numeric` | `currency per unit of material` | no | What one unit of this material costs from this supplier, delivered. The cheapest supplier of a material is its main supplier, unless you choose another one on the Policies page. |
@@ -202,7 +202,7 @@ The material's code. Spell it the same way in the bill of materials and in the m
 
 ### `volume`
 
-How much of this material you buy from this supplier in one period. The period is in `time_unit`, so 100 with `week` means 100 per week. The network views divide a material's flow between its suppliers by these volumes. A simulation run does not: you set each supplier's share on the Policies page.
+How much of this material you buy from this supplier in one period. The period is in `time_unit`, so 100 with `week` means 100 per week. The network views divide a material's flow between its suppliers by these volumes. A simulation run does not: it buys everything from one supplier, unless you have split the orders in your policies.
 
 | | |
 |---|---|
@@ -588,6 +588,6 @@ for one you did.
 
 ---
 
-*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
+*Generated from data contract `1e22e61c8231`, engine `0.8.3`,
 sidecar `supabase/contract/inbound_logistics.contract.yaml`, table created by `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

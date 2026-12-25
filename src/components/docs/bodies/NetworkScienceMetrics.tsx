@@ -41,7 +41,8 @@ export default function NetworkScienceMetrics() {
       <Section id="what-they-are" title="What a score can tell you">
         <P>
           The scores look only at who is joined to whom, and at how much flows between them. They know nothing about stock,
-          lead times, capacity or prices. Use them to decide what to test. Use a scenario to find out what a failure costs.
+          lead times, capacity or prices. Use them to decide what to test. What a failure costs, only a scenario can tell
+          you: <DocLink to="stress-tests#weakest-supplier">Find your weakest supplier</DocLink>.
         </P>
         <DocTable
           caption="The tutorial project, sorted by prominence"
@@ -200,9 +201,11 @@ export default function NetworkScienceMetrics() {
               term: "Nexus node",
               def: (
                 <>
-                  A supplier or a material whose failure, on its own, costs you the most sales. The application finds it by
-                  simulating every failure one by one. See{" "}
-                  <DocLink to="stress-tests#what-a-sweep-would-be">the Nexus stress test</DocLink>.
+                  A supplier or a material whose failure, on its own, costs you the most sales. To find it, every failure is
+                  simulated one by one. That calculation is made outside the application, and{" "}
+                  <DocLink to="stress-tests#what-a-sweep-would-be">you cannot start it yourself</DocLink>. For your
+                  suppliers you can do it by hand:{" "}
+                  <DocLink to="stress-tests#weakest-supplier">Find your weakest supplier</DocLink>.
                 </>
               ),
             },

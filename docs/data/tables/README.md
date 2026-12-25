@@ -94,4 +94,4 @@ with its reason in [`scripts/data-contract/coverage.yaml`](../../../scripts/data
 
 ---
 
-*Generated from data contract `8b44c7c61788`, engine `0.8.3`.*
+*Generated from data contract `1e22e61c8231`, engine `0.8.3`.*

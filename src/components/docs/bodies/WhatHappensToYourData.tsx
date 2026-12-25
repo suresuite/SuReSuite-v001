@@ -34,7 +34,7 @@ export default function WhatHappensToYourData() {
       <InShort
         items={[
           "Your data is stored on servers and belongs to your organization. Every member of it sees your projects.",
-          "You can download it and delete it. Only the CSV files you sent stay until the operator removes them.",
+          "You can download it and delete it. Some copies stay after that, above all the CSV files you sent. Only the operator can remove those.",
           "Five promises tell you what to expect of every number, and this page says where they are not kept yet.",
         ]}
       />
@@ -46,8 +46,9 @@ export default function WhatHappensToYourData() {
               term: "Where it is",
               def: (
                 <>
-                  In a hosted database and a file store. <DocLink to="system-boundary">System boundary</DocLink> names the
-                  services.
+                  In a hosted database and a file store at Supabase. Runs are calculated on a server at Fly.io, set up to run in
+                  Virginia (USA). <DocLink to="system-boundary">System boundary</DocLink> names all services, and what to ask
+                  the <DocLink to="glossary#operator">operator</DocLink>.
                 </>
               ),
             },

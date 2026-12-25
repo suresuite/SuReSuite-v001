@@ -64,7 +64,8 @@ export default function RateLimitsAndIdempotency() {
           ])}
         />
         <P>
-          These are the usual numbers. The people who run the platform can set others for a key or an organization. “Runs
+          These are the usual numbers. The <DocLink to="glossary#operator">operator</DocLink> can set others for a key or an
+          organization. “Runs
           at once” counts all runs of the organization, also those that your colleagues started in the application.
         </P>
         <P>The answers tell you where you stand:</P>
@@ -178,7 +179,7 @@ export default function RateLimitsAndIdempotency() {
           <p>
             Only the text is compared, not the rest. If you send it with another scenario, or after a new upload, you
             still receive the first run. A random number that your program makes once per run and keeps until the answer
-            is there works well.
+            is there works well. A refused request does not use up its text: correct it and send it again with the same one.
           </p>
         </Callout>
         <P>
@@ -189,8 +190,9 @@ export default function RateLimitsAndIdempotency() {
 
       <Section id="same-run" title="If the result exists already">
         <P>
-          The platform recognizes a run it has done before: same data, same policies, same settings, same engine. It then
-          answers <Term>reuse_available</Term> with the status 409 and names the run in{" "}
+          The platform recognizes a run it has done before: same scenario, same data, same policies, same settings, same
+          engine. A copy of a scenario is another scenario, so its first run is always calculated. For a run it knows, the
+          platform answers <Term>reuse_available</Term> with the status 409 and names the run in{" "}
           <Term>details.reuse_candidate.run_id</Term>. You can read that run at once. With{" "}
           <Term>{'"force_rerun": true'}</Term> it is calculated again and gives the same numbers.
         </P>

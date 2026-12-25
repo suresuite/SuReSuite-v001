@@ -66,8 +66,10 @@ export default function VerifiableExports() {
               title: "The data",
               body: (
                 <>
-                  Choose <strong>Export dataset (graph_hash-stamped)</strong>. This takes the data of{" "}
-                  <strong>today</strong>, so export it before you upload something new.
+                  Choose <strong>Export dataset (graph_hash-stamped)</strong>. The graph_hash is a{" "}
+                  <DocLink to="glossary#hash">code for your data</DocLink>: it changes as soon as one value changes, and it
+                  is written into the file. The file has the data of <strong>today</strong>, so export it before you upload
+                  something new.
                 </>
               ),
               check: "“Dataset exported (graph_hash 359bbc07…)”. The file name ends with the same eight characters.",
@@ -203,6 +205,15 @@ export default function VerifiableExports() {
                   <Term>run_meta</Term> shows the scenario as it is today. If you changed the scenario after the run,
                   the file has the new settings and the old results. Export right after the run, and make changes in a
                   copy (⧉) of the scenario.
+                </>
+              ),
+            },
+            {
+              q: "The file does not say which responses were switched on",
+              a: (
+                <>
+                  Right. It names the disruption, but not the responses, and not a change in customer demand. Put both into
+                  the name of the scenario before you run it, or write them down beside the file.
                 </>
               ),
             },

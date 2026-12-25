@@ -65,6 +65,10 @@ export default function WhenAValueIsMissing() {
             ["Prod. lead time", "0 weeks: finished in the week it starts"],
           ]}
         />
+        <P>
+          One gap does stop a run: a customer row that names the shape of its demand but not the numbers for it.{" "}
+          <DocLink to="verify-your-inputs#unsourced-bom">What stops a run</DocLink> lists it with the other cases.
+        </P>
         <Callout tone="warning" title="Two of them make a chain look stronger than it is">
           <p>
             An empty supplier capacity and an empty production capacity are generous. If you do not know the real

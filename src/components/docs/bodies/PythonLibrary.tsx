@@ -52,13 +52,25 @@ print(ss.paired_compare(normal["replications"], cut["replications"],
 
 const SWEEP = `import copy
 
+def typed(snapshot, row, family, name, value):
+    """A copy of the policies, with one value typed into one row."""
+    changed = copy.deepcopy(snapshot)
+    changed["overrides"].append({"scope": "node", "target_key": row,
+                                 "family": family, "patch": {name: value}})
+    return changed
+
+row = "S-BOARD::M-BOARD"   # supplier::material
 for days in (0, 7, 14, 21, 28):
-    changed = copy.deepcopy(policy.snapshot)
-    for row in changed["overrides"]:
-        if row["family"] == "inventory":
-            row["patch"]["safety_stock_days"] = days
+    changed = typed(policy.snapshot, row, "inventory", "safety_stock_days", days)
     kpis = ss.simulate(data, changed, scenario, **settings)["run"]["aggregate_kpis"]
     print(days, kpis["fill_rate"], kpis["cost_of_resilience"])`;
+
+const GRID = `for weeks in (1, 2, 4):
+    for days in (0, 14, 28):
+        changed = typed(policy.snapshot, row, "sourcing", "lead_time_weeks", weeks)
+        changed = typed(changed, row, "inventory", "safety_stock_days", days)
+        kpis = ss.simulate(data, changed, scenario, **settings)["run"]["aggregate_kpis"]
+        print(weeks, days, kpis["lost_sales_value"], kpis["ttr_weeks"])`;
 
 const MORE_CAPACITY = `suppliers = data.tables["suppliers"].copy()
 suppliers.loc[suppliers["supplier_id"] == "S-BOARD", "capacity_per_week"] = 300
@@ -217,10 +229,14 @@ ss.install_engine(api)`}</Code>
         </P>
       </Section>
 
-      <Section id="what-if" title="Try several values">
+      <Section id="what-if" title="Try many combinations">
         <P>
-          On your own computer you can try as many versions as you like. This loop answers a question from the tutorial: how
-          much safety stock is enough for this event?
+          For many combinations use your own computer, not the platform. The platform{" "}
+          <DocLink to="rate-limits-and-idempotency#limits">limits the number of runs</DocLink> and needs a saved policy
+          version for each combination. On your computer neither is the case, and your project stays as it is.
+        </P>
+        <P>
+          This loop answers a question from the tutorial: how much extra stock of boards is enough for this event?
         </P>
         <Code>{SWEEP}</Code>
         <DocTable
@@ -228,10 +244,10 @@ ss.install_engine(api)`}</Code>
           head={["Safety stock", "Fill rate", "Cost of resilience"]}
           rows={[
             ["0 days", "95.96%", "12,600"],
-            ["7 days", "96.54%", "11,400"],
-            ["14 days", "99.42%", "3,000"],
-            [<strong>21 days</strong>, <strong>100%</strong>, <strong>1,800</strong>],
-            ["28 days", "100%", "2,400"],
+            ["7 days", "96.54%", "11,200"],
+            ["14 days", "99.42%", "2,600"],
+            [<strong>21 days</strong>, <strong>100%</strong>, <strong>1,200</strong>],
+            ["28 days", "100%", "1,600"],
           ]}
         />
         <P>
@@ -239,13 +255,30 @@ ss.install_engine(api)`}</Code>
           <DocLink to="glossary#cost-of-resilience">cost of resilience</DocLink> adds up lost sales and what the protection
           costs.
         </P>
-        <Callout tone="warning" title="Change the rows, not only the project's settings">
+        <P>
+          <Term>typed</Term> does what you do on the Policies page: it writes one value into one cell of a row. If the row
+          has a value already, the new one counts. The names of all cells are in the last box of{" "}
+          <DocLink to="supplier-stage#stored-names">Supplier stage</DocLink>: in{" "}
+          <Term>inventory.safety_stock_days</Term> the first part is the <Term>family</Term>, the second the name.{" "}
+          <DocLink to="endpoints-and-schemas#policies">How policies are stored</DocLink> has the rest. To change two things,
+          put one loop into the other. This one also tries a longer lead time:
+        </P>
+        <Code>{GRID}</Code>
+        <P>
+          The lost sales do not depend on the lead time here, because the plant orders earlier when a delivery takes longer.
+          But with 4 weeks instead of 1, and without extra stock, recovery takes 8 weeks instead of 5.
+        </P>
+        <Callout tone="warning" title="Change the row, not the default">
           <p>
-            In the tutorial you typed the safety stock into the rows of the table, and a value in a row counts before the
-            setting of the whole project. That is why the loop changes <Term>overrides</Term>. If you change{" "}
-            <Term>defaults</Term> instead, all five results are the same.
+            A value typed into a row counts before the default of the whole project (<Term>defaults</Term>). In the
+            tutorial you typed the safety stock into the rows. If you change only the default, all five results are the
+            same.
           </p>
         </Callout>
+        <P>
+          Your computer does not notice when you calculate the same thing twice. Data, policies, scenario, seed and engine
+          decide the result completely, so keep these five with every number, and calculate only what is new.
+        </P>
         <P>
           You can change the data in the same way. Here S-BOARD gets twice the capacity, 300 a week. The fill rate becomes
           97.69%, and lost sales fall to €7,200.

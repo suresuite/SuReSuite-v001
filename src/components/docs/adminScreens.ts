@@ -27,7 +27,7 @@ export const SCREENS: Record<string, { name: string; text: string }> = {
   },
   "/admin/projects": {
     name: "Projects",
-    text: "The projects of all organizations. Give roles under Members & access…, rename a project, edit its settings, transfer or delete it.",
+    text: "The projects of all organizations. Give roles under Members & access…, rename a project, edit its settings, or transfer it. Delete a project on its card in Project Manager instead: the delete button here leaves parts of it behind.",
   },
   "/admin/models": {
     name: "AI Models",

@@ -11,14 +11,15 @@ export default function HowPlanningWorks() {
     <>
       <DocPageTitle slug="how-planning-works" />
 
-      <Section id="the-flow" title="Four steps, every week">
+      <Section id="the-flow" title="Five steps, every week">
         <Flow
-          caption="A run repeats these four steps for every week."
+          caption="A run repeats these five steps for every week, in this order."
           items={[
             { kicker: "1", title: "Demand", detail: "what customers want" },
             { kicker: "2", title: "Production", detail: "what the plant builds" },
-            { kicker: "3", title: "Orders", detail: "what you buy" },
-            { kicker: "4", title: "Delivery", detail: "who gets what" },
+            { kicker: "3", title: "Customers", detail: "who gets what" },
+            { kicker: "4", title: "Orders", detail: "what you buy" },
+            { kicker: "5", title: "Arrivals", detail: "what comes in" },
           ]}
         />
         <Bullets
@@ -33,12 +34,19 @@ export default function HowPlanningWorks() {
               is missing on the shelf.
             </>,
             <>
-              <strong>Orders.</strong> A material on MRP is ordered for the production that is planned. All other
-              materials are ordered by what is left in stock.
+              <strong>Customers.</strong> Made to order, they receive what has just been built. Made to stock, they
+              were served from the shelf before production began, and what is built now is there for next week. If
+              there is not enough for everyone, the allocation rule decides who is served. The rest waits or is lost.
             </>,
             <>
-              <strong>Delivery.</strong> If there is not enough for everyone, the allocation rule decides who is
-              served. The rest waits or is lost.
+              <strong>Orders.</strong> Now the run looks at what is left. A material on MRP is ordered for the
+              production that is planned. All other materials are ordered when the stock and the open orders together
+              fall below the order point.
+            </>,
+            <>
+              <strong>Arrivals.</strong> At the end of the week, the deliveries that are due come in. The plant can
+              use them from the next week on. So an order from week 1 with a lead time of 2 weeks is there for the
+              production of week 3. The shortest lead time is one week.
             </>,
           ]}
         />
@@ -68,7 +76,8 @@ export default function HowPlanningWorks() {
         />
         <P>
           In week 1 the plant uses 200 of the 400 housings. The other 200 and the 200 on the way cover 400 of the
-          440 needed. 40 are missing, but the supplier sells no fewer than 250. That order arrives in week 3.
+          440 needed. 40 are missing, but the supplier sells no fewer than 250. With a lead time of 2 weeks, that order is
+          there for the production of week 3.
         </P>
       </Section>
 

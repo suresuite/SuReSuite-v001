@@ -59,7 +59,8 @@ export default function AdminScreens() {
               term: "Stop somebody",
               def: (
                 <>
-                  <AppLink to="/admin/users">Users</AppLink>, <strong>Suspend</strong>. It can be undone.
+                  <AppLink to="/admin/users">Users</AppLink>, <strong>Suspend</strong>. It can be undone. If the person leaves
+                  for good, <DocLink to="project-access#remove">there are two more steps</DocLink>.
                 </>
               ),
             },

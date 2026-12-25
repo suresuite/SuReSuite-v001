@@ -237,8 +237,9 @@ export default function EngineVersions() {
               q: "How do I notice that the engine has changed?",
               a: (
                 <>
-                  The result gets the badge <strong>stale</strong>. A{" "}
-                  <DocLink to="model-validation#the-badge">Validated Model</DocLink> goes stale as well, and{" "}
+                  A new result gets the badge <strong>stale</strong> if your{" "}
+                  <DocLink to="model-validation#the-badge">Validated Model</DocLink> was computed by another engine. Once you
+                  have run something in <strong>Policies</strong> with the new engine, the model has the badge there too.{" "}
                   <DocLink to="experiments-and-comparison#the-four-conditions">Compare</DocLink> marks two results from
                   different engines as not like-for-like.
                 </>
@@ -329,6 +330,11 @@ export default function EngineVersions() {
           frozen reference result without a new version and an entry naming exactly what moved. A change made under a
           version without a new number is appended to that version as an amendment, and nothing published is
           rewritten. Entries before the record existed were written from the history afterwards and say so.
+        </P>
+        <P>
+          The engineers wrote these entries, so they contain their own references. P-S.1 or P-X.2 is a policy, and the{" "}
+          <DocLink to="policy-catalog">policy catalog</DocLink> explains it. Codes such as D315, WP 17.1, ADR 0002 or a file
+          name ending in .md point to internal documents. You can skip them.
         </P>
         <div>
           {ENGINE_CHANGES.map((e) => (

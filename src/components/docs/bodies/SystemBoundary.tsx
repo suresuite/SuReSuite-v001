@@ -22,7 +22,7 @@ export default function SystemBoundary() {
       <DocPageTitle slug="system-boundary" />
       <InShort
         items={[
-          "You work in the browser. Supabase stores the data, and a server at Fly.io calculates the runs.",
+          "You work in the browser. Supabase stores the data. A server at Fly.io, set up to run in Virginia (USA), calculates the runs.",
           "The assistant, the maps and the videos use further services. This page says what each of them receives.",
           <>
             Part of the stored data can be read without signing in. Read{" "}
@@ -35,7 +35,8 @@ export default function SystemBoundary() {
         <P>
           This page describes what the software does. It cannot know everything about your installation, for example in which
           country the database is. <a href="#verifying" className="docs-link">Questions for the operator</a> lists what you have
-          to ask.
+          to ask. The operator is whoever runs your installation. You reach them at the address on the{" "}
+          <AppLink to="/auth">sign-in page</AppLink>.
         </P>
       </Section>
 
@@ -175,6 +176,10 @@ export default function SystemBoundary() {
             <>
               <strong>Copies that stay.</strong> Uploaded files and jobs in the queue are not removed when a project is deleted.
               See <DocLink to="exporting-and-deleting#what-stays">What a deletion does not reach</DocLink>.
+            </>,
+            <>
+              <strong>Only a password.</strong> There is no single sign-on (SSO) and no second factor, and wrong passwords are
+              recorded but not limited. See <DocLink to="account-and-password#single-sign-on">Account &amp; password</DocLink>.
             </>,
             <>
               <strong>No record of reading.</strong> The <DocLink to="audit-log">audit log</DocLink> says who changed data, not

@@ -163,7 +163,7 @@ export default function HowPoliciesWork() {
             },
             {
               title: "Save model version",
-              where: "A Model version",
+              where: "Above the grid, box A: Model version",
               body: (
                 <>
                   Choose <strong>Save model version</strong> and give it a name you will recognise. This keeps a

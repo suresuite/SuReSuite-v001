@@ -170,7 +170,8 @@ fields:
       How much of this material you buy from this supplier in one period. The period
       is in `time_unit`, so 100 with `week` means 100 per week. The network views
       divide a material's flow between its suppliers by these volumes. A simulation
-      run does not: you set each supplier's share on the Policies page.
+      run does not: it buys everything from one supplier, unless you have split the
+      orders in your policies.
     grain: rate
     engine:
       consumed_by: >-

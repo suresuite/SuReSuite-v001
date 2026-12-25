@@ -67,21 +67,21 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate key. Not the grain: the row that means something is the from/to pair within a project. |
+| `id` 🔑 | — | `uuid` | — | — | The number of the row, given by the database. |
 | `project_id` | — | `uuid` | — | — | The project this connection belongs to. |
-| `plant_name` | — | `text` | — | — | The project's plant, copied onto every row and enforced by `ensure_dataset_plant_matches_project`. |
-| `from_firm_id` | — | `text` | — | — | The firm the edge points FROM, as the user's own systems spell it. A text identifier with no referential integrity to anything — there is no firm table for it to point at. |
-| `to_firm_id` | — | `text` | — | — | The firm the edge points TO. Direction is the whole content of the row and nothing in the schema defends it: swapping the two columns produces a valid row that says the opposite thing. |
-| `to_firm_tier` | — | `integer` | — | — | How many hops from the project's own plant the TO firm sits — 1 for a direct supplier, 2 for its supplier, and so on. NULLABLE, and a NULL says the depth was never established rather than that it is zero. |
-| `to_firm_relationship` | — | `text` | — | — | What the TO firm is to the FROM firm, in the user's own words. No CHECK, no closed vocabulary, no code that branches on it. |
-| `created_at` | — | `timestamp with time zone` | — | — | When the row was written. Server-stamped. |
-| `updated_at` | — | `timestamp with time zone` | — | — | When the row was last written. Server-stamped by trigger. |
+| `plant_name` | — | `text` | — | — | The project's plant. It is the same on every row. |
+| `from_firm_id` | — | `text` | — | — | The code of the company at one end of the connection. |
+| `to_firm_id` | — | `text` | — | — | The code of the company at the other end. The columns `to_firm_tier` and `to_firm_relationship` describe this company. |
+| `to_firm_tier` | — | `integer` | — | — | How many steps this company is away from your plant: 1 for a direct supplier, 2 for a supplier of that supplier. Blank means that nobody has said so. |
+| `to_firm_relationship` | — | `text` | — | — | What the two companies are to each other, in your own words. Nothing reads it. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the row was written. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When the row was last changed. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate key. Not the grain: the row that means something is the from/to pair within a project.
+The number of the row, given by the database.
 
 | | |
 |---|---|
@@ -112,7 +112,7 @@ The project this connection belongs to.
 
 ### `plant_name`
 
-The project's plant, copied onto every row and enforced by `ensure_dataset_plant_matches_project`.
+The project's plant. It is the same on every row.
 
 | | |
 |---|---|
@@ -126,7 +126,7 @@ The project's plant, copied onto every row and enforced by `ensure_dataset_plant
 
 ### `from_firm_id`
 
-The firm the edge points FROM, as the user's own systems spell it. A text identifier with no referential integrity to anything — there is no firm table for it to point at.
+The code of the company at one end of the connection.
 
 | | |
 |---|---|
@@ -140,7 +140,7 @@ The firm the edge points FROM, as the user's own systems spell it. A text identi
 
 ### `to_firm_id`
 
-The firm the edge points TO. Direction is the whole content of the row and nothing in the schema defends it: swapping the two columns produces a valid row that says the opposite thing.
+The code of the company at the other end. The columns `to_firm_tier` and `to_firm_relationship` describe this company.
 
 | | |
 |---|---|
@@ -154,7 +154,7 @@ The firm the edge points TO. Direction is the whole content of the row and nothi
 
 ### `to_firm_tier`
 
-How many hops from the project's own plant the TO firm sits — 1 for a direct supplier, 2 for its supplier, and so on. NULLABLE, and a NULL says the depth was never established rather than that it is zero.
+How many steps this company is away from your plant: 1 for a direct supplier, 2 for a supplier of that supplier. Blank means that nobody has said so.
 
 | | |
 |---|---|
@@ -170,7 +170,7 @@ How many hops from the project's own plant the TO firm sits — 1 for a direct s
 
 ### `to_firm_relationship`
 
-What the TO firm is to the FROM firm, in the user's own words. No CHECK, no closed vocabulary, no code that branches on it.
+What the two companies are to each other, in your own words. Nothing reads it.
 
 | | |
 |---|---|
@@ -184,7 +184,7 @@ What the TO firm is to the FROM firm, in the user's own words. No CHECK, no clos
 
 ### `created_at`
 
-When the row was written. Server-stamped.
+When the row was written.
 
 | | |
 |---|---|
@@ -198,7 +198,7 @@ When the row was written. Server-stamped.
 
 ### `updated_at`
 
-When the row was last written. Server-stamped by trigger.
+When the row was last changed.
 
 | | |
 |---|---|
@@ -220,6 +220,6 @@ When the row was last written. Server-stamped by trigger.
 
 ---
 
-*Generated from data contract `8b44c7c61788`, engine `0.8.3`,
+*Generated from data contract `1e22e61c8231`, engine `0.8.3`,
 sidecar `supabase/contract/multi_tier_supply_chain.contract.yaml`, table created by `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

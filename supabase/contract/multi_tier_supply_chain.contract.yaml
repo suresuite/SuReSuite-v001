@@ -67,9 +67,7 @@ fields:
     type: uuid
     unit: null
     unit_source: none
-    meaning: >-
-      Surrogate key. Not the grain: the row that means something is the
-      from/to pair within a project.
+    meaning: "The number of the row, given by the database."
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -92,9 +90,7 @@ fields:
     type: text
     unit: null
     unit_source: none
-    meaning: >-
-      The project's plant, copied onto every row and enforced by
-      `ensure_dataset_plant_matches_project`.
+    meaning: "The project's plant. It is the same on every row."
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -105,10 +101,7 @@ fields:
     type: text
     unit: null
     unit_source: none
-    meaning: >-
-      The firm the edge points FROM, as the user's own systems spell it. A text
-      identifier with no referential integrity to anything — there is no firm
-      table for it to point at.
+    meaning: "The code of the company at one end of the connection."
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -120,9 +113,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The firm the edge points TO. Direction is the whole content of the row and
-      nothing in the schema defends it: swapping the two columns produces a valid
-      row that says the opposite thing.
+      The code of the company at the other end. The columns `to_firm_tier` and
+      `to_firm_relationship` describe this company.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -134,9 +126,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      How many hops from the project's own plant the TO firm sits — 1 for a
-      direct supplier, 2 for its supplier, and so on. NULLABLE, and a NULL says
-      the depth was never established rather than that it is zero.
+      How many steps this company is away from your plant: 1 for a direct supplier,
+      2 for a supplier of that supplier. Blank means that nobody has said so.
     grain: level
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -151,9 +142,7 @@ fields:
     type: text
     unit: null
     unit_source: none
-    meaning: >-
-      What the TO firm is to the FROM firm, in the user's own words. No CHECK, no
-      closed vocabulary, no code that branches on it.
+    meaning: "What the two companies are to each other, in your own words. Nothing reads it."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -164,7 +153,7 @@ fields:
     type: timestamp with time zone
     unit: null
     unit_source: none
-    meaning: When the row was written. Server-stamped.
+    meaning: "When the row was written."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -175,7 +164,7 @@ fields:
     type: timestamp with time zone
     unit: null
     unit_source: none
-    meaning: When the row was last written. Server-stamped by trigger.
+    meaning: "When the row was last changed."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []

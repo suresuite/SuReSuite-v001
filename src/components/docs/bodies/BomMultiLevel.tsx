@@ -7,7 +7,7 @@
 // rows give the tutorial's results, the wrong rate gives 75%.
 
 import {
-  PageTitle, Section, P, Bullets, Callout, DocTable, QA, RelatedCards, Term, DocLink, Provenance,
+  PageTitle, Section, P, Bullets, Callout, Defs, DocTable, QA, RelatedCards, Term, DocLink, Provenance,
 } from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
 import { ForTechnicalReaders, TemplateHeaders, TypedColumns } from "@/components/docs/tableRef";
@@ -46,6 +46,16 @@ export default function BomMultiLevel() {
           says directly, and both files give exactly the same results.
         </P>
         <DocFigure id="bom-depth" />
+        <P>
+          A-SHELL stands only in this file. It needs no row among the materials, the products or the
+          inbound rows, because nobody delivers it. M-CASE and M-BOARD need them as before.
+        </P>
+        <P>
+          The upload offers this file only if the project says so: in the Project Manager under{" "}
+          <strong>More actions</strong> › <strong>Edit project</strong>, set <strong>BOM Level</strong> to{" "}
+          <strong>Multiple</strong>. If the project holds a single-level BOM already,{" "}
+          <DocLink to="bom-single-level#single-or-multi">delete it first</DocLink>.
+        </P>
       </Section>
 
       <Section id="columns" title="The columns">
@@ -100,9 +110,9 @@ export default function BomMultiLevel() {
         <Bullets
           items={[
             <>
-              <strong>A simulation</strong> reduces the tree to materials and finished products, as shown
-              above. It ignores the column <Term>level</Term>. Rows that go round in a circle are left
-              out.
+              <strong>A simulation</strong> knows only what you buy and what you sell. It works out how much
+              of each bought material goes into the finished product, as shown above, and ignores the column{" "}
+              <Term>level</Term>. Rows that go round in a circle are left out.
             </>,
             <>
               <strong>The <DocLink to="process-level-network">process-level view</DocLink></strong> places
@@ -111,6 +121,41 @@ export default function BomMultiLevel() {
             <>
               <strong>A disruption</strong> can hit a supplier or the plant, but not a sub-assembly.
             </>,
+          ]}
+        />
+      </Section>
+
+      <Section id="own-step" title="If your own step takes time or slows you down">
+        <P>
+          In a run, a part you make yourself has no stock, no capacity and no building time. If the
+          painting matters, put it on the finished product instead:{" "}
+          <strong>Policies</strong> › <strong>2 Focal plant</strong>.
+        </P>
+        <Defs
+          items={[
+            {
+              term: "It takes time",
+              def: (
+                <>
+                  Add its weeks to{" "}
+                  <DocLink to="plant-stage#columns">
+                    <strong>Prod. lead time</strong>
+                  </DocLink>{" "}
+                  of the finished product. All its materials are then used that much earlier, also those you
+                  need only at the end.
+                </>
+              ),
+            },
+            {
+              term: "It is the bottleneck",
+              def: (
+                <>
+                  Type the number of finished products it allows per week under{" "}
+                  <strong>Prod. capacity</strong>. If the same step works for several products, divide it
+                  between them yourself: the capacity counts for each product alone.
+                </>
+              ),
+            },
           ]}
         />
       </Section>

@@ -128,6 +128,14 @@ export default function AccountAndPassword() {
         </P>
       </Section>
 
+      <Section id="single-sign-on" title="Single sign-on and a second factor">
+        <P>
+          Neither exists. The application has its own list of accounts, with an e-mail address and a password. It records wrong
+          passwords in the <DocLink to="audit-log">audit log</DocLink>, but does not limit how many somebody may try. So choose
+          a long password that you use nowhere else.
+        </P>
+      </Section>
+
       <Section id="what-goes-wrong" title="What goes wrong">
         <QA
           items={[
@@ -172,9 +180,8 @@ export default function AccountAndPassword() {
         <ForTechnicalReaders table={refTable("approved_users")} />
         <Details title="How sign-in works">
           <P>
-            The application keeps its own list of accounts. Passwords are stored as a bcrypt hash, never as text. There is no
-            single sign-on and no second factor, and the application does not limit the number of failed attempts; it records
-            them in the <DocLink to="audit-log">audit log</DocLink>. The sign-in is kept in the storage of the browser.
+            The application keeps its own list of accounts. Passwords are stored as a bcrypt hash, never as text. The sign-in
+            is kept in the storage of the browser.
           </P>
           <P>
             After the sign-in, the browser itself tells the server who is asking.{" "}
