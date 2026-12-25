@@ -5251,37 +5251,3 @@ other?" wants the messages themselves and is not claimed.
 messages. The natural next question is the refusal question of section 35.
 
 Tests: `eval/paper_questions_test.ts`, over the recorded run.
-
-## 37. "Why did procurement order from Orrin?" *(added 2026-12-25)*
-
-The third question of the demo, and the one that matched no skill: it went to the language
-model. The `order` skill (`skills/order.ts`) answers it from the recorded messages of a run.
-The answer is one sentence, at most four steps in a table (week, agent, what it did, message),
-and the run it stands on.
-
-- **The steps** are: what was reported about the usual supplier; what that supplier offered,
-  when it was asked; what the other supplier offered; and what procurement accepted, with
-  financial control's answer. A step that is not in the records is left out.
-- **The usual supplier is named only when the records leave one.** It is the one supplier of
-  this part that was reported in the same week. The rule of the agents looks for units
-  elsewhere only when the usual supplier has a signal or a disruption
-  (`SupplyAgent.plan_sourcing`). With several, or without a lane that says it sells the part,
-  it is not named.
-- **Only the last round of a week counts.** When financial control refused the cost, the
-  answer says that nothing was ordered on that decision.
-- **The week.** With no week named: the first order that was paid. An order is confirmed in
-  the week after it was decided, so both weeks find it.
-- **The supplier** is found by its name, the start of a word of it ("Orrin"), its id, or
-  "another supplier". An unknown name, or one that fits two suppliers, is answered with the
-  names the project has. A supplier the agents never asked is said to be not in this run.
-- **No messages**: the answer says so and names the button that records them ("Run one
-  replication with the full trace").
-- **The next step.** An answer that read the agents' messages offers "Why another supplier?"
-  and "Where to invest" (`_shared/nextSteps.ts`); the answer to the first one offers the second only.
-
-Section 31's study has five replications and keeps no messages, so this question is answered
-from the newest one-replication run that has them, and the answer names that run.
-
-Tests: `eval/paper_questions_test.ts` and `eval/next_steps_test.ts`.
-`docs/research/aamas-2027-demo/video/pi/four.json` holds the four questions of the demo in one
-conversation, answered by this code.

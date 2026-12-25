@@ -22,7 +22,7 @@ const WHY = /\bwhy\b|\bfor\s+what\s+reason\b|\bwhat\s+(?:was|is)\s+the\s+reason\
 const OTHER_THINGS = /\b(?:runs?|cards?|uploads?|files?|drafts?|models?|scenarios?|policy|policies|csv)\b/i;
 
 /** Every name an agent goes by -> its ids in the trace, longest first. */
-export const AGENT_NAMES: ReadonlyArray<{ re: RegExp; ids: string[] }> = (() => {
+const NAMES: ReadonlyArray<{ re: RegExp; ids: string[] }> = (() => {
   const ids = new Map<string, Set<string>>();
   const add = (name: string, id: string) => {
     const k = name.toLowerCase();
@@ -114,7 +114,7 @@ export const refusalSkill: Skill = {
   recognize(input: SkillInput): Match | null {
     const u = input.utterance;
     if (!WHY.test(u) || !REFUSED.test(u)) return null;
-    const agents = AGENT_NAMES.find((n) => n.re.test(u))?.ids ?? [];
+    const agents = NAMES.find((n) => n.re.test(u))?.ids ?? [];
     const wk = u.match(/\bweek\s*#?\s*(\d{1,3})\b/i);
     if (agents.length === 0 && (!wk || OTHER_THINGS.test(u) || !/\b(?:was|were|agents?)\b/i.test(u))) return null;
     const ref = u.match(/\b([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{8})\b/i);

@@ -24,8 +24,6 @@ const READY: NextStep = { label: "Can I run the model?", send: "Can I run my mod
 const LAST_RUN: NextStep = { label: "Last run", send: "What did the last run show?" };
 const NETWORK: NextStep = { label: "Describe the network", send: "Describe my supply chain network" };
 
-const WHY_ORDER: NextStep = { label: "Why another supplier?", send: "Why did procurement order from another supplier?" };
-
 /** Tool read in the turn -> the questions that usually follow, best first. */
 export const NEXT_AFTER: Readonly<Record<string, readonly NextStep[]>> = {
   get_network_structure: [CRITICAL, STRESS],
@@ -45,17 +43,14 @@ export const NEXT_AFTER: Readonly<Record<string, readonly NextStep[]>> = {
   get_validation_status: [READY, LAST_RUN],
   get_run_results: [INVEST],
   find_completed_run: [LAST_RUN],
-  get_agent_conversation: [WHY_ORDER, INVEST],
 };
 
 /** The next steps after a turn that read these tools (successful reads only). */
-export function nextStepsAfter(tools: ReadonlyArray<{ name: string; ok?: boolean; args?: unknown }>): NextStep[] {
+export function nextStepsAfter(tools: ReadonlyArray<{ name: string; ok?: boolean }>): NextStep[] {
   const out: NextStep[] = [];
   for (const t of tools) {
     if (t.ok === false) continue;
     for (const s of NEXT_AFTER[t.name] ?? []) {
-      // The answer that read procurement's own messages IS that question's.
-      if (s === WHY_ORDER && (t.args as { agent?: unknown } | undefined)?.agent === "procurement") continue;
       if (out.length < MAX_NEXT_STEPS && !out.some((o) => o.send === s.send)) out.push(s);
     }
   }

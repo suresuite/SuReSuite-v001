@@ -55,11 +55,6 @@ Plan about 2.4 spoken words a second.
   Never edit an answer in this file.
   `pi/messages.json` holds the agents' real messages of weeks 28 to 36 of the same one-replication run, for the first seconds. `pi/card.json` is the card's row; the film shows it as proposed, then as applied.
 
-- **The four questions.** `pi/four.json` is one conversation: describe the network, what if Kestrel is disrupted, why did procurement
-  order from Orrin, where to invest €5,000. Open `pi/index.html?four` and press the right arrow. `chat-answers.ts` writes it. Question 2 is the
-  recorded study of `pi/thread.json`; question 3 reads the messages of the same scenario, which `pi/trace.py` computes again and
-  compares with `pi/messages.json`. Question 4 uses the stress test of the study.
-
 ## Check before you send
 
 1. Look at `clips/uc1-sheet.png`, `uc2-sheet.png`, `uc3-sheet.png` (one picture every 4 seconds) and
