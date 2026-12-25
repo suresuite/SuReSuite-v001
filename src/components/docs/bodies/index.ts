@@ -86,6 +86,7 @@ import SimulationLab from "./SimulationLab";
 import Scenarios from "./Scenarios";
 import Disruptions from "./Disruptions";
 import RecoveryPlaybooks from "./RecoveryPlaybooks";
+import ControlTower from "./ControlTower";
 import ExperimentsAndComparison from "./ExperimentsAndComparison";
 import SeedsReplicationsConfidence from "./SeedsReplicationsConfidence";
 import StressTests from "./StressTests";
@@ -173,6 +174,7 @@ export const DOC_BODIES: Record<string, ComponentType> = {
   scenarios: Scenarios,
   disruptions: Disruptions,
   "recovery-playbooks": RecoveryPlaybooks,
+  "control-tower": ControlTower,
   "experiments-and-comparison": ExperimentsAndComparison,
   "seeds-replications-confidence": SeedsReplicationsConfidence,
   "stress-tests": StressTests,

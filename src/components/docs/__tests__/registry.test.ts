@@ -128,7 +128,9 @@ describe("pages and their bodies", () => {
     // Ten since PLAN.md §24 WP 14.6 added "How planning works".
     { section: 5, wp: "5.2c", pages: 10 },
     { section: 6, wp: "5.2c", pages: 3 },
-    { section: 7, wp: "5.2d", pages: 7 },
+    // Eight since the 2026-12 review gave the Control Tower, which had a menu entry and
+    // no page, a page that also covers the coordinating agents of the Simulation Lab.
+    { section: 7, wp: "5.2d", pages: 8 },
     { section: 8, wp: "5.2e", pages: 5 },
     { section: 9, wp: "5.2e", pages: 4 },
     { section: 10, wp: "5.2g", pages: 3 },

@@ -296,7 +296,8 @@ export const CATALOG_TEXT: Record<string, CatalogText> = {
       "customers and costs.",
     where: (
       <>
-        Simulation Lab › 2 Recovery playbook › <strong>Coordinating agents</strong>
+        Simulation Lab › 2 Recovery playbook › <strong>Coordinating agents</strong>;{" "}
+        <DocLink to="control-tower">Control Tower</DocLink> explains them
       </>
     ),
   },

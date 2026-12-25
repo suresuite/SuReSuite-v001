@@ -1638,6 +1638,43 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       }
     ]
   },
+  "control-tower": {
+    "minutes": 8,
+    "sections": [
+      {
+        "id": "what-it-shows",
+        "title": "What you see, and whose figures they are"
+      },
+      {
+        "id": "your-own-scenario",
+        "title": "Let the agents plan your own scenario"
+      },
+      {
+        "id": "worked-example",
+        "title": "What they change in the tutorial"
+      },
+      {
+        "id": "what-they-need",
+        "title": "What the agents need from you"
+      },
+      {
+        "id": "read-the-decisions",
+        "title": "Read what they decided"
+      },
+      {
+        "id": "your-own-data",
+        "title": "“Your own data” on the Control Tower"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
+      },
+      {
+        "id": "related",
+        "title": "Next"
+      }
+    ]
+  },
   "experiments-and-comparison": {
     "minutes": 6,
     "sections": [

@@ -173,10 +173,13 @@ export default function RecoveryPlaybooks() {
 
       <Section id="agents" title="Coordinating agents">
         <P>
-          Below the responses there is one more switch, <strong>Coordinating agents</strong>. It lets simulated
-          departments and suppliers plan together every week, and it has many settings of its own. Leave it off for your
-          first scenarios. While it is on, the agents look for other suppliers themselves, and the response{" "}
-          <strong>Backup supplier</strong> is not used.
+          Below the responses there is one more switch, <strong>Coordinating agents</strong>. Small programs then play
+          your departments and suppliers and agree on a new plan every week. Leave it off for your first scenarios.{" "}
+          <DocLink to="control-tower">Control Tower</DocLink> shows what the agents change in the tutorial, step by step.
+        </P>
+        <P>
+          While they are on, the response <strong>Backup supplier</strong> is not used: the agents order only from
+          suppliers in your files.
         </P>
       </Section>
 

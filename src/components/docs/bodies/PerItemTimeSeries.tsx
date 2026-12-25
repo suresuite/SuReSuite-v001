@@ -215,12 +215,16 @@ export default function PerItemTimeSeries() {
 
       <Section id="with-a-disruption" title="With a disruption">
         <P>
-          The application has no screen for this, because its inspection runs never contain a disruption. The notebook{" "}
-          <strong>04 · Component inventory</strong> does it: open <AppLink to="/developer">Developer API</AppLink>, tab{" "}
-          <strong>Notebook</strong>. It follows the materials you choose with and without a failing supplier.{" "}
-          <DocLink to="python-library#notebooks">Python library &amp; notebooks</DocLink> says how to start it. This is
-          what happens in the tutorial, where the board supplier can ship only 30 instead of 150 a week from week 16 to
-          19:
+          The Simulation Lab shows the weeks of a disruption only while the{" "}
+          <DocLink to="control-tower#read-the-decisions">coordinating agents</DocLink> are on. For every other scenario
+          use the notebook <strong>04 · Component inventory</strong>: open{" "}
+          <AppLink to="/developer">Developer API</AppLink>, tab <strong>Notebook</strong>. It follows the materials you
+          choose with and without a failing supplier.{" "}
+          <DocLink to="python-library#notebooks">Python library &amp; notebooks</DocLink> says how to start it.
+        </P>
+        <P>
+          This is what happens in the tutorial, where the board supplier can ship only 30 instead of 150 a week from week
+          16 to 19:
         </P>
         <DocTable
           head={["Week", "Boards", "Housings", "Built"]}

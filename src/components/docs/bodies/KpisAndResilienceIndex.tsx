@@ -184,8 +184,8 @@ export default function KpisAndResilienceIndex() {
         <Defs items={INTERNAL_ROWS.map((r) => ({ term: <Term>{r.name}</Term>, def: r.what }))} />
         <P>
           Rows that begin with <strong>Agents</strong> appear only with{" "}
-          <DocLink to="recovery-playbooks#agents">coordinating agents</DocLink>. They count what the agents did, for
-          example how many messages they sent. They do not say whether it helped.
+          <DocLink to="control-tower">coordinating agents</DocLink>. They count what the agents did, for example how many
+          plans they issued. They do not say whether it helped.
         </P>
       </Section>
 

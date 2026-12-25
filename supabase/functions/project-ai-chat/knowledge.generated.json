@@ -2155,7 +2155,7 @@
    "source": "docs",
    "title": "The policy catalog — Several stages at once",
    "ref": "/docs/policy-catalog#stage-cross",
-   "text": "Coordinating agents implemented Several planning agents plan again at fixed intervals and share what they know: about risks, supply, customers and costs. Where you set it: Simulation Lab › 2 Recovery playbook › Coordinating agents Responses in sequence planned Start one response after another, each when its condition is met and while the budget lasts. The Recovery playbook of the Simulation Lab is something simpler: a set of responses you switch on together."
+   "text": "Coordinating agents implemented Several planning agents plan again at fixed intervals and share what they know: about risks, supply, customers and costs. Where you set it: Simulation Lab › 2 Recovery playbook › Coordinating agents ; Control Tower explains them Responses in sequence planned Start one response after another, each when its condition is met and while the budget lasts. The Recovery playbook of the Simulation Lab is something simpler: a set of responses you switch on together."
   },
   {
    "id": "docs/policy-catalog#stored-names",
@@ -2750,7 +2750,7 @@
    "source": "docs",
    "title": "Recovery playbooks — Coordinating agents",
    "ref": "/docs/recovery-playbooks#agents",
-   "text": "Below the responses there is one more switch, Coordinating agents . It lets simulated departments and suppliers plan together every week, and it has many settings of its own. Leave it off for your first scenarios. While it is on, the agents look for other suppliers themselves, and the response Backup supplier is not used."
+   "text": "Below the responses there is one more switch, Coordinating agents . Small programs then play your departments and suppliers and agree on a new plan every week. Leave it off for your first scenarios. Control Tower shows what the agents change in the tutorial, step by step. While they are on, the response Backup supplier is not used: the agents order only from suppliers in your files."
   },
   {
    "id": "docs/recovery-playbooks#playbooks",
@@ -2772,6 +2772,69 @@
    "title": "Recovery playbooks — Next",
    "ref": "/docs/recovery-playbooks#related",
    "text": "Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is."
+  },
+  {
+   "id": "docs/control-tower",
+   "source": "docs",
+   "title": "Control Tower",
+   "ref": "/docs/control-tower",
+   "text": "Control Tower Planning agents play your departments and your suppliers, and agree on a plan every week. The Control Tower shows this with an invented company. In the Simulation Lab they plan your own scenario."
+  },
+  {
+   "id": "docs/control-tower#what-it-shows",
+   "source": "docs",
+   "title": "Control Tower — What you see, and whose figures they are",
+   "ref": "/docs/control-tower#what-it-shows",
+   "text": "A planning agent is a small program that plays one department, one supplier or one customer. Every simulated week the agents send each other messages and agree on a plan, and the simulation follows it. They work by fixed rules. They are not the AI assistant , and your runs ask no AI model. Control Tower in the menu shows them at work in an invented company. None of its figures comes from your project , although your project’s name stands at the top. You choose one of three use cases with Open : 1 · Prepare and react A supplier stops for 16 weeks, and a key customer orders more at the same time. The agents have put stock aside and booked capacity at another supplier. The fill rate is 75.8% with traditional planning and 100.0% with the agents. 2 · Sense, assess, monitor A company behind that supplier reports a problem 8 weeks before the stop. With the agents, lost sales are €19,928 without this warning and €11,749 with it. 3 · Business as usual No supplier stops, but a key customer orders more. The fill rate is 92.3% with traditional planning and 100.0% with the agents. These are averages of recorded runs. When you change an input, the figures stay as they are until you press Run live . That calculates the invented company again, in your browser."
+  },
+  {
+   "id": "docs/control-tower#your-own-scenario",
+   "source": "docs",
+   "title": "Control Tower — Let the agents plan your own scenario",
+   "ref": "/docs/control-tower#your-own-scenario",
+   "text": "Do this in the Simulation Lab , with a scenario that already has a disruption. The example is Board disruption from the tutorial . 1 Copy the scenario Scenarios Press ⧉ in its row and choose the copy. The original stays as it is, so that you can compare. 2 Switch the agents on 2 Recovery playbook Below the responses, switch on Coordinating agents . Further down, under Control tower setup , press Turn everything on . You should see The button says Everything is on . 3 Give them money to prepare 1 Prepare Set Prepare in advance to Biggest spend first . Open Fine-tune below it and type a Resilience budget , for example 5000. It is the total for the whole run. You should see “€5,000 in total” below the box. 4 Run it and compare 3 Run, 5 Compare Run the copy. Then open 5 Compare and choose the original as Baseline . The pair is marked “not like-for-like”, because the two scenarios plan differently. That is the difference you want to see."
+  },
+  {
+   "id": "docs/control-tower#worked-example",
+   "source": "docs",
+   "title": "Control Tower — What they change in the tutorial",
+   "ref": "/docs/control-tower#worked-example",
+   "text": "The board supplier S-BOARD ships 80% less in weeks 16 to 19. The cost is the result Cost of resilience , with the lost sales in it. The agents Fill rate Cost Off 95.96% €12,600 On, nothing else changed 95.96% €12,600 Everything on 98.56% €5,007 Everything on, €5,000 to prepare 100% €2,400 On alone , they look for another supplier. The tutorial has only one for boards, so nothing changes. With everything on , they also ask the customer to wait. The customer takes 171 control units 4 weeks later, at 5% off. Sales of €4,494 are still lost. With a budget , they decide in week 8, before anything goes wrong, to hold 400 more boards and 800 more housings. This is the same stock as the 28 days of safety stock in the tutorial , and it costs the same €2,400. If the files name a second board supplier, one week away and €4 more expensive, switching the agents on is enough: they order 600 boards there. The fill rate stays at 100%, for €2,400."
+  },
+  {
+   "id": "docs/control-tower#what-they-need",
+   "source": "docs",
+   "title": "Control Tower — What the agents need from you",
+   "ref": "/docs/control-tower#what-they-need",
+   "text": "A second supplier It must be in your inbound logistics file and have capacity to spare. A supplier typed under the response Backup supplier does not count here. A budget that is large enough Stock is bought for one material after the other until the money is used up. In the tutorial €2,000 pay for the boards, and the fill rate is 100%. €1,500 are too little for the boards, so only the housings are bought, and that does not help. Customers who can wait The simulation assumes that a customer lets about half of an order come 4 weeks later. No screen lets you change this share. Ask your customers before you count on it. Key customers They are asked last to wait, and they confirm their orders early. That costs 1% of their revenue. In the tutorial this is €3,120, and the fill rate does not rise. Risk warnings You type what the agents hear, about which supplier and in which week. A warning helps only if someone can still deliver more. In the tutorial S-BOARD refuses the extra order, because your normal order already fills its capacity."
+  },
+  {
+   "id": "docs/control-tower#read-the-decisions",
+   "source": "docs",
+   "title": "Control Tower — Read what they decided",
+   "ref": "/docs/control-tower#read-the-decisions",
+   "text": "For this you need a run with one repeat. Make another copy with ⧉ first: Compare always takes the last run of a scenario, and a single repeat cannot be compared. 1 Set one repeat 1 Setup Choose Unlock settings and set Replications to 1. 2 Run the copy 3 Run Tick Use engine defaults , if it is shown, and press Run . 3 Ask for the full record 4 Results Under What the agents said and did , press Run one replication with the full trace . When the run is done, open 4 Results again and choose Prepare . You should see “Finance funds a safety stock of 400 units of M-BOARD (€1,754).” Below it, the Inventory explorer shows the stock of every material week by week, disruption included. The Lab uses other names for some agents: the planning lead is the Orchestrator agent, procurement is the Supply agent."
+  },
+  {
+   "id": "docs/control-tower#your-own-data",
+   "source": "docs",
+   "title": "Control Tower — “Your own data” on the Control Tower",
+   "ref": "/docs/control-tower#your-own-data",
+   "text": "Each use case has a block Your own data with the button Save to scenario . It writes into your project at once and does not ask. The steps above do the same and leave you in control. If you use the button, know this: Choose the scenario yourself. The list opens with Policy validation (auto) . The Lab cannot run that one, and your next validation clears it. Prepare and react replaces the disruption of the supplier you choose. Afterwards the supplier ships nothing in those weeks. Everything is switched on, and Prepare in advance goes back to the stress test. So nothing is bought until you choose Biggest spend first in the Lab again. The other two use cases save only settings. The warning and the larger orders stay with the invented company. The link Three decisions only in the Lab opens a short form for the same settings. There, too, choose the scenario yourself, and set Prepare in advance again afterwards."
+  },
+  {
+   "id": "docs/control-tower#what-goes-wrong",
+   "source": "docs",
+   "title": "Control Tower — What goes wrong",
+   "ref": "/docs/control-tower#what-goes-wrong",
+   "text": "“Preparation needs to know what to protect first. Import the ranking from the stress test below.” Set Prepare in advance to Biggest spend first . The other order needs a stress test of your project, and no button starts one: Load from stress test sends you to a card that only shows results. “Preparation is on but its budget is 0, so nothing will be bought in advance.” Type a Resilience budget under 1 Prepare , Fine-tune . The agents are on, but nothing changes They had nothing to decide: no second supplier, no budget, and customers who are not asked to wait. Look also for “Recovery is switched off above, so the agents do not run either.” “Run paused — acknowledge the warnings in the findings panel to run.” You asked for the full record while the box in 3 Run was not ticked. Tick Use engine defaults and press the button again. “Your inputs differ from the recorded run. Run live to compute them.” The Control Tower still shows the recorded figures. Press Run live . Two choices change nothing at the moment: Other buyers (units a week) , and Generative AI in an agent’s window. “The run failed: Failed to fetch dynamically imported module” Run live loads the engine from the internet, from cdn.jsdelivr.net , and your network blocks it. The runs in the Lab are not affected, they run on the server. For researchers: what the agents’ simulation assumes No screen shows these values. A cust…"
+  },
+  {
+   "id": "docs/control-tower#related",
+   "source": "docs",
+   "title": "Control Tower — Next",
+   "ref": "/docs/control-tower#related",
+   "text": "Recovery playbooks A response is what you do when something goes wrong: order elsewhere, hold more stock, work overtime. This page shows which one helps against what. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance."
   },
   {
    "id": "docs/experiments-and-comparison",
@@ -3730,7 +3793,7 @@
    "source": "docs",
    "title": "KPIs & the Resilience Index — Rows with an internal name",
    "ref": "/docs/kpis-and-resilience-index#internal-names",
-   "text": "At the end of the table some rows carry the name that the engine uses. The dots stand for a code from your files. Shares are written as a decimal here: 0.960 is 96%. fill_rate_customer_… The fill rate of one customer. fill_rate_row_… The fill rate of one product at one customer. lost_units_row_… The units this customer ordered of this product and never got. backorder_cost_row_… What it cost to let this customer wait for this product. fill_rate_segment_… The fill rate of a group of customers. Only with an allocation rule and at least two customers. min_segment_fill_rate The lowest of these group values. demand_forecast_bias How far the plan was off in total. 0.05 means that you planned for 5% more than was ordered, −0.05 for 5% less. Only if demand is typed for each customer row. demand_forecast_mape How far the plan was off in an average week, up or down. 0.10 means 10%. mrp_late_receipt_weeks Only with MRP materials: the weeks in which an order was late, added up over all materials. material_shortage_weeks Only with MRP materials: the weeks in which the plant started less than it had planned. event_rep, model_rep Counters the engine uses itself. Ignore them. Rows that begin with Agents appear only with coordinating agents . They count what the agents did, for example how many messages they sent. They do not say whether it helped."
+   "text": "At the end of the table some rows carry the name that the engine uses. The dots stand for a code from your files. Shares are written as a decimal here: 0.960 is 96%. fill_rate_customer_… The fill rate of one customer. fill_rate_row_… The fill rate of one product at one customer. lost_units_row_… The units this customer ordered of this product and never got. backorder_cost_row_… What it cost to let this customer wait for this product. fill_rate_segment_… The fill rate of a group of customers. Only with an allocation rule and at least two customers. min_segment_fill_rate The lowest of these group values. demand_forecast_bias How far the plan was off in total. 0.05 means that you planned for 5% more than was ordered, −0.05 for 5% less. Only if demand is typed for each customer row. demand_forecast_mape How far the plan was off in an average week, up or down. 0.10 means 10%. mrp_late_receipt_weeks Only with MRP materials: the weeks in which an order was late, added up over all materials. material_shortage_weeks Only with MRP materials: the weeks in which the plant started less than it had planned. event_rep, model_rep Counters the engine uses itself. Ignore them. Rows that begin with Agents appear only with coordinating agents . They count what the agents did, for example how many plans they issued. They do not say whether it helped."
   },
   {
    "id": "docs/kpis-and-resilience-index#index-formula",
@@ -3793,7 +3856,7 @@
    "source": "docs",
    "title": "Per-item time series — With a disruption",
    "ref": "/docs/per-item-time-series#with-a-disruption",
-   "text": "The application has no screen for this, because its inspection runs never contain a disruption. The notebook 04 · Component inventory does it: open Developer API , tab Notebook . It follows the materials you choose with and without a failing supplier. Python library & notebooks says how to start it. This is what happens in the tutorial, where the board supplier can ship only 30 instead of 150 a week from week 16 to 19: Stock at the end of the week, and control units built Week Boards Housings Built 16 100 200 100 17 30 300 100 18 30 540 30 19 30 480 30 20 150 420 30 21 110 220 100 The customer notices nothing for two weeks, because the stock of boards is used up first. In weeks 18 to 20 the plant builds only as many units as boards arrive. The housings pile up. The boards never show 0, although they are what is missing. Each week the 30 that arrive are still there at the end of the week, and are used up in the next."
+   "text": "The Simulation Lab shows the weeks of a disruption only while the coordinating agents are on. For every other scenario use the notebook 04 · Component inventory : open Developer API , tab Notebook . It follows the materials you choose with and without a failing supplier. Python library & notebooks says how to start it. This is what happens in the tutorial, where the board supplier can ship only 30 instead of 150 a week from week 16 to 19: Stock at the end of the week, and control units built Week Boards Housings Built 16 100 200 100 17 30 300 100 18 30 540 30 19 30 480 30 20 150 420 30 21 110 220 100 The customer notices nothing for two weeks, because the stock of boards is used up first. In weeks 18 to 20 the plant builds only as many units as boards arrive. The housings pile up. The boards never show 0, although they are what is missing. Each week the 30 that arrive are still there at the end of the week, and are used up in the next."
   },
   {
    "id": "docs/per-item-time-series#the-measures",
