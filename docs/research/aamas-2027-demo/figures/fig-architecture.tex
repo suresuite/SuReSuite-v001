@@ -1,5 +1,5 @@
-% Fig. 1, the SuReSuite platform: four layers, named as in the System Architecture
-% section. House style of the INCOM paper: a grey card is an AI model, a white card with
+% Fig. 1, the SuReSuite platform: five components, named as in the System
+% Architecture section. House style of the INCOM paper: a grey card is an AI model, a white card with
 % an ink border is deterministic code, black is a person, blue is a test in the digital
 % shadow, red is a rejection. The purple AI badge marks the two agents that consult an
 % LLM advisor in the agentic AI option; without it the team is rule-based.
@@ -9,23 +9,33 @@
         font=\sffamily\fontsize{4.5}{5}\selectfont\bfseries] at (#1) {AI};}
 \begin{tikzpicture}[ss]
   % ---- the platform
-  \draw[frame] (0.0,0.0) rectangle (10.9,9.55);
+  \draw[frame] (0.0,0.3) rectangle (10.9,9.55);
 
-  % ================= Layer 1: data and governance
-  \fill[band] (0.1,0.3) rectangle (10.8,1.65);
+  \begin{scope}[shift={(0,0.3)}]
+  % ================= data and governance, and the network analysis built on the data
+  \fill[band] (0.1,0.3) rectangle (6.95,1.65);
   \node[head,text=ssInk] at (0.3,1.53) {\sshead{Data and governance}};
-  \ssbox{code}{dat}{0.3}{0.42}{3.0}{0.8}{\sst{Supply chain data}\\ \sss{versioned}}
-  \ssbox{code}{ana}{3.6}{0.42}{3.0}{0.8}{\sst{Network analysis}\\ \sss{nexus materials}}
-  \ssbox{code}{gov}{6.9}{0.42}{3.7}{0.8}{\sst{Role-based access}\\ \sss{user, data owner, modeler}}
+  \ssbox{code}{dat}{0.3}{0.42}{2.8}{0.8}{\sst{Supply chain data}\\ \sss{versioned}}
+  \ssbox{code}{gov}{3.3}{0.42}{3.45}{0.8}{\sst{Role-based access}\\ \sss{user, data owner, modeler}}
+  \fill[band] (7.55,0.3) rectangle (10.8,1.65);
+  \node[head,text=ssInk] at (7.75,1.53) {\sshead{Network analysis}};
+  \ssbox{code}{ana}{7.75}{0.42}{2.85}{0.8}{\sst{Nexus materials}\\ \sss{and nexus suppliers}}
+  \draw[flow] (6.95,0.82) -- (7.55,0.82);
 
-  % ================= Layer 2: simulation engine
+  % ================= simulation engine
   \fill[band] (0.1,1.8) rectangle (10.8,4.15);
   \node[head,text=ssInk] at (0.3,4.03) {\sshead{Simulation engine}};
   \ssbox{world}{sup}{0.3}{2.9}{2.0}{0.8}{\sst{Suppliers}\\ \sss{agents}}
   \ssbox{world}{plant}{2.8}{2.9}{2.0}{0.8}{\sst{Focal plant}}
   \ssbox{world}{cus}{5.3}{2.9}{2.0}{0.8}{\sst{Customers}\\ \sss{agents}}
-  \draw[flow,draw=ssMute] (sup.east) -- (plant.west);
-  \draw[flow,draw=ssMute] (plant.east) -- (cus.west);
+  % physical flow downstream (solid), information flow back upstream (dashed)
+  \foreach \a/\b in {sup/plant, plant/cus} {
+    \draw[flow] ([yshift=4.5pt]\a.east) -- ([yshift=4.5pt]\b.west);
+    \draw[flow,planned] ([yshift=-4.5pt]\b.west) -- ([yshift=-4.5pt]\a.east);
+  }
+  \draw[flow] (3.05,3.93) -- (3.6,3.93) node[lab,anchor=west] {physical flow};
+  \draw[flow,planned] (5.75,3.93) -- (5.2,3.93);
+  \node[lab,anchor=west] at (5.75,3.93) {information flow};
   % the planning policies the engine applies, quiet
   \foreach \t [count=\i from 0] in {{sourcing\\policies}, {production\\policies},
       {inventory\\control policies}, {demand mgmt.\\policies}}
@@ -42,8 +52,10 @@
   \draw[-{Stealth[length=5pt,width=4.4pt]},line width=1.1pt,draw=ssInk] (6.95,4.8) -- (6.95,4.15);
   \node[lab,anchor=east] at (6.9,4.475) {plan, orders};
 
-  % ================= Layer 3: multi-agent system
-  \fill[band] (0.1,4.8) rectangle (10.8,7.3);
+  \end{scope}
+
+  % ================= multi-agent system
+  \fill[band] (0.1,5.1) rectangle (10.8,7.3);
   \node[head,text=ssInk] at (2.7,7.18) {\sshead{Multi-agent system}};
   \ssbox{code}{risk}{0.3}{6.15}{2.2}{0.65}{\sst{Risk sensor}}
   \ssbox{code}{net}{2.7}{6.15}{2.2}{0.65}{\sst{Network analyst}}
@@ -53,14 +65,13 @@
   \ssbox{code}{ful}{5.1}{5.3}{2.2}{0.65}{\sst{Fulfillment}}
   \ssbox{code}{lead}{8.1}{5.3}{2.5}{1.5}{\sst{Planning lead}\\ \sss{coordinates}}
   \draw[both] (7.3,6.05) -- (8.1,6.05);
-  \node[lab,anchor=west,inner sep=0pt] at (0.3,5.03) {FIPA messages: contract net, bidding, negotiation};
   \aibadge{$(risk.north east)+(-0.05,-0.05)$}
   \aibadge{$(lead.north east)+(-0.05,-0.05)$}
   % the weekly test of alternative plans
-  \draw[both,draw=ssAccent] (9.35,5.3) -- (9.35,3.7)
+  \draw[both,draw=ssAccent] (9.35,5.3) -- (9.35,4.0)
     node[lab,pos=0.52,anchor=east,align=right,text=ssAccent] {tests plans};
 
-  % ================= Layer 4: LLM advisors
+  % ================= LLM advisors
   \fill[band] (0.1,7.95) rectangle (10.8,9.4);
   \node[head,text=ssInk] at (0.3,9.28) {\sshead{LLM advisors}};
   \aibadge{2.55,9.19}
@@ -83,5 +94,5 @@
   \node[lab,rotate=90,fill=white,inner sep=1pt] at (11.25,8.3) {decision trace};
 
   \node[anchor=east,fill=ssInk,text=white,rounded corners=1.6pt,inner xsep=6pt,inner ysep=3pt,
-        font=\sffamily\scriptsize\bfseries] at (10.6,0.0) {SuReSuite platform};
+        font=\sffamily\scriptsize\bfseries] at (10.6,0.3) {SuReSuite platform};
 \end{tikzpicture}
