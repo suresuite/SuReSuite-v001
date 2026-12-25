@@ -2382,27 +2382,43 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "glossary": {
-    "minutes": 8,
+    "minutes": 11,
     "sections": [
       {
-        "id": "how-this-was-built",
-        "title": "How this page was built"
+        "id": "supply-chain",
+        "title": "Your supply chain"
       },
       {
-        "id": "supply-chain",
-        "title": "Supply chain and resilience"
+        "id": "orders-and-stock",
+        "title": "Orders and stock"
+      },
+      {
+        "id": "demand-and-service",
+        "title": "Demand and service"
+      },
+      {
+        "id": "disruptions",
+        "title": "Disruptions and responses"
       },
       {
         "id": "simulation",
-        "title": "Simulation and modelling"
+        "title": "Running a simulation"
       },
       {
-        "id": "network-science",
-        "title": "Network science"
+        "id": "statistics",
+        "title": "Reading the numbers"
       },
       {
         "id": "data-journey",
-        "title": "Data from upload to result"
+        "title": "From upload to accepted data"
+      },
+      {
+        "id": "versions",
+        "title": "Versions, policies and checks"
+      },
+      {
+        "id": "network-science",
+        "title": "Network views"
       },
       {
         "id": "platform",
@@ -2410,11 +2426,11 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "terms-we-do-not-use",
-        "title": "Terms we do not use"
+        "title": "Words you may look for"
       },
       {
         "id": "where-else",
-        "title": "Where else to look"
+        "title": "Not a word but a column?"
       }
     ]
   },

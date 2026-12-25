@@ -1,166 +1,197 @@
-// Mined from docs/archive/legacy-help-site/docBodies.tsx (§6.6 names the
-// glossary as narrative worth carrying forward), then GROUNDED: every term kept
-// below was traced to code, the contract or the engine registry before it was
-// kept. Three were not groundable and are listed under "Terms we do not use"
-// rather than defined — see the §16 WP 5.2h entry for the traces.
+// Section 15 — Glossary.
 //
-// This is not pedantry. A glossary is the one page a reader trusts absolutely,
-// because they arrive at it already unsure. Carrying a definition forward
-// because it was in the old site is how the old site became wrong.
+// One entry per word, and every entry has an address (`/docs/glossary#lane`), so
+// a page can link a term the first time it uses it instead of explaining it
+// again. `glossary.test.tsx` holds the ids unique and every section short enough
+// for the assistant to read whole; `pageDepth.test.tsx` holds the links alive.
+//
+// THE RULE FOR AN ENTRY: say what the word means here, in this product, to
+// somebody who has never run a simulation. The first version of this page was
+// carried over from an older help site and 17 of its entries described the
+// general idea rather than what the product does (backup suppliers with a
+// standing cost, disruptions of routes, a Resilience Index on every run). Check
+// an entry against the engine or the application before changing it.
 
-import { Badge } from "@/components/ui/badge";
-import { PageTitle, Section, P, Key, Callout, Defs, Term, DocLink } from "@/components/docs/prose";
+import type { ReactNode } from "react";
+import { PageTitle, Section, P, Defs, DocLink } from "@/components/docs/prose";
+
+type Entry = { id: string; term: string; def: ReactNode };
+
+const SUPPLY_CHAIN: Entry[] = [
+  { id: "lane", term: "Lane", def: "One row of the inbound or the outbound file: a supplier that can deliver a material, or a customer that buys a product." },
+  { id: "arc", term: "Arc", def: "A connection between two points in a network view. Every lane is an arc, and so is every line of the bill of materials." },
+  { id: "focal-plant", term: "Focal plant", def: "The one plant a project describes. Its suppliers, materials, products and customers are all seen from there." },
+  { id: "bom", term: "Bill of materials (BOM)", def: "The list of materials, and how much of each, that one unit of a product needs. A single-level list names only what goes straight into the finished product. A multi-level list also shows the parts in between." },
+  { id: "consumption-rate", term: "Consumption rate", def: "How much of a material goes into one unit. In a single-level file that is one unit of the finished product. In a multi-level file it is one unit of the part the row names as its parent." },
+  { id: "sub-assembly", term: "Sub-assembly", def: "A part you make yourself from materials and then build into a product." },
+  { id: "main-supplier", term: "Main supplier", def: "The supplier that gets a material's orders in a normal week. The Policies page calls it Primary. It is the cheapest one, unless you choose another." },
+  { id: "multi-sourcing", term: "Multi-sourcing", def: "Buying one material from several suppliers all the time, each with a fixed share." },
+  { id: "deep-tier", term: "Deep tier", def: "Your suppliers' suppliers and the companies behind them. The network views show them. A simulation does not use them." },
+];
+
+const ORDERS_AND_STOCK: Entry[] = [
+  { id: "lead-time", term: "Lead time", def: "The time from placing an order to its arrival. A run counts it in whole weeks." },
+  { id: "production-lead-time", term: "Production lead time", def: "The time from starting a product to having it ready." },
+  { id: "on-hand", term: "On hand, in transit", def: "Stock on hand has arrived and can be used. Stock in transit has been shipped to you but has not arrived." },
+  { id: "moq", term: "MOQ", def: "Minimum order quantity: the smallest amount you can order at once. When you need less, the order is raised to this amount." },
+  { id: "safety-stock", term: "Safety stock", def: "Extra stock for what you cannot predict: more demand than expected, or a delivery that comes late." },
+  { id: "coverage-weeks", term: "Coverage weeks (κ)", def: "How many weeks of demand an order should cover on top of the lead time." },
+  { id: "reorder-point", term: "Reorder point (s, R)", def: "The stock level that triggers an order. It counts the stock on hand and what is already ordered." },
+  { id: "order-up-to", term: "Order-up-to level (S)", def: "The level an order fills the stock up to." },
+  { id: "mrp", term: "MRP", def: "Material requirements planning: orders follow from what the plant plans to produce in the coming weeks, not from a stock level." },
+  { id: "holding-cost", term: "Holding cost", def: "What it costs to keep one unit in stock for a year, as a share of its value: 0.2 means 20%." },
+];
+
+const DEMAND_AND_SERVICE: Entry[] = [
+  { id: "demand-shape", term: "Distribution (shape)", def: "How a value varies from one time to the next. Deterministic never varies. Normal varies around an average. Triangular runs between a lowest and a highest value, with a most likely one in between. Poisson counts orders that arrive at random." },
+  { id: "cv", term: "CV", def: "Coefficient of variation: the typical spread as a share of the average. With a normal demand of 100 and a CV of 0.2, about two weeks in three lie between 80 and 120." },
+  { id: "make-to-order", term: "Make to order, make to stock", def: "A made-to-order product is made after a customer has ordered it. A made-to-stock product is made ahead and delivered from the shelf. You set this for each product." },
+  { id: "finished-goods", term: "Finished goods", def: "Products that are ready to deliver. Only made-to-stock products keep them on the shelf." },
+  { id: "fill-rate", term: "Fill rate", def: "The share of demand that was delivered on time, measured by its value. A fill rate of 96% means that goods worth 96 of every 100 euros ordered arrived on time." },
+  { id: "backorder", term: "Backorder, backlog", def: "A backorder is an order you could not serve on time and the customer waits for. The backlog is everything your customers are waiting for at one moment." },
+  { id: "lost-sales", term: "Lost sales", def: "Demand that was never served, because the customer did not wait or waited too long." },
+  { id: "allocation-rule", term: "Allocation rule", def: "How a product's stock is divided between its customers when there is not enough for all. It matters only when two or more customers want the same product." },
+];
+
+const DISRUPTIONS: Entry[] = [
+  { id: "disruption", term: "Disruption", def: "A problem you plan into a run: from a week you choose, a supplier or the plant loses capacity, or deliveries take longer." },
+  { id: "scenario", term: "Scenario", def: "One saved setup of an experiment: the run window, the replications, the disruptions and the responses." },
+  { id: "baseline", term: "Baseline", def: "The scenario the others are compared with, usually the one without a disruption." },
+  { id: "recovery-playbook", term: "Recovery playbook", def: "A named set of responses a scenario can switch on, such as a backup supplier or extra safety stock." },
+  { id: "backup-supplier", term: "Backup supplier", def: "A second supplier that takes over orders while a disruption lasts. You pay its extra price only for the orders it takes over." },
+  { id: "expediting", term: "Expediting", def: "Speeding up goods that are already on their way, at extra cost." },
+  { id: "time-to-recover", term: "Time to recover", def: "The weeks from the start of a disruption until the fill rate is back for at least three weeks. Back means at most 2 percentage points below its average before the disruption." },
+  { id: "time-to-survive", term: "Time to survive", def: "The weeks from the start of a disruption until the fill rate first drops by more than those 2 percentage points. When it never does, there is no number." },
+  { id: "cost-of-resilience", term: "Cost of resilience", def: "What protection and failures cost you, in one number: extra stock, backup suppliers, faster freight, overtime, late deliveries and lost sales. It is not the total cost of your supply chain." },
+  { id: "nexus-node", term: "Nexus material, Nexus node", def: "A material or a supplier whose failure, on its own, costs you the most sales. The application finds them by simulating each failure." },
+];
+
+const SIMULATION: Entry[] = [
+  { id: "run", term: "Run", def: "One order to the simulation: it plays your supply chain forward week by week, with your data and your rules, and returns the results." },
+  { id: "run-week", term: "Run week", def: "A week of the simulated time, counted from 0. Week 0 begins on the project's start date." },
+  { id: "horizon", term: "Horizon", def: "How many weeks a run lasts. The engine accepts 52 to 520." },
+  { id: "warm-up", term: "Warm-up", def: "The first weeks of a run, which are not measured. Stock and deliveries need some weeks to settle, and those weeks would say more about the starting point than about your supply chain." },
+  { id: "measured-weeks", term: "Measured weeks", def: "The weeks after the warm-up. Every result is calculated from them, and from at most 52 of them." },
+  { id: "steady-state", term: "Steady state", def: "The time after the warm-up, when results no longer depend on the stock the run began with." },
+  { id: "replication", term: "Replication", def: "One complete pass through the simulated time, with its own random numbers. Ten replications are ten possible years of the same supply chain." },
+  { id: "monte-carlo", term: "Monte Carlo", def: "Running the same scenario many times with different random numbers, to see a range of results instead of a single one." },
+  { id: "seed", term: "Seed", def: "The number the random draws start from. The same seed with the same inputs, rules and engine gives the same result." },
+  { id: "weekly-cycle", term: "The weekly cycle", def: "The fixed order of steps in every simulated week: demand comes in, the plant produces, customers are served, materials are ordered, deliveries move on." },
+];
+
+const STATISTICS: Entry[] = [
+  { id: "confidence-interval", term: "Confidence interval (±)", def: "The range in which the average of the simulation most likely lies: 95% ± 2% means from 93% to 97%. More replications make it narrower. It tells you how well you know the simulation's average. It does not tell you how your real supply chain will do." },
+  { id: "common-random-numbers", term: "Common random numbers", def: "Two scenarios with the same seed meet the same random demand and the same random delivery times. A difference between their results then comes from the scenario and not from luck." },
+  { id: "paired-comparison", term: "Paired comparison", def: "Comparing two scenarios replication by replication, because each pair met the same random numbers. This shows smaller differences than comparing two averages." },
+  { id: "censored", term: "Censored", def: "Not over when the measured weeks ended. A censored recovery took longer than the run could show." },
+  { id: "mser-5", term: "MSER-5 and Conway's rule", def: "Two methods that suggest where the warm-up ends. The automatic detection uses both and takes the later week." },
+];
+
+const DATA_JOURNEY: Entry[] = [
+  { id: "tier", term: "Tier", def: "A stage in the life of your data: 0 the file, 1 the checked rows, 2 the accepted inputs, 3 what is calculated from them, 4 your decisions, 5 the results. It has nothing to do with supplier tiers." },
+  { id: "staged", term: "Staged", def: "Uploaded and checked, but not yet part of the project. Nothing changes until you promote the rows." },
+  { id: "held-back", term: "Held back", def: "A row the upload cannot use. The review states the reason, and the row is not written." },
+  { id: "promotion", term: "Promotion", def: "Writing the checked rows into the project. You do it with the button at the end of the review." },
+  { id: "natural-key", term: "Natural key", def: "The columns that identify a row, such as supplier and material. Uploading the same key again changes that row instead of adding a second one." },
+  { id: "canonical", term: "Canonical", def: "The accepted working data of a project, in one set of units. Every run and every view starts from it." },
+  { id: "derived", term: "Derived", def: "Calculated from your data instead of typed by you." },
+  { id: "substitution", term: "Substitution, default", def: "The value that stands in for a blank cell. A default is a fixed value. A derived one comes from your other data." },
+  { id: "provenance", term: "Provenance", def: "Where a value came from: your file, a calculation, a default, or a cell you changed on the Policies page." },
+];
+
+const VERSIONS: Entry[] = [
+  { id: "frozen", term: "Snapshot, frozen", def: "A saved copy that never changes. A run works on frozen copies of your data and your policies, so later edits cannot change its result." },
+  { id: "dataset-version", term: "Dataset version", def: "A frozen copy of a project's data. The application takes one for every run on the server." },
+  { id: "policy", term: "Policy", def: "A rule for running the supply chain: when to order, how much to keep in stock, which supplier to use." },
+  { id: "policy-version", term: "Policy version", def: "A frozen copy of all your policy settings, with a name. The Policies page saves one with Save model version." },
+  { id: "override", term: "Override", def: "A value you typed on the Policies page for one row. It replaces the value from your file in a run. The file's value stays stored." },
+  { id: "validated-model", term: "Validated Model", def: "A project whose data, policies and run settings you have checked and saved together. The Simulation Lab runs experiments on it." },
+  { id: "engine-mapping-report", term: "Engine mapping report", def: "The list a run shows of the values the engine had to replace, round or leave out, each with the reason." },
+  { id: "hash", term: "Hash, fingerprint", def: "A short code calculated from some content. The same content always gives the same code, so two versions can be compared without opening them." },
+];
+
+const NETWORK: Entry[] = [
+  { id: "node", term: "Node, edge", def: "In a network view, a node is a supplier, a part, a plant, a product or a company. An edge is the connection between two of them." },
+  { id: "degree-centrality", term: "Degree centrality", def: "The share of all other nodes a node is connected to, from 0 to 1. A supplier with a high value touches many parts." },
+  { id: "betweenness-centrality", term: "Betweenness centrality", def: "How often a node lies on the shortest path between two others. A high value marks a bottleneck, even when the node has few connections." },
+  { id: "eigenvector-centrality", term: "Eigenvector centrality", def: "Importance that comes from the neighbours: a node connected to important nodes counts as important." },
+  { id: "closeness-centrality", term: "Closeness centrality", def: "How near a node is to the other nodes it can reach. A problem there spreads in few steps." },
+  { id: "multi-tier-network", term: "Multi-tier network", def: "A supply chain drawn beyond your direct suppliers, with the companies that supply them." },
+];
+
+const PLATFORM: Entry[] = [
+  { id: "row-level-security", term: "Row-level security (RLS)", def: "Rules inside the database that decide, row by row, who may read or change something." },
+  { id: "service-role", term: "Service role", def: "A credential that bypasses those rules. The simulation worker and the server functions use it. No browser receives it." },
+  { id: "edge-function", term: "Edge function", def: "A small program that runs on the server, next to the database." },
+  { id: "realtime", term: "Realtime", def: "The channel through which a running simulation reports its progress to your browser." },
+  { id: "graph-cache", term: "Graph cache", def: "The worker keeps a project's network in memory for a short time so that network views open faster. A simulation does not use it: it calculates from the run's frozen data." },
+  { id: "data-contract", term: "Data contract", def: "The written description of the project's tables: what each column means, its unit, its name in the file, and what stands in for a blank. The reference pages are generated from it. Some internal tables, such as chat messages and API keys, are not described there yet." },
+  { id: "accurate", term: "ACCURATE", def: "The European research project (Horizon Europe) this application is developed in." },
+];
+
+const NOT_USED: Entry[] = [
+  { id: "otif", term: "OTIF", def: "On time in full. SuReSuite does not calculate it. The closest measure it has is the fill rate." },
+  { id: "discrete-event", term: "Discrete-event simulation", def: "The engine is not one. It moves forward in whole weeks, so nothing that happens within a week can be seen." },
+  { id: "abc-xyz", term: "ABC-XYZ classes", def: "The engine can rank materials by their value (ABC) and by how much their demand varies (XYZ), and set safety stock per class. The application does not offer this. It treats all materials alike." },
+  { id: "resilience-index", term: "Resilience Index", def: "A score from 0 to 100 that only the engine's own test library calculates. No run in the application returns it." },
+];
+
+function Entries({ items }: { items: Entry[] }) {
+  return <Defs items={items.map((e) => ({ term: <span id={e.id} className="scroll-mt-20">{e.term}</span>, def: e.def }))} />;
+}
 
 export default function Glossary() {
   return (
     <>
-      <PageTitle lead="Plain-language definitions for the words this product uses, and an honest note about three it does not.">
+      <PageTitle lead="What each word means in SuReSuite, in one to three sentences. Every word has its own address, and the other pages link to it.">
         Glossary
       </PageTitle>
 
-      <Section id="how-this-was-built" title="How this page was built">
-        <P>
-          The definitions are carried over from the previous documentation site, which is
-          archived in this repository. Carrying them over was not the same as trusting them:
-          every term below was traced to the code, the data contract or the engine's own
-          reference before it was kept.
-        </P>
-        <Key>
-          Three terms did not survive that check. They are listed at the foot of this page as
-          terms the product does not use, rather than quietly defined as though it did.
-        </Key>
+      <Section id="supply-chain" title="Your supply chain">
+        <Entries items={SUPPLY_CHAIN} />
       </Section>
-
-      <Section id="supply-chain" title="Supply chain and resilience">
-        <Defs
-          items={[
-            { term: "Lane", def: "One row of Inbound or Outbound Logistics: a supplier who can deliver a material, or a customer who buys a product, with the volume, price and lead time that go with it. A supply lane is inbound and a demand lane is outbound. This manual uses “lane” for those rows everywhere — if you meet “arc”, it is being used in the graph sense below." },
-            { term: "Arc", def: "A connection between two nodes on a network screen. Every lane is an arc, and so is every bill-of-materials row, so “arc” is the wider word and is used only where the subject is the drawn graph rather than the file a row came from." },
-            { term: "Bill of materials (BOM)", def: "The list of materials, and how much of each, needed to make one unit of a product. Single-level means products consume materials directly; multi-level means materials consume other materials, to any depth." },
-            { term: "Lead time", def: "Elapsed time between placing an order and receiving it. Given in any of the units on Units & conventions, and converted once, on the way in." },
-            { term: "MOQ", def: "Minimum order quantity — the smallest amount a supplier will accept on one order. Ordering less is not possible, so a small requirement becomes a larger delivery." },
-            { term: "Safety stock", def: "Inventory held deliberately above expected need, to absorb variation in demand and supply. The buffer between a late delivery and a missed order." },
-            { term: "Fill rate", def: "The share of demand met on time from stock. The primary service measure, and the one most scenarios move." },
-            { term: "Backup supplier", def: "A pre-qualified alternative source that can be activated when the primary one is disrupted. Having one is a policy decision with a standing cost and a payoff only under disruption." },
-            { term: "Expediting", def: "Accelerating an order already placed — faster transport or faster production — at extra cost. A lever the simulation can pull when a shortage appears." },
-            { term: "Nexus material", def: "A material whose position in the network makes its disruption matter far more than its spend suggests. The reason a cheap part can stop a line, and the reason structural analysis is worth doing before cost analysis." },
-            { term: "Single-source exposure", def: "A material with exactly one qualified supplier. No redundancy, so the supplier's problems become yours immediately." },
-            { term: "Cost of resilience", def: "What being resilient actually costs, totalled across holding cost, backup premium, expediting, overtime and lost sales. Computed per run, so two strategies can be compared on one number." },
-            { term: "Make-to-stock / make-to-order", def: "Whether the plant builds finished goods against a forecast and serves demand from inventory, or starts production when an order arrives. Set per project; it changes what the plant does every week." },
-          ]}
-        />
+      <Section id="orders-and-stock" title="Orders and stock">
+        <Entries items={ORDERS_AND_STOCK} />
       </Section>
-
-      <Section id="simulation" title="Simulation and modelling">
-        <Defs
-          items={[
-            { term: "Replication", def: "One complete run of the model with its own random draws. A single replication tells you almost nothing; the spread across many is the answer." },
-            { term: "Monte Carlo", def: "Running the model many times with different random draws to get a distribution of outcomes rather than one figure." },
-            { term: "Confidence interval", def: "The range the true value is likely to fall in, given how many replications were run. A narrow one means more replications, not a better chain." },
-            { term: "Warm-up", def: "The opening stretch of a run, discarded before measuring. A chain starting from an arbitrary state is not yet behaving like itself, and including that stretch would bias every number." },
-            { term: "Steady state", def: "The regime a chain settles into once the warm-up is past, where results stop being dominated by where the model happened to start. This tool measures shocks against steady state — which is also why it is the wrong tool for long-range forecasting." },
-            { term: "MSER-5 and Conway's rule", def: "Two procedures for deciding automatically where warm-up ends. Both are computed and both are reported; the later of the two is adopted, which is the conservative choice." },
-            { term: "Disruption scenario", def: "A defined what-if: which supplier or route fails, when, and for how long. The thing you compare against a baseline." },
-            { term: "The weekly cycle", def: "The engine advances one week at a time, and each week runs a fixed, named sequence of phases — forecast, order, produce, ship, account. The sequence is versioned, so two runs of the same version did the same things in the same order." },
-          ]}
-        />
+      <Section id="demand-and-service" title="Demand and service">
+        <Entries items={DEMAND_AND_SERVICE} />
       </Section>
-
-      <Section id="network-science" title="Network science">
-        <Defs
-          items={[
-            { term: "Degree centrality", def: "How many direct connections a node has. A supplier with high degree feeds many materials; losing it touches many things at once." },
-            { term: "Betweenness centrality", def: "How often a node sits on the shortest path between two others. High betweenness means flow passes through it, so it is a chokepoint even if it has few connections." },
-            { term: "Eigenvector centrality", def: "Influence weighted by the influence of your neighbours. Being connected to important nodes makes you important." },
-            { term: "Closeness centrality", def: "How near a node is to everything else on average. High closeness means a disruption starting there spreads quickly." },
-            { term: "Multi-tier network", def: "The chain modelled past your direct suppliers — your suppliers' suppliers, and further. Where most unpleasant surprises actually live." },
-          ]}
-        />
+      <Section id="disruptions" title="Disruptions and responses">
+        <Entries items={DISRUPTIONS} />
       </Section>
-
-      <Section id="data-journey" title="Data from upload to result">
-        <Defs items={[
-          { term: <span id="tier">Tier</span>, def: "A numbered stage in the life of data: 0 landing, 1 staging, 2 accepted inputs, 3 computed views, 4 decisions, 5 results. These are data responsibilities, not supplier tiers." },
-          { term: <span id="staged">Staged / staging</span>, def: "Rows parsed and checked for review, but not yet accepted as the project's working inputs." },
-          { term: <span id="promotion">Promotion</span>, def: "Applying reviewed, eligible rows to the accepted project inputs. Uploading alone is not acceptance." },
-          { term: <span id="natural-key">Natural key</span>, def: "The combination of business identifiers that distinguishes one record. For a single-level BOM line, the product/material pair identifies which requirement a re-upload changes." },
-          { term: <span id="canonical">Canonical</span>, def: "The accepted working data, with consistent units and identifiers, from which views and simulation inputs are prepared." },
-          { term: <span id="derived">Derived</span>, def: "Calculated from inputs rather than supplied directly. A view or measurement should be recomputed after the inputs it uses change." },
-          { term: <span id="frozen">Frozen / snapshot</span>, def: "A saved copy fixed for a version or run. Later project edits do not silently replace that run's inputs." },
-          { term: <span id="provenance">Provenance</span>, def: "The record of where a value came from: supplied rows, a calculation, a substitution or a default, and the versions used where available." },
-          { term: <span id="policy">Policy</span>, def: "A rule for operating the chain, such as when to reorder, how much to hold, or which supplier to use. Supported policies can be compared in simulations." },
-          { term: <span id="hash">Hash</span>, def: "A content fingerprint used to identify a version. It does not supply the data needed to reproduce that version." },
-          { term: <span id="seed">Seed</span>, def: "A setting used to repeat random draws. Reproduction also needs the same inputs, policies, scenario, engine and run settings." },
-        ]} />
+      <Section id="simulation" title="Running a simulation">
+        <Entries items={SIMULATION} />
       </Section>
-
+      <Section id="statistics" title="Reading the numbers">
+        <Entries items={STATISTICS} />
+      </Section>
+      <Section id="data-journey" title="From upload to accepted data">
+        <Entries items={DATA_JOURNEY} />
+      </Section>
+      <Section id="versions" title="Versions, policies and checks">
+        <Entries items={VERSIONS} />
+      </Section>
+      <Section id="network-science" title="Network views">
+        <Entries items={NETWORK} />
+      </Section>
       <Section id="platform" title="Platform and IT">
-        <Defs
-          items={[
-            { term: "Row-level security (RLS)", def: "The database deciding, per row, whether the caller may see it. Access is enforced where the data is, not by application code remembering to filter." },
-            { term: "Service role", def: "A privileged credential that bypasses row-level security. Held by the simulation worker, never by a browser. Named on System boundary because it is the sharpest edge in the architecture." },
-            { term: "Edge function", def: "A small server-side function running next to the database, used for work the browser must not be trusted with." },
-            { term: "Realtime", def: "The channel that pushes progress from a running simulation back to your browser, so a long run shows movement rather than a spinner." },
-            { term: "Graph cache", def: "The worker keeping the network graph for an active project in memory between jobs, so a second run on the same data does not rebuild it." },
-            { term: "Data contract", def: "The written description of every table and column — meaning, unit, CSV header, what happens when a value is missing. This manual's reference section is generated from it, which is why the two cannot disagree." },
-            { term: "ACCURATE / MaaS", def: "The Horizon Europe project this platform is developed under, and its marketplace layer for finding alternative suppliers. See What SuReSuite is." },
-          ]}
-        />
+        <Entries items={PLATFORM} />
       </Section>
 
-      <Section id="terms-we-do-not-use" title="Terms we do not use">
-        <P>
-          These three appear in the archived glossary. Each was traced and none of them describes
-          this product, so they are corrected here rather than repeated.
-        </P>
-
-        <Callout tone="limit" title="OTIF is not a measure this system reports">
-          <p>
-            The archive lists on-time-in-full as a headline KPI. The engine computes no such
-            figure: what a run returns is fill rate, revenue, lost sales, backlog, capacity
-            utilisation, cost of resilience and the Resilience Index. Fill rate is the service
-            measure to reach for. If you need OTIF, it is not available today — which is a
-            different and more useful answer than a definition.
-          </p>
-        </Callout>
-
-        <Callout tone="limit" title="The engine is not a discrete-event simulation, and does not use SimPy">
-          <p>
-            The archive describes a discrete-event model built on the SimPy library. The engine
-            that runs your experiments advances in fixed weekly steps through a versioned phase
-            sequence — there is no event queue and no event clock. SimPy is installed as a
-            dependency of an older worker path that is frozen and adds no capability. The
-            distinction matters when you reason about what the model can represent: anything
-            that turns on sub-weekly timing is outside it.
-          </p>
-        </Callout>
-
-        <Callout tone="limit" title="ABC-XYZ classification is half-implemented">
-          <p>
-            The archive defines a two-axis scheme: ABC by value, XYZ by demand variability. Only
-            the first axis exists — a revenue-based ranking used when sizing finished-goods
-            safety stock. There is no XYZ axis anywhere, so there is no ABC-XYZ class to set a
-            policy against. Treat any reference to one as aspirational.
-          </p>
-        </Callout>
+      <Section id="terms-we-do-not-use" title="Words you may look for">
+        <P>You may know these from other tools. SuReSuite does not offer them.</P>
+        <Entries items={NOT_USED} />
       </Section>
 
-      <Section id="where-else" title="Where else to look">
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className="font-mono text-[10px]">
-            docs/archive/legacy-help-site/
-          </Badge>
-          <Badge variant="secondary" className="text-[10px]">archived, not deleted</Badge>
-        </div>
+      <Section id="where-else" title="Not a word but a column?">
         <P>
-          For a field rather than a word, <DocLink to="field-index">Field index</DocLink> lists
-          every one alphabetically and <DocLink to="all-tables">All tables</DocLink> gives each
-          its full entry. Policy and KPI vocabulary is generated from the engine's own registry
-          and lives with the engine reference rather than being copied here — copying it is
-          exactly how the previous glossary drifted. Unit spellings are on{" "}
-          <DocLink to="units-and-conventions">Units &amp; conventions</DocLink>, read from{" "}
-          <Term>UNIT_DAYS</Term> itself.
+          <DocLink to="field-index">Field index</DocLink> lists every column from A to Z.{" "}
+          <DocLink to="units-and-conventions">Units and conventions</DocLink> lists every way to
+          write a period. Every measure on the results screen is explained in{" "}
+          <DocLink to="kpis-and-resilience-index">KPIs &amp; the Resilience Index</DocLink>.
         </P>
+        {/* An address earlier versions of this page used. */}
+        <span id="how-this-was-built" />
       </Section>
     </>
   );
