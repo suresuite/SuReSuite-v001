@@ -75,17 +75,9 @@ MAS have long been proposed for supply chain planning, and recent work revisits 
 
 SuReSuite closes this gap with three contributions. First, it provides a MAS in which seven planning agents work with supplier and customer agents before, during, and after a disruption. Planners can explore emergent behavior, save time on repetitive tasks, and collaborate across departments. Second, it combines weekly planning with a digital shadow: the planning lead tests alternative plans in simulation and executes the best one. Third, it controls the use of LLMs~\cite{park2023generative,yao2023react,wang2024survey,guo2024llmmas}. Planning parameters proposed by an LLM take effect only after a simulation check, and the LLM assistant explains results only from the agents' records. Every LLM contribution can be traced and audited, and planners stay in control.
 
-\section{System Architecture}
-\begin{figure}[t]
-  \centering
-  \resizebox{\columnwidth}{!}{\input{figures/fig-architecture}}
-  \caption{Architecture of SuReSuite.}
-  \label{fig:arch}
-\end{figure}
-
-% Table 1 belongs to Section 4. It stands here so that LaTeX prints it on page 2.
+% Table 1 stands here so that LaTeX prints it on page 2.
 \begin{table*}[t]
-  \caption{The three use cases of SuReSuite and their results compared with traditional planning.}
+  \caption{The three use cases of SuReSuite: the planning problem, what the agents do, traditional planning, and the result compared with it.}
   \label{tab:cases}
   \footnotesize
   \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.10\textwidth}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}@{}}
@@ -122,6 +114,15 @@ SuReSuite closes this gap with three contributions. First, it provides a MAS in 
   \end{tabular}
 \end{table*}
 
+\begin{figure}[H]
+  \centering
+  \resizebox{\columnwidth}{!}{\input{figures/fig-architecture}}
+  \caption{Architecture of SuReSuite.}
+  \label{fig:arch}
+\end{figure}
+
+\section{System Architecture}
+
 SuReSuite is a collaborative web platform with four layers (Fig.~\ref{fig:arch}): data and governance, simulation engine, multi-agent system, and LLM advisors.
 
 \paragraph{Data and governance.} This layer stores versioned supply chain data, uploaded by users or, for product data, imported from an ERP system. Role-based access control (user, data owner, modeler) governs who reads and changes which data. An audit log records the changes.
@@ -138,12 +139,11 @@ Seven planning agents work for the focal plant. The planning lead coordinates th
 \looseness=-1
 The agents replan every week. When a disruption signal arrives, a supplier is disrupted, or demand exceeds capacity, the planning lead tests alternative plans in the digital shadow, a copy of the simulation that uses the agents' current estimates, not the actual disruption. The planning lead then executes the best plan. All messages and decisions are recorded in a decision trace.
 
-The planning agents are rule-based by default. In the agentic AI option, two of them also consult LLM advisors. When a disruption signal arrives, the risk advisor estimates its severity, start, and duration for the risk sensor. The planning advisor proposes planning parameters to the planning lead, such as safety stock, overtime, and bid limits. It may not set quantities, prices, or orders. The simulation check tests each proposal in the digital shadow and accepts it only if it improves the rule-based plan. The LLM assistant answers planners' why and what-if questions. It reads the decision trace through tools, cites its records, and sets up what-if scenarios for the simulation engine. All results come from the simulation.
-
-\section{Use Cases}
-SuReSuite implements three use cases (Table~\ref{tab:cases}). Planners work with them in two views. The Control Tower page is the structured view: it guides planners through each use case and shows the agents' messages and results. The Project Intelligence page is the unstructured view: a chat with the LLM assistant for questions and new scenarios.
+The planning agents are rule-based by default. In the agentic AI option, two of them also consult LLM advisors. When a disruption signal arrives, the risk advisor estimates its severity, start, and duration for the risk sensor. The planning advisor proposes planning parameters to the planning lead, such as safety stock, overtime, and bid limits. It may not set quantities, prices, or orders. The simulation check tests each proposal in the digital shadow and accepts it only if it improves the rule-based plan. The LLM assistant answers planners' why and what-if questions. It reads the decision trace through tools, cites its records, and sets up what-if scenarios for the simulation engine. All results come from the simulation, not from an LLM.
 
 \section{Results and Conclusion}
+SuReSuite implements three use cases (Table~\ref{tab:cases}). Planners work with them in two views. The Control Tower page is the structured view: it guides planners through each use case and shows the agents' messages and results. The Project Intelligence page is the unstructured view: a chat with the LLM assistant for planners' own questions and new scenarios.
+
 The illustrative case is a fictional manufacturer with its suppliers and customers. We compare the agents with traditional planning in paired simulation replications. In the first use case, weekly replanning by the agents already improves the fill rate significantly, similar to weekly central planning. Overtime and negotiation with customers improve it further, and net revenue rises significantly.
 
 The case also shows limits. Allocating the resilience budget to nexus materials or by spend leads to the same fill rate, because the budget covers every material. If a disruption signal does not materialize, the advance stock costs more than it protects. The simulation check rarely accepts the LLM proposal, so the LLM advisors do not improve the result in this case.
