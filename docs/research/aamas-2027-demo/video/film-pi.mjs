@@ -49,7 +49,7 @@ const SETUP = ({ questions, messages, LEFT, ZOOM }) => {
 };
 
 const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DSF }), page = await ctx.newPage();
-await page.goto(`${BASE}/docs/research/aamas-2027-demo/video/pi/index.html`, { waitUntil: "load" }); await page.locator("[data-replay]").waitFor();
+await page.goto(`${BASE}/docs/research/aamas-2027-demo/video/pi/index.html?thread=film`, { waitUntil: "load" }); await page.locator("[data-replay]").waitFor();
 await page.evaluate(SETUP, { questions: QUESTIONS, messages, LEFT, ZOOM }); await page.evaluate(() => document.fonts.ready);
 const C = (f, ...a) => page.evaluate(async ([n, x]) => { await window.C[n](...x); }, [f, a]);
 const next = () => page.keyboard.press("ArrowRight"), see = (text) => page.getByText(text).last().waitFor({ timeout: 8000 });

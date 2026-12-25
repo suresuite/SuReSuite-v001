@@ -41,6 +41,8 @@ export type SkillId =
   // section 35 - why a planning agent refused something.
   | "refusal"
   | "agents"
+  // section 37 - why an agent ordered from, chose or asked a supplier.
+  | "order"
   // section 30.5 DF-23 (WP D.4): a Decision Brief's follow-ups ("make a
   // report", "do it"); asked first by matchSkill, never a member of SKILLS.
   | "nextstep";

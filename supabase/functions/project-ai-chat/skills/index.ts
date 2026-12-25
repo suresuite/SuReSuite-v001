@@ -27,6 +27,7 @@ import { setupSkill } from "./setup.ts";
 import { explainSkill } from "./explain.ts";
 import { agentsSkill } from "./agents.ts";
 import { refusalSkill } from "./refusal.ts";
+import { orderSkill } from "./order.ts";
 import { howtoSkill } from "./howto.ts";
 import { modelSkill } from "./model.ts";
 import { criticalWhatIfSkill, stressSkill } from "./stress.ts";
@@ -110,6 +111,8 @@ export const SKILLS: readonly Skill[] = [
   sensitivitySkill,
   // section 35 - before explain, which would read "why was the cost refused".
   refusalSkill,
+  // section 37 - "why did procurement order from Orrin?", from the same messages.
+  orderSkill,
   // section 36 - "what did the planning agents do?", from the same messages.
   agentsSkill,
   explainSkill,
