@@ -155,37 +155,25 @@ export const FIGURE_SLOTS: FigureSlot[] = [
     id: "disruption-models",
     page: "disruptions",
     file: "disruption-models.svg",
-    title: "Two shapes for one idea",
+    title: "Three kinds of trouble, four weeks each",
     alt:
-      "The two shapes one above the other at the same weight: first a single row holding a " +
-      "whole disruption, then the same disruption split into a profile with targets, effects " +
-      "and settings cascading from it. A crossed-out link at the foot says nothing migrated " +
-      "between them.",
-    caption: "Both are live. Neither reads the other.",
+      "Three rows of weekly deliveries. A supplier that ships 80% less: 100 units until week 17, then 30 a week in weeks 18 to 20, 210 units lost. A supplier that ships late: nothing in weeks 18 and 19, 200 lost. A plant that stops: nothing in weeks 16 to 19, 400 lost.",
+    caption:
+      "The same four weeks, three different results. Each row is one run of the example project.",
     shows:
-      "The one-row shape and the four-table shape at the same scale and the same weight, with " +
-      "NEITHER marked as preferred — the choice has not been made and the drawing must not " +
-      "make it. The cascade from profile to its three children. Stacked rather than side by " +
-      "side, because at 320 units two four-row columns cannot hold a table name at 12px, and " +
-      "equal weight is the requirement here, not equal x-position.",
+      "Units delivered to the customer per week in three engine runs of the example project, each with one disruption in weeks 16 to 19: S-BOARD 80% less, S-BOARD late, plant stopped. The bars are the engine's own weekly values.",
   },
   {
     id: "replications",
     page: "seeds-replications-confidence",
     file: "replications.svg",
-    title: "Why one run is not an answer",
+    title: "More repeats, narrower range",
     alt:
-      "Above: five runs of one model plotted together, spreading into a band, with the mean " +
-      "over them and the warm-up weeks shaded and marked excluded. Below: two models as mean " +
-      "and interval, where B's mean is higher than A's and the two intervals overlap.",
+      "Three rows of dots on one scale from 93% to 98%, one dot per repeat, with the average and its 95% range. 3 repeats give 95.5% plus or minus 2.1, 10 repeats 95.5% plus or minus 0.8, 30 repeats 95.9% plus or minus 0.4. The dots spread the same in every row; only the range gets narrower.",
     caption:
-      "The same model, different draws. The band is the answer; the line alone is not — and " +
-      "where two bands overlap, the better-looking mean is not yet a better model.",
+      "The years stay as different as they are. What gets better is how well you know their average.",
     shows:
-      "The warm-up shaded and excluded, the spread of several replications, and the case that " +
-      "matters: two models whose means differ and whose intervals overlap. **DRAWN, and the " +
-      "figure says so (F5)** — real traces would be better and this package had no run to take " +
-      "them from. Supersede it with real ones rather than redrawing it.",
+      "The fill rates of the first 3, 10 and 30 repeats of one engine run (example project with the board disruption, demand shape triangular_av with variation 0.3, seed 42) and the 95% Student interval of their mean. Real values, not drawn by hand.",
   },
 
   // ── 8 · Networks ────────────────────────────────────────────────────────
@@ -257,39 +245,25 @@ export const FIGURE_SLOTS: FigureSlot[] = [
     id: "run-sequence",
     page: "simulation-lab",
     file: "run-sequence.svg",
-    title: "Five stages, one gate",
+    title: "Five stages, and one check before the run",
     alt:
-      "The five run stages in order — Setup, Recovery playbook, Run, Results, Compare — with " +
-      "the gate drawn between stages 2 and 3. The gate has three exits: clear runs, warnings " +
-      "run once acknowledged, and blocking findings do not run at all. A note marks the " +
-      "account without run permission, which reads not permitted rather than clear.",
+      "Five boxes from top to bottom: 1 Setup, 2 Recovery playbook, 3 Run, 4 Results, 5 Compare. In the box Run your data is checked first. If nothing is found you can run, a warning has to be accepted first, and something blocking has to be corrected before a run is possible.",
     caption:
-      "The gate is the only place the sequence can stop. The readout, the stage label, the " +
-      "button and its reason are one state, so they cannot disagree.",
+      "You can go back to every stage at any time. Only the check in stage 3 can stop you.",
     shows:
-      "The five stages from buildStages, the gate between 2 and 3, and its three exits with " +
-      "the literal button text each produces. STRUCTURE only — every sub-label on the real " +
-      "screen is a live fact about the reader's own scenario, so no value is invented. The " +
-      "permission note is drawn because it was once the state where the screen disagreed " +
-      "with itself (§4 D147), closed by runGateState.",
+      "The five stages under the names of the screen, with the three outcomes of the pre-run check inside stage 3. Structure only: no value of a scenario is shown, because each reader sees their own.",
   },
   {
     id: "lever-map",
     page: "recovery-playbooks",
     file: "lever-map.svg",
-    title: "Which levers reach the engine",
+    title: "Extra stock needs time",
     alt:
-      "Six recovery levers on the left joined to engine plugins on the right. Four reach a " +
-      "plugin, two of those reach the same one, and two — Safety stock and Material " +
-      "reallocation — reach nothing at all. Two plugins on the right have no incoming arrow.",
+      "Bar chart of lost sales by the first week of 28 days of extra stock. Without extra stock €12,600 are lost. Starting in week 8, 9 or 10 nothing is lost, in week 11, 12 or 13 €1,800, and in week 14, 15 or 16 €10,800. The form proposes week 15.",
     caption:
-      "Two of the six change no number in the run, and two of the engine's plugins cannot be " +
-      "reached from this screen at all. The lists disagree in both directions.",
+      "The supplier fails in week 16. Stock that starts one week before comes too late; six weeks before is early enough.",
     shows:
-      "The join in RECOVERY_LEVERS, drawn: six levers, their plugins, the two nulls and the " +
-      "two that share `expedited_shipments`. Draw the ABSENCES — a lever reaching nothing and " +
-      "a plugin nothing reaches — because the absence is the finding (§4 D114). Use the pane's " +
-      "own labels, not the enum keys, for the levers.",
+      "One engine run per start week with the example project: S-BOARD ships 80% less in weeks 16 to 19, response Safety stock with 28 days of boards until week 20. Redraw it from new runs if the example project or the engine's result changes, never by hand.",
   },
 
   // ── 8 · Networks (WP 5.2k) ──────────────────────────────────────────────
@@ -358,19 +332,13 @@ export const FIGURE_SLOTS: FigureSlot[] = [
     id: "scenario-window",
     page: "scenarios",
     file: "scenario-window.svg",
-    title: "Days in, weeks out",
+    title: "Which weeks count",
     alt:
-      "A horizon bar with the warm-up shaded at its left and marked excluded, then a day " +
-      "ruler below it on which two different disruption start days — day 28 and day 30 — both " +
-      "round to week 4, with the week-3/week-4 boundary marked.",
+      "A bar of 65 weeks. Weeks 0 to 7 are the warm-up and are not counted, weeks 8 to 59 are measured, and weeks 60 to 64 are run but not counted. The disruption of the tutorial lies in weeks 16 to 19, inside the measured part.",
     caption:
-      "The form takes days; the chain's physics are weekly. Two start dates six days apart " +
-      "can be the same run, and nothing on the form says so.",
+      "The run of the tutorial. Only what happens in the 52 measured weeks counts in the results.",
     shows:
-      "The horizon with the warm-up shaded and named as excluded, and — the part the prose " +
-      "cannot carry — the rounding, drawn: a day ruler with two start days landing on one " +
-      "week. Take the rule from project_map.py (`round(start_days / 7)`), not from the form. " +
-      "Duration rounds the same way and is worth one line rather than a second ruler.",
+      "The run window of the tutorial to scale: 65 weeks, warm-up 8, at most 52 measured weeks, the rest run but not measured, and the disruption inside the measured part. The rule is the engine's own in project_map.py.",
   },
   {
     id: "kpi-vocabulary-gap", page: "reading-your-results", file: "kpi-vocabulary-gap.svg",
@@ -429,20 +397,13 @@ export const FIGURE_SLOTS: FigureSlot[] = [
     id: "validation-binding",
     page: "model-validation",
     file: "validation-binding.svg",
-    title: "What a verdict is tied to",
+    title: "Which run uses which policies",
     alt:
-      "The four components a validation card binds, each shown twice — by identity on the " +
-      "left and by fingerprint on the right — with the engine's identity column drawn as " +
-      "absent. Below, the three badge states that come of comparing them against the project " +
-      "as it is now.",
+      "Two columns, your project and your model. When you save the model, both hold data 1 and policies 1. Later you change a policy: the project now holds policies 2, the model still policies 1. An exploratory run uses policies 2 and is marked unvalidated, a run of the model uses policies 1 and is marked validated.",
     caption:
-      "This is the one place in the product where a result already carries everything that " +
-      "produced it. The badge is what that binding buys you.",
+      "The model keeps its own copy. That is why a later change does not touch it.",
     shows:
-      "The four components and their columns from VALIDATION_CARD.binding — by identity AND " +
-      "by fingerprint, because the page's point is that the two answer different questions. " +
-      "Draw the engine row's MISSING identity column rather than omitting the row (F6), and " +
-      "keep the three badge states visually distinct by shape as well as by colour.",
+      "The copy a Validated Model keeps of data and policies, and the two kinds of run that follow from it: a run of the model takes the model's own policy version, an exploratory run the live one (labModel.ts, SimulationLab.tsx).",
   },
   {
     id: "proposal-lifecycle",
@@ -470,11 +431,16 @@ export const FIGURE_SLOTS: FigureSlot[] = [
     shows: "Ten bars, one per run week from 14 to 23: 100, 100, 100, 100, 30, 30, 30, 100, 100, 100. A shaded band marks weeks 16 to 19, when the supplier delivers 20 percent. The missing part of the three short bars is a dashed outline. The values come from the engine, weekly fill rate times 100 units.",
   },
   {
-    id: "controlled-comparison", page: "experiments-and-comparison", file: "controlled-comparison.svg",
-    title: "Keep the comparison attributable",
-    alt: "Illustration: Hold fixed: Dataset · engine · seed · CRN Warm-up · measurement window. Choose one changed component: A to B: disruption schedule B to C: policy version. Pair completed replications: Read the difference and its interval Review service and cost together",
-    caption: "Illustration. A passing comparison gate still requires a review of inputs and assumptions.",
-    shows: "Illustration: Hold fixed: Dataset · engine · seed · CRN Warm-up · measurement window. Choose one changed component: A to B: disruption schedule B to C: policy version. Pair completed replications: Read the difference and its interval Review service and cost together",
+    id: "controlled-comparison",
+    page: "experiments-and-comparison",
+    file: "controlled-comparison.svg",
+    title: "One change per comparison",
+    alt:
+      "Three boxes below each other. Run 1, no disruption: fill rate 100%, lost sales €0. Run 2, board disruption: 96.0% and €12,600. Run 3, the same with 28 days of safety stock: 100% and €0. One change lies between run 1 and 2 and one between run 2 and 3, but two between run 1 and 3.",
+    caption:
+      "The three runs of the tutorial. Compare neighbours, and each difference has one cause.",
+    shows:
+      "The three runs of the tutorial with their reproduced results and the one thing that differs between neighbours. The dashed line joins the pair that should not be compared, because two things differ.",
   },
   {
     id: "upload-review", page: "uploading-data", file: "upload-review.svg",

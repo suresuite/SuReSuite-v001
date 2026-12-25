@@ -1,60 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 456" aria-hidden="true" focusable="false" font-family="inherit">
-  <!-- The four components a validation card binds, each by identity AND by
-       fingerprint, and the three badge states that come of comparing them
-       against the project as it is now. Components and columns are
-       VALIDATION_CARD.binding in policy.generated.ts — the one place in this
-       product where I8 (result-binding) already holds. -->
-
-  <rect x="4" y="4" width="312" height="26" rx="3" fill="hsl(var(--foreground))"/>
-  <text x="160" y="21" text-anchor="middle" font-size="12" fill="hsl(var(--card))">a validation card</text>
-
-  <text x="4" y="48" font-size="12" fill="hsl(var(--muted-foreground))">which one</text>
-  <text x="180" y="48" font-size="12" fill="hsl(var(--muted-foreground))">and whether it moved</text>
-
-  <!-- ══ the four components ══════════════════════════════════════════ -->
-  <rect x="4" y="56" width="160" height="26" rx="2" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.2"/>
-  <text x="12" y="73" font-size="12" fill="hsl(var(--foreground))">dataset_version_id</text>
-  <rect x="172" y="56" width="144" height="26" rx="2" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
-  <text x="180" y="73" font-size="12" fill="hsl(var(--foreground))">graph_hash</text>
-  <text x="4" y="94" font-size="12" fill="hsl(var(--muted-foreground))">the data it ran on</text>
-
-  <rect x="4" y="104" width="160" height="26" rx="2" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.2"/>
-  <text x="12" y="121" font-size="12" fill="hsl(var(--foreground))">policy_version_id</text>
-  <rect x="172" y="104" width="144" height="26" rx="2" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
-  <text x="180" y="121" font-size="12" fill="hsl(var(--foreground))">policy_hash</text>
-  <text x="4" y="142" font-size="12" fill="hsl(var(--muted-foreground))">the decisions it ran under</text>
-
-  <rect x="4" y="152" width="160" height="26" rx="2" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.2"/>
-  <text x="12" y="169" font-size="12" fill="hsl(var(--foreground))">scenario_hash</text>
-  <rect x="172" y="152" width="144" height="26" rx="2" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
-  <text x="180" y="169" font-size="12" fill="hsl(var(--foreground))">scenario_fingerprint</text>
-  <text x="4" y="190" font-size="12" fill="hsl(var(--muted-foreground))">the conditions it was run under</text>
-
-  <rect x="4" y="200" width="160" height="26" rx="2" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1" stroke-dasharray="4 3"/>
-  <text x="12" y="217" font-size="12" fill="hsl(var(--muted-foreground))">— no identity column</text>
-  <rect x="172" y="200" width="144" height="26" rx="2" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
-  <text x="180" y="217" font-size="12" fill="hsl(var(--foreground))">engine_fingerprint</text>
-  <text x="4" y="238" font-size="12" fill="hsl(var(--muted-foreground))">the build behind the evidence — checked</text>
-  <text x="4" y="250" font-size="12" fill="hsl(var(--muted-foreground))">only AFTER a run, never on a live screen</text>
-
-  <!-- ══ compare ══════════════════════════════════════════════════════ -->
-  <line x1="4" y1="266" x2="316" y2="266" stroke="hsl(var(--border))" stroke-width="1"/>
-  <text x="4" y="284" font-size="12" fill="hsl(var(--foreground))">Compared against your project, now:</text>
-
-  <circle cx="12" cy="304" r="5" fill="none" stroke="hsl(var(--border))" stroke-width="1.4" stroke-dasharray="2 2"/>
-  <text x="26" y="308" font-size="12" fill="hsl(var(--foreground))">unvalidated</text>
-  <text x="26" y="322" font-size="12" fill="hsl(var(--muted-foreground))">No card for the policy version you are on.</text>
-  <text x="26" y="334" font-size="12" fill="hsl(var(--muted-foreground))">Not a criticism — nobody has checked it.</text>
-
-  <circle cx="12" cy="354" r="5" fill="hsl(var(--foreground))"/>
-  <text x="26" y="358" font-size="12" fill="hsl(var(--foreground))">validated</text>
-  <text x="26" y="372" font-size="12" fill="hsl(var(--muted-foreground))">A positive verdict, and not one of the</text>
-  <text x="26" y="384" font-size="12" fill="hsl(var(--muted-foreground))">fingerprints has moved.</text>
-
-  <circle cx="12" cy="404" r="5" fill="none" stroke="hsl(var(--destructive))" stroke-width="1.6"/>
-  <path d="M9 401 L15 407 M15 401 L9 407" stroke="hsl(var(--destructive))" stroke-width="1.4"/>
-  <text x="26" y="408" font-size="12" fill="hsl(var(--foreground))">stale</text>
-  <text x="26" y="422" font-size="12" fill="hsl(var(--muted-foreground))">Something underneath moved, and the</text>
-  <text x="26" y="434" font-size="12" fill="hsl(var(--muted-foreground))">badge names WHICH of the four it was.</text>
-  <text x="26" y="446" font-size="12" fill="hsl(var(--muted-foreground))">An unsaved policy edit counts immediately.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 234" aria-hidden="true" focusable="false" font-family="inherit">
+  <!-- A Validated Model keeps its own copy of the data and the policies. Read from labModel.ts and SimulationLab.tsx: a run of the model takes the model's policy version, an exploratory run the live one. -->
+  <text x="6" y="14" font-size="12" font-weight="700" fill="hsl(var(--foreground))">Your project</text>
+  <text x="180" y="14" font-size="12" font-weight="700" fill="hsl(var(--foreground))">Your model</text>
+  <text x="6" y="38" font-size="12" fill="hsl(var(--muted-foreground))">You save the model</text>
+  <rect x="6" y="46" width="66" height="26" rx="4" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.1"/>
+  <text x="39.0" y="63" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">Data 1</text>
+  <rect x="76" y="46" width="70" height="26" rx="4" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.1"/>
+  <text x="111.0" y="63" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">Policies 1</text>
+  <rect x="180" y="46" width="60" height="26" rx="4" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.1"/>
+  <text x="210.0" y="63" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">Data 1</text>
+  <rect x="244" y="46" width="70" height="26" rx="4" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.1"/>
+  <text x="279.0" y="63" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">Policies 1</text>
+  <path d="M150 59 L170 59" stroke="hsl(var(--foreground))" stroke-width="1.5"/><polygon points="176,59 168,55 168,63" fill="hsl(var(--foreground))"/>
+  <text x="6" y="98" font-size="12" fill="hsl(var(--muted-foreground))">Later you change a policy</text>
+  <rect x="6" y="106" width="66" height="26" rx="4" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.1"/>
+  <text x="39.0" y="123" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">Data 1</text>
+  <rect x="76" y="106" width="70" height="26" rx="4" fill="hsl(var(--foreground))" stroke="hsl(var(--foreground))" stroke-width="1.1"/>
+  <text x="111.0" y="123" font-size="12" font-weight="700" text-anchor="middle" fill="hsl(var(--card))">Policies 2</text>
+  <rect x="180" y="106" width="60" height="26" rx="4" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.1"/>
+  <text x="210.0" y="123" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">Data 1</text>
+  <rect x="244" y="106" width="70" height="26" rx="4" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.1"/>
+  <text x="279.0" y="123" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">Policies 1</text>
+  <path d="M76 136 L76 156" stroke="hsl(var(--foreground))" stroke-width="1.5"/><polygon points="76,162 72,154 80,154" fill="hsl(var(--foreground))"/>
+  <path d="M247 136 L247 156" stroke="hsl(var(--foreground))" stroke-width="1.5"/><polygon points="247,162 243,154 251,154" fill="hsl(var(--foreground))"/>
+  <rect x="6" y="166" width="140" height="62" rx="4" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="76.0" y="184" font-size="12" font-weight="700" text-anchor="middle" fill="hsl(var(--foreground))">Exploratory run</text>
+  <text x="76.0" y="201" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">uses policies 2</text>
+  <text x="76.0" y="218" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">“unvalidated”</text>
+  <rect x="180" y="166" width="134" height="62" rx="4" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="247.0" y="184" font-size="12" font-weight="700" text-anchor="middle" fill="hsl(var(--foreground))">Run of the model</text>
+  <text x="247.0" y="201" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">uses policies 1</text>
+  <text x="247.0" y="218" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">“validated”</text>
 </svg>

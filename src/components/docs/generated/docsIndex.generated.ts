@@ -1384,27 +1384,27 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     "sections": [
       {
         "id": "what-it-checks",
-        "title": "What verification actually asks"
+        "title": "Where the check is"
       },
       {
         "id": "severities",
-        "title": "The three severities"
+        "title": "Red, amber and grey"
       },
       {
         "id": "clearing",
-        "title": "Clearing a finding"
+        "title": "Clear a finding"
       },
       {
         "id": "unsourced-bom",
-        "title": "The one finding that always blocks"
+        "title": "What stops a run"
       },
       {
         "id": "engine-requires",
-        "title": "What the engine asks for before any policy does"
+        "title": "What only warns"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
@@ -1413,77 +1413,97 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     "sections": [
       {
         "id": "what-it-answers",
-        "title": "The question it answers"
+        "title": "Open it"
       },
       {
         "id": "sections",
-        "title": "What is in it"
+        "title": "What it shows"
       },
       {
         "id": "the-one-that-changes-a-run",
-        "title": "The finding that is not about display"
+        "title": "Out of date, or only unknown?"
       },
       {
         "id": "cannot-compute",
-        "title": "What it does when it cannot compute a section"
+        "title": "What goes wrong"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "model-validation": {
-    "minutes": 5,
+    "minutes": 6,
     "sections": [
       {
         "id": "what-it-is",
-        "title": "What validation means here"
-      },
-      {
-        "id": "what-a-card-adopts",
-        "title": "A card is not just a verdict — it adopts two numbers"
-      },
-      {
-        "id": "the-binding",
-        "title": "A verdict is bound to what produced it"
-      },
-      {
-        "id": "the-badge",
-        "title": "The badge on every run and every scenario"
+        "title": "The four steps"
       },
       {
         "id": "verdicts",
-        "title": "What a verdict can say, and what a card can become"
+        "title": "If you have real figures"
+      },
+      {
+        "id": "no-figures",
+        "title": "If you have none"
+      },
+      {
+        "id": "the-binding",
+        "title": "What the model keeps"
+      },
+      {
+        "id": "what-a-card-adopts",
+        "title": "How many repeats it takes over"
+      },
+      {
+        "id": "the-badge",
+        "title": "Valid or stale?"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "simulation-lab": {
-    "minutes": 3,
+    "minutes": 5,
     "sections": [
       {
         "id": "the-rail",
-        "title": "Before you run"
+        "title": "The five stages"
       },
       {
         "id": "setup",
-        "title": "Setup and Recovery playbook"
-      },
-      {
-        "id": "the-gate",
-        "title": "Run: findings and save state"
+        "title": "Run your first scenario"
       },
       {
         "id": "how-a-run-goes",
-        "title": "Queued, running, done, failed or cancelled"
+        "title": "While it runs"
+      },
+      {
+        "id": "the-gate",
+        "title": "Try something without a new model"
+      },
+      {
+        "id": "change-settings",
+        "title": "Change the length, the repeats or the warm-up"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "results",
-        "title": "Results and Compare"
+        "title": "Good to know"
+      },
+      {
+        "id": "related",
+        "title": "Next"
       }
     ]
   },
@@ -1492,140 +1512,196 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     "sections": [
       {
         "id": "what-a-scenario-is",
-        "title": "What a scenario is"
-      },
-      {
-        "id": "the-settings",
-        "title": "Every setting, and what it starts as"
+        "title": "What a scenario holds"
       },
       {
         "id": "templates",
-        "title": "Templates and the saved library"
+        "title": "Make, copy, delete"
+      },
+      {
+        "id": "the-settings",
+        "title": "The run window: how many weeks count"
+      },
+      {
+        "id": "each-setting",
+        "title": "Each setting"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "disruptions": {
-    "minutes": 12,
+    "minutes": 5,
     "sections": [
       {
         "id": "the-live-one",
-        "title": "The one the engine reads: a scenario's own schedule"
-      },
-      {
-        "id": "the-original",
-        "title": "The first table — one row per affected node"
+        "title": "Add a disruption"
       },
       {
         "id": "the-split",
-        "title": "The second table set — a profile, and three tables under it"
+        "title": "Late or less?"
+      },
+      {
+        "id": "the-original",
+        "title": "How much and how long"
+      },
+      {
+        "id": "start-week",
+        "title": "Choose the start week"
+      },
+      {
+        "id": "demand",
+        "title": "When demand changes instead"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "recovery-playbooks": {
-    "minutes": 4,
+    "minutes": 5,
     "sections": [
       {
         "id": "what-it-is",
-        "title": "Recovery is a different question from resilience"
+        "title": "Which response helps against what"
+      },
+      {
+        "id": "turn-on",
+        "title": "Switch a response on"
       },
       {
         "id": "the-levers",
-        "title": "The 5 strategies"
+        "title": "The five responses"
+      },
+      {
+        "id": "start-early",
+        "title": "Extra stock needs time"
+      },
+      {
+        "id": "agents",
+        "title": "Coordinating agents"
       },
       {
         "id": "playbooks",
-        "title": "Saving one as a playbook"
+        "title": "Use the same responses again"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "experiments-and-comparison": {
-    "minutes": 4,
+    "minutes": 5,
     "sections": [
       {
         "id": "what-an-experiment-is",
-        "title": "Choose the question first"
-      },
-      {
-        "id": "the-four-conditions",
-        "title": "What the comparison checks"
+        "title": "One question, one change"
       },
       {
         "id": "review-protocol",
-        "title": "Check what the screen cannot decide for you"
+        "title": "Compare two scenarios"
       },
       {
         "id": "reading-the-table",
-        "title": "Read the difference and its interval"
+        "title": "Read a column"
+      },
+      {
+        "id": "the-four-conditions",
+        "title": "“not like-for-like”"
       },
       {
         "id": "scope",
-        "title": "Application workflow versus engine library"
+        "title": "Before you decide"
+      },
+      {
+        "id": "related",
+        "title": "Next"
       }
     ]
   },
   "seeds-replications-confidence": {
-    "minutes": 2,
+    "minutes": 5,
     "sections": [
       {
-        "id": "seeds",
-        "title": "Seeds and common random numbers"
-      },
-      {
         "id": "replications",
-        "title": "How many replications?"
-      },
-      {
-        "id": "warmup",
-        "title": "Warm-up and the measurement window"
+        "title": "Why a run is repeated"
       },
       {
         "id": "confidence",
-        "title": "What the interval means"
+        "title": "Read the ±"
+      },
+      {
+        "id": "how-many",
+        "title": "How many repeats do you need?"
+      },
+      {
+        "id": "seeds",
+        "title": "What the seed does"
+      },
+      {
+        "id": "warmup",
+        "title": "Why the first weeks do not count"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
+      },
+      {
+        "id": "next",
+        "title": "Next"
       }
     ]
   },
   "stress-tests": {
-    "minutes": 8,
+    "minutes": 4,
     "sections": [
       {
         "id": "what-the-button-does",
-        "title": "What clicking a preset does"
+        "title": "Start one"
       },
       {
         "id": "the-presets",
-        "title": "The 7 presets"
+        "title": "The two tests that work"
       },
       {
         "id": "making-one-real",
-        "title": "Making a preset actually bite"
+        "title": "Build the others by hand"
       },
       {
         "id": "what-the-numbers-mean",
-        "title": "What the three numbers actually do"
+        "title": "Good to know"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "what-a-sweep-would-be",
-        "title": "What these are not: a sweep"
+        "title": "The Nexus stress test"
       },
       {
         "id": "the-engine-battery",
-        "title": "The engine's own battery — a library, not a feature"
+        "title": "For researchers: test series in the engine library"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },

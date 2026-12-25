@@ -1,249 +1,234 @@
-// §6.3 section 7 — recovery playbooks. Rewritten in WP 5.2j.
+// Experiments, page 4: the responses, and which one helps against what.
 //
-// ── THE PAGE ARGUED A DISTINCTION AND NAMED NO CONTROL ────────────────────
-//
-// 283 rendered words, the thinnest page in the manual, for a pane offering six
-// strategies with their own parameters, a playbook picker with system and
-// project playbooks, a save/reset cycle and a master switch. None of it was
-// named, so a reader who had turned two toggles on had nothing to read about
-// what they had turned on.
-//
-// ── AND TWO OF THE SIX DO NOTHING (D114) ──────────────────────────────────
-//
-// `project_map.py` turns a recovery response into an engine plugin. It has a
-// branch for `dual_source_activate`, `capacity_flex`, `mode_shift`/`reroute`,
-// `early_warning` and `allocate_materials`. It has NO branch for
-// `safety_stock_drawdown` or `demand_shaping` — which are two of the six this
-// pane offers, and are set by six of the built-in policy presets.
-//
-// The /policies grid already knows: `MULTI_SELECT_OPTIONS.response` in
-// `schemas.ts` carries the comment "Restricted to the responses the scsim
-// engine maps to policies" and lists a different six. So one screen was
-// corrected and the other was not, and nothing compares them.
-//
-// `deriveRecoveryLevers` joins all three — the pane, the mapper and the grid —
-// so each lever's line disappears the day the engine grows a branch for it.
+// Every number is a run of the example project with the disruption of the
+// tutorial (S-BOARD ships 80% less in weeks 16 to 19) or with the trouble named
+// in the row, and exactly one response switched on. Starting values and limits
+// are the form's and the engine's own.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
-import { Badge } from "@/components/ui/badge";
-import { UNDESCRIBED } from "@/components/docs/generated/dataModel.generated";
-import { RECOVERY_LEVERS } from "@/components/docs/generated/policy.generated";
-import { policyCatalog } from "@/lib/policies/registryAccess";
+import {
+  DocPageTitle, Section, P, Callout, Defs, DocTable, QA, Steps, DocLink, RelatedCards,
+} from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
+import { RECOVERY_LEVERS } from "@/components/docs/generated/policy.generated";
+
+/** The value a field of the form starts with, read from the screen's own list. */
+function start(response: string, field: string): string {
+  const lever = RECOVERY_LEVERS.levers.find((l) => l.key === response);
+  const value = lever?.params.find((p) => p.key === field)?.default;
+  return value == null ? "" : value.toLocaleString("en-US");
+}
 
 export default function RecoveryPlaybooks() {
-  const owing = UNDESCRIBED.find((g) => g.tables.some((t) => t.table === "recovery_playbooks"));
-  const policy = policyCatalog().find((p) => p.id === "recovery_playbook");
-  const { levers, engineOnly } = RECOVERY_LEVERS;
-  const live = levers.filter((l) => l.plugin);
-  const inert = levers.filter((l) => !l.plugin);
-  const shared = [...new Set(live.map((l) => l.plugin))].filter(
-    (p) => live.filter((l) => l.plugin === p).length > 1,
-  );
-
   return (
     <>
-      <PageTitle lead="What the chain does once something has already gone wrong — the six levers, which of them reach the engine, and how a playbook is reused.">
-        Recovery playbooks
-      </PageTitle>
+      <DocPageTitle slug="recovery-playbooks" />
 
-      <Section id="what-it-is" title="Recovery is a different question from resilience">
-        <Key>
-          A resilient chain absorbs a shock. A recovery playbook is what you do when it did not.
-        </Key>
-        <P>
-          Most policy decisions are about standing posture — how much stock, how many suppliers, how
-          much slack. A playbook is conditional: <em>if this happens, do that</em>. It costs nothing
-          while nothing is wrong, which is exactly why it is easy to leave un-thought-through.
-        </P>
-        <P>
-          A playbook lives on stage 2 of <DocLink to="simulation-lab">Simulation Lab</DocLink>,
-          beside the disruption schedule it responds to. The master switch above the strategies
-          turns the whole thing off: with it off, disruptions hit raw and nothing mitigates.
-        </P>
-      </Section>
-
-      {inert.length > 0 && (
-        <Callout tone="limit" title={`${inert.length} of the ${levers.length} strategies do not reach the engine`}>
-          <p>
-            <strong>{inert.map((l) => l.label).join(" and ")}</strong> can be switched on, can carry
-            parameters, are saved with the scenario and are shown as enabled — and the model mapper
-            has no branch for {inert.length === 1 ? "it" : "them"}, so{" "}
-            {inert.length === 1 ? "it changes" : "they change"} no number in the run.
-          </p>
-          <p>
-            This is not a guess about implementation depth: the same list on the policy grid was
-            already narrowed to what the engine maps, and{" "}
-            {inert.every((l) => !l.inGrid) ? "neither of these is on it" : "these are not on it"}.
-            Two screens, two lists, and nothing comparing them until this page did.
-          </p>
-          <p>
-            <strong>Several of the built-in policy presets turn{" "}
-            {inert.map((l) => l.label).join(" or ")} on.</strong> A preset is not wrong for doing
-            so — the intent is recorded — but a run under one of them is not running the lever the
-            preset's note describes.
-          </p>
-        </Callout>
-      )}
-
-      <Section id="the-levers" title={`The ${levers.length} strategies`}>
-        <DocFigure id="lever-map" />
-        <P>
-          Each one is a switch, and turning it on reveals its own parameters. The parameters are
-          what the strategy costs or how fast it works — they are not thresholds for when it fires,
-          which is the trigger block above them.
-        </P>
-        <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-          {levers.map((l) => (
-            <div key={l.key} id={l.key} className="scroll-mt-20 p-4">
-              <div className="flex flex-wrap items-baseline gap-2">
-                <span className="text-[13px] font-semibold text-foreground">{l.label}</span>
-                {l.plugin ? (
-                  <Badge variant="secondary" className="text-[10px]">reaches the engine</Badge>
-                ) : (
-                  <Badge variant="outline" className="text-[10px] text-destructive">
-                    saved, not simulated
-                  </Badge>
-                )}
-              </div>
-              {l.description && (
-                <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                  {l.description}.
-                </p>
-              )}
-              {l.params.length > 0 && (
-                <div className="mt-2 space-y-1">
-                  {l.params.map((p) => (
-                    <p key={p.key} className="text-[12.5px] leading-relaxed text-muted-foreground">
-                      <span className="font-medium text-foreground">{p.label}</span>{" "}
-                      <span className="text-[11px]">{p.unit}</span>
-                      <span className="font-mono text-[11.5px]"> · starts at {p.default}</span>
-                      {p.hint && <span className="block text-[12px]">{p.hint}</span>}
-                    </p>
-                  ))}
-                </div>
-              )}
-              {l.params.length === 0 && (
-                <p className="mt-2 text-[12.5px] text-muted-foreground">
-                  No parameters — it is on or it is off.
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      {shared.length > 0 && (
-        <Callout tone="limit" title="Two of the switches are the same switch">
-          <p>
-            {live
-              .filter((l) => shared.includes(l.plugin))
-              .map((l) => l.label)
-              .join(" and ")}{" "}
-            both map to the <em>same</em> engine behaviour — expediting what is already in transit.
-            Their descriptions read as two different responses and the run cannot tell them apart.
-          </p>
-          <p>
-            So turning both on is not two levers, and a result that improved under one will improve
-            identically under the other. Pick whichever name describes your intent; the number will
-            be the same.
-          </p>
-        </Callout>
-      )}
-
-      {engineOnly.length > 0 && (
-        <Callout tone="limit" title={`${engineOnly.length} responses the engine honours are not offered here`}>
-          <p>
-            The engine also acts on{" "}
-            {engineOnly.map((e) => <Term key={e.key}>{e.key}</Term>).reduce((a, b) => (
+      <Section id="what-it-is" title="Which response helps against what">
+        <DocTable
+          head={["What goes wrong", "What helps"]}
+          rows={[
+            ["A supplier ships less", "Backup supplier, Safety stock"],
+            ["A supplier ships late", "Backup supplier, Safety stock, Expedite"],
+            ["Two products need the same scarce material", "The same, and Material reallocation"],
+            ["Customers order more than the plant can make", "Overtime"],
+            [
+              "The plant stops",
               <>
-                {a}, {b}
-              </>
-            ))}{" "}
-            — early failover on a detected disruption, and a revenue-maximising material allocation.
-            Neither is a switch on this pane.
-          </p>
-          <p>
-            They are on the <DocLink to="how-policies-work">policy grid's</DocLink> own recovery
-            response list, which is the place to set them. Two lists for one field is the situation;
-            the grid's is the one aligned with the engine.
-          </p>
-        </Callout>
-      )}
-
-      <Section id="playbooks" title="Saving one as a playbook">
+                None of the five. Only finished units in stock help; you set them on the{" "}
+                <DocLink to="plant-stage#finished-goods">plant stage</DocLink>.
+              </>,
+            ],
+          ]}
+        />
         <P>
-          The set of strategies and their parameters is a <strong>playbook</strong>, and a playbook
-          is reusable across scenarios. The picker above the strategies offers system playbooks —
-          supplied with the product, not editable — and your project's own.
+          The numbers for the disruption of the tutorial, S-BOARD ships 80% less in weeks 16 to 19. One response is
+          switched on at a time. The result <strong>Cost of resilience</strong> is the sum of both columns.
         </P>
+        <DocTable
+          head={["Response", "Lost sales", "It costs"]}
+          rows={[
+            ["None", "€12,600", "€0"],
+            ["Backup supplier, 1 week away", "€0", "€1,200"],
+            ["Backup supplier, 2 weeks away", "€6,000", "€1,200"],
+            ["Safety stock, 28 days of boards from week 10", "€0", "€308"],
+            ["Overtime production", "€12,600", "€0"],
+            ["Expedite shipments", "€12,600", "€0"],
+          ]}
+        />
         <P>
-          Once a scenario is linked to a playbook, the picker tracks whether the scenario still
-          matches it and marks it <Term>modified</Term> when it does not. From there you can{" "}
-          <strong>save the changes back</strong> into a playbook you own, <strong>save as</strong> a
-          new one, or <strong>reset</strong> the scenario to the playbook. Somebody else's playbook,
-          and every system one, is read-only: you save a copy rather than editing theirs.
-        </P>
-        <P>
-          Project-level recovery settings sit underneath all of this. A scenario's settings are
-          overlaid on the project's, so a scenario that has never been touched inherits the
-          project's posture rather than starting empty — and the stage rail's lever count is the
-          count of the <em>merged</em> result, not of the scenario's own overrides.
+          The backup supplier sells a board for €24 instead of €20. If the plant stops for the same four weeks, sales of
+          €24,000 are lost, whatever you switch on here. If the product is made to stock, with 500 finished units on the
+          shelf, nothing is lost.
         </P>
       </Section>
 
-      {policy && (
-        <Callout
-          tone={policy.status === "implemented" ? "note" : "limit"}
-          title={
-            policy.status === "implemented"
-              ? "The engine implements the playbook policy itself"
-              : "The engine declares the playbook policy and does not implement it yet"
-          }
-        >
-          <p>
-            <Term>{policy.catalog_ref ?? policy.id}</Term> is <Term>{policy.status}</Term> in the
-            engine's own catalog.
-            {policy.summary ? ` ${policy.summary}` : ""}
-          </p>
-          {policy.status !== "implemented" && (
-            <p>
-              That is a separate question from the {live.length} strategies above, which do reach
-              the engine through their own plugins. It is read from the catalog rather than stated
-              here, so this paragraph changes on the day the engine does.{" "}
-              <DocLink to="policy-catalog">The policy catalog</DocLink> lists every policy's status
-              the same way.
-            </p>
-          )}
-        </Callout>
-      )}
+      <Section id="turn-on" title="Switch a response on">
+        <Steps
+          steps={[
+            {
+              title: "Open the stage",
+              where: "Simulation Lab › your scenario › 2 Recovery playbook",
+              body: (
+                <>
+                  Scroll down to <strong>Response strategies</strong>. <strong>Recovery enabled</strong> above it must be
+                  on; when it is off, no response works.
+                </>
+              ),
+            },
+            {
+              title: "Click the name of a response",
+              body: <>For example <strong>Safety stock</strong>. Its fields open.</>,
+              check: <>a tick in the small box beside the name.</>,
+            },
+            {
+              title: "Fill in the fields and run",
+              body: (
+                <>
+                  Switch on one response at a time, each in its own copy of the scenario. Then you see what each of them
+                  is worth.
+                </>
+              ),
+            },
+          ]}
+        />
+      </Section>
 
-      {owing && (
-        <Callout tone="limit" title="This table is not yet described in the contract">
-          <p>
-            <Term>recovery_playbooks</Term> has no per-column description and is deferred to WP{" "}
-            {owing.wp}, so there is no column reference to link you to and this page will not write
-            one by hand. The strategies above are read from the pane that offers them, joined to the
-            mapper that consumes them — a weaker source than a sidecar, and the one that exists.
-          </p>
-        </Callout>
-      )}
+      <Section id="the-levers" title="The five responses">
+        <Defs
+          items={[
+            {
+              term: "Backup supplier",
+              def: (
+                <>
+                  While a supplier is disrupted, the orders go to another supplier of the same material. If your files
+                  hold no second supplier, choose <strong>Enter a backup supplier</strong> and type its name, lead time,
+                  unit price and capacity. <strong>Backup supplier lead time</strong> replaces the lead time of every
+                  backup, 1 to 26 weeks; leave it empty to keep each one's own.
+                </>
+              ),
+            },
+            {
+              term: "Safety stock",
+              def: (
+                <>
+                  Extra stock of one material between two weeks, on top of the safety stock in your policies. Type{" "}
+                  <strong>Days of cover</strong> (up to 84), then <strong>Start week</strong> and{" "}
+                  <strong>End week</strong>; the end week itself does not count any more. You pay for holding it only in
+                  these weeks. It does nothing for a material that is ordered by MRP.
+                </>
+              ),
+            },
+            {
+              term: "Overtime production",
+              def: (
+                <>
+                  The plant makes up to half as much again as its capacity when the extra sales are worth more than the
+                  overtime. It helps during a peak in demand, and most of all when customers wait (
+                  <DocLink to="customer-stage#backorders">Backorder</DocLink> on), because the plant can then catch up.{" "}
+                  <strong>Overtime cost</strong> starts at {start("capacity_flex", "overtime_cost_pct")}% of the product
+                  price; 1 to 25% are possible.
+                </>
+              ),
+            },
+            {
+              term: "Material reallocation",
+              def: (
+                <>
+                  When a material is scarce, it goes to the products that bring the most money. It needs at least two
+                  products that share a material. <strong>Planning horizon</strong> starts at{" "}
+                  {start("allocate_materials", "allocation_horizon_weeks")} weeks (1 to 13), and{" "}
+                  <strong>Annual planning labor cost</strong> at €{start("allocate_materials", "annual_labor_cost")};
+                  the part for the disrupted weeks is added to the cost.
+                </>
+              ),
+            },
+            {
+              term: "Expedite shipments",
+              def: (
+                <>
+                  Goods that are already on their way come faster, for an extra price. It helps when a supplier is late,
+                  not when it makes less: there is nothing on the way that could be faster.{" "}
+                  <strong>Expedite cost</strong> starts at {start("mode_shift", "expedite_cost_pct")}% of the material cost;
+                  1 to 50% are possible.
+                </>
+              ),
+            },
+          ]}
+        />
+      </Section>
 
-      <Section id="related" title="Related">
+      <Section id="start-early" title="Extra stock needs time">
         <P>
-          <DocLink to="disruptions">Disruptions</DocLink> is what a playbook responds to ·{" "}
-          <DocLink to="simulation-lab">Simulation Lab</DocLink> stage 2 is where both live ·{" "}
-          <DocLink to="how-policies-work">How policies work</DocLink> is the other recovery list ·{" "}
-          <DocLink to="policy-catalog">The policy catalog</DocLink> has every policy's status ·{" "}
-          <DocLink to="experiments-and-comparison">Experiments &amp; comparison</DocLink> is how to
-          tell whether a playbook helped.
+          The safety stock of the table above works only because it starts in week 10, six weeks before the trouble.
+          S-BOARD can ship 150 boards a week and you use 100, so at most 50 a week can be put aside.
         </P>
+        <DocFigure id="lever-map" />
+        <Callout tone="warning" title="The form proposes a start that is too late here">
+          <p>
+            For a disruption in week 16 it fills in week 15, one lead time before. In the example project that saves only
+            €1,800 of €12,600. Move the start week forward until the result no longer improves.
+          </p>
+        </Callout>
+      </Section>
+
+      <Section id="agents" title="Coordinating agents">
         <P>
-          Edit one at <AppLink to="/simulation-lab">/simulation-lab</AppLink>, stage 2.
+          Below the responses there is one more switch, <strong>Coordinating agents</strong>. It lets simulated
+          departments and suppliers plan together every week, and it has many settings of its own. Leave it off for your
+          first scenarios. While it is on, the agents look for other suppliers themselves, and the response{" "}
+          <strong>Backup supplier</strong> is not used.
         </P>
       </Section>
 
-      <Provenance from="DisruptionRecoveryPane's own strategy list, labels and parameters, joined to project_map.py's response-to-plugin branches and to schemas.ts's already-narrowed grid list — plus the engine registry's catalog entry for the recovery policy" />
+      <Section id="playbooks" title="Use the same responses again">
+        <P>
+          Copy the scenario: the symbol ⧉ in its row makes a copy with all its responses. The page also offers{" "}
+          <strong>Save as new</strong>, which should store your choice as a playbook for other scenarios. At the moment
+          this does not work: the application answers “Not signed in”, and the list of ready-made playbooks is empty.
+        </P>
+      </Section>
+
+      <Section id="what-goes-wrong" title="What goes wrong">
+        <QA
+          items={[
+            {
+              q: <>The run fails: “backup_supplier is infeasible: no enabled material has an alternative qualified source (all single-sourced)”</>,
+              a: (
+                <>
+                  <strong>Backup supplier</strong> is on, but there is no second supplier. The form already says so: “No
+                  backup supplier on file.” Choose <strong>Enter a backup supplier</strong>, or switch the response off.
+                </>
+              ),
+            },
+            {
+              q: <>“Safety stock is on but no material has a buffer window — nothing changes”</>,
+              a: <>Type the days of cover and both weeks for at least one material, then run again.</>,
+            },
+            {
+              q: <>“the inventory policy is MRP, which plans from the BOM and does not read reorder levels”</>,
+              a: (
+                <>
+                  The extra stock has no effect on materials that are ordered by MRP. Raise their safety stock on the{" "}
+                  <DocLink to="supplier-stage#inventory">supplier stage</DocLink> instead.
+                </>
+              ),
+            },
+            {
+              q: <>A response changes nothing</>,
+              a: (
+                <>
+                  Look at the first table: it may be the wrong one for this trouble. Then check that{" "}
+                  <strong>Recovery enabled</strong> is on, and that you ran the scenario again after the change.
+                </>
+              ),
+            },
+          ]}
+        />
+      </Section>
+
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["experiments-and-comparison", "reading-your-results"]} />
+      </Section>
     </>
   );
 }

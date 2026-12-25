@@ -3839,7 +3839,7 @@ export const RECOVERY_LEVERS: RecoveryLevers = {
       "key": "dual_source_activate",
       "label": "Backup supplier",
       "description": "While a supplier is disrupted, reroute its materials' orders to another qualified supplier (P-S.1)",
-      "plugin": null,
+      "plugin": "backup_supplier",
       "inGrid": true,
       "params": [
         {
@@ -3855,7 +3855,7 @@ export const RECOVERY_LEVERS: RecoveryLevers = {
       "key": "safety_stock_drawdown",
       "label": "Safety stock",
       "description": "Hold extra cover for the disrupted supplier's materials between two weeks, its holding cost charged only then (P-P.3)",
-      "plugin": null,
+      "plugin": "safety_stock_materials",
       "inGrid": false,
       "params": []
     },
@@ -3915,7 +3915,13 @@ export const RECOVERY_LEVERS: RecoveryLevers = {
       ]
     }
   ],
-  "engineOnly": []
+  "engineOnly": [
+    {
+      "key": "early_warning",
+      "plugin": "early_warning_failover",
+      "inGrid": false
+    }
+  ]
 };
 
 /**

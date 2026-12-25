@@ -953,12 +953,29 @@ export function deriveRecoveryLevers(root) {
   }
   const region = map.slice(start);
   const plugins = new Map();
-  // `if "x" in responses:` / `if responses & {"a", "b"}:` … `out["plugin"]`
-  const branch = /if\s+(?:strategy[^\n]*\n\s*or\s+)?(?:"([a-z_]+)" in responses|responses & \{([^}]*)\})[^\n]*:\n([\s\S]{0,2400}?)out\["(\w+)"\]/g;
   let m;
+  // A name assigned from a response test (`wants_backup = … or "x" in responses`)
+  // carries that response into the branch that tests the name.
+  const named = new Map();
+  for (const a of region.matchAll(/^ {4}(\w+) = ((?:[^\n]*\\\n)*[^\n]*)/gm)) {
+    const keys = [...a[2].matchAll(/"([a-z_]+)" in responses/g)].map((x) => x[1]);
+    if (keys.length > 0) named.set(a[1], keys);
+  }
+  // One branch is its header and the lines indented under it, so a response whose
+  // branch only warns is never credited with the plugin of the next branch.
+  const branch = /^ {4}(?:el)?if ([^\n]*(?:\\\n[^\n]*)*):\n((?: {8,}[^\n]*\n|\n)+)/gm;
   while ((m = branch.exec(region))) {
-    const keys = m[1] ? [m[1]] : [...m[2].matchAll(/"([a-z_]+)"/g)].map((x) => x[1]);
-    for (const k of keys) if (!plugins.has(k)) plugins.set(k, m[4]);
+    const header = m[1];
+    const keys = [
+      ...[...header.matchAll(/"([a-z_]+)" in responses/g)].map((x) => x[1]),
+      ...[...header.matchAll(/responses & \{([^}]*)\}/g)].flatMap((x) =>
+        [...x[1].matchAll(/"([a-z_]+)"/g)].map((y) => y[1]),
+      ),
+      ...[...named].filter(([name]) => new RegExp(`\\b${name}\\b`).test(header)).flatMap(([, k]) => k),
+    ];
+    const plugin = /out(?:\["(\w+)"\]|\.setdefault\("(\w+)")/.exec(m[2]);
+    if (!plugin) continue;
+    for (const k of keys) if (!plugins.has(k)) plugins.set(k, plugin[1] ?? plugin[2]);
   }
   if (plugins.size < 3) {
     throw new Error(`chains: parsed ${plugins.size} engine recovery branches; the mapper has more`);
@@ -969,6 +986,16 @@ export function deriveRecoveryLevers(root) {
   const orderBlock = /export const OFFERED_STRATEGIES = \[([\s\S]*?)\n\] as const/.exec(score);
   if (!orderBlock) throw new Error("chains: `OFFERED_STRATEGIES` not found in src/lib/sim/recovery.ts");
   const order = [...orderBlock[1].matchAll(/"([a-z_]+)"/g)].map((x) => x[1]);
+  // A response the mapper names and this scan gives no plugin is a scan that has
+  // fallen behind the mapper, not a response without effect. Without this check the
+  // manual said that Backup supplier and Safety stock change nothing.
+  const unread = order.filter((k) => region.includes(`"${k}"`) && !plugins.has(k));
+  if (unread.length > 0) {
+    throw new Error(
+      `chains: project_map.py names ${unread.join(", ")} and no plugin was parsed for it. ` +
+        "Fix the scan rather than publishing that the response changes nothing.",
+    );
+  }
 
   const descBlock = /const STRATEGY_DESCRIPTIONS: Record<RecoveryResponseKey, string> = \{([\s\S]*?)\n\};/.exec(pane);
   if (!descBlock) throw new Error("chains: `STRATEGY_DESCRIPTIONS` not found in DisruptionRecoveryPane.tsx");

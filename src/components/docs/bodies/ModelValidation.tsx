@@ -1,252 +1,249 @@
-// §6.3 section 6 — model validation. Rewritten in WP 5.2j.
+// Checks and trust, page 3: from a run to a Validated Model.
 //
-// ── THE PAGE SAID THE BINDING DOES NOT EXIST, AND IT DOES ─────────────────
-//
-// "The thing that would make a validation fully trustworthy is a binding
-// between the verdict and the four things that decided it: the dataset, the
-// policy set, the scenario and the engine version. That binding — the
-// reproducibility record — is not built yet."
-//
-// `model_validations` carries `dataset_version_id` + `graph_hash`,
-// `policy_version_id` + `policy_hash`, `scenario_hash` + `scenario_fingerprint`,
-// `engine_fingerprint` and `evidence_run_id`. The four-way binding is on this
-// one table, and `deriveCredibility` compares all four live to produce the
-// badge every run carries. So this page was telling readers that the one place
-// `result-binding` already holds does not hold.
-//
-// The page's underlying point survives and is narrower: the binding exists HERE,
-// per validation card, and not as a general property of every result. That is
-// what the Reproducibility record page is owed for, and the two pages now say
-// the same thing as each other.
-//
-// The card was also described as "a record rather than a computation", which
-// leaves out what it is FOR: it adopts a warm-up length and a replication count
-// that every scenario created under it inherits.
+// The steps, labels and messages were read on the screen with the example
+// project. The two comparisons with observed figures use made-up weeks and the
+// results the application gave for them.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
+import {
+  DocPageTitle, Section, P, Bullets, Callout, Code, Defs, Details, QA, Steps, DocLink, AppLink, RelatedCards,
+} from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
-import { Badge } from "@/components/ui/badge";
-import { UNDESCRIBED } from "@/components/docs/generated/dataModel.generated";
-import { VALIDATION_CARD } from "@/components/docs/generated/policy.generated";
-
-const COMPONENT: Record<string, string> = {
-  dataset: "the data it ran on, by version and by fingerprint",
-  policy: "the policy set, by version and by fingerprint",
-  scenario: "the scenario's conditions, fingerprinted",
-  engine: "the engine build that produced the evidence",
-};
 
 export default function ModelValidation() {
-  const owing = UNDESCRIBED.find((g) => g.tables.some((t) => t.table === "model_validations"));
-  const v = VALIDATION_CARD;
-
   return (
     <>
-      <PageTitle lead="Checking the model against what actually happened — and the badge every run carries because of it.">
-        Model validation
-      </PageTitle>
+      <DocPageTitle slug="model-validation" />
 
-      <Section id="what-it-is" title="What validation means here">
-        <Key>
-          A model that reproduces last quarter is a model you can argue about next quarter with.
-        </Key>
+      <Section id="what-it-is" title="The four steps">
         <P>
-          <DocLink to="verify-your-inputs">Verify your inputs</DocLink> asks whether the model is
-          complete. This asks whether it is <em>right</em> — whether, run over a period you already
-          know the outcome of, it produces something close to what you observed.
+          You do this in <AppLink to="/policies">Policies</AppLink>, on the card <strong>4 Run &amp; validate</strong>.
+          The run is always one without a disruption. The{" "}
+          <DocLink to="your-first-project#baseline">tutorial</DocLink> goes through the steps with real numbers.
+        </P>
+        <Steps
+          steps={[
+            {
+              title: "1 Verification",
+              body: (
+                <>
+                  Choose <strong>Run checks</strong> and clear everything that is red;{" "}
+                  <DocLink to="verify-your-inputs">Verify your inputs</DocLink> helps.
+                </>
+              ),
+              check: <>“Verification complete — 1 finding(s).”</>,
+            },
+            {
+              title: "2 Run simulation",
+              body: (
+                <>
+                  Choose <strong>Multiple runs</strong>. Type the number of repeats beside <strong>auto</strong> (10
+                  is a good start; 3 are enough when nothing varies), and the length of the run in weeks. Under{" "}
+                  <strong>Focal KPIs</strong> keep only the measures you want to check. Choose{" "}
+                  <strong>Run replications</strong>.
+                </>
+              ),
+              check: <>“succeeded”, with the fill rate and the revenue.</>,
+            },
+            {
+              title: "3 Warm-up detection",
+              body: (
+                <>
+                  Choose <strong>Auto-detect</strong>. The application looks for the week from which the run no longer
+                  depends on the stock you started with. The weeks before it are the{" "}
+                  <DocLink to="glossary#warm-up">warm-up</DocLink> and are not counted.
+                </>
+              ),
+              check: (
+                <>
+                  “Warm-up: week 2 — the latest over 2 KPI(s) and the engine's own estimate from 10 replication(s).”
+                </>
+              ),
+            },
+            {
+              title: "4 Validation",
+              body: (
+                <>
+                  Compare the run with real figures, or say why it makes sense. Both ways are described below. Then
+                  type a <strong>Model name</strong>, pick the <strong>Planning period</strong> the model is for, and
+                  choose <strong>Save Validated Model</strong>.
+                </>
+              ),
+              check: <>“Validated Model saved — open it in the Simulation Lab.”</>,
+            },
+          ]}
+        />
+      </Section>
+
+      <Section id="verdicts" title="If you have real figures">
+        <P>
+          Take a measure you know for the past, for example the share of units you delivered on time in each of the
+          last twelve weeks. Write a CSV file with one line per week and the number in the last column. Percent are
+          written as 98.4, not 0.984.
+        </P>
+        <Code>{"week,fill rate\n1,100\n2,100\n3,98.4"}</Code>
+        <P>
+          In step 4 choose <strong>CSV (%)</strong> beside <strong>Fill rate</strong>, pick the file, then choose{" "}
+          <strong>Run validation</strong>. The application compares your weeks with the weeks of the run, twice: once
+          the average, once how the values spread. A table then says <strong>pass</strong> or <strong>fail</strong>.
         </P>
         <P>
-          The two are independent. A model can be fully populated, pass every gate, and still be
-          wrong about your chain, because nothing in the input data says whether your assumptions
-          about behaviour are correct.
+          An example with made-up weeks. The run delivered 99.6% on average. Twelve real weeks with an average of
+          99.55% pass. Twelve real weeks with an average of 92.9% fail: this model is too optimistic.
         </P>
+        <Callout tone="note" title="“Pass” is not a proof">
+          <p>
+            It means that the application found no clear difference. With few weeks, even a wrong model can pass. It
+            needs at least five.
+          </p>
+        </Callout>
+      </Section>
+
+      <Section id="no-figures" title="If you have none">
         <P>
-          It happens on <AppLink to="/policies">Policies</AppLink> → Run &amp; validate, and what it
-          produces is a <strong>card</strong>.
+          Leave the CSV buttons alone. In the box <strong>Face validation</strong> write in one or two sentences why
+          the result makes sense, for example: “Every capacity is above the demand, so every order should arrive on
+          time.” The model keeps your sentence and shows <strong>basis face</strong>, so everyone can see that it was
+          judged and not measured.
         </P>
       </Section>
 
-      <Section id="what-a-card-adopts" title="A card is not just a verdict — it adopts two numbers">
-        <Key>
-          The warm-up length and the replication count a validation settles on become the defaults
-          every scenario created under it inherits.
-        </Key>
-        <P>
-          This is the part that changes your work rather than recording it. Validating a model
-          decides how long it takes to reach steady state and how many replications the statistics
-          need, and a scenario created afterwards starts with both already set —{" "}
-          <DocLink to="scenarios">marked as inherited</DocLink> until you change one.
-        </P>
-        <P>
-          The warm-up is found by one of {v.warmupMethods.length} methods, and the card records
-          which:{" "}
-          {v.warmupMethods.map((m, i) => (
-            <span key={m}>
-              {i > 0 && i === v.warmupMethods.length - 1 ? " or " : i > 0 ? ", " : ""}
-              <Term>{m}</Term>
-            </span>
-          ))}
-          . Two different methods can settle on two different weeks for the same model, so the
-          method is part of the claim rather than an implementation detail.
-        </P>
-      </Section>
-
-      <Section id="the-binding" title="A verdict is bound to what produced it">
+      <Section id="the-binding" title="What the model keeps">
         <DocFigure id="validation-binding" />
-        <Key>
-          This is the one place in the product where a stored conclusion names all four of the
-          things that decided it.
-        </Key>
+        <Bullets
+          items={[
+            <>
+              <strong>Your data and your policies</strong>, as they were at that moment. A later upload does not change
+              the model.
+            </>,
+            <>
+              <strong>The run settings</strong>: number of repeats, seed, warm-up, length of the run. A new scenario in
+              the Simulation Lab starts with them, as long as you did not{" "}
+              <DocLink to="scenarios#what-goes-wrong">change your policies</DocLink> since.
+            </>,
+            <>
+              <strong>The engine version</strong>, the results of the check, your sentence, your name and the date.
+            </>,
+          ]}
+        />
+      </Section>
+
+      <Section id="what-a-card-adopts" title="How many repeats it takes over">
         <P>
-          A card records the {v.binding.length} components below, each by identity{" "}
-          <em>and</em> by fingerprint. Identity says which one; the fingerprint says whether that one
-          has since changed.
-          {v.hasEvidenceRun && (
-            <> It also names the run that was the evidence, so the verdict points at a result rather than standing alone.</>
-          )}
-        </P>
-        <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-          {v.binding.map((b) => (
-            <div key={b.component} className="p-4">
-              <div className="flex flex-wrap items-baseline gap-2">
-                <span className="text-[13px] font-semibold capitalize text-foreground">
-                  {b.component}
-                </span>
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  {b.columns.join(" · ")}
-                </span>
-              </div>
-              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                {COMPONENT[b.component]
-                  ? COMPONENT[b.component].charAt(0).toUpperCase() + COMPONENT[b.component].slice(1)
-                  : b.component}
-                .
-              </p>
-            </div>
-          ))}
-        </div>
-        <P>
-          That binding is what makes the credibility badge possible, and the badge is the reason
-          this page matters to somebody who will never open the validation screen.
+          Not the number you typed, but the number the application worked out from your runs. In step 4 the line{" "}
+          <strong>Replication adequacy</strong> shows it, for example “recommend n = 10 for ±5% at 95% confidence”.
+          The more your results differ from repeat to repeat, the higher it is.
         </P>
       </Section>
 
-      <Section id="the-badge" title="The badge on every run and every scenario">
+      <Section id="the-badge" title="Valid or stale?">
         <P>
-          Wherever you see a credibility badge — beside a scenario in the list, on a run's results —
-          it is this card being compared against your project as it is now. Three states, and the
-          middle one is the useful one.
+          After you saved a model you may change policies or upload new files. Two marks say whether the model still
+          fits. They look at different things, so the same model can be “valid” and “stale” at the same time.
         </P>
-        <div className="space-y-3">
-          <div className="rounded-sm border border-border bg-card p-4 shadow-xs">
-            <Badge variant="outline" className="text-[10px]">unvalidated</Badge>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-              No active card for the policy version you are on. Not a criticism of the model — it
-              means nobody has checked this particular version of the decisions.
-            </p>
-          </div>
-          <div className="rounded-sm border border-border bg-card p-4 shadow-xs">
-            <Badge variant="secondary" className="text-[10px]">validated</Badge>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-              A card exists for this policy version, its verdict is positive, and none of the
-              fingerprints has moved.
-            </p>
-          </div>
-          <div className="rounded-sm border border-destructive/40 bg-card p-4 shadow-xs">
-            <Badge variant="outline" className="text-[10px] text-destructive">stale</Badge>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-              A card exists and something underneath it has changed. The badge names <em>which</em>{" "}
-              — policy, data, scenario or engine — so “the validation no longer applies” is
-              actionable rather than a warning to dismiss. Unsaved policy edits count as drift
-              immediately, before you save anything.
-            </p>
-          </div>
-        </div>
+        <Defs
+          items={[
+            {
+              term: "valid, beside the model in the Lab",
+              def: (
+                <>
+                  Your data is still the data you validated. A changed policy does not matter here, because a run of the
+                  model uses the policies it was saved with. If the data changed, you read “data changed since
+                  validation → a run replays the validated data” instead.
+                </>
+              ),
+            },
+            {
+              term: "stale, beside the Run button and in step 1 on Policies",
+              def: (
+                <>
+                  Your present policies or data are not the ones of the model. Point at the word to see which. Beside a
+                  result it means that the run used another engine version than your model.
+                </>
+              ),
+            },
+            {
+              term: "unvalidated",
+              def: "There is no Validated Model yet, or the run was an exploratory one.",
+            },
+          ]}
+        />
         <P>
-          The engine component is checked only <em>after</em> a run, because it compares the build
-          that produced a result against the build that produced the evidence. A live screen cannot
-          know it yet, and does not pretend to.
-        </P>
-      </Section>
-
-      <Section id="verdicts" title="What a verdict can say, and what a card can become">
-        <P>
-          A verdict is {v.verdicts.map((x, i) => (
-            <span key={x}>
-              {i > 0 ? " or " : ""}
-              <Term>{x}</Term>
-            </span>
-          ))}
-          , on one of {v.bases.length} bases:{" "}
-          {v.bases.map((x, i) => (
-            <span key={x}>
-              {i > 0 ? " or " : ""}
-              <Term>{x}</Term>
-            </span>
-          ))}
-          . A statistical basis is a comparison against observed outcomes; a face basis is a
-          knowledgeable person judging the behaviour reasonable. <strong>Both are recorded as what
-          they are</strong>, which matters when somebody later asks how hard the check was.
+          You can go on working with a stale model; it answers with the old policies and data. To work with the new ones,
+          go through the four steps again and save a new model. If you change the values back, the word “stale” goes
+          away. Only saved changes count, not a cell you typed and did not save.
         </P>
         <P>
-          A card is {v.statuses.map((x, i) => (
-            <span key={x}>
-              {i > 0 && i === v.statuses.length - 1 ? " or " : i > 0 ? ", " : ""}
-              <Term>{x}</Term>
-            </span>
-          ))}
-          . Superseding points at the card that replaced it, and revoking is a status change rather
-          than a delete — so a validation that turned out to be wrong leaves a record that it was
-          made and withdrawn, which is the whole reason to store one.
-        </P>
-        <P>
-          The card also keeps the tests that were run and the findings as they stood at the time. A
-          verdict given while a model had known gaps records those gaps beside itself rather than
-          leaving a reader to reconstruct them.
+          A Validated Model cannot be deleted. The Lab lists them all, and a second model of the same data and policies
+          takes the place of the first.
         </P>
       </Section>
 
-      <Callout tone="limit" title="The binding is on this card, not on every result">
-        <p>
-          A validation names its dataset, policy set, scenario and engine. An ordinary{" "}
-          <DocLink to="reading-your-results">run's results</DocLink> do not yet leave the system as
-          one artifact carrying the same four — that is the reproducibility record, and it is owed.
-        </p>
-        <p>
-          So the honest reading is: <strong>a validated model is reproducible; an arbitrary figure
-          is not yet.</strong>{" "}
-          <DocLink to="reproducibility-record">Reproducibility record</DocLink> says exactly what is
-          in place and what is missing.
-        </p>
-      </Callout>
-
-      <Callout tone="limit" title="This table is not yet described in the contract">
-        <p>
-          <Term>model_validations</Term> has no per-column description
-          {owing ? `, and is deferred to WP ${owing.wp}` : ""}. So this page has no column reference
-          to link you to, and will not invent one. What it does state — the four bound components,
-          the verdicts, the bases, the statuses and the warm-up methods — is read from the table's
-          own CHECK constraints and columns, which is a weaker source than a sidecar and the one
-          that exists.
-        </p>
-      </Callout>
-
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="verify-your-inputs">Verify your inputs</DocLink> is the other question ·{" "}
-          <DocLink to="seeds-replications-confidence">Seeds, replications &amp; confidence</DocLink>{" "}
-          is where the adopted replication count comes from ·{" "}
-          <DocLink to="scenarios">Scenarios</DocLink> is what inherits it ·{" "}
-          <DocLink to="data-trust-report">Data Trust Report</DocLink> ·{" "}
-          <DocLink to="reproducibility-record">Reproducibility record</DocLink> ·{" "}
-          <DocLink to="known-limits">Known limits</DocLink>.
-        </P>
-        <P>
-          Validate at <AppLink to="/policies">/policies</AppLink>, under Run &amp; validate.
-        </P>
+      <Section id="what-goes-wrong" title="What goes wrong">
+        <QA
+          items={[
+            {
+              q: <><strong>Continue</strong> stays grey</>,
+              a: (
+                <>
+                  The step is not finished. Point at the button: “Complete the current step first”. After{" "}
+                  <strong>Auto-detect</strong> this happens when the warm-up found is week 0. Type a week yourself, for
+                  example 8.
+                </>
+              ),
+            },
+            {
+              q: <>“max_backlog has no test — every selected KPI must pass, or be deselected.”</>,
+              a: (
+                <>
+                  You uploaded figures for one measure only. Go back to step 2 and switch the other one off under{" "}
+                  <strong>Focal KPIs</strong>, or upload figures for it too.
+                </>
+              ),
+            },
+            {
+              q: <>“fill_rate failed — a statement does not override a failing test.”</>,
+              a: (
+                <>
+                  The run and reality are too far apart. The usual reasons are a capacity that is too high, a demand
+                  that is too smooth, or lead times that are too short. Correct them, save, and start again with step 1.
+                </>
+              ),
+            },
+            {
+              q: <>“No KPI could be tested — record a face-validation statement to adopt on face validity.”</>,
+              a: <>There are no real figures and the box Face validation is empty. Write your reason there.</>,
+            },
+            {
+              q: <>“Run &amp; Validate is part of editing policies. Your role here runs simulations from the Simulation Lab.”</>,
+              a: (
+                <>
+                  Your role in this project may run a model but not make one. Ask someone who edits the project; see{" "}
+                  <DocLink to="roles-and-capabilities">Roles and capabilities</DocLink>.
+                </>
+              ),
+            },
+          ]}
+        />
       </Section>
 
-      <Provenance from="the CHECK constraints and columns of model_validations in the introspected schema for the binding, the verdicts, the bases, the statuses and the warm-up methods, and the credibility derivation for the three badge states — the contract describes this table nowhere" />
+      <Details title="For researchers: the tests and the number of repeats">
+        <P>
+          The comparison uses a two-sample Kolmogorov–Smirnov test and Welch's t-test. A measure passes when both
+          p-values are at least 0.05. For the fill rate the sample is every week after the warm-up in every repeat; for
+          the other measures it is one value per repeat. The weeks of one run depend on each other, so read the p-values
+          as a guide.
+        </P>
+        <P>
+          The number of repeats is n* = (t · s / (ε · mean))², where s is the standard deviation over your repeats, ε the
+          target half-width (5% unless you change it in step 3) and t the quantile for n − 1 degrees of freedom. The
+          largest n* over the chosen measures counts, up to 200. When a mean is 0, the application takes the number you
+          ran.
+        </P>
+      </Details>
+
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["simulation-lab", "seeds-replications-confidence"]} />
+      </Section>
     </>
   );
 }

@@ -1,92 +1,141 @@
-// §6.3 section 6 — the Data Trust Report (A3).
+// Checks and trust, page 2: the data trust report.
 //
-// Describes what the reader SEES, section by section. The report itself is
-// computed per project and cannot be rendered here without one, so this page
-// does not attempt to mirror its numbers — mirroring them would be a second
-// authoring of every figure in it, which is the defect this manual exists to
-// end. What it documents is the vocabulary, and above all the THREE staleness
-// states, because reading `unknown` as `stale` is the single most likely way to
-// misread the report.
+// Every message quoted here was read on the screen, for the example project and
+// for a project with a corrected upload behind it. The numbers in the report are
+// computed per project, so the page explains how to read them and prints none of
+// its own.
 
-import { PageTitle, Section, P, Key, Callout, Defs, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
+import {
+  DocPageTitle, Section, P, Defs, DocTable, QA, Steps, DocLink, RelatedCards, Term,
+} from "@/components/docs/prose";
 
 export default function DataTrustReport() {
   return (
     <>
-      <PageTitle lead="Coverage, freshness, ingest history and known limits, for one project, in one place.">
-        Data Trust Report
-      </PageTitle>
+      <DocPageTitle slug="data-trust-report" />
 
-      <Section id="what-it-answers" title="The question it answers">
-        <Key>
-          Is this model built on good data — and where is it not?
-        </Key>
+      <Section id="what-it-answers" title="Open it">
+        <Steps
+          steps={[
+            {
+              title: "Select a scenario",
+              where: "Simulation Lab",
+              body: <>Without a selected scenario the Lab does not show the stage you need.</>,
+            },
+            {
+              title: "Open the report",
+              where: "3 Run › Pre-run check",
+              body: (
+                <>
+                  Choose the link <strong>data trust report</strong>. The small mark to the left of it already gives
+                  the short answer, for example “out of date”.
+                </>
+              ),
+              check: <>an area with the title “Data trust report” opens under the link.</>,
+            },
+          ]}
+        />
         <P>
-          <DocLink to="verify-your-inputs">Verify your inputs</DocLink> tells you whether a run can
-          start. This tells you what the run would be standing on. They are different questions and
-          a model can pass the first while failing the second badly.
-        </P>
-        <P>
-          Open it beside the pre-run gate at <AppLink to="/policies">/policies</AppLink>.
+          The report only reads. It changes nothing, and a run does not need it.{" "}
+          <strong>Download JSON</strong> saves it as a file.
         </P>
       </Section>
 
-      <Section id="sections" title="What is in it">
+      <Section id="sections" title="What it shows">
         <Defs
           items={[
             {
-              term: "Headline",
+              term: "The first line",
               def: (
                 <>
-                  One line. It is never better than the limits below it allow — a report with
-                  unexplained rows does not say “all clear”.
+                  The result in one sentence, for example “No blocking findings, but 7 computed row(s) describe an
+                  older version of this dataset.” It is red when something stops a run.
                 </>
               ),
-            },
-            {
-              term: "Dataset fingerprint",
-              def: (
-                <>
-                  The hash of the data this report was computed against. Two reports with the same
-                  fingerprint describe the same project state, whatever their timestamps say.
-                </>
-              ),
-            },
-            {
-              term: "Coverage",
-              def: (
-                <>
-                  Per field the engine reads: how many entities got a value from your data, how many
-                  from a named substitution, and how many from nothing. The third number is the one
-                  that blocks.
-                </>
-              ),
-            },
-            {
-              term: "Substitutions",
-              def: (
-                <>
-                  The same list, filtered to where a rule stood in for you, with the rule's own
-                  wording. <DocLink to="when-a-value-is-missing">When a value is missing</DocLink>{" "}
-                  has the catalog.
-                </>
-              ),
-            },
-            {
-              term: "Freshness",
-              def: <>Per table: how many computed rows still describe the data you are holding.</>,
-            },
-            {
-              term: "Ingest history",
-              def: <>The recent loads into this project — where each came from and who applied it.</>,
             },
             {
               term: "Known limits",
               def: (
                 <>
-                  What this report cannot tell you. Some entries are true of every project; some
-                  carry a count from yours. A limits block that never changes is a disclaimer, and
-                  this one is meant to change.
+                  What the report cannot know. Some lines are true for every project, some count rows of yours. Read
+                  them before you give a figure to someone else.
+                </>
+              ),
+            },
+            {
+              term: "Per-table freshness",
+              def: "For each list that the application calculated: how many rows still fit your present data.",
+            },
+            {
+              term: "Latest analysis runs",
+              def: (
+                <>
+                  When the network measures were last calculated, and whether they are out of date (
+                  <Term>stale</Term>).
+                </>
+              ),
+            },
+            {
+              term: "Ingest history",
+              def: "Your last uploads. See below: this part is often empty although there were uploads.",
+            },
+          ]}
+        />
+      </Section>
+
+      <Section id="the-one-that-changes-a-run" title="Out of date, or only unknown?">
+        <DocTable
+          head={["Column", "It means", "What to do"]}
+          rows={[
+            ["Current", "Calculated from the data you have now", "Nothing"],
+            ["Out of date", "Calculated before your data changed", "Calculate it again"],
+            ["Unknown", "The row does not say which data it came from. It may be right.", "Nothing, or calculate it again"],
+            ["Typed", "You typed it. Your decisions do not go out of date.", "Nothing"],
+          ]}
+        />
+        <P>
+          Rows of <Term>node_list</Term>, <Term>network_nodes</Term>, <Term>network_summary</Term> and{" "}
+          <Term>supply_chain_data</Term> feed the network pages only. A run does not read them.
+        </P>
+        <P>
+          One line does concern your runs: <Term>policy_overrides</Term>. When a material has several suppliers, the
+          application proposes the main one and stores it. If you upload new prices later, that choice stays. The
+          report then says “2 policy override(s) were seeded from data this project no longer holds.” Look at{" "}
+          <strong>Primary</strong> on the <DocLink to="supplier-stage">Supplier stage</DocLink> and check that it
+          still names the supplier you want.
+        </P>
+      </Section>
+
+      <Section id="cannot-compute" title="What goes wrong">
+        <QA
+          items={[
+            {
+              q: <>“No server-side ingestion is recorded for this project.”</>,
+              a: (
+                <>
+                  This also appears after successful uploads, because the report cannot read the list of uploads at
+                  the moment. It does not mean that a file was lost. Look at your rows under{" "}
+                  <strong>View data</strong> in the Project Manager.
+                </>
+              ),
+            },
+            {
+              q: <>“This copy has no coverage section — ask for the “Data trust report” document to include it.”</>,
+              a: (
+                <>
+                  The report in the Lab does not count how many values came from your files. The document version
+                  does; <DocLink to="reports-and-files">Reports &amp; files</DocLink> says who can order one. For a
+                  single value, look at the coloured mark in the policy grid (
+                  <DocLink to="where-a-number-came-from">Where a number came from</DocLink>).
+                </>
+              ),
+            },
+            {
+              q: <>“The data trust report could not be assembled”</>,
+              a: (
+                <>
+                  The application could not read the state of the project. Load the page again. The missing report says
+                  nothing about your data, good or bad.
                 </>
               ),
             },
@@ -94,59 +143,9 @@ export default function DataTrustReport() {
         />
       </Section>
 
-      <Callout tone="law" title="Freshness has three states, and unknown is not stale">
-        <p>
-          <Term>fresh</Term> — the row was computed from the data you are holding now.
-        </p>
-        <p>
-          <Term>stale</Term> — the row was computed from a different version of this project. Any
-          figure that depends on it describes a project state that no longer exists.
-        </p>
-        <p>
-          <Term>unknown</Term> — <strong>we cannot tell.</strong> The row was written before
-          provenance existed, so it carries nothing saying which data produced it. It may be
-          perfectly current.
-        </p>
-        <p>
-          Reporting <Term>unknown</Term> as <Term>stale</Term> would be answering a question with a
-          guess, and reporting it as <Term>fresh</Term> would be worse. The third state exists so
-          that the report can decline to answer, which is the only honest thing it can do about a
-          row written before anything recorded where it came from.
-        </p>
-      </Callout>
-
-      <Section id="the-one-that-changes-a-run" title="The finding that is not about display">
-        <P>
-          Most stale rows affect what you read. One kind affects what runs: a policy override seeded
-          from data the project no longer holds. <strong>The engine reads overrides, not the
-          grid.</strong> So a stale seeded override means the simulation uses a number that is not
-          the one on screen.
-        </P>
-        <P>
-          It is called out separately in the report for that reason. <DocLink to="how-policies-work">
-          How policies work</DocLink> explains why a row-level value and a bundle value behave
-          differently on a re-upload, which is the mechanism behind it.
-        </P>
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["known-limits", "dataset-versions"]} />
       </Section>
-
-      <Section id="cannot-compute" title="What it does when it cannot compute a section">
-        <P>
-          It says so, and renders nothing else. A trust report that quietly omitted the part it
-          could not calculate would be claiming a clean bill it never checked — which is precisely
-          the failure the whole transparency standard exists to prevent.
-        </P>
-      </Section>
-
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="verify-your-inputs">Verify your inputs</DocLink> ·{" "}
-          <DocLink to="dataset-versions">Dataset Versions</DocLink> ·{" "}
-          <DocLink to="known-limits">Known limits</DocLink> ·{" "}
-          <DocLink to="reproducibility-record">Reproducibility record</DocLink>
-        </P>
-      </Section>
-
-      <Provenance from="the Trust Report's own assembly — its sections, its severity vocabulary and its three freshness states" />
     </>
   );
 }

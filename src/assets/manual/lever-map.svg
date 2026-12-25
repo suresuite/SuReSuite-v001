@@ -1,96 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 340" aria-hidden="true" focusable="false" font-family="inherit">
-  <!-- The six recovery levers the scenario pane offers, against the engine
-       plugins they map to. Every lever, label and plugin below is a field of
-       RECOVERY_LEVERS in policy.generated.ts, derived by chains.mjs from
-       scsim/scsim/io/project_map.py's own response-to-plugin branches. -->
-
-  <text x="4" y="14" font-size="12" fill="hsl(var(--foreground))">What you switch on</text>
-  <text x="186" y="14" font-size="12" fill="hsl(var(--foreground))">What the engine runs</text>
-  <line x1="4" y1="22" x2="124" y2="22" stroke="hsl(var(--border))" stroke-width="1"/>
-  <line x1="186" y1="22" x2="316" y2="22" stroke="hsl(var(--border))" stroke-width="1"/>
-
-  <!-- ══ plugins (right) ══════════════════════════════════════════════ -->
-  <rect x="186" y="46" width="130" height="32" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.2"/>
-  <text x="194" y="66" font-size="12" fill="hsl(var(--foreground))">backup_supplier</text>
-
-  <rect x="186" y="86" width="130" height="32" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.2"/>
-  <text x="194" y="101" font-size="12" fill="hsl(var(--foreground))">short_term_</text>
-  <text x="194" y="114" font-size="12" fill="hsl(var(--foreground))">capacity</text>
-
-  <rect x="186" y="126" width="130" height="32" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.2"/>
-  <text x="194" y="141" font-size="12" fill="hsl(var(--foreground))">expedited_</text>
-  <text x="194" y="154" font-size="12" fill="hsl(var(--foreground))">shipments</text>
-
-  <rect x="186" y="166" width="130" height="32" rx="3" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
-  <text x="194" y="181" font-size="12" fill="hsl(var(--muted-foreground))">early_warning_</text>
-  <text x="194" y="194" font-size="12" fill="hsl(var(--muted-foreground))">failover</text>
-
-  <rect x="186" y="206" width="130" height="32" rx="3" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
-  <text x="194" y="221" font-size="12" fill="hsl(var(--muted-foreground))">material_</text>
-  <text x="194" y="234" font-size="12" fill="hsl(var(--muted-foreground))">allocation</text>
-
-  <!-- ══ levers (left) ════════════════════════════════════════════════ -->
-  <rect x="4" y="46" width="120" height="28" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.2"/>
-  <text x="12" y="64" font-size="12" fill="hsl(var(--foreground))">Backup supplier</text>
-
-  <rect x="4" y="80" width="120" height="28" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.2"/>
-  <text x="12" y="92" font-size="12" fill="hsl(var(--foreground))">Overtime</text>
-  <text x="12" y="104" font-size="12" fill="hsl(var(--foreground))">production</text>
-
-  <rect x="4" y="114" width="120" height="28" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.2"/>
-  <text x="12" y="126" font-size="12" fill="hsl(var(--foreground))">Expedite</text>
-  <text x="12" y="138" font-size="12" fill="hsl(var(--foreground))">shipments</text>
-
-  <rect x="4" y="148" width="120" height="28" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.2"/>
-  <text x="12" y="160" font-size="12" fill="hsl(var(--foreground))">Network</text>
-  <text x="12" y="172" font-size="12" fill="hsl(var(--foreground))">rerouting</text>
-
-  <rect x="4" y="182" width="120" height="28" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--destructive))" stroke-width="1.2"/>
-  <text x="12" y="200" font-size="12" fill="hsl(var(--foreground))">Safety stock</text>
-
-  <rect x="4" y="216" width="120" height="28" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--destructive))" stroke-width="1.2"/>
-  <text x="12" y="228" font-size="12" fill="hsl(var(--foreground))">Material</text>
-  <text x="12" y="240" font-size="12" fill="hsl(var(--foreground))">reallocation</text>
-
-  <!-- ══ the join ═════════════════════════════════════════════════════ -->
-  <g stroke="hsl(var(--foreground))" stroke-width="1.4" fill="none">
-    <path d="M124 60 L186 62"/>
-    <path d="M124 94 L186 102"/>
-    <path d="M124 128 L155 128 L155 142 L186 142"/>
-    <path d="M124 162 L155 162 L155 142 L186 142"/>
-  </g>
-  <g fill="hsl(var(--foreground))" stroke="none">
-    <polygon points="186,62 179,58.5 179,65.5"/>
-    <polygon points="186,102 179,98.5 179,105.5"/>
-    <polygon points="186,142 179,138.5 179,145.5"/>
-  </g>
-
-  <!-- two levers that reach nothing: the arrow stops at a wall -->
-  <g stroke="hsl(var(--destructive))" stroke-width="1.4" fill="none">
-    <path d="M124 196 L152 196"/>
-    <path d="M124 230 L152 230"/>
-    <path d="M158 188 L158 204"/>
-    <path d="M158 222 L158 238"/>
-    <path d="M152 190 L164 202 M164 190 L152 202"/>
-    <path d="M152 224 L164 236 M164 224 L152 236"/>
-  </g>
-
-  <!-- the two plugins no scenario lever reaches -->
-  <g stroke="hsl(var(--border))" stroke-width="1.2" fill="none" stroke-dasharray="3 3">
-    <path d="M158 182 L186 182"/>
-    <path d="M158 222 L186 222"/>
-  </g>
-
-  <!-- ══ the key ══════════════════════════════════════════════════════ -->
-  <line x1="4" y1="256" x2="316" y2="256" stroke="hsl(var(--border))" stroke-width="1"/>
-  <g stroke="hsl(var(--destructive))" stroke-width="1.4" fill="none">
-    <path d="M6 272 L18 284 M18 272 L6 284"/>
-  </g>
-  <text x="26" y="276" font-size="12" fill="hsl(var(--foreground))">Switches on, saves, shows as enabled,</text>
-  <text x="26" y="288" font-size="12" fill="hsl(var(--foreground))">and changes no number in the run.</text>
-
-  <rect x="6" y="300" width="12" height="12" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
-  <text x="26" y="310" font-size="12" fill="hsl(var(--muted-foreground))">An engine plugin the scenario pane</text>
-  <text x="26" y="322" font-size="12" fill="hsl(var(--muted-foreground))">cannot reach. The policy grid lists both;</text>
-  <text x="26" y="334" font-size="12" fill="hsl(var(--muted-foreground))">the pane lists neither.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 216" aria-hidden="true" focusable="false" font-family="inherit">
+  <!-- Example project, S-BOARD ships 80 percent less in weeks 16 to 19; response Safety stock, 28 days of boards until week 20. One engine run per start week. -->
+  <text x="6" y="14" font-size="12" font-weight="700" fill="hsl(var(--foreground))">Lost sales, by the first week</text>
+  <text x="6" y="30" font-size="12" font-weight="700" fill="hsl(var(--foreground))">of 28 days of extra stock</text>
+  <rect x="14" y="64.0" width="24" height="100.0" fill="hsl(var(--muted-foreground))" fill-opacity="0.55"/>
+  <text x="4" y="58.0" font-size="12" fill="hsl(var(--foreground))">€12,600</text>
+  <text x="26" y="180" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">none</text>
+  <text x="80" y="180" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">8</text>
+  <text x="107" y="180" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">9</text>
+  <text x="134" y="180" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">10</text>
+  <rect x="151" y="149.7" width="20" height="14.3" fill="hsl(var(--foreground))"/>
+  <text x="161" y="180" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">11</text>
+  <rect x="178" y="149.7" width="20" height="14.3" fill="hsl(var(--foreground))"/>
+  <text x="188" y="180" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">12</text>
+  <rect x="205" y="149.7" width="20" height="14.3" fill="hsl(var(--foreground))"/>
+  <text x="215" y="180" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">13</text>
+  <rect x="232" y="78.3" width="20" height="85.7" fill="hsl(var(--foreground))"/>
+  <text x="242" y="180" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">14</text>
+  <rect x="259" y="78.3" width="20" height="85.7" fill="hsl(var(--foreground))"/>
+  <text x="269" y="180" font-size="12" font-weight="700" text-anchor="middle" fill="hsl(var(--foreground))">15</text>
+  <rect x="286" y="78.3" width="20" height="85.7" fill="hsl(var(--foreground))"/>
+  <text x="296" y="180" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">16</text>
+  <line x1="6" y1="164" x2="314" y2="164" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="107" y="158" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">€0</text>
+  <text x="188" y="143.7" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">€1,800</text>
+  <text x="269" y="72.3" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">€10,800</text>
+  <path d="M269 186 L269 194" stroke="hsl(var(--foreground))" stroke-width="1.5"/>
+  <text x="316" y="208" font-size="12" text-anchor="end" fill="hsl(var(--foreground))">proposed by the form</text>
+  <text x="6" y="208" font-size="12" fill="hsl(var(--muted-foreground))">start week</text>
 </svg>

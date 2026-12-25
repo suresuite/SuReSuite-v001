@@ -1721,7 +1721,7 @@
    "source": "docs",
    "title": "How policies work — Next",
    "ref": "/docs/how-policies-work#next",
-   "text": "Supplier stage Where each material comes from, when it is ordered and how much stock you keep. One row per supplier and material. Verify your inputs Block, warn and info findings — and how to clear each one."
+   "text": "Supplier stage Where each material comes from, when it is ordered and how much stock you keep. One row per supplier and material. Verify your inputs Before a run the application checks your data. A red finding stops the run, an amber one only warns. This page shows how to clear each of them."
   },
   {
    "id": "docs/how-planning-works",
@@ -1966,7 +1966,7 @@
    "source": "docs",
    "title": "Customer stage — Next",
    "ref": "/docs/customer-stage#related",
-   "text": "Policy types Five rules decide when a material is ordered and how much. Min-max is the standard and fits most materials. Verify your inputs Block, warn and info findings — and how to clear each one."
+   "text": "Policy types Five rules decide when a material is ordered and how much. Min-max is the standard and fits most materials. Verify your inputs Before a run the application checks your data. A red finding stops the run, an amber one only warns. This page shows how to clear each of them."
   },
   {
    "id": "docs/customer-stage#stored-names",
@@ -2113,7 +2113,7 @@
    "source": "docs",
    "title": "The policy catalog — Next",
    "ref": "/docs/policy-catalog#related",
-   "text": "Policy types Five rules decide when a material is ordered and how much. Min-max is the standard and fits most materials. Recovery playbooks What the chain does once something has gone wrong."
+   "text": "Policy types Five rules decide when a material is ordered and how much. Min-max is the standard and fits most materials. Recovery playbooks A response is what you do when something goes wrong: order elsewhere, hold more stock, work overtime. This page shows which one helps against what."
   },
   {
    "id": "docs/where-a-number-came-from",
@@ -2267,7 +2267,7 @@
    "source": "docs",
    "title": "When a value is missing — Next",
    "ref": "/docs/when-a-value-is-missing#related",
-   "text": "Verify your inputs Block, warn and info findings — and how to clear each one. Where a number came from Every value in the grid is yours, worked out from your files, or a standard value. A coloured dot in the cell tells you which."
+   "text": "Verify your inputs Before a run the application checks your data. A red finding stops the run, an amber one only warns. This page shows how to clear each of them. Where a number came from Every value in the grid is yours, worked out from your files, or a standard value. A coloured dot in the cell tells you which."
   },
   {
    "id": "docs/policy-versions-and-presets",
@@ -2330,427 +2330,560 @@
    "source": "docs",
    "title": "Policy versions — Next",
    "ref": "/docs/policy-versions-and-presets#related",
-   "text": "Model validation Checking the model against what actually happened. Dataset Versions The graph hash, the snapshot, and why a version changes."
+   "text": "Model validation A Validated Model is a run without a disruption that you checked and accepted. You need one before you can work in the Simulation Lab. Dataset Versions The graph hash, the snapshot, and why a version changes."
   },
   {
    "id": "docs/verify-your-inputs",
    "source": "docs",
    "title": "Verify your inputs",
    "ref": "/docs/verify-your-inputs",
-   "text": "Verify your inputs What is checked before a run, what stops it, and how to clear each finding."
+   "text": "Verify your inputs Before a run the application checks your data. A red finding stops the run, an amber one only warns. This page shows how to clear each of them."
   },
   {
    "id": "docs/verify-your-inputs#what-it-checks",
    "source": "docs",
-   "title": "Verify your inputs — What verification actually asks",
+   "title": "Verify your inputs — Where the check is",
    "ref": "/docs/verify-your-inputs#what-it-checks",
-   "text": "One question, per field the engine reads: does this resolve to your data, to a named substitution rule, or to nothing? It is not a schema check — the upload already did that. This asks whether the model you have built can be simulated, and how much of it would be running on defaults if it were. Run it from /policies , on the Run & validate stage, before launching anything."
+   "text": "The application checks the same data in two places. Where When it checks Policies › 4 Run & validate › 1 Verification Only when you choose Run checks . Choose it again after every change. Simulation Lab › 3 Run › Pre-run check By itself, as soon as you open the stage. It also checks the disruption you planned. Policies shows one line with the numbers, for example “7 finding(s) 2 blocker(s) 2 warning(s)”, and the list below it. The tutorial project has one finding, a warning."
   },
   {
    "id": "docs/verify-your-inputs#severities",
    "source": "docs",
-   "title": "Verify your inputs — The three severities",
+   "title": "Verify your inputs — Red, amber and grey",
    "ref": "/docs/verify-your-inputs#severities",
-   "text": "The grading follows the engine's own rule, so a finding here means the same thing it would mean to the simulation. block The run cannot start. Either the engine would fail outright, or a field it requires resolves to nothing at all. There is no number we could put there that would not be an invention. warn The run will start, using a neutral constant. A value is missing and the fallback is a flat default — a price of 1.0, a lead time of two weeks. It is not derived from anything you uploaded, so the result is a shape rather than a quantity. You can acknowledge these and proceed. info The run will start, using something worked out from your data. A value is missing and the fallback is derived from what you did upload — the average price you pay across a material's inbound lanes, the demand your outbound lanes imply. Usually what you meant, and still worth reading. The difference between warn and info is where the number came from Both mean “you left this out and we filled it in”. A warn was filled with a constant nothing in your project produced; an info was filled with something computed from data you did upload. That distinction is the whole difference between a model of your chain and a model of a chain."
+   "text": "Red: a blocker The run cannot start. Fix it first. Amber: a warning The run can start, but it puts a standard value where yours is missing, and the result may be wrong because of it. Policies runs without asking. The Simulation Lab asks you to tick Use engine defaults (1 warning) first. Grey: a note Usually nothing to do. The run worked the value out from your files, or an empty cell is allowed."
   },
   {
    "id": "docs/verify-your-inputs#clearing",
    "source": "docs",
-   "title": "Verify your inputs — Clearing a finding",
+   "title": "Verify your inputs — Clear a finding",
    "ref": "/docs/verify-your-inputs#clearing",
-   "text": "1 Read which rows it names /policies Every finding lists the entities it applies to, up to twenty-five of them. A finding on two rows and a finding on two thousand need different responses. 2 Decide whether the fallback is wrong An info finding is often correct — if what you pay on your own inbound lanes is the price, there is nothing to fix. When a value is missing lists what each substitution actually does. 3 Fix it where it belongs A missing master value goes in the item-master file or the grid cell; a missing lane goes in the logistics upload. Fixing it in the policy grid when it belongs in a file means the next upload does not carry it. 4 Re-verify The gate is recomputed from the data as it stands, not from what it said last time."
+   "text": "1 Read which cell is meant “Cost · Supplier stage is unset for 1 row(s)” means: on the page Policies, stage Supplier, one cell of the column Cost is empty. 2 Go there Choose the link beside the finding: set on /policies ↗ or fix data ↗ . 3 Fill it in A fact, such as a price, belongs in your file: correct the file and upload it again. A decision, such as a safety stock, belongs in the grid: type it and choose Save changes . 4 Check again Policies › 4 Run & validate › 1 Verification Choose Run checks . You should see the finding is gone and the number is lower."
   },
   {
    "id": "docs/verify-your-inputs#unsourced-bom",
    "source": "docs",
-   "title": "Verify your inputs — The one finding that always blocks",
+   "title": "Verify your inputs — What stops a run",
    "ref": "/docs/verify-your-inputs#unsourced-bom",
-   "text": "A material in your bill of materials with no supplier that can deliver it cannot be simulated at any level of approximation — there is no chain. This blocks regardless of how it got there, and it is the most common reason a first run will not start. It is usually a mismatch rather than an omission: a material_id spelled one way in the BOM and another in the inbound file. Compare the two files before adding rows."
+   "text": "“Material \"M-FRAME\" has no supplier — assign one.” Your BOM uses a material, but no line of the inbound file says who delivers it. First compare the spelling in both files. If the line is missing, add it and upload Inbound again. In the Simulation Lab you can also pick a supplier under the finding and choose Assign . If the code itself is wrong, see A wrong code that will not go away . “\"P-OLD\" has no products.bom — required by the engine.” The project has a product without a bill of materials. Upload its BOM lines. If you do not want the product at all, see A wrong code that will not go away . “No supplier rows for this project.” The inbound file is not in the project. Either it was never uploaded, or you did not choose Promote after the upload. “Material \"M-BOARD\" has 2 suppliers marked primary — pick exactly one.” A material with several suppliers needs one main supplier. On the Supplier stage, switch on Primary at exactly one of them. The message “… has no primary supplier — select one.” is cleared the same way. “Customer/product \"C-ASSEMBLY::P-CONTROL\" has no primary sourcing firm — select one.” On the Customer stage, switch on Primary in this row. No run reads it, but the check asks for it. “1 customer × product row(s) …” The demand of that row is not complete, for example a shape without a mean. Customer stage lists these messages."
   },
   {
    "id": "docs/verify-your-inputs#engine-requires",
    "source": "docs",
-   "title": "Verify your inputs — What the engine asks for before any policy does",
+   "title": "Verify your inputs — What only warns",
    "ref": "/docs/verify-your-inputs#engine-requires",
-   "text": "7 fields the simulation reads regardless of which policies you have chosen. A policy you enable can add more. Each carries the engine's own level and, where there is one, the rule that stands in when it is absent. materials.cost required Inventory valuation and holding cost — the terminal default of 1.0 makes every cost KPI meaningless. If nothing supplies it: volume-weighted average inbound unit_price across the material's supply lanes; the cheapest quoted price when no lane carries a volume products.sell_price required Revenue and lost-sales valuation — the terminal default of 1.0 makes revenue KPIs meaningless. If nothing supplies it: demand-weighted average outbound unit_price products.demand_mean required Demand generation — with neither source the product is never ordered (zero demand). If nothing supplies it: Σ weekly outbound volume products.production_capacity recommended With no capacity source the engine defaults to max(2·demand, 1000), so plant capacity never binds. If nothing supplies it: production policy capacity_units_per_day × 7 × utilization inbound_logistics.unit_price recommended Purchase cost per sourcing arc — a missing price defaults to 1.0 and distorts procurement spend. If nothing supplies it: nothing does — this is the blocking kind. inbound_logistics.lead_time recommended Supplier lead time per sourcing arc — missing values default to 2 weeks. If not…"
+   "text": "With these the run starts, and a standard value takes the place of yours. “Cost · Supplier stage is unset”, “inbound_logistics.unit_price is unset” The run counts the material as 1.00 a unit. Stock value and costs are then meaningless. “Sell price · Plant stage is unset” The run counts the product as 1.00 a unit. Revenue and lost sales are then meaningless. “Mean / mode · Customer stage is unset” The run has no demand for the product, so nobody orders it. “Lead time · Supplier stage is unset” The run uses 2 weeks. “\"P-CONTROL\" has no Variation · Customer stage” The run has no figure for how much demand goes up and down. You can ignore this when your customers always order the same amount, as in the tutorial. “Prod. capacity · Plant stage is not set” (a grey note, but read it) The run uses 850 a day, 5,950 a week. A small plant then never becomes the bottleneck. When a value is missing says how each standard value is found. The Simulation Lab can also warn about a planned disruption; Disruptions explains those messages."
   },
   {
    "id": "docs/verify-your-inputs#related",
    "source": "docs",
-   "title": "Verify your inputs — Related",
+   "title": "Verify your inputs — Next",
    "ref": "/docs/verify-your-inputs#related",
-   "text": "Data Trust Report · When a value is missing · Uploading data · Simulation Lab Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Model validation A Validated Model is a run without a disruption that you checked and accepted. You need one before you can work in the Simulation Lab. Correcting data Change one value, replace a wrong file, or get rid of rows and codes that should not be there."
   },
   {
    "id": "docs/data-trust-report",
    "source": "docs",
    "title": "Data Trust Report",
    "ref": "/docs/data-trust-report",
-   "text": "Data Trust Report Coverage, freshness, ingest history and known limits, for one project, in one place."
+   "text": "Data Trust Report The report says which calculated data is out of date, and what the application cannot know about your project."
   },
   {
    "id": "docs/data-trust-report#what-it-answers",
    "source": "docs",
-   "title": "Data Trust Report — The question it answers",
+   "title": "Data Trust Report — Open it",
    "ref": "/docs/data-trust-report#what-it-answers",
-   "text": "Is this model built on good data — and where is it not? Verify your inputs tells you whether a run can start. This tells you what the run would be standing on. They are different questions and a model can pass the first while failing the second badly. Open it beside the pre-run gate at /policies ."
+   "text": "1 Select a scenario Simulation Lab Without a selected scenario the Lab does not show the stage you need. 2 Open the report 3 Run › Pre-run check Choose the link data trust report . The small mark to the left of it already gives the short answer, for example “out of date”. You should see an area with the title “Data trust report” opens under the link. The report only reads. It changes nothing, and a run does not need it. Download JSON saves it as a file."
   },
   {
    "id": "docs/data-trust-report#sections",
    "source": "docs",
-   "title": "Data Trust Report — What is in it",
+   "title": "Data Trust Report — What it shows",
    "ref": "/docs/data-trust-report#sections",
-   "text": "Headline One line. It is never better than the limits below it allow — a report with unexplained rows does not say “all clear”. Dataset fingerprint The hash of the data this report was computed against. Two reports with the same fingerprint describe the same project state, whatever their timestamps say. Coverage Per field the engine reads: how many entities got a value from your data, how many from a named substitution, and how many from nothing. The third number is the one that blocks. Substitutions The same list, filtered to where a rule stood in for you, with the rule's own wording. When a value is missing has the catalog. Freshness Per table: how many computed rows still describe the data you are holding. Ingest history The recent loads into this project — where each came from and who applied it. Known limits What this report cannot tell you. Some entries are true of every project; some carry a count from yours. A limits block that never changes is a disclaimer, and this one is meant to change. Freshness has three states, and unknown is not stale fresh — the row was computed from the data you are holding now. stale — the row was computed from a different version of this project. Any figure that depends on it describes a project state that no longer exists. unknown — we cannot tell. The row was written before provenance existed, so it carries nothing saying which data produ…"
+   "text": "The first line The result in one sentence, for example “No blocking findings, but 7 computed row(s) describe an older version of this dataset.” It is red when something stops a run. Known limits What the report cannot know. Some lines are true for every project, some count rows of yours. Read them before you give a figure to someone else. Per-table freshness For each list that the application calculated: how many rows still fit your present data. Latest analysis runs When the network measures were last calculated, and whether they are out of date ( stale ). Ingest history Your last uploads. See below: this part is often empty although there were uploads."
   },
   {
    "id": "docs/data-trust-report#the-one-that-changes-a-run",
    "source": "docs",
-   "title": "Data Trust Report — The finding that is not about display",
+   "title": "Data Trust Report — Out of date, or only unknown?",
    "ref": "/docs/data-trust-report#the-one-that-changes-a-run",
-   "text": "Most stale rows affect what you read. One kind affects what runs: a policy override seeded from data the project no longer holds. The engine reads overrides, not the grid. So a stale seeded override means the simulation uses a number that is not the one on screen. It is called out separately in the report for that reason. How policies work explains why a row-level value and a bundle value behave differently on a re-upload, which is the mechanism behind it."
+   "text": "Column It means What to do Current Calculated from the data you have now Nothing Out of date Calculated before your data changed Calculate it again Unknown The row does not say which data it came from. It may be right. Nothing, or calculate it again Typed You typed it. Your decisions do not go out of date. Nothing Rows of node_list , network_nodes , network_summary and supply_chain_data feed the network pages only. A run does not read them. One line does concern your runs: policy_overrides . When a material has several suppliers, the application proposes the main one and stores it. If you upload new prices later, that choice stays. The report then says “2 policy override(s) were seeded from data this project no longer holds.” Look at Primary on the Supplier stage and check that it still names the supplier you want."
   },
   {
    "id": "docs/data-trust-report#cannot-compute",
    "source": "docs",
-   "title": "Data Trust Report — What it does when it cannot compute a section",
+   "title": "Data Trust Report — What goes wrong",
    "ref": "/docs/data-trust-report#cannot-compute",
-   "text": "It says so, and renders nothing else. A trust report that quietly omitted the part it could not calculate would be claiming a clean bill it never checked — which is precisely the failure the whole transparency standard exists to prevent."
+   "text": "“No server-side ingestion is recorded for this project.” This also appears after successful uploads, because the report cannot read the list of uploads at the moment. It does not mean that a file was lost. Look at your rows under View data in the Project Manager. “This copy has no coverage section — ask for the “Data trust report” document to include it.” The report in the Lab does not count how many values came from your files. The document version does; Reports & files says who can order one. For a single value, look at the coloured mark in the policy grid ( Where a number came from ). “The data trust report could not be assembled” The application could not read the state of the project. Load the page again. The missing report says nothing about your data, good or bad."
   },
   {
    "id": "docs/data-trust-report#related",
    "source": "docs",
-   "title": "Data Trust Report — Related",
+   "title": "Data Trust Report — Next",
    "ref": "/docs/data-trust-report#related",
-   "text": "Verify your inputs · Dataset Versions · Known limits · Reproducibility record Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Known limits The model, data and access limits to check before using a result for a decision. Dataset Versions The graph hash, the snapshot, and why a version changes."
   },
   {
    "id": "docs/model-validation",
    "source": "docs",
    "title": "Model validation",
    "ref": "/docs/model-validation",
-   "text": "Model validation Checking the model against what actually happened — and the badge every run carries because of it."
+   "text": "Model validation A Validated Model is a run without a disruption that you checked and accepted. You need one before you can work in the Simulation Lab."
   },
   {
    "id": "docs/model-validation#what-it-is",
    "source": "docs",
-   "title": "Model validation — What validation means here",
+   "title": "Model validation — The four steps",
    "ref": "/docs/model-validation#what-it-is",
-   "text": "A model that reproduces last quarter is a model you can argue about next quarter with. Verify your inputs asks whether the model is complete. This asks whether it is right — whether, run over a period you already know the outcome of, it produces something close to what you observed. The two are independent. A model can be fully populated, pass every gate, and still be wrong about your chain, because nothing in the input data says whether your assumptions about behaviour are correct. It happens on Policies → Run & validate, and what it produces is a card ."
-  },
-  {
-   "id": "docs/model-validation#what-a-card-adopts",
-   "source": "docs",
-   "title": "Model validation — A card is not just a verdict — it adopts two numbers",
-   "ref": "/docs/model-validation#what-a-card-adopts",
-   "text": "The warm-up length and the replication count a validation settles on become the defaults every scenario created under it inherits. This is the part that changes your work rather than recording it. Validating a model decides how long it takes to reach steady state and how many replications the statistics need, and a scenario created afterwards starts with both already set — marked as inherited until you change one. The warm-up is found by one of 3 methods, and the card records which: engine , welch or mser5 . Two different methods can settle on two different weeks for the same model, so the method is part of the claim rather than an implementation detail."
-  },
-  {
-   "id": "docs/model-validation#the-binding",
-   "source": "docs",
-   "title": "Model validation — A verdict is bound to what produced it",
-   "ref": "/docs/model-validation#the-binding",
-   "text": "What a verdict is tied to This is the one place in the product where a result already carries everything that produced it. The badge is what that binding buys you. This is the one place in the product where a stored conclusion names all four of the things that decided it. A card records the 4 components below, each by identity and by fingerprint. Identity says which one; the fingerprint says whether that one has since changed. It also names the run that was the evidence, so the verdict points at a result rather than standing alone. dataset dataset_version_id · graph_hash The data it ran on, by version and by fingerprint. policy policy_version_id · policy_hash The policy set, by version and by fingerprint. scenario scenario_hash · scenario_fingerprint The scenario's conditions, fingerprinted. engine engine_fingerprint The engine build that produced the evidence. That binding is what makes the credibility badge possible, and the badge is the reason this page matters to somebody who will never open the validation screen."
-  },
-  {
-   "id": "docs/model-validation#the-badge",
-   "source": "docs",
-   "title": "Model validation — The badge on every run and every scenario",
-   "ref": "/docs/model-validation#the-badge",
-   "text": "Wherever you see a credibility badge — beside a scenario in the list, on a run's results — it is this card being compared against your project as it is now. Three states, and the middle one is the useful one. unvalidated No active card for the policy version you are on. Not a criticism of the model — it means nobody has checked this particular version of the decisions. validated A card exists for this policy version, its verdict is positive, and none of the fingerprints has moved. stale A card exists and something underneath it has changed. The badge names which — policy, data, scenario or engine — so “the validation no longer applies” is actionable rather than a warning to dismiss. Unsaved policy edits count as drift immediately, before you save anything. The engine component is checked only after a run, because it compares the build that produced a result against the build that produced the evidence. A live screen cannot know it yet, and does not pretend to."
+   "text": "You do this in Policies , on the card 4 Run & validate . The run is always one without a disruption. The tutorial goes through the steps with real numbers. 1 1 Verification Choose Run checks and clear everything that is red; Verify your inputs helps. You should see “Verification complete — 1 finding(s).” 2 2 Run simulation Choose Multiple runs . Type the number of repeats beside auto (10 is a good start; 3 are enough when nothing varies), and the length of the run in weeks. Under Focal KPIs keep only the measures you want to check. Choose Run replications . You should see “succeeded”, with the fill rate and the revenue. 3 3 Warm-up detection Choose Auto-detect . The application looks for the week from which the run no longer depends on the stock you started with. The weeks before it are the warm-up and are not counted. You should see “Warm-up: week 2 — the latest over 2 KPI(s) and the engine's own estimate from 10 replication(s).” 4 4 Validation Compare the run with real figures, or say why it makes sense. Both ways are described below. Then type a Model name , pick the Planning period the model is for, and choose Save Validated Model . You should see “Validated Model saved — open it in the Simulation Lab.”"
   },
   {
    "id": "docs/model-validation#verdicts",
    "source": "docs",
-   "title": "Model validation — What a verdict can say, and what a card can become",
+   "title": "Model validation — If you have real figures",
    "ref": "/docs/model-validation#verdicts",
-   "text": "A verdict is validated or rejected , on one of 2 bases: statistical or face . A statistical basis is a comparison against observed outcomes; a face basis is a knowledgeable person judging the behaviour reasonable. Both are recorded as what they are , which matters when somebody later asks how hard the check was. A card is active , superseded or revoked . Superseding points at the card that replaced it, and revoking is a status change rather than a delete — so a validation that turned out to be wrong leaves a record that it was made and withdrawn, which is the whole reason to store one. The card also keeps the tests that were run and the findings as they stood at the time. A verdict given while a model had known gaps records those gaps beside itself rather than leaving a reader to reconstruct them. The binding is on this card, not on every result A validation names its dataset, policy set, scenario and engine. An ordinary run's results do not yet leave the system as one artifact carrying the same four — that is the reproducibility record, and it is owed. So the honest reading is: a validated model is reproducible; an arbitrary figure is not yet. Reproducibility record says exactly what is in place and what is missing. This table is not yet described in the contract model_validations has no per-column description. So this page has no column reference to link you to, and will not…"
+   "text": "Take a measure you know for the past, for example the share of units you delivered on time in each of the last twelve weeks. Write a CSV file with one line per week and the number in the last column. Percent are written as 98.4, not 0.984. week,fill rate 1,100 2,100 3,98.4 In step 4 choose CSV (%) beside Fill rate , pick the file, then choose Run validation . The application compares your weeks with the weeks of the run, twice: once the average, once how the values spread. A table then says pass or fail . An example with made-up weeks. The run delivered 99.6% on average. Twelve real weeks with an average of 99.55% pass. Twelve real weeks with an average of 92.9% fail: this model is too optimistic. “Pass” is not a proof It means that the application found no clear difference. With few weeks, even a wrong model can pass. It needs at least five."
+  },
+  {
+   "id": "docs/model-validation#no-figures",
+   "source": "docs",
+   "title": "Model validation — If you have none",
+   "ref": "/docs/model-validation#no-figures",
+   "text": "Leave the CSV buttons alone. In the box Face validation write in one or two sentences why the result makes sense, for example: “Every capacity is above the demand, so every order should arrive on time.” The model keeps your sentence and shows basis face , so everyone can see that it was judged and not measured."
+  },
+  {
+   "id": "docs/model-validation#the-binding",
+   "source": "docs",
+   "title": "Model validation — What the model keeps",
+   "ref": "/docs/model-validation#the-binding",
+   "text": "Which run uses which policies The model keeps its own copy. That is why a later change does not touch it. Your data and your policies , as they were at that moment. A later upload does not change the model. The run settings : number of repeats, seed, warm-up, length of the run. A new scenario in the Simulation Lab starts with them, as long as you did not change your policies since. The engine version , the results of the check, your sentence, your name and the date."
+  },
+  {
+   "id": "docs/model-validation#what-a-card-adopts",
+   "source": "docs",
+   "title": "Model validation — How many repeats it takes over",
+   "ref": "/docs/model-validation#what-a-card-adopts",
+   "text": "Not the number you typed, but the number the application worked out from your runs. In step 4 the line Replication adequacy shows it, for example “recommend n = 10 for ±5% at 95% confidence”. The more your results differ from repeat to repeat, the higher it is."
+  },
+  {
+   "id": "docs/model-validation#the-badge",
+   "source": "docs",
+   "title": "Model validation — Valid or stale?",
+   "ref": "/docs/model-validation#the-badge",
+   "text": "After you saved a model you may change policies or upload new files. Two marks say whether the model still fits. They look at different things, so the same model can be “valid” and “stale” at the same time. valid, beside the model in the Lab Your data is still the data you validated. A changed policy does not matter here, because a run of the model uses the policies it was saved with. If the data changed, you read “data changed since validation → a run replays the validated data” instead. stale, beside the Run button and in step 1 on Policies Your present policies or data are not the ones of the model. Point at the word to see which. Beside a result it means that the run used another engine version than your model. unvalidated There is no Validated Model yet, or the run was an exploratory one. You can go on working with a stale model; it answers with the old policies and data. To work with the new ones, go through the four steps again and save a new model. If you change the values back, the word “stale” goes away. Only saved changes count, not a cell you typed and did not save. A Validated Model cannot be deleted. The Lab lists them all, and a second model of the same data and policies takes the place of the first."
+  },
+  {
+   "id": "docs/model-validation#what-goes-wrong",
+   "source": "docs",
+   "title": "Model validation — What goes wrong",
+   "ref": "/docs/model-validation#what-goes-wrong",
+   "text": "Continue stays grey The step is not finished. Point at the button: “Complete the current step first”. After Auto-detect this happens when the warm-up found is week 0. Type a week yourself, for example 8. “max_backlog has no test — every selected KPI must pass, or be deselected.” You uploaded figures for one measure only. Go back to step 2 and switch the other one off under Focal KPIs , or upload figures for it too. “fill_rate failed — a statement does not override a failing test.” The run and reality are too far apart. The usual reasons are a capacity that is too high, a demand that is too smooth, or lead times that are too short. Correct them, save, and start again with step 1. “No KPI could be tested — record a face-validation statement to adopt on face validity.” There are no real figures and the box Face validation is empty. Write your reason there. “Run & Validate is part of editing policies. Your role here runs simulations from the Simulation Lab.” Your role in this project may run a model but not make one. Ask someone who edits the project; see Roles and capabilities . For researchers: the tests and the number of repeats The comparison uses a two-sample Kolmogorov–Smirnov test and Welch's t-test. A measure passes when both p-values are at least 0.05. For the fill rate the sample is every week after the warm-up in every repeat; for the other measures it is one value per …"
   },
   {
    "id": "docs/model-validation#related",
    "source": "docs",
-   "title": "Model validation — Related",
+   "title": "Model validation — Next",
    "ref": "/docs/model-validation#related",
-   "text": "Verify your inputs is the other question · Seeds, replications & confidence is where the adopted replication count comes from · Scenarios is what inherits it · Data Trust Report · Reproducibility record · Known limits . Validate at /policies , under Run & validate. Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Simulation Lab — running an experiment Here you try out what could go wrong: copy your model, change one thing, run it, and compare. Seeds, replications & confidence Your demand is never the same twice, so a run is repeated. This page shows how to read the ± behind a result, and how many repeats you need."
   },
   {
    "id": "docs/simulation-lab",
    "source": "docs",
    "title": "Simulation Lab — running an experiment",
    "ref": "/docs/simulation-lab",
-   "text": "Simulation Lab — running an experiment Run a controlled scenario from a saved model, then inspect completion and compare."
+   "text": "Simulation Lab — running an experiment Here you try out what could go wrong: copy your model, change one thing, run it, and compare."
   },
   {
    "id": "docs/simulation-lab#the-rail",
    "source": "docs",
-   "title": "Simulation Lab — running an experiment — Before you run",
+   "title": "Simulation Lab — running an experiment — The five stages",
    "ref": "/docs/simulation-lab#the-rail",
-   "text": "Start with a completed baseline from Policies → Run & Validate and a saved Validated Model. In Simulation Lab , the pinned baseline is inspected and copied; its validation is managed on Policies. Copying a scenario copies settings, not completed runs. Select the intended project and scenario. Check your permission to run simulations. A scenario identifies horizon, warm-up, replication settings, seed, objective, disruption schedule and recovery configuration; the dispatched run binds these to saved input and policy versions. Five stages, one gate The gate is the only place the sequence can stop. The readout, the stage label, the button and its reason are one state, so they cannot disagree."
+   "text": "The Simulation Lab needs a saved Validated Model . It is the starting point: a run without a disruption whose result you accepted. Everything you try here is a scenario , a copy of that model with one change. Five stages, and one check before the run You can go back to every stage at any time. Only the check in stage 3 can stop you."
   },
   {
    "id": "docs/simulation-lab#setup",
    "source": "docs",
-   "title": "Simulation Lab — running an experiment — Setup and Recovery playbook",
+   "title": "Simulation Lab — running an experiment — Run your first scenario",
    "ref": "/docs/simulation-lab#setup",
-   "text": "In Setup , inspect the horizon, seed, common random numbers and replication count. Choose an objective the run actually reports, such as fill rate. The horizon is not the same as the engine's analysis window; use the window summary and conversion notes. In Recovery playbook , set a supported event and any intended response. For the control-unit tutorial , target S-BOARD with an 80% capacity reduction starting at week 16 for 4 weeks. Leave recovery levers off for the first disrupted run. An empty disruption schedule is appropriate for a baseline. A stage's completion marker is a workflow hint, not proof of a correct experiment. Supplier and plant targets must resolve to entities the engine supports; a material shown in a graph is not automatically a supported direct disruption target."
-  },
-  {
-   "id": "docs/simulation-lab#the-gate",
-   "source": "docs",
-   "title": "Simulation Lab — running an experiment — Run: findings and save state",
-   "ref": "/docs/simulation-lab#the-gate",
-   "text": "In Run , clear every blocking finding. Read warnings before ticking the acknowledgement to run with defaults. A warning can describe a meaningful substitution, and accepting it records your choice; it does not make the input accurate. Inspect the saved policy version. If edits are pending, use Save version and run where offered; if no version exists, save one first. A not permitted state needs the project owner's help, not a different numerical setting. Checkpoint: the submitted run has an ID, version bindings and a visible status. Clicking Run alone is not completion."
+   "text": "1 Make a scenario Click your model in the list on the left Choose New scenario from it , type a name and choose Create . The new scenario is not opened by itself: click it in the list. You should see its name at the top and the five stages below it. 2 Look at the settings 1 Setup Nothing to do here at first. Length of the run, warm-up and number of repeats come from your model and are locked. Scenarios explains each of them. Only if the box above lists “Deviations”, read why they differ from your model . 3 Say what goes wrong 2 Recovery playbook Choose Add disruption event and fill in who, when, how long and how much. The tutorial shows it with numbers, and Disruptions explains the choices. You should see “1 event” in the row of the stage. 4 Run it 3 Run Read the findings under Pre-run check . If there are only warnings and you accept them, tick Use engine defaults (1 warning) . Then choose Run . You should see “running”, a counter such as “2 / 3 replications”, then “done”. 5 Read the result and compare 4 Results and 5 Compare Reading your results and Comparing scenarios go through both. There is no save button. Every change to a scenario is stored at once."
   },
   {
    "id": "docs/simulation-lab#how-a-run-goes",
    "source": "docs",
-   "title": "Simulation Lab — running an experiment — Queued, running, done, failed or cancelled",
+   "title": "Simulation Lab — running an experiment — While it runs",
    "ref": "/docs/simulation-lab#how-a-run-goes",
-   "text": "A queued run is waiting for execution. A running run can show preliminary results as replications arrive. Wait for done and confirm the completed count before using the full experiment. Closing the browser does not cancel a remote worker job. Use the run's Cancel control to request cancellation and verify its final status. For a failure, retain the run ID and error, inspect conversion notes and input findings, then correct the cause before retrying. Do not repeatedly dispatch the same blocked model. Add replications only when the run controls support it and the existing model/protocol is still the one you intend. Reuse can return an existing compatible completed result. Check its run record and bindings rather than treating a fast response as evidence that new computation occurred."
+   "text": "queued The run waits for a free place. If nobody ran anything for a while, the first run can take a little longer. running The repeats arrive one after another. Wait for “done” before you read a number. The label “preliminary (stub)” only says that the engine version is not written down yet. Cancel stops the run. done All repeats are there. failed The run stopped, and a message says why. The usual reason is a setting without the data it needs. cancelled You stopped it. You can close the page while a run is under way. It goes on, and the result is there when you come back."
+  },
+  {
+   "id": "docs/simulation-lab#the-gate",
+   "source": "docs",
+   "title": "Simulation Lab — running an experiment — Try something without a new model",
+   "ref": "/docs/simulation-lab#the-gate",
+   "text": "A run of your model always uses the data and policies you validated. To see what a changed policy or a new upload does, you do not need to validate again first: 1 Tick “Exploratory run (unvalidated)” In the box “Model”, above the stages The run now uses your present data and your present policies. 2 Choose Save version & run 3 Run If there are policy changes without a saved version, the button has this name. It saves the version and starts the run. You should see the mark “exploratory — unvalidated” on the run and its result. The third run of the tutorial works like this. The mark stays with the result, so that nobody takes a trial for a checked model."
+  },
+  {
+   "id": "docs/simulation-lab#change-settings",
+   "source": "docs",
+   "title": "Simulation Lab — running an experiment — Change the length, the repeats or the warm-up",
+   "ref": "/docs/simulation-lab#change-settings",
+   "text": "Choose Unlock settings in the box above the stages, then change the value in 1 Setup . The box notes the difference, for example “Deviations (recorded on the run): Replications: 3 → 10”. Lock to the model closes the settings again, but does not take a change back; type the old value yourself. Change it for every scenario you compare If one scenario has 3 repeats and the other 30, the comparison uses only the 3 that both have. So raise the number in both. To compare with a run without a disruption, make one more scenario from your model, set the same number there, and add nothing in stage 2."
+  },
+  {
+   "id": "docs/simulation-lab#what-goes-wrong",
+   "source": "docs",
+   "title": "Simulation Lab — running an experiment — What goes wrong",
+   "ref": "/docs/simulation-lab#what-goes-wrong",
+   "text": "“There is no Validated Model to run.” Make one first: Model validation . Or tick Exploratory run (unvalidated) . “Acknowledge 1 warning to run.” The run would use a standard value for something you left blank. Open Details to see which. Tick Use engine defaults (1 warning) if you accept it. “Fix 1 blocking finding to run.” Something is missing that a run cannot do without. Verify your inputs lists each message with its cure. “Identical results already exist from … OK — reuse the stored results. Cancel — re-run the simulation from scratch.” You ran exactly the same thing before. Choose OK : a second calculation gives the same numbers. “Your project's data changed since this model was validated.” A run of the model still uses the old data. For the new data, tick Exploratory run (unvalidated) , or save a new model. “Over capacity: …” You or your organization reached a limit, and the rest of the line names it, for example the number of runs at the same time. Wait for a run to finish, or run fewer repeats. +10 reps does nothing That is a known fault: the button does not add repeats at the moment. Unlock the settings, raise Replications and run again."
   },
   {
    "id": "docs/simulation-lab#results",
    "source": "docs",
-   "title": "Simulation Lab — running an experiment — Results and Compare",
+   "title": "Simulation Lab — running an experiment — Good to know",
    "ref": "/docs/simulation-lab#results",
-   "text": "Open Results to review completion, conversion notes, KPI distributions and weekly traces. Then open Compare and select a completed, non-exploratory baseline. Comparable scenarios appear together; select one to inspect its paired comparison. Preserve common random numbers and the seed, and change exactly one comparison component: policy, world or disruption schedule. For baseline versus Board disruption, hold data and policies fixed. For a buffer response, keep the same disruption and vary only the policy version. The comparison checks several identities but does not replace your review of dataset versions, warm-up, measurement windows and assumptions. Next: reading results and comparison design ."
+   "text": "Results always belong to the last run. If you change a scenario afterwards, the old result stays on the screen, and nothing marks it. Run again before you read or compare. Results: older version in the list of stages means that your policies have changed since that run. It does not tell you about a changed disruption. The first row in the list is your model. It is read-only, so a run of it ( Run this model ) appears as a new scenario. The small symbol ⧉ in a row copies a scenario with all its settings but without its results. The copy gets “(copy)” after its name."
+  },
+  {
+   "id": "docs/simulation-lab#related",
+   "source": "docs",
+   "title": "Simulation Lab — running an experiment — Next",
+   "ref": "/docs/simulation-lab#related",
+   "text": "Disruptions A disruption is something that goes wrong in a run: a supplier or your plant delivers late, or less, for some weeks. Reading your results Check the run first, then the assumptions, then read service, cost and how sure you can be."
   },
   {
    "id": "docs/scenarios",
    "source": "docs",
    "title": "Scenarios",
    "ref": "/docs/scenarios",
-   "text": "Scenarios Saving a set of conditions so two runs can differ in exactly one way — and every setting that makes one up."
+   "text": "Scenarios A scenario is one situation you want to test: how long the run is, what goes wrong, and how you answer. You make it from your model or by copying another one."
   },
   {
    "id": "docs/scenarios#what-a-scenario-is",
    "source": "docs",
-   "title": "Scenarios — What a scenario is",
+   "title": "Scenarios — What a scenario holds",
    "ref": "/docs/scenarios#what-a-scenario-is",
-   "text": "The conditions a run happens under, separated from the model it happens to. Your data describes the chain. Your policies describe how you run it. A scenario describes the world it is running in — how long the window is, how precisely you want to measure, and what goes wrong. Keeping the three apart is what makes a comparison mean something. If you change the scenario and the policies at once, the difference in the result is not attributable to either."
-  },
-  {
-   "id": "docs/scenarios#the-settings",
-   "source": "docs",
-   "title": "Scenarios — Every setting, and what it starts as",
-   "ref": "/docs/scenarios#the-settings",
-   "text": "Days in, weeks out The form takes days; the chain's physics are weekly. Two start dates six days apart can be the same run, and nothing on the form says so. Stage 1 of Simulation Lab , in three groups. The value in the right-hand column is what a brand-new scenario carries before you touch anything — so a setting you have never opened is that one. Run window Planning horizon the project's planning unit 364 How long the simulated window is. Everything the run reports is measured inside it, so a horizon shorter than your longest lead time measures a chain that never finished replenishing. Stored as horizon_days . Steady state starts at the project's planning unit 14 The point at which the model stops filling its pipes and starts counting. Weeks before it are simulated and excluded from every measure — which is why a result can look nothing like the first ten weeks of its own chart. Stored as warmup_days . Warm-up detection \"auto\" On auto, the engine detects where the model settled and reports the week it chose. On manual you fix it yourself, and typing a warm-up switches this to manual for you rather than silently overriding your number. Stored as warmup_mode . Precision Replications runs 10 How many times the same world is run with different random draws. This is the single biggest lever on how much you can trust a difference between two scenarios. Stored as replications . Comm…"
+   "text": "Your files describe the supply chain. Your policies describe how you run it. A scenario describes the situation it meets: how long the run is and how often it is repeated ( 1 Setup ); what goes wrong, and how you answer it ( 2 Recovery playbook ): disruptions , changes in demand and responses . In the tutorial, “Board disruption” is a scenario: 65 weeks, 3 repeats, and the board supplier delivers 80% less in weeks 16 to 19."
   },
   {
    "id": "docs/scenarios#templates",
    "source": "docs",
-   "title": "Scenarios — Templates and the saved library",
+   "title": "Scenarios — Make, copy, delete",
    "ref": "/docs/scenarios#templates",
-   "text": "A template is a scenario worth starting from rather than a scenario you ran. Applying one fills in the conditions and drops you on the disruption editor; from that point it is an ordinary scenario and nothing downstream treats it differently. Duplicating one of your own scenarios copies its settings and not its runs, which is the right way to test one change: duplicate, change the one thing, run both, compare. Change one thing at a time The discipline this feature exists to support: run a baseline, save it, then change exactly one condition and run again. Two runs that differ in one scenario setting produce a difference you can attribute. Two runs that differ in three produce a number. Leave Common random numbers on while you do it. Without it the two runs also differ in every random draw, and the difference you measure includes noise you did not ask for."
+   "text": "1 Make one from your model Click your model in the list, then “New scenario from it” Leave Start from on Validated baseline . The scenario then has the same run settings as your model, and the two can be compared. This works as long as your policies are still the ones you validated; if not, copy a scenario instead. You should see the new name in the list. Click it to open it. 2 Or copy one you have The symbol ⧉ in its row The copy has all settings, but no results. This is the best way to try one change. 3 Delete one The symbol ✕ in its row After the question “Delete scenario …?” the scenario is gone together with the results of all its runs. There is no way back. Change one thing at a time In the tutorial, run 2 differs from run 1 only by the disruption, and run 3 differs from run 2 only by the safety stock. So each difference has exactly one cause. If you change two things at once, you cannot tell which one did it."
+  },
+  {
+   "id": "docs/scenarios#the-settings",
+   "source": "docs",
+   "title": "Scenarios — The run window: how many weeks count",
+   "ref": "/docs/scenarios#the-settings",
+   "text": "Not every week of a run counts in the results. First comes the warm-up . After it, at most 52 weeks are measured, and the last weeks only make sure that late orders can still arrive. Which weeks count The run of the tutorial. Only what happens in the 52 measured weeks counts in the results. 65 weeks is the shortest run that measures a whole year. A run of 52 weeks measures only 39. A longer run than 65 weeks does not measure more. The line under the settings says what your run does: “65 wk horizon · measures 52 wk after a 8 wk warm-up · 5 wk run, not measured”."
+  },
+  {
+   "id": "docs/scenarios#each-setting",
+   "source": "docs",
+   "title": "Scenarios — Each setting",
+   "ref": "/docs/scenarios#each-setting",
+   "text": "The settings are locked at first, because they come from your model. Unlock settings opens them. Planning horizon (weeks) The length of the run, 52 to 520 weeks. Steady state starts at (weeks) The length of the warm-up: 8 means that week 8 is the first one that counts. It is only used when Warm-up detection is on manual . Warm-up detection manual uses your number. auto lets the engine find the week by itself, and then two scenarios can get two different warm-ups. For a comparison, manual is better. Replications (runs) How often the run is repeated with other random numbers, 1 to 200. How many repeats? helps you choose. Seed The number the random draws start from. The same seed gives the same results. Use the same one in every scenario you compare. Common random numbers Leave it on. Then the comparison knows that both scenarios met the same demand. Stopping rule Leave it on fixed horizon . The other choice has no effect at the moment. Primary KPI Which measure is put first in the results. Leave it on Fill rate : the run does not measure OTIF, lead time, profit or utilization under these names. The word inherited beside a value means that it comes from your model; edited means that it differs from the application's standard value."
+  },
+  {
+   "id": "docs/scenarios#what-goes-wrong",
+   "source": "docs",
+   "title": "Scenarios — What goes wrong",
+   "ref": "/docs/scenarios#what-goes-wrong",
+   "text": "“A different horizon is a different world: this scenario will not inherit the validation and its badge will read stale.” You are about to make a scenario with another length than your model. Its results cannot be compared one to one. If you need a longer run, make a new Validated Model with that length. My model has 3 repeats, the new scenario has 10 You changed your policies after saving the model. Then a new scenario starts with 10 repeats and an automatic warm-up, although the window promises the settings “from the validation”. The box above the stages lists the difference: “Deviations (recorded on the run): Replications: 3 → 10”. Delete the scenario and copy one that has the right settings (⧉), or unlock the settings and type them. “40 weeks is shorter than the engine runs — it runs at least 52 weeks.” Type 52 or more, better 65. “No validated baseline yet — run Run & Validate in Policies.” Validated baseline is grey because there is no model. Make one, or choose Engine defaults for a first look. The Library says “No templates in this category.” The ready-made scenarios are not available at the moment. Two of the stress tests are a good replacement."
   },
   {
    "id": "docs/scenarios#related",
    "source": "docs",
-   "title": "Scenarios — Related",
+   "title": "Scenarios — Next",
    "ref": "/docs/scenarios#related",
-   "text": "Simulation Lab is where these settings live · Seeds, replications & confidence is why the Precision group matters most · Disruptions is the other half of a scenario · Stress tests is a scenario made for you · Experiments & comparison is what two scenarios are for. Edit them at /simulation-lab , stage 1. Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Disruptions A disruption is something that goes wrong in a run: a supplier or your plant delivers late, or less, for some weeks. Seeds, replications & confidence Your demand is never the same twice, so a run is repeated. This page shows how to read the ± behind a result, and how many repeats you need."
   },
   {
    "id": "docs/disruptions",
    "source": "docs",
    "title": "Disruptions",
    "ref": "/docs/disruptions",
-   "text": "Disruptions What fails, when, for how long — and the two different ways this system records that. Read this first: the simulation reads the scenario's own schedule, and the two tables below are history The simulation runs off a disruption schedule stored on the scenario itself — the list you edit on stage 2 of Simulation Lab , and the one a stress preset fills in for you. That schedule is sent with the run and is the only disruption the engine ever sees. The two tables described below are a different thing. One is a single row per affected node; the other splits a disruption into a profile, its targets, its effects and its settings. Neither reads the other, nothing migrated the rows from the first into the second, and nothing marks either as retired. And no run reads either of them : the worker loads the item masters, the logistics, the BOM, the customers and the scenario, and no disruption table is in that list. Until September 2026 a disruption added from a network map's dialog was written to the second table set and to a new scenario — and the table half never changed a simulation. The dialog now writes only the scenario's schedule , to a new scenario started from the validated baseline or to one you already have, and it checks the target first: the engine disrupts a supplier of the project or the plant, and says so before anything is saved. So the product writes one model,…"
+   "text": "Disruptions A disruption is something that goes wrong in a run: a supplier or your plant delivers late, or less, for some weeks."
   },
   {
    "id": "docs/disruptions#the-live-one",
    "source": "docs",
-   "title": "Disruptions — The one the engine reads: a scenario's own schedule",
+   "title": "Disruptions — Add a disruption",
    "ref": "/docs/disruptions#the-live-one",
-   "text": "A list of events on the scenario, each naming what is hit, the day it starts, how many days it lasts and how hard it is. It travels with the run and is the only disruption the engine acts on. Everything about how those four numbers are interpreted — which targets resolve, how days become weeks, what a magnitude at or above 100% does, and the five-event cap — is on Stress tests , because that is the page a reader arrives at with a schedule already written for them. Read it before you write one by hand. A start can be entered three ways — a run week, an ISO 8601 calendar week (weeks start Monday; some years have a week 53) or a date — and all three go through the project's simulation start, which is run week 0: run week t is the seven days from the start plus 7· t . The engine runs whole weeks, so a date lands in the run week that contains it, and the line under the field always states all three readings. What you typed is kept beside the run week; if the project start later changes, the event says so and offers to keep its run week or move to what you entered — it never moves by itself. Without a simulation start only the run week can be entered. The engine has a second calendar for demand — the earliest forecast period — and the editor says when the two differ. A run records the date of its week 0 when it is dispatched, so later edits to the project start never re-date it. Run…"
-  },
-  {
-   "id": "docs/disruptions#the-original",
-   "source": "docs",
-   "title": "Disruptions — The first table — one row per affected node",
-   "ref": "/docs/disruptions#the-original",
-   "text": "One disruption applied to one node of one project: a capacity cut, a delay, or both. The ORIGINAL disruption shape, superseded in design by the disruption_scenario_* profile/target/effect/setting split but never migrated — both are live and neither reads the other. Everything about one disruption lives on one row: which node, how much capacity is lost, how much delay is added. It is the simpler thing to write and the harder thing to extend — a disruption that hits an edge rather than a node has nowhere to go. id uuid Surrogate key. The natural key is below; this is what the child rows reference. project_id uuid The project this row belongs to. plant_name text The plant this scenario belongs to, by display name. A project has one plant_name, so this is a denormalised copy of projects.plant_name rather than a second identity. node_id text The node the disruption is applied to, by its display id — the same string the network pages use. Not a uuid and not a foreign key: a scenario may name a node that no longer exists in the graph, and deleting it silently would lose the decision. scenario_name text What the person called this scenario. Not unique — see natural_key_unique below, which is the surrogate id and nothing else. capacity_reduction_percent numeric How much of the node's capacity the scenario removes. A PERCENT, not a fraction: the column name says so and the default of 0 …"
+   "text": "1 Open the stage Simulation Lab › your scenario › 2 Recovery playbook Choose Add disruption event under Disruption schedule . 2 Who and what Disrupted node : your plant or one of your suppliers. Effect : Lead-time delay or Capacity reduction ; the next section helps you choose. 3 When and how long Disruption event start time is a week of the run. Week 0 is the first week of the project, so week 16 of a project that starts on 1 January begins on 23 April. Disruption event duration is 1 to 52 weeks. 4 How much Only for a capacity reduction: Capacity lost in percent. The line below repeats it the other way round: “20% of the node's weekly capacity remains.” You should see the event as one line, for example “Capacity reduction 80% · Supplier S-BOARD · weeks 16–19”. A scenario can have up to five events. If two of them hit the same place in the same week, only the stronger one counts; they are not added up."
   },
   {
    "id": "docs/disruptions#the-split",
    "source": "docs",
-   "title": "Disruptions — The second table set — a profile, and three tables under it",
+   "title": "Disruptions — Late or less?",
    "ref": "/docs/disruptions#the-split",
-   "text": "The same idea, normalised. A profile is the disruption; three tables under it say what it hits, what it does, and how it is simulated. A profile deleted takes all three with it, so one action by a person removes rows from four tables. disruption_scenario_profiles the header — what the disruption is called, when it starts and ends id uuid Surrogate key. The natural key is below; this is what the child rows reference. project_id uuid The project this row belongs to. plant_name text The plant this scenario belongs to, by display name. A project has one plant_name, so this is a denormalised copy of projects.plant_name rather than a second identity. scenario_name text What the person called this profile. Not unique — two profiles may share a name, and the surrogate id is the key. status public.disruption_status draft , active or archived , as the disruption_status enum. CHECKed by the type rather than by a constraint, so an unknown value is refused at cast time. description text Free text the person wrote. Never parsed. tags text[] Free-form labels. No vocabulary and no validation — a tag is whatever was typed. organization text The tenant's DISPLAY NAME, carried on every row of this vintage. uuid- identity (G1) says a displayable name is never a join key: nothing joins on this, and organization_id is the identity. Kept because the rows exist. created_by uuid The user who created t…"
+   "text": "Lead-time delay: the goods exist, but they do not come A closed port, a strike, a border. Nothing arrives in these weeks, and in the first week afterwards everything arrives at once. For the plant it means that nothing is produced in these weeks. Capacity reduction: less can be made A fire, a broken machine, missing staff. The supplier ships at most the rest of its weekly capacity. What it owes you follows later, at the speed of its normal capacity. Three kinds of trouble, four weeks each The same four weeks, three different results. Each row is one run of the example project. When a supplier fails, the customer notices it two weeks later: in the first week the last full delivery still arrives, in the second your stock helps out. When the plant stops, the customer goes short in the same week, because the example project keeps no finished units."
+  },
+  {
+   "id": "docs/disruptions#the-original",
+   "source": "docs",
+   "title": "Disruptions — How much and how long",
+   "ref": "/docs/disruptions#the-original",
+   "text": "A cut hurts only when the rest is less than you need. S-BOARD can ship 150 boards a week and you need 100. So a cut of up to one third changes nothing. Above that, lost sales grow in step: Capacity lost, 4 weeks Fill rate Lost sales 30% 100% €0 40% 99.4% €1,800 60% 97.7% €7,200 80% 96.0% €12,600 Your stock covers one week. With a cut of 80%, each further week costs €4,200: the customer gets 30 units instead of 100, and a unit is worth €60. “Recovery” is the time from the start of the disruption until deliveries are back to normal. Length Fill rate Lost sales Recovery 1 week 100% €0 0 weeks 2 weeks 98.7% €4,200 3 weeks 4 weeks 96.0% €12,600 5 weeks 8 weeks 90.6% €29,400 9 weeks 12 weeks 85.2% €46,200 13 weeks"
+  },
+  {
+   "id": "docs/disruptions#start-week",
+   "source": "docs",
+   "title": "Disruptions — Choose the start week",
+   "ref": "/docs/disruptions#start-week",
+   "text": "Not in the warm-up. The engine then moves the start to the first week that counts, and cannot tell you how long the recovery takes. A few weeks after the warm-up , so that the result has a “before” to compare with. A new event starts four weeks after it. Not at the end. A run of 65 weeks with a warm-up of 8 counts the weeks 8 to 59. The same cut in weeks 58 to 61 shows a fill rate of 100%, because the customer goes short only from week 60. Scenarios shows which weeks count."
+  },
+  {
+   "id": "docs/disruptions#demand",
+   "source": "docs",
+   "title": "Disruptions — When demand changes instead",
+   "ref": "/docs/disruptions#demand",
+   "text": "Below the schedule there is a second list, Changes in customer demand . Pick a product under Add a change for and choose Add . The card says in words what you set: “All customers order 50% more P-CONTROL in weeks 12–19.” You can change the customer, the start week, the length and the size: 50 means half as much again, −100 means no orders at all. In the example project the plant can make 150 units a week and the customer normally orders 100. For four weeks from week 16, up to 50% more is no problem. With 60% more, sales of €2,400 are lost; with twice the demand, €12,000. A scenario can hold up to ten such changes, together with disruptions or without."
+  },
+  {
+   "id": "docs/disruptions#what-goes-wrong",
+   "source": "docs",
+   "title": "Disruptions — What goes wrong",
+   "ref": "/docs/disruptions#what-goes-wrong",
+   "text": "The disruption changes nothing There are four usual reasons. Your stock covers it. The rest of the capacity is still enough. The weeks do not count (see above). Or you are looking at the result from before the change: run again. “This supplier has no weekly capacity, so the engine runs a capacity reduction as a lead-time delay.” The capacity of this supplier is blank, which means unlimited, and 80% less of unlimited is still unlimited. So the run stops the supplier completely. Fill in its capacity if you want a partial cut. The pre-run check says the same with other words. “Inside the 8 wk warm-up, which no KPI measures — the engine moves it to week 8 and cannot measure recovery for it.” Choose a later start week, for example 12 or 16. “Starts on the first measured week — no pre-disruption week, so recovery (TTR/TTS) is not measured.” There is no normal week before the disruption to compare with. Start at least one week later. “No supplier or plant named “S-OLD” in this project's data — this event is skipped.” The supplier no longer exists under this code. Choose another one under Disrupted node. “The scenario has 6 disruption events; the engine runs the first 5 and drops 1.” Remove an event, or spread the events over two scenarios. Calendar week and Date are grey That is a known fault: they stay grey even when the project has a start date. Count the weeks from the start of th…"
   },
   {
    "id": "docs/disruptions#related",
    "source": "docs",
-   "title": "Disruptions — Related",
+   "title": "Disruptions — Next",
    "ref": "/docs/disruptions#related",
-   "text": "Scenarios · Recovery playbooks · Stress tests · The policy catalog Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Recovery playbooks A response is what you do when something goes wrong: order elsewhere, hold more stock, work overtime. This page shows which one helps against what. Reading your results Check the run first, then the assumptions, then read service, cost and how sure you can be."
   },
   {
    "id": "docs/recovery-playbooks",
    "source": "docs",
    "title": "Recovery playbooks",
    "ref": "/docs/recovery-playbooks",
-   "text": "Recovery playbooks What the chain does once something has already gone wrong — the six levers, which of them reach the engine, and how a playbook is reused."
+   "text": "Recovery playbooks A response is what you do when something goes wrong: order elsewhere, hold more stock, work overtime. This page shows which one helps against what."
   },
   {
    "id": "docs/recovery-playbooks#what-it-is",
    "source": "docs",
-   "title": "Recovery playbooks — Recovery is a different question from resilience",
+   "title": "Recovery playbooks — Which response helps against what",
    "ref": "/docs/recovery-playbooks#what-it-is",
-   "text": "A resilient chain absorbs a shock. A recovery playbook is what you do when it did not. Most policy decisions are about standing posture — how much stock, how many suppliers, how much slack. A playbook is conditional: if this happens, do that . It costs nothing while nothing is wrong, which is exactly why it is easy to leave un-thought-through. A playbook lives on stage 2 of Simulation Lab , beside the disruption schedule it responds to. The master switch above the strategies turns the whole thing off: with it off, disruptions hit raw and nothing mitigates. 2 of the 5 strategies do not reach the engine Backup supplier and Safety stock can be switched on, can carry parameters, are saved with the scenario and are shown as enabled — and the model mapper has no branch for them, so they change no number in the run. This is not a guess about implementation depth: the same list on the policy grid was already narrowed to what the engine maps, and these are not on it. Two screens, two lists, and nothing comparing them until this page did. Several of the built-in policy presets turn Backup supplier or Safety stock on. A preset is not wrong for doing so — the intent is recorded — but a run under one of them is not running the lever the preset's note describes."
+   "text": "What goes wrong What helps A supplier ships less Backup supplier, Safety stock A supplier ships late Backup supplier, Safety stock, Expedite Two products need the same scarce material The same, and Material reallocation Customers order more than the plant can make Overtime The plant stops None of the five. Only finished units in stock help; you set them on the plant stage . The numbers for the disruption of the tutorial, S-BOARD ships 80% less in weeks 16 to 19. One response is switched on at a time. The result Cost of resilience is the sum of both columns. Response Lost sales It costs None €12,600 €0 Backup supplier, 1 week away €0 €1,200 Backup supplier, 2 weeks away €6,000 €1,200 Safety stock, 28 days of boards from week 10 €0 €308 Overtime production €12,600 €0 Expedite shipments €12,600 €0 The backup supplier sells a board for €24 instead of €20. If the plant stops for the same four weeks, sales of €24,000 are lost, whatever you switch on here. If the product is made to stock, with 500 finished units on the shelf, nothing is lost."
+  },
+  {
+   "id": "docs/recovery-playbooks#turn-on",
+   "source": "docs",
+   "title": "Recovery playbooks — Switch a response on",
+   "ref": "/docs/recovery-playbooks#turn-on",
+   "text": "1 Open the stage Simulation Lab › your scenario › 2 Recovery playbook Scroll down to Response strategies . Recovery enabled above it must be on; when it is off, no response works. 2 Click the name of a response For example Safety stock . Its fields open. You should see a tick in the small box beside the name. 3 Fill in the fields and run Switch on one response at a time, each in its own copy of the scenario. Then you see what each of them is worth."
   },
   {
    "id": "docs/recovery-playbooks#the-levers",
    "source": "docs",
-   "title": "Recovery playbooks — The 5 strategies",
+   "title": "Recovery playbooks — The five responses",
    "ref": "/docs/recovery-playbooks#the-levers",
-   "text": "Which levers reach the engine Two of the six change no number in the run, and two of the engine's plugins cannot be reached from this screen at all. The lists disagree in both directions. Each one is a switch, and turning it on reveals its own parameters. The parameters are what the strategy costs or how fast it works — they are not thresholds for when it fires, which is the trigger block above them. Backup supplier saved, not simulated While a supplier is disrupted, reroute its materials' orders to another qualified supplier (P-S.1). Backup supplier lead time weeks · starts at Leave blank to use each backup lane's own lead time; a number overrides every backup's (Ts') Safety stock saved, not simulated Hold extra cover for the disrupted supplier's materials between two weeks, its holding cost charged only then (P-P.3). No parameters — it is on or it is off. Overtime production reaches the engine Activate overtime shifts when the revenue gain exceeds the overtime cost (P-P.5). Overtime cost % of product price · starts at 5 Additional cost per unit produced during overtime shifts (Cop) Material reallocation reaches the engine Revenue-maximising material allocation LP over a rolling planning horizon during a disruption (P-P.9). Planning horizon weeks · starts at 4 Rolling window for the material-allocation LP (W) Annual planning labor cost € · starts at 6240 Indirect labor cost f…"
+   "text": "Backup supplier While a supplier is disrupted, the orders go to another supplier of the same material. If your files hold no second supplier, choose Enter a backup supplier and type its name, lead time, unit price and capacity. Backup supplier lead time replaces the lead time of every backup, 1 to 26 weeks; leave it empty to keep each one's own. Safety stock Extra stock of one material between two weeks, on top of the safety stock in your policies. Type Days of cover (up to 84), then Start week and End week ; the end week itself does not count any more. You pay for holding it only in these weeks. It does nothing for a material that is ordered by MRP. Overtime production The plant makes up to half as much again as its capacity when the extra sales are worth more than the overtime. It helps during a peak in demand, and most of all when customers wait ( Backorder on), because the plant can then catch up. Overtime cost starts at 5% of the product price; 1 to 25% are possible. Material reallocation When a material is scarce, it goes to the products that bring the most money. It needs at least two products that share a material. Planning horizon starts at 4 weeks (1 to 13), and Annual planning labor cost at €6,240; the part for the disrupted weeks is added to the cost. Expedite shipments Goods that are already on their way come faster, for an extra price. It helps when a supplier is…"
+  },
+  {
+   "id": "docs/recovery-playbooks#start-early",
+   "source": "docs",
+   "title": "Recovery playbooks — Extra stock needs time",
+   "ref": "/docs/recovery-playbooks#start-early",
+   "text": "The safety stock of the table above works only because it starts in week 10, six weeks before the trouble. S-BOARD can ship 150 boards a week and you use 100, so at most 50 a week can be put aside. Extra stock needs time The supplier fails in week 16. Stock that starts one week before comes too late; six weeks before is early enough. The form proposes a start that is too late here For a disruption in week 16 it fills in week 15, one lead time before. In the example project that saves only €1,800 of €12,600. Move the start week forward until the result no longer improves."
+  },
+  {
+   "id": "docs/recovery-playbooks#agents",
+   "source": "docs",
+   "title": "Recovery playbooks — Coordinating agents",
+   "ref": "/docs/recovery-playbooks#agents",
+   "text": "Below the responses there is one more switch, Coordinating agents . It lets simulated departments and suppliers plan together every week, and it has many settings of its own. Leave it off for your first scenarios. While it is on, the agents look for other suppliers themselves, and the response Backup supplier is not used."
   },
   {
    "id": "docs/recovery-playbooks#playbooks",
    "source": "docs",
-   "title": "Recovery playbooks — Saving one as a playbook",
+   "title": "Recovery playbooks — Use the same responses again",
    "ref": "/docs/recovery-playbooks#playbooks",
-   "text": "The set of strategies and their parameters is a playbook , and a playbook is reusable across scenarios. The picker above the strategies offers system playbooks — supplied with the product, not editable — and your project's own. Once a scenario is linked to a playbook, the picker tracks whether the scenario still matches it and marks it modified when it does not. From there you can save the changes back into a playbook you own, save as a new one, or reset the scenario to the playbook. Somebody else's playbook, and every system one, is read-only: you save a copy rather than editing theirs. Project-level recovery settings sit underneath all of this. A scenario's settings are overlaid on the project's, so a scenario that has never been touched inherits the project's posture rather than starting empty — and the stage rail's lever count is the count of the merged result, not of the scenario's own overrides. The engine declares the playbook policy and does not implement it yet P-X.1 is planned in the engine's own catalog. Firms execute SEQUENCED responses — detect → expedite → backup → overtime — gated by triggers and budget. Composes enabled policies; replaces flat recovery lists. Hook: PH-20 (evaluation) + delegated. That is a separate question from the 3 strategies above, which do reach the engine through their own plugins. It is read from the catalog rather than stated here, so t…"
+   "text": "Copy the scenario: the symbol ⧉ in its row makes a copy with all its responses. The page also offers Save as new , which should store your choice as a playbook for other scenarios. At the moment this does not work: the application answers “Not signed in”, and the list of ready-made playbooks is empty."
+  },
+  {
+   "id": "docs/recovery-playbooks#what-goes-wrong",
+   "source": "docs",
+   "title": "Recovery playbooks — What goes wrong",
+   "ref": "/docs/recovery-playbooks#what-goes-wrong",
+   "text": "The run fails: “backup_supplier is infeasible: no enabled material has an alternative qualified source (all single-sourced)” Backup supplier is on, but there is no second supplier. The form already says so: “No backup supplier on file.” Choose Enter a backup supplier , or switch the response off. “Safety stock is on but no material has a buffer window — nothing changes” Type the days of cover and both weeks for at least one material, then run again. “the inventory policy is MRP, which plans from the BOM and does not read reorder levels” The extra stock has no effect on materials that are ordered by MRP. Raise their safety stock on the supplier stage instead. A response changes nothing Look at the first table: it may be the wrong one for this trouble. Then check that Recovery enabled is on, and that you ran the scenario again after the change."
   },
   {
    "id": "docs/recovery-playbooks#related",
    "source": "docs",
-   "title": "Recovery playbooks — Related",
+   "title": "Recovery playbooks — Next",
    "ref": "/docs/recovery-playbooks#related",
-   "text": "Disruptions is what a playbook responds to · Simulation Lab stage 2 is where both live · How policies work is the other recovery list · The policy catalog has every policy's status · Experiments & comparison is how to tell whether a playbook helped. Edit one at /simulation-lab , stage 2. Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reading your results Check the run first, then the assumptions, then read service, cost and how sure you can be."
   },
   {
    "id": "docs/experiments-and-comparison",
    "source": "docs",
    "title": "Experiments & comparison",
    "ref": "/docs/experiments-and-comparison",
-   "text": "Experiments & comparison Ask one question per comparison and preserve the evidence needed to attribute the difference."
+   "text": "Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance."
   },
   {
    "id": "docs/experiments-and-comparison#what-an-experiment-is",
    "source": "docs",
-   "title": "Experiments & comparison — Choose the question first",
+   "title": "Experiments & comparison — One question, one change",
    "ref": "/docs/experiments-and-comparison#what-an-experiment-is",
-   "text": "Baseline versus disruption estimates the disruption's impact. Disruption without a buffer versus the same disruption with a buffer estimates the buffer's effect. Comparing baseline directly against disruption plus a new policy changes two causes and does not isolate either. Keep the comparison attributable Illustration. A passing comparison gate still requires a review of inputs and assumptions. The control-unit tutorial follows this three-run design. Duplicate a scenario, change one factor, retain the original and give the new scenario a name describing its difference."
-  },
-  {
-   "id": "docs/experiments-and-comparison#the-four-conditions",
-   "source": "docs",
-   "title": "Experiments & comparison — What the comparison checks",
-   "ref": "/docs/experiments-and-comparison#the-four-conditions",
-   "text": "Open Simulation Lab → Compare and choose a baseline from scenarios with completed, non-exploratory results. Every other scenario with results becomes a column in the comparison matrix, checked against that baseline separately. Use the chips to include scenarios, rank by a KPI, and select a column to inspect its full table. On a phone, use the ranked list. If every run is exploratory, first run a Validated Model through Policies → Run & Validate. A column is a paired experiment when four conditions hold: common random numbers are enabled with matching seed specifications; both runs record the same engine, or two versions whose change record says results unchanged for every version between them (a note names both); both runs record which data they read; and exactly one of four components differs — the data version, the policy version, the world fingerprint (horizon, time step, demand model) or the disruption schedule. Its cells are CRN-paired differences, and only such a column can be marked best. Any other pair — a different engine version, a different data version together with new policies, mismatched seeds — is still compared, but marked not like-for-like on its chip, its column and its full table, and listed beneath the matrix with every reason: which components differ (and, for the world, which fields), how the engines differ and what the change record says lies between th…"
+   "text": "Ask one question per comparison. “What does the disruption cost?” compares the run without the disruption and the run with it. “What does the safety stock bring?” compares two runs with the same disruption, one with the stock and one without. One change per comparison The three runs of the tutorial. Compare neighbours, and each difference has one cause. Comparing the first run with the third would say “no difference”, although two things changed. You would not learn that the disruption costs €12,600, nor that the stock prevents it."
   },
   {
    "id": "docs/experiments-and-comparison#review-protocol",
    "source": "docs",
-   "title": "Experiments & comparison — Check what the screen cannot decide for you",
+   "title": "Experiments & comparison — Compare two scenarios",
    "ref": "/docs/experiments-and-comparison#review-protocol",
-   "text": "Confirm dataset versions and the exact inputs behind each run. A changed price, BOM or capacity is a model change even when the label looks familiar. Use the same warm-up and measurement window for a policy-effect question. Confirm the event and enough recovery time are inside the window. Use completed replications with matched seeds. Read the actual paired count; the requested count can differ from the completed count. Review conversion notes on both runs. A new fallback or clamped setting may be another changed factor. Specify the practically important difference before choosing more replications. Do not keep sampling solely until a preferred result becomes significant."
+   "text": "1 Run every scenario you want to compare Simulation Lab › 3 Run If you changed a scenario after its last run, run it again. The table always shows the last run. 2 Open the comparison and choose what to compare with 5 Compare › Baseline The baseline is the scenario that answers “compared with what?”. For the second question above it is “Board disruption”, not your model. You should see one column for the baseline and one for every other scenario. 3 Add exploratory runs, if you need them The table lists the runs of one model. Tick include other models (labelled) to see exploratory runs and runs of other models too. 4 Look at one scenario in detail Click the heading of its column. The table further down then lists every measure of the baseline and of this scenario side by side."
   },
   {
    "id": "docs/experiments-and-comparison#reading-the-table",
    "source": "docs",
-   "title": "Experiments & comparison — Read the difference and its interval",
+   "title": "Experiments & comparison — Read a column",
    "ref": "/docs/experiments-and-comparison#reading-the-table",
-   "text": "The comparison uses measures present on both sides. Paired differences compare matched replication results before summarizing their uncertainty. They can be more precise than subtracting two unrelated run means. Overlapping intervals on the two means do not by themselves decide the paired test. Each scenario–KPI cell is a separate test. Looking across many cells increases the chance of a chance finding; select the primary outcome in advance and confirm a promising response with an independent experiment. The matrix does not directly test challengers against each other. A winner is meaningful only for a measure with a defined direction and a paired interval supporting that direction. Inventory and utilization are trade-offs, not quantities always improved by increasing or decreasing them. An unpaired, independent or inconclusive result should be reported as such. For a toy example, B serving five additional units every week may improve service, but if the response adds large holding cost the commercial decision can still be unattractive. Report service, loss, cost and the assumptions used to value them."
+   "text": "Each cell has two numbers: on top the difference from the baseline with its range, below it the average of the scenario itself. This is run 3 of the tutorial with run 2 as the baseline: Measure Difference Run 3 itself Fill rate +4.04% ± 0.00% 100% Lost sales −€12,600 ± €0 €0 Material inventory +€11,515 ± €0 €15,940 Cost of resilience −€10,200 ± €0 €2,400 Time to recover −5.0 ± 0.0 weeks 0 weeks So 28 days of safety stock prevent €12,600 of lost sales and cost €2,400 a year to hold, and €11,515 more is tied up in material. Whether that is worth it is your decision. ± after the difference How sure the difference is. In the tutorial it is 0, because nothing varies. If the customer orders up to 30% more or less, Base stock instead of Min-max brings +2.5% ± 0.6 with 10 repeats: the true difference very likely lies between 1.9 and 3.1. Colour Green is better, red is worse. A difference stays grey when its range contains 0, or when more is neither better nor worse. “4 better · 4 changed · 6 within noise” The summary above a column. changed means different, but neither good nor bad, for example more stock. within noise means that the difference may be chance. More repeats can settle it: how many? “not measured” One of the two scenarios has no value here. Without a disruption, for example, there is no time to recover."
+  },
+  {
+   "id": "docs/experiments-and-comparison#the-four-conditions",
+   "source": "docs",
+   "title": "Experiments & comparison — “not like-for-like”",
+   "ref": "/docs/experiments-and-comparison#the-four-conditions",
+   "text": "The application calls two runs like-for-like when they met the same random demand and differ in exactly one of four things: data, policies, run window or disruption. If not, it still shows the numbers, but writes not like-for-like above the column and why: “… differ — the difference cannot be attributed to one of them; isolate one component for a paired experiment” Two things changed, for example your data and your policies. Make a run in between that has only one of the two changes. “both runs share the same data, policies, world and disruptions — nothing to compare” You see this when the two scenarios differ only in a response or in a change of demand. The averages and the differences are right; the application only does not count this as one of the four things. It shows a wider range than necessary and leaves the scenario out when it marks the best one. “seed spec differs (1 vs 42) — the runs are not CRN-paired”, or “common random numbers are off” The two scenarios met a different random demand. Give both the same seed and leave Common random numbers on ( settings ), then run again. “No baseline: every scenario with results ran exploratory” An exploratory run cannot be the baseline. Run your model or one of its scenarios without the tick at Exploratory run (unvalidated) , and choose that as the baseline. “… re-run one side for a paired experiment” One result comes from an o…"
   },
   {
    "id": "docs/experiments-and-comparison#scope",
    "source": "docs",
-   "title": "Experiments & comparison — Application workflow versus engine library",
+   "title": "Experiments & comparison — Before you decide",
    "ref": "/docs/experiments-and-comparison#scope",
-   "text": "This guide describes the reachable baseline-versus-many view, whose tests remain pairwise. The repository also contains an experiment-designer component and engine-library stress/synergy functions; their presence alone does not make them application features. Use the documented application controls or the separately documented Python interfaces. Next: seeds and precision , KPI definitions and exporting evidence ."
+   "text": "Look at service and cost together. A higher fill rate that is paid for with too much stock is not a better plan. Try the other disruption, too. A stock of boards helps when the board supplier fails. It does nothing when the plant stops. The comparison is as good as the model. It says what would happen in your model, with your numbers. Known limits says what a run leaves out. There is no export on this screen To take the numbers along, export the results of each run: Verifiable exports . For researchers: how the range is calculated For a like-for-like pair the range is the 95% confidence interval of the mean of the paired differences, one per repeat: mean ± t · s / √n with n − 1 degrees of freedom. It needs at least two repeats. For all other pairs it is Welch's interval for the difference of two independent means. In the example above, pairing gives ± 0.6 where the independent interval gives ± 0.8. Each interval stands for itself. If you compare many scenarios and measures, some differences will look sure by chance alone."
+  },
+  {
+   "id": "docs/experiments-and-comparison#related",
+   "source": "docs",
+   "title": "Experiments & comparison — Next",
+   "ref": "/docs/experiments-and-comparison#related",
+   "text": "Reading your results Check the run first, then the assumptions, then read service, cost and how sure you can be. Seeds, replications & confidence Your demand is never the same twice, so a run is repeated. This page shows how to read the ± behind a result, and how many repeats you need."
   },
   {
    "id": "docs/seeds-replications-confidence",
    "source": "docs",
    "title": "Seeds, replications & confidence",
    "ref": "/docs/seeds-replications-confidence",
-   "text": "Seeds, replications & confidence Separate random-run precision, startup effects and uncertainty about the real supply chain."
-  },
-  {
-   "id": "docs/seeds-replications-confidence#seeds",
-   "source": "docs",
-   "title": "Seeds, replications & confidence — Seeds and common random numbers",
-   "ref": "/docs/seeds-replications-confidence#seeds",
-   "text": "A seed identifies a random stream within a particular implementation. Keep the engine build, inputs and protocol as well as the seed; the seed alone is not a promise of identical output across every version and environment. Common random numbers help compare alternatives under coordinated demand and supply draws. Keep the same seed specification in both scenarios. The comparison panel checks this before presenting a paired result. Why one run is not an answer The same model, different draws. The band is the answer; the line alone is not — and where two bands overlap, the better-looking mean is not yet a better model."
+   "text": "Seeds, replications & confidence Your demand is never the same twice, so a run is repeated. This page shows how to read the ± behind a result, and how many repeats you need."
   },
   {
    "id": "docs/seeds-replications-confidence#replications",
    "source": "docs",
-   "title": "Seeds, replications & confidence — How many replications?",
+   "title": "Seeds, replications & confidence — Why a run is repeated",
    "ref": "/docs/seeds-replications-confidence#replications",
-   "text": "A replication is one simulated realization. Replications measure variation caused by the model's random inputs. More replications can improve precision, with additional compute cost, but there is no universally sufficient count. Use the convergence view and adopted validation settings. Decide what difference matters for your decision, then ask whether the interval is narrow enough to distinguish it. For a deterministic teaching model, three identical replications exercise the workflow but add no empirical evidence about real-world variability."
-  },
-  {
-   "id": "docs/seeds-replications-confidence#warmup",
-   "source": "docs",
-   "title": "Seeds, replications & confidence — Warm-up and the measurement window",
-   "ref": "/docs/seeds-replications-confidence#warmup",
-   "text": "Opening inventory and an initially empty pipeline can influence early weeks. Excluding warm-up can help study ongoing operations. If the question is specifically about startup or recovery from an empty system, excluding it can remove the phenomenon you wanted to study. The application supports adopted validation settings and manual warm-up. Keep the same adopted window across controlled variants unless window length is the experimental factor. Inspect the actual engine window: it is distinct from the full horizon and can be limited or shortened."
+   "text": "In real life no two years are alike. If your demand or your lead times vary (you set that in the policies ), the application plays the same year several times, each time with other random values. One such year is a replication ; this manual also says “repeat”. An example: the disruption of the tutorial, but the customer orders up to 30% more or less each week. The first three repeats end with a fill rate of 96.2%, 95.8% and 94.6%. The supply chain is the same in all three, only the weekly orders differ. More repeats, narrower range The years stay as different as they are. What gets better is how well you know their average. If nothing varies, as in the tutorial itself, all repeats are equal. Then 3 are more than enough and every range is ± 0."
   },
   {
    "id": "docs/seeds-replications-confidence#confidence",
    "source": "docs",
-   "title": "Seeds, replications & confidence — What the interval means",
+   "title": "Seeds, replications & confidence — Read the ±",
    "ref": "/docs/seeds-replications-confidence#confidence",
-   "text": "A confidence interval describes uncertainty in an estimated model quantity from finite replications. The min/max range instead describes observed extremes in those replications. Neither is a complete prediction interval for every possible future business outcome. Precision is not validity A narrow interval can coexist with a wrong demand mean, missing common supplier, incorrect BOM or unrealistic capacity. Review inputs and conversion notes, compare against observations where available, and test plausible alternative assumptions. A zero-width interval in the deterministic tutorial reflects its assumptions. If time to recover is censored because recovery was not seen before the window ended, report that limit; do not replace it with zero. If no demand exists in the measured window, fill rate is unavailable. Next: model validation and controlled comparison ."
+   "text": "“95.5% ± 0.8” means: the average of these 10 repeats is 95.5%, and with more and more repeats the average would very likely settle between 94.7% and 96.3%. “Very likely” stands for 95%. It does not mean that every year ends between these two values. The ten repeats themselves lie between 93.6% and 97.2%. For a single bad year look at the columns Min and Max in the results. A narrow range is not a correct result The range only tells you how much chance is left in the average. If a capacity or a lead time in your data is wrong, 200 repeats give you a very exact wrong number. Model validation is the check for that."
+  },
+  {
+   "id": "docs/seeds-replications-confidence#how-many",
+   "source": "docs",
+   "title": "Seeds, replications & confidence — How many repeats do you need?",
+   "ref": "/docs/seeds-replications-confidence#how-many",
+   "text": "Repeats Fill rate Good for 3 95.5% ± 2.1 A first look, or when nothing varies 10 95.5% ± 0.8 Everyday work 30 95.9% ± 0.4 A decision, or a figure for a report For half the range you need about four times as many repeats. The best test is your own question. Is the difference between two scenarios larger than its range? Take 7 days of safety stock on the boards: with 3 repeats it brings +1.4% ± 4.2, which could be nothing at all. With 10 repeats it is +2.0% ± 0.9, and the answer is clear. You set the number in Policies, in step 2 of Run & validate , and new scenarios take it over. To change it in one scenario, unlock its settings ."
+  },
+  {
+   "id": "docs/seeds-replications-confidence#seeds",
+   "source": "docs",
+   "title": "Seeds, replications & confidence — What the seed does",
+   "ref": "/docs/seeds-replications-confidence#seeds",
+   "text": "The seed is the number from which the random values are made. The same seed gives the same result , today and next month, as long as data, policies and engine are the same. So write it down with your result. Give all scenarios you compare the same seed. Then each of them meets the same good and bad weeks, and the difference between them comes from your change, not from luck. New scenarios have the seed of your model. To test whether a finding depends on luck, run it again with another seed. In the example, seed 7 gives 95.8% ± 0.9 with 10 repeats, seed 42 gives 95.5% ± 0.8. The two agree."
+  },
+  {
+   "id": "docs/seeds-replications-confidence#warmup",
+   "source": "docs",
+   "title": "Seeds, replications & confidence — Why the first weeks do not count",
+   "ref": "/docs/seeds-replications-confidence#warmup",
+   "text": "A run begins with the stock you typed, not with the stock your policies would keep. It needs some weeks until the supply chain runs in its normal rhythm. These weeks are the warm-up . They are calculated but left out of every number. Auto-detect in step 3 of Run & validate looks for the right week. Let it work with at least 10 repeats: in the example it finds week 2 from 10 or 30 repeats, but week 15 from only 3. The week also depends on the policies; with Base stock it is week 0. If you compare the two, set the warm-up by hand to the same week in both, long enough for the slower one."
+  },
+  {
+   "id": "docs/seeds-replications-confidence#what-goes-wrong",
+   "source": "docs",
+   "title": "Seeds, replications & confidence — What goes wrong",
+   "ref": "/docs/seeds-replications-confidence#what-goes-wrong",
+   "text": "Every range is ± 0 Either nothing in your data varies, or the run had one repeat only. In the first case the 0 is right. In the second it means “unknown”: use at least 3 repeats. “Need at least 2 completed replications to plot convergence.” The chart shows how the average settles from repeat to repeat, so it needs at least two. Two scenarios differ although I changed nothing They have different seeds, or one of them ran with another version of your data. Compare shows both under What each run used . For researchers: intervals, streams and the automatic warm-up Results and Compare show Student intervals at 95%: mean ± t · s / √n over the repeats, with n − 1 degrees of freedom (t = 2.262 for 10 repeats). The number of repeats is fixed before the run; there is no stopping rule that adds more. Demand and lead times are drawn from separate streams that depend on the seed and the number of the repeat, not on the policies. So repeat 4 of two scenarios with the same seed meets the same demand (common random numbers), and Compare can use paired differences. The automatic warm-up runs the scenario without its events and takes the later week of two methods, MSER-5 and Conway's rule . Goods on the way are already in the pipeline at the start, so the run does not begin with an empty system. More on the methods and their sources is in the engine reference, scsim/docs/statistics.md ."
+  },
+  {
+   "id": "docs/seeds-replications-confidence#next",
+   "source": "docs",
+   "title": "Seeds, replications & confidence — Next",
+   "ref": "/docs/seeds-replications-confidence#next",
+   "text": "Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reading your results Check the run first, then the assumptions, then read service, cost and how sure you can be."
   },
   {
    "id": "docs/stress-tests",
    "source": "docs",
    "title": "Stress tests",
    "ref": "/docs/stress-tests",
-   "text": "Stress tests Seven one-click scenarios — what each one fills in, and which of them your engine will actually act on. Read this first: 5 of the 7 presets cannot reach the engine yet, and the drawer says so The engine disrupts suppliers and the plant — not materials, customers or lanes. A preset whose schedule names one of those ( material:critical , customer:all , edge:inbound , node:nexus ) is disabled in the drawer with this reason rather than launchable: a run whose event was dropped would report the undisrupted baseline under a stress-test name. supplier:primary is different — it is a placeholder the launch resolves to the supplier carrying the largest share of your weekly inbound volume (the resolution is written into the scenario's description), and a project with no inbound lanes gets a refusal, not a hollow scenario. A hand-edited schedule can still name an unresolvable target. The engine drops it and says so in the run's mapping warnings — …targets cannot be disrupted yet (land later in M7) — event skipped for a target kind it does not support, or no supplier or plant named '…' in this project's data — event skipped for a supplier id the project does not have — and that line is the difference between a stress test and an expensive repeat of your baseline. Read the mapping warnings on every stress run before you read its KPIs. A preset whose event was dropped produces r…"
+   "text": "Stress tests A stress test is a scenario with the disruption already filled in. Two of the seven work at the moment; the other five you build by hand in a few minutes."
   },
   {
    "id": "docs/stress-tests#what-the-button-does",
    "source": "docs",
-   "title": "Stress tests — What clicking a preset does",
+   "title": "Stress tests — Start one",
    "ref": "/docs/stress-tests#what-the-button-does",
-   "text": "A preset does not run anything. It creates a scenario with the disruption already filled in, and leaves you on the editor for it. Open Simulation Lab and expand the stress-test drawer above the scenario list. Clicking one creates a new scenario named after the preset — they all begin [Stress] , so they sort together in your list — writes the preset's schedule into it, selects it, and opens its Disruption & recovery pane. You then run it like any other scenario. The new scenario inherits the warm-up length and replication count from your model validation, the same as a scenario you create by hand: a disruption is excluded from the run fingerprint, so a stress scenario shares the baseline's world rather than starting a new one. That is what makes the comparison meaningful — see Seeds, replications & confidence ."
+   "text": "1 Open the list Simulation Lab › Stress-test experiments The box is above your scenarios, on the left. 2 Choose a test Single-supplier outage or Plant shutdown . The others are grey, and a line in red says why. You should see “Stress test ready: Single-supplier outage”, and a new scenario in the list. Its name begins with [Stress] . 3 Open the new scenario and run it Click it in the list; it does not open by itself. The disruption is already filled in, and you can change it in 2 Recovery playbook . Then go to 3 Run . Look at the number of repeats first If you changed your policies after saving your model, the new scenario has 10 repeats and an automatic warm-up instead of the settings of your model. What to do then ."
   },
   {
    "id": "docs/stress-tests#the-presets",
    "source": "docs",
-   "title": "Stress tests — The 7 presets",
+   "title": "Stress tests — The two tests that work",
    "ref": "/docs/stress-tests#the-presets",
-   "text": "Each row below is exactly what the preset writes into the scenario. There is no prose behind it — the schedule is the description, so it is printed rather than summarised. Day numbers count from the start of the simulated window , warm-up included. Single-supplier outage single_supplier_outage Top-volume supplier (resolved at launch) offline for 14 days from day 120, past the default warm-up. supplier:primary starts day 120 lasts 14 days 100% resolved at launch to your top-volume supplier Plant shutdown plant_shutdown Plant production halted for 14 days starting on day 120, past the default warm-up. node:plant starts day 120 lasts 14 days 100% reaches the engine Material shortage material_shortage Critical material inbound capacity reduced 50% for 21 days. material:critical starts day 120 lasts 21 days 50% preset disabled — the engine cannot hit this target yet Lead-time shock lead_time_shock Inbound lane lead time extended 200% for 28 days. edge:inbound starts day 120 lasts 28 days 200% preset disabled — the engine cannot hit this target yet Demand surge demand_surge Aggregate demand +40% for 21 days starting on day 120. customer:all starts day 120 lasts 21 days 40% preset disabled — the engine cannot hit this target yet Multi-hit (compound) multi_hit Supplier outage on day 120, demand surge on day 135. supplier:primary starts day 120 lasts 14 days 100% resolved at launch to …"
+   "text": "Single-supplier outage Your largest supplier delivers nothing in weeks 17 and 18, and everything in week 19. In the example project S-CASE is late: fill rate 98.1%, lost sales €6,000, back to normal after 2 weeks. Plant shutdown The plant makes nothing in weeks 17 and 18. In the example project: fill rate 96.2%, lost sales €12,000, back to normal after 2 weeks. “Largest” means: the most units per week in your inbound file. That is not always the most important supplier. In the example S-CASE is chosen because it ships 200 housings a week and S-BOARD only 100 boards, although the product needs both."
   },
   {
    "id": "docs/stress-tests#making-one-real",
    "source": "docs",
-   "title": "Stress tests — Making a preset actually bite",
+   "title": "Stress tests — Build the others by hand",
    "ref": "/docs/stress-tests#making-one-real",
-   "text": "Click the preset, then edit the target in the scenario's Disruption & recovery pane before you run it. Two kinds of target resolve today: A supplier id from your own data Exactly as it appears in Suppliers or in the supplier_id column of Inbound Logistics . A supplier: prefix is optional — everything before the last colon is discarded, so supplier:ACME-01 and ACME-01 are the same target. It must match the id character for character; there is no fuzzy matching and no lookup by supplier name. The plant Written plant , node:plant or plant: anything. A project models one focal plant, so the engine does not need to be told which. Materials, customers and lanes are not targetable yet. A schedule naming one is accepted by the editor, saved to the scenario and dropped at run time — which is why the warning line matters more here than anywhere else in the product."
+   "text": "The other five are switched off, because the engine cannot carry them out as they are written. You get the same question answered with a scenario of your own. The application can disturb suppliers, the plant and the demand: Material shortage Capacity reduction 50%, 3 weeks from week 17, on the supplier of that material. In the example project the fill rate is then 98.6%, when S-BOARD is the supplier. Lead-time shock Lead-time delay , 4 weeks from week 17, one event for each supplier (at most five). In the example project the fill rate is then 94.2%, with both suppliers late. Demand surge Changes in customer demand , +40%, 3 weeks from week 17. In the example project the fill rate is then 99.2%. Multi-hit (compound) Lead-time delay on your largest supplier, 2 weeks from week 17, and Changes in customer demand , +30%, 2 weeks from week 19. In the example project the fill rate is then 98.1%. Nexus-node attack Lead-time delay , 2 weeks from week 17, on the supplier that is most important in your network . In the example project the fill rate is then 98.1%, when it is S-BOARD. Disruptions explains the fields."
   },
   {
    "id": "docs/stress-tests#what-the-numbers-mean",
    "source": "docs",
-   "title": "Stress tests — What the three numbers actually do",
+   "title": "Stress tests — Good to know",
    "ref": "/docs/stress-tests#what-the-numbers-mean",
-   "text": "The editor takes days and the engine runs in weeks, so each number is converted on the way in, and the conversion is worth knowing before you tune one. Start day → a whole week, rounded Day 30 becomes week 4, and so does day 28. Moving a start by a day or two usually changes nothing at all; moving it by four days can move it a whole week. The earliest a disruption can start is week 1. Duration → whole weeks, 1 to 52 14 days is two weeks; 21 days is three. Anything under about four days rounds to the minimum of one week rather than to nothing, and anything past a year is clamped to 52. Magnitude → a capacity cut below 100%, a full outage at 100% or above Under 100% the target keeps that share of its capacity — 40% means it loses 40% and keeps 60%. At 100% or above it becomes a full outage instead , so the Lead-time shock preset's 200% is not “twice the lead time”: it is a total loss of that target for the window. A partial cut also needs the target to have a finite capacity to cut — a supplier with a blank capacity_per_week is unlimited, so the engine turns the partial cut into a full outage and says so in the warnings. Five events per scenario, and the sixth is dropped A scenario's schedule is read up to five events. A sixth is discarded with a warning naming how many were dropped. Only Multi-hit (compound) ships more than one event, so you will meet this limit only if you bui…"
+   "text": "One test answers one question: what happens if exactly this fails for exactly this long. It does not tell you which failure is the worst. To find your weakest supplier , make one scenario per supplier with the same disruption, run them all and put them side by side in Compare . There is no button that does this for all suppliers at once. Start weeks matter. The same outage can cost more or less when it hits just before or just after a delivery. Try two or three start weeks before you trust a small difference."
+  },
+  {
+   "id": "docs/stress-tests#what-goes-wrong",
+   "source": "docs",
+   "title": "Stress tests — What goes wrong",
+   "ref": "/docs/stress-tests#what-goes-wrong",
+   "text": "“The engine cannot disrupt material targets yet — this run would complete with no disruption at all.” This test is switched off. Build it by hand, as shown above. “Cannot launch this stress test: this project has no inbound lanes to resolve a primary supplier from — upload inbound logistics first.” The application does not know your largest supplier. Upload inbound logistics first. The fill rate stays at 100% Your stock covers the outage. That is a good result, not an error. Make the disruption longer, week by week, until you see what your supply chain can take."
   },
   {
    "id": "docs/stress-tests#what-a-sweep-would-be",
    "source": "docs",
-   "title": "Stress tests — What these are not: a sweep",
+   "title": "Stress tests — The Nexus stress test",
    "ref": "/docs/stress-tests#what-a-sweep-would-be",
-   "text": "Each preset is one disruption at one severity for one duration. It answers “what happens to this chain if that fails”. It does not answer “which failure matters most”, which needs the same run repeated across every supplier, or every severity, and the results ranked. There is no sweep in the product. Comparing a handful of stress scenarios side by side in Experiments & comparison is the nearest thing, and it is a manual one: you create the scenarios, you run them, you read the table."
+   "text": "On the network pages there is a card with the name Nexus node prediction . It shows results that were calculated outside the application, for one project at a time. If it says “Not prepared for this project yet.”, there is nothing to see, and you cannot start it yourself."
   },
   {
    "id": "docs/stress-tests#the-engine-battery",
    "source": "docs",
-   "title": "Stress tests — The engine's own battery — a library, not a feature",
+   "title": "Stress tests — For researchers: test series in the engine library",
    "ref": "/docs/stress-tests#the-engine-battery",
-   "text": "The simulation engine ships a separate stress module declaring 7 sweeps, ST-1 to ST-7, of which 2 have implementations. Nothing in this product calls them. They are importable from the scsim Python package by a researcher running the engine themselves, and there is no screen, endpoint or job that reaches them — so you will not find ST-1 anywhere in the application. They are listed here because the engine is open to anyone who wants to run it directly, and because an earlier version of this page presented them as the product's stress feature. If you are reading this to plan work inside SuReSuite, the seven presets above are the whole of what exists. ST-1 implemented in the library Supplier outage sweep (manuscript): each supplier × LT-extension × Δt {5,8,10}. ST-2 implemented in the library Supplier capacity-cut sweep: each supplier × φ {0.75,0.5,0.25,0} × {4,8} wks. ST-3 declared, no implementation Material shortage sweep (M7: material-scoped capacity). ST-4 declared, no implementation Edge/lane shock (M7: edge split). ST-5 declared, no implementation Demand surge (M7: demand-side events). ST-6 declared, no implementation Compound: ST-1 ∩ ST-5 (M7). ST-7 declared, no implementation Nexus-node attack: top-k ML-critical (M7; ml-service integration)."
+   "text": "The Python library of the engine can run whole series, for example every supplier with several lengths. No screen of the application uses them. Of the 7 series that are planned, 2 exist: ST-1 scsim.stress.run_st1 : every supplier delivers late, for 5, 8 and 10 weeks. ST-2 scsim.stress.run_st2 : every supplier loses 25, 50, 75 and 100% of its capacity, for 4 and 8 weeks. They return one line per case with all measures and a list of the suppliers from the most to the least vulnerable. The engine reference describes them in scsim/docs/stress-tests.md ."
   },
   {
    "id": "docs/stress-tests#related",
    "source": "docs",
-   "title": "Stress tests — Related",
+   "title": "Stress tests — Next",
    "ref": "/docs/stress-tests#related",
-   "text": "Disruptions is the schedule editor these presets write into, and the two table-based disruption models beside it · Simulation Lab is where the drawer lives · Experiments & comparison is how you read several stress scenarios against one baseline · Reading your results is where the mapping warnings appear. Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Disruptions A disruption is something that goes wrong in a run: a supplier or your plant delivers late, or less, for some weeks. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance."
   },
   {
    "id": "docs/product-level-network",
@@ -4717,7 +4850,7 @@
    "source": "docs",
    "title": "Glossary — Orders and stock",
    "ref": "/docs/glossary#orders-and-stock",
-   "text": "Lead time The time from placing an order to its arrival. A run counts it in whole weeks. Production lead time The time from starting a product to having it ready. On hand, in transit Stock on hand has arrived and can be used. Stock in transit has been shipped to you but has not arrived. MOQ Minimum order quantity: the smallest amount you can order at once. When you need less, the order is raised to this amount. Safety stock Extra stock for what you cannot predict: more demand than expected, or a delivery that comes late. Coverage weeks (κ) How many weeks of demand an order should cover on top of the lead time. Reorder point (s, R) The stock level that triggers an order. It counts the stock on hand and what is already ordered. Order-up-to level (S) The level an order fills the stock up to. MRP Material requirements planning: orders follow from what the plant plans to produce in the coming weeks, not from a stock level. Holding cost What it costs to keep one unit in stock for a year, as a share of its value: 0.2 means 20%."
+   "text": "Lead time The time from placing an order to its arrival. A run counts it in whole weeks. Production lead time The time from starting a product to having it ready. Overtime production The plant works longer for some weeks and makes up to half as much again as its capacity, at extra cost. On hand, in transit Stock on hand has arrived and can be used. Stock in transit has been shipped to you but has not arrived. MOQ Minimum order quantity: the smallest amount you can order at once. When you need less, the order is raised to this amount. Safety stock Extra stock for what you cannot predict: more demand than expected, or a delivery that comes late. Coverage weeks (κ) How many weeks of demand an order should cover on top of the lead time. Reorder point (s, R) The stock level that triggers an order. It counts the stock on hand and what is already ordered. Order-up-to level (S) The level an order fills the stock up to. MRP Material requirements planning: orders follow from what the plant plans to produce in the coming weeks, not from a stock level. Holding cost What it costs to keep one unit in stock for a year, as a share of its value: 0.2 means 20%."
   },
   {
    "id": "docs/glossary#demand-and-service",
@@ -4752,14 +4885,14 @@
    "source": "docs",
    "title": "Glossary — From upload to accepted data",
    "ref": "/docs/glossary#data-journey",
-   "text": "Tier A stage in the life of your data: 0 the file, 1 the checked rows, 2 the accepted inputs, 3 what is calculated from them, 4 your decisions, 5 the results. It has nothing to do with supplier tiers. Staged Uploaded and checked, but not yet part of the project. Nothing changes until you promote the rows. Held back A row the upload cannot use. The review states the reason, and the row is not written. Promotion Writing the checked rows into the project. You do it with the button at the end of the review. Natural key The columns that identify a row, such as supplier and material. Uploading the same key again changes that row instead of adding a second one. Canonical The accepted working data of a project, in one set of units. Every run and every view starts from it. Derived Calculated from your data instead of typed by you. Substitution, default The value that stands in for a blank cell. A default is a fixed value. A derived one comes from your other data. Provenance Where a value came from: your file, a calculation, a default, or a cell you changed on the Policies page."
+   "text": "Tier A stage in the life of your data: 0 the file, 1 the checked rows, 2 the accepted inputs, 3 what is calculated from them, 4 your decisions, 5 the results. It has nothing to do with supplier tiers. Staged Uploaded and checked, but not yet part of the project. Nothing changes until you promote the rows. Held back A row the upload cannot use. The review states the reason, and the row is not written. Promotion Writing the checked rows into the project. You do it with the button at the end of the review. Natural key The columns that identify a row, such as supplier and material. Uploading the same key again changes that row instead of adding a second one. Canonical The accepted working data of a project, in one set of units. Every run and every view starts from it. Derived Calculated from your data instead of typed by you. Substitution, default The value that stands in for a blank cell. A default is a fixed value. A derived one comes from your other data. Provenance Where a value came from: your file, a calculation, a default, or a cell you changed on the Policies page. Data trust report A page about one project that says which calculated data is out of date and what the application cannot know."
   },
   {
    "id": "docs/glossary#versions",
    "source": "docs",
    "title": "Glossary — Versions, policies and checks",
    "ref": "/docs/glossary#versions",
-   "text": "Snapshot, frozen A saved copy that never changes. A run works on frozen copies of your data and your policies, so later edits cannot change its result. Dataset version A frozen copy of a project's data. The application takes one for every run on the server. Policy A rule for running the supply chain: when to order, how much to keep in stock, which supplier to use. Policy version A frozen copy of all your policy settings, with a name. The Policies page saves one with Save model version. Override A value you typed on the Policies page for one row. It replaces the value from your file in a run. The file's value stays stored. Validated Model A project whose data, policies and run settings you have checked and saved together. The Simulation Lab runs experiments on it. Engine mapping report The list a run shows of the values the engine had to replace, round or leave out, each with the reason. Hash, fingerprint A short code calculated from some content. The same content always gives the same code, so two versions can be compared without opening them."
+   "text": "Snapshot, frozen A saved copy that never changes. A run works on frozen copies of your data and your policies, so later edits cannot change its result. Dataset version A frozen copy of a project's data. The application takes one for every run on the server. Policy A rule for running the supply chain: when to order, how much to keep in stock, which supplier to use. Policy version A frozen copy of all your policy settings, with a name. The Policies page saves one with Save model version. Override A value you typed on the Policies page for one row. It replaces the value from your file in a run. The file's value stays stored. Validated Model A project whose data, policies and run settings you have checked and saved together. The Simulation Lab runs experiments on it. Exploratory run A run of your present data and policies without a Validated Model behind it. It is marked “unvalidated”, and so is its result. Engine mapping report The list a run shows of the values the engine had to replace, round or leave out, each with the reason. Hash, fingerprint A short code calculated from some content. The same content always gives the same code, so two versions can be compared without opening them."
   },
   {
    "id": "docs/glossary#network-science",

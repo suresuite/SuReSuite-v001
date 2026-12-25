@@ -1,211 +1,225 @@
-// §6.3 section 7 — scenarios. Deepened in WP 5.2j.
+// Experiments, page 2: what a scenario is and what its settings do.
 //
-// Three tables are named by §6.3 (`scenarios`, `sim_scenarios`,
-// `scenario_templates`) and none is described in the contract, so the page had
-// no settings reference and wrote none — correctly, and at 299 rendered words
-// for the screen a user spends most of their configuration time on.
-//
-// The settings ARE declared, twice, next to each other: `ScenarioSetupForm`
-// gives each field its label, its unit and the default key it compares against,
-// and `useScenarios` gives that default's value. `deriveScenarioSetup` joins
-// them, so the reader's name leads and the stored name is translation (§6.1
-// rule 1) without inventing a sidecar the contract has not agreed to.
+// The run window (52 to 520 weeks, 52 measured, 13 kept free at the end) is the
+// engine's own rule in `project_map.py`; the settings without effect were tried
+// one by one with the example project.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
+import {
+  DocPageTitle, Section, P, Bullets, Callout, Defs, QA, Steps, DocLink, RelatedCards,
+} from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
-import { UNDESCRIBED } from "@/components/docs/generated/dataModel.generated";
-import { SCENARIO_SETUP } from "@/components/docs/generated/policy.generated";
-
-const NAMED = ["scenarios", "sim_scenarios", "scenario_templates"];
-
-/** Plain-language defaults, keyed by the stored name so they cannot drift onto
- *  the wrong row. The VALUE is never written here — it is rendered from the
- *  derivation beside this text. */
-const WHAT_IT_DOES: Record<string, string> = {
-  horizon_days:
-    "How long the simulated window is. Everything the run reports is measured inside it, so a horizon shorter than your longest lead time measures a chain that never finished replenishing.",
-  warmup_days:
-    "The point at which the model stops filling its pipes and starts counting. Weeks before it are simulated and excluded from every measure — which is why a result can look nothing like the first ten weeks of its own chart.",
-  warmup_mode:
-    "On auto, the engine detects where the model settled and reports the week it chose. On manual you fix it yourself, and typing a warm-up switches this to manual for you rather than silently overriding your number.",
-  replications:
-    "How many times the same world is run with different random draws. This is the single biggest lever on how much you can trust a difference between two scenarios.",
-  crn:
-    "Common random numbers: two scenarios get the SAME sequence of random draws, so a difference between them is the change you made rather than the dice. Leave it on. Turning it off makes every comparison noisier for no benefit you can see from here.",
-  seed:
-    "Where the random draws start. The same seed reproduces the same run exactly — which is what makes a result you can hand to somebody else. Change it deliberately, to check a finding is not one seed's accident.",
-  stopping_rule:
-    "Run the fixed number of replications, or keep going until the confidence interval is narrow enough. The second costs an unpredictable amount of compute and gives a stated precision.",
-  primary_kpi:
-    "What the run is optimising toward in your reading of it. It picks the banded row in the results table and the measure the convergence plot draws — and four of the five choices name a measure the engine does not write.",
-};
 
 export default function Scenarios() {
-  const owing = [
-    ...new Set(
-      UNDESCRIBED.filter((g) => g.tables.some((t) => NAMED.includes(t.table))).map((g) => g.wp),
-    ),
-  ];
-  const described = NAMED.filter((n) => !UNDESCRIBED.some((g) => g.tables.some((t) => t.table === n)));
-
   return (
     <>
-      <PageTitle lead="Saving a set of conditions so two runs can differ in exactly one way — and every setting that makes one up.">
-        Scenarios
-      </PageTitle>
+      <DocPageTitle slug="scenarios" />
 
-      <Section id="what-a-scenario-is" title="What a scenario is">
-        <Key>
-          The conditions a run happens under, separated from the model it happens to.
-        </Key>
+      <Section id="what-a-scenario-is" title="What a scenario holds">
         <P>
-          Your data describes the chain. Your <DocLink to="how-policies-work">policies</DocLink>{" "}
-          describe how you run it. A scenario describes the world it is running in — how long the
-          window is, how precisely you want to measure, and what goes wrong.
+          Your files describe the supply chain. Your <DocLink to="how-policies-work">policies</DocLink> describe how
+          you run it. A scenario describes the situation it meets:
         </P>
+        <Bullets
+          items={[
+            <>how long the run is and how often it is repeated (<strong>1 Setup</strong>);</>,
+            <>
+              what goes wrong, and how you answer it (<strong>2 Recovery playbook</strong>):{" "}
+              <DocLink to="disruptions">disruptions</DocLink>, changes in demand and{" "}
+              <DocLink to="recovery-playbooks">responses</DocLink>.
+            </>,
+          ]}
+        />
         <P>
-          Keeping the three apart is what makes a comparison mean something. If you change the
-          scenario and the policies at once, the difference in the result is not attributable to
-          either.
-        </P>
-      </Section>
-
-      <Section id="the-settings" title="Every setting, and what it starts as">
-        <DocFigure id="scenario-window" />
-        <P>
-          Stage 1 of <DocLink to="simulation-lab">Simulation Lab</DocLink>, in three groups. The
-          value in the right-hand column is what a brand-new scenario carries before you touch
-          anything — so a setting you have never opened is that one.
-        </P>
-        {SCENARIO_SETUP.map((g) => (
-          <div key={g.name} className="space-y-2">
-            <h4 className="font-mono text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {g.name}
-            </h4>
-            <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-              {g.fields.map((f) => (
-                <div key={f.key} id={f.key} className="scroll-mt-20 p-4">
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="text-[13px] font-semibold text-foreground">{f.label}</span>
-                    {f.unit && <span className="text-[11px] text-muted-foreground">{f.unit}</span>}
-                    <span className="ml-auto font-mono text-[11.5px] text-foreground">
-                      {f.default}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                    {WHAT_IT_DOES[f.key] ?? (
-                      <span className="text-destructive">
-                        Not described on this page. The setting exists in the form and this page has
-                        no sentence for it — a blind spot, printed rather than filled with a guess.
-                      </span>
-                    )}
-                  </p>
-                  <p className="mt-1 text-[12px] text-muted-foreground">
-                    Stored as <Term>{f.key}</Term>.
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </Section>
-
-      <Callout tone="limit" title="Two settings are stored in days and shown in weeks">
-        <p>
-          The horizon and the warm-up are days underneath, always. Every figure on the Simulation
-          Lab reads in the <Term>planning unit</Term>, which is set once on the policies page and
-          is fixed to weeks, because the engine simulates week by week. There is no selector on the
-          Lab: a control with one option looked like a choice and was not.
-        </p>
-        <p>
-          <strong>A stored value that is not a whole number of weeks says so.</strong> A 365-day
-          horizon reads “≈52 wk”, because the engine runs it as 52 weeks and the stored number is
-          not 364. Typing 52 back does not rewrite it: the horizon is part of what a validation
-          certifies, and moving it by a day would make every scenario that inherited that
-          validation read stale. Typing a different number of weeks stores whole weeks.
-        </p>
-        <p>
-          <strong>There is no time-step setting.</strong> Older scenarios carry a stored step of
-          “day” that no run has ever read; it is kept only because the validation fingerprint
-          hashes it, and a new scenario copies its baseline's value rather than choosing one.
-        </p>
-      </Callout>
-
-      <Callout title="Warm-up and replications can be inherited, and editing either breaks the inheritance">
-        <p>
-          A scenario created under a validated model picks up the warm-up length and replication
-          count that validation adopted, and the Precision card is marked{" "}
-          <Term>from model validation</Term> while that holds.
-        </p>
-        <p>
-          Change either by hand and the mark disappears: the scenario is now yours rather than the
-          validation's, and the credibility badge beside it in the list changes to say so. That is
-          deliberate — divergence from a validated setting is made explicit rather than carried
-          silently. <DocLink to="model-validation">Model validation</DocLink> is where the numbers
-          came from.
-        </p>
-      </Callout>
-
-      <Section id="templates" title="Templates and the saved library">
-        <P>
-          A template is a scenario worth starting from rather than a scenario you ran. Applying one
-          fills in the conditions and drops you on the disruption editor; from that point it is an
-          ordinary scenario and nothing downstream treats it differently.
-        </P>
-        <P>
-          Duplicating one of your own scenarios copies its settings and <strong>not</strong> its
-          runs, which is the right way to test one change: duplicate, change the one thing, run
-          both, compare.
+          In the tutorial, “Board disruption” is a scenario: 65 weeks, 3 repeats, and the board supplier delivers 80%
+          less in weeks 16 to 19.
         </P>
       </Section>
 
-      <Callout tone="law" title="Change one thing at a time">
-        <p>
-          The discipline this feature exists to support: run a baseline, save it, then change
-          exactly one condition and run again. Two runs that differ in one scenario setting produce
-          a difference you can attribute. Two runs that differ in three produce a number.
-        </p>
-        <p>
-          Leave <Term>Common random numbers</Term> on while you do it. Without it the two runs also
-          differ in every random draw, and the difference you measure includes noise you did not ask
-          for.
-        </p>
-      </Callout>
-
-      {described.length < NAMED.length && (
-        <Callout tone="limit" title="These tables are not yet described in the contract">
+      <Section id="templates" title="Make, copy, delete">
+        <Steps
+          steps={[
+            {
+              title: "Make one from your model",
+              where: "Click your model in the list, then “New scenario from it”",
+              body: (
+                <>
+                  Leave <strong>Start from</strong> on <strong>Validated baseline</strong>. The scenario then has the
+                  same run settings as your model, and the two can be compared. This works as long as your policies are
+                  still the ones you validated; if not, copy a scenario instead.
+                </>
+              ),
+              check: <>the new name in the list. Click it to open it.</>,
+            },
+            {
+              title: "Or copy one you have",
+              where: "The symbol ⧉ in its row",
+              body: <>The copy has all settings, but no results. This is the best way to try one change.</>,
+            },
+            {
+              title: "Delete one",
+              where: "The symbol ✕ in its row",
+              body: (
+                <>
+                  After the question “Delete scenario …?” the scenario is gone together with the results of all its
+                  runs. There is no way back.
+                </>
+              ),
+            },
+          ]}
+        />
+        <Callout tone="tip" title="Change one thing at a time">
           <p>
-            {NAMED.filter((n) => !described.includes(n)).map((n, i) => (
-              <span key={n}>
-                {i > 0 && ", "}
-                <Term>{n}</Term>
-              </span>
-            ))}{" "}
-            have no per-column description
-            {owing.length ? `, and are deferred to WP ${owing.join(", ")}` : ""}. The settings above
-            are read from the setup form and the defaults literal it compares against — a weaker
-            source than a sidecar, and the one that exists. There is no column reference to link
-            you to, and this page will not write one by hand.
+            In the tutorial, run 2 differs from run 1 only by the disruption, and run 3 differs from run 2 only by the
+            safety stock. So each difference has exactly one cause. If you change two things at once, you cannot tell
+            which one did it.
           </p>
         </Callout>
-      )}
+      </Section>
 
-      <Section id="related" title="Related">
+      <Section id="the-settings" title="The run window: how many weeks count">
         <P>
-          <DocLink to="simulation-lab">Simulation Lab</DocLink> is where these settings live ·{" "}
-          <DocLink to="seeds-replications-confidence">Seeds, replications &amp; confidence</DocLink>{" "}
-          is why the Precision group matters most ·{" "}
-          <DocLink to="disruptions">Disruptions</DocLink> is the other half of a scenario ·{" "}
-          <DocLink to="stress-tests">Stress tests</DocLink> is a scenario made for you ·{" "}
-          <DocLink to="experiments-and-comparison">Experiments &amp; comparison</DocLink> is what
-          two scenarios are for.
+          Not every week of a run counts in the results. First comes the{" "}
+          <DocLink to="glossary#warm-up">warm-up</DocLink>. After it, at most 52 weeks are measured, and the last weeks
+          only make sure that late orders can still arrive.
         </P>
+        <DocFigure id="scenario-window" />
         <P>
-          Edit them at <AppLink to="/simulation-lab">/simulation-lab</AppLink>, stage 1.
+          65 weeks is the shortest run that measures a whole year. A run of 52 weeks measures only 39. A longer run
+          than 65 weeks does not measure more. The line under the settings says what your run does: “65 wk horizon ·
+          measures 52 wk after a 8 wk warm-up · 5 wk run, not measured”.
         </P>
       </Section>
 
-      <Provenance from="ScenarioSetupForm's own field labels joined to useScenarios' SCENARIO_ENGINE_DEFAULTS through the comparison the form itself declares, plus the contract's coverage register for what it does not describe" />
+      <Section id="each-setting" title="Each setting">
+        <P>
+          The settings are locked at first, because they come from your model.{" "}
+          <DocLink to="simulation-lab#change-settings">Unlock settings</DocLink> opens them.
+        </P>
+        <Defs
+          items={[
+            {
+              term: "Planning horizon (weeks)",
+              def: "The length of the run, 52 to 520 weeks.",
+            },
+            {
+              term: "Steady state starts at (weeks)",
+              def: (
+                <>
+                  The length of the warm-up: 8 means that week 8 is the first one that counts. It is only used when{" "}
+                  <strong>Warm-up detection</strong> is on <strong>manual</strong>.
+                </>
+              ),
+            },
+            {
+              term: "Warm-up detection",
+              def: (
+                <>
+                  <strong>manual</strong> uses your number. <strong>auto</strong> lets the engine find the week by
+                  itself, and then two scenarios can get two different warm-ups. For a comparison, manual is better.
+                </>
+              ),
+            },
+            {
+              term: "Replications (runs)",
+              def: (
+                <>
+                  How often the run is repeated with other random numbers, 1 to 200.{" "}
+                  <DocLink to="seeds-replications-confidence">How many repeats?</DocLink> helps you choose.
+                </>
+              ),
+            },
+            {
+              term: "Seed",
+              def: (
+                <>
+                  The number the random draws start from. The same seed gives the same results. Use the same one in
+                  every scenario you compare.
+                </>
+              ),
+            },
+            {
+              term: "Common random numbers",
+              def: "Leave it on. Then the comparison knows that both scenarios met the same demand.",
+            },
+            {
+              term: "Stopping rule",
+              def: (
+                <>
+                  Leave it on <strong>fixed horizon</strong>. The other choice has no effect at the moment.
+                </>
+              ),
+            },
+            {
+              term: "Primary KPI",
+              def: (
+                <>
+                  Which measure is put first in the results. Leave it on <strong>Fill rate</strong>: the run does not
+                  measure OTIF, lead time, profit or utilization under these names.
+                </>
+              ),
+            },
+          ]}
+        />
+        <P>
+          The word <strong>inherited</strong> beside a value means that it comes from your model;{" "}
+          <strong>edited</strong> means that it differs from the application's standard value.
+        </P>
+      </Section>
+
+      <Section id="what-goes-wrong" title="What goes wrong">
+        <QA
+          items={[
+            {
+              q: <>“A different horizon is a different world: this scenario will not inherit the validation and its badge will read stale.”</>,
+              a: (
+                <>
+                  You are about to make a scenario with another length than your model. Its results cannot be compared
+                  one to one. If you need a longer run, make a new{" "}
+                  <DocLink to="model-validation">Validated Model</DocLink> with that length.
+                </>
+              ),
+            },
+            {
+              q: <>My model has 3 repeats, the new scenario has 10</>,
+              a: (
+                <>
+                  You changed your policies after saving the model. Then a new scenario starts with 10 repeats and an
+                  automatic warm-up, although the window promises the settings “from the validation”. The box above the
+                  stages lists the difference: “Deviations (recorded on the run): Replications: 3 → 10”. Delete the
+                  scenario and copy one that has the right settings (⧉), or{" "}
+                  <DocLink to="simulation-lab#change-settings">unlock the settings</DocLink> and type them.
+                </>
+              ),
+            },
+            {
+              q: <>“40 weeks is shorter than the engine runs — it runs at least 52 weeks.”</>,
+              a: <>Type 52 or more, better 65.</>,
+            },
+            {
+              q: <>“No validated baseline yet — run Run &amp; Validate in Policies.”</>,
+              a: (
+                <>
+                  <strong>Validated baseline</strong> is grey because there is no model. Make one, or choose{" "}
+                  <strong>Engine defaults</strong> for a first look.
+                </>
+              ),
+            },
+            {
+              q: <>The <strong>Library</strong> says “No templates in this category.”</>,
+              a: (
+                <>
+                  The ready-made scenarios are not available at the moment. Two of the{" "}
+                  <DocLink to="stress-tests">stress tests</DocLink> are a good replacement.
+                </>
+              ),
+            },
+          ]}
+        />
+      </Section>
+
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["disruptions", "seeds-replications-confidence"]} />
+      </Section>
     </>
   );
 }

@@ -1,17 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 255" aria-hidden="true">
-<text x="12" y="18" font-size="13" fill="hsl(var(--foreground))">Keep the comparison attributable</text>
-<rect x="8" y="32" width="304" height="54" rx="5" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/>
-<text x="18" y="47" font-size="12" fill="hsl(var(--foreground))">Hold fixed</text>
-<text x="18" y="62" font-size="11" fill="hsl(var(--foreground))">Dataset · engine · seed · CRN</text>
-<text x="18" y="77" font-size="11" fill="hsl(var(--foreground))">Warm-up · measurement window</text>
-<path d="M160 84v14m-4-4 4 4 4-4" fill="none" stroke="hsl(var(--muted-foreground))"/>
-<rect x="8" y="101" width="304" height="54" rx="5" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/>
-<text x="18" y="116" font-size="12" fill="hsl(var(--foreground))">Choose one changed component</text>
-<text x="18" y="131" font-size="11" fill="hsl(var(--foreground))">A to B: disruption schedule</text>
-<text x="18" y="146" font-size="11" fill="hsl(var(--foreground))">B to C: policy version</text>
-<path d="M160 153v14m-4-4 4 4 4-4" fill="none" stroke="hsl(var(--muted-foreground))"/>
-<rect x="8" y="170" width="304" height="54" rx="5" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/>
-<text x="18" y="185" font-size="12" fill="hsl(var(--foreground))">Pair completed replications</text>
-<text x="18" y="200" font-size="11" fill="hsl(var(--foreground))">Read the difference and its interval</text>
-<text x="18" y="215" font-size="11" fill="hsl(var(--foreground))">Review service and cost together</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 272" aria-hidden="true" focusable="false" font-family="inherit">
+  <!-- The three runs of the tutorial and what differs between them; values from the engine. -->
+  <rect x="6" y="4" width="236" height="58" rx="4" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.2"/>
+  <text x="16" y="21" font-size="12" font-weight="700" fill="hsl(var(--foreground))">Run 1: no disruption</text>
+  <text x="16" y="38" font-size="12" fill="hsl(var(--foreground))">fill rate 100%</text>
+  <text x="16" y="54" font-size="12" fill="hsl(var(--muted-foreground))">lost sales €0</text>
+  <path d="M30 64 L30 96" stroke="hsl(var(--foreground))" stroke-width="1.5"/><polygon points="30,102 26,94 34,94" fill="hsl(var(--foreground))"/>
+  <text x="44" y="79" font-size="12" fill="hsl(var(--muted-foreground))">one change:</text>
+  <text x="44" y="95" font-size="12" font-weight="700" fill="hsl(var(--foreground))">the disruption</text>
+  <rect x="6" y="106" width="236" height="58" rx="4" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.2"/>
+  <text x="16" y="123" font-size="12" font-weight="700" fill="hsl(var(--foreground))">Run 2: board disruption</text>
+  <text x="16" y="140" font-size="12" fill="hsl(var(--foreground))">fill rate 96.0%</text>
+  <text x="16" y="156" font-size="12" fill="hsl(var(--muted-foreground))">lost sales €12,600</text>
+  <path d="M30 166 L30 198" stroke="hsl(var(--foreground))" stroke-width="1.5"/><polygon points="30,204 26,196 34,196" fill="hsl(var(--foreground))"/>
+  <text x="44" y="181" font-size="12" fill="hsl(var(--muted-foreground))">one change:</text>
+  <text x="44" y="197" font-size="12" font-weight="700" fill="hsl(var(--foreground))">28 days of safety stock</text>
+  <rect x="6" y="208" width="236" height="58" rx="4" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.2"/>
+  <text x="16" y="225" font-size="12" font-weight="700" fill="hsl(var(--foreground))">Run 3: the same with more stock</text>
+  <text x="16" y="242" font-size="12" fill="hsl(var(--foreground))">fill rate 100%</text>
+  <text x="16" y="258" font-size="12" fill="hsl(var(--muted-foreground))">lost sales €0</text>
+  <path d="M246 33 L262 33 L262 237 L246 237" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="268" y="112" font-size="12" fill="hsl(var(--muted-foreground))">two</text>
+  <text x="268" y="128" font-size="12" fill="hsl(var(--muted-foreground))">changes</text>
+  <text x="268" y="152" font-size="12" fill="hsl(var(--muted-foreground))">no clear</text>
+  <text x="268" y="168" font-size="12" fill="hsl(var(--muted-foreground))">cause</text>
 </svg>

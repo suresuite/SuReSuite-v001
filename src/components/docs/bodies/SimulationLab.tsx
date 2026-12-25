@@ -1,12 +1,262 @@
-import { PageTitle, Section, P, Key, Callout, Bullets, Steps, Defs, DocLink, AppLink, Term } from "@/components/docs/prose";
-import { DocFigure } from "@/components/docs/DocFigure";
-import { ExampleDownloads } from "@/components/docs/ExampleDownloads";
+// Experiments, page 1: how to work in the Simulation Lab.
+//
+// Labels, states and messages were read on the screen with the example project.
+// The page owns the way through the five stages. What a disruption or a response
+// does is on its own page.
 
-export default function Guide() { return <>
-<PageTitle lead="Run a controlled scenario from a saved model, then inspect completion and compare.">Simulation Lab — running an experiment</PageTitle>
-<Section id="the-rail" title="Before you run"><P>Start with a completed baseline from Policies → <strong>Run &amp; Validate</strong> and a saved Validated Model. In <AppLink to="/simulation-lab">Simulation Lab</AppLink>, the pinned baseline is inspected and copied; its validation is managed on Policies. Copying a scenario copies settings, not completed runs.</P><P>Select the intended project and scenario. Check your permission to run simulations. A scenario identifies horizon, warm-up, replication settings, seed, objective, disruption schedule and recovery configuration; the dispatched run binds these to saved input and policy versions.</P><DocFigure id="run-sequence" /></Section>
-<Section id="setup" title="Setup and Recovery playbook"><P>In <strong>Setup</strong>, inspect the horizon, seed, common random numbers and replication count. Choose an objective the run actually reports, such as fill rate. The horizon is not the same as the engine's analysis window; use the window summary and conversion notes.</P><P>In <strong>Recovery playbook</strong>, set a supported event and any intended response. For the <DocLink to="your-first-project">control-unit tutorial</DocLink>, target S-BOARD with an 80% capacity reduction starting at week 16 for 4 weeks. Leave recovery levers off for the first disrupted run.</P><P>An empty disruption schedule is appropriate for a baseline. A stage's completion marker is a workflow hint, not proof of a correct experiment. Supplier and plant targets must resolve to entities the engine supports; a material shown in a graph is not automatically a supported direct disruption target.</P></Section>
-<Section id="the-gate" title="Run: findings and save state"><P>In <strong>Run</strong>, clear every blocking finding. Read warnings before ticking the acknowledgement to run with defaults. A warning can describe a meaningful substitution, and accepting it records your choice; it does not make the input accurate.</P><P>Inspect the saved policy version. If edits are pending, use <strong>Save version and run</strong> where offered; if no version exists, save one first. A <strong>not permitted</strong> state needs the project owner's help, not a different numerical setting.</P><Key>Checkpoint: the submitted run has an ID, version bindings and a visible status. Clicking Run alone is not completion.</Key></Section>
-<Section id="how-a-run-goes" title="Queued, running, done, failed or cancelled"><P>A queued run is waiting for execution. A running run can show preliminary results as replications arrive. Wait for done and confirm the completed count before using the full experiment. Closing the browser does not cancel a remote worker job.</P><P>Use the run's Cancel control to request cancellation and verify its final status. For a failure, retain the run ID and error, inspect conversion notes and input findings, then correct the cause before retrying. Do not repeatedly dispatch the same blocked model. Add replications only when the run controls support it and the existing model/protocol is still the one you intend.</P><P>Reuse can return an existing compatible completed result. Check its run record and bindings rather than treating a fast response as evidence that new computation occurred.</P></Section>
-<Section id="results" title="Results and Compare"><P>Open <strong>Results</strong> to review completion, conversion notes, KPI distributions and weekly traces. Then open <strong>Compare</strong> and select a completed, non-exploratory baseline. Comparable scenarios appear together; select one to inspect its paired comparison. Preserve common random numbers and the seed, and change exactly one comparison component: policy, world or disruption schedule.</P><P>For baseline versus Board disruption, hold data and policies fixed. For a buffer response, keep the same disruption and vary only the policy version. The comparison checks several identities but does not replace your review of dataset versions, warm-up, measurement windows and assumptions.</P><P>Next: <DocLink to="reading-your-results">reading results</DocLink> and <DocLink to="experiments-and-comparison">comparison design</DocLink>.</P></Section>
-</>; }
+import {
+  DocPageTitle, Section, P, Bullets, Callout, Defs, QA, Steps, DocLink, AppLink, RelatedCards,
+} from "@/components/docs/prose";
+import { DocFigure } from "@/components/docs/DocFigure";
+
+export default function SimulationLab() {
+  return (
+    <>
+      <DocPageTitle slug="simulation-lab" />
+
+      <Section id="the-rail" title="The five stages">
+        <P>
+          The <AppLink to="/simulation-lab">Simulation Lab</AppLink> needs a saved{" "}
+          <DocLink to="model-validation">Validated Model</DocLink>. It is the starting point: a run without a
+          disruption whose result you accepted. Everything you try here is a{" "}
+          <DocLink to="glossary#scenario">scenario</DocLink>, a copy of that model with one change.
+        </P>
+        <DocFigure id="run-sequence" />
+      </Section>
+
+      <Section id="setup" title="Run your first scenario">
+        <Steps
+          steps={[
+            {
+              title: "Make a scenario",
+              where: "Click your model in the list on the left",
+              body: (
+                <>
+                  Choose <strong>New scenario from it</strong>, type a name and choose <strong>Create</strong>. The new
+                  scenario is not opened by itself: click it in the list.
+                </>
+              ),
+              check: <>its name at the top and the five stages below it.</>,
+            },
+            {
+              title: "Look at the settings",
+              where: "1 Setup",
+              body: (
+                <>
+                  Nothing to do here at first. Length of the run, warm-up and number of repeats come from your model
+                  and are locked. <DocLink to="scenarios">Scenarios</DocLink> explains each of them. Only if the box
+                  above lists “Deviations”, read{" "}
+                  <DocLink to="scenarios#what-goes-wrong">why they differ from your model</DocLink>.
+                </>
+              ),
+            },
+            {
+              title: "Say what goes wrong",
+              where: "2 Recovery playbook",
+              body: (
+                <>
+                  Choose <strong>Add disruption event</strong> and fill in who, when, how long and how much. The{" "}
+                  <DocLink to="your-first-project#disrupt">tutorial</DocLink> shows it with numbers, and{" "}
+                  <DocLink to="disruptions">Disruptions</DocLink> explains the choices.
+                </>
+              ),
+              check: <>“1 event” in the row of the stage.</>,
+            },
+            {
+              title: "Run it",
+              where: "3 Run",
+              body: (
+                <>
+                  Read the findings under <strong>Pre-run check</strong>. If there are only warnings and you accept
+                  them, tick <strong>Use engine defaults (1 warning)</strong>. Then choose <strong>Run</strong>.
+                </>
+              ),
+              check: <>“running”, a counter such as “2 / 3 replications”, then “done”.</>,
+            },
+            {
+              title: "Read the result and compare",
+              where: "4 Results and 5 Compare",
+              body: (
+                <>
+                  <DocLink to="reading-your-results">Reading your results</DocLink> and{" "}
+                  <DocLink to="experiments-and-comparison">Comparing scenarios</DocLink> go through both.
+                </>
+              ),
+            },
+          ]}
+        />
+        <P>
+          There is no save button. Every change to a scenario is stored at once.
+        </P>
+      </Section>
+
+      <Section id="how-a-run-goes" title="While it runs">
+        <Defs
+          items={[
+            { term: "queued", def: "The run waits for a free place. If nobody ran anything for a while, the first run can take a little longer." },
+            {
+              term: "running",
+              def: (
+                <>
+                  The repeats arrive one after another. Wait for “done” before you read a number. The label “preliminary
+                  (stub)” only says that the engine version is not written down yet. <strong>Cancel</strong> stops the
+                  run.
+                </>
+              ),
+            },
+            { term: "done", def: "All repeats are there." },
+            { term: "failed", def: "The run stopped, and a message says why. The usual reason is a setting without the data it needs." },
+            { term: "cancelled", def: "You stopped it." },
+          ]}
+        />
+        <P>
+          You can close the page while a run is under way. It goes on, and the result is there when you come back.
+        </P>
+      </Section>
+
+      <Section id="the-gate" title="Try something without a new model">
+        <P>
+          A run of your model always uses the data and policies you validated. To see what a changed policy or a new
+          upload does, you do not need to validate again first:
+        </P>
+        <Steps
+          steps={[
+            {
+              title: "Tick “Exploratory run (unvalidated)”",
+              where: "In the box “Model”, above the stages",
+              body: <>The run now uses your present data and your present policies.</>,
+            },
+            {
+              title: "Choose Save version & run",
+              where: "3 Run",
+              body: (
+                <>
+                  If there are policy changes without a saved version, the button has this name. It saves the version and
+                  starts the run.
+                </>
+              ),
+              check: <>the mark “exploratory — unvalidated” on the run and its result.</>,
+            },
+          ]}
+        />
+        <P>
+          The third run of the tutorial works like this. The mark stays with the result, so that nobody takes a trial
+          for a checked model.
+        </P>
+      </Section>
+
+      <Section id="change-settings" title="Change the length, the repeats or the warm-up">
+        <P>
+          Choose <strong>Unlock settings</strong> in the box above the stages, then change the value in{" "}
+          <strong>1 Setup</strong>. The box notes the difference, for example “Deviations (recorded on the run):
+          Replications: 3 → 10”. <strong>Lock to the model</strong> closes the settings again, but does not take a
+          change back; type the old value yourself.
+        </P>
+        <Callout tone="tip" title="Change it for every scenario you compare">
+          <p>
+            If one scenario has 3 repeats and the other 30, the comparison uses only the 3 that both have. So raise the
+            number in both. To compare with a run without a disruption, make one more scenario from your model, set the
+            same number there, and add nothing in stage 2.
+          </p>
+        </Callout>
+      </Section>
+
+      <Section id="what-goes-wrong" title="What goes wrong">
+        <QA
+          items={[
+            {
+              q: <>“There is no Validated Model to run.”</>,
+              a: (
+                <>
+                  Make one first: <DocLink to="model-validation">Model validation</DocLink>. Or tick{" "}
+                  <strong>Exploratory run (unvalidated)</strong>.
+                </>
+              ),
+            },
+            {
+              q: <>“Acknowledge 1 warning to run.”</>,
+              a: (
+                <>
+                  The run would use a standard value for something you left blank. Open <strong>Details</strong> to see
+                  which. Tick <strong>Use engine defaults (1 warning)</strong> if you accept it.
+                </>
+              ),
+            },
+            {
+              q: <>“Fix 1 blocking finding to run.”</>,
+              a: (
+                <>
+                  Something is missing that a run cannot do without.{" "}
+                  <DocLink to="verify-your-inputs">Verify your inputs</DocLink> lists each message with its cure.
+                </>
+              ),
+            },
+            {
+              q: <>“Identical results already exist from … OK — reuse the stored results. Cancel — re-run the simulation from scratch.”</>,
+              a: (
+                <>
+                  You ran exactly the same thing before. Choose <strong>OK</strong>: a second calculation gives the same
+                  numbers.
+                </>
+              ),
+            },
+            {
+              q: <>“Your project's data changed since this model was validated.”</>,
+              a: (
+                <>
+                  A run of the model still uses the old data. For the new data, tick{" "}
+                  <strong>Exploratory run (unvalidated)</strong>, or save a new model.
+                </>
+              ),
+            },
+            {
+              q: <>“Over capacity: …”</>,
+              a: (
+                <>
+                  You or your organization reached a limit, and the rest of the line names it, for example the number of
+                  runs at the same time. Wait for a run to finish, or run fewer repeats.
+                </>
+              ),
+            },
+            {
+              q: <><strong>+10 reps</strong> does nothing</>,
+              a: (
+                <>
+                  That is a known fault: the button does not add repeats at the moment. Unlock the settings, raise{" "}
+                  <strong>Replications</strong> and run again.
+                </>
+              ),
+            },
+          ]}
+        />
+      </Section>
+
+      <Section id="results" title="Good to know">
+        <Bullets
+          items={[
+            <>
+              <strong>Results always belong to the last run.</strong> If you change a scenario afterwards, the old
+              result stays on the screen, and nothing marks it. Run again before you read or compare.
+            </>,
+            <>
+              <strong>Results: older version</strong> in the list of stages means that your policies have changed since
+              that run. It does not tell you about a changed disruption.
+            </>,
+            <>
+              The first row in the list is your model. It is read-only, so a run of it (<strong>Run this model</strong>)
+              appears as a new scenario.
+            </>,
+            <>
+              The small symbol ⧉ in a row copies a scenario with all its settings but without its results. The copy gets
+              “(copy)” after its name.
+            </>,
+          ]}
+        />
+      </Section>
+
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["disruptions", "reading-your-results"]} />
+      </Section>
+    </>
+  );
+}

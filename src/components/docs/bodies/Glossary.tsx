@@ -32,6 +32,7 @@ const SUPPLY_CHAIN: Entry[] = [
 const ORDERS_AND_STOCK: Entry[] = [
   { id: "lead-time", term: "Lead time", def: "The time from placing an order to its arrival. A run counts it in whole weeks." },
   { id: "production-lead-time", term: "Production lead time", def: "The time from starting a product to having it ready." },
+  { id: "overtime", term: "Overtime production", def: "The plant works longer for some weeks and makes up to half as much again as its capacity, at extra cost." },
   { id: "on-hand", term: "On hand, in transit", def: "Stock on hand has arrived and can be used. Stock in transit has been shipped to you but has not arrived." },
   { id: "moq", term: "MOQ", def: "Minimum order quantity: the smallest amount you can order at once. When you need less, the order is raised to this amount." },
   { id: "safety-stock", term: "Safety stock", def: "Extra stock for what you cannot predict: more demand than expected, or a delivery that comes late." },
@@ -97,6 +98,7 @@ const DATA_JOURNEY: Entry[] = [
   { id: "derived", term: "Derived", def: "Calculated from your data instead of typed by you." },
   { id: "substitution", term: "Substitution, default", def: "The value that stands in for a blank cell. A default is a fixed value. A derived one comes from your other data." },
   { id: "provenance", term: "Provenance", def: "Where a value came from: your file, a calculation, a default, or a cell you changed on the Policies page." },
+  { id: "data-trust-report", term: "Data trust report", def: "A page about one project that says which calculated data is out of date and what the application cannot know." },
 ];
 
 const VERSIONS: Entry[] = [
@@ -106,6 +108,7 @@ const VERSIONS: Entry[] = [
   { id: "policy-version", term: "Policy version", def: "A frozen copy of all your policy settings, with a name. The Policies page saves one with Save model version." },
   { id: "override", term: "Override", def: "A value you typed on the Policies page for one row. It replaces the value from your file in a run. The file's value stays stored." },
   { id: "validated-model", term: "Validated Model", def: "A project whose data, policies and run settings you have checked and saved together. The Simulation Lab runs experiments on it." },
+  { id: "exploratory-run", term: "Exploratory run", def: "A run of your present data and policies without a Validated Model behind it. It is marked “unvalidated”, and so is its result." },
   { id: "engine-mapping-report", term: "Engine mapping report", def: "The list a run shows of the values the engine had to replace, round or leave out, each with the reason." },
   { id: "hash", term: "Hash, fingerprint", def: "A short code calculated from some content. The same content always gives the same code, so two versions can be compared without opening them." },
 ];
