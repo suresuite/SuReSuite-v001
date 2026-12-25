@@ -5,28 +5,28 @@
 //
 // ── WHY THIS FILE EXISTS ──────────────────────────────────────────────────
 //
-// Eleven pages document eleven tables and every one of them answers the same
-// four questions about every column: what do I type here, what happens if I
-// leave it blank, what does the software call it, and what does the engine do
-// with it. Written eleven times, those answers drift eleven ways — which is
-// exactly what `docBodies.tsx` was (§6.1 (b), D22). Written once and fed from
-// the contract, they cannot.
+// A dozen pages document a dozen tables and every one of them answers the same
+// questions about every column: what do I type here, what does the upload
+// accept, and what happens if I leave it blank. Written twelve times, those
+// answers drift twelve ways — which is exactly what `docBodies.tsx` was (§6.1
+// (b), D22). Written once and fed from the contract, they cannot.
 //
-// ── THE TWO RULES THIS FILE ENFORCES BY CONSTRUCTION ──────────────────────
+// ── THE THREE RULES THIS FILE ENFORCES BY CONSTRUCTION ────────────────────
 //
 // **Rule 1 — the name the reader typed leads (§6.1 (a), D21).** `csvHeader` is
-// the heading. The database column and the engine field are TRANSLATION, and
-// they live in a collapsed block underneath. A page whose heading reads
-// `unit_price` where the file says `sell_price` is a failed page, and it is the
-// specific failure that made a planner holding products.csv unable to find one
-// of their own headers.
+// the heading. A page whose heading reads `unit_price` where the file says
+// `sell_price` is a failed page: a planner holding products.csv could not find
+// one of their own headers in it.
 //
-// **Rule 2 — every column says what a blank cell does, and names its source
-// (§5.3 T1).** `blankBehaviour()` below resolves that from the contract through
-// four ordered sources and returns WHICH one answered, so the page can show it.
-// When none answers, it returns `unknown` and the page prints a blind-spot line
-// (T3). It never guesses, and there is no fifth branch that invents a plausible
-// sentence.
+// **Rule 2 — every column says what a blank cell does (§5.3 T1), and says every
+// rule rather than the first (T2).** `blankRules()` resolves them from the
+// contract. Where the contract does not answer, the page says that (T3); there
+// is no branch that invents a plausible sentence.
+//
+// **Rule 3 — the translation comes last (§6.1 Rule 3).** The database's names,
+// the engine's names and the constraints are one collapsed section at the end
+// of the page. They used to sit under every column, where a planner filling in
+// twelve headers scrolled past twelve blocks about somebody else's work.
 //
 // Nothing here types a column name, a unit, a constraint, a default or an
 // engine field. If a page needs a fact this file cannot reach, the fix is a
@@ -35,119 +35,91 @@
 import { ReactNode, useState } from "react";
 import { Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { P, Key, Prose, Term, Callout, Section, DocLink, DocTable } from "@/components/docs/prose";
+import { P, Prose, Term, Callout, Section, DocLink, DocTable, Details } from "@/components/docs/prose";
 import { ALL_PAGES } from "@/components/docs/registry";
 import type { RefColumn, RefTable } from "@/components/docs/generated/reference.generated";
 import {
-  blankBehaviour,
+  blankRules,
   computedColumns,
+  DIRECT_UPLOADS,
   filled,
+  headingUnit,
+  isRequired,
   refTable,
   rowKey,
   suppliedColumns,
   typed,
   uploadAssetFor,
-  type BlankSource,
 } from "@/components/docs/tableFacts";
 
-const SOURCE_LABEL: Record<BlankSource, string> = {
-  rejected: "required",
-  substitution: "substituted",
-  "engine-default": "engine default",
-  "engine-null": "passed through",
-  unknown: "not recorded",
-};
+/** A contract string is a clause; on the page it is a sentence. */
+const sentence = (text: string) => (/[.!?]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
 
-function BlankLine({ c }: { c: RefColumn }) {
-  const a = blankBehaviour(c);
-  if (a.source === "unknown") {
-    // T3 — publish the blind spot. A plausible sentence here would be a number
-    // without a source, which is the one thing T1 forbids outright.
-    return (
-      <p className="mt-2 text-[13px] leading-relaxed">
-        <span className="font-medium text-foreground">If you leave it blank:</span>{" "}
-        <span className="text-destructive">not recorded in the contract.</span>{" "}
-        <span className="text-muted-foreground">
-          We are not going to guess on this page. Until the sidecar says, treat this column as one
-          you should fill in.
-        </span>
-      </p>
-    );
-  }
+/** Names in a running sentence: "a, b and c". */
+function Names({ names }: { names: string[] }) {
   return (
-    <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-      <span className="font-medium text-foreground">If you leave it blank:</span>{" "}
-      <Prose text={a.text} />
-      {a.provenance && (
-        <span className="text-muted-foreground"> — marked as {a.provenance}</span>
-      )}
-      {a.visibleAs && (
-        <span className="block text-[12px]">
-          You see it here: <Prose text={a.visibleAs} />
+    <>
+      {names.map((n, i) => (
+        <span key={n}>
+          {i > 0 && (i === names.length - 1 ? " and " : ", ")}
+          <Term>{n}</Term>
         </span>
-      )}
-    </p>
-  );
-}
-
-// ── the technical block ────────────────────────────────────────────────────
-
-/**
- * The translation layer, collapsed.
- *
- * A native `<details>`: it works with JavaScript off, it is keyboard-operable
- * without a single line of ours, and it prints expanded. §6.1 Rule 3 — plain
- * language first, notation last, in a collapsed block.
- */
-function TechnicalDetails({ c }: { c: RefColumn }) {
-  const rows: { k: string; v: ReactNode }[] = [];
-  if (c.csvHeader && c.csvHeader !== c.name) rows.push({ k: "Stored as", v: <Term>{c.name}</Term> });
-  rows.push({ k: "Type", v: <Term>{c.type}</Term> });
-  if (c.unit) rows.push({ k: "Unit", v: <Prose text={c.unit} /> });
-  if (c.unitColumn) rows.push({ k: "Unit named by", v: <Term>{c.unitColumn}</Term> });
-  if (c.normalizeAtPromotion)
-    rows.push({
-      k: "Converted on promotion",
-      v: (
-        <>
-          {c.normalizeAtPromotion.conversion} → <Term>{c.normalizeAtPromotion.canonical}</Term>
-        </>
-      ),
-    });
-  if (c.validate) rows.push({ k: "Checked", v: <Prose text={c.validate} /> });
-  if (c.engineField) rows.push({ k: "Engine field", v: <Prose text={c.engineField} /> });
-  if (c.engineTransform) rows.push({ k: "Engine does", v: <Prose text={c.engineTransform} /> });
-  if (c.engineChain) rows.push({ k: "Engine fallback chain", v: <Prose text={c.engineChain} /> });
-  if (c.references)
-    rows.push({
-      k: "Points at",
-      v: (
-        <>
-          <Term>{c.references.table}</Term>
-          {c.references.onDelete ? ` (on delete: ${c.references.onDelete.toLowerCase()})` : null}
-        </>
-      ),
-    });
-  if (!rows.length) return null;
-
-  return (
-    <details className="mt-2 rounded-sm border border-border bg-muted/30 px-3 py-2">
-      <summary className="cursor-pointer text-[12px] font-medium text-muted-foreground">
-        Technical details
-      </summary>
-      <dl className="mt-2 space-y-1">
-        {rows.map((r) => (
-          <div key={r.k} className="grid grid-cols-1 gap-0.5 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-3">
-            <dt className="text-[12px] text-muted-foreground">{r.k}</dt>
-            <dd className="min-w-0 break-words text-[12px] text-foreground">{r.v}</dd>
-          </div>
-        ))}
-      </dl>
-    </details>
+      ))}
+    </>
   );
 }
 
 // ── one column ─────────────────────────────────────────────────────────────
+
+function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="inline font-medium text-foreground">{label}</dt>{" "}
+      <dd className="inline text-gray-600">{children}</dd>
+    </div>
+  );
+}
+
+/** What the upload accepts, and what stands in for a cell it cannot use. */
+function ColumnFacts({ table, c }: { table: RefTable; c: RefColumn }) {
+  const required = isRequired(table, c);
+  const direct = DIRECT_UPLOADS[table.table];
+  const rules = blankRules(c);
+  const blankAnswered = required || rules.some((r) => r.when === null);
+  return (
+    <dl className="mt-2 max-w-[68ch] space-y-1 text-[13px] leading-[1.55]">
+      {c.validate && (
+        <Fact label="Accepts:">
+          <Prose text={sentence(c.validate)} />
+        </Fact>
+      )}
+      {required && (
+        <Fact label="If you leave it blank:">
+          {direct?.requiredBlank ?? "the upload refuses the row."}
+        </Fact>
+      )}
+      {rules.map((r) => (
+        <Fact
+          key={r.when ?? "blank"}
+          label={r.when === null ? "If you leave it blank:" : <>If <Prose text={r.when} />:</>}
+        >
+          <Prose text={sentence(r.value)} />
+          {r.visibleAs && (
+            <>
+              {" "}
+              Where you see it: <Prose text={sentence(r.visibleAs)} />
+            </>
+          )}
+        </Fact>
+      ))}
+      {!blankAnswered && !direct && (
+        // T3 — publish the blind spot. A plausible sentence here would be a
+        // number without a source, which is the one thing T1 forbids outright.
+        <Fact label="If you leave it blank:">not recorded. We would rather say so than guess.</Fact>
+      )}
+    </dl>
+  );
+}
 
 /**
  * One column, led by the name the reader typed.
@@ -157,221 +129,201 @@ function TechnicalDetails({ c }: { c: RefColumn }) {
  * (§6.4). Where there is no CSV header the anchor is the column name, because
  * that is then the only name the reader has.
  */
-export function Column({ c, note, hidden }: { c: RefColumn; note?: ReactNode; hidden?: boolean }) {
+function Column({ table, c, note, hidden }: { table: RefTable; c: RefColumn; note?: ReactNode; hidden?: boolean }) {
   const lead = c.csvHeader ?? c.name;
+  const unit = headingUnit(c);
+  const required = isRequired(table, c);
   return (
     <div id={lead} hidden={hidden} className="scroll-mt-20 border-t border-border py-4 first:border-t-0">
-      <div className="flex flex-wrap items-baseline gap-2">
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="font-mono text-sm font-semibold text-foreground">{lead}</span>
-        {c.unit && (
-          <span className="text-[12px] text-muted-foreground">
-            in <Prose text={c.unit} />
+        {unit && (
+          <span className="text-[12px] text-gray-600">
+            <Prose text={unit} />
           </span>
         )}
-        <Badge
-          variant={blankBehaviour(c).source === "rejected" ? "secondary" : "outline"}
-          className="text-[10px]"
-        >
-          {SOURCE_LABEL[blankBehaviour(c).source]}
+        <Badge variant={required ? "secondary" : "outline"} className="text-[10px]">
+          {required ? "required" : "optional"}
         </Badge>
       </div>
-      <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+      <p className="mt-1.5 max-w-[68ch] text-[14px] leading-[1.6] text-foreground">
         <Prose text={c.meaning} />
       </p>
-      {note && <div className="mt-2 text-[13px] leading-relaxed text-foreground">{note}</div>}
-      <BlankLine c={c} />
-      <TechnicalDetails c={c} />
+      {note && <div className="mt-1.5 max-w-[68ch] text-[14px] leading-[1.6] text-foreground">{note}</div>}
+      <ColumnFacts table={table} c={c} />
     </div>
   );
 }
 
+/** A heading over part of a long column list, and the headers under it. */
+export type ColumnGroup = { title: string; intro?: ReactNode; columns: string[] };
+
+/** From this many columns on, the list gets a filter box. */
+const FILTER_FROM = 11;
+
 /**
- * The columns you type, in contract order.
+ * The columns of the file.
  *
  * `notes` lets a page add ONE sentence of context to a specific column — the
  * thing a generated `meaning` cannot carry because it is about the page's own
- * story rather than about the column. The column itself still comes from the
- * contract; the note sits beside it and is clearly the page's voice.
+ * story rather than about the column.
+ *
+ * `groups` puts headings over a long list. A column no group names is listed
+ * at the end under "Other columns", so a header added to the contract appears
+ * on the page before anybody edits it.
  */
 export function TypedColumns({
   table,
   notes = {},
+  groups,
 }: {
   table: RefTable;
   notes?: Record<string, ReactNode>;
+  groups?: ColumnGroup[];
 }) {
   const cols = typed(table);
+  const nameOf = (c: RefColumn) => c.csvHeader ?? c.name;
   // A filter, not a search: it hides rows and never reorders them, so contract
   // order survives. Empty by default, which keeps every `#header` anchor
   // visible to the deep link that lands on it.
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
   const shown = (c: RefColumn) =>
-    !needle || `${c.csvHeader ?? ""} ${c.name} ${c.meaning}`.toLowerCase().includes(needle);
-  const visible = cols.filter(shown).length;
+    !needle || `${nameOf(c)} ${c.name} ${c.meaning}`.toLowerCase().includes(needle);
+
+  const required = cols.filter((c) => isRequired(table, c)).map(nameOf);
+  const optional = cols.length - required.length;
+  const named = new Set((groups ?? []).flatMap((g) => g.columns));
+  const rest = cols.filter((c) => !named.has(nameOf(c)));
+  const parts: { title: string | null; intro?: ReactNode; cols: RefColumn[] }[] = groups
+    ? [
+        ...groups.map((g) => ({
+          title: g.title,
+          intro: g.intro,
+          cols: g.columns.flatMap((n) => cols.filter((c) => nameOf(c) === n)),
+        })),
+        ...(rest.length ? [{ title: "Other columns", cols: rest }] : []),
+      ]
+    : [{ title: null, cols }];
+
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-[14px] font-semibold text-foreground">
-          Columns <span className="font-normal tabular-nums text-gray-600">{cols.length}</span>
-        </span>
-        <label className="relative w-full md:w-[200px]">
-          <span className="sr-only">Filter columns</span>
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-600" aria-hidden />
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={"Filter\u2026"}
-            className="h-11 w-full rounded-md border border-input bg-background pl-8 pr-2.5 text-[13px] outline-none focus:border-foreground md:h-8"
-          />
-        </label>
-      </div>
-      <div className="rounded-sm border border-[--hair-border] bg-card px-4">
-        {cols.map((c) => (
-          <Column key={c.name} c={c} note={notes[c.csvHeader ?? c.name]} hidden={!shown(c)} />
-        ))}
-        {visible === 0 && (
-          <p className="py-4 text-[13px] text-gray-600">No column matches {"\u201c"}{q}{"\u201d"}.</p>
+        <p className="max-w-[68ch] text-[14px] leading-[1.6] text-foreground">
+          The file has {cols.length} columns. <Names names={required} />{" "}
+          {required.length === 1 ? "is" : "are"} required
+          {optional > 0 && (optional === 1 ? "; the other one is optional" : `; the other ${optional} are optional`)}.
+        </p>
+        {cols.length >= FILTER_FROM && (
+          <label className="relative w-full md:w-[200px]">
+            <span className="sr-only">Filter columns</span>
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-600" aria-hidden />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={"Find a column\u2026"}
+              className="h-11 w-full rounded-md border border-input bg-background pl-8 pr-2.5 text-[13px] outline-none focus:border-foreground md:h-8"
+            />
+          </label>
         )}
       </div>
+      {parts.map((part) => (
+        <div key={part.title ?? "all"} hidden={!part.cols.some(shown)} className="space-y-2">
+          {part.title && <h3 className="text-[14px] font-semibold text-foreground">{part.title}</h3>}
+          {part.intro && (
+            <p className="max-w-[68ch] text-[14px] leading-[1.6] text-foreground">{part.intro}</p>
+          )}
+          <div className="rounded-sm border border-[--hair-border] bg-card px-4">
+            {part.cols.map((c) => (
+              <Column key={c.name} table={table} c={c} note={notes[nameOf(c)]} hidden={!shown(c)} />
+            ))}
+          </div>
+        </div>
+      ))}
+      {!cols.some(shown) && (
+        <p className="text-[13px] text-gray-600">No column matches {"\u201c"}{q}{"\u201d"}.</p>
+      )}
     </div>
   );
 }
 
-/**
- * The columns the system sets, listed rather than hidden.
- *
- * They are on the reader's row whether or not they typed them, and several of
- * them — `ingest_run_id`, `source_row_id` — are the reason a value can be
- * traced back to the line of the file it came from. A reference that showed
- * only the typed columns would be describing half a row.
- */
-export function FilledColumns({ table }: { table: RefTable }) {
-  const cols = filled(table);
-  if (!cols.length) return null;
-  return (
-    <details className="rounded-sm border border-border bg-card p-4 shadow-xs">
-      <summary className="cursor-pointer text-sm font-medium text-foreground">
-        {cols.length} more columns the system fills in
-      </summary>
-      <div className="mt-3 space-y-3">
-        {cols.map((c) => (
-          <div key={c.name}>
-            <span className="font-mono text-[12px] font-medium text-foreground">{c.name}</span>
-            <p className="text-[13px] leading-relaxed text-muted-foreground">
-              <Prose text={c.meaning} />
-            </p>
-          </div>
-        ))}
-      </div>
-    </details>
-  );
-}
+// ── the technical half, at the end of the page ─────────────────────────────
 
-// ── the table's own facts ──────────────────────────────────────────────────
-
-const ROUTE_FOR_WIZARD: Record<string, string> = {
-  // Where the reader goes to do this. Not a fact about the data, so not in the
-  // contract — a route is the app's, and `App.tsx` is its authority.
-  inbound_logistics: "/project-manager",
-  outbound_logistics: "/project-manager",
-  bom_single_level: "/project-manager",
-  bom_multi_level: "/project-manager",
-  item_master_materials: "/project-manager",
-  item_master_products: "/project-manager",
-  item_master_suppliers: "/project-manager",
-};
-
-/**
- * How this table is loaded, what identifies a row, and who may write it.
- *
- * `ingestDataset` being null does NOT mean the reader cannot upload the table.
- * Three of section 3's eleven — the node list and the two deep-tier files —
- * have an upload tab and a template and still land nothing: they reach their
- * tables through bulk RPCs rather than through the ingestion contract's
- * `ingest_land_file` (§4 D56). "No upload" and "an upload that skips staging"
- * are different facts and a reader deserves the second one, so the page passes
- * `instead` and says what its own route actually does.
- */
-export function HowItLoads({
-  table,
-  instead,
-}: {
-  table: RefTable;
-  /** What happens instead, for a table with no contract dataset. Required there. */
-  instead?: ReactNode;
-}) {
-  const d = table.ingestDataset;
-  const { key, enforced } = rowKey(table);
-
+/** Column names and what they hold, as a plain list. */
+function NameList({ cols }: { cols: RefColumn[] }) {
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="secondary">Tier {table.tier}</Badge>
-        <span className="text-xs text-muted-foreground">{table.tierName}</span>
-      </div>
-      <P>
-        <Prose text={table.grain} />
-      </P>
-
-      {d ? (
-        <Key>
-          Uploaded as <Term>{d.wizardId}</Term>
-          {ROUTE_FOR_WIZARD[d.wizardId] ? ` from ${ROUTE_FOR_WIZARD[d.wizardId]}` : ""}.{" "}
-          {d.serverSet.length > 0 && (
-            <>
-              You never type{" "}
-              {d.serverSet.map((s, i) => (
-                <span key={s}>
-                  {i > 0 && " or "}
-                  <Term>{s}</Term>
-                </span>
-              ))}{" "}
-              — the server sets {d.serverSet.length === 1 ? "it" : "them"} from the project you are
-              in, so a file cannot land in somebody else's project by naming it.
-            </>
-          )}
-        </Key>
-      ) : (
-        <Callout tone="limit" title="This table is outside the ingestion contract">
-          <p>
-            Nothing lands it in staging, nothing diffs it against what is already there, and
-            nothing promotes it under review — the four steps{" "}
-            <DocLink to="how-your-data-flows">How your data flows</DocLink> describes are skipped.
+      {cols.map((c) => (
+        <div key={c.name}>
+          <span className="font-mono text-[12px] font-medium text-foreground">{c.name}</span>
+          <p className="text-[13px] leading-relaxed text-gray-600">
+            <Prose text={c.meaning} />
           </p>
-          {instead}
-        </Callout>
-      )}
-
-      {key.length > 0 && (
-        <P>
-          A row is identified by{" "}
-          {key.map((k, i) => (
-            <span key={k}>
-              {i > 0 && " + "}
-              <Term>{k}</Term>
-            </span>
-          ))}
-          .{" "}
-          {enforced
-            ? "The database enforces it, so uploading the same file twice updates those rows rather than doubling them."
-            : "The database does NOT enforce it yet, so uploading the same file twice adds the rows twice."}
-        </P>
-      )}
-
-      {table.governance && (
-        <P>
-          Writing to it needs project role{" "}
-          <Term>{table.governance.minProjectRole ?? "unspecified"}</Term> or above
-          {table.governance.audited
-            ? ", and every write records who made it."
-            : ", and writes to it are NOT recorded in the audit log."}{" "}
-          <DocLink to="who-can-see-your-data">Who can see your data</DocLink> is the honest version
-          of what that role check does and does not buy you.
-        </P>
-      )}
+        </div>
+      ))}
     </div>
+  );
+}
+
+function CheckList({ table }: { table: RefTable }) {
+  return (
+    <ul className="space-y-1.5">
+      {table.checks.map((c) => (
+        <li key={c.name} className="break-words font-mono text-[11px] leading-relaxed text-gray-600">
+          {c.definition}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * What the database and the engine call things, for whoever needs it.
+ *
+ * §6.1 Rule 3 — plain language first, notation last, in collapsed blocks. The
+ * section keeps the address `#database-rules` that earlier versions of these
+ * pages used for the constraints alone.
+ */
+export function ForTechnicalReaders({ table }: { table: RefTable }) {
+  const file = typed(table);
+  const system = filled(table);
+  const nameOf = (c: RefColumn) => c.csvHeader ?? c.name;
+  const read = file.filter((c) => c.engineField);
+  return (
+    <Section id="database-rules" title="For technical readers">
+      <P>
+        You do not need this part to fill in the file. The rows are stored in the database table{" "}
+        <Term>{table.table}</Term>.
+      </P>
+      {read.length > 0 && (
+        <Details title="What the engine calls each column">
+          <DocTable
+            head={["Column", "Type", "Engine name", "What happens to the value"]}
+            rows={file.map((c) => [
+              <span key="n" className="font-mono text-[12px]">{nameOf(c)}</span>,
+              <span key="t" className="font-mono text-[12px]">{c.type}</span>,
+              c.engineField ? <Prose key="e" text={c.engineField} /> : "Not read by a run",
+              c.engineTransform ? <Prose key="x" text={sentence(c.engineTransform)} /> : "\u2014",
+            ])}
+          />
+        </Details>
+      )}
+      {system.length > 0 && (
+        <Details title={`The ${system.length} columns the system fills in`}>
+          <NameList cols={system} />
+        </Details>
+      )}
+      {table.checks.length > 0 && (
+        <Details title="Rules the database enforces">
+          <p>
+            One row that breaks one of these rules stops the whole promotion, and nothing is
+            written.
+          </p>
+          <CheckList table={table} />
+        </Details>
+      )}
+    </Section>
   );
 }
 
@@ -379,24 +331,58 @@ export function HowItLoads({
 export function DatabaseRules({ table }: { table: RefTable }) {
   if (!table.checks.length) return null;
   return (
-    <Section id="database-rules" title="Rules the database itself enforces">
+    <Section id="database-rules" title="Rules the database enforces">
       <P>
-        These run on every write, from any source. A row that fails one is refused — not corrected,
-        not warned about.
+        The database checks these on every write, whoever makes it. A row that breaks one is
+        refused.
       </P>
-      <ul className="space-y-1.5 rounded-sm border border-border bg-card p-4 shadow-xs">
-        {table.checks.map((c) => (
-          <li key={c.name} className="break-words font-mono text-[11px] leading-relaxed text-muted-foreground">
-            {c.definition}
-          </li>
-        ))}
-      </ul>
+      <div className="rounded-sm border border-border bg-card p-4">
+        <CheckList table={table} />
+      </div>
     </Section>
   );
 }
 
+// ── tables nobody uploads ──────────────────────────────────────────────────
+
 /**
- * The file a reader downloads, and the header row it contains.
+ * What a row of a computed or recorded table is, and where it comes from.
+ *
+ * An uploaded table's page does not use this: its upload card says the same
+ * things as steps. `instead` is the one thing the contract cannot answer — what
+ * writes a table that no file loads.
+ */
+export function HowItLoads({ table, instead }: { table: RefTable; instead?: ReactNode }) {
+  const { key, enforced } = rowKey(table);
+  return (
+    <div className="space-y-3">
+      <P>
+        <Prose text={table.grain} />
+      </P>
+      {instead && (
+        <Callout title="You do not upload this">
+          {instead}
+        </Callout>
+      )}
+      {key.length > 0 && !instead && (
+        <P>
+          Two rows are the same row when <Names names={key} /> match
+          {enforced
+            ? ", so uploading a file twice updates its rows instead of doubling them."
+            : ". The database does not enforce that, so uploading a file twice stores its rows twice."}
+        </P>
+      )}
+      {table.governance && !table.governance.audited && (
+        <P>Changes to this table are not recorded in the audit log.</P>
+      )}
+    </div>
+  );
+}
+
+// ── the template ───────────────────────────────────────────────────────────
+
+/**
+ * The file a reader downloads, and the header line it contains.
  *
  * Until WP 5.2j this rendered ONLY the synthesised header row, and §4 D110 is
  * what that cost: the product ships fourteen templates in `public/template/`,
@@ -404,67 +390,39 @@ export function DatabaseRules({ table }: { table: RefTable }) {
  * not get the file. A header row a person has to paste into a spreadsheet
  * themselves is not the template — it is a description of one.
  *
- * Both are here now, in the order a reader needs them: the file first, the
- * header row second for anyone building the file from their own system rather
- * than filling one in. Neither is typed — the path comes from the wizard's own
- * declaration through `uploadAssetFor`, and the headers from the contract.
+ * Both are here now: the file first, the header line second for anyone building
+ * the file from their own system. Neither is typed — the path comes from the
+ * wizard's own declaration through `uploadAssetFor`, and the headers from the
+ * contract.
  */
 export function TemplateHeaders({ table }: { table: RefTable }) {
   const cols = typed(table);
   const asset = uploadAssetFor(table);
-  const required = cols.filter((c) => blankBehaviour(c).source === "rejected");
   if (!cols.length && !asset) return null;
   return (
     <div className="space-y-3">
       {asset?.templateFile && (
-        <p className="text-[13px] leading-relaxed">
-          <a
-            href={asset.templateFile}
-            download
-            className="font-medium text-primary underline underline-offset-2"
-          >
+        <P>
+          <a href={asset.templateFile} download className="docs-link">
             Download {asset.templateFile.split("/").pop()}
-          </a>{" "}
-          <span className="text-muted-foreground">
-            — the same file the upload wizard offers under{" "}
-            <span className="font-medium text-foreground">{asset.name}</span>. It is a filled
-            example, not an empty header row: overwrite the rows, keep the headers.
-          </span>
-        </p>
-      )}
-      {asset && !asset.templateFile && (
-        // node_list, and the sentence is the finding rather than an apology
-        // for a gap: `templateFile: ''` is a declaration in the wizard.
-        <p className="text-[13px] leading-relaxed text-muted-foreground">
-          <span className="font-medium text-foreground">There is no template for this one, on
-          purpose.</span>{" "}
-          The wizard offers none because you do not start from a blank file — you start from the
-          nodes already in your project, export them, add the columns below, and upload the result.
-        </p>
+          </a>
+          . Its rows are examples: replace them with your own and keep the first line.
+        </P>
       )}
       {cols.length > 0 && (
         <>
-          <div className="overflow-x-auto rounded-sm border border-border bg-card p-3 shadow-xs">
+          <P>To build the file from your own system instead, use exactly this first line:</P>
+          <div className="overflow-x-auto rounded-sm border border-border bg-card p-3">
             <code className="whitespace-pre font-mono text-[12px] text-foreground">
-              {cols.map((c) => c.csvHeader).join(",")}
+              {cols.map((c) => c.csvHeader ?? c.name).join(",")}
             </code>
           </div>
-          <p className="text-xs text-muted-foreground">
-            {cols.length} columns, of which {required.length}{" "}
-            {required.length === 1 ? "is required" : "are required"}:{" "}
-            {required.map((c) => c.csvHeader).join(", ") || "none"}. Column order does not matter —
-            the parser reads the header row, not the position.
-          </p>
+          <P>
+            The order of the columns does not matter; the spelling does. You can leave optional
+            columns out. <DocLink to="uploading-data#file-format">Uploading data</DocLink> has the
+            rules that hold for every file.
+          </P>
         </>
-      )}
-      {asset?.guideFile && (
-        <p className="text-xs text-muted-foreground">
-          The wizard links{" "}
-          <a href={asset.guideFile} className="text-primary underline underline-offset-2">
-            {asset.guideFile.split("/").pop()}
-          </a>{" "}
-          beside this dataset. It is a short format note, not a substitute for this page.
-        </p>
       )}
     </div>
   );
@@ -477,35 +435,25 @@ export function TemplateHeaders({ table }: { table: RefTable }) {
  *
  * Rule 1 (lead with the name the reader typed) is satisfied vacuously here and
  * it is worth saying why rather than quietly doing something different: these
- * four tables are outside the ingestion contract, so no header-to-column
- * mapping exists for them. The reader sees the database name in their export
- * and in the grid, so the database name is the name they have.
+ * tables are outside the ingestion contract, so no header-to-column mapping
+ * exists for them. The reader sees the database name in their export and in the
+ * grid, so the database name is the name they have.
  */
 function PlainColumn({ c }: { c: RefColumn }) {
   return (
     <div id={c.name} className="scroll-mt-20 border-t border-border py-3 first:border-t-0">
       <div className="flex flex-wrap items-baseline gap-2">
         <span className="font-mono text-[13px] font-semibold text-foreground">{c.name}</span>
-        <span className="text-[11px] text-muted-foreground">{c.type}</span>
+        <span className="text-[11px] text-gray-600">{c.type}</span>
         {c.computedBy && (
           <Badge variant="outline" className="text-[10px]">
             written by {c.computedBy}
           </Badge>
         )}
       </div>
-      <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+      <p className="mt-1 max-w-[68ch] text-[13px] leading-relaxed text-gray-600">
         <Prose text={c.meaning} />
       </p>
-      {!c.computedBy && (
-        // These tables declare no ingestion rule, so there is no blank-cell
-        // behaviour to resolve — the four sources blankBehaviour() reads are
-        // all about a CSV that does not exist here. Saying "not recorded" would
-        // report the absence of a question as the absence of an answer.
-        <p className="mt-1 text-[12px] text-muted-foreground">
-          Blank means blank: nothing substitutes a value for this column, because nothing validates
-          it on the way in.
-        </p>
-      )}
     </div>
   );
 }
@@ -523,29 +471,39 @@ export function SuppliedAndComputed({ table }: { table: RefTable }) {
   const written = computedColumns(table);
   return (
     <div className="space-y-4">
-      <div className="rounded-sm border border-border bg-card px-4 shadow-xs">
+      <div className="rounded-sm border border-border bg-card px-4">
         {supplied.map((c) => (
           <PlainColumn key={c.name} c={c} />
         ))}
       </div>
       {written.length > 0 && (
         <>
-          <Callout title={`${written.length} of these columns are not yours`}>
+          <Callout title={`An analysis writes ${written.length} of the columns`}>
             <p>
-              They are written by an analysis, onto the same row as the data you supplied. Each one
-              below names the analyzer that writes it. Change your data and they do not change until
-              that analysis runs again —{" "}
-              <DocLink to="dataset-versions">Dataset Versions</DocLink> is how you tell whether what
-              you are looking at was computed from what you are holding.
+              Each one below names the analysis that writes it. When you change your data, these
+              values stay as they are until that analysis runs again.{" "}
+              <DocLink to="dataset-versions">Dataset versions</DocLink> explains how to tell whether
+              a value still belongs to your current data.
             </p>
           </Callout>
-          <div className="rounded-sm border border-border bg-card px-4 shadow-xs">
+          <div className="rounded-sm border border-border bg-card px-4">
             {written.map((c) => (
               <PlainColumn key={c.name} c={c} />
             ))}
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** The columns of a table that an analysis writes, for a page that lists the file's own columns first. */
+export function ComputedColumns({ table }: { table: RefTable }) {
+  return (
+    <div className="rounded-sm border border-border bg-card px-4">
+      {computedColumns(table).map((c) => (
+        <PlainColumn key={c.name} c={c} />
+      ))}
     </div>
   );
 }
@@ -573,9 +531,9 @@ export function RowKeyTable({ tables, caption }: { tables: string[]; caption: st
           {!enforced && <span className="text-gray-600"> (not enforced yet)</span>}
         </>
       ) : (
-        <span className="text-gray-600">No row key declared</span>
+        <span className="text-gray-600">Nothing: every row is added</span>
       ),
     ];
   });
-  return <DocTable caption={caption} head={["Dataset", "Row identified by"]} rows={rows} />;
+  return <DocTable caption={caption} head={["File", "The same row when these match"]} rows={rows} />;
 }

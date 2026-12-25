@@ -9,7 +9,9 @@
 
 **Tier 3** — derived — a pure function of tier 2 · owned by `analysis` · `public.network_edges`
 
-**One row is** One directed relationship between two firms in one project's deep-tier graph. EVERY column is uploaded — nothing computes this table, which is why it gains no `computed_from_hash` in WP 4.3 although it sits in `graphHashCoverage.test.ts`'s DERIVED_AND_OUT list by name.
+**One row is** One connection between two companies of the deep-tier network, from `src_uid` to `dst_uid`.
+
+EVERY column is uploaded. Nothing computes this table, which is why it gained no `computed_from_hash` in WP 4.3 although it sits in `graphHashCoverage.test.ts`'s DERIVED_AND_OUT list by name.
 
 ## Uniqueness
 
@@ -60,27 +62,27 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate row identifier. Carries no meaning: what identifies a row here is the natural key, not this. |
-| `project_id` | — | `uuid` | — | — | The project this row belongs to. Referenced by uuid and never by a displayable name (`uuid-identity`, G1); cascades on project delete. |
-| `plant_name` | — | `text` | — | — | The plant label the row was uploaded under. NOT a project scope — a plant name is not unique across projects, which is the ambiguity `analysis_mark_critical_nodes` had to work around by deriving the project from the rows it was given. |
-| `organization` | — | `text` | — | — | Legacy organization display string, defaulted to `default_org`. A DISPLAY name and never a join key (`uuid-identity`, G1): the live predicate is `org_is_current_user_org`, uuid-only since WP 3.0 (D29). |
-| `created_by` | — | `uuid` | — | — | The user who created the row, as the uploader asserted it. This application authenticates against `approved_users` rather than Supabase Auth, so the id is CLIENT-ASSERTED — a real constraint, not proof of identity (D28). |
-| `uploaded_by` | — | `uuid` | — | — | The user the upload named. Same client-asserted caveat as `created_by` (D28). |
-| `created_at` | — | `timestamp with time zone` | — | — | Row insert time, maintained by the database. |
-| `updated_at` | — | `timestamp with time zone` | — | — | Row update time, maintained by the database. When a row was TOUCHED is not what it SAYS, which is why `input-hash` (I5) is anchored on `computed_from_hash` and not on this (§4 D12). |
-| `src_uid` | — | `text` | — | — | Source node `uid`. Part of the natural key with `project_id` and `dst_uid`; READ BY THE PROMINENCE ANALYSIS, so it is digested by the anchor's `hash_network` (WP 5.3). |
-| `dst_uid` | — | `text` | — | — | Destination node `uid`. Part of the natural key; digested by the anchor's `hash_network` (WP 5.3). |
-| `relation_type` | — | `text` | — | — | What the edge represents (supplier, customer, …), as uploaded. |
-| `relative_revenue` | — | `numeric` | — | — | The share of revenue this relationship carries, as uploaded. READ BY THE PROMINENCE ANALYSIS as the edge weight, so it is digested by the anchor's `hash_network` (WP 5.3) — changing it changes every centrality in the project. |
-| `relative_revenue_percentage` | — | `numeric` | — | — | The same share expressed as a percentage. Uploaded, and read by no analysis — a second spelling of one fact, which is the shape `single-source` (I1) exists to refuse. Named for the WP 6.2 sweep. |
-| `depth` | — | `integer` | — | — | Tier distance of the edge from the seed, as uploaded. |
-| `direction` | — | `text` | — | — | Upstream or downstream relative to the seed, as uploaded. |
+| `id` 🔑 | — | `uuid` | — | — | The row's internal number. It means nothing outside the system. |
+| `project_id` | — | `uuid` | — | — | The project this connection belongs to. The system sets it from the project you upload into. |
+| `plant_name` | — | `text` | — | — | The name of the project's plant. The system sets it from the project you upload into. |
+| `organization` | — | `text` | — | — | The name of the organization the project belongs to. It is only shown. |
+| `created_by` | — | `uuid` | — | — | The account that added the row. |
+| `uploaded_by` | — | `uuid` | — | — | The account that uploaded the row. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the row was first added. The system sets it. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. The system sets it. |
+| `src_uid` | — | `text` | — | — | The `uid` of the company the connection starts from: the one nearer to your own company. It must be in the nodes file. |
+| `dst_uid` | — | `text` | — | — | The `uid` of the company the connection leads to: for a supplier network, the supplier. It must be in the nodes file. |
+| `relation_type` | — | `text` | — | — | What the second company is to the first, such as `Supplier`. Only the project's data view shows it. |
+| `relative_revenue` | — | `numeric` | — | — | How much revenue the connection carries, as an amount. Use the same unit on every row, for example millions. The network metrics use it as the strength of the connection. |
+| `relative_revenue_percentage` | — | `numeric` | — | — | The same as a percentage, if you have it. Only the resilience figure on the phone version of the firm-level page uses it. |
+| `depth` | — | `integer` | — | — | How many steps the connection is away from your own company: 1 for a direct supplier. Only the project's data view shows it. |
+| `direction` | — | `text` | — | — | Which way the network was followed, such as `suppliers`. Only the project's data view shows it. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate row identifier. Carries no meaning: what identifies a row here is the natural key, not this.
+The row's internal number. It means nothing outside the system.
 
 | | |
 |---|---|
@@ -96,7 +98,7 @@ Surrogate row identifier. Carries no meaning: what identifies a row here is the 
 
 ### `project_id`
 
-The project this row belongs to. Referenced by uuid and never by a displayable name (`uuid-identity`, G1); cascades on project delete.
+The project this connection belongs to. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -112,7 +114,7 @@ The project this row belongs to. Referenced by uuid and never by a displayable n
 
 ### `plant_name`
 
-The plant label the row was uploaded under. NOT a project scope — a plant name is not unique across projects, which is the ambiguity `analysis_mark_critical_nodes` had to work around by deriving the project from the rows it was given.
+The name of the project's plant. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -124,11 +126,11 @@ The plant label the row was uploaded under. NOT a project scope — a plant name
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> Not a project scope: a plant name is not unique across projects.
 
 ### `organization`
 
-Legacy organization display string, defaulted to `default_org`. A DISPLAY name and never a join key (`uuid-identity`, G1): the live predicate is `org_is_current_user_org`, uuid-only since WP 3.0 (D29).
+The name of the organization the project belongs to. It is only shown.
 
 | | |
 |---|---|
@@ -140,11 +142,11 @@ Legacy organization display string, defaulted to `default_org`. A DISPLAY name a
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> A display name and never a join key (`uuid-identity`, G1); the live predicate is `org_is_current_user_org`, uuid-only since WP 3.0 (D29).
 
 ### `created_by`
 
-The user who created the row, as the uploader asserted it. This application authenticates against `approved_users` rather than Supabase Auth, so the id is CLIENT-ASSERTED — a real constraint, not proof of identity (D28).
+The account that added the row.
 
 | | |
 |---|---|
@@ -156,11 +158,11 @@ The user who created the row, as the uploader asserted it. This application auth
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> CLIENT-ASSERTED: this application authenticates against `approved_users` rather than Supabase Auth, so the id is a real constraint and not proof of identity (D28).
 
 ### `uploaded_by`
 
-The user the upload named. Same client-asserted caveat as `created_by` (D28).
+The account that uploaded the row.
 
 | | |
 |---|---|
@@ -172,11 +174,11 @@ The user the upload named. Same client-asserted caveat as `created_by` (D28).
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> Same client-asserted caveat as `created_by` (D28).
 
 ### `created_at`
 
-Row insert time, maintained by the database.
+When the row was first added. The system sets it.
 
 | | |
 |---|---|
@@ -192,7 +194,7 @@ Row insert time, maintained by the database.
 
 ### `updated_at`
 
-Row update time, maintained by the database. When a row was TOUCHED is not what it SAYS, which is why `input-hash` (I5) is anchored on `computed_from_hash` and not on this (§4 D12).
+When the row last changed. The system sets it.
 
 | | |
 |---|---|
@@ -208,7 +210,7 @@ Row update time, maintained by the database. When a row was TOUCHED is not what 
 
 ### `src_uid`
 
-Source node `uid`. Part of the natural key with `project_id` and `dst_uid`; READ BY THE PROMINENCE ANALYSIS, so it is digested by the anchor's `hash_network` (WP 5.3).
+The `uid` of the company the connection starts from: the one nearer to your own company. It must be in the nodes file.
 
 | | |
 |---|---|
@@ -220,11 +222,11 @@ Source node `uid`. Part of the natural key with `project_id` and `dst_uid`; READ
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> With `project_id` and `dst_uid` it identifies a connection, and NO unique index enforces that: `bulk_insert_network_edges` is a plain insert, so the same file twice stores every connection twice. Digested by `hash_network` (WP 5.3).
 
 ### `dst_uid`
 
-Destination node `uid`. Part of the natural key; digested by the anchor's `hash_network` (WP 5.3).
+The `uid` of the company the connection leads to: for a supplier network, the supplier. It must be in the nodes file.
 
 | | |
 |---|---|
@@ -236,11 +238,11 @@ Destination node `uid`. Part of the natural key; digested by the anchor's `hash_
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> Digested by `hash_network` (WP 5.3).
 
 ### `relation_type`
 
-What the edge represents (supplier, customer, …), as uploaded.
+What the second company is to the first, such as `Supplier`. Only the project's data view shows it.
 
 | | |
 |---|---|
@@ -256,7 +258,7 @@ What the edge represents (supplier, customer, …), as uploaded.
 
 ### `relative_revenue`
 
-The share of revenue this relationship carries, as uploaded. READ BY THE PROMINENCE ANALYSIS as the edge weight, so it is digested by the anchor's `hash_network` (WP 5.3) — changing it changes every centrality in the project.
+How much revenue the connection carries, as an amount. Use the same unit on every row, for example millions. The network metrics use it as the strength of the connection.
 
 | | |
 |---|---|
@@ -268,11 +270,18 @@ The share of revenue this relationship carries, as uploaded. READ BY THE PROMINE
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | it counts as 1, so the connection is as strong as any other without an amount | `default` | — |
+
+> The edge weight of `calculate-network-science-metrics` (blank or 0 reads as 1). `calculate-node-prominence` receives it and does not use it. Digested by `hash_network` (WP 5.3).
 
 ### `relative_revenue_percentage`
 
-The same share expressed as a percentage. Uploaded, and read by no analysis — a second spelling of one fact, which is the shape `single-source` (I1) exists to refuse. Named for the WP 6.2 sweep.
+The same as a percentage, if you have it. Only the resilience figure on the phone version of the firm-level page uses it.
 
 | | |
 |---|---|
@@ -284,11 +293,11 @@ The same share expressed as a percentage. Uploaded, and read by no analysis — 
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> A second spelling of one fact. Read by `FirmLevelNetwork.tsx`'s mobile metrics only; no analysis reads it.
 
 ### `depth`
 
-Tier distance of the edge from the seed, as uploaded.
+How many steps the connection is away from your own company: 1 for a direct supplier. Only the project's data view shows it.
 
 | | |
 |---|---|
@@ -304,7 +313,7 @@ Tier distance of the edge from the seed, as uploaded.
 
 ### `direction`
 
-Upstream or downstream relative to the seed, as uploaded.
+Which way the network was followed, such as `suppliers`. Only the project's data view shows it.
 
 | | |
 |---|---|
@@ -326,6 +335,6 @@ Upstream or downstream relative to the seed, as uploaded.
 
 ---
 
-*Generated from data contract `943918c2831c`, engine `0.8.3`,
+*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
 sidecar `supabase/contract/network_edges.contract.yaml`, table created by `20250904105527_e00a21a9-0120-48a7-a62d-e2db83fd4cc6.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

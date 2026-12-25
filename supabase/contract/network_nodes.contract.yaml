@@ -14,12 +14,7 @@
 table: network_nodes
 tier: "3"
 schema_name: public
-grain: >-
-  One firm in one project's deep-tier network graph, identified by `uid`.
-  THE TABLE IS TWO THINGS AND THAT IS §4 D56: nine columns a user uploaded
-  and eight an analysis wrote. WP 4.3 gives the computed half a second home
-  in `analysis_results`; WP 5.3 drops it from here, and what is left is a
-  tier-2 input table.
+grain: "One company in the deep-tier network, identified by `uid`."
 owner: analysis
 natural_key_unique:
   - source: "column PRIMARY KEY"
@@ -69,9 +64,7 @@ fields:
     type: "uuid"
     unit: null
     unit_source: none
-    meaning: >-
-      Surrogate row identifier. Carries no meaning: what identifies a
-      row here is the natural key, not this.
+    meaning: "The row's internal number. It means nothing outside the system."
     grain: identifier
     engine:
       consumed_by: null
@@ -94,9 +87,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The project this row belongs to. Referenced by uuid and never by a
-      displayable name (`uuid-identity`, G1); cascades on project
-      delete.
+      The project this company belongs to. The system sets it from the project you
+      upload into.
     grain: identifier
     engine:
       consumed_by: null
@@ -119,10 +111,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The plant label the row was uploaded under. NOT a project scope —
-      a plant name is not unique across projects, which is the ambiguity
-      `analysis_mark_critical_nodes` had to work around by deriving the
-      project from the rows it was given.
+      The name of the project's plant. The system sets it from the project you
+      upload into.
     grain: identifier
     engine:
       consumed_by: null
@@ -135,20 +125,13 @@ fields:
       validate: null
     surfaces: []
     resolution: null
-    note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+    note: "Not a project scope: a plant name is not unique across projects."
   organization:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      Legacy organization display string, defaulted to `default_org`. A
-      DISPLAY name and never a join key (`uuid-identity`, G1): the live
-      predicate is `org_is_current_user_org`, uuid-only since WP 3.0
-      (D29).
+      The name of the organization the project belongs to. It is only shown.
     grain: identifier
     engine:
       consumed_by: null
@@ -162,19 +145,13 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+      A display name and never a join key (`uuid-identity`, G1); the live predicate
+      is `org_is_current_user_org`, uuid-only since WP 3.0 (D29).
   created_by:
     type: "uuid"
     unit: null
     unit_source: none
-    meaning: >-
-      The user who created the row, as the uploader asserted it. This
-      application authenticates against `approved_users` rather than
-      Supabase Auth, so the id is CLIENT-ASSERTED — a real constraint,
-      not proof of identity (D28).
+    meaning: "The account that added the row."
     grain: metadata
     engine:
       consumed_by: null
@@ -188,17 +165,14 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+      CLIENT-ASSERTED: this application authenticates against `approved_users`
+      rather than Supabase Auth, so the id is a real constraint and not proof of
+      identity (D28).
   uploaded_by:
     type: "uuid"
     unit: null
     unit_source: none
-    meaning: >-
-      The user the upload named. Same client-asserted caveat as
-      `created_by` (D28).
+    meaning: "The account that uploaded the row."
     grain: metadata
     engine:
       consumed_by: null
@@ -211,17 +185,12 @@ fields:
       validate: null
     surfaces: []
     resolution: null
-    note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+    note: "Same client-asserted caveat as `created_by` (D28)."
   created_at:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      Row insert time, maintained by the database.
+    meaning: "When the row was first added. The system sets it."
     grain: metadata
     engine:
       consumed_by: null
@@ -243,10 +212,7 @@ fields:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      Row update time, maintained by the database. When a row was
-      TOUCHED is not what it SAYS, which is why `input-hash` (I5) is
-      anchored on `computed_from_hash` and not on this (§4 D12).
+    meaning: "When the row last changed. The system sets it."
     grain: metadata
     engine:
       consumed_by: null
@@ -269,14 +235,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The node's identifier within the project's graph, as the uploaded
-      CSV gave it. It is the natural key with `project_id`, and
-      `network_nodes_natural_key` has enforced that since WP 4.3 —
-      before which there was NO unique index behind it and `calculate-
-      network-science-metrics`'s fallback upsert named a conflict target
-      PostgreSQL rejected with 42P10 on every run (§4 D72). NULLS NOT
-      DISTINCT, because `uid` is nullable and a plain index would
-      constrain every row except the null ones (D5).
+      The company's code in this network. Each code may appear once in a project,
+      and the edges file refers to it.
     grain: identifier
     engine:
       consumed_by: null
@@ -290,23 +250,27 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+      Natural key with `project_id`, enforced by `network_nodes_natural_key` since
+      WP 4.3 (§4 D72); NULLS NOT DISTINCT because `uid` is nullable (D5).
   depth:
     type: "integer"
     unit: null
     unit_source: none
     meaning: >-
-      Tier distance from the seed firm: 0 is the seed, 1 its direct
-      partners, and so on. Uploaded, not computed.
+      How many steps the company is away from your own company: 0 is your company, 1
+      a direct partner, 2 their partner, and so on. The firm-level page sorts
+      companies into tiers by it, and shows everything beyond 2 as Tier 3.
     grain: identifier
     engine:
       consumed_by: null
       transform: null
       missing_default: null
-    substitutions: []
+    substitutions:
+      - when: "blank"
+        value: >-
+          the firm-level page draws the company as the plant, so fill it in
+        provenance: "default"
+        visible_as: "the firm-level page"
     ingest:
       csv_header: null
       required: false
@@ -322,16 +286,17 @@ fields:
     type: "text"
     unit: null
     unit_source: none
-    meaning: >-
-      Display name of the firm. Cosmetic — a rename must never
-      invalidate a run, which is why `graphHashCoverage.test.ts`
-      excludes `name` from the anchor.
+    meaning: "The company's name, as shown on the firm-level page."
     grain: identifier
     engine:
       consumed_by: null
       transform: null
       missing_default: null
-    substitutions: []
+    substitutions:
+      - when: "blank"
+        value: "the page shows the `uid` instead"
+        provenance: "default"
+        visible_as: "the firm-level page"
     ingest:
       csv_header: null
       required: false
@@ -339,23 +304,25 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+      Cosmetic: a rename must never invalidate a run, which is why
+      `graphHashCoverage.test.ts` excludes it from the anchor.
   country:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      Country of the firm, as uploaded. Joined to `risk_data` by country
-      for the network risk views.
+      The country the company is in. The firm-level page uses it to look up country
+      risk.
     grain: identifier
     engine:
       consumed_by: null
       transform: null
       missing_default: null
-    substitutions: []
+    substitutions:
+      - when: "blank"
+        value: "the page shows \"Unknown\""
+        provenance: "default"
+        visible_as: "the firm-level page"
     ingest:
       csv_header: null
       required: false
@@ -371,14 +338,17 @@ fields:
     type: "text"
     unit: null
     unit_source: none
-    meaning: >-
-      Industry label of the firm, as uploaded.
+    meaning: "The company's industry, as shown on the firm-level page."
     grain: identifier
     engine:
       consumed_by: null
       transform: null
       missing_default: null
-    substitutions: []
+    substitutions:
+      - when: "blank"
+        value: "the page shows \"Unknown\""
+        provenance: "default"
+        visible_as: "the firm-level page"
     ingest:
       csv_header: null
       required: false
@@ -395,7 +365,7 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Firm website, as uploaded. Display only.
+      The company's website. It is stored with the row; no page shows it today.
     grain: identifier
     engine:
       consumed_by: null
@@ -418,7 +388,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Ticker or trading symbol, as uploaded. Display only.
+      The company's stock exchange symbol. It is stored with the row; no page shows
+      it today.
     grain: identifier
     engine:
       consumed_by: null
@@ -441,9 +412,7 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Headcount, as uploaded. Read by no analysis and by no engine
-      mapping today — same class as D18, and a candidate for the WP 6.2
-      sweep.
+      How many people the company employs. Only the project's data view shows it.
     grain: level
     engine:
       consumed_by: null
@@ -466,15 +435,19 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Firm revenue, as uploaded. READ BY THE PROMINENCE ANALYSIS
-      (`get_network_nodes_for_prominence` returns it), so it is one of
-      the six columns the anchor's `hash_network` digests (WP 5.3).
+      The company's revenue, in the same currency on every row. The firm-level page
+      shows it. The prominence score reads it up to 1,000,000: above that, a higher
+      revenue changes nothing.
     grain: level
     engine:
       consumed_by: null
       transform: null
       missing_default: null
-    substitutions: []
+    substitutions:
+      - when: "blank"
+        value: "it counts as 0 in the prominence score"
+        provenance: "default"
+        visible_as: "the firm-level page, as N/A"
     ingest:
       csv_header: null
       required: false
@@ -482,23 +455,25 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+      Returned by `get_network_nodes_for_prominence`, so it is one of the six
+      columns `hash_network` digests (WP 5.3).
   lat:
     type: "numeric"
     unit: null
     unit_source: none
     meaning: >-
-      Latitude, as uploaded. Display only — the map reads `node_list`,
-      not this table.
+      The company's latitude. The map on the firm-level page places the company by
+      it.
     grain: level
     engine:
       consumed_by: null
       transform: null
       missing_default: null
-    substitutions: []
+    substitutions:
+      - when: "blank"
+        value: "the company is left off the map; it stays in the network"
+        provenance: "default"
+        visible_as: "the line under the map's legend that counts the located firms"
     ingest:
       csv_header: null
       required: false
@@ -515,13 +490,18 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Longitude, as uploaded. Display only.
+      The company's longitude. The map on the firm-level page places the company by
+      it.
     grain: level
     engine:
       consumed_by: null
       transform: null
       missing_default: null
-    substitutions: []
+    substitutions:
+      - when: "blank"
+        value: "the company is left off the map; it stays in the network"
+        provenance: "default"
+        visible_as: "the line under the map's legend that counts the located firms"
     ingest:
       csv_header: null
       required: false
@@ -538,33 +518,32 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      True for the focal firm the deep-tier crawl started from.
+      `true` for your own company, the centre of this network. Every other company
+      is `false`.
     grain: identifier
     engine:
       consumed_by: null
       transform: null
       missing_default: null
-    substitutions: []
+    substitutions:
+      - when: "blank"
+        value: "`false`"
+        provenance: "default"
+        visible_as: null
     ingest:
       csv_header: null
       required: false
       validate: null
     surfaces: []
     resolution: null
-    note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+    note: "The focal firm the deep-tier crawl started from."
   prominence:
     type: "numeric"
     unit: null
     unit_source: none
     meaning: >-
-      ANALYSIS OUTPUT — `calculate-node-prominence`'s composite score.
-      Dual-written into `analysis_results` since WP 4.3, so it can be
-      read with the run, the input hash and the code version that
-      produced it. WP 5.3 drops the column once every reader has moved.
+      How prominent the company is in the network, as a score from 0 to 1: the more
+      connections, the higher. The system works it out after every deep-tier upload.
     grain: level
     computed_by: "calculate-node-prominence (and calculate-network-science-metrics)"
     engine:
@@ -579,17 +558,13 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      Analyzer output. Not an engine input — and deliberately outside
-      `graph_hash` too, since folding a result into the identity of its
-      own inputs is what `input-hash` (I5) exists to prevent.
+      `calculate-node-prominence`'s composite, dual-written into `analysis_results`
+      since WP 4.3; the column is dropped once every reader has moved (WP 6.5 b).
   prominence_updated_at:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      When `prominence` was last written. Superseded by the run:
-      `computed_at` and `computed_from_hash` say the same thing and
-      more. Dropped with the column in WP 5.3.
+    meaning: "When the prominence score was last written."
     grain: metadata
     computed_by: "calculate-node-prominence (and calculate-network-science-metrics)"
     engine:
@@ -603,18 +578,14 @@ fields:
       validate: null
     surfaces: []
     resolution: null
-    note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+    note: "Superseded by `computed_at` and `computed_from_hash`."
   degree_centrality:
     type: "numeric"
     unit: null
     unit_source: none
     meaning: >-
-      ANALYSIS OUTPUT — `calculate-network-science-metrics`. Dual-
-      written into `analysis_results` since WP 4.3.
+      How many of the other companies this one is directly connected to, as a share
+      of them. The network metrics analysis works it out.
     grain: level
     computed_by: "calculate-network-science-metrics"
     engine:
@@ -629,16 +600,15 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      Analyzer output. Not an engine input — and deliberately outside
-      `graph_hash` too, since folding a result into the identity of its
-      own inputs is what `input-hash` (I5) exists to prevent.
+      `calculate-network-science-metrics`, dual-written into `analysis_results`
+      since WP 4.3.
   weighted_degree_centrality:
     type: "numeric"
     unit: null
     unit_source: none
     meaning: >-
-      ANALYSIS OUTPUT — degree weighted by `relative_revenue`. Dual-
-      written since WP 4.3.
+      The revenue its connections carry, compared with the company whose connections
+      carry most. The network metrics analysis works it out.
     grain: level
     computed_by: "calculate-network-science-metrics"
     engine:
@@ -653,15 +623,15 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      Analyzer output. Not an engine input — and deliberately outside
-      `graph_hash` too, since folding a result into the identity of its
-      own inputs is what `input-hash` (I5) exists to prevent.
+      `calculate-network-science-metrics`, dual-written into `analysis_results`
+      since WP 4.3.
   eigenvector_centrality:
     type: "numeric"
     unit: null
     unit_source: none
     meaning: >-
-      ANALYSIS OUTPUT — dual-written since WP 4.3.
+      How well connected the company's partners are: a connection to a
+      well-connected company counts more. The network metrics analysis works it out.
     grain: level
     computed_by: "calculate-network-science-metrics"
     engine:
@@ -676,15 +646,15 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      Analyzer output. Not an engine input — and deliberately outside
-      `graph_hash` too, since folding a result into the identity of its
-      own inputs is what `input-hash` (I5) exists to prevent.
+      `calculate-network-science-metrics`, dual-written into `analysis_results`
+      since WP 4.3.
   betweenness_centrality:
     type: "numeric"
     unit: null
     unit_source: none
     meaning: >-
-      ANALYSIS OUTPUT — dual-written since WP 4.3.
+      How often the company lies on the shortest path between two others. The
+      network metrics analysis works it out.
     grain: level
     computed_by: "calculate-network-science-metrics"
     engine:
@@ -699,15 +669,15 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      Analyzer output. Not an engine input — and deliberately outside
-      `graph_hash` too, since folding a result into the identity of its
-      own inputs is what `input-hash` (I5) exists to prevent.
+      `calculate-network-science-metrics`, dual-written into `analysis_results`
+      since WP 4.3.
   closeness_centrality:
     type: "numeric"
     unit: null
     unit_source: none
     meaning: >-
-      ANALYSIS OUTPUT — dual-written since WP 4.3.
+      How few steps the company is away from all the others. The network metrics
+      analysis works it out.
     grain: level
     computed_by: "calculate-network-science-metrics"
     engine:
@@ -722,16 +692,13 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      Analyzer output. Not an engine input — and deliberately outside
-      `graph_hash` too, since folding a result into the identity of its
-      own inputs is what `input-hash` (I5) exists to prevent.
+      `calculate-network-science-metrics`, dual-written into `analysis_results`
+      since WP 4.3.
   network_metrics_updated_at:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      When the five centralities were last written. Superseded by
-      `computed_at`; dropped with the columns in WP 5.3.
+    meaning: "When the five values above were last written."
     grain: metadata
     computed_by: "calculate-network-science-metrics"
     engine:
@@ -745,21 +712,15 @@ fields:
       validate: null
     surfaces: []
     resolution: null
-    note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+    note: "Superseded by `computed_at`."
   computed_from_hash:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      WP 4.3 · the `analysis_runs.input_hash` of the run that wrote this
-      row's computed columns — the world the number came from. NULL
-      means "written before WP 4.3, provenance unknown", which is a
-      reportable state and not a silent default (`declared-fallback`,
-      I6). This is the column invariant `input-hash` (I5) is about.
+      The fingerprint of the project data that the analysis read. It tells you
+      whether the computed values on this row still match your current data. Blank
+      when they are older than this record.
     grain: metadata
     computed_by: "analysis_apply_node_metrics"
     engine:
@@ -774,17 +735,13 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      Provenance. Not an engine input; it describes where a number came
-      from.
+      `analysis_runs.input_hash` of the run that wrote the row's computed columns
+      (WP 4.3); the column invariant `input-hash` (I5) is about.
   computed_at:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      WP 4.3 · when the run that wrote the computed columns finished. It
-      is provenance, not staleness: staleness is `computed_from_hash <>
-      current_graph_hash()`, which is WP 4.4's one rule, and a timestamp
-      comparison is the thing that rule replaces (§4 D12).
+    meaning: "When the analysis that wrote the computed values finished."
     grain: metadata
     computed_by: "analysis_apply_node_metrics"
     engine:
@@ -799,5 +756,10 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      Provenance. Not an engine input; it describes where a number came
-      from.
+      Provenance, not staleness: staleness is `computed_from_hash <>
+      current_graph_hash()` (WP 4.4, §4 D12).
+note: >-
+  THE TABLE IS TWO THINGS AND THAT IS §4 D56: columns a user uploaded and columns an
+  analysis wrote. WP 4.3 gave the computed half a second home in `analysis_results`;
+  WP 5.3 was to drop it from here, leaving a tier-2 input table, and D88 is why that
+  has not happened.

@@ -1,88 +1,107 @@
-// §6.3 section 3 — Deep-Tier Edges. Generated reference, authored narrative.
+// Section 3 — Deep-Tier Edges.
+//
+// The rows go straight into the table (`bulk_insert_network_edges`), so the
+// columns are `DIRECT_UPLOADS.network_edges` joined to the contract's texts. The
+// JSON block is the shape of `public/template/summary.json`, which was uploaded
+// in the running application.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
-import { HowItLoads, SuppliedAndComputed, DatabaseRules, TemplateHeaders } from "@/components/docs/tableRef";
-import { refTable, computedColumns } from "@/components/docs/tableFacts";
+import {
+  PageTitle, Section, P, Callout, Code, DocTable, QA, RelatedCards, Term, DocLink, Provenance,
+} from "@/components/docs/prose";
+import { ForTechnicalReaders, TemplateHeaders, TypedColumns } from "@/components/docs/tableRef";
+import { refTable } from "@/components/docs/tableFacts";
 
 export default function DeepTierEdges() {
   const t = refTable("network_edges");
-  const written = computedColumns(t).length;
 
   return (
     <>
-      <PageTitle lead="Relationships between deep-tier firms, and their direction.">
+      <PageTitle lead="One row per connection between two companies of the deep-tier network: who buys from whom. You upload it together with the nodes file.">
         Deep-Tier Edges
       </PageTitle>
 
       <Section id="what-it-is" title="What this file is">
+        <DocTable
+          caption="The connections of the made-up network"
+          head={["src_uid", "dst_uid", "relation_type", "relative_revenue", "depth", "direction"]}
+          rows={[
+            ["F-PLANT", "F-BOARD", "Supplier", "100000", "1", "suppliers"],
+            ["F-PLANT", "F-CASE", "Supplier", "50000", "1", "suppliers"],
+            ["F-BOARD", "F-CHIP", "Supplier", "30000", "2", "suppliers"],
+            ["F-CASE", "F-STEEL", "Supplier", "20000", "2", "suppliers"],
+          ]}
+          verbatimHead
+        />
         <P>
-          One row per relationship between two firms in the deep-tier graph: who supplies whom, how
-          much of the upstream firm's revenue the relationship represents, and which way it points.
-          <DocLink to="deep-tier-nodes"> Deep-Tier Nodes</DocLink> is the firms; this is the wiring
-          between them.
+          Read the third row like this: the board supplier buys from the chip maker, and this business is
+          worth 30,000. <Term>src_uid</Term> is always the company nearer to you, and{" "}
+          <Term>dst_uid</Term> the one behind it. Both codes must be in the{" "}
+          <DocLink to="deep-tier-nodes">nodes file</DocLink>.
         </P>
-        <HowItLoads
-          table={t}
-          instead={
-            <p>
-              Uploaded from the same tab as the nodes file, and by the same route: a bulk call
-              straight into the table. Nothing is staged, diffed or reviewed first.
-            </p>
-          }
+      </Section>
+
+      <Section id="columns" title="The columns">
+        <TypedColumns table={t} />
+      </Section>
+
+      <Section id="what-goes-wrong" title="What goes wrong">
+        <QA
+          items={[
+            {
+              q: "Every connection appears twice.",
+              a: (
+                <>
+                  The project already held these connections. An upload adds them again instead of replacing
+                  them. Delete the old ones first, then upload both files:{" "}
+                  <DocLink to="correcting-data">Correcting data</DocLink>.
+                </>
+              ),
+            },
+            {
+              q: "A connection is missing on the page.",
+              a: "One of its two codes is not in the nodes file, or it is spelled differently there. Nothing tells you.",
+            },
+          ]}
         />
       </Section>
 
-      <Section id="columns" title="Every column">
-        <P>
-          There is no CSV header mapping for this table, so each column's stored name is the name
-          you see.
-        </P>
-        <SuppliedAndComputed table={t} />
-      </Section>
-
-      {written === 0 && (
-        <Callout title="No provenance columns here, and that is on purpose">
+      <Section id="template" title="The template">
+        <TemplateHeaders table={t} />
+        <Callout title="The Template button gives you the nodes file only">
           <p>
-            <DocLink to="deep-tier-nodes">Deep-Tier Nodes</DocLink> and{" "}
-            <DocLink to="node-list">Node List</DocLink> each carry a{" "}
-            <Term>computed_from_hash</Term> saying which version of your data their computed columns
-            came from. This table has none, because every column of it is uploaded — there is no
-            computed value for a provenance column to describe.
-          </p>
-          <p>
-            Adding one anyway would produce a column no writer could fill: a promise rather than a
-            fact. That is the same rule the rest of this manual is held to.
+            In the upload panel, the button <strong>Template</strong> downloads{" "}
+            <Term>nodes.csv</Term>. Get the edges template from this page.
           </p>
         </Callout>
-      )}
+      </Section>
 
-      <Section id="template" title="The file you upload">
-        <TemplateHeaders table={t} />
+      <Section id="json" title="One JSON file instead of two CSV files">
         <P>
-          Upload it from <AppLink to="/project-manager">Project Manager</AppLink> under the Deep
-          Tier Network tab. Upload the <DocLink to="deep-tier-nodes">nodes file</DocLink> first: an
-          edge whose <Term>src_uid</Term> or <Term>dst_uid</Term> names a firm with no node row has
-          nothing to connect, and nothing tells you that happened.
+          Choose <strong>JSON File (single combined file)</strong> in the panel when your network comes
+          from another system. The file holds both lists, with the same names as the columns above:
         </P>
+        <Code>{`{
+  "nodes": [
+    { "uid": "F-PLANT", "name": "Assembly", "depth": 0, "is_seed": true },
+    { "uid": "F-BOARD", "name": "Board supplier", "depth": 1, "is_seed": false }
+  ],
+  "edges": [
+    { "src_uid": "F-PLANT", "dst_uid": "F-BOARD", "relative_revenue": 100000 }
+  ]
+}`}</Code>
         <P>
-          The JSON alternative on the same tab carries both halves in one file. It is a different
-          template — <Term>summary.json</Term> rather than a pair of CSVs — and the tab's format
-          switch is what chooses between them.
+          <a href="/template/summary.json" download className="docs-link">
+            Download summary.json
+          </a>
+          , a complete example with the five made-up companies.
         </P>
       </Section>
 
-      <DatabaseRules table={t} />
-
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="deep-tier-nodes">Deep-Tier Nodes</DocLink> ·{" "}
-          <DocLink to="multi-tier-suppliers">Multi-Tier Suppliers</DocLink> ·{" "}
-          <DocLink to="firm-level-network">Firm-Level Network</DocLink>
-        </P>
-        <P>
-          Drawn in <AppLink to="/network/firm-level">Firm-Level Network</AppLink>.
-        </P>
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["firm-level-network", "network-science-metrics"]} />
       </Section>
+
+      <ForTechnicalReaders table={t} />
 
       <Provenance from="supabase/contract/network_edges.contract.yaml, joined to the schema and the engine registry" />
     </>

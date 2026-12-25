@@ -6,10 +6,8 @@ table: bom_single_level
 tier: "2"
 schema_name: public
 grain: >-
-  One product-to-material line of the bill of materials: making one unit of
-  this product consumes this much of this material. UNIQUE on
-  `natural_key_intended` since WP 3.3 (`20260916000018`) — a re-upload updates
-  the line rather than repeating it (D5 closed).
+  One product and one material: making one unit of the product uses this much of the
+  material.
 ingest_dataset:
   wizard_id: bom_single_level
   fact_class: master
@@ -74,8 +72,7 @@ fields:
     type: "uuid"
     unit: null
     unit_source: none
-    meaning: >-
-      Surrogate row identifier. Carries no meaning and joins to nothing.
+    meaning: "The row's internal number. It means nothing outside the system."
     grain: identifier
     engine:
       consumed_by: null
@@ -93,7 +90,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The project this row belongs to. Every read is scoped by it.
+      The project this line belongs to. The system sets it from the project you
+      upload into.
     grain: identifier
     engine:
       consumed_by: "datamap.py::rows -> per-project fetch"
@@ -103,7 +101,7 @@ fields:
     ingest:
       csv_header: null
       required: false
-      validate: "set from the selected project, never from the CSV"
+      validate: "set from the project; a file may not contain it"
     surfaces: []
     resolution: null
   plant_name:
@@ -111,41 +109,45 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The focal plant this row belongs to, by NAME. A displayable string used as a
-      join key — the thing invariant G1 forbids; WP 2.1/3.3 replace it with a
-      uuid.
+      The name of the project's plant. The system sets it from the project you
+      upload into.
     grain: identifier
     engine:
       consumed_by: null
       transform: null
       missing_default: null
     substitutions:
-      - when: "the CSV omits it"
-        value: "the selected project's `projects.plant_name`"
-        provenance: derived
+      - when: "always"
+        value: "the plant name in the project's settings"
+        provenance: "derived"
         visible_as: null
     ingest:
       csv_header: null
       required: false
-      validate: "must equal the project's plant_name — a trigger raises otherwise"
+      validate: "set from the project; a file may not contain it"
     surfaces: []
     resolution: null
+    note: >-
+      Joined on the plant's NAME, a displayable string — what `uuid-identity` (G1)
+      forbids for organizations and projects; a trigger holds the name equal to the
+      project's.
   product_id:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      The finished product this line belongs to.
+      The finished product's code. Spell it the same way in the outbound file and in
+      the products file.
     grain: identifier
     engine:
-      consumed_by: "project_map.py::_map_bom -> BomArc.product_id"
-      transform: "str()"
+      consumed_by: "datamap.py::build_project_data -> BomArc.product_id"
+      transform: "used as typed, without spaces at the ends"
       missing_default: null
     substitutions: []
     ingest:
       csv_header: "product_id"
       required: true
-      validate: "non-empty after trim — enforced here; ingest-bom-multi-level is the correct pattern"
+      validate: "a product code; it may not be blank"
       rule: {kind: text, blank: reject}
     surfaces: []
     resolution: null
@@ -154,18 +156,18 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The material consumed. Joins to materials and to the inbound arcs that
-      supply it.
+      The code of a material this product needs. At least one supplier in the
+      inbound file must deliver it: without one, a run stops.
     grain: identifier
     engine:
-      consumed_by: "project_map.py::_map_bom -> BomArc.material_id"
-      transform: "str()"
+      consumed_by: "datamap.py::build_project_data -> BomArc.material_id"
+      transform: "used as typed, without spaces at the ends"
       missing_default: null
     substitutions: []
     ingest:
       csv_header: "material_id"
       required: true
-      validate: "non-empty after trim"
+      validate: "a material code; it may not be blank"
       rule: {kind: text, blank: reject}
     surfaces: []
     resolution: null
@@ -173,24 +175,22 @@ fields:
     type: "numeric"
     unit: "units of material per unit of product"
     unit_source: fixed
-    meaning: >-
-      How many units of the material one unit of the product consumes. An
-      engineering fact about the product, not an estimate — which is why WP 1.3
-      records it as never estimable.
+    meaning: "How many units of the material go into one unit of the product."
     grain: level
     engine:
-      consumed_by: "project_map.py::_map_bom -> BomArc.consumption_rate"
-      transform: "float(); a falsy value becomes 1.0"
+      consumed_by: "datamap.py::build_project_data -> BomArc.consumption_rate"
+      transform: "a rate of 0 is read as 1.0"
       missing_default: "1.0"
     substitutions:
-      - when: "NULL or zero"
+      - when: >-
+          it is blank or 0 in a row stored before the upload refused that
         value: "1.0"
-        provenance: default
+        provenance: "default"
         visible_as: null
     ingest:
       csv_header: "consumption_rate"
       required: true
-      validate: "numeric > 0"
+      validate: "a number above 0"
       rule: {kind: numeric, exclusive_min: 0, blank: reject}
     surfaces: []
     resolution:
@@ -209,12 +209,12 @@ fields:
         future estimator reading this contract must refuse this field. How much of
         a material one unit of a product needs is the bill of materials; it is not
         inferred from how much was ordered.
+    note: "An engineering fact about the product, never estimated (WP 1.3)."
   created_at:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      When the row was inserted. Server-set.
+    meaning: "When the row was first added. The system sets it."
     grain: metadata
     engine:
       consumed_by: null
@@ -231,8 +231,7 @@ fields:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      When the row last changed. Server-set.
+    meaning: "When the row last changed. The system sets it."
     grain: metadata
     engine:
       consumed_by: null
@@ -250,11 +249,9 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The ingestion run that last wrote this row (WP 3.3), and through it the
-      project, the source kind and who approved the promotion. NULL for every
-      row that predates the CSV landing path, and for rows whose run has since
-      been deleted — a null here means the provenance is UNKNOWN, never that
-      there was none. Set by `ingest_apply_run` and by nothing else.
+      The upload that last wrote this row. It leads to the file, to the person who
+      uploaded it and to the person who promoted it. Blank when the row is older
+      than this record or when that upload was deleted: the origin is then unknown.
     grain: identifier
     engine:
       consumed_by: null
@@ -266,17 +263,14 @@ fields:
       required: false
       validate: null
     surfaces: []
+    note: "Set by `ingest_apply_run` and by nothing else (WP 3.3)."
   source_row_id:
     type: uuid
     unit: null
     unit_source: none
     meaning: >-
-      The tier-1 staged row this was promoted from (WP 3.3). Its
-      `source_row_number` is the physical line of the uploaded file, header =
-      line 1, so a person can be shown the line rather than told a file name —
-      which is what extends A4 down to the source. `ON DELETE SET NULL` and
-      DEFERRABLE: staging is deleted with its run, and a canonical row belongs to
-      the project rather than to the run that last wrote it.
+      The line of the uploaded file this row came from. Blank when that upload was
+      deleted.
     grain: identifier
     engine:
       consumed_by: null
@@ -288,3 +282,11 @@ fields:
       required: false
       validate: null
     surfaces: []
+    note: >-
+      The tier-1 staged row; its `source_row_number` is the physical line, header =
+      line 1 (WP 3.3). `ON DELETE SET NULL` and DEFERRABLE, because staging is
+      deleted with its run and the row belongs to the project.
+note: >-
+  UNIQUE on `natural_key_intended` since WP 3.3 (`20260916000018`): a second upload
+  of the same line UPDATES it rather than adding a row, and the promotion is the
+  upsert that does so (D5 closed).

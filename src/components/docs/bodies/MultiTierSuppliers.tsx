@@ -1,37 +1,13 @@
-// §6.3 section 3 — Multi-Tier Suppliers.
+// Section 3 — Multi-Tier Suppliers.
 //
-// THE HONEST PAGE, AND WP 6.2 HAD TO CORRECT ITS HONESTY (§4 D58).
-//
-// This table has no upload and no reader, and the last measurement of production
-// found zero rows across every project. A page that described it as a working
-// feature would be the manual's own version of the defect this programme exists to
-// end, so it describes what is actually there instead.
-//
-// What the first version of this page ALSO said — "No part of the application
-// writes a row here, and no part reads one" — was false in BOTH directions, and
-// the sidecar it is generated from had recorded the truth twenty lines from the
-// sentence that denied it (three confirmed `surfaces` entries). `contract:check`
-// R15 refuses that disagreement now.
-//
-// Verified against a real database (`supabase/rehearsal/240` §6):
-//   · `get_project_datasets` SELECTs this table and returns its rows, and
-//     `projectLanes.ts` calls it from /policies and /simulation-lab — a live
-//     READER feeding two pages;
-//   · `delete_project_dataset` empties it in its `'all'` branch, which is the
-//     "Delete ALL data" button on the project manager.
-//
-// No application code writes it; one RPC could and nothing calls it
-// (`bulk_insert_multi_tier_supply_chain`, which §6c of the rehearsal exercises);
-// two pages READ it; one button CLEARS it. The scan behind the original claim
-// looked in the right places — `src/` and `supabase/functions/` do not name this
-// table — and every reference is one call away, inside SQL.
-//
-// The page does not mention the uncalled RPC. A reader cannot invoke it from this
-// product, so telling them about it would describe the grant surface rather than
-// the feature, and that is §4 D28's subject, not this page's.
+// The table exists, two pages read it, and nothing in the application writes it
+// (§4 D58): the one writer, `bulk_insert_multi_tier_supply_chain`, has no caller,
+// and `delete_project_dataset('all')`, which would empty it, has none either.
+// `supabase/rehearsal/240` §6 holds the readers. So the page says it is empty and
+// sends the reader to the feature that works.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, Provenance } from "@/components/docs/prose";
-import { HowItLoads, SuppliedAndComputed, DatabaseRules } from "@/components/docs/tableRef";
+import { PageTitle, Section, P, RelatedCards, DocLink, Provenance } from "@/components/docs/prose";
+import { DatabaseRules, SuppliedAndComputed } from "@/components/docs/tableRef";
 import { refTable } from "@/components/docs/tableFacts";
 
 export default function MultiTierSuppliers() {
@@ -39,69 +15,38 @@ export default function MultiTierSuppliers() {
 
   return (
     <>
-      <PageTitle lead="The firm-to-firm supply relationships that make up the deep chain.">
+      <PageTitle lead="You cannot fill this table: there is no file for it and no screen that writes it. To load the suppliers behind your suppliers, use the deep-tier network.">
         Multi-Tier Suppliers
       </PageTitle>
 
-      <Callout tone="limit" title="Read this first: nothing writes to this table">
-        <p>
-          <strong>There is no upload for it and no screen that fills it in.</strong> Nothing in the
-          application puts a row here. The last count taken against the production database found
-          zero rows, across every project.
-        </p>
-        <p>
-          Two things do reach it, and neither can give it data. The project loader reads this table
-          on <Term>/policies</Term> and <Term>/simulation-lab</Term> — it comes back empty, every
-          time, because nothing fills it. And <Key>Delete all data</Key> on the project manager
-          clears it along with the rest, so if rows ever did arrive here by hand, that button
-          removes them.
-        </p>
-        <p>
-          The table exists, it has a shape, and it has been carried through every access-control
-          rewrite since it was created — rules governing a table nobody can reach. We are telling
-          you that rather than describing an upload path you would then go looking for.
-        </p>
-        <p>
-          <strong>If you want a multi-tier supplier graph, the working one is{" "}
-          <DocLink to="deep-tier-nodes">Deep-Tier Nodes</DocLink> and{" "}
-          <DocLink to="deep-tier-edges">Deep-Tier Edges</DocLink>.</strong> They have uploads,
-          screens and analyses behind them.
-        </p>
-      </Callout>
-
-      <Section id="what-it-would-be" title="What it was meant to be">
+      <Section id="what-it-would-be" title="Why the page exists">
         <P>
-          One row per relationship between two firms: who supplies whom, at what tier, under what
-          kind of relationship. The intent is the same as the deep-tier edges file, arrived at from
-          a different direction — and the fact that two designs for one idea both reached the
-          schema, with only one of them wired up, is the whole story of this table.
+          The database holds a table for connections between suppliers, with a tier for each. It was
+          planned as an upload, and that upload was never built. The application still asks for the table
+          when you open the Policies page and the Simulation Lab, and gets nothing back. So you may meet
+          its name in a list of tables or in an export.
         </P>
-        <HowItLoads
-          table={t}
-          instead={
-            <p>
-              Nothing puts rows in it, so there is no loading route to describe. It is documented
-              here because it exists in the database, because the project loader asks for it on two
-              screens and is answered with nothing, and because <Key>Delete all data</Key> clears
-              it — so you may meet its name in an export, a schema listing or a delete count.
-            </p>
-          }
-        />
+        <P>
+          The feature that does this job is the deep-tier network. It has{" "}
+          <DocLink to="deep-tier-nodes">a file for the companies</DocLink>,{" "}
+          <DocLink to="deep-tier-edges">a file for their connections</DocLink> and a page that draws
+          them.
+        </P>
       </Section>
 
-      <Section id="columns" title="Every column">
+      <Section id="columns" title="The columns of the empty table">
+        <P>
+          Blank means blank here: no screen and no calculation puts another value in place of an empty
+          cell.
+        </P>
         <SuppliedAndComputed table={t} />
       </Section>
 
-      <DatabaseRules table={t} />
-
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="deep-tier-edges">Deep-Tier Edges</DocLink> ·{" "}
-          <DocLink to="suppliers">Suppliers</DocLink> ·{" "}
-          <DocLink to="known-limits">Known limits</DocLink>
-        </P>
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["deep-tier-nodes", "firm-level-network"]} />
       </Section>
+
+      <DatabaseRules table={t} />
 
       <Provenance from="supabase/contract/multi_tier_supply_chain.contract.yaml, joined to the schema" />
     </>

@@ -1,12 +1,16 @@
-// Getting started — Uploading data (journey page, WP 5.2a redesign).
+// Getting started — Uploading data.
 //
-// Task first: the steps lead, explanation follows, and the natural keys are
-// read from the contract (`RowKeyTable`) rather than listed by hand. Every
-// section id the old page carried is kept — `pageDepth.test.tsx` holds four of
-// them, and the upload wizard and validation findings deep-link to the rest.
+// How a CSV gets into a project, how the file must look, what each refusal
+// means, and what a second upload does. The messages are quoted as the upload
+// prints them (supabase/functions/_shared/csvParse.ts, ingestValidate.ts and
+// components/ingest/IngestRunReview.tsx); the columns that identify a row are
+// read from the data contract (`RowKeyTable`).
+//
+// Section ids are deep links: `pageDepth.test.tsx` holds four of them, and the
+// input pages link to `file-format` and `uploading-twice`.
 
 import {
-  DocPageTitle, InShort, Section, P, Callout, Steps, Defs, QA, Details, Flow, DocLink, AppLink, Term,
+  DocPageTitle, InShort, Section, P, Callout, Steps, DocTable, QA, Details, DocLink, AppLink,
 } from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
 import { RowKeyTable } from "@/components/docs/tableRef";
@@ -14,75 +18,131 @@ import { RowKeyTable } from "@/components/docs/tableRef";
 export default function Guide() { return <>
 <DocPageTitle slug="uploading-data" />
 <InShort items={[
-  <>Upload one CSV per dataset from <strong>Project Manager › Upload Data</strong>. Start from that tab's template.</>,
-  <>Nothing changes in your model until you accept the rows. Rows with errors are held back.</>,
-  <>Uploading again updates rows with the same IDs — it never deletes the rows you left out.</>,
+  <>Each kind of data is one CSV file. You send it, read a review, and accept it with <strong>Promote</strong>.</>,
+  <>Until you choose <strong>Promote</strong>, nothing in your project changes.</>,
+  <>Sending a file again updates the rows it names. It never deletes the rows it leaves out.</>,
 ]} />
 
 <Section id="where" title="Upload a file">
-  <Flow
-    caption="The upload path for a standard CSV. Nothing is accepted until step 3."
-    highlight={2}
-    items={[
-      { kicker: "1", title: "Upload", detail: "file kept as sent" },
-      { kicker: "2", title: "Review", detail: "rows checked and compared" },
-      { kicker: "3", title: "Promote", detail: "reviewed rows accepted" },
-      { kicker: "4", title: "Verify", detail: "check the model" },
+  <Steps steps={[
+    { title: "Open the upload panel", where: "Project Manager", body: <>In <AppLink to="/project-manager">Project Manager</AppLink> click the card of your project, then <strong>Upload</strong> on that card. The panel opens below it.</> },
+    { title: "Choose the tab", where: "upload panel", body: <><strong>BOM</strong>, <strong>Inbound</strong>, <strong>Outbound</strong> or <strong>Item Master</strong>. Under Item Master also choose Materials, Products, Suppliers or Customers.</> },
+    { title: "Get the template", where: "upload panel", body: <>Choose <strong>Template</strong> at the top right. Keep its first line, delete the example rows and put your own below.</> },
+    { title: "Choose your file", where: "upload panel", body: <>The file is checked at once.</>, check: <>a preview and “… rows ready for upload”. If a red box appears instead, see <DocLink to="uploading-data#what-is-checked">When the file is refused</DocLink>.</> },
+    { title: "Send it", where: "upload panel", body: <>Choose the green <strong>Upload</strong> button. The rows now wait for your decision.</>, check: <>a review marked <strong>staged — nothing has been written yet</strong>.</> },
+    { title: "Accept it", where: "review", body: <>Read the review, then choose <strong>Promote … rows</strong>. The panel closes without a message.</>, check: <>the badge of the file in green on the project card. <strong>View data</strong> shows the stored rows.</> },
+  ]} />
+  <Callout tone="note" title="Closing the panel is not accepting">
+    <p>If you close the panel before <strong>Promote</strong>, nothing is stored, and the review cannot be opened again. Upload the file once more.</p>
+  </Callout>
+</Section>
+
+<Section id="review" title="Read the review">
+  <P>The review compares your file with what the project holds now. An example: the project holds S-BOARD with 150 and S-CASE with 300 units a week. Your new suppliers file has these four lines.</P>
+  <DocTable
+    caption="A corrected suppliers file, and what the review says about each line."
+    head={["Line", "In the file", "Counted as", "What Promote does"]}
+    rows={[
+      ["2", "S-BOARD, 120", "Changed", "Writes 120 instead of 150"],
+      ["3", "S-CASE, 300", "Unchanged", "Writes the same values again"],
+      ["4", "S-SPARE, 80", "Superseded", "Nothing: a later line has the same code"],
+      ["5", "S-SPARE, 90", "New", "Adds the supplier"],
     ]}
   />
-  <Steps steps={[
-    { title: "Open Upload Data", where: "/project-manager", body: <>In <AppLink to="/project-manager">Project Manager</AppLink>, select the project you mean to change and choose <strong>Upload Data</strong>.</> },
-    { title: "Pick the dataset tab and download its template", where: "Upload Data", body: <>Use CSV, one dataset per file. Renaming an XLSX file to .csv does not convert it. The template is a filled example: overwrite the rows, keep the headers. The deep-tier network also has a JSON path with different handling.</> },
-    { title: "Upload, then read the review", where: "Review", body: <>Every row lands in one of five groups: <strong>new</strong>, <strong>changed</strong>, <strong>unchanged</strong>, <strong>superseded</strong> or <strong>held</strong>. Open a row to see the value you sent beside the value that was parsed.</>, check: <>a count for each group, and held rows listed with the finding that held them.</> },
-    { title: "Choose Promote N rows to accept them", where: "Review", body: <>Rows with errors stay held. Fix them in the original CSV and upload it again — don't edit around them.</>, check: <>the accepted table shows the row counts you expected.</> },
-  ]} />
-  <DocFigure id="upload-review" />
-  <Callout tone="tip" title="Practising first?">
-    <p>Use the control-unit files from <DocLink to="your-first-project">Your first project</DocLink>. They are small enough to check by eye.</p>
+  <P>The button reads <strong>Promote 3 rows</strong>. The review does not print the old value of a changed row. To see it, compare with <strong>View data</strong> before you accept. The fifth count, <strong>Held back</strong>, is for rows with an error; it is normally 0, because the panel refuses such a file before you can send it.</P>
+  <P>If the count under Changed is higher than you expect, stop and compare. Usually the file is an old version, or a unit was changed by accident.</P>
+</Section>
+
+<Section id="dependencies" title="Which files you need">
+  <P>Three files make the chain and are required: BOM, Inbound and Outbound. The four lists add prices, stock and capacities. Without them a run still works, but with assumed values.</P>
+  <DocTable
+    caption="What each file says, and what a run does without it."
+    head={["File", "What it says", "Without it"]}
+    rows={[
+      [<DocLink key="b" to="bom-single-level">BOM</DocLink>, "How much of each material goes into a product", "No run is possible"],
+      [<DocLink key="i" to="inbound-logistics">Inbound</DocLink>, "Who delivers each material, at what price, in how many weeks", "No run is possible"],
+      [<DocLink key="o" to="outbound-logistics">Outbound</DocLink>, "Who buys each product, and how much", "There is no demand"],
+      [<DocLink key="p" to="products">Products</DocLink>, "Price, weekly capacity, how demand varies", "Price and demand come from Outbound; the capacity is assumed"],
+      [<DocLink key="m" to="materials">Materials</DocLink>, "Cost, stock, smallest order", "Cost comes from the inbound price; stock is assumed"],
+      [<DocLink key="s" to="suppliers">Suppliers</DocLink>, "How much a supplier can deliver per week", "Unlimited, so a partial capacity cut cannot be tested"],
+      [<DocLink key="c" to="customers">Customers</DocLink>, "Who is served first", "Nobody has priority"],
+    ]}
+  />
+  <P>You may send them in any order. The upload does not compare one file with another. If a code is spelled S-BOARD in one file and SBOARD in the other, both files are accepted, and the gap shows up later on the Policies page. So keep codes identical, capital letters included.</P>
+  <P>Two more files are optional: the <DocLink to="node-list">Node List</DocLink> puts places on a map, and the <DocLink to="deep-tier-nodes">deep-tier files</DocLink> describe the companies behind your suppliers. Both are stored at once, without a review.</P>
+</Section>
+
+<Section id="file-format" title="How the file must look">
+  <DocTable
+    caption="The same for every file."
+    head={["Part", "Write", "Not"]}
+    rows={[
+      ["Type", "A text file ending in .csv, one kind of data per file, at most 32 MB", ".xlsx, or an .xlsx renamed to .csv"],
+      ["First line", "The column names exactly as in the template, in small letters", "Supplier_ID, “supplier id”"],
+      ["Between columns", "A comma", "A semicolon or a tab"],
+      ["Decimals", "20.5", "20,5"],
+      ["Large numbers", "12000", "12,000 and above all not 12.000"],
+      ["Money", "20", "€20"],
+      ["Shares", "0.2", "20%"],
+      ["Dates", "2026-01-05", "05.01.2026"],
+    ]}
+  />
+  <P>Spaces around a value are removed. Columns the app does not know are allowed: they are kept with the file and not used. Two columns are refused, because the project already sets them: <strong>project_id</strong> and <strong>plant_name</strong>.</P>
+  <Callout tone="warning" title="12.000 is read as 12">
+    <p>A point is always a decimal point. If your computer writes twelve thousand as 12.000, the file is accepted without a message and the number is a thousand times too small. Remove thousands separators before you save.</p>
+  </Callout>
+  <Callout tone="tip" title="Excel writes semicolons and decimal commas?">
+    <p>That depends on the language settings of your computer. Open the CSV in a text editor. First replace every comma with a point, then every semicolon with a comma, and save.</p>
   </Callout>
 </Section>
 
-<Section id="dependencies" title="Which file does what">
-  <P>Item lists <em>describe</em> things. The BOM and the two logistics files <em>connect</em> them. A model that can run needs both kinds, plus economics, demand and capacity — having every table present is not the same as being ready to run.</P>
-  <Defs items={[
-    { term: "Item lists", def: <>Suppliers, Materials, Products and Customers. Their IDs must match the BOM and logistics files exactly, after trimming spaces. A supplier on its own creates no supply relationship. Products also accept optional production lead-time columns (<Term>production_lead_time</Term> with <Term>production_lead_time_unit</Term>, and a shape); a blank unit means weeks.</> },
-    { term: "BOM", def: <>How much of each material one product uses — units per unit, not a percentage. In the tutorial, P-CONTROL uses 1 M-BOARD and 2 M-CASE.</> },
-    { term: "Inbound logistics", def: <>Which supplier delivers which material. <Term>volume</Term> is a rate in <Term>time_unit</Term>; <Term>lead_time</Term> has its own <Term>lead_time_unit</Term>. Optional columns (<Term>lead_time_dist</Term>, <Term>lead_time_cv</Term>, <Term>lead_time_min</Term>, <Term>lead_time_mode</Term>, <Term>lead_time_max</Term>) give the lane its own lead-time shape; a lane with none follows its material's.</> },
-    { term: "Outbound logistics", def: <>Which customer buys which product. <Term>volume</Term> and <Term>time_unit</Term> set the demand rate; <Term>unit_price</Term> is the selling price. Product-level and customer/product overrides may change the demand the simulation uses.</> },
-    { term: "Optional", def: <>Node locations (for maps), deep-tier firms (for exploration) and a multi-level BOM (for projects set up for one). None of these proves an upstream relationship or adds a production stage.</> },
-  ]} />
-</Section>
-
-<Section id="what-is-checked" title="If something goes wrong">
+<Section id="what-is-checked" title="When the file is refused">
+  <P>A red box lists every problem with its row and column. Row 2 is the first line below the column names. One bad row is enough: the <strong>Upload</strong> button stays away until the file is clean. Correct the file, save it and choose it again.</P>
   <QA items={[
-    { q: "A number was rejected", a: <>Use a decimal point. Currency signs and thousands separators are not removed for you.</> },
-    { q: "A header wasn't recognised", a: <>An extra column doesn't add a new parameter to the simulation. Check the dataset's reference page for the columns it accepts.</> },
-    { q: "A blank cell was filled in", a: <>A blank optional cell supplies no value and may trigger a default. Required headers and required values are separate checks.</> },
-    { q: "A zero was refused", a: <>Some fields accept 0 and some don't. BOM consumption must be above zero; a customer priority of 0 is allowed and means lowest priority.</> },
-    { q: "The comparison isn't ready", a: <>Until the review has compared rows, don't read them as all new. Recompute the comparison, then decide.</> },
-    { q: "There's no Promote button", a: <>That is usually your project rights, not the file. Send the project owner the exact message and the project name — uploading again won't help.</> },
+    { q: '“This file is semicolon-separated, not comma-separated.”', a: <>See the tip about Excel under <DocLink to="uploading-data#file-format">How the file must look</DocLink>.</> },
+    { q: '“The file has no "lead_time" column, and inbound_logistics requires it.”', a: <>The column is missing, or its name is spelled differently. The message lists the names it found. Copy the first line from the template.</> },
+    { q: '“Row 2, column "unit_price": "20,50" is not a number.”', a: <>Write 20.50. Remove thousands separators, currency signs and percent signs.</> },
+    { q: '“Row 4, column "supplier_id": required and blank.”', a: <>Fill the cell. If row 4 lies below your last entry, Excel has saved empty rows: delete those rows completely.</> },
+    { q: '“Row 2, column "lead_time": 0 must be greater than 0”', a: <>The number is outside its limits. The rest of the message names the limits, and the page of the file explains them.</> },
+    { q: '“Row 2, column "lead_time_unit": "fortnight" is not a period this system knows.”', a: <>Use day, week, month, quarter or year. <DocLink to="units-and-time-periods">Units and time periods</DocLink> lists every spelling.</> },
+    { q: '“Row 3 has 6 field(s) and the header has 7.”', a: <>A comma is missing or one too many. A name that contains a comma must stand in double quotes.</> },
+    { q: '“The file has a "plant_name" column.”', a: <>Delete the column. This happens with files saved from <strong>View data</strong>, which contain it.</> },
   ]} />
-  <Callout tone="warning" title="A warning doesn't stop a row">
-    <p>An inbound <Term>unit_price</Term> of 0 is accepted with a warning, and the simulation reads it as 1.0. Read the warnings before you accept, and check the held rows even when the promotion succeeds.</p>
-  </Callout>
+  <P>A <strong>warning</strong> stands in a separate box, above the errors: “… warning(s) — these rows will still be uploaded”. It does not stop you, but read it. An inbound price of 0, for example, is accepted with a warning, and a run then counts 1 for each unit.</P>
 </Section>
 
 <Section id="uploading-twice" title="Uploading the same file again">
-  <P>Rows with the same IDs are <strong>updated</strong>, and new IDs are <strong>added</strong>. Rows you leave out of the new file are <strong>not deleted</strong>. A blank cell is not a reliable “keep the old value” — if you mean to keep a value, include it.</P>
+  <DocFigure id="upload-review" />
+  <P>To remove a row, delete the stored data first: <DocLink to="correcting-data">Correcting data</DocLink> shows how. The app decides which row is “the same” by these columns.</P>
   <RowKeyTable
-    caption="The columns that identify a row, read from the data contract. Same key means update; a new key means insert."
-    tables={["bom_single_level", "inbound_logistics", "outbound_logistics", "materials", "products", "suppliers", "bom_multi_level", "demand_forecasts"]}
+    caption="The columns that identify a row. If they match, the row is updated; if not, a new row is added."
+    tables={["bom_single_level", "bom_multi_level", "inbound_logistics", "outbound_logistics", "materials", "products", "suppliers", "customers"]}
   />
-  <Details title="How this works: which columns identify a row">
-    <p>Each dataset has a <DocLink to="glossary#natural-key">natural key</DocLink> — the IDs that pick out one row within your project. Multi-level BOM and forecast files add hierarchy or period fields to it, so they are not interchangeable with a single-level BOM or static demand.</p>
-    <p>The node list and the deep-tier network use a separate upload path with no review step. Don't assume they keep the raw file or replace rows the same way — export a copy and read the network-table page before you replace them.</p>
-    <p>A column one row supplies is written for every row in that upload, which is why a blank cell can still change a value.</p>
-  </Details>
+  <P>Take care with blank cells when you update.</P>
+  <DocTable
+    caption="What an update does to a value that is already stored."
+    head={["In your new file", "The stored value"]}
+    rows={[
+      ["The column is missing, or blank in every row", "Stays"],
+      ["The cell has a value", "Is replaced"],
+      ["The cell is blank, but another row has a value in this column", "Is emptied, or set to the column's default"],
+    ]}
+  />
+  <P>So send complete rows. To change a single number, <DocLink to="correcting-data#one-value">edit it in the app</DocLink>.</P>
 </Section>
 
 <Section id="what-happens-after" title="After you accept">
-  <P>Check the accepted table, refresh derived data if you're asked to, then run <DocLink to="verify-your-inputs">input verification</DocLink>. Check relationships as well as counts: two rows with the wrong IDs still describe the wrong model.</P>
-  <P>Re-validate your policies after a data change. Results from before the upload still describe the earlier inputs. An upload error, a row that fails validation and a permission denial need different fixes — capture the exact message.</P>
-  <P>Never delete the project to fix one bad file. Next: <DocLink to="how-your-data-flows">follow a file through its life</DocLink>, or open the <DocLink to="data-model">field references</DocLink>.</P>
+  <P>The network pages and the map show the new data straight away. Then do two things:</P>
+  <Steps steps={[
+    { title: "Check what a run still needs", where: "Policies", body: <>Open Policies and run the checks. A code that exists in one file only shows up here, for example as “Material "M-UNKNOWN" has no supplier — assign one.” <DocLink to="verify-your-inputs">Verify your inputs</DocLink> explains the list.</> },
+    { title: "Run again", where: "Run & validate", body: <>Results you already have are kept, but they belong to the data before the upload. Validate the model again before you compare.</> },
+  ]} />
+  <Details title="Who may upload and accept">
+    <p>You need the project role editor or owner. Without it there is no <strong>Upload</strong> button on the card. If your role was changed in the meantime, the review says “Promoting needs the project role editor or higher”. Ask the owner of the project.</p>
+  </Details>
+</Section>
+
+<Section id="next" title="Next">
+  <P>Each file has its own page with an example, starting with <DocLink to="inbound-logistics">Inbound Logistics</DocLink>. When the files are in, set the rules: <DocLink to="how-policies-work">How policies work</DocLink>.</P>
 </Section>
 </>; }

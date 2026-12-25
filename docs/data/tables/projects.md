@@ -106,7 +106,7 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `plant_longitude` | — | `numeric` | `degrees` | — | The plant's longitude in decimal degrees, WGS 84, for the network map. |
 | `plant_location_text` | — | `text` | — | — | The plant's location as typed, e.g. "Hanoi, Vietnam". The last comma-separated segment, uppercased and trimmed, is what the map matches against `risk_data.country`. |
 | `deep_tier_enabled` | — | `boolean` | — | — | Whether the project models tier-2 and tier-3 suppliers as well as its direct ones. Gates the deep-tier tables and the multi-tier network pages. |
-| `data_type` | — | `text` | — | — | Whether the project's data was uploaded and curated by a user (`curated`) or generated for demonstration (`synthetic`). |
+| `data_type` | — | `text` | — | — | A label the creator of the project chose: `curated` or `uncurated`. It changes nothing in the application; it tells colleagues how carefully the data was checked. |
 | `organization_id` | — | `uuid` | — | — | The owning organization by uuid. This is what the public /v1 API authorizes on (`api_can_access_project`: `p.organization_id = p_org_id`), and it is the plane that survives a rename. |
 
 ## Each column in full
@@ -401,7 +401,7 @@ Whether the project models tier-2 and tier-3 suppliers as well as its direct one
 
 ### `data_type`
 
-Whether the project's data was uploaded and curated by a user (`curated`) or generated for demonstration (`synthetic`).
+A label the creator of the project chose: `curated` or `uncurated`. It changes nothing in the application; it tells colleagues how carefully the data was checked.
 
 | | |
 |---|---|
@@ -410,7 +410,7 @@ Whether the project's data was uploaded and curated by a user (`curated`) or gen
 | Unit | dimensionless |
 | Added by | `20250923120308_4bbb560c-69c8-415c-970c-48b6ff7ce13a.sql` |
 | Read by the engine | **not traced** |
-| Validated at ingest | curated or synthetic |
+| Validated at ingest | curated or uncurated |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -418,7 +418,7 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| not supplied at insert | 'curated' | `default` | nothing distinguishes the two in an export today. A synthetic project whose flag defaulted to 'curated' is indistinguishable from a real one downstream — the §5 T3 blind spot this column exists to prevent, not yet closed. |
+| it is not given when the project is created | `curated` | `default` | — |
 
 ### `organization_id`
 
@@ -445,6 +445,6 @@ The owning organization by uuid. This is what the public /v1 API authorizes on (
 
 ---
 
-*Generated from data contract `943918c2831c`, engine `0.8.3`,
+*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
 sidecar `supabase/contract/projects.contract.yaml`, table created by `20250820145734_c21e4e5b-37de-4359-9ebd-46271b89a375.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

@@ -260,7 +260,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "your-first-project": {
-    "minutes": 6,
+    "minutes": 11,
     "sections": [
       {
         "id": "before-you-start",
@@ -272,73 +272,109 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "upload",
-        "title": "Upload and accept seven files"
+        "title": "Upload the seven files"
       },
       {
         "id": "inspect",
-        "title": "Check the relationships"
+        "title": "Look at the chain"
       },
       {
         "id": "policies",
-        "title": "Save and validate the baseline"
+        "title": "Set three rules"
+      },
+      {
+        "id": "baseline",
+        "title": "Run it in normal times"
       },
       {
         "id": "disrupt",
-        "title": "Add one disruption and run"
+        "title": "Cut the board supplier"
       },
       {
         "id": "reading-the-first-result",
-        "title": "Compare the runs"
+        "title": "Read what happened"
+      },
+      {
+        "id": "buffer",
+        "title": "Test a remedy: four weeks of extra stock"
       },
       {
         "id": "local-results",
-        "title": "What you should get"
+        "title": "What you should have, and what it tells you"
+      },
+      {
+        "id": "when-it-stops",
+        "title": "If something stops you"
+      },
+      {
+        "id": "next",
+        "title": "Next"
       }
     ]
   },
   "projects": {
-    "minutes": 3,
+    "minutes": 5,
     "sections": [
       {
         "id": "what-a-project-is",
-        "title": "What a project is"
+        "title": "What belongs to a project"
       },
       {
         "id": "the-fields",
-        "title": "The fields you set when you create one"
+        "title": "What the form asks"
+      },
+      {
+        "id": "settle-first",
+        "title": "Two answers to settle first"
+      },
+      {
+        "id": "the-card",
+        "title": "What the project card shows"
       },
       {
         "id": "completion",
-        "title": "Completion"
+        "title": "When a project is complete"
       },
       {
         "id": "ownership",
-        "title": "Ownership and access"
+        "title": "Who may do what"
       },
       {
         "id": "demonstration-projects",
-        "title": "Demonstration projects"
+        "title": "Practice data"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "next",
-        "title": "Where to go next"
+        "title": "Next"
       }
     ]
   },
   "uploading-data": {
-    "minutes": 5,
+    "minutes": 8,
     "sections": [
       {
         "id": "where",
         "title": "Upload a file"
       },
       {
+        "id": "review",
+        "title": "Read the review"
+      },
+      {
         "id": "dependencies",
-        "title": "Which file does what"
+        "title": "Which files you need"
+      },
+      {
+        "id": "file-format",
+        "title": "How the file must look"
       },
       {
         "id": "what-is-checked",
-        "title": "If something goes wrong"
+        "title": "When the file is refused"
       },
       {
         "id": "uploading-twice",
@@ -347,39 +383,51 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       {
         "id": "what-happens-after",
         "title": "After you accept"
+      },
+      {
+        "id": "next",
+        "title": "Next"
+      }
+    ]
+  },
+  "correcting-data": {
+    "minutes": 5,
+    "sections": [
+      {
+        "id": "which-way",
+        "title": "Find the right way"
+      },
+      {
+        "id": "one-value",
+        "title": "Change one value"
+      },
+      {
+        "id": "upload-again",
+        "title": "Upload a corrected file"
+      },
+      {
+        "id": "delete-a-dataset",
+        "title": "Delete a data set and start it again"
+      },
+      {
+        "id": "leftover-codes",
+        "title": "A wrong code that will not go away"
+      },
+      {
+        "id": "deep-tier",
+        "title": "Replace the deep-tier network"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
+      },
+      {
+        "id": "next",
+        "title": "Next"
       }
     ]
   },
   "inbound-logistics": {
-    "minutes": 13,
-    "sections": [
-      {
-        "id": "what-it-is",
-        "title": "What this file is"
-      },
-      {
-        "id": "columns",
-        "title": "The columns you type"
-      },
-      {
-        "id": "template",
-        "title": "The template"
-      },
-      {
-        "id": "database-rules",
-        "title": "Rules the database itself enforces"
-      },
-      {
-        "id": "what-reads-it",
-        "title": "What reads this file"
-      },
-      {
-        "id": "related",
-        "title": "Related"
-      }
-    ]
-  },
-  "outbound-logistics": {
     "minutes": 11,
     "sections": [
       {
@@ -388,27 +436,68 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "columns",
-        "title": "The columns you type"
+        "title": "The columns"
       },
       {
-        "id": "demand-per-row",
-        "title": "Demand per customer and product"
+        "id": "varying-lead-times",
+        "title": "Delivery times that vary"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "template",
         "title": "The template"
       },
       {
-        "id": "database-rules",
-        "title": "Rules the database itself enforces"
-      },
-      {
         "id": "what-reads-it",
-        "title": "What reads this file"
+        "title": "What a run does with these rows"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
+      }
+    ]
+  },
+  "outbound-logistics": {
+    "minutes": 10,
+    "sections": [
+      {
+        "id": "what-it-is",
+        "title": "What this file is"
+      },
+      {
+        "id": "columns",
+        "title": "The columns"
+      },
+      {
+        "id": "demand-per-row",
+        "title": "Demand that varies per customer"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
+      },
+      {
+        "id": "template",
+        "title": "The template"
+      },
+      {
+        "id": "what-reads-it",
+        "title": "What a run does with these rows"
+      },
+      {
+        "id": "related",
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
       }
     ]
   },
@@ -416,33 +505,37 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     "minutes": 6,
     "sections": [
       {
+        "id": "type-it-instead",
+        "title": "What to do today: type a delivery schedule"
+      },
+      {
         "id": "what-it-is",
-        "title": "What this file is"
+        "title": "What the file would contain"
       },
       {
         "id": "columns",
-        "title": "The columns you type"
+        "title": "The columns"
       },
       {
         "id": "spread",
-        "title": "A month is spread evenly over its weeks"
+        "title": "How months become weeks"
       },
       {
         "id": "template",
         "title": "The template"
       },
       {
-        "id": "database-rules",
-        "title": "Rules the database itself enforces"
+        "id": "related",
+        "title": "Next"
       },
       {
-        "id": "related",
-        "title": "Related"
+        "id": "database-rules",
+        "title": "For technical readers"
       }
     ]
   },
   "bom-single-level": {
-    "minutes": 5,
+    "minutes": 4,
     "sections": [
       {
         "id": "what-it-is",
@@ -450,19 +543,27 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "columns",
-        "title": "The columns you type"
-      },
-      {
-        "id": "template",
-        "title": "The template"
+        "title": "The columns"
       },
       {
         "id": "single-or-multi",
         "title": "Single level or multi level?"
       },
       {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
+      },
+      {
+        "id": "template",
+        "title": "The template"
+      },
+      {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
       }
     ]
   },
@@ -475,15 +576,31 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "columns",
-        "title": "The columns you type"
+        "title": "The columns"
+      },
+      {
+        "id": "amounts-per-parent",
+        "title": "The mistake that costs the most"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "template",
         "title": "The template"
       },
       {
+        "id": "what-reads-it",
+        "title": "What the application does with these rows"
+      },
+      {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
       }
     ]
   },
@@ -496,7 +613,15 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "columns",
-        "title": "The columns you type"
+        "title": "The columns"
+      },
+      {
+        "id": "what-reads-it",
+        "title": "What a run does with these rows"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "template",
@@ -504,12 +629,16 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
       }
     ]
   },
   "products": {
-    "minutes": 17,
+    "minutes": 16,
     "sections": [
       {
         "id": "what-it-is",
@@ -517,23 +646,35 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "columns",
-        "title": "The columns you type"
+        "title": "The columns"
+      },
+      {
+        "id": "demand",
+        "title": "Choose a demand shape"
       },
       {
         "id": "fg-policy",
-        "title": "Finished-goods policy and opening stock (make to stock)"
+        "title": "Choose a rule for finished goods"
+      },
+      {
+        "id": "what-reads-it",
+        "title": "What a run does with these rows"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "template",
         "title": "The template"
       },
       {
-        "id": "database-rules",
-        "title": "Rules the database itself enforces"
+        "id": "related",
+        "title": "Next"
       },
       {
-        "id": "related",
-        "title": "Related"
+        "id": "database-rules",
+        "title": "For technical readers"
       }
     ]
   },
@@ -546,69 +687,39 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "columns",
-        "title": "The columns you type"
+        "title": "The columns"
+      },
+      {
+        "id": "blank-capacity",
+        "title": "Why the capacity matters"
+      },
+      {
+        "id": "what-reads-it",
+        "title": "What a run does with these rows"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
+      },
+      {
+        "id": "no-master-row",
+        "title": "A supplier without a row here"
       },
       {
         "id": "template",
         "title": "The template"
       },
       {
-        "id": "no-master-row",
-        "title": "A supplier with no row here still works"
-      },
-      {
         "id": "related",
-        "title": "Related"
-      }
-    ]
-  },
-  "node-list": {
-    "minutes": 11,
-    "sections": [
-      {
-        "id": "what-it-is",
-        "title": "What this file is"
-      },
-      {
-        "id": "columns",
-        "title": "Every column, and who wrote it"
-      },
-      {
-        "id": "template",
-        "title": "The file you upload"
+        "title": "Next"
       },
       {
         "id": "database-rules",
-        "title": "Rules the database itself enforces"
-      },
-      {
-        "id": "related",
-        "title": "Related"
+        "title": "For technical readers"
       }
     ]
   },
-  "deep-tier-nodes": {
-    "minutes": 9,
-    "sections": [
-      {
-        "id": "what-it-is",
-        "title": "What this file is"
-      },
-      {
-        "id": "columns",
-        "title": "Every column, and who wrote it"
-      },
-      {
-        "id": "template",
-        "title": "The file you upload"
-      },
-      {
-        "id": "related",
-        "title": "Related"
-      }
-    ]
-  },
-  "deep-tier-edges": {
+  "customers": {
     "minutes": 6,
     "sections": [
       {
@@ -617,66 +728,185 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "columns",
-        "title": "Every column"
+        "title": "The columns"
+      },
+      {
+        "id": "who-is-served-first",
+        "title": "Who is served first"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "template",
-        "title": "The file you upload"
+        "title": "The template"
+      },
+      {
+        "id": "change-one-value",
+        "title": "Change one value later"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
+      }
+    ]
+  },
+  "node-list": {
+    "minutes": 6,
+    "sections": [
+      {
+        "id": "what-it-is",
+        "title": "What this file is"
+      },
+      {
+        "id": "template",
+        "title": "Get the file"
+      },
+      {
+        "id": "columns",
+        "title": "The columns"
+      },
+      {
+        "id": "see-the-map",
+        "title": "See the nodes on the map"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
+      },
+      {
+        "id": "related",
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
+      }
+    ]
+  },
+  "deep-tier-nodes": {
+    "minutes": 6,
+    "sections": [
+      {
+        "id": "before-you-start",
+        "title": "Before you start"
+      },
+      {
+        "id": "what-it-is",
+        "title": "What this file is"
+      },
+      {
+        "id": "columns",
+        "title": "The columns"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
+      },
+      {
+        "id": "template",
+        "title": "The template"
+      },
+      {
+        "id": "related",
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
+      }
+    ]
+  },
+  "deep-tier-edges": {
+    "minutes": 4,
+    "sections": [
+      {
+        "id": "what-it-is",
+        "title": "What this file is"
+      },
+      {
+        "id": "columns",
+        "title": "The columns"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
+      },
+      {
+        "id": "template",
+        "title": "The template"
+      },
+      {
+        "id": "json",
+        "title": "One JSON file instead of two CSV files"
+      },
+      {
+        "id": "related",
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
       }
     ]
   },
   "multi-tier-suppliers": {
-    "minutes": 4,
+    "minutes": 2,
     "sections": [
       {
         "id": "what-it-would-be",
-        "title": "What it was meant to be"
+        "title": "Why the page exists"
       },
       {
         "id": "columns",
-        "title": "Every column"
+        "title": "The columns of the empty table"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "units-and-time-periods": {
-    "minutes": 7,
+    "minutes": 4,
     "sections": [
       {
         "id": "the-one-rule",
-        "title": "The one rule"
+        "title": "Two numbers, two units"
       },
       {
         "id": "rates",
-        "title": "Quantities quoted over a period"
+        "title": "Amounts per period"
       },
       {
         "id": "durations",
-        "title": "Durations, and the columns that override them"
+        "title": "Delivery and production times"
+      },
+      {
+        "id": "after-the-upload",
+        "title": "Why your numbers look different after the upload"
       },
       {
         "id": "fixed",
-        "title": "Columns whose unit you cannot change"
+        "title": "Numbers with a fixed unit"
       },
       {
         "id": "spellings",
-        "title": "How a period is spelled"
+        "title": "How to spell a period"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "supply-chain-data": {
-    "minutes": 9,
+    "minutes": 7,
     "sections": [
       {
         "id": "what-it-is",
@@ -697,7 +927,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "multi-tier-data": {
-    "minutes": 7,
+    "minutes": 6,
     "sections": [
       {
         "id": "what-it-is",
@@ -714,7 +944,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "network-summary": {
-    "minutes": 6,
+    "minutes": 5,
     "sections": [
       {
         "id": "what-it-is",
@@ -731,7 +961,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "dataset-versions": {
-    "minutes": 8,
+    "minutes": 6,
     "sections": [
       {
         "id": "why",
@@ -932,7 +1162,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "when-a-value-is-missing": {
-    "minutes": 10,
+    "minutes": 16,
     "sections": [
       {
         "id": "the-rule",
@@ -944,11 +1174,11 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "marked-default",
-        "title": "Marked default — 51"
+        "title": "Marked default — 83"
       },
       {
         "id": "marked-derived",
-        "title": "Marked derived — 14"
+        "title": "Marked derived — 19"
       },
       {
         "id": "related",
@@ -1115,7 +1345,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "disruptions": {
-    "minutes": 17,
+    "minutes": 12,
     "sections": [
       {
         "id": "the-live-one",
@@ -1332,7 +1562,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "network-science-metrics": {
-    "minutes": 9,
+    "minutes": 10,
     "sections": [
       {
         "id": "what-they-are",
@@ -1497,7 +1727,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "connecting-erp": {
-    "minutes": 5,
+    "minutes": 4,
     "sections": [
       {
         "id": "what-a-link-is",
@@ -1509,7 +1739,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "database-rules",
-        "title": "Rules the database itself enforces"
+        "title": "Rules the database enforces"
       },
       {
         "id": "related",
@@ -1518,7 +1748,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "reviewing-a-sync": {
-    "minutes": 11,
+    "minutes": 9,
     "sections": [
       {
         "id": "the-shape",
@@ -1777,7 +2007,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "organizations-and-members": {
-    "minutes": 11,
+    "minutes": 9,
     "sections": [
       {
         "id": "the-boundary",
@@ -1797,7 +2027,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "database-rules",
-        "title": "Rules the database itself enforces"
+        "title": "Rules the database enforces"
       },
       {
         "id": "related",
@@ -1881,7 +2111,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "audit-log": {
-    "minutes": 7,
+    "minutes": 6,
     "sections": [
       {
         "id": "what-is-recorded",
@@ -1893,7 +2123,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "database-rules",
-        "title": "Rules the database itself enforces"
+        "title": "Rules the database enforces"
       },
       {
         "id": "related",
@@ -1919,7 +2149,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "account-and-password": {
-    "minutes": 8,
+    "minutes": 6,
     "sections": [
       {
         "id": "your-account",
@@ -2028,7 +2258,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "all-tables": {
-    "minutes": 225,
+    "minutes": 216,
     "sections": [
       {
         "id": "how-to-read-this",
@@ -2357,7 +2587,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "units-and-conventions": {
-    "minutes": 5,
+    "minutes": 6,
     "sections": [
       {
         "id": "time-periods",

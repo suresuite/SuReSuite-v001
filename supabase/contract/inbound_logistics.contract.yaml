@@ -6,11 +6,8 @@ table: inbound_logistics
 tier: "2"
 schema_name: public
 grain: >-
-  One supply arc as the user uploaded it: this supplier can deliver this material
-  to this plant, at this price and lead time, in this volume. UNIQUE on
-  `natural_key_intended` since WP 3.3 (`20260916000018`): a second upload of the
-  same arc UPDATES it rather than adding a row, and the promotion is the upsert
-  that does so (D5 closed).
+  One supplier and one material: this supplier can deliver this material to the
+  plant, at this price, lead time and volume.
 ingest_dataset:
   wizard_id: inbound_logistics
   fact_class: transactional
@@ -73,7 +70,7 @@ fields:
     type: uuid
     unit: null
     unit_source: none
-    meaning: Surrogate row identifier. Carries no meaning and joins to nothing.
+    meaning: "The row's internal number. It means nothing outside the system."
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -84,14 +81,19 @@ fields:
     type: uuid
     unit: null
     unit_source: none
-    meaning: The project this arc belongs to. Every read is scoped by it.
+    meaning: >-
+      The project this lane belongs to. The system sets it from the project you
+      upload into.
     grain: identifier
     engine:
       consumed_by: datamap.py::rows -> per-project fetch
       transform: filter, never read as a value
       missing_default: null
     substitutions: []
-    ingest: {csv_header: null, required: false, validate: "set from the selected project, never from the CSV"}
+    ingest:
+      csv_header: null
+      required: false
+      validate: "set from the project; a file may not contain it"
     surfaces: []
     resolution: null
   plant_name:
@@ -99,33 +101,40 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The focal plant receiving the material, by NAME. A displayable string used as
-      a join key — the thing invariant G1 forbids; WP 2.1/3.3 replace it with a uuid.
+      The name of the project's plant. The system sets it from the project you
+      upload into.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions:
-      - when: the CSV omits it
-        value: the selected project's `projects.plant_name`
-        provenance: derived
+      - when: "always"
+        value: "the plant name in the project's settings"
+        provenance: "derived"
         visible_as: null
-    ingest: {csv_header: null, required: false, validate: must equal the project's plant_name — a trigger raises otherwise}
+    ingest:
+      csv_header: null
+      required: false
+      validate: "set from the project; a file may not contain it"
     surfaces: []
     resolution: null
+    note: >-
+      Joined on the plant's NAME, a displayable string — what `uuid-identity` (G1)
+      forbids for organizations and projects; a trigger holds the name equal to the
+      project's.
   supplier_id:
     type: text
     unit: null
     unit_source: none
-    meaning: The supplier's code as the user's own systems spell it.
+    meaning: "The supplier's code. Spell it the same way in the suppliers file."
     grain: identifier
     engine:
-      consumed_by: project_map.py::_map_supply -> SupplierLink.supplier_id
-      transform: str(); no trimming (D8)
+      consumed_by: "project_map.py::from_project_data -> SupplierLink.supplier_id"
+      transform: "used as typed, without spaces at the ends"
       missing_default: null
     substitutions: []
     ingest:
       csv_header: supplier_id
       required: true
-      validate: non-empty after trim — NOT enforced today (D8)
+      validate: "a supplier code; it may not be blank"
       rule: {kind: text, blank: reject}
     surfaces: []
     resolution: null
@@ -133,44 +142,56 @@ fields:
     type: text
     unit: null
     unit_source: none
-    meaning: The material's code as the user's own systems spell it. Joins to materials and the BOM.
+    meaning: >-
+      The material's code. Spell it the same way in the bill of materials and in the
+      materials file.
     grain: identifier
     engine:
-      consumed_by: project_map.py::_map_supply -> SupplierLink.material_id
-      transform: str(); arcs whose material is not in the BOM are dropped
+      consumed_by: "project_map.py::from_project_data -> SupplierLink.material_id"
+      transform: >-
+        a lane is left out of the run when its material is in neither the bill of
+        materials nor the materials file
       missing_default: null
     substitutions: []
     ingest:
       csv_header: material_id
       required: true
-      validate: non-empty after trim — NOT enforced today (D8)
+      validate: "a material code; it may not be blank"
       rule: {kind: text, blank: reject}
     surfaces: []
     resolution: null
   volume:
     type: numeric
-    unit: units per `time_unit`
+    unit: units per period (time_unit)
     unit_source: column
     unit_column: time_unit
     normalize_at_promotion: {conversion: rate, canonical: week}
     meaning: >-
-      How much of this material the user buys from this supplier over one
-      `time_unit`. A RATE, not a quantity — two rows are only comparable after
-      both are converted to the same period.
+      How much of this material you buy from this supplier in one period. The period
+      is in `time_unit`, so 100 with `week` means 100 per week. The network views
+      divide a material's flow between its suppliers by these volumes. A simulation
+      run does not: you set each supplier's share on the Policies page.
     grain: rate
     engine:
-      consumed_by: project_map.py::_map_supply -> supply-share weighting
-      transform: rateToWeekly(volume, time_unit) — normalized to weeks
-      missing_default: "0 (the arc carries no share)"
+      consumed_by: >-
+        project_map.py::from_project_data -> the weight of this lane's price when
+        `materials.cost` is blank
+      transform: "converted to units per week when you promote the upload"
+      missing_default: >-
+        no volume: this lane's price carries no weight in the material's average
+        price
     substitutions:
-      - when: the CSV cell is blank (the column lands NULL — optional since 2026-10-09)
-        value: "0 — the arc carries no supply share"
-        provenance: default
-        visible_as: the upload's per-row "defaulted" count on the review screen
+      - when: "blank"
+        value: >-
+          no volume. A run can still order from this supplier. The network views
+          give the lane no share of the material, and its price does not count when
+          the material's cost is worked out from its lanes
+        provenance: "default"
+        visible_as: null
     ingest:
       csv_header: volume
       required: false
-      validate: "numeric >= 0; a blank cell lands NULL, never 0 (D7) — the arc carries no supply share"
+      validate: "a number, 0 or more"
       rule: {kind: numeric, min: 0, blank: "null"}
     surfaces: []
     resolution:
@@ -189,22 +210,26 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The period `volume` is quoted over — day, week, month, quarter, year. It
-      describes the VOLUME only. It says nothing about `lead_time`.
+      The period of `volume`: `day`, `week`, `month`, `quarter` or `year`. It says
+      nothing about `lead_time`, which has its own unit column.
     grain: metadata
     engine:
-      consumed_by: project_map.py::_duration_to_weeks (via UNIT_DAYS)
-      transform: looked up in the one unit table
-      missing_default: "weekly"
+      consumed_by: "project_map.py::_rate_to_weekly (via the one unit table)"
+      transform: >-
+        looked up in the one unit table; the upload refuses a spelling the table
+        does not know
+      missing_default: "week"
     substitutions:
-      - when: blank or unrecognised
-        value: treated as weekly
-        provenance: default
+      - when: "blank"
+        value: "`week`"
+        provenance: "default"
         visible_as: null
     ingest:
       csv_header: time_unit
       required: false
-      validate: one of day/week/month/quarter/year and their -ly spellings
+      validate: >-
+        a period: day, week, month, quarter or year, or a common spelling such as
+        weekly; blank means week
       rule: {kind: unit, blank: "null"}
     surfaces: []
     resolution:
@@ -224,22 +249,26 @@ fields:
     unit_column: lead_time_unit
     normalize_at_promotion: {conversion: duration, canonical: week}
     meaning: >-
-      How long this supplier takes to deliver this material. The contract fixes the
-      unit at WEEKS; `time_unit` does not apply to it and never has.
+      How long this supplier takes to deliver this material, from the order to its
+      arrival. The unit is in `lead_time_unit`. A run works in whole weeks: it
+      rounds the value and keeps it between 1 and 51 weeks.
     grain: level
     engine:
-      consumed_by: project_map.py::_map_supply -> SupplierLink.lead_time_weeks
-      transform: _duration_to_weeks(lead_time, lead_time_unit), then round and clamp to [1, 51]
-      missing_default: "2 weeks, with a `warn` MappingWarning"
+      consumed_by: >-
+        project_map.py::from_project_data -> SupplierLink.lead_time_weeks
+      transform: >-
+        converted to weeks by `lead_time_unit`, rounded to whole weeks, kept between
+        1 and 51
+      missing_default: "2 weeks, for a row stored before the column became required"
     substitutions:
-      - when: the column is NULL or zero
-        value: 2 weeks
-        provenance: default
-        visible_as: MappingWarning on the run's mapping report
+      - when: "it is blank or 0 in a row stored before the upload required it"
+        value: "2 weeks"
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
     ingest:
       csv_header: lead_time
       required: true
-      validate: numeric > 0
+      validate: "a number above 0"
       rule: {kind: numeric, exclusive_min: 0, blank: reject}
     surfaces: []
     resolution:
@@ -272,24 +301,26 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The period `lead_time` is quoted in — day, week, month, quarter or year.
-      Blank means WEEKS, which is what the engine assumed before this column
-      existed. Distinct from `time_unit`, which is the period `volume` is quoted
-      over and has never applied to the lead time.
+      The unit of `lead_time` and of its three limits: `day`, `week`, `month`,
+      `quarter` or `year`.
     grain: metadata
     engine:
-      consumed_by: "project_map.py::_map_supply -> _duration_to_weeks(arc.lead_time, arc.lead_time_unit)"
-      transform: "looked up in the one unit table; an unknown value falls to a 7-day basis"
-      missing_default: "weeks"
+      consumed_by: "project_map.py::_duration_to_weeks"
+      transform: >-
+        looked up in the one unit table; the upload refuses a spelling the table
+        does not know
+      missing_default: "week"
     substitutions:
-      - when: "NULL or blank"
+      - when: "blank"
         value: "weeks"
         provenance: contract
         visible_as: null
     ingest:
       csv_header: lead_time_unit
       required: false
-      validate: "one of the units public.unit_days() knows — enforced by the column's CHECK constraint"
+      validate: >-
+        a period: day, week, month, quarter or year, or a common spelling such as
+        weekly; blank means week
       rule: {kind: unit, blank: "null"}
     surfaces: []
     resolution:
@@ -316,54 +347,76 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The SHAPE of this lane's lead time — deterministic, normal, lognormal,
-      gamma, triangular or uniform (PLAN.md §26 WP 16.2, blueprint P-S.6). For
-      deterministic, normal, lognormal and gamma, `lead_time` is the mean; a
-      triangular or uniform lane IS its bounds, and its planning lead time is
-      their mean. Blank: the material's shape (`materials.lead_time_dist`), else
-      deterministic — how every lane ran before Phase 16.
+      The shape of this lane's delivery time. `deterministic` means it always takes
+      the same time. `normal`, `lognormal` and `gamma` vary around the average.
+      `triangular` runs between a shortest and a longest time, with a most likely
+      time in between. `uniform` makes every time between the shortest and the
+      longest equally likely.
     grain: metadata
     engine:
       consumed_by: "project_map.py::_lane_lead_time_spread -> SupplierLink.lead_time_dist"
-      transform: "lower-cased; an unknown value, or a shape missing a parameter it needs, is warned and the lane runs deterministic"
-      missing_default: "the material's lead_time_dist, else deterministic"
+      transform: >-
+        the Supplier row on the Policies page wins, then this column, then the
+        material's own shape
+      missing_default: "the material's `lead_time_dist`, else deterministic"
     substitutions:
       - when: "blank"
-        value: "materials.lead_time_dist + lead_time_cv of the lane's material, else deterministic"
-        provenance: derived
-        visible_as: "the Supplier table's lead-time distribution cell on /policies"
-      - when: "a shape whose parameters are missing or unusable"
-        value: "deterministic"
-        provenance: default
-        visible_as: "MappingWarning on the run's mapping report"
+        value: >-
+          the material's own shape, from `lead_time_dist` in the materials file. If
+          that is blank too, the delivery time never varies
+        provenance: "derived"
+        visible_as: >-
+          the lead-time distribution cell of the Supplier stage, on the Policies
+          page
+      - when: "the shape lacks a value it needs"
+        value: "`deterministic`: the delivery time never varies"
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
     ingest:
       csv_header: lead_time_dist
       required: false
-      validate: "one of deterministic, normal, lognormal, gamma, triangular, uniform — enforced by the column's CHECK constraint; blank lands nothing"
+      validate: >-
+        one of deterministic, normal, lognormal, gamma, triangular, uniform
       rule: {kind: enum, values: [deterministic, normal, lognormal, gamma, triangular, uniform], blank: "null"}
     surfaces: []
     resolution: null
+    note: >-
+      PLAN.md §26 WP 16.2 (blueprint P-S.6); the column's CHECK constraint repeats
+      the list.
   lead_time_cv:
     type: numeric
-    unit: "coefficient of variation (dimensionless)"
+    unit: "share of the average (0.2 = 20%)"
     unit_source: fixed
     meaning: >-
-      How much this lane's lead time varies, as a coefficient of variation —
-      read by normal, lognormal and gamma only (PLAN.md §26 WP 16.2). Bounded
-      0–1, as the engine bounds it.
+      How much the delivery time varies, as a share of its average: 0.2 means a
+      typical spread of 20%. Only `normal`, `lognormal` and `gamma` read it.
     grain: level
     engine:
       consumed_by: "project_map.py::_lane_lead_time_spread -> SupplierLink.lead_time_cv"
-      transform: "float(); the row's CV on /policies wins"
-      missing_default: null
-    substitutions: []
+      transform: >-
+        the Supplier row on the Policies page wins, then this column, then the
+        material's value
+      missing_default: >-
+        the material's `lead_time_cv`; without one the lane runs deterministic
+    substitutions:
+      - when: "blank"
+        value: >-
+          the material's `lead_time_cv`. If that is blank too, the delivery time
+          never varies, whatever the shape
+        provenance: "derived"
+        visible_as: >-
+          the run's Engine mapping report, when this lane names a shape that needs
+          it
     ingest:
       csv_header: lead_time_cv
       required: false
-      validate: "numeric 0–1 — enforced by the column's CHECK constraint; blank lands nothing"
+      validate: "a number from 0 to 1"
       rule: {kind: numeric, min: 0, max: 1, blank: "null"}
     surfaces: []
     resolution: null
+    note: >-
+      PLAN.md §26 WP 16.2; bounded 0–1 by the column's CHECK constraint, as the
+      engine bounds it.
   lead_time_min:
     type: numeric
     unit: weeks
@@ -371,22 +424,32 @@ fields:
     unit_column: lead_time_unit
     normalize_at_promotion: {conversion: duration, canonical: week}
     meaning: >-
-      A triangular or uniform lane's shortest lead time — a duration in the lane's `lead_time_unit` (blank = weeks), the
-      unit `lead_time` is quoted in; weeks after promotion. Read by triangular and uniform only
-      (PLAN.md §26 WP 16.2).
+      The shortest delivery time, in `lead_time_unit`. Only `triangular` and
+      `uniform` read it.
     grain: level
     engine:
       consumed_by: "project_map.py::_lane_lead_time_spread -> SupplierLink.lead_time_min_weeks"
-      transform: "_duration_to_weeks(lead_time_min, lead_time_unit); the row's bound on /policies wins"
-      missing_default: null
-    substitutions: []
+      transform: >-
+        converted to weeks by `lead_time_unit`; the Supplier row on the Policies
+        page wins
+      missing_default: "none: a shape that needs it runs deterministic"
+    substitutions:
+      - when: "blank"
+        value: >-
+          nothing, unless the shape is `triangular` or `uniform`. That shape needs
+          it: without it, the delivery time never varies
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
     ingest:
       csv_header: lead_time_min
       required: false
-      validate: "numeric >= 0; triangular and uniform only; min <= mode <= max — enforced by the column's CHECK constraint; blank lands nothing"
+      validate: "a number, 0 or more, not above lead_time_mode or lead_time_max"
       rule: {kind: numeric, min: 0, blank: "null"}
     surfaces: []
     resolution: null
+    note: >-
+      PLAN.md §26 WP 16.2; the column's CHECK constraint requires min <= mode <=
+      max. A triangular or uniform lane plans on the mean of its bounds.
   lead_time_mode:
     type: numeric
     unit: weeks
@@ -394,22 +457,32 @@ fields:
     unit_column: lead_time_unit
     normalize_at_promotion: {conversion: duration, canonical: week}
     meaning: >-
-      A triangular lane's most likely lead time — a duration in the lane's `lead_time_unit` (blank = weeks), the
-      unit `lead_time` is quoted in; weeks after promotion. Read by triangular only
-      (PLAN.md §26 WP 16.2).
+      The most likely delivery time, in `lead_time_unit`. Only `triangular` reads
+      it.
     grain: level
     engine:
       consumed_by: "project_map.py::_lane_lead_time_spread -> SupplierLink.lead_time_mode_weeks"
-      transform: "_duration_to_weeks(lead_time_mode, lead_time_unit); the row's bound on /policies wins"
-      missing_default: null
-    substitutions: []
+      transform: >-
+        converted to weeks by `lead_time_unit`; the Supplier row on the Policies
+        page wins
+      missing_default: "none: a shape that needs it runs deterministic"
+    substitutions:
+      - when: "blank"
+        value: >-
+          nothing, unless the shape is `triangular`. That shape needs it: without
+          it, the delivery time never varies
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
     ingest:
       csv_header: lead_time_mode
       required: false
-      validate: "numeric >= 0; triangular only; min <= mode <= max — enforced by the column's CHECK constraint; blank lands nothing"
+      validate: "a number, 0 or more, between lead_time_min and lead_time_max"
       rule: {kind: numeric, min: 0, blank: "null"}
     surfaces: []
     resolution: null
+    note: >-
+      PLAN.md §26 WP 16.2; the column's CHECK constraint requires min <= mode <=
+      max. A triangular or uniform lane plans on the mean of its bounds.
   lead_time_max:
     type: numeric
     unit: weeks
@@ -417,45 +490,66 @@ fields:
     unit_column: lead_time_unit
     normalize_at_promotion: {conversion: duration, canonical: week}
     meaning: >-
-      A triangular or uniform lane's longest lead time — a duration in the lane's `lead_time_unit` (blank = weeks), the
-      unit `lead_time` is quoted in; weeks after promotion. Read by triangular and uniform only
-      (PLAN.md §26 WP 16.2).
+      The longest delivery time, in `lead_time_unit`. Only `triangular` and
+      `uniform` read it. A run accepts at most 51 weeks.
     grain: level
     engine:
       consumed_by: "project_map.py::_lane_lead_time_spread -> SupplierLink.lead_time_max_weeks"
-      transform: "_duration_to_weeks(lead_time_max, lead_time_unit); the row's bound on /policies wins"
-      missing_default: null
-    substitutions: []
+      transform: >-
+        converted to weeks by `lead_time_unit`; the Supplier row on the Policies
+        page wins
+      missing_default: "none: a shape that needs it runs deterministic"
+    substitutions:
+      - when: "blank"
+        value: >-
+          nothing, unless the shape is `triangular` or `uniform`. That shape needs
+          it: without it, the delivery time never varies
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
     ingest:
       csv_header: lead_time_max
       required: false
-      validate: "numeric >= 0; triangular and uniform only; min <= mode <= max — enforced by the column's CHECK constraint; blank lands nothing"
+      validate: "a number, 0 or more, not below lead_time_mode or lead_time_min"
       rule: {kind: numeric, min: 0, blank: "null"}
     surfaces: []
     resolution: null
+    note: >-
+      PLAN.md §26 WP 16.2; the column's CHECK constraint requires min <= mode <=
+      max. A triangular or uniform lane plans on the mean of its bounds.
   unit_price:
     type: numeric
     unit: currency per unit of material
     unit_source: fixed
-    meaning: What one unit of this material costs from this supplier, delivered.
+    meaning: >-
+      What one unit of this material costs from this supplier, delivered. The
+      cheapest supplier of a material is its main supplier, unless you choose
+      another one on the Policies page.
     grain: level
     engine:
-      consumed_by: project_map.py::_map_supply -> SupplierLink.cost
-      transform: float(); a value <= 0 is replaced, not rejected
-      missing_default: "1.0, with a `warn` MappingWarning"
+      consumed_by: "project_map.py::from_project_data -> SupplierLink.cost"
+      transform: "a price of 0 is read as 1.0"
+      missing_default: "1.0"
     substitutions:
-      - when: NULL, zero or negative
+      - when: "blank"
         value: "1.0"
-        provenance: default
-        visible_as: MappingWarning on the run's mapping report
-      - when: "`materials.cost` is unset for this material"
-        value: this arc's price contributes to the material's cost, weighted by this arc's volume share (its cheapest arc when no arc carries a volume)
-        provenance: derived
-        visible_as: the effective-economics badge in /policies
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
+      - when: "it is 0"
+        value: "1.0"
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
+      - when: "the material has no `cost` in the materials file"
+        value: >-
+          this price counts towards the material's cost: the average of its lanes,
+          weighted by volume, or the cheapest lane when none states a volume
+        provenance: "derived"
+        visible_as: "the cost cell of the Supplier stage, on the Policies page"
     ingest:
       csv_header: unit_price
       required: false
-      validate: "numeric >= 0; zero lands WITH A WARNING (the engine reads a zero price as 1.0, with a MappingWarning); a blank cell lands NULL and the same 1.0 default stands in"
+      validate: >-
+        a number, 0 or more; 0 is accepted with a warning, because a run reads it as
+        1.0
       rule: {kind: numeric, min: 0, warn_at_or_below: 0, blank: "null"}
     surfaces: []
     resolution:
@@ -482,7 +576,7 @@ fields:
     type: timestamp with time zone
     unit: null
     unit_source: none
-    meaning: When the row was inserted. Server-set.
+    meaning: "When the row was first added. The system sets it."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -493,7 +587,7 @@ fields:
     type: timestamp with time zone
     unit: null
     unit_source: none
-    meaning: When the row last changed. Server-set.
+    meaning: "When the row last changed. The system sets it."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -505,11 +599,9 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The ingestion run that last wrote this row (WP 3.3), and through it the
-      project, the source kind and who approved the promotion. NULL for every
-      row that predates the CSV landing path, and for rows whose run has since
-      been deleted — a null here means the provenance is UNKNOWN, never that
-      there was none. Set by `ingest_apply_run` and by nothing else.
+      The upload that last wrote this row. It leads to the file, to the person who
+      uploaded it and to the person who promoted it. Blank when the row is older
+      than this record or when that upload was deleted: the origin is then unknown.
     grain: identifier
     engine:
       consumed_by: null
@@ -521,17 +613,14 @@ fields:
       required: false
       validate: null
     surfaces: []
+    note: "Set by `ingest_apply_run` and by nothing else (WP 3.3)."
   source_row_id:
     type: uuid
     unit: null
     unit_source: none
     meaning: >-
-      The tier-1 staged row this was promoted from (WP 3.3). Its
-      `source_row_number` is the physical line of the uploaded file, header =
-      line 1, so a person can be shown the line rather than told a file name —
-      which is what extends A4 down to the source. `ON DELETE SET NULL` and
-      DEFERRABLE: staging is deleted with its run, and a canonical row belongs to
-      the project rather than to the run that last wrote it.
+      The line of the uploaded file this row came from. Blank when that upload was
+      deleted.
     grain: identifier
     engine:
       consumed_by: null
@@ -543,3 +632,11 @@ fields:
       required: false
       validate: null
     surfaces: []
+    note: >-
+      The tier-1 staged row; its `source_row_number` is the physical line, header =
+      line 1 (WP 3.3). `ON DELETE SET NULL` and DEFERRABLE, because staging is
+      deleted with its run and the row belongs to the project.
+note: >-
+  UNIQUE on `natural_key_intended` since WP 3.3 (`20260916000018`): a second upload
+  of the same arc UPDATES it rather than adding a row, and the promotion is the
+  upsert that does so (D5 closed).

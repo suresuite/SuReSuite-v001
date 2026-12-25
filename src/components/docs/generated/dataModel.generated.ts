@@ -25,7 +25,7 @@ export type UndescribedGroup = {
 };
 
 /** The contract version these figures came from. §6.4: a version, never a date. */
-export const CONTRACT_VERSION = "943918c2831c";
+export const CONTRACT_VERSION = "10d858d84ecc";
 export const ENGINE_VERSION = "0.8.3";
 export const LAST_MIGRATION = "20261226000001_site_logo_package.sql";
 
@@ -92,37 +92,37 @@ export const TIERS: GlanceTier[] = [
     "tables": [
       {
         "table": "bom_multi_level",
-        "grain": "One child-to-parent line of a deep bill of materials: this material is consumed by this higher-level component, at this level of the tree. Collapsed to effective product-to-material arcs before the engine sees it. UNIQUE on `natural_key_intended` since WP 3.3 (`20260916000018`), and the index is NULLS NOT DISTINCT because a ROOT line has no parent — without that clause the constraint would hold every line except the roots (D5 closed).",
+        "grain": "One part and its parent: this part goes into this parent, in this quantity.",
         "columns": 11,
         "owner": "data-ingestion"
       },
       {
         "table": "bom_single_level",
-        "grain": "One product-to-material line of the bill of materials: making one unit of this product consumes this much of this material. UNIQUE on `natural_key_intended` since WP 3.3 (`20260916000018`) — a re-upload updates the line rather than repeating it (D5 closed).",
+        "grain": "One product and one material: making one unit of the product uses this much of the material.",
         "columns": 10,
         "owner": "data-ingestion"
       },
       {
         "table": "customers",
-        "grain": "One customer of one project — the demand-side counterpart of `suppliers`. The key is the customer's identifier AS THE SOURCE FILE SPELLS IT, scoped to the project, so the same company appearing in two projects is two rows and stays two rows.",
+        "grain": "One customer: its group, its priority, and the service you promised it.",
         "columns": 10,
         "owner": "data-ingestion"
       },
       {
         "table": "demand_forecasts",
-        "grain": "One forecast BUCKET of one customer × product row: from `period_start`, for one week or one calendar month, this customer is expected to take `quantity` of this product (PLAN.md §24 WP 14.2, ADR 0002 decisions 2 and 7). A series is the row's buckets in date order. The plan reads it as the centre of the row's weekly demand; the simulated world draws actual demand around it.",
+        "grain": "One customer, one product and one period: from `period_start`, for one week or one calendar month, this customer is expected to take `quantity` of this product.",
         "columns": 13,
         "owner": "data-ingestion"
       },
       {
         "table": "inbound_logistics",
-        "grain": "One supply arc as the user uploaded it: this supplier can deliver this material to this plant, at this price and lead time, in this volume. UNIQUE on `natural_key_intended` since WP 3.3 (`20260916000018`): a second upload of the same arc UPDATES it rather than adding a row, and the promotion is the upsert that does so (D5 closed).",
+        "grain": "One supplier and one material: this supplier can deliver this material to the plant, at this price, lead time and volume.",
         "columns": 19,
         "owner": "data-ingestion"
       },
       {
         "table": "materials",
-        "grain": "One material in one project: the economics the simulation reads for it. The precision path — the CSV lanes carry prices too, and where this row is silent the engine derives the value from them rather than treating it as missing.",
+        "grain": "One material: what it costs, what it costs to store, and how much of it is in stock.",
         "columns": 16,
         "owner": "data-ingestion"
       },
@@ -134,31 +134,31 @@ export const TIERS: GlanceTier[] = [
       },
       {
         "table": "outbound_logistics",
-        "grain": "One demand arc as the user uploaded it: this customer buys this product from this plant, at this price and lead time, in this volume. UNIQUE on `natural_key_intended` since WP 3.3 (`20260916000018`): a second upload of the same arc UPDATES it rather than adding a row (D5 closed).",
+        "grain": "One customer and one product: how much of this product the customer takes, and at what price.",
         "columns": 18,
         "owner": "data-ingestion"
       },
       {
         "table": "products",
-        "grain": "One finished product in one project: the economics and the demand shape the simulation reads for it. Where this row is silent the engine derives price and demand from the outbound arcs.",
+        "grain": "One finished product: its price, its capacity, its demand, and how it is fulfilled.",
         "columns": 30,
         "owner": "data-ingestion"
       },
       {
         "table": "suppliers",
-        "grain": "One supplier in one project: what the simulation needs to know about them beyond the arcs that connect them to materials.",
+        "grain": "One supplier: its name, how much it can ship, and how reliable it is.",
         "columns": 12,
         "owner": "data-ingestion"
       },
       {
         "table": "tier2_suppliers",
-        "grain": "One tier-2 supply relationship: a direct supplier of this project's plant and the supplier BEHIND it, for one material. The row is an EDGE, not a party — the same supplier appears in as many rows as it has upstream sources.",
+        "grain": "One supplier behind another: a direct supplier of your plant, the supplier it buys from, and the material that flows between them.",
         "columns": 15,
         "owner": "data-ingestion"
       },
       {
         "table": "tier3_suppliers",
-        "grain": "One tier-3 supply relationship: a tier-2 supplier and the supplier BEHIND it, for one material. The row is an EDGE, not a party; the schema is the same as `tier2_suppliers` because the fact is the same fact one hop further out.",
+        "grain": "One supplier behind another: a tier 2 supplier, the supplier it buys from, and the material that flows between them.",
         "columns": 15,
         "owner": "data-ingestion"
       }
@@ -194,13 +194,13 @@ export const TIERS: GlanceTier[] = [
       },
       {
         "table": "network_edges",
-        "grain": "One directed relationship between two firms in one project's deep-tier graph. EVERY column is uploaded — nothing computes this table, which is why it gains no `computed_from_hash` in WP 4.3 although it sits in `graphHashCoverage.test.ts`'s DERIVED_AND_OUT list by name.",
+        "grain": "One connection between two companies of the deep-tier network, from `src_uid` to `dst_uid`.",
         "columns": 15,
         "owner": "analysis"
       },
       {
         "table": "network_nodes",
-        "grain": "One firm in one project's deep-tier network graph, identified by `uid`. THE TABLE IS TWO THINGS AND THAT IS §4 D56: nine columns a user uploaded and eight an analysis wrote. WP 4.3 gives the computed half a second home in `analysis_results`; WP 5.3 drops it from here, and what is left is a tier-2 input table.",
+        "grain": "One company in the deep-tier network, identified by `uid`.",
         "columns": 30,
         "owner": "analysis"
       },
@@ -212,7 +212,7 @@ export const TIERS: GlanceTier[] = [
       },
       {
         "table": "node_list",
-        "grain": "One node of one project's supply chain, derived from BOTH edge tables — `supply_chain_data` AND `supply_chain_data_multi_tier` — by `refresh_node_list_for_project`. The multi-tier half is WP 8.1's widening: until then the derivation read the flat table only, so 104 deep-tier nodes had no row here and therefore no type any page could read (D132). Like `network_nodes` it is two things (D56): the derivation and the geocoder write some columns, the criticality prediction others. SCOPE LIMIT, stated because `supply_tier` makes it visible: this is the projection of the two EDGE tables, so a firm that appears only in `tier2_suppliers` / `tier3_suppliers` is not a node here and its tier is reachable only through `node_supply_tier`. Folding the deep-tier FIRM graph in is a different node universe (`network_nodes.uid` against material ids is D137) and is owned by no package yet.",
+        "grain": "One node of your supply chain: a customer, a finished product, a sub-assembly, a material or a supplier. The system builds this list from your files; the upload adds a description and a place to each node.",
         "columns": 22,
         "owner": "analysis"
       },

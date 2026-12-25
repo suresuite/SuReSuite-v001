@@ -81,7 +81,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty after trim — this ingest function is the correct pattern to copy"
+        "validate": "a part or material code; it may not be blank"
       },
       {
         "column": "level",
@@ -94,7 +94,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "reject"
         },
-        "validate": "integer >= 0 — level 0 is a root component, which both live parsers admit and always have (WP 3.2 §16)"
+        "validate": "a whole number, 0 or more"
       },
       {
         "column": "higher_level_component_id",
@@ -106,7 +106,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "null"
         },
-        "validate": "may be blank only at the root level"
+        "validate": "the code of the parent; blank is accepted, but a run then leaves the line out"
       },
       {
         "column": "consumption_rate",
@@ -119,7 +119,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "exclusive_min": 0,
           "blank": "reject"
         },
-        "validate": "numeric > 0"
+        "validate": "a number above 0"
       }
     ],
     "normalize": []
@@ -144,7 +144,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty after trim — enforced here; ingest-bom-multi-level is the correct pattern"
+        "validate": "a product code; it may not be blank"
       },
       {
         "column": "material_id",
@@ -156,7 +156,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty after trim"
+        "validate": "a material code; it may not be blank"
       },
       {
         "column": "consumption_rate",
@@ -169,7 +169,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "exclusive_min": 0,
           "blank": "reject"
         },
-        "validate": "numeric > 0"
+        "validate": "a number above 0"
       }
     ],
     "normalize": []
@@ -193,7 +193,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty; unique within the project"
+        "validate": "a customer code; it may not be blank"
       },
       {
         "column": "name",
@@ -205,7 +205,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "null"
         },
-        "validate": "optional; display only"
+        "validate": "any text"
       },
       {
         "column": "segment",
@@ -217,7 +217,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "null"
         },
-        "validate": "optional; any string. Blank lands NOTHING and the column's own DEFAULT 'default' stands in — which is a value and not an absence, so the landing reports it as a substitution rather than leaving the cell silent (T2)."
+        "validate": "any text"
       },
       {
         "column": "priority_weight",
@@ -230,7 +230,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "optional; >= 0. ZERO IS ALLOWED AND MEANS SOMETHING: only the ratio between two customers matters, so 0 is the lowest priority there is — served last, and only out of what is left. `exclusive_min` would reject a value the engine reads correctly. Blank lands nothing and the DEFAULT 1.0 stands in, which makes the `priority` rule inert for that customer."
+        "validate": "a number, 0 or more; 0 is served last"
       },
       {
         "column": "sla_fill_floor_pct",
@@ -244,7 +244,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "max": 100,
           "blank": "null"
         },
-        "validate": "optional; 0-100 (a percentage of the row's demand). Blank lands nothing — no floor, not 0"
+        "validate": "a number from 0 to 100, so 95 for 95%"
       }
     ],
     "normalize": []
@@ -268,7 +268,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty"
+        "validate": "a customer code; it may not be blank"
       },
       {
         "column": "product_id",
@@ -280,7 +280,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty"
+        "validate": "a product code; it may not be blank"
       },
       {
         "column": "period_start",
@@ -292,7 +292,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "date",
           "blank": "reject"
         },
-        "validate": "a calendar date written YYYY-MM-DD"
+        "validate": "a date written YYYY-MM-DD, such as 2026-01-05"
       },
       {
         "column": "time_unit",
@@ -321,7 +321,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "reject"
         },
-        "validate": "numeric >= 0"
+        "validate": "a number, 0 or more"
       }
     ],
     "normalize": []
@@ -346,7 +346,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty after trim — NOT enforced today (D8)"
+        "validate": "a supplier code; it may not be blank"
       },
       {
         "column": "material_id",
@@ -358,7 +358,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty after trim — NOT enforced today (D8)"
+        "validate": "a material code; it may not be blank"
       },
       {
         "column": "volume",
@@ -371,7 +371,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; a blank cell lands NULL, never 0 (D7) — the arc carries no supply share"
+        "validate": "a number, 0 or more"
       },
       {
         "column": "time_unit",
@@ -383,7 +383,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "unit",
           "blank": "null"
         },
-        "validate": "one of day/week/month/quarter/year and their -ly spellings"
+        "validate": "a period: day, week, month, quarter or year, or a common spelling such as weekly; blank means week"
       },
       {
         "column": "lead_time",
@@ -396,7 +396,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "exclusive_min": 0,
           "blank": "reject"
         },
-        "validate": "numeric > 0"
+        "validate": "a number above 0"
       },
       {
         "column": "unit_price",
@@ -410,7 +410,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "warn_at_or_below": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; zero lands WITH A WARNING (the engine reads a zero price as 1.0, with a MappingWarning); a blank cell lands NULL and the same 1.0 default stands in"
+        "validate": "a number, 0 or more; 0 is accepted with a warning, because a run reads it as 1.0"
       },
       {
         "column": "lead_time_unit",
@@ -422,7 +422,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "unit",
           "blank": "null"
         },
-        "validate": "one of the units public.unit_days() knows — enforced by the column's CHECK constraint"
+        "validate": "a period: day, week, month, quarter or year, or a common spelling such as weekly; blank means week"
       },
       {
         "column": "lead_time_dist",
@@ -442,7 +442,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           ],
           "blank": "null"
         },
-        "validate": "one of deterministic, normal, lognormal, gamma, triangular, uniform — enforced by the column's CHECK constraint; blank lands nothing"
+        "validate": "one of deterministic, normal, lognormal, gamma, triangular, uniform"
       },
       {
         "column": "lead_time_cv",
@@ -456,7 +456,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "max": 1,
           "blank": "null"
         },
-        "validate": "numeric 0–1 — enforced by the column's CHECK constraint; blank lands nothing"
+        "validate": "a number from 0 to 1"
       },
       {
         "column": "lead_time_min",
@@ -469,7 +469,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; triangular and uniform only; min <= mode <= max — enforced by the column's CHECK constraint; blank lands nothing"
+        "validate": "a number, 0 or more, not above lead_time_mode or lead_time_max"
       },
       {
         "column": "lead_time_mode",
@@ -482,7 +482,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; triangular only; min <= mode <= max — enforced by the column's CHECK constraint; blank lands nothing"
+        "validate": "a number, 0 or more, between lead_time_min and lead_time_max"
       },
       {
         "column": "lead_time_max",
@@ -495,7 +495,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; triangular and uniform only; min <= mode <= max — enforced by the column's CHECK constraint; blank lands nothing"
+        "validate": "a number, 0 or more, not below lead_time_mode or lead_time_min"
       }
     ],
     "normalize": [
@@ -550,7 +550,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty; unique within the project"
+        "validate": "a material code; it may not be blank"
       },
       {
         "column": "name",
@@ -562,7 +562,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "null"
         },
-        "validate": null
+        "validate": "any text"
       },
       {
         "column": "cost",
@@ -575,7 +575,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "exclusive_min": 0,
           "blank": "null"
         },
-        "validate": "numeric > 0"
+        "validate": "a number above 0"
       },
       {
         "column": "holding_cost_pct",
@@ -589,7 +589,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "max": 1,
           "blank": "null"
         },
-        "validate": "numeric in [0, 1]"
+        "validate": "a number from 0 to 1, so 0.2 for 20%"
       },
       {
         "column": "moq",
@@ -602,7 +602,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0"
+        "validate": "a number, 0 or more"
       },
       {
         "column": "initial_on_hand",
@@ -615,7 +615,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0"
+        "validate": "a number, 0 or more"
       },
       {
         "column": "lead_time_dist",
@@ -632,7 +632,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           ],
           "blank": "null"
         },
-        "validate": "one of the LeadTimeDist enum values; `empirical` is reserved for the data-import path (M7) and is not selectable yet"
+        "validate": "one of deterministic, lognormal, gamma"
       },
       {
         "column": "lead_time_cv",
@@ -646,7 +646,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "max": 1,
           "blank": "null"
         },
-        "validate": "numeric 0–1 — the engine's bound (§4 D302: a CV above 1 used to fail the run)"
+        "validate": "a number from 0 to 1"
       }
     ],
     "normalize": []
@@ -671,7 +671,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty after trim — NOT enforced today (D8)"
+        "validate": "a customer code; it may not be blank"
       },
       {
         "column": "product_id",
@@ -683,7 +683,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty after trim — NOT enforced today (D8)"
+        "validate": "a product code; it may not be blank"
       },
       {
         "column": "volume",
@@ -696,7 +696,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "reject"
         },
-        "validate": "numeric >= 0; blank becomes NULL, not 0 (D7)"
+        "validate": "a number, 0 or more; it may not be blank"
       },
       {
         "column": "time_unit",
@@ -708,7 +708,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "unit",
           "blank": "null"
         },
-        "validate": "one of day/week/month/quarter/year and their -ly spellings"
+        "validate": "a period: day, week, month, quarter or year, or a common spelling such as weekly; blank means week"
       },
       {
         "column": "expected_lead_time",
@@ -721,7 +721,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "exclusive_min": 0,
           "blank": "reject"
         },
-        "validate": "numeric > 0"
+        "validate": "a number above 0"
       },
       {
         "column": "unit_price",
@@ -734,7 +734,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "exclusive_min": 0,
           "blank": "reject"
         },
-        "validate": "numeric > 0"
+        "validate": "a number above 0"
       },
       {
         "column": "demand_distribution",
@@ -753,7 +753,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           ],
           "blank": "null"
         },
-        "validate": "one of deterministic, normal, triangular, triangular_av, poisson; blank lands nothing"
+        "validate": "one of deterministic, normal, triangular, triangular_av, poisson"
       },
       {
         "column": "demand_mean",
@@ -766,7 +766,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; blank lands nothing"
+        "validate": "a number, 0 or more"
       },
       {
         "column": "demand_variation",
@@ -779,7 +779,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; triangular_av needs <= 1; blank lands nothing"
+        "validate": "a number, 0 or more; for triangular_av at most 1"
       },
       {
         "column": "demand_min",
@@ -792,7 +792,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; triangular only; blank lands nothing"
+        "validate": "a number, 0 or more; only for triangular rows"
       },
       {
         "column": "demand_max",
@@ -805,7 +805,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; triangular only; blank lands nothing"
+        "validate": "a number, 0 or more; only for triangular rows"
       }
     ],
     "normalize": [
@@ -854,7 +854,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty; unique within the project"
+        "validate": "a product code; it may not be blank"
       },
       {
         "column": "name",
@@ -866,7 +866,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "null"
         },
-        "validate": null
+        "validate": "any text"
       },
       {
         "column": "sell_price",
@@ -879,7 +879,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "exclusive_min": 0,
           "blank": "null"
         },
-        "validate": "numeric > 0"
+        "validate": "a number above 0"
       },
       {
         "column": "production_capacity",
@@ -892,7 +892,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "exclusive_min": 0,
           "blank": "null"
         },
-        "validate": "numeric > 0"
+        "validate": "a number above 0"
       },
       {
         "column": "fulfillment_mode",
@@ -908,7 +908,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           ],
           "blank": "null"
         },
-        "validate": "mto or mts; ato is a reserved enum that hard-errors, eto/cto are UI labels only"
+        "validate": "mto or mts"
       },
       {
         "column": "demand_distribution",
@@ -926,7 +926,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           ],
           "blank": "null"
         },
-        "validate": null
+        "validate": "one of triangular, deterministic, poisson, negbin"
       },
       {
         "column": "demand_mean",
@@ -939,7 +939,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "exclusive_min": 0,
           "blank": "null"
         },
-        "validate": "numeric > 0"
+        "validate": "a number above 0"
       },
       {
         "column": "demand_cv",
@@ -952,7 +952,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0"
+        "validate": "a number, 0 or more"
       },
       {
         "column": "demand_min",
@@ -965,7 +965,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0"
+        "validate": "a number, 0 or more"
       },
       {
         "column": "demand_max",
@@ -978,7 +978,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0"
+        "validate": "a number, 0 or more"
       },
       {
         "column": "fg_policy",
@@ -995,7 +995,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           ],
           "blank": "null"
         },
-        "validate": "base_stock | min_max | days_of_cover; blank lands nothing"
+        "validate": "one of base_stock, min_max, days_of_cover"
       },
       {
         "column": "fg_base_stock",
@@ -1008,7 +1008,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; blank lands nothing"
+        "validate": "a number, 0 or more"
       },
       {
         "column": "fg_reorder_point",
@@ -1021,7 +1021,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; blank lands nothing"
+        "validate": "a number, 0 or more, below fg_base_stock"
       },
       {
         "column": "fg_cover_days",
@@ -1034,7 +1034,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; blank lands nothing"
+        "validate": "a number of days, 0 or more"
       },
       {
         "column": "fg_initial_on_hand",
@@ -1047,7 +1047,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; blank lands nothing"
+        "validate": "a number, 0 or more"
       },
       {
         "column": "production_lead_time",
@@ -1060,7 +1060,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; blank lands nothing"
+        "validate": "a number, 0 or more"
       },
       {
         "column": "production_lead_time_unit",
@@ -1072,7 +1072,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "unit",
           "blank": "null"
         },
-        "validate": "one of the units public.unit_days() knows — enforced by the column's CHECK constraint"
+        "validate": "a period: day, week, month, quarter or year, or a common spelling such as weekly; blank means week"
       },
       {
         "column": "production_lead_time_dist",
@@ -1092,7 +1092,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           ],
           "blank": "null"
         },
-        "validate": "one of deterministic, normal, lognormal, gamma, triangular, uniform — enforced by the column's CHECK constraint; blank lands nothing"
+        "validate": "one of deterministic, normal, lognormal, gamma, triangular, uniform"
       },
       {
         "column": "production_lead_time_cv",
@@ -1106,7 +1106,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "max": 1,
           "blank": "null"
         },
-        "validate": "numeric 0–1 — enforced by the column's CHECK constraint; blank lands nothing"
+        "validate": "a number from 0 to 1"
       },
       {
         "column": "production_lead_time_min",
@@ -1119,7 +1119,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; triangular and uniform only; min <= mode <= max — enforced by the column's CHECK constraint; blank lands nothing"
+        "validate": "a number, 0 or more, not above the most likely or the longest time"
       },
       {
         "column": "production_lead_time_mode",
@@ -1132,7 +1132,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; triangular only; min <= mode <= max — enforced by the column's CHECK constraint; blank lands nothing"
+        "validate": "a number, 0 or more, between the shortest and the longest time"
       },
       {
         "column": "production_lead_time_max",
@@ -1145,7 +1145,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; triangular and uniform only; min <= mode <= max — enforced by the column's CHECK constraint; blank lands nothing"
+        "validate": "a number, 0 or more, not below the most likely or the shortest time"
       }
     ],
     "normalize": [
@@ -1194,7 +1194,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty; unique within the project"
+        "validate": "a supplier code; it may not be blank"
       },
       {
         "column": "name",
@@ -1206,7 +1206,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "null"
         },
-        "validate": null
+        "validate": "any text"
       },
       {
         "column": "capacity_per_week",
@@ -1219,7 +1219,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "exclusive_min": 0,
           "blank": "null"
         },
-        "validate": "numeric > 0 when present"
+        "validate": "a number above 0; leave it blank for no limit"
       },
       {
         "column": "reliability_score",
@@ -1233,7 +1233,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "max": 1,
           "blank": "null"
         },
-        "validate": "numeric in (0, 1]"
+        "validate": "a number above 0, up to 1, so 0.98 for 98%"
       }
     ],
     "normalize": []
@@ -1258,7 +1258,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty after trim"
+        "validate": "a supplier code; it may not be blank"
       },
       {
         "column": "upstream_supplier_id",
@@ -1270,7 +1270,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty after trim"
+        "validate": "a supplier code; it may not be blank"
       },
       {
         "column": "material_id",
@@ -1282,7 +1282,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty after trim"
+        "validate": "a material code; it may not be blank"
       },
       {
         "column": "relationship_type",
@@ -1294,7 +1294,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "free text; no closed vocabulary exists for it"
+        "validate": "any text; it may not be blank"
       },
       {
         "column": "volume",
@@ -1307,7 +1307,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; blank lands no value, never 0 (D7)"
+        "validate": "a number, 0 or more"
       },
       {
         "column": "unit_price",
@@ -1320,7 +1320,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "exclusive_min": 0,
           "blank": "null"
         },
-        "validate": "numeric > 0; blank lands no value"
+        "validate": "a number above 0"
       },
       {
         "column": "lead_time",
@@ -1333,7 +1333,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "exclusive_min": 0,
           "blank": "null"
         },
-        "validate": "numeric > 0; blank lands no value"
+        "validate": "a number of weeks, above 0"
       },
       {
         "column": "time_unit",
@@ -1345,7 +1345,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "unit",
           "blank": "null"
         },
-        "validate": "one of the units public.unit_days() knows; blank means weeks"
+        "validate": "a period: day, week, month, quarter or year, or a common spelling such as weekly; blank means week"
       }
     ],
     "normalize": [
@@ -1377,7 +1377,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty after trim"
+        "validate": "a supplier code; it may not be blank"
       },
       {
         "column": "upstream_supplier_id",
@@ -1389,7 +1389,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty after trim"
+        "validate": "a supplier code; it may not be blank"
       },
       {
         "column": "material_id",
@@ -1401,7 +1401,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "non-empty after trim"
+        "validate": "a material code; it may not be blank"
       },
       {
         "column": "relationship_type",
@@ -1413,7 +1413,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "text",
           "blank": "reject"
         },
-        "validate": "free text; no closed vocabulary exists for it"
+        "validate": "any text; it may not be blank"
       },
       {
         "column": "volume",
@@ -1426,7 +1426,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "min": 0,
           "blank": "null"
         },
-        "validate": "numeric >= 0; blank lands no value, never 0 (D7)"
+        "validate": "a number, 0 or more"
       },
       {
         "column": "unit_price",
@@ -1439,7 +1439,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "exclusive_min": 0,
           "blank": "null"
         },
-        "validate": "numeric > 0; blank lands no value"
+        "validate": "a number above 0"
       },
       {
         "column": "lead_time",
@@ -1452,7 +1452,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "exclusive_min": 0,
           "blank": "null"
         },
-        "validate": "numeric > 0; blank lands no value"
+        "validate": "a number of weeks, above 0"
       },
       {
         "column": "time_unit",
@@ -1464,7 +1464,7 @@ export const INGEST_DATASETS: Record<string, IngestDataset> = {
           "kind": "unit",
           "blank": "null"
         },
-        "validate": "one of the units public.unit_days() knows; blank means weeks"
+        "validate": "a period: day, week, month, quarter or year, or a common spelling such as weekly; blank means week"
       }
     ],
     "normalize": [

@@ -6,10 +6,7 @@ table: customers
 tier: "2"
 schema_name: public
 grain: >-
-  One customer of one project — the demand-side counterpart of `suppliers`. The
-  key is the customer's identifier AS THE SOURCE FILE SPELLS IT, scoped to the
-  project, so the same company appearing in two projects is two rows and stays
-  two rows.
+  One customer: its group, its priority, and the service you promised it.
 ingest_dataset:
   # §4 D108 + D94 — THE GATE THAT FORCED THIS BLOCK.
   #
@@ -66,33 +63,34 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The project this customer belongs to. Scoping is what makes `customer_id`
-      a key: the same company in two projects is two rows, and merging them
-      would merge two customers' models.
+      The project this customer belongs to. The system sets it from the project you
+      upload into.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
-    ingest: {csv_header: null, required: true, validate: null}
+    ingest:
+      csv_header: null
+      required: true
+      validate: "set from the project; a file may not contain it"
     surfaces: []
     resolution: null
   customer_id:
     type: text
     unit: null
     unit_source: none
-    meaning: >-
-      The customer's identifier as the source file spells it. Joins to
-      `outbound_logistics.customer_id`, which is the only place the identifier
-      is used today — and the join is by string, untrimmed, which is D8's shape.
-      IT IS ALSO THE UPLOAD KEY since WP 6.2 (§4 D108): the same string the
-      outbound file spells, so a customer row and its lanes meet on the value the
-      user typed rather than on a normalisation neither file performed.
+    meaning: "The customer's code. Spell it the same way in the outbound file."
     grain: identifier
-    engine: {consumed_by: null, transform: null, missing_default: null}
+    engine:
+      consumed_by: "project_map.py::_build_customers -> Customer.id"
+      transform: >-
+        matched to the customers of the outbound file; a row for a customer without
+        an outbound row is ignored
+      missing_default: null
     substitutions: []
     ingest:
       csv_header: "customer_id"
       required: true
-      validate: "non-empty; unique within the project"
+      validate: "a customer code; it may not be blank"
       rule: {kind: text, blank: reject}
     surfaces: []
     resolution: null
@@ -100,14 +98,21 @@ fields:
     type: text
     unit: null
     unit_source: none
-    meaning: The customer's display name. Nullable; never a join key (G1).
+    meaning: "A readable name. It is only shown; no calculation uses it."
     grain: metadata
-    engine: {consumed_by: null, transform: null, missing_default: null}
-    substitutions: []
+    engine:
+      consumed_by: "project_map.py::_build_customers -> Customer.name"
+      transform: "the customer's code stands in for a blank name"
+      missing_default: "the customer's code"
+    substitutions:
+      - when: "blank"
+        value: "the customer's code"
+        provenance: "default"
+        visible_as: null
     ingest:
       csv_header: "name"
       required: false
-      validate: "optional; display only"
+      validate: "any text"
       rule: {kind: text, blank: 'null'}
     surfaces: []
     resolution: null
@@ -116,134 +121,103 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The customer's service segment, the axis the customer-echelon allocation
-      policies tier on (`P-C.x`, blueprint §4.2 and Appendix A). NOT a closed
-      vocabulary yet — there is no CHECK, because the set a CHECK would name is
-      the user's own segmentation and inventing it before anybody can write the
-      table is how a column gets a constraint nobody can satisfy.
+      The customer's group, such as `standard` or `key`. Use your own names. When a
+      product has two or more customers, the results also state a fill rate for each
+      group.
     grain: level
     engine:
-      consumed_by: "P-C.2 customer_allocation — Customer.segment, the axis `sla_tiers` keys its fill floors by, and what the `fill_rate_segment_<segment>` KPIs are named after"
-      transform: null
-      missing_default: "\"default\" (Customer.segment's own default) — every customer in one segment, so no `sla_tiers` key can match and every declared floor resolves to 0.0"
-    substitutions: []
+      consumed_by: "project_map.py::_build_customers -> Customer.segment"
+      transform: >-
+        names the `fill_rate_segment_<segment>` KPIs of P-C.2 and the key of its
+        `sla_tiers` floors
+      missing_default: "default"
+    substitutions:
+      - when: "blank"
+        value: "`default`: all customers without a group share this one"
+        provenance: "default"
+        visible_as: null
     ingest:
       csv_header: "segment"
       required: false
-      validate: >-
-        optional; any string. Blank lands NOTHING and the column's own DEFAULT
-        'default' stands in — which is a value and not an absence, so the landing
-        reports it as a substitution rather than leaving the cell silent (T2).
+      validate: "any text"
       rule: {kind: text, blank: 'null'}
     surfaces: []
     resolution: null
     note: >-
-      DEFAULT 'default' is production's own default, adopted rather than chosen.
-      It is a value, not an absence, and a later reader must not treat it as
-      "unsegmented" without saying so at the point of display (§5 T2).
-      DECLARED IN WP 6.2 (§4 D94), which is what closed the blank above rather
-      than the trace alone. `p_c2_customer_allocation.data_requirements` named
-      one field — `outbound_logistics.volume` — while reading this column and
-      `priority_weight` on every run, so `consumed_by: null` here had nothing to
-      contradict it. The requirement is declared now, at level `defaulted`
-      because `Customer` carries a default, and the gate that fell out of it is
-      the inverse of the one `contract:generate` already enforces: an IMPLEMENTED
-      policy's declared data requirement may not be `consumed_by: null` in the
-      sidecar.
-      TRACED IN WP 6.2 (§4 D69). This is the column whose absence was silent in
-      a second way: `P-C.2`'s `sla_tiers` guarantees a fill floor PER SEGMENT,
-      and the mapper gave every customer the entity default `"default"`, so no
-      tier could ever match and every floor was 0.0. The engine already warned
-      (`unknown_sla_segment` in P-C.2's feasibility) — the warning named the
-      symptom while nothing named the cause, because the segments it compared
-      against were a constant.
+      Traced and declared in WP 6.2 (§4 D69, D94). `DEFAULT 'default'` is the
+      column's own default, a value and not an absence. No CHECK: the vocabulary is
+      the user's own.
   priority_weight:
     type: numeric
     unit: null
     unit_source: none
     meaning: >-
-      Relative allocation priority when demand exceeds supply. Dimensionless and
-      relative — only the RATIO between two customers means anything, so a row
-      at 1.0 is not "one unit" of anything.
+      Who is served first when stock is short: the customer with the higher number
+      gets everything it ordered before the next one gets anything. It counts only
+      when the allocation rule on the Policies page is `priority (row weights)` or
+      `SLA tier (row targets)`, and a product has two or more customers.
     grain: rate
     engine:
-      consumed_by: "P-C.2 customer_allocation — Customer.priority_weight, the default priority of each of the customer's rows under the `priority` and `sla_tier` rules wherever the `priority_weights` param does not name the customer and no Customer-row override (`row_priority`, WP 14.3) does"
-      transform: null
-      missing_default: "1.0 (Customer.priority_weight's own default) — every customer equal, so the `priority` rule cannot order anything"
-    substitutions: []
+      consumed_by: "project_map.py::_build_customers -> Customer.priority_weight"
+      transform: >-
+        a priority on the Customer row of the Policies page wins; customers are
+        ordered by it, not given shares by it
+      missing_default: "1.0"
+    substitutions:
+      - when: "blank"
+        value: >-
+          1. Customers with the same number are served one after the other, not
+          equally. Give them different numbers, or choose the allocation rule `fair
+          share`
+        provenance: "default"
+        visible_as: "the priority cell of the Customer stage, on the Policies page"
     ingest:
       csv_header: "priority_weight"
       required: false
-      validate: >-
-        optional; >= 0. ZERO IS ALLOWED AND MEANS SOMETHING: only the ratio
-        between two customers matters, so 0 is the lowest priority there is —
-        served last, and only out of what is left. `exclusive_min` would reject a
-        value the engine reads correctly. Blank lands nothing and the DEFAULT 1.0
-        stands in, which makes the `priority` rule inert for that customer.
+      validate: "a number, 0 or more; 0 is served last"
       rule: {kind: numeric, min: 0, blank: 'null'}
     surfaces: []
     resolution: null
     note: >-
-      TRACED IN WP 6.2 (§4 D69), AND THE PREVIOUS NOTE'S REASON WAS FALSE.
-      It read: "`scsim` has no customer-priority concept today … none of
-      [the `P-C.x` policies] is implemented". `p_c2_customer_allocation` is
-      `status: implemented` in the registry export and has always read
-      `Customer.priority_weight`. What was true is the CONSEQUENCE — nothing
-      reached it — but the cause was the mapper never loading this table, not an
-      absent policy, and the stated reason sent the next reader to the blueprint
-      instead of to `project_map.py`.
-      The blank was still correct while it lasted: `from_project_data` built
-      `Customer(id=c, name=c)` from the outbound arcs, so every customer arrived
-      at 1.0 whatever this column held. The mapper now reads it.
-      AND IT IS DECLARED SINCE WP 6.2 (§4 D94). The mapper reading a column is
-      the hop; the registry DECLARING it is what every tool deriving "what the
-      engine reads" was missing — this sidecar, `project_map`'s requirement list
-      and WP 6.1's resolution-chain door 1 were all blind to a field the engine
-      consumes on every run.
+      Traced and declared in WP 6.2 (§4 D69, D94); per-row overrides since WP 14.3.
+      Zero is a real value: the lowest priority there is.
   sla_fill_floor_pct:
     type: numeric
-    unit: null
-    unit_source: none
+    unit: "per cent of the customer's demand"
+    unit_source: "fixed"
     meaning: >-
-      The minimum fill rate the customer is contracted to receive, as a
-      percentage. NULLABLE, and the null means "no contracted floor" — not zero.
-      A reader that coerces it to 0 turns "unconstrained" into "no service
-      required", which is D17's error in the other direction.
+      The share of this customer's demand you promised to deliver, in per cent: 95
+      means 95%. It counts only when the allocation rule on the Policies page is
+      `SLA tier (row targets)`. Every other rule ignores it.
     grain: rate
     engine:
       consumed_by: "project_map.py::_build_customers -> Customer.sla_fill_floor_pct; P-C.2 customer_allocation — each of the customer's rows' default service target under the `sla_tier` rule"
-      transform: "clamped 0-100 (warned); a Customer-row override on /policies (`sla_fill_floor_pct`) beats it for that row"
-      missing_default: "no floor — the segment's `sla_tiers` floor applies, else none"
-    substitutions: []
+      transform: >-
+        a service target on the Customer row of the Policies page wins for that row
+      missing_default: "no promise"
+    substitutions:
+      - when: "blank"
+        value: "no promise. That is not the same as 0"
+        provenance: "default"
+        visible_as: null
     ingest:
       csv_header: "sla_fill_floor_pct"
       required: false
-      validate: "optional; 0-100 (a percentage of the row's demand). Blank lands nothing — no floor, not 0"
+      validate: "a number from 0 to 100, so 95 for 95%"
       rule: {kind: numeric, min: 0, max: 100, blank: 'null'}
     surfaces: []
     resolution: null
     note: >-
-      CONSUMED SINCE PLAN.md §24 WP 14.3 (§4 D284 c). The floor is per CUSTOMER
-      × PRODUCT ROW now, not per segment, so this column is the default service
-      target of each of the customer's rows under `sla_tier`, and the segment's
-      `sla_tiers` floor applies only where it is empty. The question that kept
-      it out — two customers of one segment disagreeing — has no answer to
-      invent once the floor belongs to the row. UPLOADABLE SINCE WP 14.3 too:
-      the customers template withheld it on purpose while nothing read it (§4
-      D18), and offers it now that the engine does.
-      Before WP 14.3: NOT TRACED — `Customer` had no field for it and the
-      per-segment param could not hold a per-customer floor (§4 D69, D94).
+      Read since PLAN.md §24 WP 14.3 (§4 D284 c), when the floor moved from the
+      segment to the customer × product row.
   ingest_run_id:
     type: uuid
     unit: null
     unit_source: none
     meaning: >-
-      The ingestion run that last wrote this row (WP 6.2, §4 D108), and through it
-      the file, the uploader and who approved the promotion. NULL for every row
-      that predates the CSV landing path — and on THIS table that is every row
-      written before `20260919000001`, because until then nothing in the product
-      wrote it at all: the only way a row got here was a hand at the database.
-      A null means the provenance is unknown, never that there was none.
+      The upload that last wrote this row. It leads to the file, to the person who
+      uploaded it and to the person who promoted it. Blank when the row is older
+      than this record or when that upload was deleted: the origin is then unknown.
     grain: identifier
     engine:
       consumed_by: null
@@ -256,16 +230,14 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: "Set by `ingest_apply_run` and by nothing else (WP 3.3)."
   source_row_id:
     type: uuid
     unit: null
     unit_source: none
     meaning: >-
-      The tier-1 staged row this was promoted from (WP 6.2). Its
-      `source_row_number` is the physical line of the uploaded file, header =
-      line 1, so a person can be shown the LINE rather than told a file name.
-      `ON DELETE SET NULL` and DEFERRABLE, because staging dies with its run and a
-      customer belongs to the project rather than to the run.
+      The line of the uploaded file this row came from. Blank when that upload was
+      deleted.
     grain: identifier
     engine:
       consumed_by: null
@@ -278,11 +250,15 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: >-
+      The tier-1 staged row; its `source_row_number` is the physical line, header =
+      line 1 (WP 3.3). `ON DELETE SET NULL` and DEFERRABLE, because staging is
+      deleted with its run and the row belongs to the project.
   created_at:
     type: timestamp with time zone
     unit: null
     unit_source: none
-    meaning: When the row was first inserted. Server-stamped.
+    meaning: "When the row was first added. The system sets it."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -293,7 +269,7 @@ fields:
     type: timestamp with time zone
     unit: null
     unit_source: none
-    meaning: When the row was last modified. Server-stamped.
+    meaning: "When the row last changed. The system sets it."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []

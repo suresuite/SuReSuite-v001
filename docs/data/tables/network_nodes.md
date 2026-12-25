@@ -9,7 +9,9 @@
 
 **Tier 3** — derived — a pure function of tier 2 · owned by `analysis` · `public.network_nodes`
 
-**One row is** One firm in one project's deep-tier network graph, identified by `uid`. THE TABLE IS TWO THINGS AND THAT IS §4 D56: nine columns a user uploaded and eight an analysis wrote. WP 4.3 gives the computed half a second home in `analysis_results`; WP 5.3 drops it from here, and what is left is a tier-2 input table.
+**One row is** One company in the deep-tier network, identified by `uid`.
+
+THE TABLE IS TWO THINGS AND THAT IS §4 D56: columns a user uploaded and columns an analysis wrote. WP 4.3 gave the computed half a second home in `analysis_results`; WP 5.3 was to drop it from here, leaving a tier-2 input table, and D88 is why that has not happened.
 
 ## Uniqueness
 
@@ -67,42 +69,42 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate row identifier. Carries no meaning: what identifies a row here is the natural key, not this. |
-| `project_id` | — | `uuid` | — | — | The project this row belongs to. Referenced by uuid and never by a displayable name (`uuid-identity`, G1); cascades on project delete. |
-| `plant_name` | — | `text` | — | — | The plant label the row was uploaded under. NOT a project scope — a plant name is not unique across projects, which is the ambiguity `analysis_mark_critical_nodes` had to work around by deriving the project from the rows it was given. |
-| `organization` | — | `text` | — | — | Legacy organization display string, defaulted to `default_org`. A DISPLAY name and never a join key (`uuid-identity`, G1): the live predicate is `org_is_current_user_org`, uuid-only since WP 3.0 (D29). |
-| `created_by` | — | `uuid` | — | — | The user who created the row, as the uploader asserted it. This application authenticates against `approved_users` rather than Supabase Auth, so the id is CLIENT-ASSERTED — a real constraint, not proof of identity (D28). |
-| `uploaded_by` | — | `uuid` | — | — | The user the upload named. Same client-asserted caveat as `created_by` (D28). |
-| `created_at` | — | `timestamp with time zone` | — | — | Row insert time, maintained by the database. |
-| `updated_at` | — | `timestamp with time zone` | — | — | Row update time, maintained by the database. When a row was TOUCHED is not what it SAYS, which is why `input-hash` (I5) is anchored on `computed_from_hash` and not on this (§4 D12). |
-| `uid` | — | `text` | — | — | The node's identifier within the project's graph, as the uploaded CSV gave it. It is the natural key with `project_id`, and `network_nodes_natural_key` has enforced that since WP 4.3 — before which there was NO unique index behind it and `calculate- network-science-metrics`'s fallback upsert named a conflict target PostgreSQL rejected with 42P10 on every run (§4 D72). NULLS NOT DISTINCT, because `uid` is nullable and a plain index would constrain every row except the null ones (D5). |
-| `depth` | — | `integer` | — | — | Tier distance from the seed firm: 0 is the seed, 1 its direct partners, and so on. Uploaded, not computed. |
-| `name` | — | `text` | — | — | Display name of the firm. Cosmetic — a rename must never invalidate a run, which is why `graphHashCoverage.test.ts` excludes `name` from the anchor. |
-| `country` | — | `text` | — | — | Country of the firm, as uploaded. Joined to `risk_data` by country for the network risk views. |
-| `industry` | — | `text` | — | — | Industry label of the firm, as uploaded. |
-| `website` | — | `text` | — | — | Firm website, as uploaded. Display only. |
-| `traded_as` | — | `text` | — | — | Ticker or trading symbol, as uploaded. Display only. |
-| `number_of_employees` | — | `integer` | — | — | Headcount, as uploaded. Read by no analysis and by no engine mapping today — same class as D18, and a candidate for the WP 6.2 sweep. |
-| `revenue` | — | `numeric` | — | — | Firm revenue, as uploaded. READ BY THE PROMINENCE ANALYSIS (`get_network_nodes_for_prominence` returns it), so it is one of the six columns the anchor's `hash_network` digests (WP 5.3). |
-| `lat` | — | `numeric` | — | — | Latitude, as uploaded. Display only — the map reads `node_list`, not this table. |
-| `long` | — | `numeric` | — | — | Longitude, as uploaded. Display only. |
-| `is_seed` | — | `boolean` | — | — | True for the focal firm the deep-tier crawl started from. |
-| `prominence` | — | `numeric` | — | — | ANALYSIS OUTPUT — `calculate-node-prominence`'s composite score. Dual-written into `analysis_results` since WP 4.3, so it can be read with the run, the input hash and the code version that produced it. WP 5.3 drops the column once every reader has moved. |
-| `prominence_updated_at` | — | `timestamp with time zone` | — | — | When `prominence` was last written. Superseded by the run: `computed_at` and `computed_from_hash` say the same thing and more. Dropped with the column in WP 5.3. |
-| `degree_centrality` | — | `numeric` | — | — | ANALYSIS OUTPUT — `calculate-network-science-metrics`. Dual- written into `analysis_results` since WP 4.3. |
-| `weighted_degree_centrality` | — | `numeric` | — | — | ANALYSIS OUTPUT — degree weighted by `relative_revenue`. Dual- written since WP 4.3. |
-| `eigenvector_centrality` | — | `numeric` | — | — | ANALYSIS OUTPUT — dual-written since WP 4.3. |
-| `betweenness_centrality` | — | `numeric` | — | — | ANALYSIS OUTPUT — dual-written since WP 4.3. |
-| `closeness_centrality` | — | `numeric` | — | — | ANALYSIS OUTPUT — dual-written since WP 4.3. |
-| `network_metrics_updated_at` | — | `timestamp with time zone` | — | — | When the five centralities were last written. Superseded by `computed_at`; dropped with the columns in WP 5.3. |
-| `computed_from_hash` | — | `text` | — | — | WP 4.3 · the `analysis_runs.input_hash` of the run that wrote this row's computed columns — the world the number came from. NULL means "written before WP 4.3, provenance unknown", which is a reportable state and not a silent default (`declared-fallback`, I6). This is the column invariant `input-hash` (I5) is about. |
-| `computed_at` | — | `timestamp with time zone` | — | — | WP 4.3 · when the run that wrote the computed columns finished. It is provenance, not staleness: staleness is `computed_from_hash <> current_graph_hash()`, which is WP 4.4's one rule, and a timestamp comparison is the thing that rule replaces (§4 D12). |
+| `id` 🔑 | — | `uuid` | — | — | The row's internal number. It means nothing outside the system. |
+| `project_id` | — | `uuid` | — | — | The project this company belongs to. The system sets it from the project you upload into. |
+| `plant_name` | — | `text` | — | — | The name of the project's plant. The system sets it from the project you upload into. |
+| `organization` | — | `text` | — | — | The name of the organization the project belongs to. It is only shown. |
+| `created_by` | — | `uuid` | — | — | The account that added the row. |
+| `uploaded_by` | — | `uuid` | — | — | The account that uploaded the row. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the row was first added. The system sets it. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. The system sets it. |
+| `uid` | — | `text` | — | — | The company's code in this network. Each code may appear once in a project, and the edges file refers to it. |
+| `depth` | — | `integer` | — | — | How many steps the company is away from your own company: 0 is your company, 1 a direct partner, 2 their partner, and so on. The firm-level page sorts companies into tiers by it, and shows everything beyond 2 as Tier 3. |
+| `name` | — | `text` | — | — | The company's name, as shown on the firm-level page. |
+| `country` | — | `text` | — | — | The country the company is in. The firm-level page uses it to look up country risk. |
+| `industry` | — | `text` | — | — | The company's industry, as shown on the firm-level page. |
+| `website` | — | `text` | — | — | The company's website. It is stored with the row; no page shows it today. |
+| `traded_as` | — | `text` | — | — | The company's stock exchange symbol. It is stored with the row; no page shows it today. |
+| `number_of_employees` | — | `integer` | — | — | How many people the company employs. Only the project's data view shows it. |
+| `revenue` | — | `numeric` | — | — | The company's revenue, in the same currency on every row. The firm-level page shows it. The prominence score reads it up to 1,000,000: above that, a higher revenue changes nothing. |
+| `lat` | — | `numeric` | — | — | The company's latitude. The map on the firm-level page places the company by it. |
+| `long` | — | `numeric` | — | — | The company's longitude. The map on the firm-level page places the company by it. |
+| `is_seed` | — | `boolean` | — | — | `true` for your own company, the centre of this network. Every other company is `false`. |
+| `prominence` | — | `numeric` | — | — | How prominent the company is in the network, as a score from 0 to 1: the more connections, the higher. The system works it out after every deep-tier upload. |
+| `prominence_updated_at` | — | `timestamp with time zone` | — | — | When the prominence score was last written. |
+| `degree_centrality` | — | `numeric` | — | — | How many of the other companies this one is directly connected to, as a share of them. The network metrics analysis works it out. |
+| `weighted_degree_centrality` | — | `numeric` | — | — | The revenue its connections carry, compared with the company whose connections carry most. The network metrics analysis works it out. |
+| `eigenvector_centrality` | — | `numeric` | — | — | How well connected the company's partners are: a connection to a well-connected company counts more. The network metrics analysis works it out. |
+| `betweenness_centrality` | — | `numeric` | — | — | How often the company lies on the shortest path between two others. The network metrics analysis works it out. |
+| `closeness_centrality` | — | `numeric` | — | — | How few steps the company is away from all the others. The network metrics analysis works it out. |
+| `network_metrics_updated_at` | — | `timestamp with time zone` | — | — | When the five values above were last written. |
+| `computed_from_hash` | — | `text` | — | — | The fingerprint of the project data that the analysis read. It tells you whether the computed values on this row still match your current data. Blank when they are older than this record. |
+| `computed_at` | — | `timestamp with time zone` | — | — | When the analysis that wrote the computed values finished. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate row identifier. Carries no meaning: what identifies a row here is the natural key, not this.
+The row's internal number. It means nothing outside the system.
 
 | | |
 |---|---|
@@ -118,7 +120,7 @@ Surrogate row identifier. Carries no meaning: what identifies a row here is the 
 
 ### `project_id`
 
-The project this row belongs to. Referenced by uuid and never by a displayable name (`uuid-identity`, G1); cascades on project delete.
+The project this company belongs to. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -134,7 +136,7 @@ The project this row belongs to. Referenced by uuid and never by a displayable n
 
 ### `plant_name`
 
-The plant label the row was uploaded under. NOT a project scope — a plant name is not unique across projects, which is the ambiguity `analysis_mark_critical_nodes` had to work around by deriving the project from the rows it was given.
+The name of the project's plant. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -146,11 +148,11 @@ The plant label the row was uploaded under. NOT a project scope — a plant name
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> Not a project scope: a plant name is not unique across projects.
 
 ### `organization`
 
-Legacy organization display string, defaulted to `default_org`. A DISPLAY name and never a join key (`uuid-identity`, G1): the live predicate is `org_is_current_user_org`, uuid-only since WP 3.0 (D29).
+The name of the organization the project belongs to. It is only shown.
 
 | | |
 |---|---|
@@ -162,11 +164,11 @@ Legacy organization display string, defaulted to `default_org`. A DISPLAY name a
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> A display name and never a join key (`uuid-identity`, G1); the live predicate is `org_is_current_user_org`, uuid-only since WP 3.0 (D29).
 
 ### `created_by`
 
-The user who created the row, as the uploader asserted it. This application authenticates against `approved_users` rather than Supabase Auth, so the id is CLIENT-ASSERTED — a real constraint, not proof of identity (D28).
+The account that added the row.
 
 | | |
 |---|---|
@@ -178,11 +180,11 @@ The user who created the row, as the uploader asserted it. This application auth
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> CLIENT-ASSERTED: this application authenticates against `approved_users` rather than Supabase Auth, so the id is a real constraint and not proof of identity (D28).
 
 ### `uploaded_by`
 
-The user the upload named. Same client-asserted caveat as `created_by` (D28).
+The account that uploaded the row.
 
 | | |
 |---|---|
@@ -194,11 +196,11 @@ The user the upload named. Same client-asserted caveat as `created_by` (D28).
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> Same client-asserted caveat as `created_by` (D28).
 
 ### `created_at`
 
-Row insert time, maintained by the database.
+When the row was first added. The system sets it.
 
 | | |
 |---|---|
@@ -214,7 +216,7 @@ Row insert time, maintained by the database.
 
 ### `updated_at`
 
-Row update time, maintained by the database. When a row was TOUCHED is not what it SAYS, which is why `input-hash` (I5) is anchored on `computed_from_hash` and not on this (§4 D12).
+When the row last changed. The system sets it.
 
 | | |
 |---|---|
@@ -230,7 +232,7 @@ Row update time, maintained by the database. When a row was TOUCHED is not what 
 
 ### `uid`
 
-The node's identifier within the project's graph, as the uploaded CSV gave it. It is the natural key with `project_id`, and `network_nodes_natural_key` has enforced that since WP 4.3 — before which there was NO unique index behind it and `calculate- network-science-metrics`'s fallback upsert named a conflict target PostgreSQL rejected with 42P10 on every run (§4 D72). NULLS NOT DISTINCT, because `uid` is nullable and a plain index would constrain every row except the null ones (D5).
+The company's code in this network. Each code may appear once in a project, and the edges file refers to it.
 
 | | |
 |---|---|
@@ -242,11 +244,11 @@ The node's identifier within the project's graph, as the uploaded CSV gave it. I
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> Natural key with `project_id`, enforced by `network_nodes_natural_key` since WP 4.3 (§4 D72); NULLS NOT DISTINCT because `uid` is nullable (D5).
 
 ### `depth`
 
-Tier distance from the seed firm: 0 is the seed, 1 its direct partners, and so on. Uploaded, not computed.
+How many steps the company is away from your own company: 0 is your company, 1 a direct partner, 2 their partner, and so on. The firm-level page sorts companies into tiers by it, and shows everything beyond 2 as Tier 3.
 
 | | |
 |---|---|
@@ -258,11 +260,18 @@ Tier distance from the seed firm: 0 is the seed, 1 its direct partners, and so o
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | the firm-level page draws the company as the plant, so fill it in | `default` | the firm-level page |
+
 > The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
 
 ### `name`
 
-Display name of the firm. Cosmetic — a rename must never invalidate a run, which is why `graphHashCoverage.test.ts` excludes `name` from the anchor.
+The company's name, as shown on the firm-level page.
 
 | | |
 |---|---|
@@ -274,11 +283,18 @@ Display name of the firm. Cosmetic — a rename must never invalidate a run, whi
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | the page shows the `uid` instead | `default` | the firm-level page |
+
+> Cosmetic: a rename must never invalidate a run, which is why `graphHashCoverage.test.ts` excludes it from the anchor.
 
 ### `country`
 
-Country of the firm, as uploaded. Joined to `risk_data` by country for the network risk views.
+The country the company is in. The firm-level page uses it to look up country risk.
 
 | | |
 |---|---|
@@ -289,12 +305,19 @@ Country of the firm, as uploaded. Joined to `risk_data` by country for the netwo
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | the page shows "Unknown" | `default` | the firm-level page |
 
 > The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
 
 ### `industry`
 
-Industry label of the firm, as uploaded.
+The company's industry, as shown on the firm-level page.
 
 | | |
 |---|---|
@@ -306,11 +329,18 @@ Industry label of the firm, as uploaded.
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | the page shows "Unknown" | `default` | the firm-level page |
+
 > The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
 
 ### `website`
 
-Firm website, as uploaded. Display only.
+The company's website. It is stored with the row; no page shows it today.
 
 | | |
 |---|---|
@@ -326,7 +356,7 @@ Firm website, as uploaded. Display only.
 
 ### `traded_as`
 
-Ticker or trading symbol, as uploaded. Display only.
+The company's stock exchange symbol. It is stored with the row; no page shows it today.
 
 | | |
 |---|---|
@@ -342,7 +372,7 @@ Ticker or trading symbol, as uploaded. Display only.
 
 ### `number_of_employees`
 
-Headcount, as uploaded. Read by no analysis and by no engine mapping today — same class as D18, and a candidate for the WP 6.2 sweep.
+How many people the company employs. Only the project's data view shows it.
 
 | | |
 |---|---|
@@ -358,7 +388,7 @@ Headcount, as uploaded. Read by no analysis and by no engine mapping today — s
 
 ### `revenue`
 
-Firm revenue, as uploaded. READ BY THE PROMINENCE ANALYSIS (`get_network_nodes_for_prominence` returns it), so it is one of the six columns the anchor's `hash_network` digests (WP 5.3).
+The company's revenue, in the same currency on every row. The firm-level page shows it. The prominence score reads it up to 1,000,000: above that, a higher revenue changes nothing.
 
 | | |
 |---|---|
@@ -370,11 +400,18 @@ Firm revenue, as uploaded. READ BY THE PROMINENCE ANALYSIS (`get_network_nodes_f
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | it counts as 0 in the prominence score | `default` | the firm-level page, as N/A |
+
+> Returned by `get_network_nodes_for_prominence`, so it is one of the six columns `hash_network` digests (WP 5.3).
 
 ### `lat`
 
-Latitude, as uploaded. Display only — the map reads `node_list`, not this table.
+The company's latitude. The map on the firm-level page places the company by it.
 
 | | |
 |---|---|
@@ -385,12 +422,19 @@ Latitude, as uploaded. Display only — the map reads `node_list`, not this tabl
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | the company is left off the map; it stays in the network | `default` | the line under the map's legend that counts the located firms |
 
 > The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
 
 ### `long`
 
-Longitude, as uploaded. Display only.
+The company's longitude. The map on the firm-level page places the company by it.
 
 | | |
 |---|---|
@@ -402,11 +446,18 @@ Longitude, as uploaded. Display only.
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | the company is left off the map; it stays in the network | `default` | the line under the map's legend that counts the located firms |
+
 > The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
 
 ### `is_seed`
 
-True for the focal firm the deep-tier crawl started from.
+`true` for your own company, the centre of this network. Every other company is `false`.
 
 | | |
 |---|---|
@@ -418,11 +469,18 @@ True for the focal firm the deep-tier crawl started from.
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | `false` | `default` | — |
+
+> The focal firm the deep-tier crawl started from.
 
 ### `prominence`
 
-ANALYSIS OUTPUT — `calculate-node-prominence`'s composite score. Dual-written into `analysis_results` since WP 4.3, so it can be read with the run, the input hash and the code version that produced it. WP 5.3 drops the column once every reader has moved.
+How prominent the company is in the network, as a score from 0 to 1: the more connections, the higher. The system works it out after every deep-tier upload.
 
 | | |
 |---|---|
@@ -434,11 +492,11 @@ ANALYSIS OUTPUT — `calculate-node-prominence`'s composite score. Dual-written 
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Analyzer output. Not an engine input — and deliberately outside `graph_hash` too, since folding a result into the identity of its own inputs is what `input-hash` (I5) exists to prevent.
+> `calculate-node-prominence`'s composite, dual-written into `analysis_results` since WP 4.3; the column is dropped once every reader has moved (WP 6.5 b).
 
 ### `prominence_updated_at`
 
-When `prominence` was last written. Superseded by the run: `computed_at` and `computed_from_hash` say the same thing and more. Dropped with the column in WP 5.3.
+When the prominence score was last written.
 
 | | |
 |---|---|
@@ -450,11 +508,11 @@ When `prominence` was last written. Superseded by the run: `computed_at` and `co
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> Superseded by `computed_at` and `computed_from_hash`.
 
 ### `degree_centrality`
 
-ANALYSIS OUTPUT — `calculate-network-science-metrics`. Dual- written into `analysis_results` since WP 4.3.
+How many of the other companies this one is directly connected to, as a share of them. The network metrics analysis works it out.
 
 | | |
 |---|---|
@@ -466,11 +524,11 @@ ANALYSIS OUTPUT — `calculate-network-science-metrics`. Dual- written into `ana
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Analyzer output. Not an engine input — and deliberately outside `graph_hash` too, since folding a result into the identity of its own inputs is what `input-hash` (I5) exists to prevent.
+> `calculate-network-science-metrics`, dual-written into `analysis_results` since WP 4.3.
 
 ### `weighted_degree_centrality`
 
-ANALYSIS OUTPUT — degree weighted by `relative_revenue`. Dual- written since WP 4.3.
+The revenue its connections carry, compared with the company whose connections carry most. The network metrics analysis works it out.
 
 | | |
 |---|---|
@@ -482,11 +540,11 @@ ANALYSIS OUTPUT — degree weighted by `relative_revenue`. Dual- written since W
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Analyzer output. Not an engine input — and deliberately outside `graph_hash` too, since folding a result into the identity of its own inputs is what `input-hash` (I5) exists to prevent.
+> `calculate-network-science-metrics`, dual-written into `analysis_results` since WP 4.3.
 
 ### `eigenvector_centrality`
 
-ANALYSIS OUTPUT — dual-written since WP 4.3.
+How well connected the company's partners are: a connection to a well-connected company counts more. The network metrics analysis works it out.
 
 | | |
 |---|---|
@@ -498,11 +556,11 @@ ANALYSIS OUTPUT — dual-written since WP 4.3.
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Analyzer output. Not an engine input — and deliberately outside `graph_hash` too, since folding a result into the identity of its own inputs is what `input-hash` (I5) exists to prevent.
+> `calculate-network-science-metrics`, dual-written into `analysis_results` since WP 4.3.
 
 ### `betweenness_centrality`
 
-ANALYSIS OUTPUT — dual-written since WP 4.3.
+How often the company lies on the shortest path between two others. The network metrics analysis works it out.
 
 | | |
 |---|---|
@@ -514,11 +572,11 @@ ANALYSIS OUTPUT — dual-written since WP 4.3.
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Analyzer output. Not an engine input — and deliberately outside `graph_hash` too, since folding a result into the identity of its own inputs is what `input-hash` (I5) exists to prevent.
+> `calculate-network-science-metrics`, dual-written into `analysis_results` since WP 4.3.
 
 ### `closeness_centrality`
 
-ANALYSIS OUTPUT — dual-written since WP 4.3.
+How few steps the company is away from all the others. The network metrics analysis works it out.
 
 | | |
 |---|---|
@@ -530,11 +588,11 @@ ANALYSIS OUTPUT — dual-written since WP 4.3.
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Analyzer output. Not an engine input — and deliberately outside `graph_hash` too, since folding a result into the identity of its own inputs is what `input-hash` (I5) exists to prevent.
+> `calculate-network-science-metrics`, dual-written into `analysis_results` since WP 4.3.
 
 ### `network_metrics_updated_at`
 
-When the five centralities were last written. Superseded by `computed_at`; dropped with the columns in WP 5.3.
+When the five values above were last written.
 
 | | |
 |---|---|
@@ -546,11 +604,11 @@ When the five centralities were last written. Superseded by `computed_at`; dropp
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> Superseded by `computed_at`.
 
 ### `computed_from_hash`
 
-WP 4.3 · the `analysis_runs.input_hash` of the run that wrote this row's computed columns — the world the number came from. NULL means "written before WP 4.3, provenance unknown", which is a reportable state and not a silent default (`declared-fallback`, I6). This is the column invariant `input-hash` (I5) is about.
+The fingerprint of the project data that the analysis read. It tells you whether the computed values on this row still match your current data. Blank when they are older than this record.
 
 | | |
 |---|---|
@@ -562,11 +620,11 @@ WP 4.3 · the `analysis_runs.input_hash` of the run that wrote this row's comput
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Provenance. Not an engine input; it describes where a number came from.
+> `analysis_runs.input_hash` of the run that wrote the row's computed columns (WP 4.3); the column invariant `input-hash` (I5) is about.
 
 ### `computed_at`
 
-WP 4.3 · when the run that wrote the computed columns finished. It is provenance, not staleness: staleness is `computed_from_hash <> current_graph_hash()`, which is WP 4.4's one rule, and a timestamp comparison is the thing that rule replaces (§4 D12).
+When the analysis that wrote the computed values finished.
 
 | | |
 |---|---|
@@ -578,7 +636,7 @@ WP 4.3 · when the run that wrote the computed columns finished. It is provenanc
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Provenance. Not an engine input; it describes where a number came from.
+> Provenance, not staleness: staleness is `computed_from_hash <> current_graph_hash()` (WP 4.4, §4 D12).
 
 ## Indexes
 
@@ -591,6 +649,6 @@ WP 4.3 · when the run that wrote the computed columns finished. It is provenanc
 
 ---
 
-*Generated from data contract `943918c2831c`, engine `0.8.3`,
+*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
 sidecar `supabase/contract/network_nodes.contract.yaml`, table created by `20250904105527_e00a21a9-0120-48a7-a62d-e2db83fd4cc6.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

@@ -9,7 +9,9 @@
 
 **Tier 3** — derived — a pure function of tier 2 · owned by `analysis` · `public.node_list`
 
-**One row is** One node of one project's supply chain, derived from BOTH edge tables — `supply_chain_data` AND `supply_chain_data_multi_tier` — by `refresh_node_list_for_project`. The multi-tier half is WP 8.1's widening: until then the derivation read the flat table only, so 104 deep-tier nodes had no row here and therefore no type any page could read (D132). Like `network_nodes` it is two things (D56): the derivation and the geocoder write some columns, the criticality prediction others. SCOPE LIMIT, stated because `supply_tier` makes it visible: this is the projection of the two EDGE tables, so a firm that appears only in `tier2_suppliers` / `tier3_suppliers` is not a node here and its tier is reachable only through `node_supply_tier`. Folding the deep-tier FIRM graph in is a different node universe (`network_nodes.uid` against material ids is D137) and is owned by no package yet.
+**One row is** One node of your supply chain: a customer, a finished product, a sub-assembly, a material or a supplier. The system builds this list from your files; the upload adds a description and a place to each node.
+
+Derived from BOTH edge tables, `supply_chain_data` AND `supply_chain_data_multi_tier`, by `refresh_node_list_for_project`. The multi-tier half is WP 8.1's widening: until then the derivation read the flat table only, so 104 deep-tier nodes had no row here and therefore no type any page could read (D132). Like `network_nodes` it is two things (D56): the derivation and the geocoder write some columns, the criticality prediction others. SCOPE LIMIT, stated because `supply_tier` makes it visible: this is the projection of the two EDGE tables, so a firm that appears only in `tier2_suppliers` / `tier3_suppliers` is not a node here and its tier is reachable only through `node_supply_tier`. Folding the deep-tier FIRM graph in is a different node universe (`network_nodes.uid` against material ids is D137) and is owned by no package yet.
 
 ## Uniqueness
 
@@ -83,34 +85,34 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate row identifier. Carries no meaning: what identifies a row here is the natural key, not this. |
-| `project_id` | — | `uuid` | — | — | The project this row belongs to. Referenced by uuid and never by a displayable name (`uuid-identity`, G1); cascades on project delete. |
-| `plant_name` | — | `text` | — | — | The plant label the row was uploaded under. NOT a project scope — a plant name is not unique across projects, which is the ambiguity `analysis_mark_critical_nodes` had to work around by deriving the project from the rows it was given. |
-| `node_id` | — | `text` | — | — | The node's identifier within the project, derived by `refresh_node_list_for_project` from `supply_chain_data`. Natural key with `project_id`. |
-| `node_type` | — | `text` | — | — | THE LEGACY FOUR-VALUE VOCABULARY — `customer`, `product`, `material`, `supplier`, plus `unknown`. Since WP 8.1 it is DERIVED from `echelon` rather than computed by a second priority order beside it (`classify_node_type` is now a mapping, not a rule), so the two cannot drift — which is `single-source` (I1) applied to a function instead of to a document. Kept because `MapView` reads it today; WP 8.3 moves the pages to `echelon` and a later package drops it. `subassembly` maps to `material` here: the OLD order answered `product` for such a node, which told the map to draw a thing the plant consumes on the customer side (D127). |
-| `node_group` | — | `text` | — | — | `initcap` of `node_type`, derived by the refresh from the same single rule. It carries no information `node_type` does not; WP 8.3 reads `echelon` and a later package drops both. |
-| `description_text` | — | `text` | — | — | Free-text description carried through from the source row. |
-| `location_text` | — | `text` | — | — | The location string the source row carried. `geocode-locations` reads it to produce `latitude`/`longitude`. |
-| `longitude` | — | `numeric` | — | — | ANALYSIS OUTPUT — written by `geocode-locations` from `location_text`, NOT uploaded. It carries no provenance of its own: the geocoder is not yet a registered analysis kind, so `computed_from_hash` on this row describes the CRITICALITY columns only. Named for WP 4.4. |
-| `latitude` | — | `numeric` | — | — | ANALYSIS OUTPUT — see `longitude`. |
-| `is_critical_node` | — | `boolean` | — | — | ANALYSIS OUTPUT — whether this node is a NEXUS node: losing it alone puts at least the run's threshold (default 50 %) of finished-goods demand at risk, weighted by weekly volume. §4 D307 made this the live destination: one value per node, written by `analysis_apply_critical_nodes` from a `critical_nodes` run, and NULL on a node the latest run did not score. Before D307 the prediction was written onto `supply_chain_data` lane rows, which every rebuild deletes (D196). |
-| `critical_node_score` | — | `numeric` | — | — | ANALYSIS OUTPUT — the node's DEMAND AT RISK: the share of finished-goods demand (by weekly volume) that cannot be served if this node alone is lost, with no rerouting and no stock. In [0, 1]. Computed by `supabase/functions/_shared/criticalNodes.ts` (§4 D307). |
-| `prediction_timestamp` | — | `timestamp with time zone` | — | — | When the prediction columns were last written. Superseded by `computed_at`; both are set by `analysis_apply_critical_nodes`. |
-| `created_by` | — | `uuid` | — | — | The user who created the row, as the uploader asserted it. This application authenticates against `approved_users` rather than Supabase Auth, so the id is CLIENT-ASSERTED — a real constraint, not proof of identity (D28). |
-| `organization` | — | `text` | — | — | Legacy organization display string, defaulted to `default_org`. A DISPLAY name and never a join key (`uuid-identity`, G1): the live predicate is `org_is_current_user_org`, uuid-only since WP 3.0 (D29). |
-| `created_at` | — | `timestamp with time zone` | — | — | Row insert time, maintained by the database. |
-| `updated_at` | — | `timestamp with time zone` | — | — | Row update time, maintained by the database. When a row was TOUCHED is not what it SAYS, which is why `input-hash` (I5) is anchored on `computed_from_hash` and not on this (§4 D12). |
-| `computed_from_hash` | — | `text` | — | — | WP 4.3 · the `analysis_runs.input_hash` of the run that wrote this row's computed columns — the world the number came from. NULL means "written before WP 4.3, provenance unknown", which is a reportable state and not a silent default (`declared-fallback`, I6). This is the column invariant `input-hash` (I5) is about. |
-| `computed_at` | — | `timestamp with time zone` | — | — | WP 4.3 · when the run that wrote the computed columns finished. It is provenance, not staleness: staleness is `computed_from_hash <> current_graph_hash()`, which is WP 4.4's one rule, and a timestamp comparison is the thing that rule replaces (§4 D12). |
-| `echelon` | — | `text` | — | — | THE node's role in the supply chain, authored once and read rather than re-inferred. CHECK-constrained to `customer`, `product`, `subassembly`, `material`, `supplier`, `plant`, `unknown`. D127 is what it replaces: eight independent classifiers, across SQL, four pages, the map component and the engine, each inferring a type at render time from a different signal because there is no type column on either edge table — and `supply_chain_data.from_location`'s own sidecar says the id alone cannot answer it ("a supplier, a material, or the plant, depending on which lane produced it"). TWO KINDS OF NOT-KNOWING, deliberately kept apart: NULL means never derived, and `unknown` means derived and unplaceable. Collapsing them is how "we have not looked" becomes "we looked and found nothing", which is the substitution T1 forbids. `subassembly` is the value the old vocabulary had no word for — §15 run 35433474185 found 65 nodes that are both a BOM target and a BOM source on one project, every one of which the old rule called a `product`. Since §4 D314 the priority ladder is `node_echelon_from_flags`, reached from two collectors that gather the same seven facts — `classify_node_echelon` for one node and `node_list_attributes` for a whole project, which the refresh uses — so the rule is still written once and the refresh is one pass, not one per node. |
-| `bom_depth` | — | `integer` | — | — | Depth in the BOM tree, read from `bom_multi_level.level` — the table that OWNS the measurement — and NULL for a node that is in no BOM. This is what `supply_chain_data_multi_tier.level` actually holds on the bom lane, under a name that says so. The rule is MIN, not MAX: a material used by two assemblies at different depths has more than one true depth, and the shallowest is the one that says how close to a finished product it sits; a node that is only ever a PARENT at level 1 is the finished product, depth 0. It is NOT read from the lane's own `level` column, because two live writers disagree about what that column means and one of them discards this very value for a literal 2 (D140). |
-| `supply_tier` | — | `integer` | — | — | Tiers upstream of the focal plant: 0 the plant itself, 1 a direct supplier, 2 and 3 from `tier2_suppliers` / `tier3_suppliers`. NULL when unknown, which includes every material, product and customer — they are not upstream suppliers, and reporting 0 for them would be D134's substitution wearing a different column name. This is what `supply_chain_data_multi_tier.level`'s contract CLAIMED to be, and keeping it apart from `bom_depth` is the whole point: a BOM three levels deep does not mean three tiers of suppliers, and a tier-2 supplier is not "a material at level 2". The rule is MIN across the sources, because "tiers upstream" means the shortest such path. See the table's `grain` for why 2 and 3 are rarely reachable today. |
+| `id` 🔑 | — | `uuid` | — | — | The row's internal number. It means nothing outside the system. |
+| `project_id` | — | `uuid` | — | — | The project this node belongs to. The system sets it from the project you upload into. |
+| `plant_name` | — | `text` | — | — | The name of the project's plant. The system sets it from the project you upload into. |
+| `node_id` | — | `text` | — | — | The node's code, as it is spelled in your files. The upload finds the row to update by this code. |
+| `node_type` | — | `text` | — | — | What the node is, in four words: customer, product, material or supplier. The system works it out from your files. A sub-assembly counts as a material here. |
+| `node_group` | — | `text` | — | — | The same word as `node_type`, with a capital letter. The system works it out. |
+| `description_text` | — | `text` | — | — | A free description of the node, from your file. It is only shown. |
+| `location_text` | — | `text` | — | — | Where the node is, from your file: a town and a country, such as `Hamburg, Germany`. The `Enhance Locations` button on the map of the product-level page looks up the coordinates for it. |
+| `longitude` | — | `numeric` | — | — | The node's longitude, from -180 to 180. Type it in the file, or leave it blank and let `Enhance Locations` on the product-level map look it up from `location_text`. The map shows only nodes that have both a longitude and a latitude. |
+| `latitude` | — | `numeric` | — | — | The node's latitude, from -90 to 90. Type it in the file, or leave it blank and let `Enhance Locations` on the product-level map look it up from `location_text`. The map shows only nodes that have both a latitude and a longitude. |
+| `is_critical_node` | — | `boolean` | — | — | Whether losing this node alone would put at least half of your finished-goods demand at risk. The nexus analysis works it out. Blank when the latest analysis did not score the node. |
+| `critical_node_score` | — | `numeric` | — | — | The share of your finished-goods demand that could not be served if this node alone were lost, from 0 to 1. It assumes that nobody reroutes and that there is no stock. |
+| `prediction_timestamp` | — | `timestamp with time zone` | — | — | When the two values above were last written. |
+| `created_by` | — | `uuid` | — | — | The account that added the row. |
+| `organization` | — | `text` | — | — | The name of the organization the project belongs to. It is only shown. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the row was first added. The system sets it. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. The system sets it. |
+| `computed_from_hash` | — | `text` | — | — | The fingerprint of the project data that the analysis read. It tells you whether the computed values on this row still match your current data. Blank when they are older than this record. |
+| `computed_at` | — | `timestamp with time zone` | — | — | When the analysis that wrote the computed values finished. |
+| `echelon` | — | `text` | — | — | The node's place in the supply chain: customer, product, sub-assembly, material, supplier, plant or unknown. The system works it out from your files. `unknown` means it looked and could not place the node; blank means it has not looked yet. |
+| `bom_depth` | — | `integer` | — | — | How deep the node sits in the bill of materials: 0 for a finished product, 1 for a part directly under it. A part used at several depths gets the smallest one. Blank for a node that is in no bill of materials. |
+| `supply_tier` | — | `integer` | — | — | How many steps the node is upstream of your plant: 0 is the plant, 1 a direct supplier, 2 and 3 their suppliers. Blank for materials, products and customers, and when it is not known. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate row identifier. Carries no meaning: what identifies a row here is the natural key, not this.
+The row's internal number. It means nothing outside the system.
 
 | | |
 |---|---|
@@ -126,7 +128,7 @@ Surrogate row identifier. Carries no meaning: what identifies a row here is the 
 
 ### `project_id`
 
-The project this row belongs to. Referenced by uuid and never by a displayable name (`uuid-identity`, G1); cascades on project delete.
+The project this node belongs to. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -142,7 +144,7 @@ The project this row belongs to. Referenced by uuid and never by a displayable n
 
 ### `plant_name`
 
-The plant label the row was uploaded under. NOT a project scope — a plant name is not unique across projects, which is the ambiguity `analysis_mark_critical_nodes` had to work around by deriving the project from the rows it was given.
+The name of the project's plant. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -154,11 +156,11 @@ The plant label the row was uploaded under. NOT a project scope — a plant name
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> Not a project scope: a plant name is not unique across projects.
 
 ### `node_id`
 
-The node's identifier within the project, derived by `refresh_node_list_for_project` from `supply_chain_data`. Natural key with `project_id`.
+The node's code, as it is spelled in your files. The upload finds the row to update by this code.
 
 | | |
 |---|---|
@@ -170,11 +172,11 @@ The node's identifier within the project, derived by `refresh_node_list_for_proj
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> Derived by `refresh_node_list_for_project` from `supply_chain_data` and `supply_chain_data_multi_tier`; natural key with `project_id`.
 
 ### `node_type`
 
-THE LEGACY FOUR-VALUE VOCABULARY — `customer`, `product`, `material`, `supplier`, plus `unknown`. Since WP 8.1 it is DERIVED from `echelon` rather than computed by a second priority order beside it (`classify_node_type` is now a mapping, not a rule), so the two cannot drift — which is `single-source` (I1) applied to a function instead of to a document. Kept because `MapView` reads it today; WP 8.3 moves the pages to `echelon` and a later package drops it. `subassembly` maps to `material` here: the OLD order answered `product` for such a node, which told the map to draw a thing the plant consumes on the customer side (D127).
+What the node is, in four words: customer, product, material or supplier. The system works it out from your files. A sub-assembly counts as a material here.
 
 | | |
 |---|---|
@@ -186,11 +188,11 @@ THE LEGACY FOUR-VALUE VOCABULARY — `customer`, `product`, `material`, `supplie
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> The legacy four-value vocabulary, a MAPPING from `echelon` since WP 8.1 (`classify_node_type`), kept because `MapView` reads it.
 
 ### `node_group`
 
-`initcap` of `node_type`, derived by the refresh from the same single rule. It carries no information `node_type` does not; WP 8.3 reads `echelon` and a later package drops both.
+The same word as `node_type`, with a capital letter. The system works it out.
 
 | | |
 |---|---|
@@ -202,11 +204,11 @@ THE LEGACY FOUR-VALUE VOCABULARY — `customer`, `product`, `material`, `supplie
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> `initcap` of `node_type`; carries nothing `node_type` does not.
 
 ### `description_text`
 
-Free-text description carried through from the source row.
+A free description of the node, from your file. It is only shown.
 
 | | |
 |---|---|
@@ -222,7 +224,7 @@ Free-text description carried through from the source row.
 
 ### `location_text`
 
-The location string the source row carried. `geocode-locations` reads it to produce `latitude`/`longitude`.
+Where the node is, from your file: a town and a country, such as `Hamburg, Germany`. The `Enhance Locations` button on the map of the product-level page looks up the coordinates for it.
 
 | | |
 |---|---|
@@ -234,11 +236,18 @@ The location string the source row carried. `geocode-locations` reads it to prod
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| it is blank for a supplier or a customer, and somebody presses `Enhance Locations` | an invented town, picked from a fixed list of world cities by the number in the node's code. It is stored here like a place you typed | `default` | — |
+
+> Read AND WRITTEN by `geocode-locations`: where the cell is blank it calls `inferLocationFromNodeId`, looks the invented town up and stores both the town and its coordinates. Nothing marks the row.
 
 ### `longitude`
 
-ANALYSIS OUTPUT — written by `geocode-locations` from `location_text`, NOT uploaded. It carries no provenance of its own: the geocoder is not yet a registered analysis kind, so `computed_from_hash` on this row describes the CRITICALITY columns only. Named for WP 4.4.
+The node's longitude, from -180 to 180. Type it in the file, or leave it blank and let `Enhance Locations` on the product-level map look it up from `location_text`. The map shows only nodes that have both a longitude and a latitude.
 
 | | |
 |---|---|
@@ -250,11 +259,11 @@ ANALYSIS OUTPUT — written by `geocode-locations` from `location_text`, NOT upl
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Analyzer output. Not an engine input — and deliberately outside `graph_hash` too, since folding a result into the identity of its own inputs is what `input-hash` (I5) exists to prevent.
+> Two writers: the node-list upload and `geocode-locations`. The geocoder is not a registered analysis kind, so `computed_from_hash` on this row describes the CRITICALITY columns only.
 
 ### `latitude`
 
-ANALYSIS OUTPUT — see `longitude`.
+The node's latitude, from -90 to 90. Type it in the file, or leave it blank and let `Enhance Locations` on the product-level map look it up from `location_text`. The map shows only nodes that have both a latitude and a longitude.
 
 | | |
 |---|---|
@@ -266,11 +275,11 @@ ANALYSIS OUTPUT — see `longitude`.
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Analyzer output. Not an engine input — and deliberately outside `graph_hash` too, since folding a result into the identity of its own inputs is what `input-hash` (I5) exists to prevent.
+> Two writers: the node-list upload and `geocode-locations`. The geocoder is not a registered analysis kind, so `computed_from_hash` on this row describes the CRITICALITY columns only.
 
 ### `is_critical_node`
 
-ANALYSIS OUTPUT — whether this node is a NEXUS node: losing it alone puts at least the run's threshold (default 50 %) of finished-goods demand at risk, weighted by weekly volume. §4 D307 made this the live destination: one value per node, written by `analysis_apply_critical_nodes` from a `critical_nodes` run, and NULL on a node the latest run did not score. Before D307 the prediction was written onto `supply_chain_data` lane rows, which every rebuild deletes (D196).
+Whether losing this node alone would put at least half of your finished-goods demand at risk. The nexus analysis works it out. Blank when the latest analysis did not score the node.
 
 | | |
 |---|---|
@@ -282,11 +291,11 @@ ANALYSIS OUTPUT — whether this node is a NEXUS node: losing it alone puts at l
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Analyzer output. Not an engine input — and deliberately outside `graph_hash` too, since folding a result into the identity of its own inputs is what `input-hash` (I5) exists to prevent.
+> §4 D307: written by `analysis_apply_critical_nodes` from a `critical_nodes` run; the threshold is the run's own (default 50%).
 
 ### `critical_node_score`
 
-ANALYSIS OUTPUT — the node's DEMAND AT RISK: the share of finished-goods demand (by weekly volume) that cannot be served if this node alone is lost, with no rerouting and no stock. In [0, 1]. Computed by `supabase/functions/_shared/criticalNodes.ts` (§4 D307).
+The share of your finished-goods demand that could not be served if this node alone were lost, from 0 to 1. It assumes that nobody reroutes and that there is no stock.
 
 | | |
 |---|---|
@@ -298,11 +307,11 @@ ANALYSIS OUTPUT — the node's DEMAND AT RISK: the share of finished-goods deman
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Analyzer output. Not an engine input — and deliberately outside `graph_hash` too, since folding a result into the identity of its own inputs is what `input-hash` (I5) exists to prevent.
+> Computed by `supabase/functions/_shared/criticalNodes.ts` (§4 D307), weighted by weekly volume.
 
 ### `prediction_timestamp`
 
-When the prediction columns were last written. Superseded by `computed_at`; both are set by `analysis_apply_critical_nodes`.
+When the two values above were last written.
 
 | | |
 |---|---|
@@ -314,11 +323,11 @@ When the prediction columns were last written. Superseded by `computed_at`; both
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> Superseded by `computed_at`; both are set by `analysis_apply_critical_nodes`.
 
 ### `created_by`
 
-The user who created the row, as the uploader asserted it. This application authenticates against `approved_users` rather than Supabase Auth, so the id is CLIENT-ASSERTED — a real constraint, not proof of identity (D28).
+The account that added the row.
 
 | | |
 |---|---|
@@ -330,11 +339,11 @@ The user who created the row, as the uploader asserted it. This application auth
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> CLIENT-ASSERTED: this application authenticates against `approved_users` rather than Supabase Auth, so the id is a real constraint and not proof of identity (D28).
 
 ### `organization`
 
-Legacy organization display string, defaulted to `default_org`. A DISPLAY name and never a join key (`uuid-identity`, G1): the live predicate is `org_is_current_user_org`, uuid-only since WP 3.0 (D29).
+The name of the organization the project belongs to. It is only shown.
 
 | | |
 |---|---|
@@ -346,11 +355,11 @@ Legacy organization display string, defaulted to `default_org`. A DISPLAY name a
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> A display name and never a join key (`uuid-identity`, G1); the live predicate is `org_is_current_user_org`, uuid-only since WP 3.0 (D29).
 
 ### `created_at`
 
-Row insert time, maintained by the database.
+When the row was first added. The system sets it.
 
 | | |
 |---|---|
@@ -366,7 +375,7 @@ Row insert time, maintained by the database.
 
 ### `updated_at`
 
-Row update time, maintained by the database. When a row was TOUCHED is not what it SAYS, which is why `input-hash` (I5) is anchored on `computed_from_hash` and not on this (§4 D12).
+When the row last changed. The system sets it.
 
 | | |
 |---|---|
@@ -382,7 +391,7 @@ Row update time, maintained by the database. When a row was TOUCHED is not what 
 
 ### `computed_from_hash`
 
-WP 4.3 · the `analysis_runs.input_hash` of the run that wrote this row's computed columns — the world the number came from. NULL means "written before WP 4.3, provenance unknown", which is a reportable state and not a silent default (`declared-fallback`, I6). This is the column invariant `input-hash` (I5) is about.
+The fingerprint of the project data that the analysis read. It tells you whether the computed values on this row still match your current data. Blank when they are older than this record.
 
 | | |
 |---|---|
@@ -394,11 +403,11 @@ WP 4.3 · the `analysis_runs.input_hash` of the run that wrote this row's comput
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Provenance. Not an engine input; it describes where a number came from.
+> `analysis_runs.input_hash` of the run that wrote the row's computed columns (WP 4.3); the column invariant `input-hash` (I5) is about.
 
 ### `computed_at`
 
-WP 4.3 · when the run that wrote the computed columns finished. It is provenance, not staleness: staleness is `computed_from_hash <> current_graph_hash()`, which is WP 4.4's one rule, and a timestamp comparison is the thing that rule replaces (§4 D12).
+When the analysis that wrote the computed values finished.
 
 | | |
 |---|---|
@@ -410,11 +419,11 @@ WP 4.3 · when the run that wrote the computed columns finished. It is provenanc
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Provenance. Not an engine input; it describes where a number came from.
+> Provenance, not staleness: staleness is `computed_from_hash <> current_graph_hash()` (WP 4.4, §4 D12).
 
 ### `echelon`
 
-THE node's role in the supply chain, authored once and read rather than re-inferred. CHECK-constrained to `customer`, `product`, `subassembly`, `material`, `supplier`, `plant`, `unknown`. D127 is what it replaces: eight independent classifiers, across SQL, four pages, the map component and the engine, each inferring a type at render time from a different signal because there is no type column on either edge table — and `supply_chain_data.from_location`'s own sidecar says the id alone cannot answer it ("a supplier, a material, or the plant, depending on which lane produced it"). TWO KINDS OF NOT-KNOWING, deliberately kept apart: NULL means never derived, and `unknown` means derived and unplaceable. Collapsing them is how "we have not looked" becomes "we looked and found nothing", which is the substitution T1 forbids. `subassembly` is the value the old vocabulary had no word for — §15 run 35433474185 found 65 nodes that are both a BOM target and a BOM source on one project, every one of which the old rule called a `product`. Since §4 D314 the priority ladder is `node_echelon_from_flags`, reached from two collectors that gather the same seven facts — `classify_node_echelon` for one node and `node_list_attributes` for a whole project, which the refresh uses — so the rule is still written once and the refresh is one pass, not one per node.
+The node's place in the supply chain: customer, product, sub-assembly, material, supplier, plant or unknown. The system works it out from your files. `unknown` means it looked and could not place the node; blank means it has not looked yet.
 
 | | |
 |---|---|
@@ -426,11 +435,11 @@ THE node's role in the supply chain, authored once and read rather than re-infer
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> CHECK-constrained. Authored once by `node_echelon_from_flags` (§4 D127, D314), reached from `classify_node_echelon` for one node and `node_list_attributes` for a whole project.
 
 ### `bom_depth`
 
-Depth in the BOM tree, read from `bom_multi_level.level` — the table that OWNS the measurement — and NULL for a node that is in no BOM. This is what `supply_chain_data_multi_tier.level` actually holds on the bom lane, under a name that says so. The rule is MIN, not MAX: a material used by two assemblies at different depths has more than one true depth, and the shallowest is the one that says how close to a finished product it sits; a node that is only ever a PARENT at level 1 is the finished product, depth 0. It is NOT read from the lane's own `level` column, because two live writers disagree about what that column means and one of them discards this very value for a literal 2 (D140).
+How deep the node sits in the bill of materials: 0 for a finished product, 1 for a part directly under it. A part used at several depths gets the smallest one. Blank for a node that is in no bill of materials.
 
 | | |
 |---|---|
@@ -442,11 +451,11 @@ Depth in the BOM tree, read from `bom_multi_level.level` — the table that OWNS
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> MIN over `bom_multi_level.level`. Not read from the lane's own `level` column (§4 D140).
 
 ### `supply_tier`
 
-Tiers upstream of the focal plant: 0 the plant itself, 1 a direct supplier, 2 and 3 from `tier2_suppliers` / `tier3_suppliers`. NULL when unknown, which includes every material, product and customer — they are not upstream suppliers, and reporting 0 for them would be D134's substitution wearing a different column name. This is what `supply_chain_data_multi_tier.level`'s contract CLAIMED to be, and keeping it apart from `bom_depth` is the whole point: a BOM three levels deep does not mean three tiers of suppliers, and a tier-2 supplier is not "a material at level 2". The rule is MIN across the sources, because "tiers upstream" means the shortest such path. See the table's `grain` for why 2 and 3 are rarely reachable today.
+How many steps the node is upstream of your plant: 0 is the plant, 1 a direct supplier, 2 and 3 their suppliers. Blank for materials, products and customers, and when it is not known.
 
 | | |
 |---|---|
@@ -458,7 +467,7 @@ Tiers upstream of the focal plant: 0 the plant itself, 1 a direct supplier, 2 an
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The engine reads the tier-2 dataset through `datamap.py` and never the deep-tier graph, so no column of this table reaches it. The two centrality ANALYZERS do read some of them — `meaning` says which.
+> MIN across `inbound_logistics`, `tier2_suppliers` and `tier3_suppliers`; kept apart from `bom_depth` on purpose (WP 8.1). A firm that appears only in the deep-tier files is not a node here (§4 D137).
 
 ## Indexes
 
@@ -470,6 +479,6 @@ Tiers upstream of the focal plant: 0 the plant itself, 1 a direct supplier, 2 an
 
 ---
 
-*Generated from data contract `943918c2831c`, engine `0.8.3`,
+*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
 sidecar `supabase/contract/node_list.contract.yaml`, table created by `20250829101944_b2ded57f-be29-4ae7-afff-38b3712e92e5.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

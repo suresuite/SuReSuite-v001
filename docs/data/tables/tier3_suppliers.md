@@ -9,7 +9,7 @@
 
 **Tier 2** — canonical — the only tier humans edit · owned by `data-ingestion` · `public.tier3_suppliers`
 
-**One row is** One tier-3 supply relationship: a tier-2 supplier and the supplier BEHIND it, for one material. The row is an EDGE, not a party; the schema is the same as `tier2_suppliers` because the fact is the same fact one hop further out.
+**One row is** One supplier behind another: a tier 2 supplier, the supplier it buys from, and the material that flows between them.
 
 DESCRIBED IN PHASE 3 / WP 3.2, having been deferred under WP 3.1's group since WP 1.4. The deferral said these were "the other inbound datasets, each with its own bespoke upload path", and this package is the one that gives them the shared one: a tier3_suppliers CSV is now parsed server-side, landed in tier 0, staged in `ingest_staged_rows` and promoted by `ingest_apply_run` like any other lane. WHAT IS STILL TRUE AND UNCOMFORTABLE: the table has no natural-key constraint (D5's shape, WP 3.3) and no audit trigger (WP 2.3 instrumented twelve tables and could not instrument one the contract did not describe). Both are recorded above rather than rounded off, because a sidecar that describes the table it wishes existed is worth less than none.
 
@@ -60,27 +60,27 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate key. Not the grain — D5's signature, the same as the four lane tables: the row that means something is the supplier/upstream/material triple, and nothing enforces it. |
-| `project_id` | — | `uuid` | — | — | The project this relationship belongs to. Set by the server from the selected project; the CSV never carries it (G1 — a project is referenced by uuid, never by a name the user typed). |
-| `plant_name` | — | `text` | — | — | The project's plant, copied onto every row. A denormalization the schema has carried since 2025 and a trigger enforces: `ensure_dataset_plant_matches_project` refuses a row whose plant disagrees with its project's. |
-| `supplier_id` | `supplier_id` | `text` | — | **yes** | The DOWNSTREAM party of this relationship, as the user's own systems spell it — the tier-2 supplier whose own supplier is named beside it. |
-| `upstream_supplier_id` | `upstream_supplier_id` | `text` | — | **yes** | The UPSTREAM party — who supplies `supplier_id`. The direction is what makes the row a tier-3 fact rather than a tier-2 one, and it is the column a reader most often has backwards. |
-| `material_id` | `material_id` | `text` | — | **yes** | What flows along the relationship. NULLABLE, and the NULL is meaningful: it says the relationship is known but what it carries is not. |
-| `relationship_type` | `relationship_type` | `text` | — | **yes** | How the two parties are related, in the user's own vocabulary. NOT a closed set: no CHECK constrains it and no code branches on it, so it is a label a person reads and nothing else. |
-| `volume` | `volume` | `numeric` | `units per time_unit` *(from `time_unit`)* | no | How much moves along the relationship over one `time_unit`. A RATE, like the lane tables' `volume`, and comparable across rows only after both are converted to the same period. |
-| `unit_price` | `unit_price` | `numeric` | `currency per unit` | no | Price per unit of `material_id` along this relationship, in the project's own currency — which no column names anywhere in this schema. |
-| `lead_time` | `lead_time` | `numeric` | `weeks` | no | How long the upstream party takes to deliver. WEEKS by omission rather than by contract — unlike `inbound_logistics`, this table has NO `lead_time_unit` column, so there is nothing to say otherwise (the D9 shape, one table later). |
-| `time_unit` | `time_unit` | `text` | — | no | The period `volume` is quoted over — day, week, month, quarter or year. It describes the VOLUME only and has never applied to `lead_time`. |
-| `created_at` | — | `timestamp with time zone` | — | — | When the row was written. Server-stamped. |
-| `updated_at` | — | `timestamp with time zone` | — | — | When the row was last written. Server-stamped by trigger. |
-| `ingest_run_id` | — | `uuid` | — | — | The ingestion run that last wrote this row (WP 3.3), and through it the project, the source kind and who approved the promotion. NULL for every row that predates the CSV landing path, and for rows whose run has since been deleted — a null here means the provenance is UNKNOWN, never that there was none. Set by `ingest_apply_run` and by nothing else. |
-| `source_row_id` | — | `uuid` | — | — | The tier-1 staged row this was promoted from (WP 3.3). Its `source_row_number` is the physical line of the uploaded file, header = line 1, so a person can be shown the line rather than told a file name — which is what extends A4 down to the source. `ON DELETE SET NULL` and DEFERRABLE: staging is deleted with its run, and a canonical row belongs to the project rather than to the run that last wrote it. |
+| `id` 🔑 | — | `uuid` | — | — | The row's internal number. It means nothing outside the system. |
+| `project_id` | — | `uuid` | — | — | The project this row belongs to. The system sets it from the project you upload into. |
+| `plant_name` | — | `text` | — | — | The name of the project's plant. The system sets it from the project you upload into. |
+| `supplier_id` | `supplier_id` | `text` | — | **yes** | The code of the company that receives the material: a tier 2 supplier. |
+| `upstream_supplier_id` | `upstream_supplier_id` | `text` | — | **yes** | The code of the company that delivers to `supplier_id`. Do not swap the two: the upstream company is the one further away from your plant. |
+| `material_id` | `material_id` | `text` | — | **yes** | The code of the material that flows between them. |
+| `relationship_type` | `relationship_type` | `text` | — | **yes** | How the two companies are related, in your own words. It is only shown. |
+| `volume` | `volume` | `numeric` | `units per time_unit` *(from `time_unit`)* | no | How much moves in one period. The period is in `time_unit`. A simulation run does not read it. |
+| `unit_price` | `unit_price` | `numeric` | `currency per unit` | no | What one unit of the material costs. A simulation run does not read it. |
+| `lead_time` | `lead_time` | `numeric` | `weeks` | no | How long the delivery takes, in weeks. This file has no column for another unit. A simulation run does not read it. |
+| `time_unit` | `time_unit` | `text` | — | no | The period of `volume`: `day`, `week`, `month`, `quarter` or `year`. It says nothing about `lead_time`. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the row was first added. The system sets it. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. The system sets it. |
+| `ingest_run_id` | — | `uuid` | — | — | The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. |
+| `source_row_id` | — | `uuid` | — | — | The line of the uploaded file this row came from. Blank when that upload was deleted. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate key. Not the grain — D5's signature, the same as the four lane tables: the row that means something is the supplier/upstream/material triple, and nothing enforces it.
+The row's internal number. It means nothing outside the system.
 
 | | |
 |---|---|
@@ -94,7 +94,7 @@ Surrogate key. Not the grain — D5's signature, the same as the four lane table
 
 ### `project_id`
 
-The project this relationship belongs to. Set by the server from the selected project; the CSV never carries it (G1 — a project is referenced by uuid, never by a name the user typed).
+The project this row belongs to. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -103,12 +103,12 @@ The project this relationship belongs to. Set by the server from the selected pr
 | Unit | dimensionless |
 | Added by | `20250903080405_20fc5df9-f98e-4fa3-a7bd-98fc7a2e7d23.sql` |
 | Read by the engine | **not traced** |
-| Validated at ingest | set from the selected project, never from the CSV |
+| Validated at ingest | set from the project; a file may not contain it |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `plant_name`
 
-The project's plant, copied onto every row. A denormalization the schema has carried since 2025 and a trigger enforces: `ensure_dataset_plant_matches_project` refuses a row whose plant disagrees with its project's.
+The name of the project's plant. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -117,12 +117,21 @@ The project's plant, copied onto every row. A denormalization the schema has car
 | Unit | dimensionless |
 | Added by | `20250903080405_20fc5df9-f98e-4fa3-a7bd-98fc7a2e7d23.sql` |
 | Read by the engine | **not traced** |
-| Validated at ingest | must equal the project's plant_name — a trigger raises otherwise |
+| Validated at ingest | set from the project; a file may not contain it |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| always | the plant name in the project's settings | `derived` | — |
+
+> Joined on the plant's NAME, a displayable string — what `uuid-identity` (G1) forbids for organizations and projects; a trigger holds the name equal to the project's.
 
 ### `supplier_id`
 
-The DOWNSTREAM party of this relationship, as the user's own systems spell it — the tier-2 supplier whose own supplier is named beside it.
+The code of the company that receives the material: a tier 2 supplier.
 
 | | |
 |---|---|
@@ -131,12 +140,12 @@ The DOWNSTREAM party of this relationship, as the user's own systems spell it �
 | Unit | dimensionless |
 | Added by | `20250903080405_20fc5df9-f98e-4fa3-a7bd-98fc7a2e7d23.sql` |
 | Read by the engine | **not traced** |
-| Validated at ingest | non-empty after trim |
+| Validated at ingest | a supplier code; it may not be blank |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `upstream_supplier_id`
 
-The UPSTREAM party — who supplies `supplier_id`. The direction is what makes the row a tier-3 fact rather than a tier-2 one, and it is the column a reader most often has backwards.
+The code of the company that delivers to `supplier_id`. Do not swap the two: the upstream company is the one further away from your plant.
 
 | | |
 |---|---|
@@ -145,12 +154,12 @@ The UPSTREAM party — who supplies `supplier_id`. The direction is what makes t
 | Unit | dimensionless |
 | Added by | `20250903080405_20fc5df9-f98e-4fa3-a7bd-98fc7a2e7d23.sql` |
 | Read by the engine | **not traced** |
-| Validated at ingest | non-empty after trim |
+| Validated at ingest | a supplier code; it may not be blank |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `material_id`
 
-What flows along the relationship. NULLABLE, and the NULL is meaningful: it says the relationship is known but what it carries is not.
+The code of the material that flows between them.
 
 | | |
 |---|---|
@@ -159,12 +168,12 @@ What flows along the relationship. NULLABLE, and the NULL is meaningful: it says
 | Unit | dimensionless |
 | Added by | `20250903080405_20fc5df9-f98e-4fa3-a7bd-98fc7a2e7d23.sql` |
 | Read by the engine | **not traced** |
-| Validated at ingest | non-empty after trim |
+| Validated at ingest | a material code; it may not be blank |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `relationship_type`
 
-How the two parties are related, in the user's own vocabulary. NOT a closed set: no CHECK constrains it and no code branches on it, so it is a label a person reads and nothing else.
+How the two companies are related, in your own words. It is only shown.
 
 | | |
 |---|---|
@@ -173,12 +182,14 @@ How the two parties are related, in the user's own vocabulary. NOT a closed set:
 | Unit | dimensionless |
 | Added by | `20250903080405_20fc5df9-f98e-4fa3-a7bd-98fc7a2e7d23.sql` |
 | Read by the engine | **not traced** |
-| Validated at ingest | free text; no closed vocabulary exists for it |
+| Validated at ingest | any text; it may not be blank |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> No CHECK constrains it and no code branches on it.
 
 ### `volume`
 
-How much moves along the relationship over one `time_unit`. A RATE, like the lane tables' `volume`, and comparable across rows only after both are converted to the same period.
+How much moves in one period. The period is in `time_unit`. A simulation run does not read it.
 
 | | |
 |---|---|
@@ -187,14 +198,14 @@ How much moves along the relationship over one `time_unit`. A RATE, like the lan
 | Unit | `units per time_unit` — column, named by `time_unit` |
 | Added by | `20250903080405_20fc5df9-f98e-4fa3-a7bd-98fc7a2e7d23.sql` |
 | Read by the engine | **not traced** |
-| Validated at ingest | numeric >= 0; blank lands no value, never 0 (D7) |
+| Validated at ingest | a number, 0 or more |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 > NOT TRACED into the simulation engine. `scsim` models one tier of supply; these rows are read by the network pages, not by `project_map.py`. Recorded so that nobody reads the shared column name as a shared code path.
 
 ### `unit_price`
 
-Price per unit of `material_id` along this relationship, in the project's own currency — which no column names anywhere in this schema.
+What one unit of the material costs. A simulation run does not read it.
 
 | | |
 |---|---|
@@ -203,14 +214,14 @@ Price per unit of `material_id` along this relationship, in the project's own cu
 | Unit | `currency per unit` — none |
 | Added by | `20250903080405_20fc5df9-f98e-4fa3-a7bd-98fc7a2e7d23.sql` |
 | Read by the engine | **not traced** |
-| Validated at ingest | numeric > 0; blank lands no value |
+| Validated at ingest | a number above 0 |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 > NOT TRACED into the simulation engine, for the same reason `volume` is not: `scsim` models one tier of supply. The price of a tier-2 purchase reaches no cost term in the engine today.
 
 ### `lead_time`
 
-How long the upstream party takes to deliver. WEEKS by omission rather than by contract — unlike `inbound_logistics`, this table has NO `lead_time_unit` column, so there is nothing to say otherwise (the D9 shape, one table later).
+How long the delivery takes, in weeks. This file has no column for another unit. A simulation run does not read it.
 
 | | |
 |---|---|
@@ -219,14 +230,14 @@ How long the upstream party takes to deliver. WEEKS by omission rather than by c
 | Unit | `weeks` — fixed |
 | Added by | `20250903080405_20fc5df9-f98e-4fa3-a7bd-98fc7a2e7d23.sql` |
 | Read by the engine | **not traced** |
-| Validated at ingest | numeric > 0; blank lands no value |
+| Validated at ingest | a number of weeks, above 0 |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 > NOT TRACED into the simulation engine. It is a number the network pages display and nothing computes with — which is worth saying plainly, because a column named `lead_time` beside one the engine DOES read (`inbound_logistics.lead_time`) invites the assumption that both are inputs.
 
 ### `time_unit`
 
-The period `volume` is quoted over — day, week, month, quarter or year. It describes the VOLUME only and has never applied to `lead_time`.
+The period of `volume`: `day`, `week`, `month`, `quarter` or `year`. It says nothing about `lead_time`.
 
 | | |
 |---|---|
@@ -235,14 +246,14 @@ The period `volume` is quoted over — day, week, month, quarter or year. It des
 | Unit | dimensionless |
 | Added by | `20250903080405_20fc5df9-f98e-4fa3-a7bd-98fc7a2e7d23.sql` |
 | Read by the engine | **not traced** |
-| Validated at ingest | one of the units public.unit_days() knows; blank means weeks |
+| Validated at ingest | a period: day, week, month, quarter or year, or a common spelling such as weekly; blank means week |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> D46 is about this column's twin in `inbound_logistics` — 27 production values that are integers, every one read as weekly. The rule above is what refuses that token here rather than coercing it.
+> §4 D46: the upload refuses an unknown token here rather than reading it as weekly.
 
 ### `created_at`
 
-When the row was written. Server-stamped.
+When the row was first added. The system sets it.
 
 | | |
 |---|---|
@@ -256,7 +267,7 @@ When the row was written. Server-stamped.
 
 ### `updated_at`
 
-When the row was last written. Server-stamped by trigger.
+When the row last changed. The system sets it.
 
 | | |
 |---|---|
@@ -270,7 +281,7 @@ When the row was last written. Server-stamped by trigger.
 
 ### `ingest_run_id`
 
-The ingestion run that last wrote this row (WP 3.3), and through it the project, the source kind and who approved the promotion. NULL for every row that predates the CSV landing path, and for rows whose run has since been deleted — a null here means the provenance is UNKNOWN, never that there was none. Set by `ingest_apply_run` and by nothing else.
+The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown.
 
 | | |
 |---|---|
@@ -283,9 +294,11 @@ The ingestion run that last wrote this row (WP 3.3), and through it the project,
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Set by `ingest_apply_run` and by nothing else (WP 3.3).
+
 ### `source_row_id`
 
-The tier-1 staged row this was promoted from (WP 3.3). Its `source_row_number` is the physical line of the uploaded file, header = line 1, so a person can be shown the line rather than told a file name — which is what extends A4 down to the source. `ON DELETE SET NULL` and DEFERRABLE: staging is deleted with its run, and a canonical row belongs to the project rather than to the run that last wrote it.
+The line of the uploaded file this row came from. Blank when that upload was deleted.
 
 | | |
 |---|---|
@@ -297,6 +310,8 @@ The tier-1 staged row this was promoted from (WP 3.3). Its `source_row_number` i
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> The tier-1 staged row; its `source_row_number` is the physical line, header = line 1 (WP 3.3). `ON DELETE SET NULL` and DEFERRABLE, because staging is deleted with its run and the row belongs to the project.
+
 ## Indexes
 
 | Index | Columns | Unique | Added by |
@@ -305,6 +320,6 @@ The tier-1 staged row this was promoted from (WP 3.3). Its `source_row_number` i
 
 ---
 
-*Generated from data contract `943918c2831c`, engine `0.8.3`,
+*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
 sidecar `supabase/contract/tier3_suppliers.contract.yaml`, table created by `20250903080405_20fc5df9-f98e-4fa3-a7bd-98fc7a2e7d23.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

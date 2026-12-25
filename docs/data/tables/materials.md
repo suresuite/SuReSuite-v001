@@ -9,7 +9,9 @@
 
 **Tier 2** — canonical — the only tier humans edit · owned by `data-ingestion` · `public.materials`
 
-**One row is** One material in one project: the economics the simulation reads for it. The precision path — the CSV lanes carry prices too, and where this row is silent the engine derives the value from them rather than treating it as missing.
+**One row is** One material: what it costs, what it costs to store, and how much of it is in stock.
+
+The precision path. The CSV lanes carry prices too, and where this row is silent the engine derives the value from them rather than treating it as missing.
 
 ## Uniqueness
 
@@ -71,28 +73,28 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `project_id` | — | `uuid` | — | — | The project this material belongs to. Half of the primary key. |
-| `material_id` | `material_id` | `text` | — | **yes** | The material's code as the user's own systems spell it. Joins to the BOM and to every inbound arc that supplies it. |
-| `name` | `name` | `text` | — | no | A human-readable name for the material. Display only. |
-| `cost` | `cost` | `numeric` | `currency per unit of material` | no | What one unit of this material costs to buy. The master value; where it is unset the engine values the material at the volume-weighted average price of its inbound arcs — what the project actually pays, which is usually what the user wants and is why leaving it blank is not an error. |
-| `holding_cost_pct` | `holding_cost_pct` | `numeric` | `fraction of unit value per year` | no | The annual cost of holding one unit in stock, as a fraction of its value. 0.2 means holding a unit for a year costs a fifth of what the unit is worth. |
-| `moq` | `moq` | `numeric` | `units of material` | no | Minimum order quantity: the smallest amount this material can be ordered in. A commercial fact the supplier states, not something to be inferred from order history. |
-| `initial_on_hand` | `initial_on_hand` | `numeric` | `units of material` | no | How much of this material is in stock when the simulation starts. |
-| `lead_time_dist` | `lead_time_dist` | `text` | — | no | The SHAPE of this material's delivery lead time — deterministic, or a named distribution around the arc's lead time. `deterministic` means the lead time is exactly what the arc says, every time. |
-| `lead_time_cv` | `lead_time_cv` | `numeric` | `coefficient of variation (dimensionless)` | no | How much the lead time varies, as a coefficient of variation. Read only when `lead_time_dist` is not deterministic: the engine skips sampling entirely when the distribution is deterministic or the CV is zero. |
-| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. Server-set. |
-| `created_at` | — | `timestamp with time zone` | — | — | When the row was inserted. Server-set. |
-| `source_system` | — | `text` | — | — | Which external system this row came from, when it was synced rather than uploaded. NULL for a hand-uploaded or hand-edited row. |
-| `source_external_id` | — | `text` | — | — | This row's identifier in the external system, so a re-sync can match it. |
-| `source_synced_at` | — | `timestamp with time zone` | — | — | When the external system last confirmed this row. |
-| `ingest_run_id` | — | `uuid` | — | — | The ingestion run that last wrote this row (WP 3.3, D55), and through it the project, the source kind and who approved the promotion. NULL for every row that predates the CSV landing path — which, on the day this column lands, is every row — and for rows whose run has since been deleted. |
-| `source_row_id` | — | `uuid` | — | — | The tier-1 staged row this was promoted from (WP 3.3, D55). Its `source_row_number` is the physical line of the uploaded file, header = line 1. `ON DELETE SET NULL` and DEFERRABLE, because staging dies with its run and an item master belongs to the project rather than to the run. |
+| `project_id` | — | `uuid` | — | — | The project this material belongs to. The system sets it from the project you upload into. |
+| `material_id` | `material_id` | `text` | — | **yes** | The material's code. Spell it the same way in the bill of materials and in the inbound file. |
+| `name` | `name` | `text` | — | no | A readable name. It is only shown; no calculation uses it. |
+| `cost` | `cost` | `numeric` | `currency per unit of material` | no | What one unit of this material costs to buy. |
+| `holding_cost_pct` | `holding_cost_pct` | `numeric` | `share of the unit's value per year (0.2 = 20%)` | no | What it costs to keep one unit in stock for a year, as a share of its value: 0.2 means 20%. A run keeps the rate between 0.05 and 0.5. |
+| `moq` | `moq` | `numeric` | `units of material` | no | The smallest amount of this material you can order at once. It applies to every supplier of the material. |
+| `initial_on_hand` | `initial_on_hand` | `numeric` | `units of material` | no | How much of this material is in stock on the first day of the run. |
+| `lead_time_dist` | `lead_time_dist` | `text` | — | no | The shape of this material's delivery time. It applies to every lane that states no shape of its own in the inbound file. `deterministic` means the delivery always takes the same time. `lognormal` and `gamma` vary around the lane's lead time and need `lead_time_cv`. |
+| `lead_time_cv` | `lead_time_cv` | `numeric` | `share of the average (0.2 = 20%)` | no | How much the delivery time varies, as a share of its average: 0.2 means a typical spread of 20%. Only `lognormal` and `gamma` read it. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. The system sets it. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the row was first added. The system sets it. |
+| `source_system` | — | `text` | — | — | The outside system this row came from, when it was synced instead of uploaded. Blank for a row somebody uploaded or edited. |
+| `source_external_id` | — | `text` | — | — | The row's identifier in that outside system. |
+| `source_synced_at` | — | `timestamp with time zone` | — | — | When that outside system last confirmed the row. |
+| `ingest_run_id` | — | `uuid` | — | — | The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. |
+| `source_row_id` | — | `uuid` | — | — | The line of the uploaded file this row came from. Blank when that upload was deleted. |
 
 ## Each column in full
 
 ### `project_id`
 
-The project this material belongs to. Half of the primary key.
+The project this material belongs to. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -103,12 +105,12 @@ The project this material belongs to. Half of the primary key.
 | References | `public.projects(id)` ON DELETE CASCADE |
 | Read by the engine | `datamap.py::rows -> per-project fetch` |
 | Transform | filter, never read as a value |
-| Validated at ingest | set from the selected project, never from the CSV |
+| Validated at ingest | set from the project; a file may not contain it |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `material_id`
 
-The material's code as the user's own systems spell it. Joins to the BOM and to every inbound arc that supplies it.
+The material's code. Spell it the same way in the bill of materials and in the inbound file.
 
 | | |
 |---|---|
@@ -116,14 +118,14 @@ The material's code as the user's own systems spell it. Joins to the BOM and to 
 | Grain | `identifier` |
 | Unit | dimensionless |
 | Added by | `20260614000001_item_master.sql` |
-| Read by the engine | `project_map.py::_map_materials -> MaterialRow.id` |
-| Transform | str() |
-| Validated at ingest | non-empty; unique within the project |
+| Read by the engine | `project_map.py::from_project_data -> Material.id` |
+| Transform | used as typed, without spaces at the ends |
+| Validated at ingest | a material code; it may not be blank |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `name`
 
-A human-readable name for the material. Display only.
+A readable name. It is only shown; no calculation uses it.
 
 | | |
 |---|---|
@@ -131,10 +133,10 @@ A human-readable name for the material. Display only.
 | Grain | `metadata` |
 | Unit | dimensionless |
 | Added by | `20260614000001_item_master.sql` |
-| Read by the engine | `project_map.py::_map_materials -> Material.name` |
-| Transform | str(name or material_id) |
-| When NULL, the engine uses | the material_id itself |
-| Validated at ingest | — |
+| Read by the engine | `project_map.py::from_project_data -> Material.name` |
+| Transform | the material's code stands in for a blank name |
+| When NULL, the engine uses | the material's code |
+| Validated at ingest | any text |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -142,7 +144,7 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| NULL or blank | the material_id | `default` | — |
+| blank | the material's code | `default` | — |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -158,7 +160,7 @@ A label. Recorded for completeness: every engine-consumed field carries a resolu
 
 ### `cost`
 
-What one unit of this material costs to buy. The master value; where it is unset the engine values the material at the volume-weighted average price of its inbound arcs — what the project actually pays, which is usually what the user wants and is why leaving it blank is not an error.
+What one unit of this material costs to buy.
 
 | | |
 |---|---|
@@ -166,10 +168,10 @@ What one unit of this material costs to buy. The master value; where it is unset
 | Grain | `level` |
 | Unit | `currency per unit of material` — fixed |
 | Added by | `20260614000001_item_master.sql` |
-| Read by the engine | `project_map.py::_map_materials -> Material.cost` |
-| Transform | float() when > 0 |
-| When NULL, the engine uses | the volume-weighted average inbound unit_price for this material, or its cheapest quote when no arc carries a volume; arc prices floored at 1.0 |
-| Validated at ingest | numeric > 0 |
+| Read by the engine | `project_map.py::from_project_data -> Material.cost` |
+| Transform | the Supplier row on the Policies page wins, then this column, then the material's inbound prices |
+| When NULL, the engine uses | the material's average inbound price, weighted by volume; its cheapest inbound price when no lane states a volume; 1.0 when it has no inbound lane |
+| Validated at ingest | a number above 0 |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **The engine calls this `required`.** Inventory valuation and holding cost — the terminal default of 1.0 makes every cost KPI meaningless.
@@ -181,8 +183,8 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| NULL or <= 0, with at least one inbound arc carrying a volume | the volume-weighted average of the material's inbound unit_price values, each weighted by that arc's weekly volume (grading.ts::volumeWeightedInboundCost floors a <= 0 price to 1.0 first) | `derived` | the effective-economics badge in /policies |
-| NULL or <= 0, and no inbound arc of the material carries a volume | the cheapest inbound arc's unit_price (grading.ts::cheapestInboundCost floors a <= 0 price to 1.0 first) | `derived` | the effective-economics badge in /policies |
+| blank | the average of the material's inbound prices, weighted by volume | `derived` | the cost cell of the Supplier stage, on the Policies page |
+| it is blank and no inbound lane states a volume | the cheapest inbound price of the material | `derived` | the cost cell of the Supplier stage, on the Policies page |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -198,18 +200,18 @@ hybrid is NULL because scsim has nowhere to put a spread: cost and unit_price ar
 
 ### `holding_cost_pct`
 
-The annual cost of holding one unit in stock, as a fraction of its value. 0.2 means holding a unit for a year costs a fifth of what the unit is worth.
+What it costs to keep one unit in stock for a year, as a share of its value: 0.2 means 20%. A run keeps the rate between 0.05 and 0.5.
 
 | | |
 |---|---|
 | Type | `numeric` |
 | Grain | `level` |
-| Unit | `fraction of unit value per year` — fixed |
+| Unit | `share of the unit's value per year (0.2 = 20%)` — fixed |
 | Added by | `20260614000001_item_master.sql` |
-| Read by the engine | `project_map.py::_map_materials -> Material.holding_cost_rate` |
-| Transform | falls back to the inventory policy bundle's holding_cost_pct when NULL |
-| When NULL, the engine uses | the project's inventory policy bundle value (0.2 in the shipped default) |
-| Validated at ingest | numeric in [0, 1] |
+| Read by the engine | `project_map.py::from_project_data -> Material.holding_cost_rate` |
+| Transform | the Supplier row on the Policies page wins, then this column, then the project's inventory policy; kept between 5% and 50% a year |
+| When NULL, the engine uses | the project's inventory policy value: 0.2 unless somebody changed it |
+| Validated at ingest | a number from 0 to 1, so 0.2 for 20% |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -217,7 +219,8 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| NULL | the inventory bundle's holding_cost_pct | `default` | the policy grid's provenance dot |
+| blank | 0.2, the standard rate of the project's inventory policy | `default` | the holding-cost cell of the Supplier stage, on the Policies page |
+| it is below 0.05 or above 0.5 | 0.05 or 0.5, whichever is nearer | `default` | the run's Engine mapping report |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -233,7 +236,7 @@ A financial policy parameter, not an observation: it is what the business decide
 
 ### `moq`
 
-Minimum order quantity: the smallest amount this material can be ordered in. A commercial fact the supplier states, not something to be inferred from order history.
+The smallest amount of this material you can order at once. It applies to every supplier of the material.
 
 | | |
 |---|---|
@@ -241,10 +244,10 @@ Minimum order quantity: the smallest amount this material can be ordered in. A c
 | Grain | `level` |
 | Unit | `units of material` — fixed |
 | Added by | `20260614000001_item_master.sql` |
-| Read by the engine | `project_map.py::_map_supply -> SupplierLink.moq` |
-| Transform | float(moq) when truthy, else 0.0 — applied per (supplier, material) link |
-| When NULL, the engine uses | 0.0 (no minimum) |
-| Validated at ingest | numeric >= 0 |
+| Read by the engine | `project_map.py::from_project_data -> SupplierLink.moq` |
+| Transform | the Supplier row on the Policies page wins; one value per material, applied to each of its lanes |
+| When NULL, the engine uses | 0: no minimum |
+| Validated at ingest | a number, 0 or more |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -252,7 +255,7 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| NULL or zero | 0.0 — no minimum applies | `default` | — |
+| blank | 0: there is no minimum | `default` | — |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -268,7 +271,7 @@ estimable_from is EMPTY and that is a positive statement, not an omission. This 
 
 ### `initial_on_hand`
 
-How much of this material is in stock when the simulation starts.
+How much of this material is in stock on the first day of the run.
 
 | | |
 |---|---|
@@ -276,11 +279,18 @@ How much of this material is in stock when the simulation starts.
 | Grain | `level` |
 | Unit | `units of material` — fixed |
 | Added by | `20260614000001_item_master.sql` |
-| Read by the engine | `project_map.py::_map_materials -> Material.initial_on_hand` |
-| Transform | float() when not None; None is passed through as None, not as zero |
-| When NULL, the engine uses | the engine's own opening-stock rule |
-| Validated at ingest | numeric >= 0 |
+| Read by the engine | `project_map.py::from_project_data -> Material.initial_on_hand` |
+| Transform | passed on as it is; a blank stays blank and the engine applies its own opening stock |
+| When NULL, the engine uses | the engine's opening stock: the coverage weeks of expected demand plus the safety stock, on hand; the demand of the lead time is already on order |
+| Validated at ingest | a number, 0 or more |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | enough for the coverage weeks of expected demand, plus the safety stock. The orders that cover the delivery time are already on their way | `default` | — |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -296,7 +306,7 @@ Opening stock is a measurement — someone counted it — so it is the one maste
 
 ### `lead_time_dist`
 
-The SHAPE of this material's delivery lead time — deterministic, or a named distribution around the arc's lead time. `deterministic` means the lead time is exactly what the arc says, every time.
+The shape of this material's delivery time. It applies to every lane that states no shape of its own in the inbound file. `deterministic` means the delivery always takes the same time. `lognormal` and `gamma` vary around the lane's lead time and need `lead_time_cv`.
 
 | | |
 |---|---|
@@ -304,10 +314,10 @@ The SHAPE of this material's delivery lead time — deterministic, or a named di
 | Grain | `metadata` |
 | Unit | dimensionless |
 | Added by | `20260614000001_item_master.sql` |
-| Read by the engine | `project_map.py::_map_supply -> SupplierLink.lead_time_dist` |
-| Transform | LeadTimeDist(value) when set, else LeadTimeDist.DETERMINISTIC. A lane's own shape (inbound_logistics.lead_time_dist) or the Supplier row's wins over it (PLAN.md §26 WP 16.2) |
+| Read by the engine | `project_map.py::_lane_lead_time_spread -> SupplierLink.lead_time_dist` |
+| Transform | the Supplier row on the Policies page wins, then the lane's own shape, then this column |
 | When NULL, the engine uses | deterministic |
-| Validated at ingest | one of the LeadTimeDist enum values; `empirical` is reserved for the data-import path (M7) and is not selectable yet |
+| Validated at ingest | one of deterministic, lognormal, gamma |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -315,7 +325,7 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| NULL or blank | deterministic | `default` | — |
+| blank | `deterministic`: the delivery time never varies | `default` | the lead-time distribution cell of the Supplier stage, on the Policies page |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -329,20 +339,22 @@ for one you did.
 
 The SPREAD half of lead_time's hybrid; the centre is inbound_logistics.lead_time. LeadTimeDist.EMPIRICAL exists in the enum and is RESERVED for the data-import path (M7) — it is the value an estimator would write, which is why it is not offered in the UI today. `deterministic` is the default and means the lead time is exactly what the arc says.
 
+> The inbound file accepts three more shapes per lane (normal, triangular, uniform; WP 16.2). `empirical` is reserved in the engine for a data import that does not exist yet.
+
 ### `lead_time_cv`
 
-How much the lead time varies, as a coefficient of variation. Read only when `lead_time_dist` is not deterministic: the engine skips sampling entirely when the distribution is deterministic or the CV is zero.
+How much the delivery time varies, as a share of its average: 0.2 means a typical spread of 20%. Only `lognormal` and `gamma` read it.
 
 | | |
 |---|---|
 | Type | `numeric` |
 | Grain | `level` |
-| Unit | `coefficient of variation (dimensionless)` — fixed |
+| Unit | `share of the average (0.2 = 20%)` — fixed |
 | Added by | `20260614000001_item_master.sql` |
-| Read by the engine | `project_map.py::_map_supply -> SupplierLink.lead_time_cv` |
-| Transform | float() when truthy, else 0.0; above 1 → 1, warned (§4 D302). A lane's own CV (inbound_logistics.lead_time_cv) or the Supplier row's wins over it (PLAN.md §26 WP 16.2) |
-| When NULL, the engine uses | 0.0 — no variability, so no sampling |
-| Validated at ingest | numeric 0–1 — the engine's bound (§4 D302: a CV above 1 used to fail the run) |
+| Read by the engine | `project_map.py::_lane_lead_time_spread -> SupplierLink.lead_time_cv` |
+| Transform | the Supplier row on the Policies page wins, then the lane's own value, then this column |
+| When NULL, the engine uses | 0: no variation |
+| Validated at ingest | a number from 0 to 1 |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -350,8 +362,8 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| NULL or zero | 0.0 | `default` | — |
-| above 1 (a value stored before the upload rule bounded it — §4 D302) | 1.0, the engine's bound | `default` | MappingWarning on the run's mapping report |
+| blank | 0: the delivery time never varies, whatever the shape | `default` | — |
+| it is above 1 in a row stored before the upload refused that | 1 | `default` | the run's Engine mapping report |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -365,9 +377,11 @@ for one you did.
 
 The magnitude of lead_time's spread. Read only when lead_time_dist is not deterministic: core/engine.py tests both, so a CV on a deterministic link is silently inert. Zero and NULL are the same thing here.
 
+> §4 D302: a CV above 1 used to fail the run; the upload has bounded it since.
+
 ### `updated_at`
 
-When the row last changed. Server-set.
+When the row last changed. The system sets it.
 
 | | |
 |---|---|
@@ -381,7 +395,7 @@ When the row last changed. Server-set.
 
 ### `created_at`
 
-When the row was inserted. Server-set.
+When the row was first added. The system sets it.
 
 | | |
 |---|---|
@@ -395,7 +409,7 @@ When the row was inserted. Server-set.
 
 ### `source_system`
 
-Which external system this row came from, when it was synced rather than uploaded. NULL for a hand-uploaded or hand-edited row.
+The outside system this row came from, when it was synced instead of uploaded. Blank for a row somebody uploaded or edited.
 
 | | |
 |---|---|
@@ -411,7 +425,7 @@ Which external system this row came from, when it was synced rather than uploade
 
 ### `source_external_id`
 
-This row's identifier in the external system, so a re-sync can match it.
+The row's identifier in that outside system.
 
 | | |
 |---|---|
@@ -427,7 +441,7 @@ This row's identifier in the external system, so a re-sync can match it.
 
 ### `source_synced_at`
 
-When the external system last confirmed this row.
+When that outside system last confirmed the row.
 
 | | |
 |---|---|
@@ -443,7 +457,7 @@ When the external system last confirmed this row.
 
 ### `ingest_run_id`
 
-The ingestion run that last wrote this row (WP 3.3, D55), and through it the project, the source kind and who approved the promotion. NULL for every row that predates the CSV landing path — which, on the day this column lands, is every row — and for rows whose run has since been deleted.
+The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown.
 
 | | |
 |---|---|
@@ -456,9 +470,11 @@ The ingestion run that last wrote this row (WP 3.3, D55), and through it the pro
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Set by `ingest_apply_run` and by nothing else (WP 3.3).
+
 ### `source_row_id`
 
-The tier-1 staged row this was promoted from (WP 3.3, D55). Its `source_row_number` is the physical line of the uploaded file, header = line 1. `ON DELETE SET NULL` and DEFERRABLE, because staging dies with its run and an item master belongs to the project rather than to the run.
+The line of the uploaded file this row came from. Blank when that upload was deleted.
 
 | | |
 |---|---|
@@ -470,8 +486,10 @@ The tier-1 staged row this was promoted from (WP 3.3, D55). Its `source_row_numb
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> The tier-1 staged row; its `source_row_number` is the physical line, header = line 1 (WP 3.3). `ON DELETE SET NULL` and DEFERRABLE, because staging is deleted with its run and the row belongs to the project.
+
 ---
 
-*Generated from data contract `943918c2831c`, engine `0.8.3`,
+*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
 sidecar `supabase/contract/materials.contract.yaml`, table created by `20260614000001_item_master.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

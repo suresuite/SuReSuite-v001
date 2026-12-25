@@ -1,9 +1,15 @@
 {
-  "nodes": 664,
-  "edges": 799,
-  "tiers": {
-    "0": 1,
-    "1": 135,
-    "2": 528
-  }
+  "nodes": [
+    { "uid": "F-PLANT", "name": "Assembly", "depth": 0, "country": "Germany", "industry": "Electronics", "revenue": 18000000, "lat": 53.55, "long": 9.99, "is_seed": true },
+    { "uid": "F-BOARD", "name": "Board supplier", "depth": 1, "country": "Poland", "industry": "Electronics", "revenue": 9000000, "lat": 54.35, "long": 18.65, "is_seed": false },
+    { "uid": "F-CASE", "name": "Case supplier", "depth": 1, "country": "Czechia", "industry": "Metal parts", "revenue": 6000000, "lat": 49.2, "long": 16.61, "is_seed": false },
+    { "uid": "F-CHIP", "name": "Chip maker", "depth": 2, "country": "Taiwan", "industry": "Semiconductors", "revenue": 450000000, "lat": 24.8, "long": 120.97, "is_seed": false },
+    { "uid": "F-STEEL", "name": "Steel mill", "depth": 2, "country": "Austria", "industry": "Metals", "revenue": 310000000, "lat": 48.31, "long": 14.29, "is_seed": false }
+  ],
+  "edges": [
+    { "src_uid": "F-PLANT", "dst_uid": "F-BOARD", "relation_type": "Supplier", "relative_revenue": 100000, "depth": 1, "direction": "suppliers" },
+    { "src_uid": "F-PLANT", "dst_uid": "F-CASE", "relation_type": "Supplier", "relative_revenue": 50000, "depth": 1, "direction": "suppliers" },
+    { "src_uid": "F-BOARD", "dst_uid": "F-CHIP", "relation_type": "Supplier", "relative_revenue": 30000, "depth": 2, "direction": "suppliers" },
+    { "src_uid": "F-CASE", "dst_uid": "F-STEEL", "relation_type": "Supplier", "relative_revenue": 20000, "depth": 2, "direction": "suppliers" }
+  ]
 }

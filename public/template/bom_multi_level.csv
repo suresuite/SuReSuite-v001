@@ -1,1 +1,4 @@
 material_id,level,higher_level_component_id,consumption_rate
+M-BOARD,1,P-CONTROL,1
+A-SHELL,1,P-CONTROL,2
+M-CASE,2,A-SHELL,1

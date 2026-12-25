@@ -607,6 +607,11 @@
   color: hsl(var(--foreground));
   overflow-wrap: anywhere;
 }
+/* In a table a code keeps its shape. `anywhere` lets a narrow column shrink to one
+   letter, which cut "deterministic" in three on a phone; the table scrolls instead. */
+.docs-table td .docs-code {
+  overflow-wrap: normal;
+}
 .docs-link {
   color: hsl(var(--foreground));
   text-decoration: underline;

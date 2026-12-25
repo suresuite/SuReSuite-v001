@@ -1,13 +1,17 @@
-// §6.3 section 3 — Inbound Logistics. Generated reference, authored narrative.
+// Section 3 — Inbound Logistics.
 //
-// Every column, unit, constraint, substitution and engine field below comes
-// from `supabase/contract/inbound_logistics.contract.yaml` through
-// `generated/reference.generated.ts`. The page supplies the story and the
-// warnings a column's `meaning` cannot carry; it types no data fact.
+// Every column, unit, accepted value and blank-cell rule comes from
+// `supabase/contract/inbound_logistics.contract.yaml` through
+// `generated/reference.generated.ts`, and the rows come from the example file.
+// The page adds what neither can say: what one row means, which columns belong
+// together, what goes wrong, and what a run does with the rows.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
+import {
+  PageTitle, Section, P, Bullets, DocTable, QA, RelatedCards, Term, DocLink, Provenance,
+} from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
-import { HowItLoads, TypedColumns, FilledColumns, DatabaseRules, TemplateHeaders } from "@/components/docs/tableRef";
+import { ExampleRows } from "@/components/docs/ExampleRows";
+import { ForTechnicalReaders, TemplateHeaders, TypedColumns } from "@/components/docs/tableRef";
 import { refTable } from "@/components/docs/tableFacts";
 
 export default function InboundLogistics() {
@@ -15,136 +19,144 @@ export default function InboundLogistics() {
 
   return (
     <>
-      <PageTitle lead="Supply lanes: which supplier delivers which material, at what price and lead time.">
+      <PageTitle lead="One row says that a supplier can deliver a material: at what price, how fast, and how much you buy. Every material in your bill of materials needs at least one row here.">
         Inbound Logistics
       </PageTitle>
 
       <Section id="what-it-is" title="What this file is">
+        <ExampleRows file="inbound_logistics.csv" />
         <P>
-          One row per <em>supply lane</em> — a supplier who can deliver a material. It is the file
-          that tells the model where a material can come from, so a material with no inbound row is
-          a material nothing can supply, and the simulation will say so.
+          Read the first row like this: supplier <Term>S-BOARD</Term> delivers material{" "}
+          <Term>M-BOARD</Term>. You buy 100 units per week. A delivery takes 1 week. One unit costs
+          20.
         </P>
         <P>
-          Lanes are not the same thing as suppliers. This file says <em>this supplier can deliver
-          this material, at this price, in this time</em>; the{" "}
-          <DocLink to="suppliers">Suppliers</DocLink> file says what is true of the supplier
-          regardless of what they are delivering. Upload both.
+          Such a row is called a <DocLink to="glossary#lane">lane</DocLink>. A material you buy from
+          two suppliers has two rows. What is true of a supplier whatever it delivers, such as how
+          much it can ship in a week, belongs in the <DocLink to="suppliers">Suppliers</DocLink>{" "}
+          file.
         </P>
-        <HowItLoads table={t} />
-              <DocFigure id="chain-shape" />
+        <DocFigure id="chain-shape" />
       </Section>
 
-      <Section id="columns" title="The columns you type">
-        <P>
-          The heading of each block below is the header as it appears in your file. Where the
-          database or the engine calls it something else, that is in “Technical details”.
-        </P>
+      <Section id="columns" title="The columns">
         <TypedColumns
           table={t}
-          notes={{
-            lead_time: (
-              <>
-                <strong>This is in weeks.</strong> The neighbouring <Term>time_unit</Term> column
-                does <em>not</em> apply to it — see the warning below, which is the single most
-                common misreading of this file.
-              </>
-            ),
-            time_unit: (
-              <>
-                This governs <Term>volume</Term> and nothing else on the row.
-              </>
-            ),
-            lead_time_unit: (
-              <>
-                The way to quote a lead time in days. Leave it out and the number is read as weeks;
-                put <Term>day</Term> in it and a 14 becomes two weeks rather than fourteen.
-              </>
-            ),
-            lead_time_dist: (
-              <>
-                How much this lane&apos;s lead time varies, chosen the way a customer row&apos;s
-                demand is: <Term>deterministic</Term>, <Term>normal</Term>, <Term>lognormal</Term> or{" "}
-                <Term>gamma</Term> around <Term>lead_time</Term> (give a <Term>lead_time_cv</Term>), or{" "}
-                <Term>triangular</Term> / <Term>uniform</Term> between bounds (give{" "}
-                <Term>lead_time_min</Term>, <Term>lead_time_mode</Term>, <Term>lead_time_max</Term>,
-                in the same unit as the lead time). A triangular or uniform lane plans on the mean of
-                its bounds. Leave it blank and the lane follows its material&apos;s shape; the Supplier
-                stage can override it per row.
-              </>
-            ),
-            volume: (
-              <>
-                A rate, not a stock count. Two rows are comparable only once both have been
-                converted to the same period — which is what <Term>time_unit</Term> is for.
-              </>
-            ),
-          }}
+          groups={[
+            {
+              title: "The lane",
+              columns: ["supplier_id", "material_id", "volume", "time_unit", "lead_time", "lead_time_unit", "unit_price"],
+            },
+            {
+              title: "How the delivery time varies",
+              intro: "Leave these five blank when a delivery always takes the same time.",
+              columns: ["lead_time_dist", "lead_time_cv", "lead_time_min", "lead_time_mode", "lead_time_max"],
+            },
+          ]}
         />
       </Section>
 
-      <Callout tone="limit" title="lead_time is weeks. time_unit is about volume.">
-        <p>
-          Two columns on this row carry a period and they are unrelated.{" "}
-          <Term>time_unit</Term> says what period <Term>volume</Term> is quoted over — 500 a month.{" "}
-          <Term>lead_time</Term> is fixed at weeks by the contract and has its own optional
-          override, <Term>lead_time_unit</Term>.
-        </p>
-        <p>
-          So a row reading <Term>time_unit=month</Term> and <Term>lead_time=2</Term> means <em>500
-          units a month, delivered in two weeks</em> — not two months. If you meant days, say so in{" "}
-          <Term>lead_time_unit</Term>. <DocLink to="units-and-time-periods">Units and time
-          periods</DocLink> is the page that settles this once.
-        </p>
-      </Callout>
+      <Section id="varying-lead-times" title="Delivery times that vary">
+        <P>
+          Choose a <DocLink to="glossary#demand-shape">shape</DocLink> in{" "}
+          <Term>lead_time_dist</Term> and fill in what it needs:
+        </P>
+        <DocTable
+          caption="What each delivery-time shape needs"
+          head={["Shape", "Fill in", "The delivery time"]}
+          rows={[
+            [<Term key="s">deterministic</Term>, "nothing more", <>is always <Term>lead_time</Term></>],
+            [
+              <span key="s"><Term>normal</Term>, <Term>lognormal</Term>, <Term>gamma</Term></span>,
+              <Term key="f">lead_time_cv</Term>,
+              <>varies around <Term>lead_time</Term></>,
+            ],
+            [
+              <Term key="s">triangular</Term>,
+              <span key="f"><Term>lead_time_min</Term>, <Term>lead_time_mode</Term>, <Term>lead_time_max</Term></span>,
+              "lies between the two limits, most often near the middle value",
+            ],
+            [
+              <Term key="s">uniform</Term>,
+              <span key="f"><Term>lead_time_min</Term>, <Term>lead_time_max</Term></span>,
+              "lies anywhere between the two limits, each equally likely",
+            ],
+          ]}
+        />
+        <P>
+          With <Term>triangular</Term> and <Term>uniform</Term>, the plant plans its orders with the
+          average of the limits, not with <Term>lead_time</Term>. When a value a shape needs is
+          missing, the upload still accepts the row. The run then uses a fixed delivery time and
+          says so in its <DocLink to="glossary#engine-mapping-report">Engine mapping report</DocLink>.
+        </P>
+      </Section>
+
+      <Section id="what-goes-wrong" title="What goes wrong">
+        <QA
+          items={[
+            {
+              q: <Term>{'The file has no "lead_time" column, and inbound_logistics requires it.'}</Term>,
+              a: "The heading is missing or spelled differently. Lead_time with a capital L does not count. The message lists the headings it found: compare them with the first line under “The template” below.",
+            },
+            {
+              q: <Term>{'Row 2, column "unit_price": "20,50" is not a number.'}</Term>,
+              a: "Write a decimal point and no currency sign: 20.50. The same rule holds for every number in every file.",
+            },
+            {
+              q: <Term>{'Row 2, column "lead_time_unit": "fortnight" is not a period this system knows.'}</Term>,
+              a: "Write day, week, month, quarter or year. For two weeks, write 2 in lead_time and week here.",
+            },
+            {
+              q: <Term>{'Material "M-FRAME" has no supplier — assign one.'}</Term>,
+              a: (
+                <>
+                  This one appears later, in the checks on the Policies page. The bill of materials
+                  names a material that no inbound row delivers. Add a row for it, or correct the
+                  spelling: <Term>M-Frame</Term> and <Term>M-FRAME</Term> are two different
+                  materials.
+                </>
+              ),
+            },
+          ]}
+        />
+        <P>
+          <DocLink to="uploading-data">Uploading data</DocLink> explains the messages every file can
+          give.
+        </P>
+      </Section>
 
       <Section id="template" title="The template">
         <TemplateHeaders table={t} />
-        <P>
-          Column order does not matter — the parser reads your header row and binds by name. A
-          column we do not recognise is kept in the record of the file and mapped to nothing, and
-          you are told which. A column the server supplies is different: a file carrying{" "}
-          <Term>project_id</Term> or <Term>plant_name</Term> is <em>refused</em>, because its author
-          expected those values to be used and they will not be.
-        </P>
-        <P>
-          Upload it from <AppLink to="/project-manager">Project Manager</AppLink>.{" "}
-          <DocLink to="uploading-data">Uploading data</DocLink> describes what the wizard checks
-          before anything lands.
-        </P>
       </Section>
 
-      <DatabaseRules table={t} />
-
-      <Section id="what-reads-it" title="What reads this file">
-        <Key>
-          Almost every economic default in the model traces back to this file.
-        </Key>
-        <P>
-          When <Term>cost</Term> is blank on a material, the engine values it at the average{" "}
-          <Term>unit_price</Term> of its lanes here, each weighted by that lane's{" "}
-          <Term>volume</Term> — so what you pay most for counts most, and a cheap lane you barely
-          use does not set the material's cost. With no volumes anywhere on a material, the
-          cheapest quoted price is used instead. When a supplier's share of a material has to be
-          worked out, it comes from the same <Term>volume</Term> columns. So an inbound file with
-          placeholder prices does not produce a model with placeholder prices in one place — it
-          produces one with placeholder economics throughout, and the{" "}
-          <DocLink to="where-a-number-came-from">provenance dots</DocLink> in the policy grid are
-          how you see which numbers those are.
-        </P>
+      <Section id="what-reads-it" title="What a run does with these rows">
+        <Bullets
+          items={[
+            <>
+              <strong>The cheapest supplier gets the orders.</strong> When two rows have the same
+              price, the one with the shorter lead time does. You can choose another{" "}
+              <DocLink to="glossary#main-supplier">main supplier</DocLink> on the{" "}
+              <DocLink to="supplier-stage">Supplier stage</DocLink> of the Policies page.
+            </>,
+            <>
+              <strong>Delivery times count in whole weeks.</strong> 10 days become 1 week, and so
+              does 1 day. The shortest is 1 week, the longest 51.
+            </>,
+            <>
+              <strong>Volumes do not divide the orders.</strong> Buying 70 from one supplier and 30
+              from another in this file does not split a run&apos;s orders 70 to 30. You set such
+              shares on the Supplier stage. The volumes only decide how much weight each price gets
+              when the material&apos;s cost is worked out from this file.
+            </>,
+          ]}
+        />
       </Section>
 
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="suppliers">Suppliers</DocLink> ·{" "}
-          <DocLink to="materials">Materials</DocLink> ·{" "}
-          <DocLink to="outbound-logistics">Outbound Logistics</DocLink> ·{" "}
-          <DocLink to="units-and-time-periods">Units and time periods</DocLink> ·{" "}
-          <DocLink to="supply-chain-data">Supply Chain Data</DocLink>, which is what we derive from
-          this file.
-        </P>
-        <FilledColumns table={t} />
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["suppliers", "units-and-time-periods"]} />
       </Section>
+
+      <ForTechnicalReaders table={t} />
 
       <Provenance from="supabase/contract/inbound_logistics.contract.yaml, joined to the schema and the engine registry" />
     </>

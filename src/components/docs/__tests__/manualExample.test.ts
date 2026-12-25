@@ -19,6 +19,10 @@ describe("downloadable example", () => {
     expect(result.counts.rows_rejected).toBe(0);
     expect(result.fileFindings).toEqual([]);
   });
+  it.each(Object.keys(files))("%s can be shown by a page as it stands: no quoted cells", (file) => {
+    // `ExampleRows` splits these files at the commas. A quoted cell would be cut in two.
+    expect(read(`${file}.csv`)).not.toContain('"');
+  });
   it("keeps the operational identifiers connected", () => {
     const rows = (file: string) => validateRows(parseCsv(read(`${file}.csv`)), INGEST_DATASETS[files[file]]).rows.map(r => r.parsed);
     const ids = (file: string, key: string) => new Set(rows(file).map(r => r[key]));

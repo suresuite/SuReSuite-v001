@@ -80,43 +80,42 @@ export const FIGURE_SLOTS: FigureSlot[] = [
     file: "chain-shape.svg",
     title: "Where an inbound row sits",
     alt:
-      "A supply chain drawn left to right — suppliers, materials, the plant, products, " +
-      "customers — with the inbound arcs between suppliers and materials highlighted.",
-    caption: "One row of this file is one arrow on the left-hand side.",
+      "The example supply chain from top to bottom. S-BOARD delivers M-BOARD and S-CASE delivers " +
+      "M-CASE: these two arrows are bold and come from the inbound file. One board and two " +
+      "housings go into P-CONTROL, as the BOM file says. P-CONTROL goes to C-ASSEMBLY, as the " +
+      "outbound file says.",
+    caption: "Each bold arrow is one row of the inbound file.",
     shows:
-      "The whole chain once, with THIS file's arcs highlighted. The same base drawing should " +
-      "serve the outbound and BOM pages with a different part lit, so a reader learns one " +
-      "picture and reuses it.",
+      "The example project once, with THIS file's rows lit and the files that hold the other " +
+      "arrows named beside them. Codes and quantities are the ones in public/examples/control-unit.",
   },
   {
     id: "two-periods",
     page: "units-and-time-periods",
     file: "two-periods.svg",
-    title: "time_unit governs volume; lead_time is weeks",
+    title: "Each number has its own unit column",
     alt:
-      "One inbound row with two period-bearing columns picked out: time_unit pointing only at " +
-      "volume, and lead_time standing apart with its own optional lead_time_unit.",
-    caption: "The two columns are unrelated. This is the misreading that costs people a run.",
+      "One inbound row with four cells: volume 100, time_unit week, lead_time 7 and lead_time_unit " +
+      "day. One arrow leads from time_unit to volume, another from lead_time_unit to lead_time. " +
+      "The row says 100 units per week, delivered in 7 days.",
+    caption: "The unit of the volume says nothing about the unit of the delivery time.",
     shows:
-      "A single row of inbound_logistics, with an arrow from time_unit to volume and NO arrow " +
-      "from it to lead_time. The worked example: time_unit=month with lead_time=2 means 500 a " +
-      "month delivered in two WEEKS.",
+      "A single inbound row with one arrow from each unit column to the number it belongs to, " +
+      "and the sentence the row makes when it is read aloud.",
   },
   {
     id: "bom-depth",
     page: "bom-multi-level",
     file: "bom-depth.svg",
-    title: "The same tree, two files",
+    title: "The same product in both files",
     alt:
-      "A bill of materials tree with three levels on the left, and the same tree collapsed to " +
-      "direct product-to-material arcs on the right.",
-    caption:
-      "Multi-level keeps the middle stages; single-level states the result. The consumption " +
-      "rate means a different thing on each side.",
+      "Two trees side by side. In the multi-level file, P-CONTROL needs 1 M-BOARD and 2 A-SHELL " +
+      "on level 1, and each A-SHELL needs 1 M-CASE on level 2. In the single-level file, " +
+      "P-CONTROL needs 1 M-BOARD and 2 M-CASE directly. Both add up to 1 board and 2 housings.",
+    caption: "On the left, each number is per one unit of the part above it. On the right, it is per finished product.",
     shows:
-      "One tree drawn both ways, with the consumption rate labelled on both — relative to the " +
-      "PARENT on the left, relative to the FINISHED PRODUCT on the right. That difference is " +
-      "the one that silently changes numbers.",
+      "One product drawn both ways with the amount on every arrow, and the multiplication that " +
+      "makes the two agree. The amounts are the page's own table and both files were simulated.",
   },
 
   // ── 5 · Policies ────────────────────────────────────────────────────────
@@ -469,10 +468,10 @@ export const FIGURE_SLOTS: FigureSlot[] = [
   },
   {
     id: "first-comparison", page: "your-first-project", file: "first-comparison.svg",
-    title: "One model, two controlled questions",
-    alt: "Illustration: A · Baseline: No disruption; original stock policy Check normal service first.. B · Board disruption: Same inputs and policies; S-BOARD at 20% Compare B with A: event impact.. C · Same disruption + buffer: Change only material safety stock Compare C with B: policy effect.",
-    caption: "Illustration. Compare adjacent variants. A versus C changes both event and policy.",
-    shows: "Illustration: A · Baseline: No disruption; original stock policy Check normal service first.. B · Board disruption: Same inputs and policies; S-BOARD at 20% Compare B with A: event impact.. C · Same disruption + buffer: Change only material safety stock Compare C with B: policy effect.",
+    title: "The customer goes short two weeks after the cut begins",
+    alt: "Bar chart of the control units delivered per week in run weeks 14 to 23 of the second run. The supplier S-BOARD delivers 20 percent in weeks 16 to 19. Deliveries stay at 100 until week 17, fall to 30 in weeks 18, 19 and 20, and are back at 100 from week 21.",
+    caption: "Second run of the tutorial, weeks 14 to 23. In the first and the third run every bar is 100.",
+    shows: "Ten bars, one per run week from 14 to 23: 100, 100, 100, 100, 30, 30, 30, 100, 100, 100. A shaded band marks weeks 16 to 19, when the supplier delivers 20 percent. The missing part of the three short bars is a dashed outline. The values come from the engine, weekly fill rate times 100 units.",
   },
   {
     id: "controlled-comparison", page: "experiments-and-comparison", file: "controlled-comparison.svg",
@@ -483,10 +482,10 @@ export const FIGURE_SLOTS: FigureSlot[] = [
   },
   {
     id: "upload-review", page: "uploading-data", file: "upload-review.svg",
-    title: "Review a correction before accepting it",
-    alt: "Illustration: CSV · P-CONTROL / M-CASE: Old consumption: 2 units/product Corrected file: 3 units/product. Staged review · changed row: Same product/material key Inspect parsed value and findings.. Promote eligible rows: One matching line updated to 3 Omitted rows are not deletions.",
-    caption: "Illustration. This is an illustrative correction, not a change required by the tutorial.",
-    shows: "Illustration: CSV · P-CONTROL / M-CASE: Old consumption: 2 units/product Corrected file: 3 units/product. Staged review · changed row: Same product/material key Inspect parsed value and findings.. Promote eligible rows: One matching line updated to 3 Omitted rows are not deletions.",
+    title: "What a second upload does to your data",
+    alt: "Three small tables of suppliers and their weekly capacity. In the project: S-BOARD 150, S-CASE 300. Your file: S-BOARD 120, S-SPARE 90. After Promote: S-BOARD 120, S-CASE 300, S-SPARE 90.",
+    caption: "Rows with a known code are changed, new codes are added, and rows that the file leaves out stay as they are.",
+    shows: "Three tables side by side with the same three lines: before, the file, after. The file holds a changed S-BOARD and a new S-SPARE and does not mention S-CASE; the last table has all three. Bold marks what came from the file.",
   },
   {
     id: "system-components", page: "how-suresuite-is-designed", file: "system-components.svg",

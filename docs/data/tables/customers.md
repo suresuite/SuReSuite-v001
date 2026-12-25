@@ -9,7 +9,7 @@
 
 **Tier 2** — canonical — the only tier humans edit · owned by `data-ingestion` · `public.customers`
 
-**One row is** One customer of one project — the demand-side counterpart of `suppliers`. The key is the customer's identifier AS THE SOURCE FILE SPELLS IT, scoped to the project, so the same company appearing in two projects is two rows and stays two rows.
+**One row is** One customer: its group, its priority, and the service you promised it.
 
 ADOPTED IN PHASE 3 / WP 3.0 (D43). This table existed in the production database with six rows and no creating migration, and it was invisible to the `no-orphan-table` gate for a reason worth keeping: R4 catches tables the CODE READS that no migration creates, and nothing has ever read this one. §15's schema probe — which keys on "production has it" rather than "the code reads it" — is what found it, and that probe now fails the verification run rather than reporting. TWO OF ITS COLUMNS ARE READ SINCE WP 6.2 (§4 D69): `segment` and `priority_weight` reach `P-C.2 customer_allocation`, because the mapper now loads this table instead of synthesizing `Customer(id=c, name=c)` from the outbound arcs. The sentence that stood here — "NOTHING READS IT YET, and the sidecar says so in every `consumed_by: null`" — was true of the outcome and wrong about the cause, and it gave that wrong cause twice more in the column notes below. It is not dead: its columns are the inputs of the customer-echelon policies (`P-C.x`), which is why it was adopted rather than dropped the way `product_code_map` was in the same migration. What it still lacks is a WRITER and a CSV template, and that gap is now BINDING rather than tidy: two of its columns reach the engine and no surface in this product writes them, so the values deciding who is served when supply is short can only arrive by hand in the database (§4 D94).
 
@@ -72,22 +72,22 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `project_id` | — | `uuid` | — | — | The project this customer belongs to. Scoping is what makes `customer_id` a key: the same company in two projects is two rows, and merging them would merge two customers' models. |
-| `customer_id` | `customer_id` | `text` | — | **yes** | The customer's identifier as the source file spells it. Joins to `outbound_logistics.customer_id`, which is the only place the identifier is used today — and the join is by string, untrimmed, which is D8's shape. IT IS ALSO THE UPLOAD KEY since WP 6.2 (§4 D108): the same string the outbound file spells, so a customer row and its lanes meet on the value the user typed rather than on a normalisation neither file performed. |
-| `name` | `name` | `text` | — | no | The customer's display name. Nullable; never a join key (G1). |
-| `segment` | `segment` | `text` | — | no | The customer's service segment, the axis the customer-echelon allocation policies tier on (`P-C.x`, blueprint §4.2 and Appendix A). NOT a closed vocabulary yet — there is no CHECK, because the set a CHECK would name is the user's own segmentation and inventing it before anybody can write the table is how a column gets a constraint nobody can satisfy. |
-| `priority_weight` | `priority_weight` | `numeric` | — | no | Relative allocation priority when demand exceeds supply. Dimensionless and relative — only the RATIO between two customers means anything, so a row at 1.0 is not "one unit" of anything. |
-| `sla_fill_floor_pct` | `sla_fill_floor_pct` | `numeric` | — | no | The minimum fill rate the customer is contracted to receive, as a percentage. NULLABLE, and the null means "no contracted floor" — not zero. A reader that coerces it to 0 turns "unconstrained" into "no service required", which is D17's error in the other direction. |
-| `updated_at` | — | `timestamp with time zone` | — | — | When the row was last modified. Server-stamped. |
-| `created_at` | — | `timestamp with time zone` | — | — | When the row was first inserted. Server-stamped. |
-| `ingest_run_id` | — | `uuid` | — | — | The ingestion run that last wrote this row (WP 6.2, §4 D108), and through it the file, the uploader and who approved the promotion. NULL for every row that predates the CSV landing path — and on THIS table that is every row written before `20260919000001`, because until then nothing in the product wrote it at all: the only way a row got here was a hand at the database. A null means the provenance is unknown, never that there was none. |
-| `source_row_id` | — | `uuid` | — | — | The tier-1 staged row this was promoted from (WP 6.2). Its `source_row_number` is the physical line of the uploaded file, header = line 1, so a person can be shown the LINE rather than told a file name. `ON DELETE SET NULL` and DEFERRABLE, because staging dies with its run and a customer belongs to the project rather than to the run. |
+| `project_id` | — | `uuid` | — | — | The project this customer belongs to. The system sets it from the project you upload into. |
+| `customer_id` | `customer_id` | `text` | — | **yes** | The customer's code. Spell it the same way in the outbound file. |
+| `name` | `name` | `text` | — | no | A readable name. It is only shown; no calculation uses it. |
+| `segment` | `segment` | `text` | — | no | The customer's group, such as `standard` or `key`. Use your own names. When a product has two or more customers, the results also state a fill rate for each group. |
+| `priority_weight` | `priority_weight` | `numeric` | — | no | Who is served first when stock is short: the customer with the higher number gets everything it ordered before the next one gets anything. It counts only when the allocation rule on the Policies page is `priority (row weights)` or `SLA tier (row targets)`, and a product has two or more customers. |
+| `sla_fill_floor_pct` | `sla_fill_floor_pct` | `numeric` | `per cent of the customer's demand` | no | The share of this customer's demand you promised to deliver, in per cent: 95 means 95%. It counts only when the allocation rule on the Policies page is `SLA tier (row targets)`. Every other rule ignores it. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. The system sets it. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the row was first added. The system sets it. |
+| `ingest_run_id` | — | `uuid` | — | — | The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. |
+| `source_row_id` | — | `uuid` | — | — | The line of the uploaded file this row came from. Blank when that upload was deleted. |
 
 ## Each column in full
 
 ### `project_id`
 
-The project this customer belongs to. Scoping is what makes `customer_id` a key: the same company in two projects is two rows, and merging them would merge two customers' models.
+The project this customer belongs to. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -96,12 +96,12 @@ The project this customer belongs to. Scoping is what makes `customer_id` a key:
 | Unit | dimensionless |
 | Added by | `20260916000003_adopt_customers_drop_product_code_map.sql` |
 | Read by the engine | **not traced** |
-| Validated at ingest | — |
+| Validated at ingest | set from the project; a file may not contain it |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `customer_id`
 
-The customer's identifier as the source file spells it. Joins to `outbound_logistics.customer_id`, which is the only place the identifier is used today — and the join is by string, untrimmed, which is D8's shape. IT IS ALSO THE UPLOAD KEY since WP 6.2 (§4 D108): the same string the outbound file spells, so a customer row and its lanes meet on the value the user typed rather than on a normalisation neither file performed.
+The customer's code. Spell it the same way in the outbound file.
 
 | | |
 |---|---|
@@ -109,13 +109,14 @@ The customer's identifier as the source file spells it. Joins to `outbound_logis
 | Grain | `identifier` |
 | Unit | dimensionless |
 | Added by | `20260916000003_adopt_customers_drop_product_code_map.sql` |
-| Read by the engine | **not traced** |
-| Validated at ingest | non-empty; unique within the project |
+| Read by the engine | `project_map.py::_build_customers -> Customer.id` |
+| Transform | matched to the customers of the outbound file; a row for a customer without an outbound row is ignored |
+| Validated at ingest | a customer code; it may not be blank |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `name`
 
-The customer's display name. Nullable; never a join key (G1).
+A readable name. It is only shown; no calculation uses it.
 
 | | |
 |---|---|
@@ -123,13 +124,22 @@ The customer's display name. Nullable; never a join key (G1).
 | Grain | `metadata` |
 | Unit | dimensionless |
 | Added by | `20260916000003_adopt_customers_drop_product_code_map.sql` |
-| Read by the engine | **not traced** |
-| Validated at ingest | optional; display only |
+| Read by the engine | `project_map.py::_build_customers -> Customer.name` |
+| Transform | the customer's code stands in for a blank name |
+| When NULL, the engine uses | the customer's code |
+| Validated at ingest | any text |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | the customer's code | `default` | — |
 
 ### `segment`
 
-The customer's service segment, the axis the customer-echelon allocation policies tier on (`P-C.x`, blueprint §4.2 and Appendix A). NOT a closed vocabulary yet — there is no CHECK, because the set a CHECK would name is the user's own segmentation and inventing it before anybody can write the table is how a column gets a constraint nobody can satisfy.
+The customer's group, such as `standard` or `key`. Use your own names. When a product has two or more customers, the results also state a fill rate for each group.
 
 | | |
 |---|---|
@@ -137,16 +147,24 @@ The customer's service segment, the axis the customer-echelon allocation policie
 | Grain | `level` |
 | Unit | dimensionless |
 | Added by | `20260916000003_adopt_customers_drop_product_code_map.sql` |
-| Read by the engine | `P-C.2 customer_allocation — Customer.segment, the axis `sla_tiers` keys its fill floors by, and what the `fill_rate_segment_<segment>` KPIs are named after` |
-| When NULL, the engine uses | "default" (Customer.segment's own default) — every customer in one segment, so no `sla_tiers` key can match and every declared floor resolves to 0.0 |
-| Validated at ingest | optional; any string. Blank lands NOTHING and the column's own DEFAULT 'default' stands in — which is a value and not an absence, so the landing reports it as a substitution rather than leaving the cell silent (T2). |
+| Read by the engine | `project_map.py::_build_customers -> Customer.segment` |
+| Transform | names the `fill_rate_segment_<segment>` KPIs of P-C.2 and the key of its `sla_tiers` floors |
+| When NULL, the engine uses | default |
+| Validated at ingest | any text |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> DEFAULT 'default' is production's own default, adopted rather than chosen. It is a value, not an absence, and a later reader must not treat it as "unsegmented" without saying so at the point of display (§5 T2). DECLARED IN WP 6.2 (§4 D94), which is what closed the blank above rather than the trace alone. `p_c2_customer_allocation.data_requirements` named one field — `outbound_logistics.volume` — while reading this column and `priority_weight` on every run, so `consumed_by: null` here had nothing to contradict it. The requirement is declared now, at level `defaulted` because `Customer` carries a default, and the gate that fell out of it is the inverse of the one `contract:generate` already enforces: an IMPLEMENTED policy's declared data requirement may not be `consumed_by: null` in the sidecar. TRACED IN WP 6.2 (§4 D69). This is the column whose absence was silent in a second way: `P-C.2`'s `sla_tiers` guarantees a fill floor PER SEGMENT, and the mapper gave every customer the entity default `"default"`, so no tier could ever match and every floor was 0.0. The engine already warned (`unknown_sla_segment` in P-C.2's feasibility) — the warning named the symptom while nothing named the cause, because the segments it compared against were a constant.
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | `default`: all customers without a group share this one | `default` | — |
+
+> Traced and declared in WP 6.2 (§4 D69, D94). `DEFAULT 'default'` is the column's own default, a value and not an absence. No CHECK: the vocabulary is the user's own.
 
 ### `priority_weight`
 
-Relative allocation priority when demand exceeds supply. Dimensionless and relative — only the RATIO between two customers means anything, so a row at 1.0 is not "one unit" of anything.
+Who is served first when stock is short: the customer with the higher number gets everything it ordered before the next one gets anything. It counts only when the allocation rule on the Policies page is `priority (row weights)` or `SLA tier (row targets)`, and a product has two or more customers.
 
 | | |
 |---|---|
@@ -154,34 +172,49 @@ Relative allocation priority when demand exceeds supply. Dimensionless and relat
 | Grain | `rate` |
 | Unit | dimensionless |
 | Added by | `20260916000003_adopt_customers_drop_product_code_map.sql` |
-| Read by the engine | `P-C.2 customer_allocation — Customer.priority_weight, the default priority of each of the customer's rows under the `priority` and `sla_tier` rules wherever the `priority_weights` param does not name the customer and no Customer-row override (`row_priority`, WP 14.3) does` |
-| When NULL, the engine uses | 1.0 (Customer.priority_weight's own default) — every customer equal, so the `priority` rule cannot order anything |
-| Validated at ingest | optional; >= 0. ZERO IS ALLOWED AND MEANS SOMETHING: only the ratio between two customers matters, so 0 is the lowest priority there is — served last, and only out of what is left. `exclusive_min` would reject a value the engine reads correctly. Blank lands nothing and the DEFAULT 1.0 stands in, which makes the `priority` rule inert for that customer. |
+| Read by the engine | `project_map.py::_build_customers -> Customer.priority_weight` |
+| Transform | a priority on the Customer row of the Policies page wins; customers are ordered by it, not given shares by it |
+| When NULL, the engine uses | 1.0 |
+| Validated at ingest | a number, 0 or more; 0 is served last |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> TRACED IN WP 6.2 (§4 D69), AND THE PREVIOUS NOTE'S REASON WAS FALSE. It read: "`scsim` has no customer-priority concept today … none of [the `P-C.x` policies] is implemented". `p_c2_customer_allocation` is `status: implemented` in the registry export and has always read `Customer.priority_weight`. What was true is the CONSEQUENCE — nothing reached it — but the cause was the mapper never loading this table, not an absent policy, and the stated reason sent the next reader to the blueprint instead of to `project_map.py`. The blank was still correct while it lasted: `from_project_data` built `Customer(id=c, name=c)` from the outbound arcs, so every customer arrived at 1.0 whatever this column held. The mapper now reads it. AND IT IS DECLARED SINCE WP 6.2 (§4 D94). The mapper reading a column is the hop; the registry DECLARING it is what every tool deriving "what the engine reads" was missing — this sidecar, `project_map`'s requirement list and WP 6.1's resolution-chain door 1 were all blind to a field the engine consumes on every run.
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | 1. Customers with the same number are served one after the other, not equally. Give them different numbers, or choose the allocation rule `fair share` | `default` | the priority cell of the Customer stage, on the Policies page |
+
+> Traced and declared in WP 6.2 (§4 D69, D94); per-row overrides since WP 14.3. Zero is a real value: the lowest priority there is.
 
 ### `sla_fill_floor_pct`
 
-The minimum fill rate the customer is contracted to receive, as a percentage. NULLABLE, and the null means "no contracted floor" — not zero. A reader that coerces it to 0 turns "unconstrained" into "no service required", which is D17's error in the other direction.
+The share of this customer's demand you promised to deliver, in per cent: 95 means 95%. It counts only when the allocation rule on the Policies page is `SLA tier (row targets)`. Every other rule ignores it.
 
 | | |
 |---|---|
 | Type | `numeric` |
 | Grain | `rate` |
-| Unit | dimensionless |
+| Unit | `per cent of the customer's demand` — fixed |
 | Added by | `20260916000003_adopt_customers_drop_product_code_map.sql` |
 | Read by the engine | `project_map.py::_build_customers -> Customer.sla_fill_floor_pct; P-C.2 customer_allocation — each of the customer's rows' default service target under the `sla_tier` rule` |
-| Transform | clamped 0-100 (warned); a Customer-row override on /policies (`sla_fill_floor_pct`) beats it for that row |
-| When NULL, the engine uses | no floor — the segment's `sla_tiers` floor applies, else none |
-| Validated at ingest | optional; 0-100 (a percentage of the row's demand). Blank lands nothing — no floor, not 0 |
+| Transform | a service target on the Customer row of the Policies page wins for that row |
+| When NULL, the engine uses | no promise |
+| Validated at ingest | a number from 0 to 100, so 95 for 95% |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> CONSUMED SINCE PLAN.md §24 WP 14.3 (§4 D284 c). The floor is per CUSTOMER × PRODUCT ROW now, not per segment, so this column is the default service target of each of the customer's rows under `sla_tier`, and the segment's `sla_tiers` floor applies only where it is empty. The question that kept it out — two customers of one segment disagreeing — has no answer to invent once the floor belongs to the row. UPLOADABLE SINCE WP 14.3 too: the customers template withheld it on purpose while nothing read it (§4 D18), and offers it now that the engine does. Before WP 14.3: NOT TRACED — `Customer` had no field for it and the per-segment param could not hold a per-customer floor (§4 D69, D94).
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | no promise. That is not the same as 0 | `default` | — |
+
+> Read since PLAN.md §24 WP 14.3 (§4 D284 c), when the floor moved from the segment to the customer × product row.
 
 ### `updated_at`
 
-When the row was last modified. Server-stamped.
+When the row last changed. The system sets it.
 
 | | |
 |---|---|
@@ -195,7 +228,7 @@ When the row was last modified. Server-stamped.
 
 ### `created_at`
 
-When the row was first inserted. Server-stamped.
+When the row was first added. The system sets it.
 
 | | |
 |---|---|
@@ -209,7 +242,7 @@ When the row was first inserted. Server-stamped.
 
 ### `ingest_run_id`
 
-The ingestion run that last wrote this row (WP 6.2, §4 D108), and through it the file, the uploader and who approved the promotion. NULL for every row that predates the CSV landing path — and on THIS table that is every row written before `20260919000001`, because until then nothing in the product wrote it at all: the only way a row got here was a hand at the database. A null means the provenance is unknown, never that there was none.
+The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown.
 
 | | |
 |---|---|
@@ -222,9 +255,11 @@ The ingestion run that last wrote this row (WP 6.2, §4 D108), and through it th
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Set by `ingest_apply_run` and by nothing else (WP 3.3).
+
 ### `source_row_id`
 
-The tier-1 staged row this was promoted from (WP 6.2). Its `source_row_number` is the physical line of the uploaded file, header = line 1, so a person can be shown the LINE rather than told a file name. `ON DELETE SET NULL` and DEFERRABLE, because staging dies with its run and a customer belongs to the project rather than to the run.
+The line of the uploaded file this row came from. Blank when that upload was deleted.
 
 | | |
 |---|---|
@@ -236,8 +271,10 @@ The tier-1 staged row this was promoted from (WP 6.2). Its `source_row_number` i
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> The tier-1 staged row; its `source_row_number` is the physical line, header = line 1 (WP 3.3). `ON DELETE SET NULL` and DEFERRABLE, because staging is deleted with its run and the row belongs to the project.
+
 ---
 
-*Generated from data contract `943918c2831c`, engine `0.8.3`,
+*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
 sidecar `supabase/contract/customers.contract.yaml`, table created by `20260916000003_adopt_customers_drop_product_code_map.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

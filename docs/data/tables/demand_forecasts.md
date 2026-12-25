@@ -9,7 +9,9 @@
 
 **Tier 2** — canonical — the only tier humans edit · owned by `data-ingestion` · `public.demand_forecasts`
 
-**One row is** One forecast BUCKET of one customer × product row: from `period_start`, for one week or one calendar month, this customer is expected to take `quantity` of this product (PLAN.md §24 WP 14.2, ADR 0002 decisions 2 and 7). A series is the row's buckets in date order. The plan reads it as the centre of the row's weekly demand; the simulated world draws actual demand around it.
+**One row is** One customer, one product and one period: from `period_start`, for one week or one calendar month, this customer is expected to take `quantity` of this product.
+
+One row is one forecast BUCKET (PLAN.md §24 WP 14.2, ADR 0002 decisions 2 and 7), and a series is the row's buckets in date order. The plan reads it as the centre of the row's weekly demand; the simulated world draws actual demand around it.
 
 ## Uniqueness
 
@@ -64,25 +66,25 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate row identifier. Carries no meaning and joins to nothing. |
-| `project_id` | — | `uuid` | — | — | The project this bucket belongs to. Every read is scoped by it. |
-| `customer_id` | `customer_id` | `text` | — | **yes** | The customer, spelled as `outbound_logistics.customer_id` spells it — the bucket belongs to that outbound row. |
-| `product_id` | `product_id` | `text` | — | **yes** | The finished product, spelled as `outbound_logistics.product_id` spells it. |
-| `period_start` | `period_start` | `date` | — | **yes** | The first day of the bucket. The project's EARLIEST `period_start` is simulated week 0; simulated week w is the seven days starting w·7 days later. |
-| `time_unit` | `time_unit` | `text` | — | no | How long the bucket is: `week` or `month` (a calendar month from `period_start`). Blank means week. Kept AS UPLOADED — unlike a lane's `time_unit` it is not rewritten at promotion, because it is the bucket's length and the spread below needs it. |
-| `quantity` | `quantity` | `numeric` | `units over the bucket` *(from `time_unit`)* | **yes** | How much the customer is forecast to take over the WHOLE bucket — 1 000 for a month is 1 000 over that month. Spread evenly over the bucket's days at promotion (decision 7) into `weekly_quantity`; nothing reads this column as a rate. |
-| `period_end` | — | `date` | — | — | The bucket's EXCLUSIVE end: `period_start` + 1 week, or + 1 calendar month. Server-computed at promotion; never uploaded. |
-| `weekly_quantity` | — | `numeric` | `units per week` | — | The bucket's quantity spread evenly over its own days, as a weekly rate: quantity × 7 / days in the bucket (decision 7). A 30-day month of 1 000 units is 233.33 per week. Server-computed at promotion; the only quantity the run reads. |
-| `ingest_run_id` | — | `uuid` | — | — | The ingestion run that last wrote this row, and through it the file, the uploader and who approved the promotion. Set by `ingest_apply_run` and by nothing else. |
-| `source_row_id` | — | `uuid` | — | — | The tier-1 staged row this was promoted from; its `source_row_number` is the physical line of the uploaded file. `ON DELETE SET NULL`, DEFERRABLE. |
-| `created_at` | — | `timestamp with time zone` | — | — | When the row was inserted. Server-set. |
-| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. Server-set. |
+| `id` 🔑 | — | `uuid` | — | — | The row's internal number. It means nothing outside the system. |
+| `project_id` | — | `uuid` | — | — | The project this forecast belongs to. The system sets it from the project you upload into. |
+| `customer_id` | `customer_id` | `text` | — | **yes** | The customer's code, spelled as in the outbound file. |
+| `product_id` | `product_id` | `text` | — | **yes** | The finished product's code, spelled as in the outbound file. |
+| `period_start` | `period_start` | `date` | — | **yes** | The first day of the period. The earliest date in the whole project counts as week 0 of the simulation; week 1 starts seven days later, and so on. |
+| `time_unit` | `time_unit` | `text` | — | no | How long the period is: `week` or `month`. A month is a calendar month from `period_start`. |
+| `quantity` | `quantity` | `numeric` | `units over the whole period` *(from `time_unit`)* | **yes** | How much the customer is expected to take over the whole period: 1000 with `month` means 1000 over that month. When you promote the upload, the system spreads it evenly over the days of the period. |
+| `period_end` | — | `date` | — | — | The day after the period ends: `period_start` plus one week or one calendar month. The system works it out when you promote the upload. |
+| `weekly_quantity` | — | `numeric` | `units per week` | — | The quantity as a weekly rate: `quantity` × 7 ÷ the number of days in the period. 1000 over a month of 30 days is 233.33 per week. The system works it out when you promote the upload. A run reads this value, not `quantity`. |
+| `ingest_run_id` | — | `uuid` | — | — | The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. |
+| `source_row_id` | — | `uuid` | — | — | The line of the uploaded file this row came from. Blank when that upload was deleted. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the row was first added. The system sets it. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. The system sets it. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate row identifier. Carries no meaning and joins to nothing.
+The row's internal number. It means nothing outside the system.
 
 | | |
 |---|---|
@@ -96,7 +98,7 @@ Surrogate row identifier. Carries no meaning and joins to nothing.
 
 ### `project_id`
 
-The project this bucket belongs to. Every read is scoped by it.
+The project this forecast belongs to. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -107,12 +109,12 @@ The project this bucket belongs to. Every read is scoped by it.
 | References | `public.projects(id)` ON DELETE CASCADE |
 | Read by the engine | `datamap.py::load_project_data -> per-project fetch` |
 | Transform | filter, never read as a value |
-| Validated at ingest | set from the selected project, never from the CSV |
+| Validated at ingest | set from the project; a file may not contain it |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `customer_id`
 
-The customer, spelled as `outbound_logistics.customer_id` spells it — the bucket belongs to that outbound row.
+The customer's code, spelled as in the outbound file.
 
 | | |
 |---|---|
@@ -121,13 +123,13 @@ The customer, spelled as `outbound_logistics.customer_id` spells it — the buck
 | Unit | dimensionless |
 | Added by | `20261003000001_demand_per_row.sql` |
 | Read by the engine | `datamap.py::forecast_series -> OutboundArc.forecast of the matching (product, customer) row` |
-| Transform | str() |
-| Validated at ingest | non-empty |
+| Transform | used as typed, without spaces at the ends |
+| Validated at ingest | a customer code; it may not be blank |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `product_id`
 
-The finished product, spelled as `outbound_logistics.product_id` spells it.
+The finished product's code, spelled as in the outbound file.
 
 | | |
 |---|---|
@@ -136,13 +138,13 @@ The finished product, spelled as `outbound_logistics.product_id` spells it.
 | Unit | dimensionless |
 | Added by | `20261003000001_demand_per_row.sql` |
 | Read by the engine | `datamap.py::forecast_series -> OutboundArc.forecast of the matching (product, customer) row` |
-| Transform | str() |
-| Validated at ingest | non-empty |
+| Transform | used as typed, without spaces at the ends |
+| Validated at ingest | a product code; it may not be blank |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `period_start`
 
-The first day of the bucket. The project's EARLIEST `period_start` is simulated week 0; simulated week w is the seven days starting w·7 days later.
+The first day of the period. The earliest date in the whole project counts as week 0 of the simulation; week 1 starts seven days later, and so on.
 
 | | |
 |---|---|
@@ -152,12 +154,12 @@ The first day of the bucket. The project's EARLIEST `period_start` is simulated 
 | Added by | `20261003000001_demand_per_row.sql` |
 | Read by the engine | `datamap.py::forecast_series -> which simulated weeks the bucket covers` |
 | Transform | days since the project's earliest period_start |
-| Validated at ingest | a calendar date written YYYY-MM-DD |
+| Validated at ingest | a date written YYYY-MM-DD, such as 2026-01-05 |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `time_unit`
 
-How long the bucket is: `week` or `month` (a calendar month from `period_start`). Blank means week. Kept AS UPLOADED — unlike a lane's `time_unit` it is not rewritten at promotion, because it is the bucket's length and the spread below needs it.
+How long the period is: `week` or `month`. A month is a calendar month from `period_start`.
 
 | | |
 |---|---|
@@ -175,20 +177,22 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| blank | a one-week bucket | `default` | — |
+| blank | `week` | `default` | — |
+
+> Kept as uploaded. Unlike a lane's `time_unit` it is not rewritten at promotion, because it is the bucket's length and the calendar spread needs it.
 
 ### `quantity`
 
-How much the customer is forecast to take over the WHOLE bucket — 1 000 for a month is 1 000 over that month. Spread evenly over the bucket's days at promotion (decision 7) into `weekly_quantity`; nothing reads this column as a rate.
+How much the customer is expected to take over the whole period: 1000 with `month` means 1000 over that month. When you promote the upload, the system spreads it evenly over the days of the period.
 
 | | |
 |---|---|
 | Type | `numeric`, `NOT NULL` |
 | Grain | `rate` |
-| Unit | `units over the bucket` — column, named by `time_unit` |
+| Unit | `units over the whole period` — column, named by `time_unit` |
 | Added by | `20261003000001_demand_per_row.sql` |
 | Read by the engine | `demand_forecast_spread() -> weekly_quantity` |
-| Validated at ingest | numeric >= 0 |
+| Validated at ingest | a number, 0 or more |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Resolution** — how a value is decided when more than one source could supply one.
@@ -207,7 +211,7 @@ A forecast is the user's statement of what they expect; it is not estimated here
 
 ### `period_end`
 
-The bucket's EXCLUSIVE end: `period_start` + 1 week, or + 1 calendar month. Server-computed at promotion; never uploaded.
+The day after the period ends: `period_start` plus one week or one calendar month. The system works it out when you promote the upload.
 
 | | |
 |---|---|
@@ -216,12 +220,12 @@ The bucket's EXCLUSIVE end: `period_start` + 1 week, or + 1 calendar month. Serv
 | Unit | dimensionless |
 | Added by | `20261003000001_demand_per_row.sql` |
 | Read by the engine | `datamap.py::forecast_series -> which days the bucket covers` |
-| Validated at ingest | computed by demand_forecast_spread() |
+| Validated at ingest | worked out by the system |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `weekly_quantity`
 
-The bucket's quantity spread evenly over its own days, as a weekly rate: quantity × 7 / days in the bucket (decision 7). A 30-day month of 1 000 units is 233.33 per week. Server-computed at promotion; the only quantity the run reads.
+The quantity as a weekly rate: `quantity` × 7 ÷ the number of days in the period. 1000 over a month of 30 days is 233.33 per week. The system works it out when you promote the upload. A run reads this value, not `quantity`.
 
 | | |
 |---|---|
@@ -231,12 +235,12 @@ The bucket's quantity spread evenly over its own days, as a weekly rate: quantit
 | Added by | `20261003000001_demand_per_row.sql` |
 | Read by the engine | `datamap.py::forecast_series -> the daily rate weekly_quantity / 7 over the bucket's days` |
 | Transform | summed per simulated week over the days that week shares with the bucket |
-| Validated at ingest | computed by demand_forecast_spread() |
+| Validated at ingest | worked out by the system |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `ingest_run_id`
 
-The ingestion run that last wrote this row, and through it the file, the uploader and who approved the promotion. Set by `ingest_apply_run` and by nothing else.
+The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown.
 
 | | |
 |---|---|
@@ -249,9 +253,11 @@ The ingestion run that last wrote this row, and through it the file, the uploade
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Set by `ingest_apply_run` and by nothing else (WP 3.3).
+
 ### `source_row_id`
 
-The tier-1 staged row this was promoted from; its `source_row_number` is the physical line of the uploaded file. `ON DELETE SET NULL`, DEFERRABLE.
+The line of the uploaded file this row came from. Blank when that upload was deleted.
 
 | | |
 |---|---|
@@ -263,9 +269,11 @@ The tier-1 staged row this was promoted from; its `source_row_number` is the phy
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> The tier-1 staged row; its `source_row_number` is the physical line, header = line 1 (WP 3.3). `ON DELETE SET NULL` and DEFERRABLE, because staging is deleted with its run and the row belongs to the project.
+
 ### `created_at`
 
-When the row was inserted. Server-set.
+When the row was first added. The system sets it.
 
 | | |
 |---|---|
@@ -279,7 +287,7 @@ When the row was inserted. Server-set.
 
 ### `updated_at`
 
-When the row last changed. Server-set.
+When the row last changed. The system sets it.
 
 | | |
 |---|---|
@@ -299,6 +307,6 @@ When the row last changed. Server-set.
 
 ---
 
-*Generated from data contract `943918c2831c`, engine `0.8.3`,
+*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
 sidecar `supabase/contract/demand_forecasts.contract.yaml`, table created by `20261003000001_demand_per_row.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

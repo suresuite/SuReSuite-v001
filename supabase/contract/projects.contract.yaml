@@ -308,20 +308,20 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Whether the project's data was uploaded and curated by a user
-      (`curated`) or generated for demonstration (`synthetic`).
+      A label the creator of the project chose: `curated` or `uncurated`. It changes
+      nothing in the application; it tells colleagues how carefully the data was
+      checked.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions:
-      - when: not supplied at insert
-        value: "'curated'"
-        provenance: default
-        visible_as: >-
-          nothing distinguishes the two in an export today. A synthetic project
-          whose flag defaulted to 'curated' is indistinguishable from a real one
-          downstream — the §5 T3 blind spot this column exists to prevent, not
-          yet closed.
-    ingest: {csv_header: null, required: false, validate: curated or synthetic}
+      - when: "it is not given when the project is created"
+        value: "`curated`"
+        provenance: "default"
+        visible_as: null
+    ingest:
+      csv_header: null
+      required: false
+      validate: "curated or uncurated"
     surfaces: []
     resolution: null
   simulation_start:

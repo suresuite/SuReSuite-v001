@@ -9,7 +9,9 @@
 
 **Tier 2** — canonical — the only tier humans edit · owned by `data-ingestion` · `public.outbound_logistics`
 
-**One row is** One demand arc as the user uploaded it: this customer buys this product from this plant, at this price and lead time, in this volume. UNIQUE on `natural_key_intended` since WP 3.3 (`20260916000018`): a second upload of the same arc UPDATES it rather than adding a row (D5 closed).
+**One row is** One customer and one product: how much of this product the customer takes, and at what price.
+
+UNIQUE on `natural_key_intended` since WP 3.3 (`20260916000018`): a second upload of the same arc UPDATES it rather than adding a row, and the promotion is the upsert that does so (D5 closed).
 
 ## Uniqueness
 
@@ -92,30 +94,30 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate row identifier. Carries no meaning and joins to nothing. |
-| `project_id` | — | `uuid` | — | — | The project this row belongs to. Every read is scoped by it. |
-| `plant_name` | — | `text` | — | — | The focal plant this row belongs to, by NAME. A displayable string used as a join key — the thing invariant G1 forbids; WP 2.1/3.3 replace it with a uuid. |
-| `customer_id` | `customer_id` | `text` | — | **yes** | The customer's code as the user's own systems spell it. |
-| `product_id` | `product_id` | `text` | — | **yes** | The finished product's code as the user's own systems spell it. Joins to products and the BOM. |
-| `volume` | `volume` | `numeric` | `units per time_unit` *(from `time_unit`)* | **yes** | How much of this product the customer takes over one `time_unit`. A RATE, not a quantity — two rows are only comparable after both are converted to the same period. |
-| `time_unit` | `time_unit` | `text` | — | no | The period `volume` is quoted over — day, week, month, quarter, year — and, since WP 14.2, the period of the row's `demand_mean`, `demand_min` and `demand_max` too. It says nothing about `expected_lead_time`. |
-| `expected_lead_time` | `expected_lead_time` | `numeric` | `weeks` | **yes** | How long the customer expects to wait for this product. The contract fixes the unit at WEEKS; `time_unit` does not apply to it. |
-| `unit_price` | `unit_price` | `numeric` | `currency per unit of product` | **yes** | What the customer pays for one unit of this product. |
-| `created_at` | — | `timestamp with time zone` | — | — | When the row was inserted. Server-set. |
-| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. Server-set. |
-| `ingest_run_id` | — | `uuid` | — | — | The ingestion run that last wrote this row (WP 3.3), and through it the project, the source kind and who approved the promotion. NULL for every row that predates the CSV landing path, and for rows whose run has since been deleted — a null here means the provenance is UNKNOWN, never that there was none. Set by `ingest_apply_run` and by nothing else. |
-| `source_row_id` | — | `uuid` | — | — | The tier-1 staged row this was promoted from (WP 3.3). Its `source_row_number` is the physical line of the uploaded file, header = line 1, so a person can be shown the line rather than told a file name — which is what extends A4 down to the source. `ON DELETE SET NULL` and DEFERRABLE: staging is deleted with its run, and a canonical row belongs to the project rather than to the run that last wrote it. |
-| `demand_distribution` | `demand_distribution` | `text` | — | no | The SHAPE of this customer × product row's weekly demand — deterministic, normal, triangular, triangular_av or poisson (PLAN.md §24 WP 14.2, ADR 0002 decision 2). Blank: the row takes its product's distribution, scaled by its share of the product's volume, which is how every project ran before Phase 14. |
-| `demand_mean` | `demand_mean` | `numeric` | `units per time_unit` *(from `time_unit`)* | no | This row's mean demand — the MODE for a triangular row, as `products.demand_mean` is a product's. A RATE in the row's `time_unit`, weekly after promotion. With a forecast series it is the value the plan uses past the series' end. |
-| `demand_variation` | `demand_variation` | `numeric` | `dimensionless — read by the distribution` | no | How much the row's weekly demand varies, READ BY ITS DISTRIBUTION: for `normal` it is the coefficient of variation (σ = variation × centre); for `triangular_av` it is the ± fraction of the centre (0.3 → 70…130 around 100). Deterministic, poisson and triangular (whose bounds are explicit) ignore it. |
-| `demand_min` | `demand_min` | `numeric` | `units per time_unit` *(from `time_unit`)* | no | A triangular row's lower bound — a rate in the row's `time_unit`, weekly after promotion. Read by `triangular` only. |
-| `demand_max` | `demand_max` | `numeric` | `units per time_unit` *(from `time_unit`)* | no | A triangular row's upper bound — a rate in the row's `time_unit`, weekly after promotion. Read by `triangular` only. |
+| `id` 🔑 | — | `uuid` | — | — | The row's internal number. It means nothing outside the system. |
+| `project_id` | — | `uuid` | — | — | The project this row belongs to. The system sets it from the project you upload into. |
+| `plant_name` | — | `text` | — | — | The name of the project's plant. The system sets it from the project you upload into. |
+| `customer_id` | `customer_id` | `text` | — | **yes** | The customer's code. Spell it the same way in the customers file and in a demand forecast. |
+| `product_id` | `product_id` | `text` | — | **yes** | The finished product's code. Spell it the same way in the bill of materials and in the products file. |
+| `volume` | `volume` | `numeric` | `units per period (time_unit)` *(from `time_unit`)* | **yes** | How much of this product the customer takes in one period. The period is in `time_unit`, so 100 with `week` means 100 per week. The volumes decide each customer's share of a product. They also add up to the product's demand when the products file gives no `demand_mean`. |
+| `time_unit` | `time_unit` | `text` | — | no | The period of `volume`, `demand_mean`, `demand_min` and `demand_max`: `day`, `week`, `month`, `quarter` or `year`. It says nothing about `expected_lead_time`. |
+| `expected_lead_time` | `expected_lead_time` | `numeric` | `weeks` | **yes** | How long the customer expects to wait for this product, in weeks. The file must contain it, but a simulation run does not use it. |
+| `unit_price` | `unit_price` | `numeric` | `currency per unit of product` | **yes** | What this customer pays for one unit of this product. The rule that serves the best-paying customers first compares these prices. They also give the product its price when the products file has no `sell_price`. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the row was first added. The system sets it. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. The system sets it. |
+| `ingest_run_id` | — | `uuid` | — | — | The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. |
+| `source_row_id` | — | `uuid` | — | — | The line of the uploaded file this row came from. Blank when that upload was deleted. |
+| `demand_distribution` | `demand_distribution` | `text` | — | no | The shape of this customer's weekly demand for this product. `deterministic` is the same every week. `normal` varies around the average. `triangular_av` stays within a range around the average. `triangular` runs between a lowest and a highest value. `poisson` counts orders that arrive at random. |
+| `demand_mean` | `demand_mean` | `numeric` | `units per period (time_unit)` *(from `time_unit`)* | no | This row's average demand in one `time_unit`. For `triangular` it is the most likely demand instead. When you also uploaded a demand forecast for this customer and product, a run uses this value only after the forecast ends. |
+| `demand_variation` | `demand_variation` | `numeric` | `share of the average (0.2 = 20%)` | no | How much the demand varies. For `normal` it is the typical spread as a share of the average: 0.2 means 20%. For `triangular_av` it is the range around the average: 0.3 turns 100 into 70 to 130. The other shapes ignore it. |
+| `demand_min` | `demand_min` | `numeric` | `units per period (time_unit)` *(from `time_unit`)* | no | The lowest demand in one `time_unit`. Only `triangular` reads it. Leave it blank for every other shape: a value there stops the check before a run. |
+| `demand_max` | `demand_max` | `numeric` | `units per period (time_unit)` *(from `time_unit`)* | no | The highest demand in one `time_unit`. Only `triangular` reads it. Leave it blank for every other shape: a value there stops the check before a run. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate row identifier. Carries no meaning and joins to nothing.
+The row's internal number. It means nothing outside the system.
 
 | | |
 |---|---|
@@ -129,7 +131,7 @@ Surrogate row identifier. Carries no meaning and joins to nothing.
 
 ### `project_id`
 
-The project this row belongs to. Every read is scoped by it.
+The project this row belongs to. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -140,12 +142,12 @@ The project this row belongs to. Every read is scoped by it.
 | References | `public.projects(id)` ON DELETE CASCADE |
 | Read by the engine | `datamap.py::rows -> per-project fetch` |
 | Transform | filter, never read as a value |
-| Validated at ingest | set from the selected project, never from the CSV |
+| Validated at ingest | set from the project; a file may not contain it |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `plant_name`
 
-The focal plant this row belongs to, by NAME. A displayable string used as a join key — the thing invariant G1 forbids; WP 2.1/3.3 replace it with a uuid.
+The name of the project's plant. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -154,7 +156,7 @@ The focal plant this row belongs to, by NAME. A displayable string used as a joi
 | Unit | dimensionless |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
 | Read by the engine | **not traced** |
-| Validated at ingest | must equal the project's plant_name — a trigger raises otherwise |
+| Validated at ingest | set from the project; a file may not contain it |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -162,11 +164,13 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| the CSV omits it | the selected project's `projects.plant_name` | `derived` | — |
+| always | the plant name in the project's settings | `derived` | — |
+
+> Joined on the plant's NAME, a displayable string — what `uuid-identity` (G1) forbids for organizations and projects; a trigger holds the name equal to the project's.
 
 ### `customer_id`
 
-The customer's code as the user's own systems spell it.
+The customer's code. Spell it the same way in the customers file and in a demand forecast.
 
 | | |
 |---|---|
@@ -174,14 +178,14 @@ The customer's code as the user's own systems spell it.
 | Grain | `identifier` |
 | Unit | dimensionless |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
-| Read by the engine | `project_map.py::_map_demand -> customer node id` |
-| Transform | str(); no trimming (D8) |
-| Validated at ingest | non-empty after trim — NOT enforced today (D8) |
+| Read by the engine | `project_map.py::from_project_data -> Customer.id` |
+| Transform | used as typed, without spaces at the ends |
+| Validated at ingest | a customer code; it may not be blank |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `product_id`
 
-The finished product's code as the user's own systems spell it. Joins to products and the BOM.
+The finished product's code. Spell it the same way in the bill of materials and in the products file.
 
 | | |
 |---|---|
@@ -189,25 +193,25 @@ The finished product's code as the user's own systems spell it. Joins to product
 | Grain | `identifier` |
 | Unit | dimensionless |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
-| Read by the engine | `project_map.py::_map_demand -> ProductRow lookup` |
-| Transform | str() |
-| Validated at ingest | non-empty after trim — NOT enforced today (D8) |
+| Read by the engine | `project_map.py::from_project_data -> Product.id` |
+| Transform | used as typed, without spaces at the ends |
+| Validated at ingest | a product code; it may not be blank |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `volume`
 
-How much of this product the customer takes over one `time_unit`. A RATE, not a quantity — two rows are only comparable after both are converted to the same period.
+How much of this product the customer takes in one period. The period is in `time_unit`, so 100 with `week` means 100 per week. The volumes decide each customer's share of a product. They also add up to the product's demand when the products file gives no `demand_mean`.
 
 | | |
 |---|---|
 | Type | `numeric` |
 | Grain | `rate` |
-| Unit | `units per time_unit` — column, named by `time_unit` |
+| Unit | `units per period (time_unit)` — column, named by `time_unit` |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
-| Read by the engine | `project_map.py::_map_demand -> demand mode when `products.demand_mean` is unset` |
-| Transform | rateToWeekly(volume, time_unit) — normalized to weeks |
-| When NULL, the engine uses | 0 (the arc carries no demand) |
-| Validated at ingest | numeric >= 0; blank becomes NULL, not 0 (D7) |
+| Read by the engine | `project_map.py::from_project_data -> CustomerLink.share, and Product.demand_mode when `products.demand_mean` is blank` |
+| Transform | converted to units per week when you promote the upload |
+| When NULL, the engine uses | 0: the row carries no demand |
+| Validated at ingest | a number, 0 or more; it may not be blank |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Resolution** — how a value is decided when more than one source could supply one.
@@ -224,7 +228,7 @@ Volume is what the user's own systems recorded. It is not estimated; it is the t
 
 ### `time_unit`
 
-The period `volume` is quoted over — day, week, month, quarter, year — and, since WP 14.2, the period of the row's `demand_mean`, `demand_min` and `demand_max` too. It says nothing about `expected_lead_time`.
+The period of `volume`, `demand_mean`, `demand_min` and `demand_max`: `day`, `week`, `month`, `quarter` or `year`. It says nothing about `expected_lead_time`.
 
 | | |
 |---|---|
@@ -232,10 +236,10 @@ The period `volume` is quoted over — day, week, month, quarter, year — and, 
 | Grain | `metadata` |
 | Unit | dimensionless |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
-| Read by the engine | `project_map.py::_duration_to_weeks (via UNIT_DAYS)` |
-| Transform | looked up in the one unit table |
-| When NULL, the engine uses | weekly |
-| Validated at ingest | one of day/week/month/quarter/year and their -ly spellings |
+| Read by the engine | `project_map.py::_rate_to_weekly (via the one unit table)` |
+| Transform | looked up in the one unit table; the upload refuses a spelling the table does not know |
+| When NULL, the engine uses | week |
+| Validated at ingest | a period: day, week, month, quarter or year, or a common spelling such as weekly; blank means week |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -243,7 +247,7 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| blank or unrecognised | treated as weekly | `default` | — |
+| blank | `week` | `default` | — |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -259,7 +263,7 @@ A unit is never estimated. Unrecognised or blank is read on a 7-day basis, i.e. 
 
 ### `expected_lead_time`
 
-How long the customer expects to wait for this product. The contract fixes the unit at WEEKS; `time_unit` does not apply to it.
+How long the customer expects to wait for this product, in weeks. The file must contain it, but a simulation run does not use it.
 
 | | |
 |---|---|
@@ -268,14 +272,14 @@ How long the customer expects to wait for this product. The contract fixes the u
 | Unit | `weeks` — fixed |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
 | Read by the engine | **not traced** |
-| Validated at ingest | numeric > 0 |
+| Validated at ingest | a number above 0 |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> NOT TRACED. `expected_lead_time` appears in no read in project_map.py or datamap.py — datamap's outbound projection selects product_id, customer_id, unit_price, volume, time_unit and nothing else, so the column never leaves the database. Recorded as null rather than guessed. It is a deletion candidate for this WP's gap check; do not delete it here.
+> Read by no projection in `project_map.py` or `datamap.py`: the column never leaves the database. Recorded as null rather than guessed; a deletion candidate since WP 1.2.
 
 ### `unit_price`
 
-What the customer pays for one unit of this product.
+What this customer pays for one unit of this product. The rule that serves the best-paying customers first compares these prices. They also give the product its price when the products file has no `sell_price`.
 
 | | |
 |---|---|
@@ -283,10 +287,10 @@ What the customer pays for one unit of this product.
 | Grain | `level` |
 | Unit | `currency per unit of product` — fixed |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
-| Read by the engine | `project_map.py::_map_demand -> ProductRow.sell_price when the master is unset; and (WP 14.3) CustomerLink.unit_price, the row's own price under `revenue_max` and in its fill rates` |
-| Transform | demand-weighted mean across this product's outbound arcs (the product's price); as is for the row's price, which a Customer-row `price` override beats |
-| When NULL, the engine uses | the engine's ENGINE_DEFAULT_PRICE |
-| Validated at ingest | numeric > 0 |
+| Read by the engine | `project_map.py::from_project_data -> CustomerLink.unit_price, and Product.unit_price when `products.sell_price` is blank` |
+| Transform | averaged over the product's rows, weighted by demand, when it stands in for the product's price; a price on the Customer row of the Policies page wins for that row |
+| When NULL, the engine uses | 1.0, when neither the products file nor any outbound row states a price |
+| Validated at ingest | a number above 0 |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -294,7 +298,7 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| `products.sell_price` is unset for this product | the demand-weighted mean of this product's outbound unit_price | `derived` | the effective-economics badge in /policies |
+| the product has no `sell_price` in the products file | the average of this product's outbound prices, weighted by demand | `derived` | the sell-price cell of the Focal plant stage, on the Policies page |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -312,7 +316,7 @@ hybrid is NULL because scsim has nowhere to put a spread: cost and unit_price ar
 
 ### `created_at`
 
-When the row was inserted. Server-set.
+When the row was first added. The system sets it.
 
 | | |
 |---|---|
@@ -326,7 +330,7 @@ When the row was inserted. Server-set.
 
 ### `updated_at`
 
-When the row last changed. Server-set.
+When the row last changed. The system sets it.
 
 | | |
 |---|---|
@@ -340,7 +344,7 @@ When the row last changed. Server-set.
 
 ### `ingest_run_id`
 
-The ingestion run that last wrote this row (WP 3.3), and through it the project, the source kind and who approved the promotion. NULL for every row that predates the CSV landing path, and for rows whose run has since been deleted — a null here means the provenance is UNKNOWN, never that there was none. Set by `ingest_apply_run` and by nothing else.
+The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown.
 
 | | |
 |---|---|
@@ -353,9 +357,11 @@ The ingestion run that last wrote this row (WP 3.3), and through it the project,
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Set by `ingest_apply_run` and by nothing else (WP 3.3).
+
 ### `source_row_id`
 
-The tier-1 staged row this was promoted from (WP 3.3). Its `source_row_number` is the physical line of the uploaded file, header = line 1, so a person can be shown the line rather than told a file name — which is what extends A4 down to the source. `ON DELETE SET NULL` and DEFERRABLE: staging is deleted with its run, and a canonical row belongs to the project rather than to the run that last wrote it.
+The line of the uploaded file this row came from. Blank when that upload was deleted.
 
 | | |
 |---|---|
@@ -367,9 +373,11 @@ The tier-1 staged row this was promoted from (WP 3.3). Its `source_row_number` i
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> The tier-1 staged row; its `source_row_number` is the physical line, header = line 1 (WP 3.3). `ON DELETE SET NULL` and DEFERRABLE, because staging is deleted with its run and the row belongs to the project.
+
 ### `demand_distribution`
 
-The SHAPE of this customer × product row's weekly demand — deterministic, normal, triangular, triangular_av or poisson (PLAN.md §24 WP 14.2, ADR 0002 decision 2). Blank: the row takes its product's distribution, scaled by its share of the product's volume, which is how every project ran before Phase 14.
+The shape of this customer's weekly demand for this product. `deterministic` is the same every week. `normal` varies around the average. `triangular_av` stays within a range around the average. `triangular` runs between a lowest and a highest value. `poisson` counts orders that arrive at random.
 
 | | |
 |---|---|
@@ -378,9 +386,9 @@ The SHAPE of this customer × product row's weekly demand — deterministic, nor
 | Unit | dimensionless |
 | Added by | `20261003000001_demand_per_row.sql` |
 | Read by the engine | `project_map.py::_row_demand_spec -> CustomerLink.demand_model` |
-| Transform | lower-cased; `triangularAV` spellings → triangular_av; an unknown value is warned and the row keeps its product's distribution |
-| When NULL, the engine uses | the product's distribution × the row's volume share |
-| Validated at ingest | one of deterministic, normal, triangular, triangular_av, poisson; blank lands nothing |
+| Transform | the Customer row on the Policies page wins, then this column, then the product's own shape |
+| When NULL, the engine uses | the product's own shape, scaled by this row's share of the product's volume |
+| Validated at ingest | one of deterministic, normal, triangular, triangular_av, poisson |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -388,66 +396,107 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| blank | the product's own distribution, scaled by the row's share of the product's outbound volume | `derived` | the Customer table's distribution cell on /policies |
+| blank | the product's own shape, from `demand_distribution` in the products file, scaled by this row's share of the product's volume | `derived` | the demand distribution cell of the Customer stage, on the Policies page |
+
+> PLAN.md §24 WP 14.2, ADR 0002 decision 2. The spelling `triangularAV` is accepted on the Policies page, not in a file.
 
 ### `demand_mean`
 
-This row's mean demand — the MODE for a triangular row, as `products.demand_mean` is a product's. A RATE in the row's `time_unit`, weekly after promotion. With a forecast series it is the value the plan uses past the series' end.
+This row's average demand in one `time_unit`. For `triangular` it is the most likely demand instead. When you also uploaded a demand forecast for this customer and product, a run uses this value only after the forecast ends.
 
 | | |
 |---|---|
 | Type | `numeric` |
 | Grain | `rate` |
-| Unit | `units per time_unit` — column, named by `time_unit` |
+| Unit | `units per period (time_unit)` — column, named by `time_unit` |
 | Added by | `20261003000001_demand_per_row.sql` |
 | Read by the engine | `project_map.py::_row_demand_spec -> CustomerLink.demand_mean` |
-| Transform | rateToWeekly(demand_mean, time_unit) — normalized to weeks at promotion |
-| Validated at ingest | numeric >= 0; blank lands nothing |
+| Transform | converted to units per week when you promote the upload; the Customer row on the Policies page wins |
+| When NULL, the engine uses | none: the demand then comes from the volumes, or from a demand forecast |
+| Validated at ingest | a number, 0 or more |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | nothing, as long as `demand_distribution` is blank too: the demand then comes from the volumes. With a shape named, the check before a run stops without it. A demand forecast for this row can take its place, except for `triangular` | `default` | the checks before a run |
+
+> PLAN.md §24 WP 14.2. The MODE for a triangular row, as `products.demand_mean` is a product's.
 
 ### `demand_variation`
 
-How much the row's weekly demand varies, READ BY ITS DISTRIBUTION: for `normal` it is the coefficient of variation (σ = variation × centre); for `triangular_av` it is the ± fraction of the centre (0.3 → 70…130 around 100). Deterministic, poisson and triangular (whose bounds are explicit) ignore it.
+How much the demand varies. For `normal` it is the typical spread as a share of the average: 0.2 means 20%. For `triangular_av` it is the range around the average: 0.3 turns 100 into 70 to 130. The other shapes ignore it.
 
 | | |
 |---|---|
 | Type | `numeric` |
 | Grain | `level` |
-| Unit | `dimensionless — read by the distribution` — fixed |
+| Unit | `share of the average (0.2 = 20%)` — fixed |
 | Added by | `20261003000001_demand_per_row.sql` |
 | Read by the engine | `project_map.py::_row_demand_spec -> CustomerLink.demand_variation` |
-| Validated at ingest | numeric >= 0; triangular_av needs <= 1; blank lands nothing |
+| Transform | the Customer row on the Policies page wins |
+| When NULL, the engine uses | none: `normal` and `triangular_av` need it |
+| Validated at ingest | a number, 0 or more; for triangular_av at most 1 |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | nothing, unless the shape is `normal` or `triangular_av`. Those need it. The check before a run stops without it | `default` | the checks before a run |
 
 ### `demand_min`
 
-A triangular row's lower bound — a rate in the row's `time_unit`, weekly after promotion. Read by `triangular` only.
+The lowest demand in one `time_unit`. Only `triangular` reads it. Leave it blank for every other shape: a value there stops the check before a run.
 
 | | |
 |---|---|
 | Type | `numeric` |
 | Grain | `rate` |
-| Unit | `units per time_unit` — column, named by `time_unit` |
+| Unit | `units per period (time_unit)` — column, named by `time_unit` |
 | Added by | `20261003000001_demand_per_row.sql` |
 | Read by the engine | `project_map.py::_row_demand_spec -> CustomerLink.demand_min` |
-| Transform | rateToWeekly(demand_min, time_unit) |
-| Validated at ingest | numeric >= 0; triangular only; blank lands nothing |
+| Transform | converted to units per week when you promote the upload; the Customer row on the Policies page wins |
+| When NULL, the engine uses | none: `triangular` needs it |
+| Validated at ingest | a number, 0 or more; only for triangular rows |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | nothing, unless the shape is `triangular`. That shape needs its lowest, most likely and highest demand. The check before a run stops without it | `default` | the checks before a run |
+
+> PLAN.md §24 WP 14.2.
 
 ### `demand_max`
 
-A triangular row's upper bound — a rate in the row's `time_unit`, weekly after promotion. Read by `triangular` only.
+The highest demand in one `time_unit`. Only `triangular` reads it. Leave it blank for every other shape: a value there stops the check before a run.
 
 | | |
 |---|---|
 | Type | `numeric` |
 | Grain | `rate` |
-| Unit | `units per time_unit` — column, named by `time_unit` |
+| Unit | `units per period (time_unit)` — column, named by `time_unit` |
 | Added by | `20261003000001_demand_per_row.sql` |
 | Read by the engine | `project_map.py::_row_demand_spec -> CustomerLink.demand_max` |
-| Transform | rateToWeekly(demand_max, time_unit) |
-| Validated at ingest | numeric >= 0; triangular only; blank lands nothing |
+| Transform | converted to units per week when you promote the upload; the Customer row on the Policies page wins |
+| When NULL, the engine uses | none: `triangular` needs it |
+| Validated at ingest | a number, 0 or more; only for triangular rows |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | nothing, unless the shape is `triangular`. That shape needs its lowest, most likely and highest demand. The check before a run stops without it | `default` | the checks before a run |
+
+> PLAN.md §24 WP 14.2.
 
 ## Indexes
 
@@ -459,6 +508,6 @@ A triangular row's upper bound — a rate in the row's `time_unit`, weekly after
 
 ---
 
-*Generated from data contract `943918c2831c`, engine `0.8.3`,
+*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
 sidecar `supabase/contract/outbound_logistics.contract.yaml`, table created by `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

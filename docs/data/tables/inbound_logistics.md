@@ -9,7 +9,9 @@
 
 **Tier 2** — canonical — the only tier humans edit · owned by `data-ingestion` · `public.inbound_logistics`
 
-**One row is** One supply arc as the user uploaded it: this supplier can deliver this material to this plant, at this price and lead time, in this volume. UNIQUE on `natural_key_intended` since WP 3.3 (`20260916000018`): a second upload of the same arc UPDATES it rather than adding a row, and the promotion is the upsert that does so (D5 closed).
+**One row is** One supplier and one material: this supplier can deliver this material to the plant, at this price, lead time and volume.
+
+UNIQUE on `natural_key_intended` since WP 3.3 (`20260916000018`): a second upload of the same arc UPDATES it rather than adding a row, and the promotion is the upsert that does so (D5 closed).
 
 ## Uniqueness
 
@@ -93,31 +95,31 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate row identifier. Carries no meaning and joins to nothing. |
-| `project_id` | — | `uuid` | — | — | The project this arc belongs to. Every read is scoped by it. |
-| `plant_name` | — | `text` | — | — | The focal plant receiving the material, by NAME. A displayable string used as a join key — the thing invariant G1 forbids; WP 2.1/3.3 replace it with a uuid. |
-| `supplier_id` | `supplier_id` | `text` | — | **yes** | The supplier's code as the user's own systems spell it. |
-| `material_id` | `material_id` | `text` | — | **yes** | The material's code as the user's own systems spell it. Joins to materials and the BOM. |
-| `volume` | `volume` | `numeric` | `units per time_unit` *(from `time_unit`)* | no | How much of this material the user buys from this supplier over one `time_unit`. A RATE, not a quantity — two rows are only comparable after both are converted to the same period. |
-| `time_unit` | `time_unit` | `text` | — | no | The period `volume` is quoted over — day, week, month, quarter, year. It describes the VOLUME only. It says nothing about `lead_time`. |
-| `lead_time` | `lead_time` | `numeric` | `weeks` *(from `lead_time_unit`)* | **yes** | How long this supplier takes to deliver this material. The contract fixes the unit at WEEKS; `time_unit` does not apply to it and never has. |
-| `unit_price` | `unit_price` | `numeric` | `currency per unit of material` | no | What one unit of this material costs from this supplier, delivered. |
-| `created_at` | — | `timestamp with time zone` | — | — | When the row was inserted. Server-set. |
-| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. Server-set. |
-| `lead_time_unit` | `lead_time_unit` | `text` | — | no | The period `lead_time` is quoted in — day, week, month, quarter or year. Blank means WEEKS, which is what the engine assumed before this column existed. Distinct from `time_unit`, which is the period `volume` is quoted over and has never applied to the lead time. |
-| `ingest_run_id` | — | `uuid` | — | — | The ingestion run that last wrote this row (WP 3.3), and through it the project, the source kind and who approved the promotion. NULL for every row that predates the CSV landing path, and for rows whose run has since been deleted — a null here means the provenance is UNKNOWN, never that there was none. Set by `ingest_apply_run` and by nothing else. |
-| `source_row_id` | — | `uuid` | — | — | The tier-1 staged row this was promoted from (WP 3.3). Its `source_row_number` is the physical line of the uploaded file, header = line 1, so a person can be shown the line rather than told a file name — which is what extends A4 down to the source. `ON DELETE SET NULL` and DEFERRABLE: staging is deleted with its run, and a canonical row belongs to the project rather than to the run that last wrote it. |
-| `lead_time_dist` | `lead_time_dist` | `text` | — | no | The SHAPE of this lane's lead time — deterministic, normal, lognormal, gamma, triangular or uniform (PLAN.md §26 WP 16.2, blueprint P-S.6). For deterministic, normal, lognormal and gamma, `lead_time` is the mean; a triangular or uniform lane IS its bounds, and its planning lead time is their mean. Blank: the material's shape (`materials.lead_time_dist`), else deterministic — how every lane ran before Phase 16. |
-| `lead_time_cv` | `lead_time_cv` | `numeric` | `coefficient of variation (dimensionless)` | no | How much this lane's lead time varies, as a coefficient of variation — read by normal, lognormal and gamma only (PLAN.md §26 WP 16.2). Bounded 0–1, as the engine bounds it. |
-| `lead_time_min` | `lead_time_min` | `numeric` | `weeks` *(from `lead_time_unit`)* | no | A triangular or uniform lane's shortest lead time — a duration in the lane's `lead_time_unit` (blank = weeks), the unit `lead_time` is quoted in; weeks after promotion. Read by triangular and uniform only (PLAN.md §26 WP 16.2). |
-| `lead_time_mode` | `lead_time_mode` | `numeric` | `weeks` *(from `lead_time_unit`)* | no | A triangular lane's most likely lead time — a duration in the lane's `lead_time_unit` (blank = weeks), the unit `lead_time` is quoted in; weeks after promotion. Read by triangular only (PLAN.md §26 WP 16.2). |
-| `lead_time_max` | `lead_time_max` | `numeric` | `weeks` *(from `lead_time_unit`)* | no | A triangular or uniform lane's longest lead time — a duration in the lane's `lead_time_unit` (blank = weeks), the unit `lead_time` is quoted in; weeks after promotion. Read by triangular and uniform only (PLAN.md §26 WP 16.2). |
+| `id` 🔑 | — | `uuid` | — | — | The row's internal number. It means nothing outside the system. |
+| `project_id` | — | `uuid` | — | — | The project this lane belongs to. The system sets it from the project you upload into. |
+| `plant_name` | — | `text` | — | — | The name of the project's plant. The system sets it from the project you upload into. |
+| `supplier_id` | `supplier_id` | `text` | — | **yes** | The supplier's code. Spell it the same way in the suppliers file. |
+| `material_id` | `material_id` | `text` | — | **yes** | The material's code. Spell it the same way in the bill of materials and in the materials file. |
+| `volume` | `volume` | `numeric` | `units per period (time_unit)` *(from `time_unit`)* | no | How much of this material you buy from this supplier in one period. The period is in `time_unit`, so 100 with `week` means 100 per week. The network views divide a material's flow between its suppliers by these volumes. A simulation run does not: you set each supplier's share on the Policies page. |
+| `time_unit` | `time_unit` | `text` | — | no | The period of `volume`: `day`, `week`, `month`, `quarter` or `year`. It says nothing about `lead_time`, which has its own unit column. |
+| `lead_time` | `lead_time` | `numeric` | `weeks` *(from `lead_time_unit`)* | **yes** | How long this supplier takes to deliver this material, from the order to its arrival. The unit is in `lead_time_unit`. A run works in whole weeks: it rounds the value and keeps it between 1 and 51 weeks. |
+| `unit_price` | `unit_price` | `numeric` | `currency per unit of material` | no | What one unit of this material costs from this supplier, delivered. The cheapest supplier of a material is its main supplier, unless you choose another one on the Policies page. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the row was first added. The system sets it. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. The system sets it. |
+| `lead_time_unit` | `lead_time_unit` | `text` | — | no | The unit of `lead_time` and of its three limits: `day`, `week`, `month`, `quarter` or `year`. |
+| `ingest_run_id` | — | `uuid` | — | — | The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. |
+| `source_row_id` | — | `uuid` | — | — | The line of the uploaded file this row came from. Blank when that upload was deleted. |
+| `lead_time_dist` | `lead_time_dist` | `text` | — | no | The shape of this lane's delivery time. `deterministic` means it always takes the same time. `normal`, `lognormal` and `gamma` vary around the average. `triangular` runs between a shortest and a longest time, with a most likely time in between. `uniform` makes every time between the shortest and the longest equally likely. |
+| `lead_time_cv` | `lead_time_cv` | `numeric` | `share of the average (0.2 = 20%)` | no | How much the delivery time varies, as a share of its average: 0.2 means a typical spread of 20%. Only `normal`, `lognormal` and `gamma` read it. |
+| `lead_time_min` | `lead_time_min` | `numeric` | `weeks` *(from `lead_time_unit`)* | no | The shortest delivery time, in `lead_time_unit`. Only `triangular` and `uniform` read it. |
+| `lead_time_mode` | `lead_time_mode` | `numeric` | `weeks` *(from `lead_time_unit`)* | no | The most likely delivery time, in `lead_time_unit`. Only `triangular` reads it. |
+| `lead_time_max` | `lead_time_max` | `numeric` | `weeks` *(from `lead_time_unit`)* | no | The longest delivery time, in `lead_time_unit`. Only `triangular` and `uniform` read it. A run accepts at most 51 weeks. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate row identifier. Carries no meaning and joins to nothing.
+The row's internal number. It means nothing outside the system.
 
 | | |
 |---|---|
@@ -131,7 +133,7 @@ Surrogate row identifier. Carries no meaning and joins to nothing.
 
 ### `project_id`
 
-The project this arc belongs to. Every read is scoped by it.
+The project this lane belongs to. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -142,12 +144,12 @@ The project this arc belongs to. Every read is scoped by it.
 | References | `public.projects(id)` ON DELETE CASCADE |
 | Read by the engine | `datamap.py::rows -> per-project fetch` |
 | Transform | filter, never read as a value |
-| Validated at ingest | set from the selected project, never from the CSV |
+| Validated at ingest | set from the project; a file may not contain it |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `plant_name`
 
-The focal plant receiving the material, by NAME. A displayable string used as a join key — the thing invariant G1 forbids; WP 2.1/3.3 replace it with a uuid.
+The name of the project's plant. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -156,7 +158,7 @@ The focal plant receiving the material, by NAME. A displayable string used as a 
 | Unit | dimensionless |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
 | Read by the engine | **not traced** |
-| Validated at ingest | must equal the project's plant_name — a trigger raises otherwise |
+| Validated at ingest | set from the project; a file may not contain it |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -164,11 +166,13 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| the CSV omits it | the selected project's `projects.plant_name` | `derived` | — |
+| always | the plant name in the project's settings | `derived` | — |
+
+> Joined on the plant's NAME, a displayable string — what `uuid-identity` (G1) forbids for organizations and projects; a trigger holds the name equal to the project's.
 
 ### `supplier_id`
 
-The supplier's code as the user's own systems spell it.
+The supplier's code. Spell it the same way in the suppliers file.
 
 | | |
 |---|---|
@@ -176,14 +180,14 @@ The supplier's code as the user's own systems spell it.
 | Grain | `identifier` |
 | Unit | dimensionless |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
-| Read by the engine | `project_map.py::_map_supply -> SupplierLink.supplier_id` |
-| Transform | str(); no trimming (D8) |
-| Validated at ingest | non-empty after trim — NOT enforced today (D8) |
+| Read by the engine | `project_map.py::from_project_data -> SupplierLink.supplier_id` |
+| Transform | used as typed, without spaces at the ends |
+| Validated at ingest | a supplier code; it may not be blank |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `material_id`
 
-The material's code as the user's own systems spell it. Joins to materials and the BOM.
+The material's code. Spell it the same way in the bill of materials and in the materials file.
 
 | | |
 |---|---|
@@ -191,25 +195,25 @@ The material's code as the user's own systems spell it. Joins to materials and t
 | Grain | `identifier` |
 | Unit | dimensionless |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
-| Read by the engine | `project_map.py::_map_supply -> SupplierLink.material_id` |
-| Transform | str(); arcs whose material is not in the BOM are dropped |
-| Validated at ingest | non-empty after trim — NOT enforced today (D8) |
+| Read by the engine | `project_map.py::from_project_data -> SupplierLink.material_id` |
+| Transform | a lane is left out of the run when its material is in neither the bill of materials nor the materials file |
+| Validated at ingest | a material code; it may not be blank |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `volume`
 
-How much of this material the user buys from this supplier over one `time_unit`. A RATE, not a quantity — two rows are only comparable after both are converted to the same period.
+How much of this material you buy from this supplier in one period. The period is in `time_unit`, so 100 with `week` means 100 per week. The network views divide a material's flow between its suppliers by these volumes. A simulation run does not: you set each supplier's share on the Policies page.
 
 | | |
 |---|---|
 | Type | `numeric` |
 | Grain | `rate` |
-| Unit | `units per time_unit` — column, named by `time_unit` |
+| Unit | `units per period (time_unit)` — column, named by `time_unit` |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
-| Read by the engine | `project_map.py::_map_supply -> supply-share weighting` |
-| Transform | rateToWeekly(volume, time_unit) — normalized to weeks |
-| When NULL, the engine uses | 0 (the arc carries no share) |
-| Validated at ingest | numeric >= 0; a blank cell lands NULL, never 0 (D7) — the arc carries no supply share |
+| Read by the engine | `project_map.py::from_project_data -> the weight of this lane's price when `materials.cost` is blank` |
+| Transform | converted to units per week when you promote the upload |
+| When NULL, the engine uses | no volume: this lane's price carries no weight in the material's average price |
+| Validated at ingest | a number, 0 or more |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -217,7 +221,7 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| the CSV cell is blank (the column lands NULL — optional since 2026-10-09) | 0 — the arc carries no supply share | `default` | the upload's per-row "defaulted" count on the review screen |
+| blank | no volume. A run can still order from this supplier. The network views give the lane no share of the material, and its price does not count when the material's cost is worked out from its lanes | `default` | — |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -233,7 +237,7 @@ Volume is what the user's own systems recorded. It is not estimated; it is the t
 
 ### `time_unit`
 
-The period `volume` is quoted over — day, week, month, quarter, year. It describes the VOLUME only. It says nothing about `lead_time`.
+The period of `volume`: `day`, `week`, `month`, `quarter` or `year`. It says nothing about `lead_time`, which has its own unit column.
 
 | | |
 |---|---|
@@ -241,10 +245,10 @@ The period `volume` is quoted over — day, week, month, quarter, year. It descr
 | Grain | `metadata` |
 | Unit | dimensionless |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
-| Read by the engine | `project_map.py::_duration_to_weeks (via UNIT_DAYS)` |
-| Transform | looked up in the one unit table |
-| When NULL, the engine uses | weekly |
-| Validated at ingest | one of day/week/month/quarter/year and their -ly spellings |
+| Read by the engine | `project_map.py::_rate_to_weekly (via the one unit table)` |
+| Transform | looked up in the one unit table; the upload refuses a spelling the table does not know |
+| When NULL, the engine uses | week |
+| Validated at ingest | a period: day, week, month, quarter or year, or a common spelling such as weekly; blank means week |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -252,7 +256,7 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| blank or unrecognised | treated as weekly | `default` | — |
+| blank | `week` | `default` | — |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -268,7 +272,7 @@ A unit is never estimated. Unrecognised or blank is read on a 7-day basis, i.e. 
 
 ### `lead_time`
 
-How long this supplier takes to deliver this material. The contract fixes the unit at WEEKS; `time_unit` does not apply to it and never has.
+How long this supplier takes to deliver this material, from the order to its arrival. The unit is in `lead_time_unit`. A run works in whole weeks: it rounds the value and keeps it between 1 and 51 weeks.
 
 | | |
 |---|---|
@@ -276,10 +280,10 @@ How long this supplier takes to deliver this material. The contract fixes the un
 | Grain | `level` |
 | Unit | `weeks` — column, named by `lead_time_unit` |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
-| Read by the engine | `project_map.py::_map_supply -> SupplierLink.lead_time_weeks` |
-| Transform | _duration_to_weeks(lead_time, lead_time_unit), then round and clamp to [1, 51] |
-| When NULL, the engine uses | 2 weeks, with a `warn` MappingWarning |
-| Validated at ingest | numeric > 0 |
+| Read by the engine | `project_map.py::from_project_data -> SupplierLink.lead_time_weeks` |
+| Transform | converted to weeks by `lead_time_unit`, rounded to whole weeks, kept between 1 and 51 |
+| When NULL, the engine uses | 2 weeks, for a row stored before the column became required |
+| Validated at ingest | a number above 0 |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **The engine calls this `recommended`.** Supplier lead time per sourcing arc — missing values default to 2 weeks.
@@ -291,7 +295,7 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| the column is NULL or zero | 2 weeks | `default` | MappingWarning on the run's mapping report |
+| it is blank or 0 in a row stored before the upload required it | 2 weeks | `default` | the run's Engine mapping report |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -309,7 +313,7 @@ The engine already supports this split and has since scsim was written: Supplier
 
 ### `unit_price`
 
-What one unit of this material costs from this supplier, delivered.
+What one unit of this material costs from this supplier, delivered. The cheapest supplier of a material is its main supplier, unless you choose another one on the Policies page.
 
 | | |
 |---|---|
@@ -317,10 +321,10 @@ What one unit of this material costs from this supplier, delivered.
 | Grain | `level` |
 | Unit | `currency per unit of material` — fixed |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
-| Read by the engine | `project_map.py::_map_supply -> SupplierLink.cost` |
-| Transform | float(); a value <= 0 is replaced, not rejected |
-| When NULL, the engine uses | 1.0, with a `warn` MappingWarning |
-| Validated at ingest | numeric >= 0; zero lands WITH A WARNING (the engine reads a zero price as 1.0, with a MappingWarning); a blank cell lands NULL and the same 1.0 default stands in |
+| Read by the engine | `project_map.py::from_project_data -> SupplierLink.cost` |
+| Transform | a price of 0 is read as 1.0 |
+| When NULL, the engine uses | 1.0 |
+| Validated at ingest | a number, 0 or more; 0 is accepted with a warning, because a run reads it as 1.0 |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **The engine calls this `recommended`.** Purchase cost per sourcing arc — a missing price defaults to 1.0 and distorts procurement spend.
@@ -332,8 +336,9 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| NULL, zero or negative | 1.0 | `default` | MappingWarning on the run's mapping report |
-| `materials.cost` is unset for this material | this arc's price contributes to the material's cost, weighted by this arc's volume share (its cheapest arc when no arc carries a volume) | `derived` | the effective-economics badge in /policies |
+| blank | 1.0 | `default` | the run's Engine mapping report |
+| it is 0 | 1.0 | `default` | the run's Engine mapping report |
+| the material has no `cost` in the materials file | this price counts towards the material's cost: the average of its lanes, weighted by volume, or the cheapest lane when none states a volume | `derived` | the cost cell of the Supplier stage, on the Policies page |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -351,7 +356,7 @@ hybrid is NULL because scsim has nowhere to put a spread: cost and unit_price ar
 
 ### `created_at`
 
-When the row was inserted. Server-set.
+When the row was first added. The system sets it.
 
 | | |
 |---|---|
@@ -365,7 +370,7 @@ When the row was inserted. Server-set.
 
 ### `updated_at`
 
-When the row last changed. Server-set.
+When the row last changed. The system sets it.
 
 | | |
 |---|---|
@@ -379,7 +384,7 @@ When the row last changed. Server-set.
 
 ### `lead_time_unit`
 
-The period `lead_time` is quoted in — day, week, month, quarter or year. Blank means WEEKS, which is what the engine assumed before this column existed. Distinct from `time_unit`, which is the period `volume` is quoted over and has never applied to the lead time.
+The unit of `lead_time` and of its three limits: `day`, `week`, `month`, `quarter` or `year`.
 
 | | |
 |---|---|
@@ -387,10 +392,10 @@ The period `lead_time` is quoted in — day, week, month, quarter or year. Blank
 | Grain | `metadata` |
 | Unit | dimensionless |
 | Added by | `20260915000002_lead_time_unit.sql` |
-| Read by the engine | `project_map.py::_map_supply -> _duration_to_weeks(arc.lead_time, arc.lead_time_unit)` |
-| Transform | looked up in the one unit table; an unknown value falls to a 7-day basis |
-| When NULL, the engine uses | weeks |
-| Validated at ingest | one of the units public.unit_days() knows — enforced by the column's CHECK constraint |
+| Read by the engine | `project_map.py::_duration_to_weeks` |
+| Transform | looked up in the one unit table; the upload refuses a spelling the table does not know |
+| When NULL, the engine uses | week |
+| Validated at ingest | a period: day, week, month, quarter or year, or a common spelling such as weekly; blank means week |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -398,7 +403,7 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| NULL or blank | weeks | `contract` | — |
+| blank | weeks | `contract` | — |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -416,7 +421,7 @@ A unit is never estimated. NULL means weeks, matching project_map.py::_duration_
 
 ### `ingest_run_id`
 
-The ingestion run that last wrote this row (WP 3.3), and through it the project, the source kind and who approved the promotion. NULL for every row that predates the CSV landing path, and for rows whose run has since been deleted — a null here means the provenance is UNKNOWN, never that there was none. Set by `ingest_apply_run` and by nothing else.
+The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown.
 
 | | |
 |---|---|
@@ -429,9 +434,11 @@ The ingestion run that last wrote this row (WP 3.3), and through it the project,
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Set by `ingest_apply_run` and by nothing else (WP 3.3).
+
 ### `source_row_id`
 
-The tier-1 staged row this was promoted from (WP 3.3). Its `source_row_number` is the physical line of the uploaded file, header = line 1, so a person can be shown the line rather than told a file name — which is what extends A4 down to the source. `ON DELETE SET NULL` and DEFERRABLE: staging is deleted with its run, and a canonical row belongs to the project rather than to the run that last wrote it.
+The line of the uploaded file this row came from. Blank when that upload was deleted.
 
 | | |
 |---|---|
@@ -443,9 +450,11 @@ The tier-1 staged row this was promoted from (WP 3.3). Its `source_row_number` i
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> The tier-1 staged row; its `source_row_number` is the physical line, header = line 1 (WP 3.3). `ON DELETE SET NULL` and DEFERRABLE, because staging is deleted with its run and the row belongs to the project.
+
 ### `lead_time_dist`
 
-The SHAPE of this lane's lead time — deterministic, normal, lognormal, gamma, triangular or uniform (PLAN.md §26 WP 16.2, blueprint P-S.6). For deterministic, normal, lognormal and gamma, `lead_time` is the mean; a triangular or uniform lane IS its bounds, and its planning lead time is their mean. Blank: the material's shape (`materials.lead_time_dist`), else deterministic — how every lane ran before Phase 16.
+The shape of this lane's delivery time. `deterministic` means it always takes the same time. `normal`, `lognormal` and `gamma` vary around the average. `triangular` runs between a shortest and a longest time, with a most likely time in between. `uniform` makes every time between the shortest and the longest equally likely.
 
 | | |
 |---|---|
@@ -454,9 +463,9 @@ The SHAPE of this lane's lead time — deterministic, normal, lognormal, gamma, 
 | Unit | dimensionless |
 | Added by | `20261004000003_lane_lead_time_spread.sql` |
 | Read by the engine | `project_map.py::_lane_lead_time_spread -> SupplierLink.lead_time_dist` |
-| Transform | lower-cased; an unknown value, or a shape missing a parameter it needs, is warned and the lane runs deterministic |
-| When NULL, the engine uses | the material's lead_time_dist, else deterministic |
-| Validated at ingest | one of deterministic, normal, lognormal, gamma, triangular, uniform — enforced by the column's CHECK constraint; blank lands nothing |
+| Transform | the Supplier row on the Policies page wins, then this column, then the material's own shape |
+| When NULL, the engine uses | the material's `lead_time_dist`, else deterministic |
+| Validated at ingest | one of deterministic, normal, lognormal, gamma, triangular, uniform |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -464,27 +473,39 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| blank | materials.lead_time_dist + lead_time_cv of the lane's material, else deterministic | `derived` | the Supplier table's lead-time distribution cell on /policies |
-| a shape whose parameters are missing or unusable | deterministic | `default` | MappingWarning on the run's mapping report |
+| blank | the material's own shape, from `lead_time_dist` in the materials file. If that is blank too, the delivery time never varies | `derived` | the lead-time distribution cell of the Supplier stage, on the Policies page |
+| the shape lacks a value it needs | `deterministic`: the delivery time never varies | `default` | the run's Engine mapping report |
+
+> PLAN.md §26 WP 16.2 (blueprint P-S.6); the column's CHECK constraint repeats the list.
 
 ### `lead_time_cv`
 
-How much this lane's lead time varies, as a coefficient of variation — read by normal, lognormal and gamma only (PLAN.md §26 WP 16.2). Bounded 0–1, as the engine bounds it.
+How much the delivery time varies, as a share of its average: 0.2 means a typical spread of 20%. Only `normal`, `lognormal` and `gamma` read it.
 
 | | |
 |---|---|
 | Type | `numeric` |
 | Grain | `level` |
-| Unit | `coefficient of variation (dimensionless)` — fixed |
+| Unit | `share of the average (0.2 = 20%)` — fixed |
 | Added by | `20261004000003_lane_lead_time_spread.sql` |
 | Read by the engine | `project_map.py::_lane_lead_time_spread -> SupplierLink.lead_time_cv` |
-| Transform | float(); the row's CV on /policies wins |
-| Validated at ingest | numeric 0–1 — enforced by the column's CHECK constraint; blank lands nothing |
+| Transform | the Supplier row on the Policies page wins, then this column, then the material's value |
+| When NULL, the engine uses | the material's `lead_time_cv`; without one the lane runs deterministic |
+| Validated at ingest | a number from 0 to 1 |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | the material's `lead_time_cv`. If that is blank too, the delivery time never varies, whatever the shape | `derived` | the run's Engine mapping report, when this lane names a shape that needs it |
+
+> PLAN.md §26 WP 16.2; bounded 0–1 by the column's CHECK constraint, as the engine bounds it.
 
 ### `lead_time_min`
 
-A triangular or uniform lane's shortest lead time — a duration in the lane's `lead_time_unit` (blank = weeks), the unit `lead_time` is quoted in; weeks after promotion. Read by triangular and uniform only (PLAN.md §26 WP 16.2).
+The shortest delivery time, in `lead_time_unit`. Only `triangular` and `uniform` read it.
 
 | | |
 |---|---|
@@ -493,13 +514,23 @@ A triangular or uniform lane's shortest lead time — a duration in the lane's `
 | Unit | `weeks` — column, named by `lead_time_unit` |
 | Added by | `20261004000003_lane_lead_time_spread.sql` |
 | Read by the engine | `project_map.py::_lane_lead_time_spread -> SupplierLink.lead_time_min_weeks` |
-| Transform | _duration_to_weeks(lead_time_min, lead_time_unit); the row's bound on /policies wins |
-| Validated at ingest | numeric >= 0; triangular and uniform only; min <= mode <= max — enforced by the column's CHECK constraint; blank lands nothing |
+| Transform | converted to weeks by `lead_time_unit`; the Supplier row on the Policies page wins |
+| When NULL, the engine uses | none: a shape that needs it runs deterministic |
+| Validated at ingest | a number, 0 or more, not above lead_time_mode or lead_time_max |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | nothing, unless the shape is `triangular` or `uniform`. That shape needs it: without it, the delivery time never varies | `default` | the run's Engine mapping report |
+
+> PLAN.md §26 WP 16.2; the column's CHECK constraint requires min <= mode <= max. A triangular or uniform lane plans on the mean of its bounds.
 
 ### `lead_time_mode`
 
-A triangular lane's most likely lead time — a duration in the lane's `lead_time_unit` (blank = weeks), the unit `lead_time` is quoted in; weeks after promotion. Read by triangular only (PLAN.md §26 WP 16.2).
+The most likely delivery time, in `lead_time_unit`. Only `triangular` reads it.
 
 | | |
 |---|---|
@@ -508,13 +539,23 @@ A triangular lane's most likely lead time — a duration in the lane's `lead_tim
 | Unit | `weeks` — column, named by `lead_time_unit` |
 | Added by | `20261004000003_lane_lead_time_spread.sql` |
 | Read by the engine | `project_map.py::_lane_lead_time_spread -> SupplierLink.lead_time_mode_weeks` |
-| Transform | _duration_to_weeks(lead_time_mode, lead_time_unit); the row's bound on /policies wins |
-| Validated at ingest | numeric >= 0; triangular only; min <= mode <= max — enforced by the column's CHECK constraint; blank lands nothing |
+| Transform | converted to weeks by `lead_time_unit`; the Supplier row on the Policies page wins |
+| When NULL, the engine uses | none: a shape that needs it runs deterministic |
+| Validated at ingest | a number, 0 or more, between lead_time_min and lead_time_max |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | nothing, unless the shape is `triangular`. That shape needs it: without it, the delivery time never varies | `default` | the run's Engine mapping report |
+
+> PLAN.md §26 WP 16.2; the column's CHECK constraint requires min <= mode <= max. A triangular or uniform lane plans on the mean of its bounds.
 
 ### `lead_time_max`
 
-A triangular or uniform lane's longest lead time — a duration in the lane's `lead_time_unit` (blank = weeks), the unit `lead_time` is quoted in; weeks after promotion. Read by triangular and uniform only (PLAN.md §26 WP 16.2).
+The longest delivery time, in `lead_time_unit`. Only `triangular` and `uniform` read it. A run accepts at most 51 weeks.
 
 | | |
 |---|---|
@@ -523,9 +564,19 @@ A triangular or uniform lane's longest lead time — a duration in the lane's `l
 | Unit | `weeks` — column, named by `lead_time_unit` |
 | Added by | `20261004000003_lane_lead_time_spread.sql` |
 | Read by the engine | `project_map.py::_lane_lead_time_spread -> SupplierLink.lead_time_max_weeks` |
-| Transform | _duration_to_weeks(lead_time_max, lead_time_unit); the row's bound on /policies wins |
-| Validated at ingest | numeric >= 0; triangular and uniform only; min <= mode <= max — enforced by the column's CHECK constraint; blank lands nothing |
+| Transform | converted to weeks by `lead_time_unit`; the Supplier row on the Policies page wins |
+| When NULL, the engine uses | none: a shape that needs it runs deterministic |
+| Validated at ingest | a number, 0 or more, not below lead_time_mode or lead_time_min |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| blank | nothing, unless the shape is `triangular` or `uniform`. That shape needs it: without it, the delivery time never varies | `default` | the run's Engine mapping report |
+
+> PLAN.md §26 WP 16.2; the column's CHECK constraint requires min <= mode <= max. A triangular or uniform lane plans on the mean of its bounds.
 
 ## Indexes
 
@@ -537,6 +588,6 @@ A triangular or uniform lane's longest lead time — a duration in the lane's `l
 
 ---
 
-*Generated from data contract `943918c2831c`, engine `0.8.3`,
+*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
 sidecar `supabase/contract/inbound_logistics.contract.yaml`, table created by `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

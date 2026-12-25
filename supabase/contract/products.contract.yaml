@@ -6,9 +6,8 @@ table: products
 tier: "2"
 schema_name: public
 grain: >-
-  One finished product in one project: the economics and the demand shape the
-  simulation reads for it. Where this row is silent the engine derives price
-  and demand from the outbound arcs.
+  One finished product: its price, its capacity, its demand, and how it is
+  fulfilled.
 ingest_dataset:
   # D55 — WP 3.2 left the three item masters writing tier 2 DIRECTLY, from the
   # browser to `bulk_upsert_products`, and the reason was not laziness: that RPC
@@ -72,7 +71,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The project this product belongs to. Half of the primary key.
+      The project this product belongs to. The system sets it from the project you
+      upload into.
     grain: identifier
     engine:
       consumed_by: "datamap.py::rows -> per-project fetch"
@@ -82,7 +82,7 @@ fields:
     ingest:
       csv_header: null
       required: false
-      validate: "set from the selected project, never from the CSV"
+      validate: "set from the project; a file may not contain it"
     surfaces: []
     resolution: null
   product_id:
@@ -90,18 +90,18 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The product's code as the user's own systems spell it. Joins to the BOM and
-      to every outbound arc that sells it.
+      The finished product's code. Spell it the same way in the bill of materials
+      and in the outbound file.
     grain: identifier
     engine:
-      consumed_by: "project_map.py::_map_products -> ProductRow.id"
-      transform: "str()"
+      consumed_by: "project_map.py::from_project_data -> Product.id"
+      transform: "used as typed, without spaces at the ends"
       missing_default: null
     substitutions: []
     ingest:
       csv_header: "product_id"
       required: true
-      validate: "non-empty; unique within the project"
+      validate: "a product code; it may not be blank"
       rule: {kind: text, blank: reject}
     surfaces: []
     resolution: null
@@ -109,22 +109,21 @@ fields:
     type: "text"
     unit: null
     unit_source: none
-    meaning: >-
-      A human-readable name for the product. Display only.
+    meaning: "A readable name. It is only shown; no calculation uses it."
     grain: metadata
     engine:
-      consumed_by: "project_map.py::_map_products -> Product.name"
-      transform: "str(name or product_id)"
-      missing_default: "the product_id itself"
+      consumed_by: "project_map.py::from_project_data -> Product.name"
+      transform: "the product's code stands in for a blank name"
+      missing_default: "the product's code"
     substitutions:
-      - when: "NULL or blank"
-        value: "the product_id"
-        provenance: default
+      - when: "blank"
+        value: "the product's code"
+        provenance: "default"
         visible_as: null
     ingest:
       csv_header: "name"
       required: false
-      validate: null
+      validate: "any text"
       rule: {kind: text, blank: 'null'}
     surfaces: []
     resolution:
@@ -141,23 +140,29 @@ fields:
     unit: "currency per unit of product"
     unit_source: fixed
     meaning: >-
-      What one unit of this product sells for. Where it is unset the engine uses
-      the demand-weighted mean of the outbound arcs' prices, which is usually what
-      the user means and is why leaving it blank is not an error.
+      What one unit of this product sells for. A run counts revenue and lost sales
+      at this price.
     grain: level
     engine:
-      consumed_by: "project_map.py::_map_products -> Product.unit_price"
-      transform: "float() when > 0"
-      missing_default: "the demand-weighted mean outbound unit_price, else ENGINE_DEFAULT_PRICE"
+      consumed_by: "project_map.py::from_project_data -> Product.unit_price"
+      transform: >-
+        the Focal plant row on the Policies page wins, then this column, then the
+        product's outbound prices
+      missing_default: >-
+        the average of the product's outbound prices, weighted by demand; 1.0 when
+        no outbound row states a price
     substitutions:
-      - when: "NULL or <= 0"
-        value: "demandWeightedSellPrice over this product's outbound arcs"
-        provenance: derived
-        visible_as: "the effective-economics badge in /policies"
+      - when: "blank"
+        value: >-
+          the average of this product's prices in the outbound file, weighted by
+          demand
+        provenance: "derived"
+        visible_as: >-
+          the sell-price cell of the Focal plant stage, on the Policies page
     ingest:
       csv_header: "sell_price"
       required: false
-      validate: "numeric > 0"
+      validate: "a number above 0"
       rule: {kind: numeric, exclusive_min: 0, blank: 'null'}
     surfaces: []
     resolution:
@@ -179,33 +184,41 @@ fields:
         in the other direction. As with materials.cost, the demand-weighted
         outbound mean is a visible substitution, not an estimate.
     note: >-
-      D21 in one line: the user types `sell_price`, the database column is
-      `sell_price`, and the engine's field is `unit_price`. The legacy docs led
-      with the engine's name, so a reader searching their own CSV for `unit_price`
-      found nothing. The manual leads with `sell_price`.
+      D21: the file and the database say `sell_price`, the engine's field is
+      `unit_price`. The manual leads with `sell_price`.
   production_capacity:
     type: "numeric"
     unit: "units per week"
     unit_source: fixed
     meaning: >-
-      How much of this product the plant can make per week. The canonical G4
-      example: when it is unset the engine invents a capacity generous enough that
-      capacity never binds, so an unset value silently turns off the constraint
-      the user thinks they are simulating.
+      The most units of this product the plant can make in one week. Fill it in when
+      you want to know whether the plant keeps up: the value that stands in for a
+      blank is usually too high to hold anything back.
     grain: rate
     engine:
-      consumed_by: "project_map.py::_map_products -> Product.production_capacity"
-      transform: "float() when > 0"
-      missing_default: "max(2 x demand, 1000) — a value chosen so the constraint never binds"
+      consumed_by: "project_map.py::from_project_data -> Product.production_capacity"
+      transform: >-
+        the Focal plant row on the Policies page wins, then this column, then the
+        policy's line capacity per day × 7 × utilisation
+      missing_default: >-
+        the policy's line capacity × 7 × utilisation cap (1000 × 7 × 85% = 5950 a
+        week); without one, max(2 × demand, 1000)
     substitutions:
-      - when: "NULL or <= 0"
-        value: "max(2 x demand, 1000)"
-        provenance: default
-        visible_as: "MappingWarning on the run's mapping report"
+      - when: "blank"
+        value: >-
+          5950 units per week: the standard line of 1000 units a day, used to 85%
+        provenance: "derived"
+        visible_as: >-
+          the capacity cell of the Focal plant stage on the Policies page, and the
+          run's Engine mapping report
+      - when: "it is blank and the policy states no line capacity either"
+        value: "twice the weekly demand, but at least 1000 units"
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
     ingest:
       csv_header: "production_capacity"
       required: false
-      validate: "numeric > 0"
+      validate: "a number above 0"
       rule: {kind: numeric, exclusive_min: 0, blank: 'null'}
     surfaces: []
     resolution:
@@ -226,27 +239,36 @@ fields:
         is chosen so the constraint never binds. Estimating it from output would
         do the same thing with more ceremony — output is bounded by demand, so the
         fitted capacity can never explain a shortage.
+    note: >-
+      The policy bundle's Zod defaults (1000 units a day, 85%) are stored in every
+      saved policy version, so the max(2 × demand, 1000) floor is reached only by a
+      run that carries no production policy.
   fulfillment_mode:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      Whether this product is made to order or made to stock. Decides whether the
-      simulation holds finished goods for it.
+      Whether the product is made to order (`mto`) or made to stock (`mts`). Only a
+      made-to-stock product keeps finished goods on the shelf.
     grain: metadata
     engine:
-      consumed_by: "project_map.py::_fulfillment_mode -> Product fulfillment mode"
-      transform: "resolved against the project's supply_chain_model; an unknown value warns rather than raising"
-      missing_default: "the project's supply_chain_model"
+      consumed_by: "project_map.py::_fulfillment_mode -> Product.fulfillment_mode"
+      transform: >-
+        the Focal plant row on the Policies page wins, then this column, then the
+        project's supply chain model
+      missing_default: "the project's supply chain model, else made to order"
     substitutions:
-      - when: "NULL or unrecognised"
-        value: "the project-level fulfillment strategy"
-        provenance: default
-        visible_as: "MappingWarning on the run's mapping report"
+      - when: "blank"
+        value: >-
+          the project's supply chain model, which is Make-To-Order unless you chose
+          another one
+        provenance: "default"
+        visible_as: >-
+          the fulfilment cell of the Focal plant stage, on the Policies page
     ingest:
       csv_header: "fulfillment_mode"
       required: false
-      validate: "mto or mts; ato is a reserved enum that hard-errors, eto/cto are UI labels only"
+      validate: "mto or mts"
       rule: {kind: enum, values: [mto, mts], blank: 'null'}
     surfaces: []
     resolution:
@@ -259,34 +281,36 @@ fields:
       note: >-
         Make-to-order or make-to-stock is a decision about how the business runs,
         not a quantity. Falls back to the project's fulfillment_strategy.
+    note: >-
+      `ato` is a reserved value that stops a run; `eto` and `cto` are labels on the
+      project form only.
   demand_distribution:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      The SHAPE of weekly demand for this product — constant, normal, triangular
-      and so on. What the user types here is `demand_distribution`; the engine
-      calls the resolved value `demand_model`. `normal` IS A REAL NORMAL since
-      engine 0.3.0 (PLAN.md §24 WP 14.1, ADR 0002 decision 8): N(mean, σ =
-      demand_cv × mean), negative draws set to 0 and counted on the run — before
-      it, `normal` ran as triangularAV with a mapping warning. A customer × product
-      row may state its own distribution on `outbound_logistics` (WP 14.2); this
-      product-level one is what a row that states none runs on, scaled by its
-      volume share.
+      The shape of this product's weekly demand. `deterministic` is the same every
+      week. `poisson` counts orders that arrive at random. `negbin` does the same
+      with larger swings. `triangular` runs between a lowest and a highest value. A
+      row of the outbound file can state its own shape instead.
     grain: metadata
     engine:
       consumed_by: "project_map.py::_resolve_demand_kind -> demand kind"
-      transform: "resolved against the scenario's demand_model; unknown values fall back"
-      missing_default: "the scenario's demand_model"
+      transform: "this column, then the scenario's demand shape, then triangular"
+      missing_default: >-
+        the scenario's demand shape: poisson in every scenario created in the
+        application
     substitutions:
-      - when: "NULL or unrecognised"
-        value: "the scenario's demand_model"
-        provenance: default
+      - when: "blank"
+        value: >-
+          the demand shape of the scenario, which is `poisson` in every scenario you
+          create in the application
+        provenance: "default"
         visible_as: null
     ingest:
       csv_header: "demand_distribution"
       required: false
-      validate: null
+      validate: "one of triangular, deterministic, poisson, negbin"
       rule: {kind: enum, values: [triangular, deterministic, poisson, negbin], blank: 'null'}
     surfaces: []
     resolution:
@@ -301,30 +325,33 @@ fields:
         distribution to believe is exactly the judgement the user is making. Falls
         back to the scenario's demand_model.
     note: >-
-      D21: CSV header `demand_distribution`, engine field `demand_model`. Recorded
-      both ways; the manual leads with the header.
+      The engine also has `normal` (PLAN.md §24 WP 14.1, ADR 0002 decision 8), but
+      this upload refuses it (§4 D285); an outbound row may state it. D21: the file
+      says `demand_distribution`, the engine's field is `demand_model`.
   demand_mean:
     type: "numeric"
     unit: "units per week"
     unit_source: fixed
     meaning: >-
-      Typical weekly demand for this product. The engine treats it as the MODE of
-      the demand distribution, not its arithmetic mean — a distinction that
-      matters the moment the distribution is skewed.
+      This product's average demand per week. For `triangular` it is the most likely
+      demand instead. It applies to outbound rows that state no demand of their own,
+      divided between them by volume.
     grain: rate
     engine:
-      consumed_by: "project_map.py::_map_products -> demand_mode"
-      transform: "float() when > 0; otherwise derived from the outbound arcs"
-      missing_default: "the weekly-normalized outbound volume for this product"
+      consumed_by: "project_map.py::from_project_data -> Product.demand_mode"
+      transform: >-
+        this column when it is above 0, else the product's outbound volumes added up
+      missing_default: "the product's outbound volumes, per week, added up"
     substitutions:
-      - when: "NULL or <= 0"
-        value: "sum of this product's outbound volumes, normalized to weeks"
-        provenance: derived
-        visible_as: "the effective-economics badge in /policies"
+      - when: "blank"
+        value: >-
+          the volumes of this product in the outbound file, per week, added up
+        provenance: "derived"
+        visible_as: null
     ingest:
       csv_header: "demand_mean"
       required: false
-      validate: "numeric > 0"
+      validate: "a number above 0"
       rule: {kind: numeric, exclusive_min: 0, blank: 'null'}
     surfaces: []
     resolution:
@@ -346,34 +373,30 @@ fields:
         forecast beats history, because a forecast is a decision about the future
         and history is not.
     note: >-
-      D21: CSV header `demand_mean`, engine field `demand_mode`. The rename is not
-      cosmetic — calling a mode a mean is a modelling claim. Both recorded.
+      D21: the file says `demand_mean`, the engine's field is `demand_mode`, because
+      a triangular product reads it as the mode.
   demand_cv:
     type: "numeric"
-    unit: "coefficient of variation (dimensionless)"
+    unit: "share of the average (0.2 = 20%)"
     unit_source: fixed
     meaning: >-
-      How much weekly demand varies — READ BY THE DISTRIBUTION (PLAN.md §24
-      WP 14.1): for `normal` it is the coefficient of variation (σ = cv × mean);
-      for `triangular` / `triangularAV` it is the ± fraction of the triangularAV
-      form, triangular(mean·(1−cv), mean, mean·(1+cv)), unless explicit
-      `demand_min` / `demand_max` are given; Poisson and deterministic ignore it.
-      The two readings are not interchangeable: 0.3 is σ = 30 % of the mean under
-      normal and a ±30 % range under triangular.
+      How much the weekly demand varies. For `triangular` it is the range around the
+      most likely demand: 0.3 turns 100 into 70 to 130. For `negbin` it is the
+      typical spread. `deterministic` and `poisson` ignore it.
     grain: level
     engine:
-      consumed_by: "project_map.py::_map_products -> demand cv"
-      transform: "float() when not None, else the scenario's demand_cv"
-      missing_default: "the scenario-level demand_cv"
+      consumed_by: "project_map.py::from_project_data -> Product.demand_cv"
+      transform: "this column, then the scenario's value, then 0.3"
+      missing_default: "0.3"
     substitutions:
-      - when: "NULL"
-        value: "the scenario's demand_cv"
-        provenance: default
-        visible_as: null
+      - when: "blank"
+        value: "0.3"
+        provenance: "default"
+        visible_as: "a warning you accept before the run starts"
     ingest:
       csv_header: "demand_cv"
       required: false
-      validate: "numeric >= 0"
+      validate: "a number, 0 or more"
       rule: {kind: numeric, min: 0, blank: 'null'}
     surfaces: []
     resolution:
@@ -392,119 +415,157 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The finished-goods inventory policy of an MTS product (PLAN.md §24 WP 14.4,
-      ADR 0002 decision 3): `base_stock` fills to S, `min_max` fills to S only when
-      the stock left after the week's demand is below s, `days_of_cover` fills to
-      D/7 × the projected weekly demand, so its target moves with the forecast.
-      NULL is base-stock with today's derived target. An MTO product holds no FG
-      stock and does not read it.
+      How the plant refills the finished-goods stock of a made-to-stock product.
+      `base_stock` fills the stock up to a target every week. `min_max` fills it up
+      only when the stock has fallen below a limit. `days_of_cover` keeps enough for
+      a number of days of expected demand. A made-to-order product ignores it.
     grain: level
     engine:
       consumed_by: "project_map.py::_resolve_fg -> Product.fg_policy (MTS)"
-      transform: "the Plant-stage override, else this; an incomplete min_max or days_of_cover runs as base_stock, warned"
+      transform: >-
+        the Focal plant row on the Policies page wins; an incomplete `min_max` or
+        `days_of_cover` runs as `base_stock`
       missing_default: "base_stock"
     substitutions:
-      - when: "NULL"
-        value: "base_stock"
-        provenance: default
-        visible_as: "the Plant cell's empty note"
+      - when: "blank"
+        value: "`base_stock`"
+        provenance: "default"
+        visible_as: >-
+          the finished-goods policy cell of the Focal plant stage, on the Policies
+          page
+      - when: >-
+          `min_max` lacks a target or a limit below that target, or `days_of_cover`
+          lacks its number of days
+        value: "`base_stock`"
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
     ingest:
       csv_header: "fg_policy"
       required: false
-      validate: "base_stock | min_max | days_of_cover; blank lands nothing"
+      validate: "one of base_stock, min_max, days_of_cover"
       rule: {kind: enum, values: [base_stock, min_max, days_of_cover], blank: 'null'}
     surfaces: []
     resolution: null
+    note: "PLAN.md §24 WP 14.4, ADR 0002 decision 3."
   fg_base_stock:
     type: "numeric"
     unit: "units of product"
     unit_source: fixed
     meaning: >-
-      S — the end-of-week finished-goods target in units, for `base_stock` and
-      `min_max` (WP 14.4). A STATED S is the target: P-P.4's safety stock is never
-      added on top of it (one source per number). Empty under base-stock is the
-      derived target: one week of forecast, plus P-P.4's buffer when it is on.
+      The finished-goods target in units, for `base_stock` and `min_max`: the plant
+      fills the stock up to this number. A target you state is used as it is; no
+      safety stock is added to it.
     grain: level
     engine:
       consumed_by: "project_map.py::_resolve_fg -> Product.fg_base_stock (MTS)"
-      transform: "the Plant-stage override, else this"
-      missing_default: "derived: one week of forecast (+ P-P.4)"
-    substitutions: []
+      transform: "the Focal plant row on the Policies page wins, then this column"
+      missing_default: >-
+        one week of expected demand, plus the finished-goods safety stock when that
+        policy is on
+    substitutions:
+      - when: "blank"
+        value: >-
+          one week of expected demand, plus the finished-goods safety stock when you
+          switched that on. `min_max` cannot run without a target of its own and
+          becomes `base_stock`
+        provenance: "derived"
+        visible_as: >-
+          the finished-goods cells of the Focal plant stage, on the Policies page
     ingest:
       csv_header: "fg_base_stock"
       required: false
-      validate: "numeric >= 0; blank lands nothing"
+      validate: "a number, 0 or more"
       rule: {kind: numeric, min: 0, blank: 'null'}
     surfaces: []
     resolution: null
+    note: >-
+      S in the engine's notation. One source per number: P-P.4's buffer is never
+      added to a stated S (WP 14.4).
   fg_reorder_point:
     type: "numeric"
     unit: "units of product"
     unit_source: fixed
     meaning: >-
-      s — `min_max` only: the plant builds up to S when the stock left after the
-      week's demand falls below s, and builds nothing otherwise (WP 14.4). Must be
-      below S.
+      The limit for `min_max`: the plant refills the stock when fewer units than
+      this are left after the week's demand. It must be below `fg_base_stock`.
     grain: level
     engine:
       consumed_by: "project_map.py::_resolve_fg -> Product.fg_reorder_point (MTS, min_max)"
-      transform: "the Plant-stage override, else this"
-      missing_default: null
-    substitutions: []
+      transform: "the Focal plant row on the Policies page wins, then this column"
+      missing_default: "none: `min_max` needs it, and runs as base_stock without it"
+    substitutions:
+      - when: "blank"
+        value: >-
+          nothing, unless the policy is `min_max`. That policy needs it: without it,
+          the product runs as `base_stock`
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
     ingest:
       csv_header: "fg_reorder_point"
       required: false
-      validate: "numeric >= 0; blank lands nothing"
+      validate: "a number, 0 or more, below fg_base_stock"
       rule: {kind: numeric, min: 0, blank: 'null'}
     surfaces: []
     resolution: null
+    note: "s in the engine's notation (WP 14.4)."
   fg_cover_days:
     type: "numeric"
     unit: "days"
     unit_source: fixed
     meaning: >-
-      D — `days_of_cover` only: how many days of FUTURE demand the stock should
-      cover. The target is D/7 × the projected weekly demand, so it moves with the
-      forecast (WP 14.4). Days, not converted: the engine divides by 7 itself.
+      For `days_of_cover`: how many days of expected demand the finished-goods stock
+      should cover. The target moves with the expected demand.
     grain: level
     engine:
       consumed_by: "project_map.py::_resolve_fg -> Product.fg_cover_days (MTS, days_of_cover)"
-      transform: "the Plant-stage override, else this; target = D/7 x projected weekly demand"
-      missing_default: null
-    substitutions: []
+      transform: >-
+        the Focal plant row on the Policies page wins, then this column; the target
+        is days ÷ 7 × the expected weekly demand
+      missing_default: >-
+        none: `days_of_cover` needs it, and runs as base_stock without it
+    substitutions:
+      - when: "blank"
+        value: >-
+          nothing, unless the policy is `days_of_cover`. That policy needs it:
+          without it, the product runs as `base_stock`
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
     ingest:
       csv_header: "fg_cover_days"
       required: false
-      validate: "numeric >= 0; blank lands nothing"
+      validate: "a number of days, 0 or more"
       rule: {kind: numeric, min: 0, blank: 'null'}
     surfaces: []
     resolution: null
+    note: >-
+      D in the engine's notation (WP 14.4). Days are not converted; the engine
+      divides by 7.
   fg_initial_on_hand:
     type: "numeric"
     unit: "units of product"
     unit_source: fixed
     meaning: >-
-      The finished-goods stock an MTS product starts the run with — engine RFC 4,
-      closed by WP 14.4 (the capability first, then this column, in RFC 4's own
-      order). Empty starts the run at the policy target, which is today's
-      behaviour.
+      How many finished units of a made-to-stock product are on the shelf on the
+      first day of the run.
     grain: level
     engine:
       consumed_by: "project_map.py::_resolve_fg -> Product.fg_initial_on_hand (MTS)"
-      transform: "the Plant-stage override, else this"
-      missing_default: "the policy target"
+      transform: "the Focal plant row on the Policies page wins, then this column"
+      missing_default: "the target stock"
     substitutions:
-      - when: "NULL"
-        value: "the FG target"
-        provenance: default
-        visible_as: "the Plant cell's empty note"
+      - when: "blank"
+        value: "the target stock of the finished-goods policy"
+        provenance: "default"
+        visible_as: >-
+          the finished-goods cells of the Focal plant stage, on the Policies page
     ingest:
       csv_header: "fg_initial_on_hand"
       required: false
-      validate: "numeric >= 0; blank lands nothing"
+      validate: "a number, 0 or more"
       rule: {kind: numeric, min: 0, blank: 'null'}
     surfaces: []
     resolution: null
+    note: "Engine RFC 4, closed by WP 14.4."
   production_lead_time:
     type: "numeric"
     unit: "weeks"
@@ -512,51 +573,56 @@ fields:
     unit_column: production_lead_time_unit
     normalize_at_promotion: {conversion: duration, canonical: week}
     meaning: >-
-      How long this product takes to make at the focal plant: output started in a
-      week is finished stock L weeks later (P-P.13, PLAN.md §26 WP 16.5). A duration
-      in `production_lead_time_unit` (blank = weeks); weeks after promotion. Empty is
-      0 — the product completes in the week it starts, which is how every product ran
-      before Phase 16. For deterministic, normal, lognormal and gamma it is the mean;
-      a triangular or uniform product plans on the mean of its bounds instead.
+      How long the plant needs to make this product, in `production_lead_time_unit`.
+      A run works in whole weeks: it rounds the value and keeps it between 0 and 26
+      weeks.
     grain: level
     engine:
       consumed_by: "project_map.py::_product_lead_time -> Product.production_lead_time_weeks"
-      transform: "the Plant-stage override, else _duration_to_weeks(this, production_lead_time_unit); rounded half to even, clamped 0–26"
-      missing_default: "0 weeks — completes in the week it starts"
+      transform: >-
+        the Focal plant row on the Policies page wins; converted to weeks, rounded,
+        kept between 0 and 26
+      missing_default: "0 weeks: finished in the week the production starts"
     substitutions:
-      - when: "NULL"
-        value: "0 weeks"
-        provenance: default
-        visible_as: "the Plant cell's empty default"
+      - when: "blank"
+        value: "0: the product is finished in the week its production starts"
+        provenance: "default"
+        visible_as: >-
+          the production lead-time cell of the Focal plant stage, on the Policies
+          page
     ingest:
       csv_header: "production_lead_time"
       required: false
-      validate: "numeric >= 0; blank lands nothing"
+      validate: "a number, 0 or more"
       rule: {kind: numeric, min: 0, blank: 'null'}
     surfaces: []
     resolution: null
+    note: "P-P.13, PLAN.md §26 WP 16.5."
   production_lead_time_unit:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      The period `production_lead_time` and its bounds are quoted in — day, week,
-      month, … (PLAN.md §26 WP 16.5). Blank means WEEKS, the convention
-      `inbound_logistics.lead_time_unit` set. After promotion it reads `week`.
+      The unit of `production_lead_time` and of its three limits: `day`, `week`,
+      `month`, `quarter` or `year`.
     grain: metadata
     engine:
       consumed_by: "project_map.py::_product_lead_time -> _duration_to_weeks(…, production_lead_time_unit)"
-      transform: "looked up in the one unit table; an unknown value falls to a 7-day basis"
-      missing_default: "weeks"
+      transform: >-
+        looked up in the one unit table; the upload refuses a spelling the table
+        does not know
+      missing_default: "week"
     substitutions:
-      - when: "NULL or blank"
-        value: "weeks"
-        provenance: contract
+      - when: "blank"
+        value: "`week`"
+        provenance: "contract"
         visible_as: null
     ingest:
       csv_header: "production_lead_time_unit"
       required: false
-      validate: "one of the units public.unit_days() knows — enforced by the column's CHECK constraint"
+      validate: >-
+        a period: day, week, month, quarter or year, or a common spelling such as
+        weekly; blank means week
       rule: {kind: unit, blank: "null"}
     surfaces: []
     resolution: null
@@ -565,50 +631,66 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The SHAPE of this product's production lead time — deterministic, normal,
-      lognormal, gamma, triangular or uniform, chosen like a lane's lead time
-      (PLAN.md §26 WP 16.5). Blank is deterministic.
+      The shape of this product's production time. `deterministic` means it always
+      takes the same time. `normal`, `lognormal` and `gamma` vary around the
+      average. `triangular` runs between a shortest and a longest time, with a most
+      likely time in between. `uniform` makes every time between the shortest and
+      the longest equally likely.
     grain: metadata
     engine:
       consumed_by: "project_map.py::_product_lead_time -> Product.production_lead_time_dist"
-      transform: "lower-cased; an unknown value, or a shape missing a parameter it needs, is warned and the product runs deterministic"
+      transform: "the Focal plant row on the Policies page wins, then this column"
       missing_default: "deterministic"
     substitutions:
       - when: "blank"
-        value: "deterministic"
-        provenance: default
-        visible_as: "the Plant table's production lead-time distribution cell"
-      - when: "a shape whose parameters are missing or unusable"
-        value: "deterministic"
-        provenance: default
-        visible_as: "MappingWarning on the run's mapping report"
+        value: "`deterministic`: the production always takes the same time"
+        provenance: "default"
+        visible_as: >-
+          the production lead-time distribution cell of the Focal plant stage, on
+          the Policies page
+      - when: "the shape lacks a value it needs"
+        value: "`deterministic`: the production always takes the same time"
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
     ingest:
       csv_header: "production_lead_time_dist"
       required: false
-      validate: "one of deterministic, normal, lognormal, gamma, triangular, uniform — enforced by the column's CHECK constraint; blank lands nothing"
+      validate: >-
+        one of deterministic, normal, lognormal, gamma, triangular, uniform
       rule: {kind: enum, values: [deterministic, normal, lognormal, gamma, triangular, uniform], blank: "null"}
     surfaces: []
     resolution: null
+    note: >-
+      PLAN.md §26 WP 16.5; the column's CHECK constraint repeats the list.
   production_lead_time_cv:
     type: "numeric"
-    unit: "coefficient of variation (dimensionless)"
+    unit: "share of the average (0.2 = 20%)"
     unit_source: fixed
     meaning: >-
-      How much the production lead time varies — read by normal, lognormal and
-      gamma only (PLAN.md §26 WP 16.5). Bounded 0–1, as the engine bounds it.
+      How much the production time varies, as a share of its average: 0.2 means a
+      typical spread of 20%. Only `normal`, `lognormal` and `gamma` read it.
     grain: level
     engine:
       consumed_by: "project_map.py::_product_lead_time -> Product.production_lead_time_cv"
-      transform: "float(); the Plant row's CV on /policies wins"
-      missing_default: null
-    substitutions: []
+      transform: "the Focal plant row on the Policies page wins, then this column"
+      missing_default: "none: a shape that needs it runs deterministic"
+    substitutions:
+      - when: "blank"
+        value: >-
+          nothing, unless the shape is `normal`, `lognormal` or `gamma`. Those need
+          it: without it, the production always takes the same time
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
     ingest:
       csv_header: "production_lead_time_cv"
       required: false
-      validate: "numeric 0–1 — enforced by the column's CHECK constraint; blank lands nothing"
+      validate: "a number from 0 to 1"
       rule: {kind: numeric, min: 0, max: 1, blank: "null"}
     surfaces: []
     resolution: null
+    note: >-
+      PLAN.md §26 WP 16.5; bounded 0–1 by the column's CHECK constraint, as the
+      engine bounds it.
   production_lead_time_min:
     type: "numeric"
     unit: "weeks"
@@ -616,21 +698,33 @@ fields:
     unit_column: production_lead_time_unit
     normalize_at_promotion: {conversion: duration, canonical: week}
     meaning: >-
-      A triangular or uniform product's shortest production lead time — a duration in `production_lead_time_unit` (blank = weeks); weeks
-      after promotion. Read by triangular and uniform only (PLAN.md §26 WP 16.5, P-P.13).
+      The shortest production time, in `production_lead_time_unit`. Only
+      `triangular` and `uniform` read it.
     grain: level
     engine:
       consumed_by: "project_map.py::_product_lead_time -> Product.production_lead_time_min_weeks"
-      transform: "_duration_to_weeks(production_lead_time_min, production_lead_time_unit); the Plant row's bound on /policies wins"
-      missing_default: null
-    substitutions: []
+      transform: >-
+        converted to weeks by `production_lead_time_unit`; the Focal plant row on
+        the Policies page wins
+      missing_default: "none: a shape that needs it runs deterministic"
+    substitutions:
+      - when: "blank"
+        value: >-
+          nothing, unless the shape is `triangular` or `uniform`. That shape needs
+          it: without it, the production always takes the same time
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
     ingest:
       csv_header: "production_lead_time_min"
       required: false
-      validate: "numeric >= 0; triangular and uniform only; min <= mode <= max — enforced by the column's CHECK constraint; blank lands nothing"
+      validate: >-
+        a number, 0 or more, not above the most likely or the longest time
       rule: {kind: numeric, min: 0, blank: 'null'}
     surfaces: []
     resolution: null
+    note: >-
+      P-P.13, PLAN.md §26 WP 16.5; the column's CHECK constraint requires min <=
+      mode <= max.
   production_lead_time_mode:
     type: "numeric"
     unit: "weeks"
@@ -638,21 +732,32 @@ fields:
     unit_column: production_lead_time_unit
     normalize_at_promotion: {conversion: duration, canonical: week}
     meaning: >-
-      A triangular product's most likely production lead time — a duration in `production_lead_time_unit` (blank = weeks); weeks
-      after promotion. Read by triangular only (PLAN.md §26 WP 16.5, P-P.13).
+      The most likely production time, in `production_lead_time_unit`. Only
+      `triangular` reads it.
     grain: level
     engine:
       consumed_by: "project_map.py::_product_lead_time -> Product.production_lead_time_mode_weeks"
-      transform: "_duration_to_weeks(production_lead_time_mode, production_lead_time_unit); the Plant row's bound on /policies wins"
-      missing_default: null
-    substitutions: []
+      transform: >-
+        converted to weeks by `production_lead_time_unit`; the Focal plant row on
+        the Policies page wins
+      missing_default: "none: a shape that needs it runs deterministic"
+    substitutions:
+      - when: "blank"
+        value: >-
+          nothing, unless the shape is `triangular`. That shape needs it: without
+          it, the production always takes the same time
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
     ingest:
       csv_header: "production_lead_time_mode"
       required: false
-      validate: "numeric >= 0; triangular only; min <= mode <= max — enforced by the column's CHECK constraint; blank lands nothing"
+      validate: "a number, 0 or more, between the shortest and the longest time"
       rule: {kind: numeric, min: 0, blank: 'null'}
     surfaces: []
     resolution: null
+    note: >-
+      P-P.13, PLAN.md §26 WP 16.5; the column's CHECK constraint requires min <=
+      mode <= max.
   production_lead_time_max:
     type: "numeric"
     unit: "weeks"
@@ -660,27 +765,38 @@ fields:
     unit_column: production_lead_time_unit
     normalize_at_promotion: {conversion: duration, canonical: week}
     meaning: >-
-      A triangular or uniform product's longest production lead time — a duration in `production_lead_time_unit` (blank = weeks); weeks
-      after promotion. Read by triangular and uniform only (PLAN.md §26 WP 16.5, P-P.13).
+      The longest production time, in `production_lead_time_unit`. Only `triangular`
+      and `uniform` read it. A run accepts at most 26 weeks.
     grain: level
     engine:
       consumed_by: "project_map.py::_product_lead_time -> Product.production_lead_time_max_weeks"
-      transform: "_duration_to_weeks(production_lead_time_max, production_lead_time_unit); the Plant row's bound on /policies wins"
-      missing_default: null
-    substitutions: []
+      transform: >-
+        converted to weeks by `production_lead_time_unit`; the Focal plant row on
+        the Policies page wins
+      missing_default: "none: a shape that needs it runs deterministic"
+    substitutions:
+      - when: "blank"
+        value: >-
+          nothing, unless the shape is `triangular` or `uniform`. That shape needs
+          it: without it, the production always takes the same time
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
     ingest:
       csv_header: "production_lead_time_max"
       required: false
-      validate: "numeric >= 0; triangular and uniform only; min <= mode <= max — enforced by the column's CHECK constraint; blank lands nothing"
+      validate: >-
+        a number, 0 or more, not below the most likely or the shortest time
       rule: {kind: numeric, min: 0, blank: 'null'}
     surfaces: []
     resolution: null
+    note: >-
+      P-P.13, PLAN.md §26 WP 16.5; the column's CHECK constraint requires min <=
+      mode <= max.
   updated_at:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      When the row last changed. Server-set.
+    meaning: "When the row last changed. The system sets it."
     grain: metadata
     engine:
       consumed_by: null
@@ -697,8 +813,7 @@ fields:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      When the row was inserted. Server-set.
+    meaning: "When the row was first added. The system sets it."
     grain: metadata
     engine:
       consumed_by: null
@@ -715,28 +830,25 @@ fields:
     type: "numeric"
     unit: "units per week"
     unit_source: fixed
-    meaning: >-
-      The lowest weekly demand the distribution allows. Used by the triangular
-      demand shape; a value above the mode is clamped to the mode rather than
-      rejected.
+    meaning: "The lowest demand per week. Only `triangular` reads it."
     grain: rate
     engine:
-      consumed_by: "project_map.py::_map_products -> demand_min"
-      transform: "float(); clamped to the mode with a warn when it exceeds it"
-      missing_default: "mode x (1 - cv)"
+      consumed_by: "project_map.py::_build_product -> Product.demand_min"
+      transform: "a value above `demand_mean` is moved to `demand_mean`"
+      missing_default: "demand_mean × (1 − demand_cv)"
     substitutions:
-      - when: "NULL"
-        value: "demand_mean x (1 - demand_cv)"
-        provenance: derived
+      - when: "blank"
+        value: "`demand_mean` × (1 − `demand_cv`)"
+        provenance: "derived"
         visible_as: null
-      - when: "greater than the mode"
-        value: "the mode"
-        provenance: default
-        visible_as: "MappingWarning on the run's mapping report"
+      - when: "it is above `demand_mean`"
+        value: "`demand_mean`"
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
     ingest:
       csv_header: "demand_min"
       required: false
-      validate: "numeric >= 0"
+      validate: "a number, 0 or more"
       rule: {kind: numeric, min: 0, blank: 'null'}
     surfaces: []
     resolution:
@@ -755,28 +867,25 @@ fields:
     type: "numeric"
     unit: "units per week"
     unit_source: fixed
-    meaning: >-
-      The highest weekly demand the distribution allows. Used by the triangular
-      demand shape; a value below the mode is clamped to the mode rather than
-      rejected.
+    meaning: "The highest demand per week. Only `triangular` reads it."
     grain: rate
     engine:
-      consumed_by: "project_map.py::_map_products -> demand_max"
-      transform: "float(); clamped to the mode with a warn when it falls below it"
-      missing_default: "mode x (1 + cv)"
+      consumed_by: "project_map.py::_build_product -> Product.demand_max"
+      transform: "a value below `demand_mean` is moved to `demand_mean`"
+      missing_default: "demand_mean × (1 + demand_cv)"
     substitutions:
-      - when: "NULL"
-        value: "demand_mean x (1 + demand_cv)"
-        provenance: derived
+      - when: "blank"
+        value: "`demand_mean` × (1 + `demand_cv`)"
+        provenance: "derived"
         visible_as: null
-      - when: "less than the mode"
-        value: "the mode"
-        provenance: default
-        visible_as: "MappingWarning on the run's mapping report"
+      - when: "it is below `demand_mean`"
+        value: "`demand_mean`"
+        provenance: "default"
+        visible_as: "the run's Engine mapping report"
     ingest:
       csv_header: "demand_max"
       required: false
-      validate: "numeric >= 0"
+      validate: "a number, 0 or more"
       rule: {kind: numeric, min: 0, blank: 'null'}
     surfaces: []
     resolution:
@@ -796,8 +905,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Which external system this row came from, when it was synced rather than
-      uploaded. NULL for a hand-uploaded or hand-edited row.
+      The outside system this row came from, when it was synced instead of uploaded.
+      Blank for a row somebody uploaded or edited.
     grain: metadata
     engine:
       consumed_by: null
@@ -818,8 +927,7 @@ fields:
     type: "text"
     unit: null
     unit_source: none
-    meaning: >-
-      This row's identifier in the external system, so a re-sync can match it.
+    meaning: "The row's identifier in that outside system."
     grain: metadata
     engine:
       consumed_by: null
@@ -838,8 +946,7 @@ fields:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      When the external system last confirmed this row.
+    meaning: "When that outside system last confirmed the row."
     grain: metadata
     engine:
       consumed_by: null
@@ -859,10 +966,9 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The ingestion run that last wrote this row (WP 3.3, D55), and through it
-      the project, the source kind and who approved the promotion. NULL for every
-      row that predates the CSV landing path — which, on the day this column
-      lands, is every row — and for rows whose run has since been deleted.
+      The upload that last wrote this row. It leads to the file, to the person who
+      uploaded it and to the person who promoted it. Blank when the row is older
+      than this record or when that upload was deleted: the origin is then unknown.
     grain: identifier
     engine:
       consumed_by: null
@@ -874,15 +980,14 @@ fields:
       required: false
       validate: null
     surfaces: []
+    note: "Set by `ingest_apply_run` and by nothing else (WP 3.3)."
   source_row_id:
     type: uuid
     unit: null
     unit_source: none
     meaning: >-
-      The tier-1 staged row this was promoted from (WP 3.3, D55). Its
-      `source_row_number` is the physical line of the uploaded file, header =
-      line 1. `ON DELETE SET NULL` and DEFERRABLE, because staging dies with its
-      run and an item master belongs to the project rather than to the run.
+      The line of the uploaded file this row came from. Blank when that upload was
+      deleted.
     grain: identifier
     engine:
       consumed_by: null
@@ -894,3 +999,10 @@ fields:
       required: false
       validate: null
     surfaces: []
+    note: >-
+      The tier-1 staged row; its `source_row_number` is the physical line, header =
+      line 1 (WP 3.3). `ON DELETE SET NULL` and DEFERRABLE, because staging is
+      deleted with its run and the row belongs to the project.
+note: >-
+  Where this row is silent the engine derives price and demand from the outbound
+  arcs.

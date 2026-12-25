@@ -199,7 +199,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "engine",
-        "detail": "project_map.py::_map_materials -> Material.cost",
+        "detail": "project_map.py::from_project_data -> Material.cost",
         "evidence": null
       },
       {
@@ -234,7 +234,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "engine",
-        "detail": "project_map.py::_map_supply -> SupplierLink.moq",
+        "detail": "project_map.py::from_project_data -> SupplierLink.moq",
         "evidence": null
       },
       {
@@ -269,7 +269,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "engine",
-        "detail": "project_map.py::_map_supply -> per-supplier capacity",
+        "detail": "project_map.py::from_project_data -> Supplier.capacity_per_week",
         "evidence": null
       },
       {
@@ -299,12 +299,12 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "unit",
-        "detail": "`fraction of orders delivered as promised`, fixed by `fixed`",
+        "detail": "`share of deliveries (0.98 = 98%)`, fixed by `fixed`",
         "evidence": null
       },
       {
         "kind": "engine",
-        "detail": "project_map.py::_map_suppliers -> Supplier.reliability_score",
+        "detail": "project_map.py::from_project_data -> Supplier.reliability_score",
         "evidence": null
       },
       {
@@ -339,7 +339,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "engine",
-        "detail": "project_map.py::_map_supply -> SupplierLink.lead_time_weeks",
+        "detail": "project_map.py::from_project_data -> SupplierLink.lead_time_weeks",
         "evidence": null
       },
       {
@@ -404,7 +404,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "unit",
-        "detail": "`coefficient of variation (dimensionless)`, fixed by `fixed`",
+        "detail": "`share of the average (0.2 = 20%)`, fixed by `fixed`",
         "evidence": null
       },
       {
@@ -764,7 +764,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "engine",
-        "detail": "project_map.py::_map_materials -> Material.initial_on_hand",
+        "detail": "project_map.py::from_project_data -> Material.initial_on_hand",
         "evidence": null
       },
       {
@@ -929,7 +929,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "engine",
-        "detail": "project_map.py::_map_products -> Product.unit_price",
+        "detail": "project_map.py::from_project_data -> Product.unit_price",
         "evidence": null
       },
       {
@@ -964,7 +964,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "engine",
-        "detail": "project_map.py::_map_products -> Product.production_capacity",
+        "detail": "project_map.py::from_project_data -> Product.production_capacity",
         "evidence": null
       },
       {
@@ -1129,7 +1129,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "unit",
-        "detail": "`coefficient of variation (dimensionless)`, fixed by `fixed`",
+        "detail": "`share of the average (0.2 = 20%)`, fixed by `fixed`",
         "evidence": null
       },
       {
@@ -1309,7 +1309,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "engine",
-        "detail": "project_map.py::_fulfillment_mode -> Product fulfillment mode",
+        "detail": "project_map.py::_fulfillment_mode -> Product.fulfillment_mode",
         "evidence": null
       },
       {
@@ -1691,7 +1691,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "unit",
-        "detail": "`units per time_unit`, fixed by `column`",
+        "detail": "`units per period (time_unit)`, fixed by `column`",
         "evidence": null
       },
       {
@@ -1726,7 +1726,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "unit",
-        "detail": "`dimensionless — read by the distribution`, fixed by `fixed`",
+        "detail": "`share of the average (0.2 = 20%)`, fixed by `fixed`",
         "evidence": null
       },
       {
@@ -1761,7 +1761,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "unit",
-        "detail": "`units per time_unit`, fixed by `column`",
+        "detail": "`units per period (time_unit)`, fixed by `column`",
         "evidence": null
       },
       {
@@ -1796,7 +1796,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "unit",
-        "detail": "`units per time_unit`, fixed by `column`",
+        "detail": "`units per period (time_unit)`, fixed by `column`",
         "evidence": null
       },
       {
@@ -1926,7 +1926,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "engine",
-        "detail": "P-C.2 customer_allocation — Customer.priority_weight, the default priority of each of the customer's rows under the `priority` and `sla_tier` rules wherever the `priority_weights` param does not name the customer and no Customer-row override (`row_priority`, WP 14.3) does",
+        "detail": "project_map.py::_build_customers -> Customer.priority_weight",
         "evidence": null
       },
       {
@@ -1961,7 +1961,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "engine",
-        "detail": "project_map.py::_map_demand -> ProductRow.sell_price when the master is unset; and (WP 14.3) CustomerLink.unit_price, the row's own price under `revenue_max` and in its fill rates",
+        "detail": "project_map.py::from_project_data -> CustomerLink.unit_price, and Product.unit_price when `products.sell_price` is blank",
         "evidence": null
       },
       {
@@ -1991,7 +1991,7 @@ export const CHAINS: PolicyChain[] = [
       },
       {
         "kind": "unit",
-        "detail": "dimensionless",
+        "detail": "`per cent of the customer's demand`, fixed by `fixed`",
         "evidence": null
       },
       {

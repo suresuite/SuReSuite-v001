@@ -9,7 +9,7 @@
 
 **Tier 2** — canonical — the only tier humans edit · owned by `data-ingestion` · `public.suppliers`
 
-**One row is** One supplier in one project: what the simulation needs to know about them beyond the arcs that connect them to materials.
+**One row is** One supplier: its name, how much it can ship, and how reliable it is.
 
 ## Uniqueness
 
@@ -71,24 +71,24 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `project_id` | — | `uuid` | — | — | The project this supplier belongs to. Half of the primary key. |
-| `supplier_id` | `supplier_id` | `text` | — | **yes** | The supplier's code as the user's own systems spell it. Joins to every inbound arc. |
-| `name` | `name` | `text` | — | no | A human-readable name for the supplier. Display only. |
-| `capacity_per_week` | `capacity_per_week` | `numeric` | `units per week` | no | How much this supplier can ship per week, across everything they supply. NULL means UNLIMITED — an infinite supplier, which is a deliberate modelling choice and not a missing value. |
-| `reliability_score` | `reliability_score` | `numeric` | `fraction of orders delivered as promised` | no | How often this supplier delivers as promised, as a fraction. 0.98 means two per cent of orders do not arrive as agreed. Defaults to 1.0 — a perfect supplier. |
-| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. Server-set. |
-| `created_at` | — | `timestamp with time zone` | — | — | When the row was inserted. Server-set. |
-| `source_system` | — | `text` | — | — | Which external system this row came from, when it was synced rather than uploaded. NULL for a hand-uploaded or hand-edited row. |
-| `source_external_id` | — | `text` | — | — | This row's identifier in the external system, so a re-sync can match it. |
-| `source_synced_at` | — | `timestamp with time zone` | — | — | When the external system last confirmed this row. |
-| `ingest_run_id` | — | `uuid` | — | — | The ingestion run that last wrote this row (WP 3.3, D55), and through it the project, the source kind and who approved the promotion. NULL for every row that predates the CSV landing path — which, on the day this column lands, is every row — and for rows whose run has since been deleted. |
-| `source_row_id` | — | `uuid` | — | — | The tier-1 staged row this was promoted from (WP 3.3, D55). Its `source_row_number` is the physical line of the uploaded file, header = line 1. `ON DELETE SET NULL` and DEFERRABLE, because staging dies with its run and an item master belongs to the project rather than to the run. |
+| `project_id` | — | `uuid` | — | — | The project this supplier belongs to. The system sets it from the project you upload into. |
+| `supplier_id` | `supplier_id` | `text` | — | **yes** | The supplier's code. Spell it the same way in the inbound file. |
+| `name` | `name` | `text` | — | no | A readable name. It is only shown; no calculation uses it. |
+| `capacity_per_week` | `capacity_per_week` | `numeric` | `units per week` | no | The most units this supplier can ship in one week, all its materials together. Give a number if you want to test a partial cut. Without one, any capacity cut in a scenario, however small, stops the supplier completely until the event ends. |
+| `reliability_score` | `reliability_score` | `numeric` | `share of deliveries (0.98 = 98%)` | no | The share of deliveries that arrive as promised: 0.98 means 98%. It has no effect on a simulation run today. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. The system sets it. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the row was first added. The system sets it. |
+| `source_system` | — | `text` | — | — | The outside system this row came from, when it was synced instead of uploaded. Blank for a row somebody uploaded or edited. |
+| `source_external_id` | — | `text` | — | — | The row's identifier in that outside system. |
+| `source_synced_at` | — | `timestamp with time zone` | — | — | When that outside system last confirmed the row. |
+| `ingest_run_id` | — | `uuid` | — | — | The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. |
+| `source_row_id` | — | `uuid` | — | — | The line of the uploaded file this row came from. Blank when that upload was deleted. |
 
 ## Each column in full
 
 ### `project_id`
 
-The project this supplier belongs to. Half of the primary key.
+The project this supplier belongs to. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -99,12 +99,12 @@ The project this supplier belongs to. Half of the primary key.
 | References | `public.projects(id)` ON DELETE CASCADE |
 | Read by the engine | `datamap.py::rows -> per-project fetch` |
 | Transform | filter, never read as a value |
-| Validated at ingest | set from the selected project, never from the CSV |
+| Validated at ingest | set from the project; a file may not contain it |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `supplier_id`
 
-The supplier's code as the user's own systems spell it. Joins to every inbound arc.
+The supplier's code. Spell it the same way in the inbound file.
 
 | | |
 |---|---|
@@ -112,14 +112,14 @@ The supplier's code as the user's own systems spell it. Joins to every inbound a
 | Grain | `identifier` |
 | Unit | dimensionless |
 | Added by | `20260614000001_item_master.sql` |
-| Read by the engine | `project_map.py::_map_suppliers -> Supplier.id` |
-| Transform | str() |
-| Validated at ingest | non-empty; unique within the project |
+| Read by the engine | `project_map.py::from_project_data -> Supplier.id` |
+| Transform | used as typed, without spaces at the ends |
+| Validated at ingest | a supplier code; it may not be blank |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `name`
 
-A human-readable name for the supplier. Display only.
+A readable name. It is only shown; no calculation uses it.
 
 | | |
 |---|---|
@@ -127,10 +127,10 @@ A human-readable name for the supplier. Display only.
 | Grain | `metadata` |
 | Unit | dimensionless |
 | Added by | `20260614000001_item_master.sql` |
-| Read by the engine | `project_map.py::_map_suppliers -> Supplier.name` |
-| Transform | str(name or supplier_id) |
-| When NULL, the engine uses | the supplier_id itself |
-| Validated at ingest | — |
+| Read by the engine | `project_map.py::from_project_data -> Supplier.name` |
+| Transform | the supplier's code stands in for a blank name |
+| When NULL, the engine uses | the supplier's code |
+| Validated at ingest | any text |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -138,7 +138,7 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| NULL or blank | the supplier_id | `default` | — |
+| blank | the supplier's code | `default` | — |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -154,7 +154,7 @@ A label. See materials.name.
 
 ### `capacity_per_week`
 
-How much this supplier can ship per week, across everything they supply. NULL means UNLIMITED — an infinite supplier, which is a deliberate modelling choice and not a missing value.
+The most units this supplier can ship in one week, all its materials together. Give a number if you want to test a partial cut. Without one, any capacity cut in a scenario, however small, stops the supplier completely until the event ends.
 
 | | |
 |---|---|
@@ -162,10 +162,10 @@ How much this supplier can ship per week, across everything they supply. NULL me
 | Grain | `rate` |
 | Unit | `units per week` — fixed |
 | Added by | `20260614000001_item_master.sql` |
-| Read by the engine | `project_map.py::_map_supply -> per-supplier capacity` |
-| Transform | passed through as None when NULL; None means no capacity constraint |
-| When NULL, the engine uses | unlimited |
-| Validated at ingest | numeric > 0 when present |
+| Read by the engine | `project_map.py::from_project_data -> Supplier.capacity_per_week` |
+| Transform | the Supplier row on the Policies page wins, then this column; blank means no limit |
+| When NULL, the engine uses | no limit |
+| Validated at ingest | a number above 0; leave it blank for no limit |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **The engine calls this `defaulted`.** Empty means unlimited (a valid modeling choice) — but partial-magnitude supplier disruptions need a finite capacity to throttle, else they degrade to full outages.
@@ -177,7 +177,7 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| NULL | unlimited capacity | `default` | the grid renders it as 0 with no dot — which is D17, and wrong |
+| blank | no limit | `default` | the capacity cell of the Supplier stage on the Policies page, which shows ∞ |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -191,22 +191,22 @@ for one you did.
 
 estimable_from is EMPTY and that is a positive statement, not an omission. This is an engineering or commercial fact that someone knows exactly — it is written on a drawing, in a contract, or on a machine's nameplate. Fitting a distribution to it would produce a number with error bars around something that has no error, and the error bars would be believed. A future estimator reading this contract must refuse this field. Capacity is what the supplier CAN ship, not what they HAVE shipped. Estimating it from delivery history caps it at observed demand, so a capacity constraint fitted this way can never bind and can never explain a shortage — which is precisely the question it exists to answer. NULL continues to mean unlimited; that is an assertion too.
 
-> D17 lives here. NULL means unlimited, but the grid's liveDefault is `derivedVal ?? 0`, so an unlimited supplier renders as a capacity of ZERO with provenance `default` — whose colour is null, so there is no dot to question. The grid states the opposite of what the model means. WP 6.2 fixes it.
+> D17 lived here: the grid showed an unlimited supplier as a capacity of 0. WP 6.2 closed it — the cell shows ∞. A 0 is refused by the upload and by the engine.
 
 ### `reliability_score`
 
-How often this supplier delivers as promised, as a fraction. 0.98 means two per cent of orders do not arrive as agreed. Defaults to 1.0 — a perfect supplier.
+The share of deliveries that arrive as promised: 0.98 means 98%. It has no effect on a simulation run today.
 
 | | |
 |---|---|
 | Type | `numeric`, `NOT NULL`, default `1.0` |
 | Grain | `level` |
-| Unit | `fraction of orders delivered as promised` — fixed |
+| Unit | `share of deliveries (0.98 = 98%)` — fixed |
 | Added by | `20260614000001_item_master.sql` |
-| Read by the engine | `project_map.py::_map_suppliers -> Supplier.reliability_score` |
-| Transform | float(value or 1.0) |
-| When NULL, the engine uses | 1.0 (perfect reliability) — and the column is NOT NULL DEFAULT 1.0, so the default is the schema's, not the engine's |
-| Validated at ingest | numeric in (0, 1] |
+| Read by the engine | `project_map.py::from_project_data -> Supplier.reliability_score` |
+| Transform | passed to the engine, where only one backup-supplier rule reads it — and no project can select that rule |
+| When NULL, the engine uses | 1.0 |
+| Validated at ingest | a number above 0, up to 1, so 0.98 for 98% |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -214,7 +214,7 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| the supplier has no master row at all | 1.0, via a synthesised SupplierRow | `default` | — |
+| blank | 1: a supplier that always delivers as promised | `default` | — |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -228,9 +228,11 @@ for one you did.
 
 Reliability is the second field that an observations tier could honestly supply: on-time delivery is counted, not decided. Defaults to 1.0 — a perfect supplier — which is a strong assumption stated quietly, and the column's own DEFAULT rather than the engine's.
 
+> Read by `p_s1_backup_supplier`'s `reliability` selection rule only, which the mapper never selects; two runs at 1.0 and 0.3 are identical.
+
 ### `updated_at`
 
-When the row last changed. Server-set.
+When the row last changed. The system sets it.
 
 | | |
 |---|---|
@@ -244,7 +246,7 @@ When the row last changed. Server-set.
 
 ### `created_at`
 
-When the row was inserted. Server-set.
+When the row was first added. The system sets it.
 
 | | |
 |---|---|
@@ -258,7 +260,7 @@ When the row was inserted. Server-set.
 
 ### `source_system`
 
-Which external system this row came from, when it was synced rather than uploaded. NULL for a hand-uploaded or hand-edited row.
+The outside system this row came from, when it was synced instead of uploaded. Blank for a row somebody uploaded or edited.
 
 | | |
 |---|---|
@@ -274,7 +276,7 @@ Which external system this row came from, when it was synced rather than uploade
 
 ### `source_external_id`
 
-This row's identifier in the external system, so a re-sync can match it.
+The row's identifier in that outside system.
 
 | | |
 |---|---|
@@ -290,7 +292,7 @@ This row's identifier in the external system, so a re-sync can match it.
 
 ### `source_synced_at`
 
-When the external system last confirmed this row.
+When that outside system last confirmed the row.
 
 | | |
 |---|---|
@@ -306,7 +308,7 @@ When the external system last confirmed this row.
 
 ### `ingest_run_id`
 
-The ingestion run that last wrote this row (WP 3.3, D55), and through it the project, the source kind and who approved the promotion. NULL for every row that predates the CSV landing path — which, on the day this column lands, is every row — and for rows whose run has since been deleted.
+The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown.
 
 | | |
 |---|---|
@@ -319,9 +321,11 @@ The ingestion run that last wrote this row (WP 3.3, D55), and through it the pro
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Set by `ingest_apply_run` and by nothing else (WP 3.3).
+
 ### `source_row_id`
 
-The tier-1 staged row this was promoted from (WP 3.3, D55). Its `source_row_number` is the physical line of the uploaded file, header = line 1. `ON DELETE SET NULL` and DEFERRABLE, because staging dies with its run and an item master belongs to the project rather than to the run.
+The line of the uploaded file this row came from. Blank when that upload was deleted.
 
 | | |
 |---|---|
@@ -333,8 +337,10 @@ The tier-1 staged row this was promoted from (WP 3.3, D55). Its `source_row_numb
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> The tier-1 staged row; its `source_row_number` is the physical line, header = line 1 (WP 3.3). `ON DELETE SET NULL` and DEFERRABLE, because staging is deleted with its run and the row belongs to the project.
+
 ---
 
-*Generated from data contract `943918c2831c`, engine `0.8.3`,
+*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
 sidecar `supabase/contract/suppliers.contract.yaml`, table created by `20260614000001_item_master.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

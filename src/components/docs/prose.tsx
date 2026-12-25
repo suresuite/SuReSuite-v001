@@ -354,15 +354,23 @@ export function Details({ title, children }: { title: string; children: ReactNod
   );
 }
 
-/** A ledger table with a numbered caption above it. Scrolls inside its shell. */
+/**
+ * A ledger table with a numbered caption above it. Scrolls inside its shell.
+ *
+ * `verbatimHead` keeps the headings as they are spelled. A file's own header
+ * line needs it: the upload matches it letter for letter, so a table that
+ * printed `SUPPLIER_ID` would show a header the upload refuses.
+ */
 export function DocTable({
   caption,
   head,
   rows,
+  verbatimHead = false,
 }: {
   caption?: string;
   head: string[];
   rows: ReactNode[][];
+  verbatimHead?: boolean;
 }) {
   return (
     <div className="docs-table space-y-2.5" data-captioned={caption ? "" : undefined}>
@@ -381,7 +389,8 @@ export function DocTable({
                   key={h}
                   scope="col"
                   className={cn(
-                    "whitespace-nowrap bg-[--hair-th] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-[--ledger-quiet]",
+                    "whitespace-nowrap bg-[--hair-th] px-4 py-2 font-mono text-[11px] font-medium text-[--ledger-quiet]",
+                    verbatimHead ? "normal-case" : "uppercase tracking-[0.04em]",
                     // §2.7: the first column names the row; it stays put when a phone scrolls sideways.
                     j === 0 && FROZEN_CELL_ON_TINT,
                   )}

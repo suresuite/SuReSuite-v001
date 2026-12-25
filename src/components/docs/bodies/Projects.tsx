@@ -1,105 +1,251 @@
-import { PageTitle, Section, P, Key, Callout, Defs, DocLink, AppLink } from "@/components/docs/prose";
+// Getting started — Projects.
+//
+// What a planner types into the "Create New Project" form, what each answer
+// changes later, and which two answers are hard to change once files are in.
+// Labels and messages are the ones on the screen (DataManager.tsx,
+// ProjectCard.tsx, ProjectWindowLength.tsx).
+
+import {
+  DocPageTitle, InShort, Section, P, Callout, DocTable, QA, Steps, DocLink, AppLink,
+} from "@/components/docs/prose";
 
 export default function Projects() {
   return (
     <>
-      <PageTitle lead="The container everything else belongs to — and the decisions you make once, at the start.">
-        Projects
-      </PageTitle>
+      <DocPageTitle slug="projects" />
+      <InShort
+        items={[
+          <>One project is one supply chain around one plant.</>,
+          <>Its files, rules, scenarios and results stay together, and no other project reads them.</>,
+          <>Decide the plant name and the BOM level before you upload. They are the two that are hard to change.</>,
+        ]}
+      />
 
-      <Section id="what-a-project-is" title="What a project is">
+      <Section id="what-a-project-is" title="What belongs to a project">
         <P>
-          A project is one supply chain around one plant: the suppliers feeding it, the materials
-          they supply, the products it makes, and the customers it serves. Every dataset you upload,
-          every policy you set and every result you produce belongs to exactly one project.
+          A project holds the suppliers of one plant, the materials they deliver, the products the
+          plant makes and the customers who buy them. It also holds the{" "}
+          <DocLink to="how-policies-work">rules</DocLink> you set, the scenarios you try and the
+          results you get.
         </P>
-        <Key>
-          A project is also a boundary. Nothing in one project reads anything in another, so you can
-          keep a real chain and an experiment side by side without either contaminating the other.
-        </Key>
         <P>
-          Projects live at <AppLink to="/project-manager">Project Manager</AppLink>.
+          Projects do not read each other. Use a second project for practice or for a second plant.
+          All of them are in <AppLink to="/project-manager">Project Manager</AppLink>, one card per
+          project.
         </P>
       </Section>
 
-      <Section id="the-fields" title="The fields you set when you create one">
-        <Defs
-          items={[
+      <Section id="the-fields" title="What the form asks">
+        <P>
+          Choose <strong>New Project</strong> in Project Manager. Only the name and the plant must
+          be typed; every other answer is preset.
+        </P>
+        <DocTable
+          caption="The form “Create New Project”. All of it can be changed later under More actions › Edit project."
+          head={["Field", "What it decides"]}
+          rows={[
+            ["Project Name", "The title on the card. Renaming it later breaks nothing."],
+            ["Plant", "The plant at the centre. Its name is written into every BOM, inbound and outbound row you upload. See “Two answers to settle first”."],
+            ["Data", "Curated or uncurated: a note for your colleagues on how far the data has been checked. No calculation reads it."],
+            [
+              "Supply Chain Model",
+              <>
+                Make-To-Order starts production when an order arrives. Make-To-Stock produces ahead
+                and sells from stock. It counts only for products that do not say it themselves, in
+                the column <strong>fulfillment_mode</strong> of the{" "}
+                <DocLink to="products">products file</DocLink>.
+              </>,
+            ],
+            [
+              "BOM Level",
+              <>
+                Single: materials go straight into the product. Multiple: materials go into
+                sub-assemblies first. It decides which BOM file the upload asks for. Start with
+                Single unless you need the levels.
+              </>,
+            ],
+            [
+              "Deep Tier Network",
+              <>
+                Adds the upload tab for the companies behind your suppliers. It feeds the{" "}
+                <DocLink to="firm-level-network">Firm-Level</DocLink> page and no simulation.
+              </>,
+            ],
+            [
+              "Simulation Start Date",
+              <>
+                The first day of week 0. The app counts every{" "}
+                <DocLink to="glossary#run-week">run week</DocLink> from here.
+              </>,
+            ],
+            ["Simulation End Date, Run length", "How long a run is: 52 to 520 weeks. Change one and the other follows."],
+          ]}
+        />
+      </Section>
+
+      <Section id="settle-first" title="Two answers to settle first">
+        <P>
+          The plant name and the BOM level belong to your uploaded rows. Change either of them after
+          an upload and the old rows stay beside the new ones. A run can then stop with{" "}
+          <strong>duplicate (product, material) BoM lines</strong>, or use the wrong BOM.
+        </P>
+        <Steps
+          steps={[
             {
-              term: "Name",
-              def: "The project's title, as you type it. Names are not identifiers here — renaming a project breaks nothing, because everything else refers to it by a stable internal reference rather than by its name.",
+              title: "Delete the old rows first",
+              where: "View data",
+              body: (
+                <>
+                  For a new plant name, delete BOM, Inbound and Outbound. For a new BOM level, delete
+                  the BOM. <DocLink to="correcting-data#delete-a-dataset">Correcting data</DocLink>{" "}
+                  shows how.
+                </>
+              ),
             },
             {
-              term: "Plant name",
-              def: "The plant this project models. It is more than a label: the lane and bill-of-materials tables carry the same plant name, and it is how their rows are matched to this project. Changing it after uploading data is not a cosmetic edit.",
+              title: "Change the project",
+              where: "More actions › Edit project",
+              body: (
+                <>
+                  Change the plant or the level and choose <strong>Save</strong>.
+                </>
+              ),
             },
             {
-              term: "Supply chain model",
-              def: "Make-to-stock or make-to-order. Make-to-stock builds finished goods against a forecast and serves demand from inventory; make-to-order starts production when an order arrives. It changes what the simulation is doing at the plant, so it is worth getting right before you run anything.",
-            },
-            {
-              term: "BOM level",
-              def: "Whether the project uses a single-level bill of materials (products consume materials directly) or a multi-level one (materials consume other materials, to any depth). This decides which bill-of-materials dataset is read and which uploader you are offered. Start single-level unless you genuinely need the depth.",
-            },
-            {
-              term: "Simulation window",
-              def: "The first and last day of the horizon the project simulates. Optional at creation and editable later.",
-            },
-            {
-              term: "Deep tier",
-              def: "Whether the project models tier-2 and tier-3 suppliers as well as your direct ones. Leaving it off keeps the model to the chain you have contracts with; turning it on unlocks the deep-tier datasets and the firm-level network view.",
+              title: "Upload the files again",
+              where: "Upload",
+              body: <>The new rows carry the new plant name.</>,
             },
           ]}
         />
-        <Callout title="Two of these are hard to change later">
+      </Section>
+
+      <Section id="the-card" title="What the project card shows">
+        <DocTable
+          caption="The parts of a project card."
+          head={["On the card", "Meaning"]}
+          rows={[
+            ["BOM, Inbound, Outbound", "Green when the file is in, red when it is missing. With Deep Tier Network on, Deep Nodes and Deep Edges join them."],
+            [
+              "Node List",
+              <>
+                Optional places for the map. Click it to download the list. See{" "}
+                <DocLink to="node-list">Node List</DocLink>.
+              </>,
+            ],
+            ["The switch", "Makes this the active project. Every other page then opens with it."],
+            ["View data", "Shows what is stored, one tab per file."],
+            [
+              "Upload",
+              <>
+                Opens the upload panel. See <DocLink to="uploading-data">Uploading data</DocLink>.
+              </>,
+            ],
+            ["More actions (…)", "Edit item master, Combine datasets, Edit project, Delete project."],
+          ]}
+        />
+        <P>
+          <strong>Combine datasets</strong> builds the network pages from your files again. The app
+          does this by itself after each upload, so you need it only if those pages look out of date.
+        </P>
+      </Section>
+
+      <Section id="completion" title="When a project is complete">
+        <P>
+          A project counts as complete when BOM, Inbound and Outbound are in, and with Deep Tier
+          Network on also the two deep-tier files. In the list of projects at the top right, a
+          complete project has a green check.
+        </P>
+        <P>
+          Complete does not mean ready to run. Prices, capacities and rules are checked later, on
+          the Policies page. <DocLink to="verify-your-inputs">Verify your inputs</DocLink> explains
+          those checks.
+        </P>
+      </Section>
+
+      <Section id="ownership" title="Who may do what">
+        <DocTable
+          head={["To do this", "You need to be"]}
+          rows={[
+            ["Create a project", "A modeler or an administrator, or an owner or admin of your organization"],
+            ["See the project", "Any member of its organization"],
+            ["Upload files, change item values and rules", "An editor or owner of the project, or an administrator"],
+            ["Upload the Node List or the deep-tier files", "Its creator, or an administrator"],
+            ["Change the project's own settings", "Its creator, or an administrator working in its organization"],
+            ["Delete the project or its stored data", "Its creator, an administrator, or an admin of its organization"],
+          ]}
+        />
+        <P>
+          A button you may not use is grey or missing.{" "}
+          <DocLink to="organizations-and-members">Organizations and members</DocLink> explains the
+          roles, and <DocLink to="who-can-see-your-data">Who can see your data</DocLink> says who can
+          read a project.
+        </P>
+      </Section>
+
+      <Section id="demonstration-projects" title="Practice data">
+        <P>
+          Nothing in the app marks a project as practice. If you load made-up data, say so in the
+          project name, for example “Control-unit tutorial”, so that nobody reads its results as
+          real.
+        </P>
+        <Callout tone="tip" title="A second version of the same supply chain">
           <p>
-            The plant name and the BOM level both determine how uploaded data is matched and read.
-            Changing either after you have uploaded datasets will usually mean re-uploading them.
-            The rest can be edited freely.
+            To try other rules on the same data you do not need a second project: use a scenario in
+            the Simulation Lab. For other data, ask your administrator to copy the project. The copy
+            has the data and the rules, but no runs and no history.
           </p>
         </Callout>
       </Section>
 
-      <Section id="completion" title="Completion">
-        <P>
-          A project is marked complete when it has the datasets it needs to simulate. You do not set
-          this — it is maintained for you as data arrives, and it is what the simulation screen
-          checks before offering to run anything.
-        </P>
-        <P>
-          An incomplete project is not a broken one. It means something a run would need is not
-          there yet, and the project screen will tell you which dataset it is waiting for.
-        </P>
+      <Section id="what-goes-wrong" title="What goes wrong">
+        <QA
+          items={[
+            {
+              q: "There is no New Project button",
+              a: <>Your account may not create projects. Ask your administrator for the role Modeler.</>,
+            },
+            {
+              q: "“A project with this name already exists”",
+              a: <>Names are compared without regard to capital letters. Choose another one.</>,
+            },
+            {
+              q: "“26 weeks is shorter than the engine runs — it runs at least 52 weeks.”",
+              a: (
+                <>
+                  Type 52 or more under <strong>Run length</strong>. For a shorter question, run a
+                  year and read only the weeks you need.
+                </>
+              ),
+            },
+            {
+              q: "The new project is refused because of a limit",
+              a: (
+                <>
+                  Your organization has reached the number of projects in its plan. Delete one you no
+                  longer need, or ask your administrator.
+                </>
+              ),
+            },
+            {
+              q: "You delete a project",
+              a: (
+                <>
+                  The app asks once. Then its data, rules, scenarios and results are gone for good.
+                  The CSV files you sent stay in the storage:{" "}
+                  <DocLink to="what-happens-to-your-data">What happens to your data</DocLink>.
+                </>
+              ),
+            },
+          ]}
+        />
       </Section>
 
-      <Section id="ownership" title="Ownership and access">
+      <Section id="next" title="Next">
         <P>
-          A project has an owner — the person who created it — and belongs to one organization.
-          Those two facts decide who can read it and who can change it: the organization decides
-          who can see it at all, and ownership decides who can edit it, alongside administrators.
-        </P>
-        <P>
-          <DocLink to="organizations-and-members">Organizations and members</DocLink> covers the
-          organization side, and <DocLink to="who-can-see-your-data">Who can see your data</DocLink>{" "}
-          answers the question directly.
-        </P>
-      </Section>
-
-      <Section id="demonstration-projects" title="Demonstration projects">
-        <P>
-          A project records whether its data was uploaded by a person or generated for
-          demonstration. It is worth checking which kind you are looking at before drawing a
-          conclusion from it — a synthetic project is there to show how the tool behaves, not to
-          describe anyone's real chain.
-        </P>
-      </Section>
-
-      <Section id="next" title="Where to go next">
-        <P>
-          With a project created, the next step is{" "}
-          <DocLink to="uploading-data">Uploading data</DocLink>. If you want the whole sequence in
-          one page, <DocLink to="your-first-project">Your first project</DocLink> walks it end to
-          end.
+          Fill the project with <DocLink to="uploading-data">Uploading data</DocLink>. If this is
+          your first time, <DocLink to="your-first-project">Your first project</DocLink> takes you
+          through the whole way with example files.
         </P>
       </Section>
     </>

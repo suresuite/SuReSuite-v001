@@ -1,14 +1,16 @@
-// Getting started — Your first project (journey page, WP 5.2a redesign).
+// Getting started — Your first project.
 //
-// A guided build in numbered sections, each ending on a "You should see"
-// checkpoint. Section ids are unchanged — `pageDepth.test.tsx` holds six.
-// The numbers (capacities, protocol settings, results) are the ones the old
-// page carried and `manualExample.test.ts` checks against the tutorial files;
-// none is new.
+// The one path from an empty account to a result a planner can explain. Every
+// label, message and number below was read from the screen while following
+// these steps in a fresh project. The numbers are also the ones the example's
+// own protocol gives (public/examples/control-unit/verification.json); the
+// baseline table leaves the average inventory out on purpose, because the
+// validation run measures a slightly different window than the Lab does.
+//
+// Section ids are deep links: `pageDepth.test.tsx` holds six of them.
 
 import {
-  DocPageTitle, InShort, Section, P, Callout, Check, Steps, Defs, Details, DocTable, Flow, Stats,
-  DocLink, AppLink, Term,
+  DocPageTitle, InShort, Section, P, Callout, Steps, QA, Details, DocTable, DocLink, AppLink,
 } from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
 import { ExampleDownloads } from "@/components/docs/ExampleDownloads";
@@ -16,105 +18,151 @@ import { ExampleDownloads } from "@/components/docs/ExampleDownloads";
 export default function Guide() { return <>
 <DocPageTitle slug="your-first-project" />
 <InShort items={[
-  <>A guided build: two suppliers, two materials, one product, one customer.</>,
-  <>You'll compare three runs — the baseline, a four-week board disruption, and the same disruption with a stock buffer.</>,
-  <>Every step ends in a checkpoint, so you know it worked before you move on.</>,
+  <>You load seven small files, set three rules, and let the plant run for a year on the computer.</>,
+  <>You run it three times: in normal times, with one supplier in trouble, and in the same trouble with more stock.</>,
+  <>At the end you can say what the trouble costs, and whether the extra stock is worth its price.</>,
 ]} />
 
 <Section id="before-you-start" title="Before you start">
-  <Stats items={[["Suppliers", "2"], ["Materials", "2"], ["Products", "1"], ["Customers", "1"], ["Demand", "100 / week"]]} />
-  <P>Use a new project for this, so nothing you do touches real work. You need rights to create a project, edit its inputs and policies, and run simulations. If a control is greyed out, check your project rights on your profile or ask the project owner. Opening the manual does not grant access to a project.</P>
-  <P>All names and numbers are made up. The model has one production stage; it doesn't simulate individual factory operations or find suppliers for you.</P>
+  <P>You need an account that may create projects. If you have none, the sign-in page tells you whom to write to, under <strong>No account yet</strong>. If <AppLink to="/project-manager">Project Manager</AppLink> shows no <strong>New Project</strong> button, your account may not create projects: ask your administrator. Your <DocLink to="account-and-password">first sign-in</DocLink> asks for a new password.</P>
+  <P>The example is a plant called Assembly. It builds one product, a control unit (<strong>P-CONTROL</strong>), and sells 100 of them a week to one customer. Each unit needs one control board and two housings. All names and numbers are made up.</P>
+  <DocTable
+    caption="What the plant needs each week, and what each side can deliver."
+    head={["Item", "Comes from", "Needed per week", "Possible per week"]}
+    rows={[
+      ["Control board, M-BOARD", "S-BOARD", "100", "150"],
+      ["Housing, M-CASE", "S-CASE", "200", "300"],
+      ["Control unit, P-CONTROL", "the plant", "100", "150"],
+    ]}
+  />
   <ExampleDownloads />
-  <DocFigure id="first-comparison" />
 </Section>
 
 <Section id="create" title="Create the project">
-  <P>Open <AppLink to="/project-manager">Project Manager</AppLink> › <strong>New Project</strong>. Name it <Term>Control-unit tutorial</Term>, set Plant to <Term>Assembly</Term>, and choose <strong>Curated data</strong>, <strong>Make-To-Order</strong> and <strong>Single Level</strong> BOM. Leave deep-tier exploration off, then choose <strong>Create Project</strong>.</P>
-  <Check>the new project in your list. Select it before you upload anything.</Check>
-</Section>
-
-<Section id="upload" title="Upload and accept seven files">
   <Steps steps={[
-    { title: "Upload the four item lists", where: "Upload Data", body: <>Suppliers, Materials, Products, Customers — each on its own dataset tab. These make the IDs easy to check.</> },
-    { title: "Upload the three relationship files", where: "Upload Data", body: <>BOM — single level, Inbound Logistics, Outbound Logistics. These are what actually connect the chain.</> },
-    { title: "Review and accept each one", where: "Review", body: <>Check new, changed, unchanged and held rows, then choose <strong>Promote N rows</strong>. Uploading alone is not accepting, and held rows are not accepted. <DocLink to="uploading-data">Uploading data</DocLink> covers corrections.</> },
-    { title: "Refresh if asked", where: "Project Manager", body: <>Once the three core datasets are in, use <strong>Refresh Data</strong> if Project Manager asks you to finish building derived data.</> },
+    { title: "Open the form", where: "Project Manager", body: <>Open <AppLink to="/project-manager">Project Manager</AppLink> and choose <strong>New Project</strong>, at the top right.</> },
+    { title: "Fill in two boxes", where: "Create New Project", body: <>Type <strong>Control-unit tutorial</strong> as the <strong>Project Name</strong> and <strong>Assembly</strong> as the <strong>Plant</strong>. Leave everything else as it is: Curated data, Make-To-Order, Single Level BOM, and the dates of this year.</> },
+    { title: "Create it", where: "Create New Project", body: <>Choose <strong>Create Project</strong>.</>, check: <>a new project card. Its badges <strong>BOM</strong>, <strong>Inbound</strong> and <strong>Outbound</strong> are red: the files are still missing.</> },
+    { title: "Make it the active project", where: "project card", body: <>Turn on the switch on the card, left of <strong>View data</strong>. From now on every page opens with this project.</> },
   ]} />
-  <Check>two BOM lines, two inbound lanes and one outbound lane. P-CONTROL needs one M-BOARD and two M-CASE; C-ASSEMBLY wants 100 P-CONTROL a week.</Check>
 </Section>
 
-<Section id="inspect" title="Check the relationships">
-  <P>Open the <DocLink to="product-level-network">product view</DocLink> and search for <Term>P-CONTROL</Term>. Follow both materials back to their suppliers.</P>
-  <P>At 100 products a week the BOM needs 100 boards and 200 housings a week. Supplier capacities are 150 and 300 units a week; product capacity is 150 a week — so there is headroom, for now.</P>
+<Section id="upload" title="Upload the seven files">
+  <P>Do this once per file, in the order of the table.</P>
+  <Steps steps={[
+    { title: "Open the upload panel", where: "project card", body: <>Click the card, then <strong>Upload</strong>. The panel opens below the card.</> },
+    { title: "Choose the place, then the file", where: "upload panel", body: <>Pick the tab, and for the four lists the option, from the table below. Then choose the file.</>, check: <>a preview and a line such as “2 rows ready for upload”.</> },
+    { title: "Send it", where: "upload panel", body: <>Choose the green <strong>Upload</strong> button.</>, check: <>a review headed <strong>staged — nothing has been written yet</strong>, with your rows counted under <strong>New</strong> and 0 under <strong>Held back</strong>.</> },
+    { title: "Accept it", where: "review", body: <>Choose <strong>Promote 2 rows</strong>; the number is the number of rows. The panel closes without a message. That is normal: open it again for the next file.</> },
+  ]} />
   <DocTable
-    caption="Weekly requirement against capacity, before and during the disruption."
-    head={["Item", "Needed per week", "Capacity per week", "During weeks 16–19"]}
+    caption="Where each file goes."
+    head={["File", "Tab", "Option", "Rows"]}
     rows={[
-      ["M-BOARD from S-BOARD", "100", "150", "30 (80% cut)"],
-      ["M-CASE from S-CASE", "200", "300", "300"],
-      ["P-CONTROL at the plant", "100", "150", "150"],
+      ["suppliers.csv", "Item Master", "Suppliers", "2"],
+      ["materials.csv", "Item Master", "Materials", "2"],
+      ["products.csv", "Item Master", "Products", "1"],
+      ["customers.csv", "Item Master", "Customers", "1"],
+      ["bom_single_level.csv", "BOM", "–", "2"],
+      ["inbound_logistics.csv", "Inbound", "–", "2"],
+      ["outbound_logistics.csv", "Outbound", "–", "1"],
     ]}
   />
-  <Callout tone="tip" title="A link is missing?">
-    <p>Check the IDs in the lane or BOM file, whether the rows were accepted, which project is selected, and any graph filters. A gap in the graph doesn't prove a gap in the real chain.</p>
+  <Callout tone="tip" title="A file is refused?">
+    <p>The panel names the row and the column. <DocLink to="uploading-data#what-is-checked">Uploading data</DocLink> explains each message.</p>
   </Callout>
 </Section>
 
-<Section id="policies" title="Save and validate the baseline">
+<Section id="inspect" title="Look at the chain">
+  <P>Open <AppLink to="/network/product-level">Product-Level</AppLink> in the menu. You see two suppliers, two materials, one product and one customer, joined by five lines. The number on a line is the amount per week: 100 boards and 200 housings go in, 100 control units go out.</P>
+  <P>If a line is missing, a code is spelled differently in two files. Compare the codes, correct the file and upload it again.</P>
+</Section>
+
+<Section id="policies" title="Set three rules">
+  <P>The files say what your chain looks like. The <DocLink to="how-policies-work">policies</DocLink> say how it is run. A new project starts with cautious rules: large orders, a week of extra stock, and customers who wait. With them a failing supplier would never be noticed by the customer, so you change three.</P>
   <Steps steps={[
-    { title: "Supplier stage", where: "/policies", body: <>On <AppLink to="/policies">Policies</AppLink>, check S-BOARD supplies M-BOARD and S-CASE supplies M-CASE, each as the single primary source. Set <strong>Planning time unit</strong> to weeks where asked. Use min-max replenishment, 2 weeks of coverage and 0 days of <strong>Safety stock</strong> on both materials. Keep the uploaded opening stock: 200 boards, 400 housings.</> },
-    { title: "Plant stage", where: "/policies", body: <>P-CONTROL has finished-goods stock off (make-to-order) and capacity 150 a week.</> },
-    { title: "Customer stage", where: "/policies", body: <>C-ASSEMBLY / P-CONTROL has fixed demand of 100 a week, is supplied from the focal plant, and has backordering off. Demand is edited here.</> },
-    { title: "Run & Validate", where: "/policies", body: <>Save, then clear blocking findings and read every warning before acknowledging defaults. The tutorial protocol uses a 455-day horizon, 56-day warm-up, seed 42 and 3 replications. Choose <strong>Save Validated Model</strong> when the evidence is acceptable.</> },
+    { title: "Order for two weeks at a time", where: "Policies › 1 Supplier", body: <>Open <AppLink to="/policies">Policies</AppLink>. It starts on the stage <strong>Supplier</strong>, with one row per material. In the column <strong>Replenishment</strong>, κ is the number of weeks that one order should last (<DocLink to="glossary#coverage-weeks">coverage weeks</DocLink>). It starts at 8. Change it to <strong>2</strong> in both rows. The next column covers the number: click just right of the κ, select what is there, and type.</>, check: <>s 100 and S 300 for M-BOARD, s 200 and S 600 for M-CASE. When stock falls to s, the plant orders up to S.</> },
+    { title: "Keep no extra stock", where: "Policies › 1 Supplier", body: <>Change <strong>Safety stock</strong> from 7 to <strong>0</strong> days in both rows. <DocLink to="glossary#safety-stock">Safety stock</DocLink> is what you keep for surprises; you add it back later. Then choose <strong>Save changes</strong>.</>, check: <>the message “Saved 2 line(s)”.</> },
+    { title: "Customers do not wait", where: "Policies › 3 Customer", body: <>Open the stage <strong>Customer</strong>, turn <strong>Backorder</strong> off and choose <strong>Save changes</strong>. What cannot be delivered in its week is now a <DocLink to="glossary#lost-sales">lost sale</DocLink>.</>, check: <>the message “Saved 1 line(s)”.</> },
   ]} />
-  <Check>a saved Validated Model and a finished baseline. Note the settings and version IDs — you'll reuse them.</Check>
-  <Details title="Why these settings">
-    <p>Three replications are a teaching setting for a fixed-demand example. They are not evidence that three is enough for a business study with uncertain demand.</p>
-    <p>A primary-source choice satisfies the app's routing checks; the engine's actual sourcing also depends on its policy and lane data.</p>
-  </Details>
+  <P>The stage <strong>Focal plant</strong> needs no change. It already shows the price of 60 and the capacity of 150 from your file.</P>
 </Section>
 
-<Section id="disrupt" title="Add one disruption and run">
-  <P>Open <AppLink to="/simulation-lab">Simulation Lab</AppLink>, copy the validated baseline to a new scenario called <Term>Board disruption</Term>, and add one event in <strong>Recovery playbook</strong>:</P>
-  <Defs items={[
-    { term: "Target", def: <Term>S-BOARD</Term> },
-    { term: "Type", def: "Capacity reduction, 80%" },
-    { term: "When", def: <>Week 16, for 4 weeks (<Term>start_day</Term> 112, <Term>duration_days</Term> 28)</> },
-    { term: "Keep the same", def: "Seed, common random numbers, data, policy version, horizon and warm-up. Leave recovery levers off." },
+<Section id="baseline" title="Run it in normal times">
+  <P>This first run is the <DocLink to="glossary#baseline">baseline</DocLink>: nothing goes wrong. You compare everything else with it, so check it first and then save it as a model. Open the stage <strong>Run &amp; validate</strong>. It has four steps of its own.</P>
+  <Steps steps={[
+    { title: "Verification", where: "Run & validate › 1", body: <>Choose <strong>Run checks</strong>. One warning appears: P-CONTROL has no variation of demand. That is right here, because this customer buys exactly 100 every week. Choose <strong>Continue</strong>.</>, check: <>“Verification complete — 1 finding(s).”</> },
+    { title: "Run simulation", where: "Run & validate › 2", body: <>Choose <strong>Multiple runs</strong>. Under <strong>Seeds</strong> leave <strong>auto</strong> and type <strong>3</strong>. Under <strong>Simulation time (weeks)</strong> type <strong>65</strong>. Choose <strong>Run replications</strong>, wait a few seconds, then <strong>Continue</strong>. A <DocLink to="glossary#replication">replication</DocLink> is one repeat of the same run.</>, check: <>“succeeded” with fill rate 100.0% and revenue €312,000. That is 52 weeks × 100 units × 60.</> },
+    { title: "Warm-up detection", where: "Run & validate › 3", body: <>Choose <strong>Auto-detect</strong>, then type <strong>8</strong> under <strong>Warm-up (weeks)</strong> and choose <strong>Continue</strong>. The first weeks depend on the stock you start with, so they are left out of the results. This is the <DocLink to="glossary#warm-up">warm-up</DocLink>.</> },
+    { title: "Validation", where: "Run & validate › 4", body: <>Nothing can be compared with real figures here, so say in the box <strong>Face validation</strong> why the result makes sense: “Every capacity is above the demand, so every order should arrive on time.” Type a <strong>Model name</strong> and choose <strong>Save Validated Model</strong>.</>, check: <>“Validated Model saved — open it in the Simulation Lab.”</> },
   ]} />
-  <P>Go to <strong>Run</strong>, review the gate, and dispatch. Wait for <strong>done</strong> with the expected replication count, and read the conversion notes before you trust the result. A queued or running result is preliminary; a failed run needs its error resolved before you retry.</P>
+  <P>The <DocLink to="glossary#validated-model">Validated Model</DocLink> now holds this data, these rules and these run settings together. Later runs start from it.</P>
 </Section>
 
-<Section id="reading-the-first-result" title="Compare the runs">
-  <Flow
-    caption="The three runs. Change one thing at a time, so each comparison isolates one effect."
-    items={[
-      { kicker: "Run 1", title: "Baseline", detail: "validated, no disruption" },
-      { kicker: "Run 2", title: "Board disruption", detail: "same settings + one event" },
-      { kicker: "Run 3", title: "With buffer", detail: "same event + 28-day stock" },
-    ]}
-  />
-  <P>In <strong>Compare</strong>, pick the baseline, then the Board disruption column. Only the disruption should differ. Read fill rate and lost sales together with the weekly trace. If the column is marked <strong>not like-for-like</strong>, read its reason — a seed mismatch, common random numbers off, a different engine or data version, or more than one change — and do not read its difference as the disruption's effect.</P>
-  <P>To test a response, save a second policy version with 28 days of material safety stock and run the same disruption under it. Extra stock has a cost; don't call better service a net win until you've checked it.</P>
+<Section id="disrupt" title="Cut the board supplier">
+  <P>Now S-BOARD can deliver only a fifth of its capacity for four weeks: 30 boards a week instead of 150. The plant needs 100.</P>
+  <Steps steps={[
+    { title: "Start a scenario", where: "Simulation Lab", body: <>Open <AppLink to="/simulation-lab">Simulation Lab</AppLink> and choose <strong>New scenario from it</strong>. Type <strong>Board disruption</strong> as the name and choose <strong>Create</strong>. Then click <strong>Board disruption</strong> in the list on the left. Until you do, the page still shows the baseline and is greyed out.</> },
+    { title: "Add the event", where: "2 Recovery playbook", body: <>Choose <strong>Add disruption event</strong>. Set <strong>Disrupted node</strong> to <strong>S-BOARD</strong>, <strong>Effect</strong> to <strong>Capacity reduction</strong>, the start to run week <strong>16</strong>, the duration to <strong>4</strong> weeks and <strong>Capacity lost</strong> to <strong>80</strong>%.</>, check: <>“Capacity reduction 80% · Supplier S-BOARD · weeks 16–19”.</> },
+    { title: "Run it", where: "3 Run", body: <>The page asks you to accept the warning you already know: tick <strong>Use engine defaults (1 warning)</strong>. Then choose <strong>Run</strong>.</>, check: <>after a few seconds, <strong>done</strong> under <strong>4 Results</strong>.</> },
+  ]} />
 </Section>
 
-<Section id="local-results" title="What you should get">
+<Section id="reading-the-first-result" title="Read what happened">
+  <P>Open <strong>4 Results</strong>. The <DocLink to="glossary#fill-rate">fill rate</DocLink>, the share of the demand that was delivered on time, is 95.96%. The plant could not deliver 210 control units. At a price of 60, that is 12,600 of lost sales.</P>
+  <DocFigure id="first-comparison" />
+  <P>The customer notices nothing for two weeks, because the boards in stock and on the way still cover the demand. Then only the 30 boards of each week are left, and 70 units are missing in weeks 18, 19 and 20. Full deliveries return in week 21, five weeks after the trouble began. The results call these two spans <DocLink to="glossary#time-to-survive">time to survive</DocLink> (2.0 weeks) and <DocLink to="glossary#time-to-recover">time to recover</DocLink> (5.0 weeks).</P>
+  <P>This is the point to remember: when a supplier fails, you have as much time as your stock gives you.</P>
+</Section>
+
+<Section id="buffer" title="Test a remedy: four weeks of extra stock">
+  <Steps steps={[
+    { title: "Change the rule", where: "Policies › 1 Supplier", body: <>Set <strong>Safety stock</strong> to <strong>28</strong> days in both rows and choose <strong>Save changes</strong>.</> },
+    { title: "Copy the scenario", where: "Simulation Lab", body: <>In the list on the left choose the copy button <strong>⧉</strong> of Board disruption. Click the new entry <strong>Board disruption (copy)</strong>.</> },
+    { title: "Leave the old model", where: "Simulation Lab", body: <>Tick <strong>Exploratory run (unvalidated)</strong>. Without this tick the Lab uses the saved model, with the old rule, and you get 95.96% again.</> },
+    { title: "Run it", where: "3 Run", body: <>Tick <strong>Use engine defaults (1 warning)</strong> and choose <strong>Save version &amp; run</strong>.</>, check: <>a fill rate of 100% under <strong>4 Results</strong>.</> },
+    { title: "Compare", where: "5 Compare", body: <>Set <strong>Baseline</strong> to <strong>Board disruption</strong>. Both runs now have the same trouble, and only the stock differs.</>, check: <>lost sales down by €12,600 and the average material inventory up by €11,515.</> },
+  ]} />
+</Section>
+
+<Section id="local-results" title="What you should have, and what it tells you">
   <DocTable
-    caption="Engine 0.6.1 results for the downloadable protocol, 52 measured weeks after an 8-week warm-up."
-    head={["Run", "Fill rate", "Lost-sales value", "Cost of resilience"]}
+    caption="The three runs. Each covers 52 weeks after a warm-up of 8 weeks."
+    head={["Run", "Fill rate", "Lost sales", "Cost of resilience"]}
     rows={[
-      ["Baseline", "100%", "0", "0"],
-      ["Board disruption", "95.9615%", "12,600", "12,600"],
-      ["Same disruption, with buffer", "100%", "0", "2,400"],
+      ["Policy validation (auto), the baseline", "100%", "0", "0"],
+      ["Board disruption", "95.96%", "12,600", "12,600"],
+      ["Board disruption with 28 days of safety stock", "100%", "0", "2,400"],
     ]}
   />
-  <P>At 100 products a week and a selling price of 60, measured demand is worth 312,000. The disruption loses 12,600 of it: 1 − 12,600 / 312,000 ≈ 95.96%. The buffer avoids that loss in this fixed example while adding holding cost.</P>
-  <Details title="What has and hasn't been verified">
-    <p>The downloadable files pass the repository's CSV parser and contract validator, and the exact protocol runs locally through the worker's frozen-input pipeline. Its output records the engine version, KPIs and conversion notes.</p>
-    <p>Database promotion, browser-to-worker dispatch and a hosted app run have not been executed for this tutorial. UI defaults may differ from the protocol, so record what your run actually used.</p>
-    <p>All three replications are identical because the inputs are fixed. That is not a statement about real-world certainty.</p>
+  <P>The <DocLink to="glossary#cost-of-resilience">cost of resilience</DocLink> adds up the sales you lose and what you pay to avoid losing them. The extra stock costs 2,400 a year: 400 boards at 20 and 800 housings at 5 are worth 12,000, and holding stock costs 20% of its value a year.</P>
+  <P>So the buffer avoids a loss of 12,600 for 2,400 a year. It pays if you expect such a failure at least once in about five years. That is a decision a planner can explain.</P>
+  <Callout tone="tip" title="Now try it yourself">
+    <p>Only the boards were short. Set the safety stock of M-CASE back to 0, leave 28 days on M-BOARD and run again: no sales are lost, and the cost falls to 1,600. With 21 days it is 1,200. With 14 days you lose sales of 1,800.</p>
+  </Callout>
+  <Details title="Your numbers are different?">
+    <p>One of the three rules still has its starting value. In the disruption run you then see:</p>
+    <ul className="list-disc space-y-1 pl-5">
+      <li>100% and a cost of 600: none of the three rules was changed.</li>
+      <li>99.42% and lost sales of 1,800: κ is still 8.</li>
+      <li>96.54% and lost sales of 10,800: the safety stock is still 7 days.</li>
+      <li>89.62% and no lost sales: <strong>Backorder</strong> is still on. Customers wait, and late deliveries count against the fill rate.</li>
+    </ul>
+    <p>The average inventory of the baseline (453 units, €4,529) comes from the validation run, which measures from another week. With the same 8 weeks of warm-up it is 450 units and €4,500.</p>
   </Details>
-  <P>Next: <DocLink to="reading-your-results">read the evidence behind the numbers</DocLink>, then <DocLink to="experiments-and-comparison">design a controlled comparison</DocLink>.</P>
+</Section>
+
+<Section id="when-it-stops" title="If something stops you">
+  <QA items={[
+    { q: "Continue stays grey in Warm-up detection", a: <>Choose <strong>Auto-detect</strong> first, then type the weeks. The button needs both, and a number above 0.</> },
+    { q: "“Acknowledge 1 warning to run.”", a: <>Tick <strong>Use engine defaults (1 warning)</strong>, left of the message. <strong>Run</strong> then becomes active.</> },
+    { q: "Everything in the Simulation Lab is greyed out", a: <>The baseline is selected, and it is read-only. Click your own scenario in the list on the left.</> },
+    { q: "Compare says “not like-for-like”", a: <>Two things differ between the runs, here the event and the stock, so you cannot say which one made the difference. Choose a <strong>Baseline</strong> that differs in one thing only.</> },
+    { q: "Every ± is 0", a: <>The demand in this example never changes, so all three repeats are the same. With your own data the repeats differ, and three are usually too few. <DocLink to="seeds-replications-confidence">Seeds, replications and confidence ranges</DocLink> tells you how many you need.</> },
+  ]} />
+</Section>
+
+<Section id="next" title="Next">
+  <P>Read the result in more depth in <DocLink to="reading-your-results">Reading your results</DocLink>. To start with your own supply chain, go to <DocLink to="uploading-data">Uploading data</DocLink>.</P>
 </Section>
 </>; }

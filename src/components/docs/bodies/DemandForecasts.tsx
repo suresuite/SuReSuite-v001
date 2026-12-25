@@ -1,7 +1,15 @@
-// §6.3 section 3 — Demand Forecast (PLAN.md §24 WP 14.2). Generated reference, authored narrative.
+// Section 3 — Demand Forecast.
+//
+// The dataset has a template, a parser and a table, and the upload panel offers
+// no tab for it (`UPLOAD_ROUTES.demand_forecasts` is null, held against the
+// panel by `uploadRoute.test.ts`). So the page leads with what a planner can do
+// today and describes the file second. When a tab arrives, that test fails and
+// this page has to change with it.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
-import { HowItLoads, TypedColumns, FilledColumns, DatabaseRules, TemplateHeaders } from "@/components/docs/tableRef";
+import {
+  PageTitle, Section, P, Bullets, Callout, DocTable, RelatedCards, Steps, Term, DocLink, AppLink, Provenance,
+} from "@/components/docs/prose";
+import { ForTechnicalReaders, TemplateHeaders, TypedColumns } from "@/components/docs/tableRef";
 import { refTable } from "@/components/docs/tableFacts";
 
 export default function DemandForecasts() {
@@ -9,89 +17,134 @@ export default function DemandForecasts() {
 
   return (
     <>
-      <PageTitle lead="The forecast per customer × product, per week or per month — the centre the run draws demand around.">
+      <PageTitle lead="A forecast states what a customer will take in each week or month. You cannot upload it yet: the upload panel has no tab for this file. Until it has one, type the weekly amounts on the Policies page.">
         Demand Forecast
       </PageTitle>
 
-      <Section id="what-it-is" title="What this file is">
+      <Section id="type-it-instead" title="What to do today: type a delivery schedule">
         <P>
-          One row per <em>bucket</em>: from <Term>period_start</Term>, for one week or one calendar
-          month, this customer is expected to take <Term>quantity</Term> of this product. A row's
-          buckets in date order are its forecast series.
+          A delivery schedule is a row of weekly amounts for one customer and one product. You can
+          paste it from a spreadsheet.
         </P>
-        <Key>The plan reads the forecast. The simulated world draws actual demand around it.</Key>
-        <P>
-          A forecast is the <em>centre</em> of the row's demand, week by week. The row's
-          distribution and variation — set on <DocLink to="outbound-logistics">Outbound
-          Logistics</DocLink> or on the Customer stage at <AppLink to="/policies">/policies</AppLink> —
-          decide how far actual demand strays from it. With no distribution, the row's demand is
-          exactly its forecast.
-        </P>
-        <HowItLoads table={t} />
-      </Section>
-
-      <Section id="columns" title="The columns you type">
-        <TypedColumns
-          table={t}
-          notes={{
-            time_unit: (
-              <>
-                The bucket's <strong>length</strong>: <Term>week</Term> or <Term>month</Term>; blank
-                means a week. Unlike a lane's <Term>time_unit</Term> it is kept as you typed it.
-              </>
-            ),
-            quantity: (
-              <>
-                The quantity over the <strong>whole</strong> bucket — 1 000 for a month is 1 000
-                over that month.
-              </>
-            ),
-          }}
+        <Steps
+          steps={[
+            {
+              title: "Open the customer's row",
+              body: (
+                <>
+                  Open <AppLink to="/policies">Policies</AppLink>, choose your project and click{" "}
+                  <strong>Customer</strong> under <strong>Configure SC policies</strong>.
+                </>
+              ),
+            },
+            {
+              title: "Switch the row to a schedule",
+              body: (
+                <>
+                  In the row of your customer and product, click <strong>schedule</strong> in the
+                  column <strong>Demand mode</strong>. A new column, <strong>Delivery schedule</strong>,
+                  appears.
+                </>
+              ),
+            },
+            {
+              title: "Enter the amounts",
+              body: (
+                <>
+                  Click <strong>enter schedule…</strong>. First set <strong>Weeks</strong> to the full
+                  length of your run; the first project in this manual runs 65 weeks. Paste one number
+                  per week into the box at the bottom and click <strong>Paste</strong>, or type into the
+                  weeks. The first number is week 0, the week your project starts. Click{" "}
+                  <strong>Use schedule</strong>.
+                </>
+              ),
+              check: "the number of weeks, the total and the first amounts in the cell.",
+            },
+            {
+              title: "Save",
+              body: (
+                <>
+                  Click <strong>Save changes</strong>.
+                </>
+              ),
+            },
+          ]}
         />
+        <Callout tone="warning" title="A schedule is exact">
+          <p>
+            The run uses these amounts as they are, with no variation around them. After the last week
+            you typed, this customer&apos;s demand is 0. If the schedule is too short, the check before a
+            run says: “row(s) have a delivery schedule shorter than the run. Past its last week the row
+            has no demand.”
+          </p>
+        </Callout>
       </Section>
 
-      <Section id="spread" title="A month is spread evenly over its weeks">
+      <Section id="what-it-is" title="What the file would contain">
         <P>
-          When the file is promoted, each bucket's quantity is spread evenly over its own days and
-          stored as a weekly rate: 1 000 over a 30-day November is 233.33 a week, over a 31-day
-          December 225.81. The review screen of the upload says so.
+          One row is one period: from <Term>period_start</Term>, for one week or one calendar month,
+          this customer is expected to take <Term>quantity</Term> of this product. A forecast of 1,000
+          units for November looks like this:
         </P>
+        <DocTable
+          caption="One month of a forecast"
+          head={["customer_id", "product_id", "period_start", "time_unit", "quantity"]}
+          rows={[["C-ASSEMBLY", "P-CONTROL", "2026-11-01", "month", "1000"]]}
+          verbatimHead
+        />
         <P>
-          The run lays every row's buckets on one calendar: <strong>week 0 starts on the
-          project's earliest <Term>period_start</Term></strong>, and each simulated week takes the
-          days it shares with each bucket — so a week that straddles two months takes some of
-          each. A day no bucket covers counts as zero demand, and the pre-run check warns about it.
+          The rest of this page describes the file and what a run does with a stored forecast.
         </P>
       </Section>
 
-      <Callout tone="limit" title="Past the end of the series">
-        <p>
-          A forecast shorter than the run is used to its end; after that the row plans on its{" "}
-          <Term>demand_mean</Term> if it has one, else on the forecast's last value. The pre-run
-          check warns before the run and the run itself says which it used. Setting the row's{" "}
-          <em>Demand mode</em> to <Term>model</Term> on the Customer stage sets the series aside.
-        </p>
-      </Callout>
+      <Section id="columns" title="The columns">
+        <TypedColumns table={t} />
+      </Section>
+
+      <Section id="spread" title="How months become weeks">
+        <P>
+          A run works in weeks, so the amount of a month is spread evenly over its days. 1,000 units
+          in November, with 30 days, are 233.33 per week. In December, with 31 days, they are 225.81.
+          A week that lies in two months takes some days from each.
+        </P>
+        <Bullets
+          items={[
+            <>
+              <strong>The first period counts as week 0 of the run</strong>, even when the project
+              starts on another date.
+            </>,
+            <>
+              <strong>A gap counts as no demand.</strong> The check before a run warns you: “row(s)
+              have days no forecast bucket covers”.
+            </>,
+            <>
+              <strong>When the forecast ends before the run does</strong>, the run continues with the
+              row&apos;s <Term>demand_mean</Term> from the outbound file. Without one, it repeats the
+              forecast&apos;s last value. The check warns you: “row(s) have a forecast shorter than the
+              run”.
+            </>,
+            <>
+              <strong>The forecast is the centre, not the result.</strong> The demand of each week
+              varies around it as the shape in the outbound file says. Without a shape, the demand is
+              exactly the forecast.
+            </>,
+          ]}
+        />
+        <P>
+          To leave a stored forecast out of a run, click <strong>model</strong> in the column{" "}
+          <strong>Demand mode</strong> of that row.
+        </P>
+      </Section>
 
       <Section id="template" title="The template">
         <TemplateHeaders table={t} />
-        <P>
-          Upload it from <AppLink to="/project-manager">Project Manager</AppLink>. Column order does
-          not matter; the parser binds by header name. A date is written <Term>YYYY-MM-DD</Term> —
-          a date in any other form is reported, not guessed.
-        </P>
       </Section>
 
-      <DatabaseRules table={t} />
-
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="outbound-logistics">Outbound Logistics</DocLink> ·{" "}
-          <DocLink to="customer-stage">Customer stage</DocLink> ·{" "}
-          <DocLink to="units-and-time-periods">Units and time periods</DocLink>
-        </P>
-        <FilledColumns table={t} />
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["customer-stage", "outbound-logistics"]} />
       </Section>
+
+      <ForTechnicalReaders table={t} />
 
       <Provenance from="supabase/contract/demand_forecasts.contract.yaml, joined to the schema and the engine registry" />
     </>

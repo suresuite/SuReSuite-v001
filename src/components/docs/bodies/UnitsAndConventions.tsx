@@ -192,7 +192,7 @@ export default function UnitsAndConventions() {
             },
             {
               term: "Percentages",
-              def: "Fields named as a percentage are given as a percentage, not a fraction: a holding cost of 20 % is 20, not 0.2. The field's own entry in All tables states which it expects.",
+              def: "Fields named as a percentage are given as a percentage, not a fraction: a holding cost of 20% is 20, not 0.2. The field's own entry in All tables states which it expects.",
             },
             {
               term: "Quantities",

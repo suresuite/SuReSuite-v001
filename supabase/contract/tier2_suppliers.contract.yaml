@@ -6,10 +6,8 @@ table: tier2_suppliers
 tier: "2"
 schema_name: public
 grain: >-
-  One tier-2 supply relationship: a direct supplier of this project's plant
-  and the supplier BEHIND it, for one material. The row is an EDGE, not a
-  party — the same supplier appears in as many rows as it has upstream
-  sources.
+  One supplier behind another: a direct supplier of your plant, the supplier it buys
+  from, and the material that flows between them.
 ingest_dataset:
   wizard_id: tier2_suppliers
   fact_class: transactional
@@ -59,10 +57,7 @@ fields:
     type: uuid
     unit: null
     unit_source: none
-    meaning: >-
-      Surrogate key. Not the grain — D5's signature, the same as the four lane
-      tables: the row that means something is the supplier/upstream/material
-      triple, and nothing enforces it.
+    meaning: "The row's internal number. It means nothing outside the system."
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -74,13 +69,15 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The project this relationship belongs to. Set by the server from the
-      selected project; the CSV never carries it (G1 — a project is referenced
-      by uuid, never by a name the user typed).
+      The project this row belongs to. The system sets it from the project you
+      upload into.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
-    ingest: {csv_header: null, required: false, validate: "set from the selected project, never from the CSV"}
+    ingest:
+      csv_header: null
+      required: false
+      validate: "set from the project; a file may not contain it"
     surfaces: []
     resolution: null
   plant_name:
@@ -88,30 +85,39 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The project's plant, copied onto every row. A denormalization the schema
-      has carried since 2025 and a trigger enforces:
-      `ensure_dataset_plant_matches_project` refuses a row whose plant disagrees
-      with its project's.
+      The name of the project's plant. The system sets it from the project you
+      upload into.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
-    substitutions: []
-    ingest: {csv_header: null, required: false, validate: "must equal the project's plant_name — a trigger raises otherwise"}
+    substitutions:
+      - when: "always"
+        value: "the plant name in the project's settings"
+        provenance: "derived"
+        visible_as: null
+    ingest:
+      csv_header: null
+      required: false
+      validate: "set from the project; a file may not contain it"
     surfaces: []
     resolution: null
+    note: >-
+      Joined on the plant's NAME, a displayable string — what `uuid-identity` (G1)
+      forbids for organizations and projects; a trigger holds the name equal to the
+      project's.
   supplier_id:
     type: text
     unit: null
     unit_source: none
     meaning: >-
-      The DOWNSTREAM party of this relationship, as the user's own systems spell
-      it — the direct supplier whose own supplier is named beside it.
+      The code of the company that receives the material: a direct supplier of your
+      plant.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest:
       csv_header: supplier_id
       required: true
-      validate: "non-empty after trim"
+      validate: "a supplier code; it may not be blank"
       rule: {kind: text, blank: reject}
     surfaces: []
     resolution: null
@@ -120,16 +126,15 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The UPSTREAM party — who supplies `supplier_id`. The direction is what
-      makes the row a tier-2 fact rather than a tier-1 one, and it
-      is the column a reader most often has backwards.
+      The code of the company that delivers to `supplier_id`. Do not swap the two:
+      the upstream company is the one further away from your plant.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest:
       csv_header: upstream_supplier_id
       required: true
-      validate: "non-empty after trim"
+      validate: "a supplier code; it may not be blank"
       rule: {kind: text, blank: reject}
     surfaces: []
     resolution: null
@@ -137,16 +142,14 @@ fields:
     type: text
     unit: null
     unit_source: none
-    meaning: >-
-      What flows along the relationship. NULLABLE, and the NULL is meaningful:
-      it says the relationship is known but what it carries is not.
+    meaning: "The code of the material that flows between them."
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest:
       csv_header: material_id
       required: true
-      validate: "non-empty after trim"
+      validate: "a material code; it may not be blank"
       rule: {kind: text, blank: reject}
     surfaces: []
     resolution: null
@@ -155,19 +158,18 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      How the two parties are related, in the user's own vocabulary. NOT a closed
-      set: no CHECK constrains it and no code branches on it, so it is a label a
-      person reads and nothing else.
+      How the two companies are related, in your own words. It is only shown.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest:
       csv_header: relationship_type
       required: true
-      validate: "free text; no closed vocabulary exists for it"
+      validate: "any text; it may not be blank"
       rule: {kind: text, blank: reject}
     surfaces: []
     resolution: null
+    note: "No CHECK constrains it and no code branches on it."
   volume:
     type: numeric
     unit: units per `time_unit`
@@ -175,16 +177,15 @@ fields:
     unit_column: time_unit
     normalize_at_promotion: {conversion: rate, canonical: week}
     meaning: >-
-      How much moves along the relationship over one `time_unit`. A RATE, like
-      the lane tables' `volume`, and comparable across rows only after both are
-      converted to the same period.
+      How much moves in one period. The period is in `time_unit`. A simulation run
+      does not read it.
     grain: rate
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest:
       csv_header: volume
       required: false
-      validate: "numeric >= 0; blank lands no value, never 0 (D7)"
+      validate: "a number, 0 or more"
       rule: {kind: numeric, min: 0, blank: "null"}
     surfaces: []
     resolution: null
@@ -197,15 +198,14 @@ fields:
     unit: currency per unit
     unit_source: none
     meaning: >-
-      Price per unit of `material_id` along this relationship, in the project's
-      own currency — which no column names anywhere in this schema.
+      What one unit of the material costs. A simulation run does not read it.
     grain: level
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest:
       csv_header: unit_price
       required: false
-      validate: "numeric > 0; blank lands no value"
+      validate: "a number above 0"
       rule: {kind: numeric, exclusive_min: 0, blank: "null"}
     surfaces: []
     resolution: null
@@ -218,17 +218,15 @@ fields:
     unit: weeks
     unit_source: fixed
     meaning: >-
-      How long the upstream party takes to deliver. WEEKS by omission rather than
-      by contract — unlike `inbound_logistics`, this table has NO
-      `lead_time_unit` column, so there is nothing to say otherwise (the D9 shape,
-      one table later).
+      How long the delivery takes, in weeks. This file has no column for another
+      unit. A simulation run does not read it.
     grain: level
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest:
       csv_header: lead_time
       required: false
-      validate: "numeric > 0; blank lands no value"
+      validate: "a number of weeks, above 0"
       rule: {kind: numeric, exclusive_min: 0, blank: "null"}
     surfaces: []
     resolution: null
@@ -242,27 +240,28 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The period `volume` is quoted over — day, week, month, quarter or year. It
-      describes the VOLUME only and has never applied to `lead_time`.
+      The period of `volume`: `day`, `week`, `month`, `quarter` or `year`. It says
+      nothing about `lead_time`.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
     ingest:
       csv_header: time_unit
       required: false
-      validate: "one of the units public.unit_days() knows; blank means weeks"
+      validate: >-
+        a period: day, week, month, quarter or year, or a common spelling such as
+        weekly; blank means week
       rule: {kind: unit, blank: "null"}
     surfaces: []
     resolution: null
     note: >-
-      D46 is about this column's twin in `inbound_logistics` — 27 production
-      values that are integers, every one read as weekly. The rule above is what
-      refuses that token here rather than coercing it.
+      §4 D46: the upload refuses an unknown token here rather than reading it as
+      weekly.
   created_at:
     type: timestamp with time zone
     unit: null
     unit_source: none
-    meaning: When the row was written. Server-stamped.
+    meaning: "When the row was first added. The system sets it."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -273,7 +272,7 @@ fields:
     type: timestamp with time zone
     unit: null
     unit_source: none
-    meaning: When the row was last written. Server-stamped by trigger.
+    meaning: "When the row last changed. The system sets it."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -285,11 +284,9 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The ingestion run that last wrote this row (WP 3.3), and through it the
-      project, the source kind and who approved the promotion. NULL for every
-      row that predates the CSV landing path, and for rows whose run has since
-      been deleted — a null here means the provenance is UNKNOWN, never that
-      there was none. Set by `ingest_apply_run` and by nothing else.
+      The upload that last wrote this row. It leads to the file, to the person who
+      uploaded it and to the person who promoted it. Blank when the row is older
+      than this record or when that upload was deleted: the origin is then unknown.
     grain: identifier
     engine:
       consumed_by: null
@@ -301,17 +298,14 @@ fields:
       required: false
       validate: null
     surfaces: []
+    note: "Set by `ingest_apply_run` and by nothing else (WP 3.3)."
   source_row_id:
     type: uuid
     unit: null
     unit_source: none
     meaning: >-
-      The tier-1 staged row this was promoted from (WP 3.3). Its
-      `source_row_number` is the physical line of the uploaded file, header =
-      line 1, so a person can be shown the line rather than told a file name —
-      which is what extends A4 down to the source. `ON DELETE SET NULL` and
-      DEFERRABLE: staging is deleted with its run, and a canonical row belongs to
-      the project rather than to the run that last wrote it.
+      The line of the uploaded file this row came from. Blank when that upload was
+      deleted.
     grain: identifier
     engine:
       consumed_by: null
@@ -323,6 +317,10 @@ fields:
       required: false
       validate: null
     surfaces: []
+    note: >-
+      The tier-1 staged row; its `source_row_number` is the physical line, header =
+      line 1 (WP 3.3). `ON DELETE SET NULL` and DEFERRABLE, because staging is
+      deleted with its run and the row belongs to the project.
 
 note: >-
   DESCRIBED IN PHASE 3 / WP 3.2, having been deferred under WP 3.1's group since

@@ -1,38 +1,30 @@
-# Location Dataset Upload Guide
+# Uploading the deep-tier network
 
-## File Format Requirements
+The deep-tier network is the companies behind your suppliers. It feeds the page Firm-Level and no
+simulation. This is the short version; the full pages are in the manual of this app, at
+/docs/deep-tier-nodes and /docs/deep-tier-edges.
 
-Your CSV file must contain the following columns in this exact order:
+## Steps
 
-1. **location_id** - Unique location identifier (text)
-2. **location_name** - Human-readable location name (text)
-3. **latitude** - Geographic latitude (decimal number)
-4. **longitude** - Geographic longitude (decimal number)
-5. **region** - Geographic region (text)
-6. **country** - Country name (text)
-7. **type** - Location type (text: Factory, Warehouse, Supplier, etc.)
+1. Prepare two files. The nodes file has one row per company. The edges file has one row per
+   connection between two companies.
+2. Under Upload Format choose CSV Files. Choose the nodes file first, then the edges file.
+3. Choose Upload Network Data. Both files are stored at once, without a review. The panel closes
+   without a message, and the badges Deep Nodes and Deep Edges on the project card turn green.
 
-## Data Quality Rules
+## How the files must look
 
-- **Location IDs must be unique** within your dataset
-- Location IDs cannot already exist in the database
-- Latitude should be between -90 and 90
-- Longitude should be between -180 and 180
-- No missing values allowed for required fields
+- Commas stand between the columns, and decimals have a point.
+- The column names in the first line are written exactly as in the template.
+- Nodes: uid is required, and each uid may appear only once. depth is 0 for your plant, 1 for a
+  direct supplier, 2 for the supplier behind it, and so on.
+- Edges: src_uid is the company nearer to you, and dst_uid the supplier behind it. Both must be uids
+  from the nodes file.
 
-## Example Data
+These two files are stored without a check of their rows. Look at the network on the page
+Firm-Level afterwards.
 
-```csv
-location_id,location_name,latitude,longitude,region,country,type
-LOC001,Manufacturing Hub A,40.7128,-74.0060,North America,USA,Factory
-LOC002,Distribution Center B,51.5074,-0.1278,Europe,UK,Warehouse
-```
+## To replace a network
 
-## Upload Process
-
-1. Select "Location_DataSet" template type
-2. Download the template file
-3. Fill in your data following the format
-4. Upload the file using the upload interface
-5. Preview your data to check for errors
-6. Save to database once validation passes
+Uploading a second time does not replace the first one. Under View data delete Deep Nodes and Deep
+Edges, both of them, then upload both files again.

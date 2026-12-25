@@ -1,95 +1,147 @@
-// §6.3 section 3 — Node List. Generated reference, authored narrative.
+// Section 3 — Node List.
 //
-// This table is BOTH an input and an output (§4 D56) and the page says so. The
-// split between the two halves is read from the contract's `computed_by`, never
-// listed here.
+// The file is written straight into the table (`upload_node_list_data`), so it
+// has no ingestion spec; the columns the page lists are `DIRECT_UPLOADS.node_list`
+// joined to the contract's texts. The export, the upload and the empty reply to
+// a word in a number column were tried in the running application. The invented
+// places are `inferLocationFromNodeId` in `supabase/functions/geocode-locations`.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
-import { HowItLoads, SuppliedAndComputed, DatabaseRules, TemplateHeaders } from "@/components/docs/tableRef";
-import { refTable, computedColumns } from "@/components/docs/tableFacts";
+import {
+  PageTitle, Section, P, Callout, DocTable, QA, RelatedCards, Steps, Term, DocLink, AppLink, Provenance,
+} from "@/components/docs/prose";
+import { ForTechnicalReaders, TypedColumns } from "@/components/docs/tableRef";
+import { refTable } from "@/components/docs/tableFacts";
 
 export default function NodeList() {
   const t = refTable("node_list");
-  const written = computedColumns(t);
-  const geocoded = written.filter((c) => (c.computedBy ?? "").includes("geocode"));
 
   return (
     <>
-      <PageTitle lead="Named locations and their coordinates.">Node List</PageTitle>
+      <PageTitle lead="The application builds this list from your other files. You add where each supplier and customer is, so that a map can show them. A simulation does not need it.">
+        Node List
+      </PageTitle>
 
       <Section id="what-it-is" title="What this file is">
         <P>
-          One row per node in your chain — a supplier, a plant, a customer, a material — with what
-          it is called, where it is, and whether an analysis has flagged it as critical. It is what
-          the map draws from.
+          A node is anything with a code in your files: a customer, a product, a part, a material or a
+          supplier. The example project has six. You can add a description and a place to each:
         </P>
+        <DocTable
+          caption="Two nodes of the example with made-up places"
+          head={["node_id", "description_text", "location_text", "longitude", "latitude"]}
+          rows={[
+            ["S-BOARD", "Makes the control boards", "Gdansk, Poland", "", ""],
+            ["C-ASSEMBLY", "Builds the machines", "Hamburg, Germany", "9.99", "53.55"],
+          ]}
+          verbatimHead
+        />
         <P>
-          Most of its rows are not typed by hand. They are refreshed from the chain you have already
-          uploaded, so a node appears here because a lane somewhere named it. You then add the parts
-          only you know: a description and a location.
+          A place is either a town and a country, or two coordinates. You need only one of the two.
         </P>
-        <HowItLoads
-          table={t}
-          instead={
-            <p>
-              There <em>is</em> an upload tab for it, and it does not go through the contract's
-              landing path: the rows are written straight into the table by a bulk call. So no file
-              is kept, no staged copy is diffed against what you already had, and there is no
-              review step to approve before it lands. This is a known gap, named rather than
-              papered over, and it is what the deep-tier files do too.
-            </p>
-          }
+      </Section>
+
+      <Section id="template" title="Get the file">
+        <Steps
+          steps={[
+            {
+              title: "Download your list",
+              body: (
+                <>
+                  Open <AppLink to="/project-manager">Project Manager</AppLink>. On the card of your
+                  project, click the purple badge <strong>Node List</strong>. If the badge shows a circle
+                  instead of a check mark, the first click builds the list and the second one downloads
+                  it.
+                </>
+              ),
+              check: "a file named after your project that ends in _node_list.csv.",
+            },
+            {
+              title: "Fill in the places",
+              body: (
+                <>
+                  Write into <Term>location_text</Term>, or into <Term>longitude</Term> and{" "}
+                  <Term>latitude</Term>. Do not change <Term>node_id</Term>: the upload finds the node by
+                  this code. You can leave the other columns as they are; the upload does not read them.
+                </>
+              ),
+            },
+            {
+              title: "Upload the file",
+              body: "Save it as CSV and upload it as the card at the top of this page shows.",
+              check: "that the panel closes. If it stays open, nothing was saved. Only the person who created the project, or an administrator, can store this file.",
+            },
+          ]}
         />
       </Section>
 
-      <Section id="columns" title="Every column, and who wrote it">
-        <P>
-          This table has no CSV header mapping, so each column's stored name is the name you see —
-          in the grid, in an export, and here.
-        </P>
-        <SuppliedAndComputed table={t} />
+      <Section id="columns" title="The columns">
+        <TypedColumns table={t} />
       </Section>
 
-      {geocoded.length > 0 && (
-        <Callout tone="limit" title="Coordinates are written with no run behind them">
+      <Section id="see-the-map" title="See the nodes on the map">
+        <Steps
+          steps={[
+            {
+              title: "Open the map",
+              body: (
+                <>
+                  Open <AppLink to="/network/product-level">Product-Level</AppLink> and click the map icon{" "}
+                  <strong>Map view</strong> at the top right.
+                </>
+              ),
+            },
+            {
+              title: "Look up the coordinates",
+              body: (
+                <>
+                  Click <strong>Enhance Locations</strong>. The application sends each place to the map
+                  service Mapbox and stores the coordinates it gets back. You can skip this step when
+                  every row already has coordinates.
+                </>
+              ),
+              check: "the message “Geocoded … locations successfully”.",
+            },
+          ]}
+        />
+        <Callout tone="warning" title="Blank places are filled with invented towns">
           <p>
-            {geocoded.length === 1 ? "One column" : `${geocoded.length} columns`} on this table{" "}
-            {geocoded.length === 1 ? "is" : "are"} filled in by geocoding — a lookup that turns the
-            location text into a point on the map. Unlike the other computed columns here, it does
-            not record a run, so there is nothing that says which version of your data it was
-            computed from.
+            <strong>Enhance Locations</strong> does not skip a supplier or customer without a place. It
+            picks a town from a fixed list of world cities and stores it like a place you typed. Nothing
+            marks it. In the example, <Term>S-BOARD</Term> would end up in Mumbai and{" "}
+            <Term>C-ASSEMBLY</Term> in London. So fill in the place of every supplier and customer before
+            you click the button.
           </p>
           <p>
-            In practice that means a coordinate can outlive the address it came from without
-            anything noticing. If a location looks wrong on the map, re-check the text it was
-            derived from rather than the point.
+            Your plant has no row in this list. The button looks up the plant&apos;s name as if it were a
+            town.
           </p>
         </Callout>
-      )}
-
-      <Section id="template" title="The file you upload">
-        <TemplateHeaders table={t} />
-        <P>
-          Export the node list you already have from{" "}
-          <AppLink to="/project-manager">Project Manager</AppLink>, fill in the description and
-          location columns, and upload the same file back under the Node List tab. The{" "}
-          <Term>node_id</Term> values are how a row finds the node it belongs to, so leave them
-          exactly as they came out.
-        </P>
       </Section>
 
-      <DatabaseRules table={t} />
-
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="deep-tier-nodes">Deep-Tier Nodes</DocLink> ·{" "}
-          <DocLink to="network-science-metrics">Network science metrics</DocLink> ·{" "}
-          <DocLink to="product-level-network">Product-Level Network</DocLink>
-        </P>
-        <P>
-          Uploaded and reviewed from <AppLink to="/project-manager">Project Manager</AppLink>.
-        </P>
+      <Section id="what-goes-wrong" title="What goes wrong">
+        <QA
+          items={[
+            {
+              q: "Places you entered earlier are gone.",
+              a: "An upload replaces the description and the place of every node in the file, and a blank cell clears what was stored. Always start from a fresh download, so that your earlier entries are in the file.",
+            },
+            {
+              q: "A coordinate is blank after the upload.",
+              a: "The cell held something that is not a number, such as 53,55 with a comma. The upload stores it as blank and does not tell you. Write 53.55.",
+            },
+            {
+              q: <Term>{'Row 3: Missing required field "node_id"'}</Term>,
+              a: "The row has no code. Delete the row, or copy the code from a fresh download.",
+            },
+          ]}
+        />
       </Section>
+
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["product-level-network", "who-can-see-your-data"]} />
+      </Section>
+
+      <ForTechnicalReaders table={t} />
 
       <Provenance from="supabase/contract/node_list.contract.yaml, joined to the schema and the engine registry" />
     </>

@@ -23,6 +23,7 @@ import KnownLimits from "./KnownLimits";
 import YourFirstProject from "./YourFirstProject";
 import Projects from "./Projects";
 import UploadingData from "./UploadingData";
+import CorrectingData from "./CorrectingData";
 import AllTables from "./AllTables";
 import UnitsAndConventions from "./UnitsAndConventions";
 import Glossary from "./Glossary";
@@ -37,6 +38,7 @@ import BomMultiLevel from "./BomMultiLevel";
 import Materials from "./Materials";
 import Products from "./Products";
 import Suppliers from "./Suppliers";
+import Customers from "./Customers";
 import NodeList from "./NodeList";
 import DeepTierNodes from "./DeepTierNodes";
 import DeepTierEdges from "./DeepTierEdges";
@@ -124,6 +126,7 @@ export const DOC_BODIES: Record<string, ComponentType> = {
   "your-first-project": YourFirstProject,
   projects: Projects,
   "uploading-data": UploadingData,
+  "correcting-data": CorrectingData,
 
   // 3 · Input tables
   "inbound-logistics": InboundLogistics,
@@ -134,6 +137,7 @@ export const DOC_BODIES: Record<string, ComponentType> = {
   materials: Materials,
   products: Products,
   suppliers: Suppliers,
+  customers: Customers,
   "node-list": NodeList,
   "deep-tier-nodes": DeepTierNodes,
   "deep-tier-edges": DeepTierEdges,

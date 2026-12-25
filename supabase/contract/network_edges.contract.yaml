@@ -15,10 +15,8 @@ table: network_edges
 tier: "3"
 schema_name: public
 grain: >-
-  One directed relationship between two firms in one project's deep-tier
-  graph. EVERY column is uploaded — nothing computes this table, which is
-  why it gains no `computed_from_hash` in WP 4.3 although it sits in
-  `graphHashCoverage.test.ts`'s DERIVED_AND_OUT list by name.
+  One connection between two companies of the deep-tier network, from `src_uid` to
+  `dst_uid`.
 owner: analysis
 natural_key_unique:
   - source: "column PRIMARY KEY"
@@ -47,9 +45,7 @@ fields:
     type: "uuid"
     unit: null
     unit_source: none
-    meaning: >-
-      Surrogate row identifier. Carries no meaning: what identifies a
-      row here is the natural key, not this.
+    meaning: "The row's internal number. It means nothing outside the system."
     grain: identifier
     engine:
       consumed_by: null
@@ -72,9 +68,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The project this row belongs to. Referenced by uuid and never by a
-      displayable name (`uuid-identity`, G1); cascades on project
-      delete.
+      The project this connection belongs to. The system sets it from the project
+      you upload into.
     grain: identifier
     engine:
       consumed_by: null
@@ -97,10 +92,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The plant label the row was uploaded under. NOT a project scope —
-      a plant name is not unique across projects, which is the ambiguity
-      `analysis_mark_critical_nodes` had to work around by deriving the
-      project from the rows it was given.
+      The name of the project's plant. The system sets it from the project you
+      upload into.
     grain: identifier
     engine:
       consumed_by: null
@@ -113,20 +106,13 @@ fields:
       validate: null
     surfaces: []
     resolution: null
-    note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+    note: "Not a project scope: a plant name is not unique across projects."
   organization:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      Legacy organization display string, defaulted to `default_org`. A
-      DISPLAY name and never a join key (`uuid-identity`, G1): the live
-      predicate is `org_is_current_user_org`, uuid-only since WP 3.0
-      (D29).
+      The name of the organization the project belongs to. It is only shown.
     grain: identifier
     engine:
       consumed_by: null
@@ -140,19 +126,13 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+      A display name and never a join key (`uuid-identity`, G1); the live predicate
+      is `org_is_current_user_org`, uuid-only since WP 3.0 (D29).
   created_by:
     type: "uuid"
     unit: null
     unit_source: none
-    meaning: >-
-      The user who created the row, as the uploader asserted it. This
-      application authenticates against `approved_users` rather than
-      Supabase Auth, so the id is CLIENT-ASSERTED — a real constraint,
-      not proof of identity (D28).
+    meaning: "The account that added the row."
     grain: metadata
     engine:
       consumed_by: null
@@ -166,17 +146,14 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+      CLIENT-ASSERTED: this application authenticates against `approved_users`
+      rather than Supabase Auth, so the id is a real constraint and not proof of
+      identity (D28).
   uploaded_by:
     type: "uuid"
     unit: null
     unit_source: none
-    meaning: >-
-      The user the upload named. Same client-asserted caveat as
-      `created_by` (D28).
+    meaning: "The account that uploaded the row."
     grain: metadata
     engine:
       consumed_by: null
@@ -189,17 +166,12 @@ fields:
       validate: null
     surfaces: []
     resolution: null
-    note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+    note: "Same client-asserted caveat as `created_by` (D28)."
   created_at:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      Row insert time, maintained by the database.
+    meaning: "When the row was first added. The system sets it."
     grain: metadata
     engine:
       consumed_by: null
@@ -221,10 +193,7 @@ fields:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      Row update time, maintained by the database. When a row was
-      TOUCHED is not what it SAYS, which is why `input-hash` (I5) is
-      anchored on `computed_from_hash` and not on this (§4 D12).
+    meaning: "When the row last changed. The system sets it."
     grain: metadata
     engine:
       consumed_by: null
@@ -247,9 +216,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Source node `uid`. Part of the natural key with `project_id` and
-      `dst_uid`; READ BY THE PROMINENCE ANALYSIS, so it is digested by
-      the anchor's `hash_network` (WP 5.3).
+      The `uid` of the company the connection starts from: the one nearer to your
+      own company. It must be in the nodes file.
     grain: identifier
     engine:
       consumed_by: null
@@ -263,17 +231,17 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+      With `project_id` and `dst_uid` it identifies a connection, and NO unique
+      index enforces that: `bulk_insert_network_edges` is a plain insert, so the
+      same file twice stores every connection twice. Digested by `hash_network` (WP
+      5.3).
   dst_uid:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      Destination node `uid`. Part of the natural key; digested by
-      the anchor's `hash_network` (WP 5.3).
+      The `uid` of the company the connection leads to: for a supplier network, the
+      supplier. It must be in the nodes file.
     grain: identifier
     engine:
       consumed_by: null
@@ -286,17 +254,14 @@ fields:
       validate: null
     surfaces: []
     resolution: null
-    note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+    note: "Digested by `hash_network` (WP 5.3)."
   relation_type:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      What the edge represents (supplier, customer, …), as uploaded.
+      What the second company is to the first, such as `Supplier`. Only the
+      project's data view shows it.
     grain: identifier
     engine:
       consumed_by: null
@@ -319,16 +284,21 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The share of revenue this relationship carries, as uploaded. READ
-      BY THE PROMINENCE ANALYSIS as the edge weight, so it is digested
-      by the anchor's `hash_network` (WP 5.3) — changing it changes every
-      centrality in the project.
+      How much revenue the connection carries, as an amount. Use the same unit on
+      every row, for example millions. The network metrics use it as the strength of
+      the connection.
     grain: level
     engine:
       consumed_by: null
       transform: null
       missing_default: null
-    substitutions: []
+    substitutions:
+      - when: "blank"
+        value: >-
+          it counts as 1, so the connection is as strong as any other without an
+          amount
+        provenance: "default"
+        visible_as: null
     ingest:
       csv_header: null
       required: false
@@ -336,18 +306,16 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+      The edge weight of `calculate-network-science-metrics` (blank or 0 reads as
+      1). `calculate-node-prominence` receives it and does not use it. Digested by
+      `hash_network` (WP 5.3).
   relative_revenue_percentage:
     type: "numeric"
     unit: null
     unit_source: none
     meaning: >-
-      The same share expressed as a percentage. Uploaded, and read by no
-      analysis — a second spelling of one fact, which is the shape
-      `single-source` (I1) exists to refuse. Named for the WP 6.2 sweep.
+      The same as a percentage, if you have it. Only the resilience figure on the
+      phone version of the firm-level page uses it.
     grain: level
     engine:
       consumed_by: null
@@ -361,16 +329,15 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      The engine reads the tier-2 dataset through `datamap.py` and never
-      the deep-tier graph, so no column of this table reaches it. The
-      two centrality ANALYZERS do read some of them — `meaning` says
-      which.
+      A second spelling of one fact. Read by `FirmLevelNetwork.tsx`'s mobile metrics
+      only; no analysis reads it.
   depth:
     type: "integer"
     unit: null
     unit_source: none
     meaning: >-
-      Tier distance of the edge from the seed, as uploaded.
+      How many steps the connection is away from your own company: 1 for a direct
+      supplier. Only the project's data view shows it.
     grain: identifier
     engine:
       consumed_by: null
@@ -393,7 +360,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Upstream or downstream relative to the seed, as uploaded.
+      Which way the network was followed, such as `suppliers`. Only the project's
+      data view shows it.
     grain: identifier
     engine:
       consumed_by: null
@@ -411,3 +379,7 @@ fields:
       the deep-tier graph, so no column of this table reaches it. The
       two centrality ANALYZERS do read some of them — `meaning` says
       which.
+note: >-
+  EVERY column is uploaded. Nothing computes this table, which is why it gained no
+  `computed_from_hash` in WP 4.3 although it sits in `graphHashCoverage.test.ts`'s
+  DERIVED_AND_OUT list by name.

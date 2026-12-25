@@ -1,238 +1,135 @@
-// §6.3 section 3's twelfth page (W) — the one that settles `time_unit` against
-// `lead_time`, once, beside the tables it governs.
+// Section 3 — Units and time periods.
 //
-// NOT A SECOND UNIT TABLE. The spellings live in
-// `supabase/functions/_shared/grading.ts` and are rendered by
-// "Units & conventions" in section 15; this page links there rather than
-// restating them. What it adds is the thing a table of spellings cannot say:
-// WHICH COLUMN a period applies to, which is the misreading that actually costs
-// people a run. Every column named below is found by asking the contract which
-// ones carry a unit or name one, never by a list typed here.
+// Which column a unit applies to, asked of the contract: every table on this
+// page is read from the sidecars' `unit`, `unit_column` and
+// `normalize_at_promotion`, never typed. The spellings live in
+// `supabase/functions/_shared/grading.ts` and are listed by "Units &
+// conventions"; this page links there.
+//
+// Only files with a page in the manual are listed. The two tier-supplier files
+// have a sidecar and no upload, so a planner has no file to write a unit into.
 
-import { PageTitle, Section, P, Key, Callout, Defs, Prose, Term, DocLink, Provenance } from "@/components/docs/prose";
+import {
+  PageTitle, Section, P, Callout, DocTable, Prose, RelatedCards, Term, DocLink, Provenance,
+} from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
+import { ALL_PAGES } from "@/components/docs/registry";
 import { REFERENCE_TABLES } from "@/components/docs/generated/reference.generated";
+import type { RefColumn } from "@/components/docs/generated/reference.generated";
 
-/** Columns whose unit is fixed by the contract, and cannot be changed by a file. */
-function fixedUnitColumns() {
-  return REFERENCE_TABLES.flatMap((t) =>
-    t.columns
-      .filter((c) => c.csvHeader && c.unit && !c.unitColumn)
-      .map((c) => ({ table: t.table, header: c.csvHeader!, unit: c.unit! })),
-  ).sort((a, b) => a.table.localeCompare(b.table) || a.header.localeCompare(b.header));
-}
+type Row = { file: string; slug: string; c: RefColumn; header: string };
 
-/** Columns whose unit is named by a sibling column on the same row. */
-function governedColumns() {
-  return REFERENCE_TABLES.flatMap((t) =>
-    t.columns
-      .filter((c) => c.csvHeader && c.unitColumn)
-      .map((c) => ({
-        table: t.table,
-        header: c.csvHeader!,
-        by: c.unitColumn!,
-        canonical: c.normalizeAtPromotion?.canonical ?? null,
-      })),
-  ).sort((a, b) => a.table.localeCompare(b.table) || a.header.localeCompare(b.header));
-}
+/** Every uploaded column with a unit, under the title of the page that describes its file. */
+const ROWS: Row[] = REFERENCE_TABLES.flatMap((t) => {
+  const page = ALL_PAGES.find((p) => p.table === t.table);
+  if (!page) return [];
+  return t.columns
+    .filter((c) => c.csvHeader && c.unit)
+    .map((c) => ({ file: page.title, slug: page.slug, c, header: c.csvHeader! }));
+});
 
-/** Columns that ARE a unit — the ones a reader types a period into. */
-function unitColumns() {
-  const named = new Set(REFERENCE_TABLES.flatMap((t) => t.columns.map((c) => c.unitColumn)).filter(Boolean));
-  const out: { table: string; header: string; governs: string[] }[] = [];
-  for (const t of REFERENCE_TABLES) {
-    for (const c of t.columns) {
-      if (!c.csvHeader) continue;
-      const governs = t.columns.filter((x) => x.unitColumn === c.name).map((x) => x.csvHeader ?? x.name);
-      // `time_unit` governs `volume` without being declared as its `unit_column`
-      // — the contract states that relationship in `volume`'s own unit string
-      // ("units per `time_unit`") rather than as a pointer. Both shapes are read
-      // here so neither kind of period column is missed.
-      const byUnitString = t.columns
-        .filter((x) => x.csvHeader && x.unit?.includes(`\`${c.name}\``))
-        .map((x) => x.csvHeader!);
-      const all = [...new Set([...governs, ...byUnitString])];
-      if (all.length || named.has(c.name)) out.push({ table: t.table, header: c.csvHeader, governs: all });
-    }
-  }
-  return out.sort((a, b) => a.table.localeCompare(b.table) || a.header.localeCompare(b.header));
+const isTime = (r: Row) => r.c.unit === "weeks";
+
+/** An amount or a time whose unit another column names. */
+function OwnUnitTable({ rows, caption }: { rows: Row[]; caption: string }) {
+  return (
+    <DocTable
+      caption={caption}
+      head={["Number", "Its unit column", "File"]}
+      rows={rows.map((r) => [
+        <Term key="n">{r.header}</Term>,
+        r.c.unitColumn ? <Term key="u">{r.c.unitColumn}</Term> : "none: always weeks",
+        <DocLink key="f" to={r.slug}>{r.file}</DocLink>,
+      ])}
+    />
+  );
 }
 
 export default function UnitsAndTimePeriods() {
-  const fixed = fixedUnitColumns();
-  const governed = governedColumns();
-  const units = unitColumns();
+  const amounts = ROWS.filter((r) => r.c.unitColumn && !isTime(r));
+  const times = ROWS.filter(isTime);
+  const fixed = ROWS.filter((r) => !r.c.unitColumn && !isTime(r));
 
   return (
     <>
-      <PageTitle lead="Which column a period applies to — the question that costs people a run.">
+      <PageTitle lead="A period is written in a column of its own, beside the number it belongs to. Two numbers on one row can have two different units. Every other number has a fixed unit.">
         Units and time periods
       </PageTitle>
 
-      <Section id="the-one-rule" title="The one rule">
-        <Key>
-          A period column governs the column the contract says it governs, and nothing else on the
-          row. It is never “the units for this line”.
-        </Key>
+      <Section id="the-one-rule" title="Two numbers, two units">
         <P>
-          Several of the input files carry two quantities with a period in them, and readers
-          reasonably assume one setting covers both. It does not, and the two are not even the same
-          kind of thing: one is a rate over a period, the other is a duration.
+          An inbound row says how much you buy and how long a delivery takes. Each of the two numbers has
+          its own unit column:
         </P>
-              <DocFigure id="two-periods" />
+        <DocFigure id="two-periods" />
+        <Callout tone="warning" title="A blank unit means weeks">
+          <p>
+            Say your supplier quotes 14 days. Write 14 in <Term>lead_time</Term> and{" "}
+            <Term>day</Term> in <Term>lead_time_unit</Term>. If you leave the unit blank, a run waits 14
+            weeks for every delivery. No message appears, because 14 weeks is possible too.
+          </p>
+        </Callout>
       </Section>
 
-      <Callout tone="law" title="time_unit is about volume. Lead times are weeks.">
-        <p>
-          On an <DocLink to="inbound-logistics">Inbound Logistics</DocLink> row,{" "}
-          <Term>time_unit</Term> says what period <Term>volume</Term> is quoted over — 500 a month,
-          500 a week. <Term>lead_time</Term> on the same row is fixed at weeks by the contract, and
-          has its own optional override, <Term>lead_time_unit</Term>.
-        </p>
-        <p>
-          So <Term>time_unit=month, lead_time=2</Term> means <em>500 a month, delivered in two
-          weeks</em>. If the supplier quoted fourteen <em>days</em>, write{" "}
-          <Term>lead_time=14</Term> and <Term>lead_time_unit=day</Term> — leaving it out makes it
-          fourteen weeks, and nothing will object, because fourteen weeks is a perfectly valid lead
-          time.
-        </p>
-      </Callout>
-
-      <Section id="rates" title="Quantities quoted over a period">
+      <Section id="rates" title="Amounts per period">
         <P>
-          These columns are <em>rates</em>. Their unit is not fixed: another column on the same row
-          names the period, and two rows are only comparable once both have been converted to the
-          same one.
+          These numbers say how much moves or is wanted in one period. Write the period in the column
+          beside them:
         </P>
-        {units.length > 0 && (
-          <Defs
-            items={units.map((u) => ({
-              term: (
-                <>
-                  <Term>{u.header}</Term>
-                  <span className="ml-2 text-xs text-muted-foreground">{u.table}</span>
-                </>
-              ),
-              def:
-                u.governs.length > 0 ? (
-                  <>
-                    Sets the period for{" "}
-                    {u.governs.map((g, i) => (
-                      <span key={g}>
-                        {i > 0 && ", "}
-                        <Term>{g}</Term>
-                      </span>
-                    ))}{" "}
-                    on the same row. Nothing else.
-                  </>
-                ) : (
-                  <>Names a period. It governs no other column on its own row.</>
-                ),
-            }))}
-          />
-        )}
+        <OwnUnitTable rows={amounts} caption="Amounts and the column that holds their period" />
       </Section>
 
-      <Section id="durations" title="Durations, and the columns that override them">
-        <P>
-          A duration is how long something takes. The contract fixes its unit, so a file cannot
-          change it by accident — and where a file is allowed to say otherwise, it says so in a
-          column of its own.
-        </P>
-        {governed.length > 0 && (
-          <Defs
-            items={governed.map((g) => ({
-              term: (
-                <>
-                  <Term>{g.header}</Term>
-                  <span className="ml-2 text-xs text-muted-foreground">{g.table}</span>
-                </>
-              ),
-              def: (
-                <>
-                  Its unit is whatever <Term>{g.by}</Term> says on the same row.
-                  {g.canonical && (
-                    <>
-                      {" "}
-                      Whatever you write, it is converted to <Term>{g.canonical}</Term> as it is
-                      accepted, and stored that way — so a value already in the table is in that
-                      unit and nothing downstream converts it again.
-                    </>
-                  )}
-                </>
-              ),
-            }))}
-          />
-        )}
+      <Section id="durations" title="Delivery and production times">
+        <P>These numbers say how long something takes:</P>
+        <OwnUnitTable rows={times} caption="Times and the column that holds their unit" />
       </Section>
 
-      <Section id="fixed" title="Columns whose unit you cannot change">
+      <Section id="after-the-upload" title="Why your numbers look different after the upload">
         <P>
-          Every one of these carries a unit fixed by the contract. There is no column that overrides
-          it, and writing a different unit into a neighbouring cell will not be read.
-        </P>
-        <div className="overflow-x-auto rounded-sm border border-border bg-card shadow-xs">
-          <table className="w-full min-w-[520px] border-collapse">
-            <caption className="sr-only">Uploaded columns with a fixed unit</caption>
-            <thead>
-              <tr>
-                {["Column", "In file", "Unit"].map((h) => (
-                  <th
-                    key={h}
-                    scope="col"
-                    className="p-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {fixed.map((f) => (
-                <tr key={`${f.table}.${f.header}`} className="border-t border-border align-top">
-                  {/* Frozen on a phone: the header name is what identifies the
-                      row, and a table that scrolls the identifier off screen is
-                      a table you cannot read (mobile spec §2.7). */}
-                  <th
-                    scope="row"
-                    className="sticky left-0 z-[1] bg-card p-3 text-left font-mono text-[12px] font-medium text-foreground md:static md:bg-transparent"
-                  >
-                    {f.header}
-                  </th>
-                  <td className="p-3 font-mono text-[11px] text-muted-foreground">{f.table}</td>
-                  <td className="p-3 text-[12px] text-muted-foreground"><Prose text={f.unit} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <P>
-          {fixed.length} uploaded columns in all. The unit is part of what the column <em>is</em>,
-          which is why it is in the contract rather than in a cell.
+          A run works in weeks. The upload therefore converts every amount to units per week and every
+          time to weeks, and stores the result. 433 units per month become 99.58 per week, and 14 days
+          become 2 weeks. That is what <strong>View data</strong> and the exports show. A forecast keeps
+          its months.
         </P>
       </Section>
 
-      <Section id="spellings" title="How a period is spelled">
+      <Section id="fixed" title="Numbers with a fixed unit">
         <P>
-          Days, weeks, months, quarters and years, in both the plain and the “-ly” spellings.{" "}
-          <DocLink to="units-and-conventions">Units &amp; conventions</DocLink> lists every spelling
-          the system accepts and what each one is worth in days — read live from the one table the
-          browser, the server and the engine all share.
+          Use <strong>one currency</strong> for all prices and costs in all files. No column names it, and
+          the application prints € on its screens whatever you use.
         </P>
         <P>
-          A spelling we do not recognise is treated as weekly. That is a deliberate default and it
-          is also a silent one, so check the spelling rather than assuming a rejected value would
-          have been reported.
+          Write <strong>a share as a number from 0 to 1</strong>: 0.2 for 20%. One column is different:{" "}
+          <Term>sla_fill_floor_pct</Term> in the customers file counts from 0 to 100, so 95 means 95%.
+        </P>
+        <DocTable
+          caption="Uploaded columns with a fixed unit"
+          head={["Column", "Unit", "File"]}
+          rows={fixed.map((r) => [
+            <Term key="n">{r.header}</Term>,
+            <Prose key="u" text={r.c.unit!} />,
+            <DocLink key="f" to={r.slug}>{r.file}</DocLink>,
+          ])}
+        />
+      </Section>
+
+      <Section id="spellings" title="How to spell a period">
+        <P>
+          Write <Term>day</Term>, <Term>week</Term>, <Term>month</Term>, <Term>quarter</Term> or{" "}
+          <Term>year</Term>. Common spellings such as <Term>weekly</Term> and <Term>days</Term> work too;{" "}
+          <DocLink to="units-and-conventions">Units &amp; conventions</DocLink> lists them all. The upload
+          refuses any other word, such as <Term>fortnight</Term>, and says that it “is not a period this
+          system knows”.
+        </P>
+        <P>
+          A month counts as 30.4375 days, a quarter as 91.3125 and a year as 365.25. Only a{" "}
+          <DocLink to="demand-forecasts#spread">forecast</DocLink> uses the real calendar months. Its file
+          accepts <Term>week</Term> and <Term>month</Term> and nothing else.
         </P>
       </Section>
 
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="inbound-logistics">Inbound Logistics</DocLink> ·{" "}
-          <DocLink to="outbound-logistics">Outbound Logistics</DocLink> ·{" "}
-          <DocLink to="units-and-conventions">Units &amp; conventions</DocLink> ·{" "}
-          <DocLink to="verify-your-inputs">Verify your inputs</DocLink>
-        </P>
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["uploading-data", "units-and-conventions"]} />
       </Section>
 
       <Provenance from="every sidecar's unit, unit_column and normalize_at_promotion declarations" />

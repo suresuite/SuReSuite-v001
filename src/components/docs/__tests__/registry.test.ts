@@ -117,9 +117,13 @@ describe("pages and their bodies", () => {
   // thing a §16 entry claims.
   const COMPLETE_SECTIONS: { section: number; wp: string; pages: number }[] = [
     { section: 1, wp: "5.2a", pages: 7 },
-    { section: 2, wp: "5.2a", pages: 3 },
-    // Thirteen since PLAN.md §24 WP 14.2 added the Demand Forecast table page.
-    { section: 3, wp: "5.2b", pages: 13 },
+    // Four since the 2026-12 review added "Correcting data": changing one stored
+    // value, replacing a wrong file, and a wrong code that stays in the item lists.
+    { section: 2, wp: "5.2a", pages: 4 },
+    // Thirteen since PLAN.md §24 WP 14.2 added the Demand Forecast table page, and
+    // fourteen since the 2026-12 review gave the customers file, uploadable since
+    // WP 6.2, a page of its own.
+    { section: 3, wp: "5.2b", pages: 14 },
     { section: 4, wp: "5.2f", pages: 4 },
     // Ten since PLAN.md §24 WP 14.6 added "How planning works".
     { section: 5, wp: "5.2c", pages: 10 },

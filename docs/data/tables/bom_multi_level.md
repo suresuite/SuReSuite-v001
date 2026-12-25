@@ -9,7 +9,9 @@
 
 **Tier 2** — canonical — the only tier humans edit · owned by `data-ingestion` · `public.bom_multi_level`
 
-**One row is** One child-to-parent line of a deep bill of materials: this material is consumed by this higher-level component, at this level of the tree. Collapsed to effective product-to-material arcs before the engine sees it. UNIQUE on `natural_key_intended` since WP 3.3 (`20260916000018`), and the index is NULLS NOT DISTINCT because a ROOT line has no parent — without that clause the constraint would hold every line except the roots (D5 closed).
+**One row is** One part and its parent: this part goes into this parent, in this quantity.
+
+Collapsed to effective product-to-material arcs before the engine sees it. UNIQUE on `natural_key_intended` since WP 3.3 (`20260916000018`): a second upload of the same line UPDATES it rather than adding a row, and the promotion is the upsert that does so (D5 closed). The index is NULLS NOT DISTINCT because a ROOT line has no parent: without that clause the constraint would hold every line except the roots.
 
 ## Uniqueness
 
@@ -87,23 +89,23 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate row identifier. Carries no meaning and joins to nothing. |
-| `project_id` | — | `uuid` | — | — | The project this row belongs to. Every read is scoped by it. |
-| `plant_name` | — | `text` | — | — | The focal plant this row belongs to, by NAME. A displayable string used as a join key — the thing invariant G1 forbids; WP 2.1/3.3 replace it with a uuid. |
-| `material_id` | `material_id` | `text` | — | **yes** | The material this line is about — the CHILD in the parent/child pair. |
-| `level` | `level` | `integer` | `tree depth` | **yes** | Depth in the BOM tree. Level 1 is directly under the finished product; higher numbers are deeper. |
-| `higher_level_component_id` | `higher_level_component_id` | `text` | — | no | The parent this material feeds. Empty at the top of the tree, where the parent is the finished product itself. |
-| `consumption_rate` | `consumption_rate` | `numeric` | `units of material per unit of parent` | **yes** | How many units of this material one unit of the parent consumes. An engineering fact, never estimated (WP 1.3). |
-| `created_at` | — | `timestamp with time zone` | — | — | When the row was inserted. Server-set. |
-| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. Server-set. |
-| `ingest_run_id` | — | `uuid` | — | — | The ingestion run that last wrote this row (WP 3.3), and through it the project, the source kind and who approved the promotion. NULL for every row that predates the CSV landing path, and for rows whose run has since been deleted — a null here means the provenance is UNKNOWN, never that there was none. Set by `ingest_apply_run` and by nothing else. |
-| `source_row_id` | — | `uuid` | — | — | The tier-1 staged row this was promoted from (WP 3.3). Its `source_row_number` is the physical line of the uploaded file, header = line 1, so a person can be shown the line rather than told a file name — which is what extends A4 down to the source. `ON DELETE SET NULL` and DEFERRABLE: staging is deleted with its run, and a canonical row belongs to the project rather than to the run that last wrote it. |
+| `id` 🔑 | — | `uuid` | — | — | The row's internal number. It means nothing outside the system. |
+| `project_id` | — | `uuid` | — | — | The project this line belongs to. The system sets it from the project you upload into. |
+| `plant_name` | — | `text` | — | — | The name of the project's plant. The system sets it from the project you upload into. |
+| `material_id` | `material_id` | `text` | — | **yes** | The code of the part. It goes into the parent named in `higher_level_component_id`. A part that has no parts of its own is a material you buy: at least one supplier in the inbound file must deliver it. |
+| `level` | `level` | `integer` | `levels below the finished product` | **yes** | How deep the part sits in the tree: 1 for a part directly under a finished product, 2 for a part of that part, and so on. The process-level network page places the part by it. A simulation run does not use it: there, the parent column alone decides the structure. |
+| `higher_level_component_id` | `higher_level_component_id` | `text` | — | no | The code of the parent: the part or the finished product this part goes into. For a part directly under a finished product, write the product's code here. |
+| `consumption_rate` | `consumption_rate` | `numeric` | `units of material per unit of parent` | **yes** | How many units of this part go into one unit of its parent. Give the quantity per parent, not per finished product: a run multiplies the rates down the tree. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the row was first added. The system sets it. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. The system sets it. |
+| `ingest_run_id` | — | `uuid` | — | — | The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. |
+| `source_row_id` | — | `uuid` | — | — | The line of the uploaded file this row came from. Blank when that upload was deleted. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate row identifier. Carries no meaning and joins to nothing.
+The row's internal number. It means nothing outside the system.
 
 | | |
 |---|---|
@@ -117,7 +119,7 @@ Surrogate row identifier. Carries no meaning and joins to nothing.
 
 ### `project_id`
 
-The project this row belongs to. Every read is scoped by it.
+The project this line belongs to. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -128,12 +130,12 @@ The project this row belongs to. Every read is scoped by it.
 | References | `public.projects(id)` ON DELETE CASCADE |
 | Read by the engine | `datamap.py::rows -> per-project fetch` |
 | Transform | filter, never read as a value |
-| Validated at ingest | set from the selected project, never from the CSV |
+| Validated at ingest | set from the project; a file may not contain it |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `plant_name`
 
-The focal plant this row belongs to, by NAME. A displayable string used as a join key — the thing invariant G1 forbids; WP 2.1/3.3 replace it with a uuid.
+The name of the project's plant. The system sets it from the project you upload into.
 
 | | |
 |---|---|
@@ -142,7 +144,7 @@ The focal plant this row belongs to, by NAME. A displayable string used as a joi
 | Unit | dimensionless |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
 | Read by the engine | **not traced** |
-| Validated at ingest | must equal the project's plant_name — a trigger raises otherwise |
+| Validated at ingest | set from the project; a file may not contain it |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -150,11 +152,13 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| the CSV omits it | the selected project's `projects.plant_name` | `derived` | — |
+| always | the plant name in the project's settings | `derived` | — |
+
+> Joined on the plant's NAME, a displayable string — what `uuid-identity` (G1) forbids for organizations and projects; a trigger holds the name equal to the project's.
 
 ### `material_id`
 
-The material this line is about — the CHILD in the parent/child pair.
+The code of the part. It goes into the parent named in `higher_level_component_id`. A part that has no parts of its own is a material you buy: at least one supplier in the inbound file must deliver it.
 
 | | |
 |---|---|
@@ -162,24 +166,23 @@ The material this line is about — the CHILD in the parent/child pair.
 | Grain | `identifier` |
 | Unit | dimensionless |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
-| Read by the engine | `project_map.py::_map_bom -> BomArc.material_id after collapsing` |
-| Transform | str(); multi-level rows are folded into product->material arcs |
-| Validated at ingest | non-empty after trim — this ingest function is the correct pattern to copy |
+| Read by the engine | `datamap.py::_flatten_multi_level_bom -> the child of the edge` |
+| Transform | the tree is folded into one line per finished product and purchased material |
+| Validated at ingest | a part or material code; it may not be blank |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 ### `level`
 
-Depth in the BOM tree. Level 1 is directly under the finished product; higher numbers are deeper.
+How deep the part sits in the tree: 1 for a part directly under a finished product, 2 for a part of that part, and so on. The process-level network page places the part by it. A simulation run does not use it: there, the parent column alone decides the structure.
 
 | | |
 |---|---|
 | Type | `integer`, `NOT NULL` |
 | Grain | `level` |
-| Unit | `tree depth` — fixed |
+| Unit | `levels below the finished product` — fixed |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
-| Read by the engine | `project_map.py::_map_bom -> collapse order` |
-| Transform | int() |
-| Validated at ingest | integer >= 0 — level 0 is a root component, which both live parsers admit and always have (WP 3.2 §16) |
+| Read by the engine | **not traced** |
+| Validated at ingest | a whole number, 0 or more |
 | Rendered at | `[object Object]`, `[object Object]` |
 
 **Resolution** — how a value is decided when more than one source could supply one.
@@ -198,9 +201,11 @@ Depth in the BOM tree is structure, not measurement.
 each of these names this column in an explicit `select` list, so the claim
 is about the column and not only about the table.
 
+> The worker fetches the column and `datamap.py::_flatten_multi_level_bom` never reads it. Level 0, a root component, is admitted because both earlier parsers admitted it (WP 3.2).
+
 ### `higher_level_component_id`
 
-The parent this material feeds. Empty at the top of the tree, where the parent is the finished product itself.
+The code of the parent: the part or the finished product this part goes into. For a part directly under a finished product, write the product's code here.
 
 | | |
 |---|---|
@@ -208,25 +213,9 @@ The parent this material feeds. Empty at the top of the tree, where the parent i
 | Grain | `identifier` |
 | Unit | dimensionless |
 | Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
-| Read by the engine | `project_map.py::_map_bom -> collapse parent` |
-| Transform | str(); NULL means 'the product' |
-| Validated at ingest | may be blank only at the root level |
-| Rendered at | *not yet recorded (WP 5.1)* |
-
-### `consumption_rate`
-
-How many units of this material one unit of the parent consumes. An engineering fact, never estimated (WP 1.3).
-
-| | |
-|---|---|
-| Type | `numeric` |
-| Grain | `level` |
-| Unit | `units of material per unit of parent` — fixed |
-| Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
-| Read by the engine | `project_map.py::_map_bom -> BomArc.consumption_rate` |
-| Transform | float(); multiplied down the tree when collapsing; a falsy value becomes 1.0 |
-| When NULL, the engine uses | 1.0 |
-| Validated at ingest | numeric > 0 |
+| Read by the engine | `datamap.py::_flatten_multi_level_bom -> the parent of the edge` |
+| Transform | a line without a parent is left out of the run |
+| Validated at ingest | the code of the parent; blank is accepted, but a run then leaves the line out |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
 **Substitutions** — every point where a value you did not supply can stand in
@@ -234,7 +223,32 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| NULL or zero | 1.0 | `default` | — |
+| blank | the line is accepted, but a simulation run leaves it out, because it has no parent. The network views place the part under every finished product in the outbound file | `default` | — |
+
+> The mapper drops a parentless row; `rebuild_supply_chain_lanes` gives it every product the plant ships as its parent. The two readers differ by construction.
+
+### `consumption_rate`
+
+How many units of this part go into one unit of its parent. Give the quantity per parent, not per finished product: a run multiplies the rates down the tree.
+
+| | |
+|---|---|
+| Type | `numeric` |
+| Grain | `level` |
+| Unit | `units of material per unit of parent` — fixed |
+| Added by | `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql` |
+| Read by the engine | `datamap.py::_flatten_multi_level_bom -> BomArc.consumption_rate` |
+| Transform | multiplied along every path from the finished product to the purchased material; a rate of 0 is read as 1.0 |
+| When NULL, the engine uses | 1.0 |
+| Validated at ingest | a number above 0 |
+| Rendered at | *not yet recorded (WP 5.1)* |
+
+**Substitutions** — every point where a value you did not supply can stand in
+for one you did.
+
+| When | The value used | Shown as | Visible where |
+|---|---|---|---|
+| it is blank or 0 in a row stored before the upload refused that | 1.0 | `default` | — |
 
 **Resolution** — how a value is decided when more than one source could supply one.
 
@@ -248,9 +262,11 @@ for one you did.
 
 estimable_from is EMPTY and that is a positive statement, not an omission. This is an engineering or commercial fact that someone knows exactly — it is written on a drawing, in a contract, or on a machine's nameplate. Fitting a distribution to it would produce a number with error bars around something that has no error, and the error bars would be believed. A future estimator reading this contract must refuse this field. Same rule as bom_single_level.consumption_rate, and more important here: multi-level rates multiply down the tree, so an estimate at level 3 propagates into every product above it.
 
+> An engineering fact about the product, never estimated (WP 1.3).
+
 ### `created_at`
 
-When the row was inserted. Server-set.
+When the row was first added. The system sets it.
 
 | | |
 |---|---|
@@ -264,7 +280,7 @@ When the row was inserted. Server-set.
 
 ### `updated_at`
 
-When the row last changed. Server-set.
+When the row last changed. The system sets it.
 
 | | |
 |---|---|
@@ -278,7 +294,7 @@ When the row last changed. Server-set.
 
 ### `ingest_run_id`
 
-The ingestion run that last wrote this row (WP 3.3), and through it the project, the source kind and who approved the promotion. NULL for every row that predates the CSV landing path, and for rows whose run has since been deleted — a null here means the provenance is UNKNOWN, never that there was none. Set by `ingest_apply_run` and by nothing else.
+The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown.
 
 | | |
 |---|---|
@@ -291,9 +307,11 @@ The ingestion run that last wrote this row (WP 3.3), and through it the project,
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Set by `ingest_apply_run` and by nothing else (WP 3.3).
+
 ### `source_row_id`
 
-The tier-1 staged row this was promoted from (WP 3.3). Its `source_row_number` is the physical line of the uploaded file, header = line 1, so a person can be shown the line rather than told a file name — which is what extends A4 down to the source. `ON DELETE SET NULL` and DEFERRABLE: staging is deleted with its run, and a canonical row belongs to the project rather than to the run that last wrote it.
+The line of the uploaded file this row came from. Blank when that upload was deleted.
 
 | | |
 |---|---|
@@ -305,6 +323,8 @@ The tier-1 staged row this was promoted from (WP 3.3). Its `source_row_number` i
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> The tier-1 staged row; its `source_row_number` is the physical line, header = line 1 (WP 3.3). `ON DELETE SET NULL` and DEFERRABLE, because staging is deleted with its run and the row belongs to the project.
+
 ## Indexes
 
 | Index | Columns | Unique | Added by |
@@ -315,6 +335,6 @@ The tier-1 staged row this was promoted from (WP 3.3). Its `source_row_number` i
 
 ---
 
-*Generated from data contract `943918c2831c`, engine `0.8.3`,
+*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
 sidecar `supabase/contract/bom_multi_level.contract.yaml`, table created by `20250820145837_5a2d95f1-7a5f-4bbb-8ac8-995d53011bce.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*
