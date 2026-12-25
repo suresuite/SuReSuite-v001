@@ -122,12 +122,15 @@ export function ProposalCardView({
   onReject,
   onRetry,
   skin = false,
+  readOnly = false,
 }: {
   proposal: Proposal;
   onApprove: (id: string, opts?: ReviewOptions) => void;
   onReject: (id: string) => void;
   onRetry: (id: string, opts?: ReviewOptions) => void;
   skin?: boolean;
+  /** Shown, not decided: the card draws no button that acts on it. */
+  readOnly?: boolean;
 }) {
   const [ack, setAck] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
@@ -365,7 +368,7 @@ export function ProposalCardView({
         </div>
       )}
 
-      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+      {!readOnly && <div className="mt-2.5 flex flex-wrap items-center gap-2">
         {proposal.status === "proposed" && (
           <>
             <button
@@ -408,7 +411,7 @@ export function ProposalCardView({
             </button>
           </>
         )}
-      </div>
+      </div>}
 
       {/* §30.6: the spec's full table — each arm's schedule and response,
           the protocol, the policy version — one click down. */}

@@ -25,14 +25,14 @@ export type UndescribedGroup = {
 };
 
 /** The contract version these figures came from. §6.4: a version, never a date. */
-export const CONTRACT_VERSION = "45e60a47f532";
+export const CONTRACT_VERSION = "943918c2831c";
 export const ENGINE_VERSION = "0.8.3";
-export const LAST_MIGRATION = "20261221000001_run_decision_traces.sql";
+export const LAST_MIGRATION = "20261226000001_site_logo_package.sql";
 
 export const COUNTS = {
-  "tablesInSchema": 95,
-  "tablesDescribed": 78,
-  "columnsDescribed": 1033,
+  "tablesInSchema": 96,
+  "tablesDescribed": 79,
+  "columnsDescribed": 1037,
   "tablesUndescribed": 17
 } as const;
 
@@ -508,6 +508,12 @@ export const TIERS: GlanceTier[] = [
         "table": "role_capabilities",
         "grain": "One grant or denial, for one role and one capability. The OUTERMOST layer: what a role gets before any org, project or user says otherwise.",
         "columns": 5,
+        "owner": "platform"
+      },
+      {
+        "table": "site_settings",
+        "grain": "One setting for how the app shell presents itself, as a super admin has set it. A setting with no row is the default built into the app, so an empty table means every setting is the built-in one.",
+        "columns": 4,
         "owner": "platform"
       },
       {

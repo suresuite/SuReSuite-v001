@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "skill": "results",
+  "label": "Run results",
+  "context": "scenario \"6-week outage of S1\"",
+  "persona": null,
+  "headline": "Fill rate: 0.87.",
+  "reason": null,
+  "interpretation": null,
+  "figures": [
+    {
+      "label": "Fill rate",
+      "text": "0.87",
+      "sub": null
+    },
+    {
+      "label": "Backlog peak",
+      "text": "412",
+      "sub": null
+    }
+  ],
+  "chart": {
+    "form": "line",
+    "title": "Fill rate by week",
+    "series": "Fill rate",
+    "points": [
+      {
+        "week": 1,
+        "raw": 1,
+        "text": "1"
+      },
+      {
+        "week": 2,
+        "raw": 1,
+        "text": "1"
+      },
+      {
+        "week": 3,
+        "raw": 1,
+        "text": "1"
+      },
+      {
+        "week": 4,
+        "raw": 0.95,
+        "text": "0.95"
+      },
+      {
+        "week": 5,
+        "raw": 0.6,
+        "text": "0.6"
+      },
+      {
+        "week": 6,
+        "raw": 0.5,
+        "text": "0.5"
+      },
+      {
+        "week": 7,
+        "raw": 0.7,
+        "text": "0.7"
+      },
+      {
+        "week": 8,
+        "raw": 0.9,
+        "text": "0.9"
+      },
+      {
+        "week": 9,
+        "raw": 1,
+        "text": "1"
+      },
+      {
+        "week": 10,
+        "raw": 1,
+        "text": "1"
+      }
+    ],
+    "band": {
+      "from": 3,
+      "to": 5,
+      "text": "S1 disrupted"
+    },
+    "caption": "Mean of 3 replications, week by week."
+  },
+  "table": {
+    "title": "Every KPI of the run",
+    "columns": [
+      "KPI",
+      "Mean",
+      "95% CI"
+    ],
+    "rows": [
+      [
+        "fill_rate",
+        "0.87",
+        "—"
+      ],
+      [
+        "backlog_peak",
+        "412",
+        "—"
+      ]
+    ]
+  },
+  "trust": {
+    "state": "model",
+    "text": "Run 99999999: follows Validated Model \"Q4 baseline\", 3 replications, engine scsim-1.4.0."
+  },
+  "next_steps": [
+    {
+      "id": "lab",
+      "label": "Open in Simulation Lab",
+      "kind": "link",
+      "href": "/simulation-lab?run=99999999-9999-4999-8999-999999999901",
+      "primary": true
+    }
+  ],
+  "method": [
+    {
+      "id": "read",
+      "label": "Read the finished run",
+      "detail": "run 99999999",
+      "status": "done"
+    },
+    {
+      "id": "series",
+      "label": "Averaged the weekly series over the replications",
+      "detail": "10 weeks",
+      "status": "done"
+    }
+  ],
+  "method_summary": "1 run · 2 steps",
+  "assumptions": [
+    "Every figure is a stored value of this run; nothing is recomputed."
+  ],
+  "runs": [
+    {
+      "id": "99999999-9999-4999-8999-999999999901",
+      "label": "6-week outage of S1"
+    }
+  ]
+}

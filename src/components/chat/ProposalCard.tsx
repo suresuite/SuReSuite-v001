@@ -86,9 +86,11 @@ interface ProposalCardProps {
   /** §17.4: offer a follow-up utterance (prefilled into the composer) — used
    * for the post-apply "save this decision to project memory" suggestion. */
   onSuggestUtterance?: (utterance: string) => void;
+  /** A replay: the row is shown, and nothing about it can be changed. */
+  readOnly?: boolean;
 }
 
-export function ProposalCard({ proposalId, onSuggestUtterance, skin = false }: ProposalCardProps) {
+export function ProposalCard({ proposalId, onSuggestUtterance, skin = false, readOnly = false }: ProposalCardProps) {
   const { proposal, loading, approve, reject, retryApply, recordViewed } = useProposal(proposalId ?? null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -98,8 +100,8 @@ export function ProposalCard({ proposalId, onSuggestUtterance, skin = false }: P
   const prevStatusRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (proposal?.id) recordViewed(proposal.id);
-  }, [proposal?.id, recordViewed]);
+    if (proposal?.id && !readOnly) recordViewed(proposal.id);
+  }, [proposal?.id, recordViewed, readOnly]);
 
   useEffect(() => {
     if (!proposal) return;
@@ -161,6 +163,7 @@ export function ProposalCard({ proposalId, onSuggestUtterance, skin = false }: P
     <>
       <ProposalCardView
         skin={skin}
+        readOnly={readOnly}
         proposal={view}
         onApprove={(id, opts) => run(() => approve(id, opts))}
         onReject={(id) => run(() => reject(id))}

@@ -263,6 +263,6 @@ master or transactional. Master rows describe things that persist — an item, a
 
 ---
 
-*Generated from data contract `45e60a47f532`, engine `0.8.3`,
+*Generated from data contract `943918c2831c`, engine `0.8.3`,
 sidecar `supabase/contract/ingest_staged_bom_versions.contract.yaml`, table created by `20260829120000_erp_connector_phase1_2.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

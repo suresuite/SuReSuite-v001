@@ -26,14 +26,17 @@
  * agent blurb widens the grid track and pushes the composer off-screen.
  */
 import React from "react";
-import { Brain, Maximize2, Minimize2 } from "lucide-react";
+import { Brain, Maximize2, Minimize2, Play } from "lucide-react";
 import { AGENTS, getAgent } from "@/lib/chat/agents";
 import { useProjectChat, type ChatMessage } from "@/hooks/useProjectChat";
 import type { LiveParts } from "@/components/chat/parts/liveParts";
 import { AGENT_COLOR, AGENT_MONO, KX_TIGHT, LAYER, READING_COL, Segmented, tint } from "./piUi";
 import { ChatComposer } from "./ChatComposer";
 import { MessageStream } from "./MessageStream";
+import { ChatError } from "@/components/chat/ChatError";
 import { MemoryPanel } from "./SidebarPanels";
+import { ChatReplay } from "./ChatReplay";
+import { replayTurns } from "@/lib/chat/replay";
 import { SuggestedActions } from "./SuggestedActions";
 import { cn } from "@/lib/utils";
 
@@ -88,7 +91,7 @@ export function ChatWorkspace({
   fullScreen = false,
   onFullScreenChange = () => {},
 }: ChatWorkspaceProps) {
-  const { messages, loading, error, send } = useProjectChat(threadId);
+  const { messages, loading, error, send, retry } = useProjectChat(threadId);
   const agent = agentId ? getAgent(agentId) : null;
   const submit = () => {
     const text = input.trim();
@@ -116,6 +119,24 @@ export function ChatWorkspace({
     if (loading) return;
     void send(message, { model, projectId, agentId });
   };
+
+  // Section 34: the messages as they stood when Replay was pressed, so a
+  // reply that lands meanwhile does not change the recording under way.
+  const [replay, setReplay] = React.useState<{ threadId: string | null; messages: ChatMessage[] } | null>(null);
+  const leaveReplay = React.useCallback(() => setReplay(null), []);
+  if (replay && replay.threadId === threadId) {
+    return (
+      <ChatReplay
+        messages={replay.messages}
+        onExit={leaveReplay}
+        agentId={agentId}
+        userName={userName}
+        threadMode={threadMode}
+        fullScreen={fullScreen}
+        onFullScreenChange={onFullScreenChange}
+      />
+    );
+  }
 
   const composer = (
     <ChatComposer
@@ -152,9 +173,11 @@ export function ChatWorkspace({
       messages={messages}
       loading={loading}
       error={error}
+      onRetry={retry}
       threadMode={threadMode}
       onModeChange={onModeChange}
       onSend={sendFromBrief}
+      onReplay={!loading && replayTurns(messages).length > 0 ? () => setReplay({ threadId, messages }) : undefined}
       composer={composer}
       suggestions={suggestions}
       memoryPanel={
@@ -175,10 +198,14 @@ export interface ChatWorkspaceViewProps {
   messages: ChatMessage[];
   loading: boolean;
   error: string | null;
+  /** Asks the failed question again in place; null when nothing can be retried. */
+  onRetry?: (() => void) | null;
   threadMode: "ask" | "review";
   onModeChange: (m: "ask" | "review") => void;
   /** §30.6: posts a Decision Brief's next step as the user's next message. */
   onSend?: (message: string) => void;
+  /** Section 34: plays this conversation back; absent when there is none. */
+  onReplay?: () => void;
   /** The composer, docked on the bottom edge (see the bottom-pin contract). */
   composer: React.ReactNode;
   /** The server's suggestion chips, above the composer. */
@@ -189,6 +216,8 @@ export interface ChatWorkspaceViewProps {
   onFullScreenChange?: (v: boolean) => void;
   /** Where a plan and a proposal get their rows (chat/parts/liveParts.tsx). */
   liveParts?: LiveParts;
+  /** A replay is on screen: nothing here chooses an agent. */
+  replaying?: boolean;
 }
 
 /**
@@ -205,15 +234,18 @@ export function ChatWorkspaceView({
   messages,
   loading,
   error,
+  onRetry = null,
   threadMode,
   onModeChange,
   onSend,
+  onReplay,
   composer,
   suggestions,
   memoryPanel,
   fullScreen = false,
   onFullScreenChange = () => {},
   liveParts,
+  replaying = false,
 }: ChatWorkspaceViewProps) {
   const agent = agentId ? getAgent(agentId) : null;
   const [memoryOpen, setMemoryOpen] = React.useState(false);
@@ -269,6 +301,18 @@ export function ChatWorkspaceView({
           </button>
         )}
 
+        {onReplay && (
+          <button
+            type="button"
+            onClick={onReplay}
+            title="Play this conversation back, for a presentation or a recording"
+            className="inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-px text-[11px] text-muted-foreground hover:text-foreground"
+          >
+            <Play aria-hidden="true" className="h-[11px] w-[11px]" />
+            Replay
+          </button>
+        )}
+
         <Segmented
           size="icon"
           className="shrink-0"
@@ -281,7 +325,7 @@ export function ChatWorkspaceView({
           ]}
         />
 
-        {agent && (
+        {agent && !replaying && (
           <button
             type="button"
             onClick={() => onAgentChange("")}
@@ -306,7 +350,7 @@ export function ChatWorkspaceView({
               <h2 className="m-0 text-[21px] font-semibold text-foreground">{greeting(userName)}</h2>
             </div>
 
-            {!agent && (
+            {!agent && !replaying && (
               <div className="mb-[18px]">
                 <p className={cn(KX_TIGHT, "mb-2 flex justify-center")}>Choose an agent</p>
                 <div className="grid grid-cols-3 gap-2">
@@ -338,9 +382,7 @@ export function ChatWorkspaceView({
 
             {composer}
             {error && (
-              <div className="mt-2 rounded-sm border border-[#f0c7cb] bg-[#fdf2f3] px-3 py-2 text-[12.5px] text-[#8a2a30]">
-                {error}
-              </div>
+              <ChatError error={error} onRetry={onRetry} className="mt-2" />
             )}
           </div>
         </div>
@@ -355,6 +397,7 @@ export function ChatWorkspaceView({
             onModeChange={onModeChange}
             mergedMeta
             onSend={onSend}
+            onRetry={onRetry}
             liveParts={liveParts}
             containerClassName={cn(READING_COL, "gap-3 px-4 pb-4 pt-3.5")}
           />

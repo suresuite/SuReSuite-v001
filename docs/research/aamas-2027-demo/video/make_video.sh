@@ -10,13 +10,14 @@
 #   make_video.sh close      key takeaways, contact and acknowledgement, from short-close.md
 #   make_video.sh welcome    the title page, introduction and content, with pictures cut from the parts above
 #   make_video.sh join       put the parts into one video, in 4K and in 1080p. PARTS="welcome platform ..." joins only these, NAME sets the file name
+#   make_video.sh pi         the clip of Project Intelligence (30 to 40 seconds) with a voice, from pi.md (about 1 minute)
 #   make_video.sh deck       film nothing; build script, PowerPoint and preview from the clips you have
 # Everything goes to $WORK (default /tmp/suresuite-video); send/ holds the files for the presenter.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../../.." && pwd); PORT=5199
 WORK=${WORK:-/tmp/suresuite-video}; CLIPS=$WORK/clips; IMG=$WORK/images; SEND=$WORK/send
 mkdir -p "$CLIPS" "$IMG" "$SEND"; cd "$ROOT"
-case "${1:-all}" in join) UCS="";; all) UCS="uc1 uc2 uc3";; deck) UCS="";; short|short2|short3|intro|platform|welcome|chat|close) UCS=$1;; uc1|uc2|uc3) UCS=$1;; *) sed -n 2,16p "$0"; exit 2;; esac
+case "${1:-all}" in join) UCS="";; all) UCS="uc1 uc2 uc3";; deck) UCS="";; short|short2|short3|intro|platform|welcome|chat|close|pi) UCS=$1;; uc1|uc2|uc3) UCS=$1;; *) sed -n 2,15p "$0"; exit 2;; esac
 if [ "${1:-}" = join ]; then
   # every part starts while the one before fades out (0.8 s), so that the picture never stands still or jumps
   NAME=${NAME:-SuReSuite-video}; BT="-colorspace bt709 -color_primaries bt709 -color_trc bt709"; IN=(); F=""; T=0; k=0; V=0:v; A=0:a
@@ -50,11 +51,11 @@ if [ -n "$UCS" ]; then
     fi
   fi
   if ! curl -sf -o /dev/null "http://127.0.0.1:$PORT/"; then
-    node node_modules/vite/bin/vite.js --port $PORT --strictPort --host 127.0.0.1 > "$WORK/vite.log" 2>&1 & SERVER=$!; trap 'kill $SERVER 2>/dev/null || true' EXIT
+    node node_modules/vite/bin/vite.js $([ "$UCS" = pi ] && echo "-c $HERE/pi/vite.config.ts") --port $PORT --strictPort --host 127.0.0.1 > "$WORK/vite.log" 2>&1 & SERVER=$!; trap 'kill $SERVER 2>/dev/null || true' EXIT
     for _ in $(seq 60); do curl -sf -o /dev/null "http://127.0.0.1:$PORT/" && break; sleep 1; done
   fi
-  if [[ $UCS == short* || $UCS =~ ^(intro|platform|welcome|chat|close)$ ]]; then
-    N=${UCS#short}; N=${N:-1}; CLIP=uc$N; NAME=use-case-$N-short; if [ "$UCS" = intro ]; then CLIP=intro; NAME=introduction; elif [[ $UCS =~ ^(platform|welcome|chat|close)$ ]]; then CLIP=$UCS; NAME=$UCS; fi; D=$WORK/short-$CLIP
+  if [[ $UCS == short* || $UCS =~ ^(intro|platform|welcome|chat|close|pi)$ ]]; then
+    N=${UCS#short}; N=${N:-1}; CLIP=uc$N; NAME=use-case-$N-short; if [ "$UCS" = intro ]; then CLIP=intro; NAME=introduction; elif [ "$UCS" = pi ]; then CLIP=pi; NAME=project-intelligence; export VOICE_SPEED=${VOICE_SPEED:-0.95}; elif [[ $UCS =~ ^(platform|welcome|chat|close)$ ]]; then CLIP=$UCS; NAME=$UCS; fi; D=$WORK/short-$CLIP; TEXT=short-$CLIP.md FILM="film-short.mjs"; if [ "$UCS" = pi ]; then TEXT=pi.md FILM="film-pi.mjs"; fi
     # The voice is Kokoro, an open model (Apache 2.0) that runs on this machine: 350 MB, downloaded once.
     M=$WORK/voice-model; mkdir -p "$M" "$D"; python3 -c "import kokoro_onnx, soundfile" 2>/dev/null || python3 -m pip install -q kokoro-onnx soundfile
     for f in kokoro-v1.0.onnx voices-v1.0.bin; do [ -f "$M/$f" ] || { curl -sfL --retry 3 -o "$M/$f.part" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f" && mv "$M/$f.part" "$M/$f"; }; done
@@ -62,8 +63,8 @@ if [ -n "$UCS" ]; then
       (cd "$HERE/.." && pdflatex -interaction=nonstopmode -output-directory "$D" video/architecture.tex >/dev/null); pdftoppm -r 1100 -singlefile -png "$D/architecture.pdf" "$D/architecture"
     fi
     if [ "$CLIP" = welcome ]; then python3 "$HERE/title-pictures.py" "$SEND"; mv "$SEND"/pic-*.jpg "$D/"; fi
-    python3 "$HERE/voice.py" "$HERE/short-$CLIP.md" "$D" "$M"
-    node "$HERE/film-short.mjs" "$D" $CLIP
+    python3 "$HERE/voice.py" "$HERE/$TEXT" "$D" "$M"
+    node "$HERE/$FILM" "$D" $CLIP
     ffmpeg -y -loglevel error -i "$D/$NAME.mp4" -vf "fps=1/2.5,scale=640:-1,tile=4x5" -frames:v 1 "$D/sheet.png"
     cp "$D/$NAME.mp4" "$SEND/"; cp "$D/voice.json" "$SEND/voice-$NAME.json"; echo "done. Look at $D/sheet.png, then send $SEND/$NAME.mp4"; exit 0
   fi

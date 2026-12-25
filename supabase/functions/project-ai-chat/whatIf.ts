@@ -47,10 +47,13 @@ import {
 import registry from "../_shared/registry.generated.json" with { type: "json" };
 import { engineTargetOf, type DisruptionRule } from "../_shared/disruptionRules.ts";
 import type { RoutedDecision } from "./router.ts";
+import { originalRun, readShift, sameContent, type OriginalRun, type Shift } from "./shift.ts";
 import {
+  ANSWER_JOIN,
   decideRun,
   parseRunChoice,
   resolveModelContext,
+  START_ANSWER,
   type ModelContext,
   type RunChoice,
   type RunMode,
@@ -97,6 +100,8 @@ export interface WhatIfAsk {
   replications: number | null;
   /** The user explicitly asked for a fresh run ("re-run", "run it again"). */
   rerun: boolean;
+  /** "started two weeks earlier": the disruption of an earlier run, moved. */
+  shift?: Shift;
 }
 
 // The words a what-if is recognised by are rows of the ONE vocabulary table
@@ -274,6 +279,8 @@ export function parseWhatIf(message: string, opts?: { requireQuestion?: boolean 
   // BEFORE the unit) — the word order is what tells them apart.
   let startWeek: number | null = null;
   let durationWeeks: number | null = null;
+  // "two weeks earlier" is a move, never a two-week disruption.
+  const relative = readShift(text, weeksOf);
   const range = text.match(RANGE) ?? text.match(RANGE_BETWEEN);
   if (range) {
     const a = Number(range[1]);
@@ -283,6 +290,10 @@ export function parseWhatIf(message: string, opts?: { requireQuestion?: boolean 
       durationWeeks = b - a + 1;
     }
   }
+  // An answer to the horizon question ("start at week 10") is the start,
+  // whatever week the question itself named.
+  const answered = text.split(ANSWER_JOIN).slice(1).map((t) => t.match(START_ANSWER)).filter((m) => m !== null).pop();
+  if (answered) startWeek = Number(answered[1]);
   if (startWeek === null) {
     const s = text.match(START_WEEK);
     if (s) startWeek = Number(s[1]);
@@ -295,7 +306,7 @@ export function parseWhatIf(message: string, opts?: { requireQuestion?: boolean 
     // The duration written FIRST in the sentence, whatever its form.
     let first: { index: number; weeks: number } | null = null;
     for (const form of DURATION_FORMS) {
-      const m = text.match(form.re);
+      const m = relative.rest.match(form.re);
       if (!m || m.index === undefined || (first && m.index >= first.index)) continue;
       const { n, unit } = form.read(m);
       first = { index: m.index, weeks: weeksOf(n, unit) };
@@ -326,6 +337,8 @@ export function parseWhatIf(message: string, opts?: { requireQuestion?: boolean 
     magnitudePct,
     replications: reps ? Number(reps[1]) : null,
     rerun: /\b(re-?run|run\s+(?:it\s+)?again|fresh\s+run|new\s+run)\b/i.test(text),
+    // A stated week is the start; a move needs one disruption to move.
+    ...(relative.shift && startWeek === null && targets.length === 1 ? { shift: relative.shift } : {}),
   };
 }
 
@@ -399,6 +412,9 @@ export type WhatIfOutcome =
     modeWhy?: string | null;
     /** true when the differences are paired per replication (same seed). */
     paired?: boolean;
+    /** Set when the baseline is the run the question moved, not a run with
+     * no disruption: "weeks 30–45", as that run had it. */
+    originalWeeks?: string;
   }
   | {
     kind: "proposed";
@@ -638,7 +654,16 @@ export interface PreparedWhatIf {
   horizonDays: number;
   /** The scenario whose world an exploratory scenario copies (or null). */
   seedScenarioId: string | null;
+  /** The run a "two weeks earlier" question moved (shift.ts), or null. */
+  original: OriginalRun | null;
 }
+
+/** "weeks 30–45", or "week 30" for one week. */
+function weeksText(start: number, weeks: number): string {
+  return weeks <= 1 ? `week ${start}` : `weeks ${start}–${start + weeks - 1}`;
+}
+/** How `eventKey` begins for a resolved target. */
+const resolvedKey = (target: string) => (target === "node:plant" ? "plant:" : `${target}|`);
 
 export async function prepareWhatIf(
   ctx: ToolContext,
@@ -714,10 +739,45 @@ export async function prepareWhatIf(
 
   // --- defaults, each one NAMED in the reply (T2: substitution is visible)
   const defaults: string[] = [];
+  let original: OriginalRun | null = null;
+  if (ask.shift) {
+    original = await originalRun(db, ctx.projectId, resolved[0].target, supplierIds, ask.shift, scheduleKey);
+    if (!original) {
+      run.outcome = {
+        kind: "invalid",
+        ask,
+        message: `"${ask.shift.said}" needs a run to compare with, and no finished run of this project disrupts ${ask.targets[0]}. ` +
+          `Name the weeks instead, for example "what if ${ask.targets[0]} is disrupted for 4 weeks from week 28?".`,
+      };
+      return { ok: false, outcome: run.outcome };
+    }
+    ask = {
+      ...ask,
+      startWeek: original.startWeek + ask.shift.start,
+      durationWeeks: ask.durationWeeks ?? original.durationWeeks + ask.shift.duration,
+    };
+    const agents = !!(original.overrides.coordination as Record<string, unknown> | undefined)?.enabled;
+    defaults.push(
+      `the same setup as run ${original.id.slice(0, 8)}, where this disruption ran in ${weeksText(original.startWeek, original.durationWeeks)}` +
+        (agents ? ", with the same planning agents" + (original.noticeMoved ? "; their warning of it moves with it" : "") : ""),
+    );
+  }
+  const modelWeeks = mode === "model" && model.horizonDays ? Math.ceil(model.horizonDays / DAYS_PER_TICK) : null;
+  // The latest start whose disruption still ends inside the model's weeks,
+  // and the first week the model measures one from.
+  const firstStart = Math.max(WHATIF_RULE.start_week_min, Math.round((warmupDays ?? 0) / DAYS_PER_TICK) + 1);
+  const latestStart = modelWeeks === null ? null : modelWeeks - (ask.durationWeeks ?? DEFAULT_DURATION_WEEKS) + 1;
   let startWeek = ask.startWeek;
   if (startWeek === null) {
     startWeek = defaultStartWeek(warmupDays);
-    defaults.push(`start week ${startWeek} (four weeks after the warm-up — the Lab's default)`);
+    // The user named no week, so the tool's own default may not be what runs
+    // past the model's end: it moves to a start that fits, when one does.
+    if (latestStart !== null && startWeek > latestStart && latestStart >= firstStart) {
+      startWeek = latestStart;
+      defaults.push(`start week ${startWeek} (the latest start that ends within the model's ${modelWeeks} weeks)`);
+    } else {
+      defaults.push(`start week ${startWeek} (four weeks after the warm-up — the Lab's default)`);
+    }
   }
   let durationWeeks = ask.durationWeeks;
   if (durationWeeks === null) {
@@ -725,7 +785,10 @@ export async function prepareWhatIf(
     defaults.push(`a ${DEFAULT_DURATION_WEEKS}-week duration (the Lab's default)`);
   }
   let magnitude = ask.magnitudePct;
-  if (magnitude === null) {
+  if (magnitude === null && original) {
+    const e = original.schedule.find((x) => eventKey(x, supplierIds)?.startsWith(resolvedKey(resolved[0].target))) ?? {};
+    magnitude = Number(e.magnitude_pct ?? e.magnitude ?? WHATIF_RULE.full_outage_pct);
+  } else if (magnitude === null) {
     magnitude = WHATIF_RULE.full_outage_pct;
     defaults.push("a full outage (no capacity share was given)");
   }
@@ -754,7 +817,6 @@ export async function prepareWhatIf(
       };
       return { ok: false, outcome: run.outcome };
     }
-    const modelWeeks = model.horizonDays ? Math.ceil(model.horizonDays / DAYS_PER_TICK) : null;
     if (modelWeeks !== null && endWeekIncl > modelWeeks) {
       const needed = endWeekIncl + Math.max(RECOVERY_TAIL_WEEKS, durationWeeks);
       if (!choice.extendHorizon) {
@@ -762,9 +824,14 @@ export async function prepareWhatIf(
         run.outcome = {
           kind: "needs_horizon",
           ask,
-          message: `"${model.name}" simulates ${modelWeeks} weeks, and this disruption runs to week ${endWeekIncl}. ` +
-            `Choose one: an earlier start (so it ends by week ${modelWeeks}), or say "extend the horizon" and I'll run ${needed} weeks — ` +
-            `shown on the card as a deviation from the validated model.`,
+          // An earlier start is offered only when one exists: between the
+          // warm-up and the model's end there may be no room for this length.
+          message: latestStart !== null && latestStart >= firstStart
+            ? `"${model.name}" simulates ${modelWeeks} weeks, and this disruption runs to week ${endWeekIncl}. ` +
+              `Choose one: an earlier start (say "start at week ${latestStart}", so it ends by week ${modelWeeks}), or say "extend the horizon" and I'll run ${needed} weeks — ` +
+              `shown on the card as a deviation from the validated model.`
+            : `"${model.name}" simulates ${modelWeeks} weeks and measures results from week ${firstStart}, so a ${durationWeeks}-week disruption does not fit in it. ` +
+              `Say "extend the horizon" and I'll run ${needed} weeks — shown on the card as a deviation from the validated model.`,
         };
         return { ok: false, outcome: run.outcome };
       }
@@ -796,11 +863,18 @@ export async function prepareWhatIf(
     duration_days: e.duration_days,
     magnitude_pct: e.magnitude_pct,
   }));
+  // A moved disruption keeps the run's other disruptions where they were.
+  if (original) {
+    for (const e of original.schedule) {
+      if (!eventKey(e, supplierIds)?.startsWith(resolvedKey(resolved[0].target))) schedule.push(e as typeof schedule[number]);
+    }
+  }
   const askedKey = scheduleKey(schedule, supplierIds);
 
   // --- the saved policy version the run binds: the MODEL's when following it
   // (§27), else the project's newest (§20.2's default).
   let versionId = mode === "model" ? String(model.card?.policy_version_id ?? "") : "";
+  if (!versionId && original?.policyVersionId) versionId = original.policyVersionId;
   if (!versionId) {
     try {
       const { data } = await db.rpc("list_policy_versions", { p_project_id: ctx.projectId });
@@ -833,7 +907,7 @@ export async function prepareWhatIf(
     prep: {
       events, schedule, askedKey, defaults, scenarios, supplierIds, base, isBaseline,
       versionId, replications, durationWeeks: durationWeeks!, magnitude: magnitude!,
-      mode, model, modeNote, horizonDays, seedScenarioId: seedScenario?.id ?? null,
+      mode, model, modeNote, horizonDays, seedScenarioId: original?.scenarioId ?? seedScenario?.id ?? null, original,
       modeWhy: decision.kind === "follow" ? null : decision.why,
     },
   };
@@ -890,19 +964,27 @@ export async function runWhatIfLoop(
     return run;
   }
   const prep = p.prep;
-  const { events, schedule, askedKey, defaults, scenarios, supplierIds, isBaseline, versionId, replications, mode, model } = prep;
+  const { events, schedule, askedKey, defaults, scenarios, supplierIds, isBaseline, versionId, replications, mode, model, original } = prep;
+  const response = original?.overrides ?? {};
+  const withResponse = Object.keys(response).length > 0 ? { recovery_overrides: response } : {};
   // A what-if is the disruption with NO response. A scenario of the same
   // schedule that also carries recovery overrides is a strategy arm of a
   // study (§30.3-1): its run measures the response, and answering from it
   // would state a strategy's KPI as the disruption's impact. Every approved
   // decision study leaves such scenarios behind, newest first.
   const matching = scenarios
-    .filter((s) => noResponse(s) && scheduleKey(s.disruption_schedule, supplierIds) === askedKey)
+    .filter((s) => (original ? sameContent(s.recovery_overrides, response) : noResponse(s)) && scheduleKey(s.disruption_schedule, supplierIds) === askedKey)
     .slice(0, 5);
   const followLabel = mode === "model" ? `follows Validated Model "${model.name}"` : "EXPLORATORY — not a validated result";
 
-  const answerFrom = async (runId: string, scenarioName: string, baselineRunId: string | null, paired: boolean) => {
+  const answerFrom = async (runId: string, scenarioName: string, noDisruptionRunId: string | null, sameDraws: boolean) => {
     const runRow = await loadRunRow(db, ctx.projectId, runId);
+    // A moved disruption is measured against the run it was moved from; the
+    // two are paired only when they drew the same demand under one policy.
+    const baselineRunId = original ? original.id : noDisruptionRunId;
+    const paired = original
+      ? original.seed !== null && Number(runRow?.seed) === original.seed && String(runRow?.policy_version_id ?? "") === original.policyVersionId
+      : sameDraws;
     await call(run, ctx, "get_run_results", { run_id: runId });
     const baselineRow = baselineRunId ? await loadRunRow(db, ctx.projectId, baselineRunId) : null;
     const kp = readKpis(runRow);
@@ -929,8 +1011,9 @@ export async function runWhatIfLoop(
       modeNote: prep.modeNote,
       modeWhy: prep.modeWhy ?? null,
       paired: kpis.some((k) => k.delta),
+      ...(original ? { originalWeeks: weeksText(original.startWeek, original.durationWeeks) } : {}),
     };
-    if (kpis.length > 0) run.parts.push(kpiPart(kpis, baselineRunId !== null));
+    if (kpis.length > 0) run.parts.push(kpiPart(kpis, baselineRunId !== null, original ? "Original run" : "Baseline"));
   };
 
   // ── FOLLOWING THE MODEL (§27) ─────────────────────────────────────────────
@@ -955,10 +1038,10 @@ export async function runWhatIfLoop(
     }
     // No usable baseline run of this model ⇒ the card runs the baseline too
     // (one approval, two runs, a paired comparison) when comparisons are on.
-    const withBaseline = baselineRunId === null && experimentTypesEnabled().includes("comparison");
+    const withBaseline = !original && baselineRunId === null && experimentTypesEnabled().includes("comparison");
     const scenarioName = `What-if: ${shortName}`.slice(0, 120);
     const args: Record<string, unknown> = {
-      new_scenario: { name: scenarioName, horizon_days: prep.horizonDays, disruption_schedule: schedule },
+      new_scenario: { name: scenarioName, horizon_days: prep.horizonDays, disruption_schedule: schedule, ...withResponse },
       ...(withBaseline
         ? {
           experiment_type: "comparison",
@@ -1035,6 +1118,7 @@ export async function runWhatIfLoop(
         name: `What-if: ${shortName}`.slice(0, 120),
         horizon_days: prep.horizonDays,
         disruption_schedule: schedule,
+        ...withResponse,
       },
       ...(prep.seedScenarioId ? { base_scenario_id: prep.seedScenarioId } : {}),
     };
@@ -1066,7 +1150,7 @@ export async function runWhatIfLoop(
 async function loadRunRow(db: Db, projectId: string, runId: string): Promise<Record<string, unknown> | null> {
   try {
     const { data } = await db.from("simulation_runs")
-      .select("id,project_id,aggregate_kpis,ci_half_widths,code_version,rep_count_done")
+      .select("id,project_id,aggregate_kpis,ci_half_widths,code_version,rep_count_done,seed,policy_version_id")
       .eq("id", runId).maybeSingle();
     if (!data || String((data as Record<string, unknown>).project_id) !== projectId) return null;
     return data as Record<string, unknown>;
@@ -1082,10 +1166,10 @@ function fmt(n: number): string {
   return String(Math.round(n * 10000) / 10000);
 }
 
-function kpiPart(kpis: KpiRow[], withBaseline: boolean): { kind: string; data: unknown } {
+function kpiPart(kpis: KpiRow[], withBaseline: boolean, against = "Baseline"): { kind: string; data: unknown } {
   const paired = kpis.some((k) => k.delta);
   const columns = withBaseline
-    ? ["KPI", "With disruption", "± CI", "Baseline", paired ? "Difference (paired, 95% CI)" : "Difference"]
+    ? ["KPI", "With disruption", "± CI", against, paired ? "Difference (paired, 95% CI)" : "Difference"]
     : ["KPI", "With disruption", "± CI"];
   const rows = kpis.map((k) => {
     // The KPI by its printed name (the one vocabulary table), never a raw key.
@@ -1120,6 +1204,11 @@ export function exploratoryWhy(why: string): string {
   return `Why exploratory: ${why.replace(/\.$/, "")}.`;
 }
 
+/** What a hit's baseline is, after "against 0.97". */
+export function baselineWords(hit: { originalWeeks?: string }): string {
+  return hit.originalWeeks ? `in the original run (${hit.originalWeeks})` : "with no disruption";
+}
+
 export function whatIfReply(outcome: WhatIfOutcome): string {
   const assumed = "defaults" in outcome && outcome.defaults.length > 0
     ? ` I assumed ${outcome.defaults.join(", ")} — tell me if you meant something else.`
@@ -1142,13 +1231,13 @@ export function whatIfReply(outcome: WhatIfOutcome): string {
       const lead = headline
         ? ` ${headline.kpi} came out at ${fmt(headline.value)}` +
           (headline.baseline !== null
-            ? ` against ${fmt(headline.baseline)} with no disruption` +
+            ? ` against ${fmt(headline.baseline)} ${baselineWords(outcome)}` +
               (d ? ` (${intervalText(d)}, paired over ${d.n} replications; baseline run ${outcome.baselineRunId})` : ` (run ${outcome.baselineRunId})`)
             : "") + "."
         : "";
       const compare = outcome.baselineRunId
         ? (outcome.paired
-          ? " The difference is paired: both runs use the same random numbers, so it is the disruption's effect."
+          ? " The difference is paired: both runs use the same random numbers, so it is the effect of " + (outcome.originalWeeks ? "the change alone." : "the disruption.")
           : " Differences are descriptive — the two runs are not paired.")
         : " No baseline run exists to compare against yet.";
       // The exploratory label is stated ONCE: the follow label already says

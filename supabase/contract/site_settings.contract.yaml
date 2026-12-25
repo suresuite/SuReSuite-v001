@@ -1,0 +1,78 @@
+# AUTHORED — the data contract's sidecar for `site_settings`.
+table: site_settings
+tier: G
+schema_name: public
+grain: >-
+  One setting for how the app shell presents itself, as a super admin has set it. A
+  setting with no row is the default built into the app, so an empty table means
+  every setting is the built-in one.
+owner: platform
+
+natural_key_unique:
+  - source: column PRIMARY KEY
+    columns: [setting_key]
+    name: site_settings_pkey
+
+governance:
+  read: null
+  write: super_admin
+  min_project_role: viewer
+  audited: false
+  rls_enabled: true
+  note: >-
+    `setting_key` and `value` are readable by anon and authenticated, because the
+    values shape pages a visitor can open; `updated_at` and `updated_by` are
+    granted to neither. There is no write policy; the one writer is
+    `admin_set_site_setting`, which asserts an active super admin and writes an
+    `admin_audit_logs` row with the value before and after. `audited: false` means no
+    data-plane trigger, which this tier-G table does not carry.
+
+fields:
+  setting_key:
+    type: text
+    unit: null
+    unit_source: none
+    meaning: >-
+      Which setting this is. CHECK-constrained to the known settings; `footer_credit`, the sentence in the bar at the bottom of every page on a desktop screen, and `logo_package`, which logo and browser icon the app wears.
+    grain: identifier
+    engine: {consumed_by: null, transform: null, missing_default: null}
+    substitutions: []
+    ingest: {csv_header: null, required: false, validate: a known setting}
+    surfaces: []
+    resolution: null
+  value:
+    type: text
+    unit: null
+    unit_source: none
+    meaning: >-
+      The value, trimmed, 1 to 300 characters. For `footer_credit`, plain text in which `**two asterisks**` mark bold. For `logo_package`, the key of a package in `src/lib/site/logoPackages.ts`, CHECK-constrained to a lowercase slug shape; the client reads a key it does not have as the default package.
+    grain: metadata
+    engine: {consumed_by: null, transform: null, missing_default: null}
+    substitutions: []
+    ingest: {csv_header: null, required: false, validate: 1 to 300 characters}
+    surfaces: []
+    resolution: null
+  updated_at:
+    type: timestamp with time zone
+    unit: null
+    unit_source: none
+    meaning: >-
+      When the setting last changed. Server-stamped by the writer.
+    grain: metadata
+    engine: {consumed_by: null, transform: null, missing_default: null}
+    substitutions: []
+    ingest: {csv_header: null, required: false, validate: null}
+    surfaces: []
+    resolution: null
+  updated_by:
+    type: uuid
+    unit: null
+    unit_source: none
+    meaning: >-
+      The super admin who last changed it. NULL after that account is deleted.
+    grain: identifier
+    engine: {consumed_by: null, transform: null, missing_default: null}
+    substitutions: []
+    ingest: {csv_header: null, required: false, validate: null}
+    surfaces: []
+    resolution: null

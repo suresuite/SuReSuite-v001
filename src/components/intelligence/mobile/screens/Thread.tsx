@@ -15,6 +15,7 @@
  * defect in the review. This version renders every turn, user and assistant,
  * in order.
  */
+import { ChatError } from "@/components/chat/ChatError";
 import * as React from "react";
 import { ArrowUp, ChevronDown, Paperclip } from "lucide-react";
 import { MobilePageHeader } from "@/components/mobile";
@@ -282,6 +283,8 @@ export interface ThreadViewProps {
   /** When the turn in flight left, or null when none is in flight. */
   turnStartedAt: number | null;
   error: string | null;
+  /** Asks the failed question again in place; null when nothing can be retried. */
+  onRetry?: (() => void) | null;
   input: string;
   onInputChange: (value: string) => void;
   onSubmit: () => void;
@@ -320,6 +323,7 @@ export function ThreadView({
   loading,
   turnStartedAt,
   error,
+  onRetry = null,
   input,
   onInputChange,
   onSubmit,
@@ -428,9 +432,7 @@ export function ThreadView({
         {showWorking && <WorkingState turnStartedAt={turnStartedAt} />}
 
         {error && !showWorking && (
-          <div className="flex-shrink-0 rounded-[4px] border border-[#f0c7cb] bg-[#fdf2f3] px-3 py-2 text-[12.5px] text-[#8a2a30]">
-            {error}
-          </div>
+          <ChatError error={error} onRetry={onRetry} className="flex-shrink-0" />
         )}
       </div>
 
@@ -553,7 +555,7 @@ export function ThreadScreen({
   onOpenTrace,
   onUpdateAgent,
 }: ThreadScreenProps) {
-  const { messages, loading, error, send } = useProjectChat(threadId);
+  const { messages, loading, error, send, retry } = useProjectChat(threadId);
   const [input, setInput] = React.useState("");
   const [sourcesFor, setSourcesFor] = React.useState<ChatMessage | null>(null);
   const [turnStartedAt, setTurnStartedAt] = React.useState<number | null>(null);
@@ -611,6 +613,7 @@ export function ThreadScreen({
       loading={loading}
       turnStartedAt={turnStartedAt}
       error={error}
+      onRetry={retry}
       input={input}
       onInputChange={setInput}
       onSubmit={submit}

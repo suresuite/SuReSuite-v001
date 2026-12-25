@@ -212,8 +212,8 @@ export default function AiAssistant() {
           reason, then three figures — the measure at baseline, with the disruption and with the
           recommended strategy — and one row per strategy with its interval drawn against zero and
           its stated cost. A strategy that does not measurably help says so in words on its row.
-          Below it are what the answer stands on and <em>Show your work</em>, which opens on
-          request: the steps taken, the assumptions and limits, and the evidence — the table for
+          Below it is what the answer stands on. <em>Show your work</em>, above the answer, opens
+          on request: the steps taken, the assumptions and limits, and the evidence — the table for
           every measure and a link to each run.
         </P>
         <Callout tone="limit" title="What a brief does not tell you">

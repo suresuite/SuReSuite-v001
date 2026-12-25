@@ -27,9 +27,10 @@ if lead: audio.append(speak(lead, 0.95))
 begin = at(); audio.append(silence(GAP))
 for i, (name, texts) in enumerate(steps):
     for t in texts:
+        wait = re.search(r" *\(pause ([\d.]+)\)$", t); t = t[:wait.start()] if wait else t  # "(pause 1.5)" at the end: seconds of silence after the line
         pace, hold = (0.88, 0.6) if t.endswith("(slower)") else (SLOW, HOLD) if t.endswith("(slow)") else (1, 0)
         t = re.sub(r" *\(slow(er)?\)$", "", t); start = at(); audio.append(speak(t, pace)); lines.append(dict(step=i, name=name.split("|")[0].strip(), title=name.split("|")[-1].strip(), text=t, start=round(start, 2), end=round(at(), 2)))
-        audio.append(silence(0.18 + hold))
+        audio.append(silence(0.18 + hold + (float(wait[1]) if wait else 0)))
     audio.append(silence(0.2))
 audio.append(silence(float(stay[1]) if stay else 0.45))
 sf.write(out / "voice.wav", np.concatenate(audio) * 0.95, rate)

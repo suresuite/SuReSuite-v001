@@ -5081,3 +5081,173 @@ Tests: `eval/demo_walk_test.ts`. Also repaired here, found when the eval was run
 display names on the server had drifted from the front end's (`traceTools.ts` `AGENT_LABELS`), and the
 escalation tests read the study's trace, which has had no refusal since the study moved to the demo
 project; they now read a frozen trace (`eval/fixtures/escalation/trace-with-refusal.json`).
+
+## 32. One rule for the form of an answer *(added 2026-12-24; built the same day)*
+
+**The owner's question.** Should more agents specialise in data analytics, so that the
+right chart or table is picked for each question and results stay clean?
+
+**The decision: no new agent; one rule in code.** A model that picks a chart picks a
+different one for the same data on another day, and a chart drawn from a model's choice
+can show a number the engine did not compute. The form of an answer follows the *job of
+its data*, the same way every time, and a card draws only the payload's own values.
+
+**The rule** (`supabase/functions/_shared/answerForm.ts`, `chooseForm`). A skill states
+the shape it has; the rule returns the form.
+
+| Shape of the answer | Form |
+|---|---|
+| One number | figures (up to three tiles) |
+| A ranking of 2 to 12 items | bars |
+| A ranking past 12 items | table |
+| Levels against a reference, with intervals | interval plot |
+| One measure over weeks | line |
+| Two values of one measure | pair, with the difference |
+| Rows with several attributes | table |
+
+**Two forms added to the Answer Card** (`_shared/answerCard.ts`, drawn by
+`src/components/chat/parts/AnswerLine.tsx`):
+
+- **line**: one series, one axis, weeks in order, an optional marked span of weeks (a
+  disruption) with its words. `answerViolations` refuses fewer than two points, weeks out
+  of order, a point on no number and a span that runs backwards.
+- **pair**: exactly two values on one scale and the difference as printed, with what kind
+  of difference it is. Refused without a stated difference.
+
+Both carry the table one switch away, as every chart on the card does.
+
+**First producer: run results** (`skills/results.ts`). "What did the last run show?" is
+now an Answer Card: the leading KPIs as figures, orders delivered by week as a line (the
+mean of the run's finished replications, read from `run_replications.time_series`), the
+run's first disruption marked, every KPI in the table. A run that stored no weekly series
+gets figures and the table, and the method list says the series was looked for and not
+found. "Compare runs A and B" is a pair on the leading KPI, labelled paired or
+descriptive by the existing pairing rule, with every shared KPI in the table.
+
+**Checks.** `eval/answer_forms_test.ts` (the rule as a table; the line's points equal the
+replication mean and exclude an unfinished replication; the pair's difference is the
+table's own cell; broken cards refused) and two goldens, `fixtures/answers/results-line.json`
+and `results-pair.json`, which `answerCard.test.tsx` renders on every surface.
+
+**Not done.** The rule is not yet applied to free-form answers (the model's own replies
+that carry a plain table), nor to the other skills that still return a bare table
+(evidence, setup, model, explain, study). The line draws one series; a comparison of two
+runs over time is two cards, not one chart with two lines.
+
+## 33. The chat thread: quiet questions, plain errors, a next step *(added 2026-12-24; built the same day)*
+
+The owner's request, from a thread in another assistant: a better reading view for the
+chat. Eight changes, all chosen by the owner:
+
+1. **Quiet questions.** The user's message is light grey, so the answer is the darkest
+   thing in the thread.
+2. **The work above the answer.** A plain answer opens with one unboxed line ("Analyzed
+   project data · 2 steps · 1.4s", with its grounding), which opens in place. On an Answer
+   Card and a Decision Brief, "Show your work" sits on the label row and opens there. This
+   replaces the bottom corner of §30.6.
+3. **A failed turn in plain words** (`src/lib/chat/chatError.ts`, `ChatError.tsx`). One line, "Try again" when asking again can help, the provider's raw text under
+   Details. Never "Try again" for an account limit. The retried question is the message
+   already in the thread: it is not added, stored or sent as history a second time.
+4. **A next step under a plain answer** (`_shared/nextSteps.ts`). At most two buttons,
+   chosen by one rule from the project data the turn read, on the newest answer only. Every
+   question a button sends is claimed by a fixed skill (`eval/next_steps_test.ts`). Cards
+   keep their own next steps.
+5. **Plain answers have no box**; cards keep theirs.
+6. **Text is at most 720 px wide**; cards use the full 880 px column.
+7. **An arrow back to the latest message** when the reader has scrolled up. A new answer no
+   longer pulls a reader who is re-reading down to the bottom; their own message does.
+8. **No floating launcher on the Project Intelligence page.** The page is the assistant.
+   The launcher stays on the other pages.
+
+The floating panel and the phone thread share items 1 and 3; items 4 and 7 are on the
+desktop thread only.
+
+### 33.1 Two stops, two answers *(added 2026-12-25)*
+
+The owner's live thread met two stops for one question, how to run (section 27, drift) and
+how long (the horizon), and looped: each answer was joined to the question without the one
+before it, so the other stop came back.
+
+- **Every answer is kept.** `joinAnswers` (`modelContext.ts`) joins the question with all
+  the answers its stops were given, in `resolveRoutedUtterance` and in `matchSkill`. The
+  mode said last is the choice.
+- **An earlier start is an answer.** "Start at week 47" is read as the start week. The stop
+  offers it only when a start fits between the model's warm-up and its last week.
+- **The tool's own default never causes the horizon question** when a start fits: with no
+  week named, a default past the model's end moves to the latest start that ends inside it,
+  and the reply says so.
+- **The choices are buttons** (`offeredChoices`, `_shared/nextSteps.ts`): a message that asks
+  how to run shows its own choices in place of the usual next steps.
+
+`eval/two_stops_test.ts` walks the thread turn by turn.
+
+## 34. Replay of a saved conversation *(added 2026-12-25)*
+
+For a video or a talk the owner wants the same conversation again without waiting and
+without cost. An answer cache was refused: it could show an old answer as a new one. A
+replay shows a conversation that took place, and says so.
+
+- **What plays.** The thread's own stored messages (`src/lib/chat/replay.ts`), as they stood
+  when Replay was pressed. A question types itself, is sent, and its stored answer appears.
+  A failed question is left out.
+- **The label.** "Recorded <date> · waiting time shortened" stands where the composer
+  would be, from the first frame to the last. There is no way to hide it.
+- **Nothing happens.** No model is asked and no run is started. The plan is the snapshot its
+  message carries (`REPLAY_PARTS`): the connected plan card can post a paid resume turn. A
+  proposal card is its row **as it stands now**, read only, so a card approved since shows
+  as applied. A reply button replays the choice made then; any other does nothing.
+- **Keys.** Right arrow, Page Down or Space: next, or finish the current step at once. Left
+  arrow or Page Up: back. Escape: leave.
+
+Desktop only. `src/components/chat/__tests__/chatReplay.test.tsx` holds these rules.
+
+## 35. Two questions of the demo paper (WP CT39)
+
+Both are printed as examples in the paper, and both were answered wrongly.
+
+**"What if the disruption at X started two weeks earlier?"** was read as a
+two-week disruption. `shift.ts` now reads earlier / later / sooner / longer /
+shorter as a MOVE of a disruption that has already been run:
+
+- The original is the newest finished run that disrupts X. A run that is itself
+  the moved copy of an older one is passed over, so the question asked again,
+  or resumed when its run finishes, still means the same original.
+- Only that disruption moves. Its size, the other disruptions, the policy
+  version, the response and the agents' settings stay the original's; a warning
+  the agents get about it moves by the same weeks, so their notice is unchanged.
+- The result is measured against the original run, not against "no disruption",
+  and the answer says so. It is paired only when both runs share the seed and
+  the policy version.
+- With no such run the answer says so and asks for the weeks.
+
+**"Why did financial control refuse the extra microcontrollers in week 24?"**
+matched no skill. The `refusal` skill reads the refusals of that week from the
+run's recorded messages and gives the recorded reason with its refs. The agents'
+names are those of the Control Tower (`TOWER_NAMES`, mirrored and tested).
+
+- A refusal records the engine's row number of the material, not its id
+  (`FinanceAgent.review`). The skill names the material only when the
+  supply agent's messages of the same week name exactly one; otherwise it says
+  the records do not name it. Writing the id in the engine is the clean cure
+  and needs an engine version.
+- The trace holds the reason and not the refused amount, so no amount is stated.
+
+Tests: `eval/paper_questions_test.ts`, the second question over the recorded run
+`docs/research/control-tower-trace.json`.
+
+## 36. "What did the planning agents do?" (WP CT41)
+
+One run holds hundreds of messages between the agents, and a reader should not
+need to know their format. The `agents` skill (`skills/agents.ts`) reads the
+recorded messages of a run and answers with a few steps in plain words: the week,
+the agent, what it did, and the ref of a message that says so. The steps are the
+preparation, the disruption signal and the reported disruption, the request to another supplier, the
+approvals, the refusals, and the confirmed orders. A step that is not in the
+records is not shown, and no reason is inferred. "What did the agents say to each
+other?" wants the messages themselves and is not claimed.
+
+"In week N" limits the steps to that week. The run is found as in section 35
+(`runWithMessages`): the named run, else the newest one-replication run with
+messages. The natural next question is the refusal question of section 35.
+
+Tests: `eval/paper_questions_test.ts`, over the recorded run.

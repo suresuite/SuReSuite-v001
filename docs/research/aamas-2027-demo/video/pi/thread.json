@@ -1,0 +1,474 @@
+[
+ {
+  "id": "m0",
+  "role": "user",
+  "content": "What if Kestrel Microsystems is disrupted for 16 weeks from week 30, and what should we do? Include the planning agents, as exploratory.",
+  "createdAt": 1798162174569
+ },
+ {
+  "id": "m1",
+  "role": "assistant",
+  "content": "The Experiment Designer drafted ONE study card for supplier S-MCU outage (lead-time delay), weeks 30–45 (16 wk), because a run is filed only as a card you approve: Baseline (no disruption), No recovery, Planning agents — 3 runs × 5 replications on the same random numbers. Nothing runs until you approve it; once the runs finish I'll state the impact against the baseline, rank the strategies with paired 95% intervals on fill rate and recommend the cheapest that measurably helps. EXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given).",
+  "createdAt": 1798162174569,
+  "parts": [
+   {
+    "kind": "proposal",
+    "data": {
+     "proposal_id": "00000000-0000-4000-8000-000000000001",
+     "status": "proposed",
+     "title": "Decision study: supplier S-MCU outage (lead-time delay), weeks 30–45",
+     "artifact_type": "experiment_spec",
+     "summary": "EXPLORATORY (follows no Validated Model) · comparison of 3 arms (Baseline (no disruption) / No recovery / Planning agents) · 15 replications in all · scenario \"Decision: supplier S-MCU outage (lead-time delay), weeks 30–45\" (new) · policy version Control tower demo (ph-run) · 5 replications · gate pre-check: pass",
+     "provenance": "llm_drafted"
+    }
+   },
+   {
+    "kind": "plan",
+    "data": {
+     "plan_id": "00000000-0000-4000-8000-000000000002",
+     "title": "Decision study: supplier S-MCU outage (lead-time delay), weeks 30–45",
+     "status": "active",
+     "steps": [
+      {
+       "id": "check",
+       "label": "Look for a finished run of each arm — 0 of 3 found",
+       "status": "done"
+      },
+      {
+       "id": "run",
+       "label": "Run 3 arms as exploratory — once you approve",
+       "status": "awaiting_approval",
+       "ref": {
+        "proposal_id": "00000000-0000-4000-8000-000000000001"
+       }
+      },
+      {
+       "id": "answer",
+       "label": "Compare the strategies and recommend",
+       "status": "pending",
+       "note": "skill:decide|What if Kestrel Microsystems is disrupted for 16 weeks from week 30, and what should we do? Include the planning agents, as exploratory."
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "m2",
+  "role": "assistant",
+  "content": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.8043 with no response (run a02c0de2): -0.1955 ± 0.0202 (paired over 5 replications, 95%). I compared the planning agents against supplier S-MCU outage (lead-time delay), weeks 30–45 (16 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.1957 ± 0.0205 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default).",
+  "createdAt": 1798162174569,
+  "parts": [
+   {
+    "kind": "brief",
+    "data": {
+     "version": 1,
+     "skill": "decide",
+     "persona": null,
+     "trust": {
+      "mode": "exploratory",
+      "text": "EXPLORATORY — not a validated result",
+      "model_name": null,
+      "replications": 5,
+      "deviations": []
+     },
+     "question": {
+      "disruption": "supplier S-MCU outage (lead-time delay), weeks 30–45 (16 wk)",
+      "kpi": {
+       "key": "fill_rate",
+       "label": "fill rate",
+       "lower_is_better": false
+      },
+      "target": null
+     },
+     "outcome": "recommend",
+     "headline": "Recommend: Planning agents",
+     "reason": "It measurably improves fill rate by +0.1957 ± 0.0205 over no response, at the lowest stated cost of the strategies that measurably help (5,000).",
+     "rule": "Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked.",
+     "interpretation": null,
+     "figures": [
+      {
+       "label": "Baseline",
+       "text": "0.9998",
+       "raw": 0.9998034,
+       "run_id": "a01c0de1-0000-4000-8000-000000000004"
+      },
+      {
+       "label": "With the disruption",
+       "text": "0.8043",
+       "raw": 0.8042882,
+       "run_id": "a02c0de2-0000-4000-8000-000000000006"
+      },
+      {
+       "label": "With Planning agents",
+       "text": "1",
+       "raw": 1,
+       "run_id": "a03c0de3-0000-4000-8000-000000000008"
+      }
+     ],
+     "arms": [
+      {
+       "label": "Baseline (no disruption)",
+       "role": "baseline",
+       "state": "done",
+       "value": {
+        "text": "0.9998",
+        "raw": 0.9998034,
+        "run_id": "a01c0de1-0000-4000-8000-000000000004"
+       },
+       "delta": null,
+       "stated_cost": null,
+       "verdict": "baseline",
+       "verdict_text": "baseline",
+       "meets_target": null,
+       "recommended": false
+      },
+      {
+       "label": "No recovery",
+       "role": "reference",
+       "state": "done",
+       "value": {
+        "text": "0.8043",
+        "raw": 0.8042882,
+        "run_id": "a02c0de2-0000-4000-8000-000000000006"
+       },
+       "delta": {
+        "text": "-0.1955 ± 0.0202",
+        "mean": -0.1955152,
+        "ci": 0.02023762330192554,
+        "n": 5,
+        "paired": true,
+        "basis": "paired, 95%"
+       },
+       "stated_cost": null,
+       "verdict": "reference",
+       "verdict_text": "no response",
+       "meets_target": null,
+       "recommended": false
+      },
+      {
+       "label": "Planning agents",
+       "role": "strategy",
+       "state": "done",
+       "value": {
+        "text": "1",
+        "raw": 1,
+        "run_id": "a03c0de3-0000-4000-8000-000000000008"
+       },
+       "delta": {
+        "text": "+0.1957 ± 0.0205",
+        "mean": 0.19571180000000002,
+        "ci": 0.020527381440545413,
+        "n": 5,
+        "paired": true,
+        "basis": "paired, 95%"
+       },
+       "stated_cost": {
+        "text": "5,000",
+        "raw": 5000,
+        "run_id": null
+       },
+       "verdict": "helps",
+       "verdict_text": "helps",
+       "meets_target": null,
+       "recommended": true
+      }
+     ],
+     "next_steps": [
+      {
+       "id": "lab",
+       "label": "Open in Simulation Lab",
+       "kind": "link",
+       "href": "/simulation-lab?run=a03c0de3-0000-4000-8000-000000000008",
+       "primary": true
+      },
+      {
+       "id": "tower",
+       "label": "Open the Control Tower",
+       "kind": "link",
+       "href": "/control-tower?case=prepare-react"
+      },
+      {
+       "id": "explain",
+       "label": "Why did fill rate drop?",
+       "kind": "send",
+       "message": "Why did fill rate drop in run a02c0de2-0000-4000-8000-000000000006?"
+      }
+     ],
+     "method": [
+      {
+       "id": "understand",
+       "label": "Understood the question",
+       "detail": "supplier S-MCU outage (lead-time delay), weeks 30–45 (16 wk) · KPI: fill rate · goal: the cheapest strategy that measurably helps",
+       "status": "done"
+      },
+      {
+       "id": "model",
+       "label": "No Validated Model followed",
+       "detail": "this project has no Validated Model",
+       "status": "done"
+      },
+      {
+       "id": "cache",
+       "label": "Finished runs reused",
+       "detail": "3 of 3 arms — nothing was run for this answer",
+       "status": "done"
+      },
+      {
+       "id": "compare",
+       "label": "Compared on fill rate",
+       "detail": "1 strategy against no response, paired 95% intervals over 5 replications",
+       "status": "done"
+      },
+      {
+       "id": "rule",
+       "label": "Decision rule applied",
+       "detail": "recommend — cheapest",
+       "status": "done"
+      }
+     ],
+     "method_summary": "3 runs · 5 steps",
+     "assumptions": [
+      "Assumed a full outage (no capacity share was given).",
+      "Why exploratory: this project has no Validated Model.",
+      "Costs are the playbooks' stated cost caps, not simulated costs.",
+      "The responses compared are the planning agents; no other response was tested.",
+      "The planning agents run with this project's saved agent settings and a preparation budget of €5,000; they get no advance warning of the event.",
+      "The agents' cost shown is their preparation budget, a cap, not what they spent.",
+      "The question names no KPI, so fill rate is used (the default)."
+     ],
+     "details": [
+      {
+       "title": "Every headline KPI per arm (difference against no response, paired 95%)",
+       "columns": [
+        "Arm",
+        "Fill rate",
+        "Δ fill rate (95% CI)",
+        "Peak backlog",
+        "Δ peak backlog (95% CI)",
+        "Time to recover",
+        "Δ time to recover (95% CI)",
+        "Time to survive",
+        "Δ time to survive (95% CI)",
+        "Stated cost"
+       ],
+       "rows": [
+        [
+         "No recovery",
+         "0.8043",
+         "reference",
+         "0",
+         "reference",
+         "16",
+         "reference",
+         "5.2",
+         "reference",
+         "—"
+        ],
+        [
+         "Planning agents",
+         "1",
+         "+0.1957 ± 0.0205",
+         "0",
+         "+0.0000 ± 0.0000 (unresolved)",
+         "0",
+         "-16.0 ± 0.0",
+         "—",
+         "—",
+         "5,000"
+        ]
+       ]
+      },
+      {
+       "title": "The disruption against the baseline",
+       "columns": [
+        "KPI",
+        "Baseline",
+        "With the disruption",
+        "Difference"
+       ],
+       "rows": [
+        [
+         "Fill rate",
+         "0.9998",
+         "0.8043",
+         "-0.1955 ± 0.0202"
+        ],
+        [
+         "Peak backlog",
+         "0",
+         "0",
+         "+0.0000 ± 0.0000"
+        ],
+        [
+         "Time to recover",
+         "—",
+         "16",
+         "—"
+        ],
+        [
+         "Time to survive",
+         "—",
+         "5.2",
+         "—"
+        ]
+       ]
+      }
+     ],
+     "runs": [
+      {
+       "id": "a01c0de1-0000-4000-8000-000000000004",
+       "label": "Baseline (no disruption)"
+      },
+      {
+       "id": "a02c0de2-0000-4000-8000-000000000006",
+       "label": "No recovery"
+      },
+      {
+       "id": "a03c0de3-0000-4000-8000-000000000008",
+       "label": "Planning agents"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "plan",
+    "data": {
+     "plan_id": "00000000-0000-4000-8000-000000000002",
+     "title": "Decision study: supplier S-MCU outage (lead-time delay), weeks 30–45",
+     "status": "done",
+     "steps": [
+      {
+       "id": "check",
+       "label": "Look for a finished run of each arm — 0 of 3 found",
+       "status": "done"
+      },
+      {
+       "id": "run",
+       "label": "Run 3 arms as exploratory — once you approve",
+       "status": "done",
+       "ref": {
+        "proposal_id": "00000000-0000-4000-8000-000000000001",
+        "run_id": "a03c0de3-0000-4000-8000-000000000008"
+       }
+      },
+      {
+       "id": "answer",
+       "label": "Compare the strategies and recommend",
+       "status": "done",
+       "note": "skill:decide|What if Kestrel Microsystems is disrupted for 16 weeks from week 30, and what should we do? Include the planning agents, as exploratory."
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "m3",
+  "role": "user",
+  "content": "What did the planning agents do?",
+  "createdAt": 1798162174569
+ },
+ {
+  "id": "m4",
+  "role": "assistant",
+  "content": "The planning agents exchanged 721 messages. These are the 6 steps that matter. This is run b7c0de01, one replication; the agents follow fixed rules.",
+  "createdAt": 1798162174569,
+  "parts": [
+   {
+    "kind": "table",
+    "data": {
+     "columns": [
+      "Week",
+      "Agent",
+      "What it did",
+      "Message"
+     ],
+     "rows": [
+      [
+       10,
+       "Financial control",
+       "Approved extra stock of 10 materials and reserved capacity for Microcontroller",
+       "w10#4"
+      ],
+      [
+       30,
+       "Risk sensor",
+       "Reported that Kestrel Microsystems is disrupted",
+       "w30#6"
+      ],
+      [
+       30,
+       "Procurement",
+       "Asked Orrin Semiconductor for Microcontroller: 675 units. Orrin Semiconductor offered 300 units",
+       "w30#9"
+      ],
+      [
+       30,
+       "Financial control",
+       "Approved the extra cost in weeks 30, 37 and 40",
+       "w30#13"
+      ],
+      [
+       31,
+       "Financial control",
+       "Refused more in weeks 31, 32, 33, 34, 35, 36, 38 and 41: over budget",
+       "w31#14"
+      ],
+      [
+       31,
+       "Orrin Semiconductor",
+       "Confirmed 823 units of Microcontroller in weeks 31, 38 and 41",
+       "w31#34"
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "m5",
+  "role": "user",
+  "content": "Why did financial control refuse more microcontrollers in week 32?",
+  "createdAt": 1798162174569
+ },
+ {
+  "id": "m6",
+  "role": "assistant",
+  "content": "In week 32 Financial control refused extra from another supplier, for Microcontroller (M-MCU) [w32#15] to [w32#29]. The recorded reason is \"over budget\": approving it would have taken the spend above the weekly limit. The agents asked in 3 rounds and got the same answer. This is run b7c0de01; the agents follow fixed rules, and the run records the reason, not the amount.",
+  "createdAt": 1798162174569,
+  "parts": [
+   {
+    "kind": "table",
+    "data": {
+     "columns": [
+      "Message",
+      "Round",
+      "Asked for",
+      "Answer"
+     ],
+     "rows": [
+      [
+       "w32#15",
+       1,
+       "extra from another supplier",
+       "over budget"
+      ],
+      [
+       "w32#22",
+       2,
+       "extra from another supplier",
+       "over budget"
+      ],
+      [
+       "w32#29",
+       3,
+       "extra from another supplier",
+       "over budget"
+      ]
+     ]
+    }
+   }
+  ]
+ }
+]

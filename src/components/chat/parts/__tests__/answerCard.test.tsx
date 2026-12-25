@@ -125,6 +125,13 @@ function printedStrings(c: AnswerCardData): string[] {
   if (c.chart?.form === "intervals") {
     out.push(c.chart.title, c.chart.caption, ...c.chart.rows.flatMap((r) => [r.label, r.text, r.note]));
   }
+  if (c.chart?.form === "line") {
+    const low = c.chart.points.reduce((a, p) => (p.raw < a.raw ? p : a), c.chart.points[0]);
+    out.push(c.chart.title, c.chart.caption, c.chart.series, c.chart.band?.text, low.text);
+  }
+  if (c.chart?.form === "pair") {
+    out.push(c.chart.title, c.chart.caption, c.chart.change.label, c.chart.change.text, ...c.chart.bars.flatMap((b) => [b.label, b.text]));
+  }
   if (!c.chart && c.table) out.push(...c.table.columns, ...c.table.rows.flat());
   return out.filter((s): s is string => typeof s === "string" && s.length > 0);
 }
@@ -133,7 +140,7 @@ function printedStrings(c: AnswerCardData): string[] {
 
 describe("the server's answer cards", () => {
   it("are there, one per answer the skills give as a card", () => {
-    expect(SERVER.map(([n]) => n)).toEqual(["central-three", "critical", "critical-stale", "readiness", "stress", "sweep"]);
+    expect(SERVER.map(([n]) => n)).toEqual(["central-three", "critical", "critical-stale", "readiness", "results-line", "results-pair", "stress", "sweep"]);
   });
 
   it.each(SERVER)("%s is a card this build reads and holds its invariants", (_name, card) => {
@@ -197,6 +204,37 @@ describe("the chart is the payload's", () => {
     );
     const marker = hostIn(view.root, (n) => n.props["data-marker"] !== undefined);
     expect(marker.map(read)).toEqual([card.chart.marker!.text]);
+  });
+
+  it("line: one path through every payload point, the disruption marked with the payload's words, the lowest week named", () => {
+    const card = byName("results-line");
+    if (card.chart?.form !== "line") throw new Error("the results golden is a line");
+    const view = mount(<AnswerCard card={card} />);
+    const plot = hostIn(view.root, (n) => n.props["data-line"] !== undefined)[0];
+    const path = hostIn(plot, (n) => n.type === "path")[0];
+    expect(String(path.props.d).split(/[ML]/).filter(Boolean)).toHaveLength(card.chart.points.length);
+    const band = hostIn(view.root, (n) => n.props["data-band"] !== undefined);
+    expect(band.map(read)).toEqual([card.chart.band!.text]);
+    const low = card.chart.points.reduce((a, p) => (p.raw < a.raw ? p : a), card.chart.points[0]);
+    const line = hostIn(view.root, (n) => n.props["data-line"] !== undefined)[0];
+    expect(read(line)).toContain(`lowest in week ${low.week}: ${low.text}`);
+    // The plot draws no number of its own: axis ends are payload texts.
+    const hi = card.chart.points.reduce((a, p) => (p.raw > a.raw ? p : a), card.chart.points[0]);
+    const svg = hostIn(plot, (n) => n.type === "svg")[0];
+    expect(read(svg)).toContain(low.text);
+    expect(read(svg)).toContain(hi.text);
+  });
+
+  it("pair: the two values in their order on one scale, the difference stated with its tone", () => {
+    const card = byName("results-pair");
+    if (card.chart?.form !== "pair") throw new Error("the comparison golden is a pair");
+    const view = mount(<AnswerCard card={card} />);
+    const bars = hostIn(view.root, (n) => n.props["data-bar"] !== undefined);
+    expect(bars.map(read)).toEqual(card.chart.bars.map((b) => `${b.label} ${b.text}`));
+    expect(bars.map((b) => b.props["data-tone"])).toEqual(card.chart.bars.map((b) => b.tone));
+    const change = hostIn(view.root, (n) => n.props["data-change"] !== undefined);
+    expect(change.map(read)).toEqual([`${card.chart.change.label} ${card.chart.change.text}`]);
+    expect(change[0].props["data-tone"]).toBe(card.chart.change.tone);
   });
 
   it("intervals: one row per level; a worse level wears the loss tone AND says it in words", () => {

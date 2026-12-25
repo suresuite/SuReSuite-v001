@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { SiteIcons } from '@/components/ProjectLogo';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Suspense, useState, type ReactNode } from 'react';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
@@ -73,6 +74,7 @@ const AdminProjects = lazyChunk(() => import('./pages/admin/AdminProjects'));
 const AdminModels = lazyChunk(() => import('./pages/admin/AdminModels'));
 const AdminUsage = lazyChunk(() => import('./pages/admin/AdminUsage'));
 const AdminAudit = lazyChunk(() => import('./pages/admin/AdminAudit'));
+const AdminSettings = lazyChunk(() => import('./pages/admin/AdminSettings'));
 const AdminDocs = lazyChunk(() => import('./pages/admin/AdminDocs'));
 
 /** Shown while a route chunk arrives. Deliberately the same spinner
@@ -117,6 +119,7 @@ function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <SiteIcons />
       {/* Light-locked: the product has no dark design. forcedTheme pins the class
           regardless of the OS setting or a stale localStorage value. The .dark block
           in index.css is legacy and inert once this is set — do not delete it. */}
@@ -302,6 +305,7 @@ function App() {
                 <Route path="/admin/models" element={<ProtectedRoute><RoleGuard><AdminModels isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} /></RoleGuard></ProtectedRoute>} />
                 <Route path="/admin/usage" element={<ProtectedRoute><RoleGuard><AdminUsage isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} /></RoleGuard></ProtectedRoute>} />
                 <Route path="/admin/docs" element={<ProtectedRoute><RoleGuard><AdminDocs isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} /></RoleGuard></ProtectedRoute>} />
+                <Route path="/admin/settings" element={<ProtectedRoute><RoleGuard><AdminSettings isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} /></RoleGuard></ProtectedRoute>} />
                 <Route path="/admin/audit" element={<ProtectedRoute><RoleGuard><AdminAudit isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} /></RoleGuard></ProtectedRoute>} />
 
                 {/* Unknown URL — the host rewrites every path to index.html so the

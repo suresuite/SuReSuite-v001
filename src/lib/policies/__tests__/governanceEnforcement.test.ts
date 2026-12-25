@@ -146,6 +146,10 @@ describe("D28 — the truth table of what is actually unconditional", () => {
    * way and for the same reason as `sim_engines`. Which builds produced results, and
    * which were withdrawn, is what a result's reader needs to see; it names no project
    * and no person, and no API role can write it (§16 · WP 15.2).
+   *
+   * AND `site_settings` — §4 D323: the text the app shell prints, such as the footer's
+   * credit line. It is on pages a visitor opens before sign-in. anon may SELECT the key
+   * and the text, not who changed it, and no API role can write it.
    */
   const EXPECTED_UNCONDITIONAL = [
     "ai_models", "ai_providers", "analysis_kinds", "approved_users", "bom_multi_level", "bom_single_level",
@@ -154,7 +158,8 @@ describe("D28 — the truth table of what is actually unconditional", () => {
     "outbound_logistics", "plan_role_allowances", "policy_defaults", "policy_overrides", "policy_presets",
     "policy_versions", "products", "project_memory", "project_role_capabilities",
     "proposals", "recovery_playbooks", "risk_data", "role_capabilities",
-    "run_item_series", "run_replications", "scenarios", "sim_engine_builds", "sim_engines", "simulation_runs", "suppliers",
+    "run_item_series", "run_replications", "scenarios", "sim_engine_builds", "sim_engines", "simulation_runs", "site_settings",
+    "suppliers",
   ];
 
   it("no table has gained an unconditional policy that this list does not name", () => {

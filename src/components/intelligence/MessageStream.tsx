@@ -24,7 +24,15 @@ import {
 } from "@/components/chat/parts/briefOfMessage";
 import { MobileProse } from "@/components/mobile";
 import { useProseLines } from "@/hooks/useViewport";
+import { ArrowDown } from "lucide-react";
+import { ChatError } from "@/components/chat/ChatError";
+import { NextSteps } from "@/components/chat/NextSteps";
 import { cn } from "@/lib/utils";
+
+/** Px from the bottom within which the stream counts as "at the latest". */
+const NEAR_BOTTOM = 120;
+/** Plain text reads best narrower than a card (about 75 characters). */
+const PROSE_COL = "max-w-[720px]";
 
 interface MessageStreamProps {
   messages: ChatMessage[];
@@ -62,6 +70,8 @@ interface MessageStreamProps {
    *  app passes nothing and they read the database; the review gallery and
    *  the tests pass fixtures. Everything else here is a view of `messages`. */
   liveParts?: LiveParts;
+  /** Asks the failed question again in place; null when nothing can be retried. */
+  onRetry?: (() => void) | null;
 }
 
 export function MessageStream({
@@ -77,22 +87,43 @@ export function MessageStream({
   mergedMeta = false,
   onSend,
   liveParts = CONNECTED_PARTS,
+  onRetry = null,
 }: MessageStreamProps) {
   const streamRef = useRef<HTMLDivElement | null>(null);
   const proseLines = useProseLines();
   const [, setSavedMemory] = useState<Record<string, boolean>>({});
 
-  // Keep the newest turn in view without scrollIntoView.
+  // Keep the newest turn in view without scrollIntoView. A reader who has
+  // scrolled up to re-read is left where they are and offered the arrow.
+  const [away, setAway] = useState(false);
+  const awayRef = useRef(false);
+  const lastRole = messages[messages.length - 1]?.role;
+  const toLatest = () => {
+    const el = streamRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    awayRef.current = false;
+    setAway(false);
+  };
+  const onScroll = () => {
+    const el = streamRef.current;
+    if (!el) return;
+    const far = el.scrollHeight - el.scrollTop - el.clientHeight > NEAR_BOTTOM;
+    awayRef.current = far;
+    setAway(far);
+  };
   useEffect(() => {
     const el = streamRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [messages.length, loading]);
+    // The reader's own message always comes into view.
+    if (el && (!awayRef.current || lastRole === "user")) el.scrollTop = el.scrollHeight;
+  }, [messages.length, loading, lastRole]);
 
   // §30.6: a finished plan is drawn once — inside the brief that answers it.
   const foldedPlanIds = React.useMemo(() => plansFoldedIntoBriefs(messages), [messages]);
 
   return (
-    <div ref={streamRef} className={cn("min-h-0 flex-1 overflow-y-auto overflow-x-hidden", className)}>
+    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div ref={streamRef} onScroll={onScroll} className={cn("min-h-0 flex-1 overflow-y-auto overflow-x-hidden", className)}>
       <div className={cn("flex flex-col gap-4", containerClassName)}>
         {messages.map((m) => {
           if (m.role === "user") {
@@ -100,7 +131,9 @@ export function MessageStream({
               <div key={m.id} className="flex justify-end">
                 <div
                   className={cn(
-                    "max-w-[78%] whitespace-pre-wrap rounded-sm bg-foreground px-3 py-2 text-[14px] leading-[1.55] text-background",
+                    // Quiet on purpose: the answer, not the question, is the
+                    // darkest thing in the thread.
+                    "max-w-[78%] whitespace-pre-wrap rounded-sm bg-[#efefef] px-3 py-2 text-[14px] leading-[1.55] text-foreground dark:bg-neutral-800",
                     userBubbleClassName,
                   )}
                 >
@@ -149,6 +182,10 @@ export function MessageStream({
             <div key={m.id}>
               {brief && <DecisionBrief brief={brief} onSend={onSend} toolActivity={cardActivity} />}
               {answer && <AnswerCard card={answer} onSend={onSend} toolActivity={cardActivity} />}
+              {/* The work comes first, as one quiet line; the answer follows. */}
+              {!card && mergedMeta && (
+                <MetaRow lead toolCalls={activityInLine ? [] : m.toolCalls ?? []} evidence={evidence?.data} />
+              )}
               {!card &&
                 m.content &&
                 (skin ? (
@@ -157,7 +194,7 @@ export function MessageStream({
                   // Nothing is deferred and nothing is lost.
                   <MobileProse lines={proseLines}>{m.content}</MobileProse>
                 ) : (
-                  <div className="whitespace-pre-wrap text-[14px] leading-[1.65] text-foreground">
+                  <div className={cn("whitespace-pre-wrap text-[14px] leading-[1.65] text-foreground", PROSE_COL)}>
                     {m.content}
                   </div>
                 ))}
@@ -198,11 +235,11 @@ export function MessageStream({
                   />
                 );
               })}
-              {card ? null : mergedMeta ? (
-                <MetaRow toolCalls={activityInLine ? [] : m.toolCalls ?? []} evidence={evidence?.data} />
-              ) : (
-                !activityInLine && m.toolCalls && m.toolCalls.length > 0 && <ActivityGroup toolCalls={m.toolCalls} />
-              )}
+              {card || mergedMeta
+                ? null
+                : !activityInLine && m.toolCalls && m.toolCalls.length > 0 && <ActivityGroup toolCalls={m.toolCalls} />}
+              {/* A plain answer ends in its next step, as a card does. */}
+              {!card && <NextSteps message={m} onSend={onSend} latest={m === messages[messages.length - 1] && !loading && !error} />}
             </div>
           );
         })}
@@ -210,12 +247,20 @@ export function MessageStream({
         {/* §30.6: a turn in flight reports nothing until it returns, so the
             line says only that, and how long it has really been. */}
         {loading && <InFlightLine />}
-        {error && (
-          <div className="rounded-sm border border-[#f0c7cb] bg-[#fdf2f3] px-3 py-2 text-[12.5px] text-[#8a2a30]">
-            {error}
-          </div>
-        )}
+        {error && <ChatError error={error} onRetry={onRetry} />}
       </div>
+    </div>
+      {away && (
+        <button
+          type="button"
+          onClick={toLatest}
+          aria-label="Go to the latest message"
+          data-to-latest=""
+          className="absolute bottom-3 left-1/2 inline-flex h-11 w-11 -translate-x-1/2 items-center justify-center rounded-full border border-[--hair-border] bg-background text-foreground shadow-md hover:bg-[#f4f4f4] md:h-9 md:w-9"
+        >
+          <ArrowDown aria-hidden="true" className="h-4 w-4" />
+        </button>
+      )}
     </div>
   );
 }

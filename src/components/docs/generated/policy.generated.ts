@@ -4521,6 +4521,11 @@ export const ADMIN_SCREENS: AdminScreens = {
       "gate": "/admin"
     },
     {
+      "path": "/admin/settings",
+      "component": "AdminSettings",
+      "gate": "/admin"
+    },
+    {
       "path": "/admin/audit",
       "component": "AdminAudit",
       "gate": "/admin"
@@ -4547,7 +4552,7 @@ export type ReadExposure = {
 };
 
 export const READ_EXPOSURE: ReadExposure = {
-  "described": 78,
+  "described": 79,
   "open": [
     {
       "table": "analysis_kinds",
@@ -4753,6 +4758,13 @@ export const READ_EXPOSURE: ReadExposure = {
       ]
     },
     {
+      "table": "site_settings",
+      "roles": [
+        "anon",
+        "authenticated"
+      ]
+    },
+    {
       "table": "suppliers",
       "roles": [
         "anon",
@@ -4789,6 +4801,7 @@ export const READ_EXPOSURE: ReadExposure = {
     "sim_engine_builds",
     "sim_engines",
     "simulation_runs",
+    "site_settings",
     "suppliers"
   ]
 };
