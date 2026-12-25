@@ -4,7 +4,8 @@
 # **You will:** stress the supply chain (a plant shutdown, supplier outages, a
 # capacity cut), measure the damage against a normal year, and see how fast it recovers.
 # **Time:** about 15 minutes. **You need:** nothing for demo mode; with a key, a
-# supplier id from your own data.
+# supplier id from your own data and the scopes `read:data`, `read:policies`,
+# `read:runs` and `write:runs`. Every stress test is created as a scenario of your project.
 #
 # **One rule:** a disruption target must be a **supplier id of your project** or
 # **`plant`**. Material, customer and lane targets are skipped by the engine (the
@@ -32,6 +33,7 @@ version = baseline_policy_version(api, PID, POLICY_VERSION_ID)
 # - `DUAL_SOURCE_SUPPLIER` — a supplier whose material also comes from another supplier.
 # - `START_DAY`, `OUTAGE_DAYS` — when and how long (the engine works in whole weeks).
 # - `magnitude_pct` in `outage(...)` — 100 = ships nothing; below 100 = capacity cut by that share.
+#   A supplier without a capacity in your data has nothing to cut and stops completely.
 
 # %%
 SOLE_SOURCE_SUPPLIER = SUPPLIER_ID or ("" if LIVE else "S2")

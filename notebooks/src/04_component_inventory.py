@@ -9,9 +9,11 @@
 # 3. **Experiment** — the suppliers to knock out, compared with the baseline on the KPIs you pick.
 # 4. **Trace** — the materials to follow: stock, in transit, ordered and used, in both worlds.
 #
-# Nothing here changes your project or uses quota. Demo mode needs no key; with one, `read:data` and
-# `read:policies` are enough (`read:runs` to pull a run). The KPIs average every replication; a trace
-# is **one seed**, because the engine keeps per-item weeks for a single replication only.
+# **You need** a key with `read:data` and `read:policies` (`read:runs` to use your scenario or to pull a
+# run): the engine is not handed out in demo mode. The runs use no quota, and no setting of your project
+# changes; a key with `write:data` or `write:policies` saves your data and policies as versions first.
+# The KPIs average every replication; a trace is **one seed**, because the engine keeps per-item weeks
+# for a single replication only.
 
 # %% include: config
 
@@ -27,7 +29,8 @@ ENGINE = "latest"      # or "0.8.3", or a run's code_version ("scsim-0.8.3+…")
 DATA = "current"       # "current" = your data now | "latest" = the newest frozen version | a dataset version id
 POLICY = "current"     # "current" = /policies now | "latest" = the newest saved version | a policy version id
 
-# 2 · Baseline — the frame (horizon, warm-up) is your scenario's (SCENARIO_ID above)
+# 2 · Baseline — the horizon is your scenario's (SCENARIO_ID above); the engine detects the warm-up, because
+#     the API does not say when a scenario sets it by hand
 BASELINE = "run"       # "run" = run it on this machine | a run id from the Simulation Lab = pull that run
 REPLICATIONS = None    # None = the scenario's
 SEED = None            # None = the scenario's; the trace follows this seed

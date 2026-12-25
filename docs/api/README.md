@@ -1,218 +1,113 @@
-# SuReSuite Public API (v1) — Reference & Quickstart
+# Public API (v1)
 
-The public API lets external systems — scripts, notebooks, CI jobs, partner
-services — drive SuReSuite programmatically: manage input data, configure
-policies, dispatch simulation runs, and retrieve results.
+With the public API a program can read a project, save its data and policies as versions, create
+scenarios, start runs and fetch the results.
 
-- **Design doc:** `docs/design/public-api-and-access-control.md` (G15)
-- **Gateway:** `supabase/functions/api` (single entry point; every request is
-  authenticated, scope- and tenancy-checked, rate-limited, validated, audited)
-- **Key management UI:** the **Developer API** page (`/developer`) in the app
+This file is for people who work on SuReSuite. **To use the API, read the manual in the
+application.** It is the only place that lists the addresses, fields, limits and error codes:
 
-## Base URL
-
-```
-https://<project-ref>.supabase.co/functions/v1/api/v1
-```
-
-## Authentication
-
-Every request carries an API key created on the Developer API page:
-
-```
-Authorization: Bearer sk_live_<keyid8>_<secret>
-```
-
-- Keys are org-scoped, carry explicit **scopes**, and can be restricted to
-  specific projects. The secret is shown **once** at creation and stored only
-  as a SHA-256 hash — rotate the key if you lose it.
-- `sk_test_` keys are for integration work: much stricter rate limits and a
-  single concurrent run.
-- Rotation (`72 h` overlap) and revocation are instant, one click in the UI,
-  and fully audited.
-
-Identity comes only from the key. Nothing in the request body influences who
-you are or what you may touch.
-
-## Scopes
-
-| Scope | Grants |
+| Question | Page in the application |
 |---|---|
-| `read:data` / `write:data` | read projects & dataset versions / freeze dataset versions |
-| `read:policies` / `write:policies` | read catalog & configs / edit policies, snapshot versions |
-| `read:runs` / `write:runs` | read runs & results / dispatch, cancel, extend runs |
-| `admin:keys` | list/revoke keys over the API (usually humans use the UI instead) |
+| How do I get a key and start a run? | `/docs/getting-an-api-key` |
+| How do I work in Python, or with a notebook? | `/docs/python-library` |
+| Which addresses, fields and errors are there? | `/docs/endpoints-and-schemas` |
+| How often may I call, and how do I repeat a request? | `/docs/rate-limits-and-idempotency` |
+| How do I find out why a request failed? | `/docs/request-log` |
 
-Missing scope ⇒ `403 missing_scope`. A key can never reach a project outside
-its organization (or outside its project restriction) — those ids read as
-`404`, deliberately indistinguishable from nonexistent ones.
+## Where things are
 
-## Rate limits & compute quotas
+| Part | Place |
+|---|---|
+| The gateway: every request goes through it | `supabase/functions/api/index.ts` |
+| Starting a run, shared with the application | `supabase/functions/_shared/dispatch.ts` |
+| The check of the data before a run | `supabase/functions/_shared/validationGate.ts` |
+| The screen for keys, samples and notebooks (`/developer`) | `src/pages/DeveloperApi.tsx` |
+| The Python package | `python/suresuite/`, function reference in [`python-library.md`](python-library.md) |
+| The notebooks | `notebooks/`, see [`notebooks/README.md`](../../notebooks/README.md) |
+| The design and its reasons | `docs/design/public-api-and-access-control.md` |
 
-- Per-key request limits (defaults: live `120/min`, `5000/day`; test `30/min`,
-  `300/day`). State is returned in `X-RateLimit-Limit / -Remaining / -Reset`;
-  over-limit responses are `429` with `Retry-After`.
-- Compute quotas on `POST …/runs`: max concurrent queued/running runs per org
-  (default 5 live / 1 test) and an optional per-org replication ceiling under
-  the global 200 clamp. A super admin can tier any org/key via the
-  `api_rate_limits` table.
-- Auth, authorization, and quota checks **fail closed**: if a backend needed
-  for a security decision is unavailable, the request is denied (`503`).
+## When you change the gateway
 
-## Idempotency
+1. Run `npm run contract:generate`. It reads the gateway and writes its addresses, rights, request
+   fields, limits and error codes to `src/components/docs/generated/policy.generated.ts`. It stops
+   with an error if it meets a form it cannot read.
+2. Give everything that is new a text in `src/components/docs/apiText.tsx`. The test
+   `src/components/docs/__tests__/apiText.test.ts` fails until each address, field, code and right has
+   one, and also when a text is left over.
+3. Run the check below.
 
-`POST …/runs` accepts an `Idempotency-Key` header. Retrying the same key within
-24 h returns the **same** `run_id` (marked `Idempotency-Replayed: true`) instead
-of dispatching a duplicate — safe retries, no double compute.
+## Check it from a terminal
 
-## Errors
-
-All errors use one envelope; `X-Request-Id` is echoed on every response for
-support/audit correlation:
-
-```json
-{ "error": { "code": "missing_scope", "message": "this key does not have the write:runs scope" } }
-```
-
-Notable codes: `invalid_key`, `expired_key`, `revoked_key` (401) ·
-`quota_exceeded` (402 — the organization's monthly compute or its series storage,
-or the member's share of either) · `missing_scope`, `replications_exceeded` (403) ·
-`project_not_found`, `run_not_found`, `route_not_found` (404) · `validation_failed`
-(422, includes the data-gate findings) · `rate_limited`, `daily_quota_exceeded`,
-`concurrent_runs_exceeded` (429) · `payload_too_large` (413).
-
-`POST …/runs` is admitted against the organization's plan in the database, the same
-check the app's own runs go through: the key's `max_concurrent_runs` and
-`max_replications` fold into the plan's (the stricter wins), a refusal's `message`
-carries the numbers, and a reuse (`409 reuse_available`) or an identical run already
-in flight consumes nothing.
-
-## Endpoints
-
-| Method & path | Scope | Returns |
-|---|---|---|
-| `GET /projects` | read:data | org's projects (cursor-paginated: `?limit=&cursor=`) |
-| `GET /projects/{id}` | read:data | one project |
-| `POST /projects/{id}/datasets:freeze` | write:data | `201` dataset version + `graph_hash` (deduped server-side) |
-| `GET /projects/{id}/dataset-versions` | read:data | provenance history |
-| `GET /projects/{id}/dataset-versions/{version}` | read:data | one frozen dataset version **with its rows** (`snapshot`: v2 `inputs` = what a simulation reads, `network` = what the analyses read); `{version}` is an id or `latest`; `?tables=suppliers,inbound` narrows it; gzip when the client accepts it |
-| `GET /projects/{id}/policy-catalog` | read:policies | engine policy catalog (registry export — the same contract the UI forms use) |
-| `GET /projects/{id}/policies` | read:policies | policy defaults + per-node overrides |
-| `PUT /projects/{id}/policies` | write:policies | update defaults (`{"defaults":{"inventory":{…}},"overrides":[…]}`) via the same RPCs the UI uses |
-| `POST /projects/{id}/policy-versions` | write:policies | `201` immutable snapshot + `policy_hash` |
-| `GET /projects/{id}/policy-versions` | read:policies | snapshot history |
-| `GET /projects/{id}/policy-versions/{version}` | read:policies | one frozen policy version with its `snapshot` and `policy_hash`; `{version}` is an id or `latest` |
-| `GET /projects/{id}/scenarios` | read:runs | scenarios (paginated) |
-| `POST /projects/{id}/scenarios` | write:runs | `201` new scenario (horizon, replications, seed, disruptions…) |
-| `POST /projects/{id}/runs` | write:runs | `202 {run_id, status, policy_hash, graph_hash, gate_skipped}`; body `{"scenario_id","policy_version_id","acknowledge_warnings"?,"force_rerun"?}` |
-| `GET /runs/{id}` | read:runs | status, aggregate KPIs, CI half-widths, provenance hashes, `gate_skipped` |
-| `GET /runs/{id}/replications` | read:runs | per-replication KPI rows (cursor = rep index). `?include=time_series` adds a top-level `series` object: a short-lived signed URL to ONE Parquet file of every weekly series in long form (`rep_index, model_rep, event_rep, week`, one column per series), or `expired` with the RunKey that reproduces it — the rows' own `time_series` is `{}` for runs since WP 10.6 |
-| `POST /runs/{id}:cancel` | write:runs | `202` cancel |
-| `POST /runs/{id}:add-reps` | write:runs | `202` — **accepted but has no effect today**: the worker has no handler for the command it queues. Dispatch a scenario with more replications instead |
-| `GET /runs/{id}/validation` | read:runs | credibility badge: `validated` / `stale` / `unvalidated` + the model-validation card |
-| `GET /engine` | read:data | the simulation engine for your own machine: per wheel, its sha256, size and a 10-minute signed URL (`suresuite.install_engine()` uses it). Every fetch is logged |
-| `GET /key` | any key | the calling key: `key_prefix`, `env`, `principal` (`personal`/`org`), `scopes` it may use NOW (a personal key whose owner does not manage keys is cut to the read scopes) and `project_ids`. The notebooks check it before they start |
-| `GET /keys` | admin:keys | org's keys (never the secret) |
-| `POST /keys/{id}:revoke` | admin:keys | kill switch over the API |
-
-Runs are **asynchronous**: dispatch returns `202` immediately; poll
-`GET /runs/{id}` with backoff until `status ∈ {done, failed, cancelled}`. The
-lifecycle is `queued → running → done | failed | cancelled` — a finished run is
-`done` (an earlier version of this page said `succeeded`, the vocabulary of the
-analysis store, and a client written to it polled a finished run forever).
-`:cancel` answers `cancelled` even for a run that had already finished; read the
-run back to see its real status.
-(Webhooks and scoped realtime tokens are the planned push options — design doc §9.)
-
-## Quickstart
+You need `curl`, `jq` and a test key with `read:data`, `read:policies`, `read:runs` and
+`write:runs`. The project must have the scenario and the policy version of the tutorial in the manual
+(`/docs/your-first-project`).
 
 ```bash
-export SURESUITE_API_KEY="sk_test_…"   # from the /developer page
-BASE="https://<project-ref>.supabase.co/functions/v1/api/v1"
-
-# list projects
-curl -s "$BASE/projects" -H "Authorization: Bearer $SURESUITE_API_KEY"
-
-# snapshot the current policy configuration
-curl -s -X POST "$BASE/projects/$PROJECT/policy-versions" \
-  -H "Authorization: Bearer $SURESUITE_API_KEY" \
-  -H "Content-Type: application/json" -d '{"label":"api quickstart"}'
-
-# dispatch a run (idempotent)
-curl -s -X POST "$BASE/projects/$PROJECT/runs" \
-  -H "Authorization: Bearer $SURESUITE_API_KEY" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: quickstart-1" \
-  -d "{\"scenario_id\":\"$SCENARIO\",\"policy_version_id\":\"$VERSION\"}"
-
-# poll until "status" is done, failed or cancelled
-curl -s "$BASE/runs/$RUN_ID" -H "Authorization: Bearer $SURESUITE_API_KEY"
-```
-
-A Python end-to-end example (snapshot → dispatch → poll → replications) is on
-the Developer API page's Quickstart tab.
-
-### Python notebooks (Google Colab or local Jupyter)
-
-Six notebooks, each the Python version of one workflow in the app. Get them from
-the `/developer` page's **Notebook** tab, which lists your projects and, per
-project, every id the notebooks need, and downloads any of them with the CONFIG
-cell pre-filled. **Open in Colab** downloads the same pre-filled copy and opens
-Colab for *File → Upload notebook* — it never links Colab to the source
-repository, which is private.
-
-| Notebook | Mirrors in the app |
-|---|---|
-| `suresuite_00_quickstart.ipynb` | Simulation Lab: freeze data, snapshot policies, run a baseline, read KPIs ± CI, replications, weekly series, credibility |
-| `suresuite_01_policy_experiment.ipynb` | /policies edit → Save version → Lab Compare: A vs B on common random numbers, paired by replication, plus a safety-stock sweep |
-| `suresuite_02_disruption_resilience.ipynb` | Lab stress tests: plant shutdown, sole- and dual-source supplier outages, a partial capacity cut; time to survive / recover |
-| `suresuite_03_local_simulation.ipynb` | Simulate on your own machine: pull a dataset and policy version, reproduce a platform run exactly, sweep 20 scenarios locally, a what-if on your copy of the data |
-| `suresuite_04_component_inventory.ipynb` | /policies → Run & validate → Single (Inspection mode), for the materials you choose, in four steps: the versions (the engine, data and policies the runs read — the latest, or pinned), the baseline (run on your own machine, or a finished platform run pulled by its id), the experiment (suppliers knocked out, paired with the baseline on the KPIs you pick), and the trace (each material's stock, in transit, ordered and used, week by week, with and without the disruption) |
-| `suresuite_05_available_to_promise.ipynb` | Supplier-side available to promise for a list of material requests, each with its own quantity and week (a material may be asked for several times): ATP in a week is what each supplier of the material has spare in that week (weekly capacity less what the planned orders take), added over the suppliers — a weekly amount that does not add up from week to week; within the week's ATP the request is accepted in the week, above it the week's ATP is taken and the rest comes from each following week's ATP until it is complete; the request is spread across the suppliers and the sum is shown supplier by supplier. A supplier with no capacity in the data gets a stated, seeded assumption. Optionally the plan is run through the engine as an estimate |
-
-**Two modes.** With no key the notebooks run in **demo mode**: they replay engine
-output recorded for the Example project (`scripts/example_project/dataset.json`,
-recorded by `notebooks/tools/record_demo.py` through the worker's own path), and
-refuse — never invent — anything they have no recording for. With a key from
-Colab's Secrets panel or the `SURESUITE_API_KEY` environment variable, the same
-cells run on your project. Locally:
-
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install jupyterlab requests pandas matplotlib pyarrow openpyxl
 export SURESUITE_API_KEY="sk_test_…"
-jupyter lab
+export SURESUITE_BASE_URL="https://<project-ref>.supabase.co/functions/v1/api/v1"
+AUTH="Authorization: Bearer $SURESUITE_API_KEY"
+api() { curl -s -H "$AUTH" "$SURESUITE_BASE_URL$1"; }
+
+api /key | jq -c '{env, scopes}'
+PROJECT=$(api /projects | jq -r '.data[] | select(.name == "Control-unit tutorial") | .id')
+SCENARIO=$(api "/projects/$PROJECT/scenarios" | jq -r '.data[] | select(.name == "Board disruption") | .id')
+POLICY=$(api "/projects/$PROJECT/policy-versions" | jq -r '.data[] | select(.label == "Validate ×3") | .id')
+RUN=$(curl -s -X POST -H "$AUTH" -H "Content-Type: application/json" -H "Idempotency-Key: smoke-$(date +%s)" \
+  -d "{\"scenario_id\": \"$SCENARIO\", \"policy_version_id\": \"$POLICY\", \"acknowledge_warnings\": true, \"force_rerun\": true}" \
+  "$SURESUITE_BASE_URL/projects/$PROJECT/runs" | jq -r '.run_id')
+until api "/runs/$RUN" | jq -e '.status | IN("done", "failed", "cancelled")' >/dev/null; do sleep 3; done
+api "/runs/$RUN" | jq -c '{status, fill_rate: .aggregate_kpis.fill_rate, code_version}'
 ```
 
-**Live smoke test** (CI runs every notebook in demo mode, but cannot hold a key):
-upload `suresuite_00_quickstart.ipynb` to Colab with a `sk_test_` key on the
-Example project, *Run all*, and check the run reaches `done` and the weekly series
-load. Run `01` and confirm the project's policies read the same afterwards.
+The last line shows `"status":"done"` and `"fill_rate":0.9596`.
 
-### The `suresuite` Python package — simulate on your own machine
+## Known defects a caller meets
 
-For scripts and your own notebooks: `pip install` the wheel the app serves at
-`/python/suresuite-0.1.0-py3-none-any.whl` (built from `python/` and kept in step by
-`scripts/build_python_package.sh --check`). With a key it pulls a dataset version's
-rows (`ss.dataset`) and a policy version (`ss.policy`), installs the engine through
-`GET /engine` with each wheel's sha256 checked (`ss.install_engine`), and runs it on
-YOUR machine (`ss.simulate`) — the same function the platform's browser engine runs,
-so the same inputs give the platform's numbers. `ss.with_tables` makes a what-if on
-your local copy. Nothing in the package writes to the platform. The user guide is
-[`python-library.md`](python-library.md); the package's own notes are `python/README.md`.
+The manual tells the reader what to do about each one. The evidence and the owner are in
+`docs/PLAN.md` §4.
 
-**Authoring.** The notebooks are generated: edit `notebooks/src/*.py` (percent
-format) and `notebooks/src/common/*.py`, then `npm run notebooks:build`.
-`npm run notebooks:check` (part of `npm run lint`) fails on a stale build, on a
-CONFIG cell that differs from the one `/developer` writes, and on content a
-customer must not receive. See `notebooks/README.md`.
+| Defect | What a caller sees |
+|---|---|
+| D267 | `:add-reps` answers `202` and adds nothing. |
+| D268 | `GET /runs/{id}` does not return the notes of the engine, so a skipped disruption stays unseen. |
+| D269 | An `Idempotency-Key` returns the first run, also when the new request asks for something else. |
+| D270 | The policy catalog names a setting differently from the stored policies. A value stored under the catalog's name is accepted and never read. |
+| D271 | A scenario read or created here has no `warmup_mode`, `stopping_rule` or `demand_model`, and `warmup_days` is ignored. |
+| D272 | `:cancel` answers `cancelled` also for a run that had finished. |
 
-## Security model (summary)
+## Notebooks
 
-See the design doc §10 for the full STRIDE analysis. In brief: hashed
-show-once keys; identity never taken from the request body; tenancy checked at
-the edge **and** re-verified in the database (`api_can_access_project`);
-service role held only by the gateway; per-key rate limits + per-org compute
-quotas; append-only `api_request_logs` for every request and
-`admin_audit_logs` for every key lifecycle event; auth/authz/quota failures
-fail closed; 401 storms are throttled by IP.
+Six notebooks are built from `notebooks/src/`. `/developer` › **Notebook** hands them out with the ids
+of the chosen project filled in. **Open in Colab** downloads the same file and opens the start page of
+Colab. It must not link Colab to this repository, because the repository is private.
+
+`npm run notebooks:build` builds them. `npm run notebooks:check`, a part of `npm run lint`, fails when
+a built notebook is out of date, when its CONFIG cell differs from the one `/developer` writes, and on
+content that a customer must not receive.
+
+**Live smoke test.** CI runs every notebook in demo mode, but it cannot hold a key. By hand: download
+`suresuite_00_quickstart.ipynb` with a project chosen, open it in Colab with a `sk_test_` key, choose
+*Run all*, and check that the run reaches `done` and the weekly chart appears. Then run `01` and check
+that the project's policies are the same as before.
+
+## The Python package
+
+`scripts/build_python_package.sh` builds `python/` into the wheel that the application serves under
+`/python/`. With `--check` it fails when the wheel is out of date. The notebooks contain a copy of
+`client.py` and `local.py`, so rebuild them too after a change there.
+
+## Security in short
+
+- A key is shown once and stored as a hash. The caller's identity comes only from the key, never from
+  the body of a request.
+- The gateway checks at its edge that the key may use the project, and the database checks it again
+  (`api_can_access_project`). A project of another organization answers `404`, as if it did not exist.
+- Only the gateway holds a credential for the database. A caller never receives one.
+- If the key, the access or the request limit cannot be checked, the request is refused with `503`. The
+  check of the *data* before a run is different: if it cannot be done, the run starts, and its row says
+  `gate_skipped`.
+- Every request writes a row to `api_request_logs`, and every change of a key one to
+  `admin_audit_logs`.
+- Wrong keys are limited per internet address.
+
+The design document (§10) has the full threat analysis.

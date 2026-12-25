@@ -7,8 +7,9 @@
 # project you may edit (use a sandbox if others work on it) and the scopes `read:data`,
 # `read:policies`, `write:policies`, `read:runs` and `write:runs`.
 #
-# Your policies are edited inside a protected block and **always put back**
-# afterwards, even if a run fails.
+# The project's settings are changed inside a protected block and put back at its end,
+# even after an error. If you stop the runtime inside that block, they stay changed:
+# check the /policies page then.
 
 # %% include: config
 

@@ -4,13 +4,16 @@ Pull the data your key may read, run the platform's simulation engine on your ow
 machine, and analyse the results with the same helpers the notebooks use.
 
     import suresuite as ss
-    api = ss.connect()                 # SURESUITE_API_KEY, or the offline demo without one
-    ss.install_engine(api)             # the engine, sha256-checked (needs a key)
+    api = ss.connect()                 # the key from SURESUITE_API_KEY
+    ss.install_engine(api)             # the engine, sha256-checked
     data, pol = ss.dataset(api, pid), ss.policy(api, pid)
     run = ss.simulate(data, pol, replications=30)
     ss.kpi_table(run["run"])
 
-Nothing here writes to the platform: a local run stays on your machine.
+Reading and `simulate` change nothing on the platform: a local run stays on your
+machine. These write to it: `api.run_and_wait`, `api.dispatch`, `api.cancel`,
+`api.create_scenario`, `api.freeze_dataset`, `api.snapshot_policies`, `api.set_policy`,
+`stress_scenario`, `editing_policies`, and `baseline_scenario` when there is no baseline.
 """
 from __future__ import annotations
 
@@ -55,8 +58,8 @@ DEFAULT_BASE_URL = "https://wckdrutwkytwcomrlpib.supabase.co/functions/v1/api/v1
 
 
 def connect(api_key: str | None = None, base_url: str | None = None, demo_data=None) -> SuReSuite:
-    """A client: live with a key (argument, or SURESUITE_API_KEY), otherwise the
-    offline demo (pass `demo_data`, e.g. a notebook's DEMO_DATA)."""
+    """A client: live with a key (argument, or SURESUITE_API_KEY). Without a key it is the
+    offline demo if you pass `demo_data` (e.g. a notebook's DEMO_DATA), else a ValueError."""
     key = api_key or os.environ.get("SURESUITE_API_KEY")
     base = base_url or os.environ.get("SURESUITE_BASE_URL") or DEFAULT_BASE_URL
     if not key and demo_data is None:

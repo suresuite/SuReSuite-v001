@@ -1,211 +1,205 @@
-// §6.3 section 14 — rate limits and idempotency.
+// Section 14 — Rate limits & idempotency: how often a key may call, and how to repeat a request.
+//
+// The numbers are read from the gateway. The behaviour was tried on a running copy: a second
+// run with a test key (429), the same Idempotency-Key with another scenario (the first run
+// comes back), the same request while its run is still calculated (the same run comes back),
+// and a request for a result that exists (409).
 
-import { PageTitle, Section, P, Key, Callout, Defs, Term, DocLink, Provenance } from "@/components/docs/prose";
-import { FROZEN_CELL } from "@/components/shared/frozenCell";
-import { UNDESCRIBED } from "@/components/docs/generated/dataModel.generated";
-import { API_LIMITS } from "@/components/docs/generated/policy.generated";
+import {
+  Bullets,
+  Callout,
+  Code,
+  Defs,
+  DocLink,
+  DocPageTitle,
+  DocTable,
+  P,
+  RelatedCards,
+  Section,
+  Term,
+} from "@/components/docs/prose";
+import { ERROR_TEXT } from "@/components/docs/apiText";
+import { API_ERRORS, API_LIMITS } from "@/components/docs/generated/policy.generated";
 
-export default function RateLimitsAndIdempotency() {
-  const owing = UNDESCRIBED.find((g) =>
-    g.tables.some((t) => t.table === "api_rate_limits" || t.table === "api_idempotency"),
-  );
+const START = `curl -s -X POST "$SURESUITE_BASE_URL/projects/$PROJECT/runs" \\
+  -H "Authorization: Bearer $SURESUITE_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -H "Idempotency-Key: 3f0c1a52-board-disruption" \\
+  -d '{"scenario_id": "…", "policy_version_id": "…"}'`;
 
+/** The codes that can succeed when the same request is sent again, with a link to each. */
+function Codes({ repeat, status }: { repeat: "wait" | "later"; status?: (s: number) => boolean }) {
+  const codes = API_ERRORS.filter((e) => ERROR_TEXT[e.code].repeat === repeat && (status?.(e.status) ?? true));
   return (
     <>
-      <PageTitle lead="How often you may call, and how to retry without doing something twice.">
-        Rate limits &amp; idempotency
-      </PageTitle>
+      {codes.map((e, i) => (
+        <span key={e.code}>
+          {i > 0 && (i === codes.length - 1 ? " and " : ", ")}
+          <DocLink to={`endpoints-and-schemas#${e.code}`}>{e.code}</DocLink>
+        </span>
+      ))}
+    </>
+  );
+}
 
-      <Section id="limits" title="Limits">
-        <Key>
-          Every response tells you where you stand, so a well-behaved client never has to guess.
-        </Key>
+export default function RateLimitsAndIdempotency() {
+  return (
+    <>
+      <DocPageTitle slug="rate-limits-and-idempotency" />
+
+      <P>
+        A key may send a certain number of requests per minute and per day, and have a certain number of runs at work. At
+        a limit you receive the status 429, usually with the time to wait. If you start a run and are not sure that it
+        worked, you can send the request again without starting a second run.
+      </P>
+
+      <Section id="limits" title="How much a key may do">
+        <DocTable
+          head={["Key", "Per minute", "Per day", "Runs at once"]}
+          rows={API_LIMITS.envs.map((e) => [
+            <Term>{`sk_${e.env}_…`}</Term>,
+            e.rpm.toLocaleString("en-US"),
+            e.rpd.toLocaleString("en-US"),
+            String(e.maxConcurrentRuns),
+          ])}
+        />
+        <P>
+          These are the usual numbers. The people who run the platform can set others for a key or an organization. “Runs
+          at once” counts all runs of the organization, also those that your colleagues started in the application.
+        </P>
+        <P>The answers tell you where you stand:</P>
         <Defs
           items={[
-            { term: <Term>X-RateLimit-Limit</Term>, def: <>What your key is allowed, per minute.</> },
-            { term: <Term>X-RateLimit-Remaining</Term>, def: <>What is left in the current window.</> },
-            { term: <Term>X-RateLimit-Reset</Term>, def: <>When the window rolls over.</> },
+            { term: <Term>X-RateLimit-Limit</Term>, def: "How many requests per minute your key may send." },
+            { term: <Term>X-RateLimit-Remaining</Term>, def: "How many are left in this minute." },
+            { term: <Term>X-RateLimit-Reset</Term>, def: "In how many seconds the next minute starts." },
+            { term: <Term>Retry-After</Term>, def: "Only with the status 429: how many seconds to wait." },
+          ]}
+        />
+        <P>They are missing when the key, the right or the address was wrong.</P>
+      </Section>
+
+      <Section id="the-other-three" title="Other limits">
+        <Defs
+          items={[
             {
-              term: <Term>Retry-After</Term>,
-              def: <>On a refusal, how long to wait. Honour it rather than backing off by guess.</>,
+              term: "Repeats in one run",
+              def: (
+                <>
+                  A scenario can have 200 at most. Your organization can have a lower limit. Then the run is refused with{" "}
+                  <Term>replications_exceeded</Term>; it is never shortened.
+                </>
+              ),
+            },
+            {
+              term: "Computing time and storage",
+              def: (
+                <>
+                  Your organization can have a limit per month for computing time and one for stored results. When it is
+                  used up, a new run is refused with <Term>quota_exceeded</Term>. Runs on your own computer do not count:{" "}
+                  <DocLink to="python-library">Python library</DocLink>.
+                </>
+              ),
+            },
+            {
+              term: "Size of a request",
+              def: (
+                <>
+                  {API_LIMITS.maxBodyKb} KB. More is refused with <Term>payload_too_large</Term>.
+                </>
+              ),
+            },
+            {
+              term: "Wrong keys",
+              def: (
+                <>
+                  After {API_LIMITS.failedAuthsPerMinutePerIp} in a minute from the same internet address, the answer is{" "}
+                  <Term>too_many_failed_auths</Term> with the status 429. The cause is then the key, not the number of
+                  requests.
+                </>
+              ),
             },
           ]}
         />
-        <P>
-          Read the headers rather than assuming the numbers. A limit is resolved per request from
-          three places, in order: a row for <strong>your key</strong>, then a row for{" "}
-          <strong>your organization</strong>, then the default for the key's environment. So two
-          keys in the same organization can have different ceilings, and neither has to match the
-          table below.
-        </P>
-        <div className="overflow-x-auto rounded-sm border border-border bg-card shadow-xs">
-          <table className="w-full text-[13px]">
-            <thead>
-              <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted-foreground">
-                <th className={`px-4 py-2 font-medium ${FROZEN_CELL}`}>If nothing is configured</th>
-                <th className="px-4 py-2 font-medium">Per minute</th>
-                <th className="px-4 py-2 font-medium">Per day</th>
-                <th className="px-4 py-2 font-medium">Runs at once</th>
-              </tr>
-            </thead>
-            <tbody>
-              {API_LIMITS.envs.map((e) => (
-                <tr key={e.env} className="border-b border-border last:border-0">
-                  <td className={`px-4 py-2 font-mono text-[12px] text-foreground ${FROZEN_CELL}`}>
-                    sk_{e.env}_…
-                  </td>
-                  <td className="px-4 py-2 tabular-nums text-muted-foreground">{e.rpm}</td>
-                  <td className="px-4 py-2 tabular-nums text-muted-foreground">{e.rpd}</td>
-                  <td className="px-4 py-2 tabular-nums text-muted-foreground">{e.maxConcurrentRuns}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <P>
-          Raising either is an administrator's decision rather than something a client can
-          negotiate. It takes effect on the next request — there is no deploy behind it.
-        </P>
       </Section>
 
-      <Section id="the-other-three" title="Three more ceilings that are not requests per minute">
-        <P>
-          The per-minute limit is the one everybody meets first and the one least likely to stop a
-          real integration. These three are the ones that do.
-        </P>
-        <div className="space-y-3">
-          <div className="rounded-sm border border-border bg-card p-4 shadow-xs">
-            <p className="text-[13px] font-semibold text-foreground">
-              Simulations running at once, per organization
-            </p>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-              Counted across everything your organization has queued or running — the API, the
-              application, everyone's browser tab. Exceeding it answers{" "}
-              <Term>concurrent_runs_exceeded</Term> with a <Term>Retry-After</Term> of 60 seconds,
-              and the message tells you how many are active. This is the limit a batch script hits,
-              and the fix is to finish a run before dispatching the next rather than to raise the
-              ceiling.
-            </p>
-          </div>
-          <div className="rounded-sm border border-border bg-card p-4 shadow-xs">
-            <p className="text-[13px] font-semibold text-foreground">
-              Replications per run, where your organization sets one
-            </p>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-              A scenario asking for more than your organization allows is refused with{" "}
-              <Term>replications_exceeded</Term> <em>before</em> any compute starts — a 403, not a
-              truncation, so you never receive a run quietly shorter than the one you asked for.
-              Under that there is a hard global clamp at 200.
-            </p>
-          </div>
-          <div className="rounded-sm border border-border bg-card p-4 shadow-xs">
-            <p className="text-[13px] font-semibold text-foreground">
-              {API_LIMITS.maxBodyKb} KB per request body
-            </p>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-              Over it is <Term>payload_too_large</Term>. There are no bulk endpoints, so the only
-              way to approach this is a very large policy document; a request that hits it is
-              usually a loop that meant to send one override and sent every override.
-            </p>
-          </div>
-        </div>
+      <Section id="what-to-repeat" title="When to repeat a request">
+        <P>Repeat the same request only in these cases. In every other case, change something first.</P>
+        <Defs
+          items={[
+            {
+              term: "After the time in Retry-After",
+              def: <Codes repeat="wait" />,
+            },
+            {
+              term: "After a few seconds",
+              def: (
+                <>
+                  <Codes repeat="later" status={(s) => s >= 500} />. Wait longer after each attempt and give up after a
+                  few. The same goes for a connection that broke off.
+                </>
+              ),
+            },
+            {
+              term: "After midnight UTC",
+              def: (
+                <>
+                  <Codes repeat="later" status={(s) => s < 500} />. Here <Term>Retry-After</Term> says one hour, although
+                  the counting starts again only at midnight.
+                </>
+              ),
+            },
+          ]}
+        />
+        <P>What a repeated request does:</P>
+        <Bullets
+          items={[
+            "Reading, cancelling a run and revoking a key: nothing changes.",
+            "Saving data or policies as a version: you receive the version that exists.",
+            "Changing policies: the same values are stored again.",
+            "Creating a scenario: you get a second scenario with the same name.",
+            "Starting a run: see the next section.",
+          ]}
+        />
       </Section>
 
-      <Callout tone="limit" title="Failed authentication is throttled by address, not by key">
-        <p>
-          {API_LIMITS.failedAuthsPerMinutePerIp} failed authentications a minute from one address
-          answers <Term>too_many_failed_auths</Term> — a 429, for what is really a 401. It exists to
-          make key-guessing expensive.
-        </p>
-        <p>
-          It catches an honest client too: a deployment that rolls out a revoked key to several
-          workers behind one address will trip it, and the 429 will look like a rate limit rather
-          than the authentication failure it is. Check the code, not the status.
-        </p>
-      </Callout>
-
-      <Callout tone="law" title="If the limiter is unavailable, requests are refused">
-        <p>
-          A rate limiter that cannot be reached could fail either way: let everything through, or
-          let nothing. This one refuses — a 503 rather than an unmetered window.
-        </p>
-        <p>
-          It is the less convenient choice and it is the correct one. A limiter that opens under its
-          own failure is a limiter that is absent exactly when something is going wrong.
-        </p>
-      </Callout>
-
-      <Section id="idempotency" title="Idempotency">
+      <Section id="idempotency" title="Start a run only once">
         <P>
-          Starting a run is the call you must not accidentally make twice, because the second one
-          costs real compute and produces a second result that looks like a disagreement.
+          A request can reach the platform while the answer gets lost on the way back. Send a header{" "}
+          <Term>Idempotency-Key</Term> with a text of your own, and you can repeat the request without risk:
         </P>
+        <Code>{START}</Code>
         <P>
-          Send an <Term>Idempotency-Key</Term> header with it. If a request carrying that key
-          already started a run, the original run is returned rather than a new one started — so a
-          retry after a timeout you are not sure about is safe.
+          If a request with the same text arrives again within {API_LIMITS.idempotencyTtlHours} hours, you receive the
+          first run, and the answer carries the header <Term>Idempotency-Replayed: true</Term>. The text belongs to your
+          key, so nobody else can use it up. It can have up to 200 characters.
         </P>
-        <P>
-          You can tell the two apart: a replayed request comes back with{" "}
-          <Term>Idempotency-Replayed: true</Term>, and the body is the original run's id and current
-          status rather than a freshly queued one. A client that wants to know whether it actually
-          caused the run should read that header.
-        </P>
-        <P>
-          The record lasts <strong>{API_LIMITS.idempotencyTtlHours} hours</strong>, and the key is
-          scoped to <strong>your API key</strong>. After that window the same header starts a new
-          run, and two keys using the same string never collide with each other.
-        </P>
-        <Callout title="Use a key that means something">
+        <Callout tone="warning" title="Take a new text for every new run">
           <p>
-            Derive it from what the request is <em>about</em> — the project, the policy version, the
-            scenario — rather than from a fresh random value per attempt. A key generated per attempt
-            makes every retry a new request, which is precisely what the header exists to prevent.
+            Only the text is compared, not the rest. If you send it with another scenario, or after a new upload, you
+            still receive the first run. A random number that your program makes once per run and keeps until the answer
+            is there works well.
           </p>
         </Callout>
-      </Section>
-
-      <Callout title="The other protection against a duplicate run costs you nothing to ignore">
-        <p>
-          Dispatching a run whose inputs, policy version and scenario exactly match a completed run
-          answers <Term>reuse_available</Term> — a 409 — instead of computing it again. It is not an
-          error: it is the API telling you the answer already exists and where to read it.
-        </p>
-        <p>
-          Send <Term>force_rerun</Term> if you genuinely want the compute repeated. Reuse is always
-          the caller's choice, never something done silently on your behalf, because a result you
-          did not run is a result you should have agreed to.
-        </p>
-      </Callout>
-
-      <Callout tone="limit" title="Idempotency covers starting a run, and not every write">
-        <p>
-          The guarantee is on the call where a duplicate is expensive. Other writes are not
-          de-duplicated, so a retried policy save applies twice — harmlessly, because it is the same
-          values, but it is not the same guarantee and should not be relied on as one.
-        </p>
-      </Callout>
-
-      {owing && (
-        <Callout tone="limit" title="These tables are not described in the contract, on purpose">
-          <p>
-            <Term>api_rate_limits</Term> and <Term>api_idempotency</Term> are in the register of
-            tables the data contract does not describe, under WP {owing.wp}: they carry no
-            simulation input and no engine-read field, so a data-contract description would document
-            machinery rather than your data.
-          </p>
-        </Callout>
-      )}
-
-      <Section id="related" title="Related">
         <P>
-          <DocLink to="getting-an-api-key">Getting an API key</DocLink> ·{" "}
-          <DocLink to="endpoints-and-schemas">Endpoints &amp; schemas</DocLink> ·{" "}
-          <DocLink to="request-log">Request log</DocLink>
+          In Python, <Term>run_and_wait</Term> makes this text from the project, the scenario and the policy version. If
+          you have uploaded new data since, add your own: <Term>idempotency_key="after-upload-2"</Term>.
         </P>
       </Section>
 
-      <Provenance from="the dispatcher's DEFAULT_LIMITS literal, its idempotency window and its throttle constants — read as source — and the contract's coverage register" />
+      <Section id="same-run" title="If the result exists already">
+        <P>
+          The platform recognizes a run it has done before: same data, same policies, same settings, same engine. It then
+          answers <Term>reuse_available</Term> with the status 409 and names the run in{" "}
+          <Term>details.reuse_candidate.run_id</Term>. You can read that run at once. With{" "}
+          <Term>{'"force_rerun": true'}</Term> it is calculated again and gives the same numbers.
+        </P>
+        <P>If the same run is still being calculated, you receive that run, as if you had started it.</P>
+      </Section>
+
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["endpoints-and-schemas", "request-log"]} />
+      </Section>
     </>
   );
 }

@@ -9,7 +9,8 @@
 # current policies; without, it uses `POLICY_VERSION_ID` or the newest saved version).
 # The engine is not handed out in demo mode.
 #
-# Nothing here writes to the platform. Edits are made on **local copies** only.
+# Step 3 starts one run on the platform for the comparison; it uses quota, and it creates
+# a baseline scenario if your project has none. Everything after it happens on **local copies**.
 
 # %% include: config
 
@@ -71,7 +72,9 @@ print("engine ready:", RUN_LOCAL)
 # %% [markdown]
 # ## 3 · Reproduce a platform run
 # The platform runs the baseline; your machine runs the same inputs with the same seed.
-# **Expect:** `identical on every KPI: True` and two equal columns.
+# **Expect:** `identical on every KPI: True` and two equal columns. If it says `False`,
+# the lines below it show why: usually the scenario sets its warm-up by hand, which the
+# API does not tell a program.
 
 # %%
 scenario = baseline_scenario(api, PID, SCENARIO_ID)
@@ -84,8 +87,11 @@ if RUN_LOCAL:
     same = all(platform["aggregate_kpis"][k] == local["run"]["aggregate_kpis"].get(k) for k in keys)
     print("identical on every KPI:", same)
     if not same:
-        print("engine versions:", platform.get("code_version"), "vs", local["run"].get("engine_version"),
-              "— re-run install_engine after a platform upgrade")
+        print("warm-up ends in week", platform.get("warmup_detected_at"), "on the platform and in week",
+              local["run"].get("warmup_detected_at"), "here — if they differ, the scenario sets it by hand: "
+              "add warmup_mode=\"manual\" to simulate(...)")
+        print("engine:", platform.get("code_version"), "on the platform and", local["run"].get("code_version"),
+              "here — if they differ, run install_engine(api) again")
     display(pd.DataFrame({
         "platform": {kpi_label(k): fmt_kpi(k, platform["aggregate_kpis"][k]) for k in keys},
         "your machine": {kpi_label(k): fmt_kpi(k, local["run"]["aggregate_kpis"].get(k)) for k in keys},
@@ -190,5 +196,6 @@ if RUN_LOCAL:
 # %% [markdown]
 # ## Next
 # - **00–02** — the same helpers (`kpi_table`, `paired_compare`, `plot_series`) work on local results.
-# - **Your own scripts:** `pip install` the `suresuite` package from the app's /developer
-#   page, then `import suresuite as ss` — `ss.dataset`, `ss.policy`, `ss.simulate`, `ss.with_tables`.
+# - **Your own scripts:** install the `suresuite` package — the command is in the app's
+#   Documentation, page *Python library & notebooks* — then `import suresuite as ss`:
+#   `ss.dataset`, `ss.policy`, `ss.simulate`, `ss.with_tables`.

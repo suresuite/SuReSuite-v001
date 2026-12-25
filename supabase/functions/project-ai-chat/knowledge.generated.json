@@ -3681,7 +3681,7 @@
    "source": "docs",
    "title": "Per-item time series — With a disruption",
    "ref": "/docs/per-item-time-series#with-a-disruption",
-   "text": "The application has no screen for this, because its inspection runs never contain a disruption. The notebook 04 · Component inventory does it: open Developer API , tab Notebook . It follows the materials you choose with and without a failing supplier. This is what happens in the tutorial, where the board supplier can ship only 30 instead of 150 a week from week 16 to 19: Stock at the end of the week, and control units built Week Boards Housings Built 16 100 200 100 17 30 300 100 18 30 540 30 19 30 480 30 20 150 420 30 21 110 220 100 The customer notices nothing for two weeks, because the stock of boards is used up first. In weeks 18 to 20 the plant builds only as many units as boards arrive. The housings pile up. The boards never show 0, although they are what is missing. Each week the 30 that arrive are still there at the end of the week, and are used up in the next."
+   "text": "The application has no screen for this, because its inspection runs never contain a disruption. The notebook 04 · Component inventory does it: open Developer API , tab Notebook . It follows the materials you choose with and without a failing supplier. Python library & notebooks says how to start it. This is what happens in the tutorial, where the board supplier can ship only 30 instead of 150 a week from week 16 to 19: Stock at the end of the week, and control units built Week Boards Housings Built 16 100 200 100 17 30 300 100 18 30 540 30 19 30 480 30 20 150 420 30 21 110 220 100 The customer notices nothing for two weeks, because the stock of boards is used up first. In weeks 18 to 20 the plant builds only as many units as boards arrive. The housings pile up. The boards never show 0, although they are what is missing. Each week the 30 that arrive are still there at the end of the week, and are used up in the next."
   },
   {
    "id": "docs/per-item-time-series#the-measures",
@@ -3842,7 +3842,7 @@
    "source": "docs",
    "title": "Verifiable exports — What goes wrong",
    "ref": "/docs/verifiable-exports#what-goes-wrong",
-   "text": "The code of the data is not the one in the results Your data changed after the run. Use Export beside the policy version instead: it takes the data of the last run with that version. The Python library can read any older version of the data. The disruption in run_meta is not the one I simulated run_meta shows the scenario as it is today. If you changed the scenario after the run, the file has the new settings and the old results. Export right after the run, and make changes in a copy (⧉) of the scenario. My run is not in the list The list has the last 25 finished runs of the project. For an older run use export_run_workbook in the Python library. “Could not export this version: Failed to fetch dynamically imported module …” Your browser could not load the engine. Many company networks block its address. Ask your IT to allow cdn.jsdelivr.net . The other two files do not need it. The sheets series_… are missing Weekly values are normally deleted after 90 days. Repeat the run, or choose Keep series on the Results screen next time. A column I uploaded is not in the data file The data file leaves out production lead times, stock rules of finished goods, varying lead times, demand per customer and product, and forecasts. All of them are in the simulation input file. The buttons are grey A line above them says that Export is not enabled for you. An administrator can change that."
+   "text": "The code of the data is not the one in the results Your data changed after the run. Use Export beside the policy version instead: it takes the data of the last run with that version. The Python library can read any older version of the data. The disruption in run_meta is not the one I simulated run_meta shows the scenario as it is today. If you changed the scenario after the run, the file has the new settings and the old results. Export right after the run, and make changes in a copy (⧉) of the scenario. My run is not in the list The list has the last 25 finished runs of the project. For an older run use export_run_workbook in the Python library . “Could not export this version: Failed to fetch dynamically imported module …” Your browser could not load the engine. Many company networks block its address. Ask your IT to allow cdn.jsdelivr.net . The other two files do not need it. The sheets series_… are missing Weekly values are normally deleted after 90 days. Repeat the run, or choose Keep series on the Results screen next time. A column I uploaded is not in the data file The data file leaves out production lead times, stock rules of finished goods, varying lead times, demand per customer and product, and forecasts. All of them are in the simulation input file. The buttons are grey A line above them says that Export is not enabled for you. An administrator can change that."
   },
   {
    "id": "docs/verifiable-exports#related",
@@ -3884,7 +3884,7 @@
    "source": "docs",
    "title": "Reproducibility record — Repeat a run",
    "ref": "/docs/reproducibility-record#what-to-do",
-   "text": "In the application: open the scenario in the Simulation Lab and choose Run . If nothing has changed, you get the stored result. If your data or policies have changed since, a scenario that belongs to a Validated Model offers Run validated versions . The application always uses the current engine. On another computer: use Python with the values from run_meta . This also works with an older engine. You need a key that may read data and policies. import suresuite as ss api = ss.connect(api_key=\"sk_…\") # your own key project = \"2d2e57f0-…\" # project_id ss.install_engine(api, version=\"scsim-0.8.3+e04ac1c45198\") # code_version data = ss.dataset(api, project, \"5843632c-…\") # dataset_version_id policy = ss.policy(api, project, \"e35ce988-…\") # policy_version_id run = ss.simulate( data, policy, project_model=api.project(project)[\"supply_chain_model\"], seed=1, replications=3, horizon_days=455, warmup_mode=\"manual\", warmup_days=56, disruptions=[{\"target\": \"supplier:S-BOARD\", \"target_type\": \"node\", \"start_day\": 112, \"duration_days\": 28, \"magnitude_pct\": 80}], # disruption_schedule ) print(ss.kpi_table(run[\"run\"])) For the tutorial this prints a fill rate of 0.9596 and lost sales of 12,600, as in the exported file."
+   "text": "In the application: open the scenario in the Simulation Lab and choose Run . If nothing has changed, you get the stored result. If your data or policies have changed since, a scenario that belongs to a Validated Model offers Run validated versions . The application always uses the current engine. On another computer: use the Python library with the values from run_meta . This also works with an older engine. You need a key that may read data and policies. import suresuite as ss api = ss.connect(api_key=\"sk_…\") # your own key project = \"2d2e57f0-…\" # project_id ss.install_engine(api, version=\"scsim-0.8.3+e04ac1c45198\") # code_version data = ss.dataset(api, project, \"5843632c-…\") # dataset_version_id policy = ss.policy(api, project, \"e35ce988-…\") # policy_version_id run = ss.simulate( data, policy, project_model=api.project(project)[\"supply_chain_model\"], seed=1, replications=3, horizon_days=455, warmup_mode=\"manual\", warmup_days=56, disruptions=[{\"target\": \"supplier:S-BOARD\", \"target_type\": \"node\", \"start_day\": 112, \"duration_days\": 28, \"magnitude_pct\": 80}], # disruption_schedule ) print(ss.kpi_table(run[\"run\"])) For the tutorial this prints a fill rate of 0.9596 and lost sales of 12,600, as in the exported file."
   },
   {
    "id": "docs/reproducibility-record#what-goes-wrong",
@@ -4423,147 +4423,329 @@
    "source": "docs",
    "title": "Getting an API key",
    "ref": "/docs/getting-an-api-key",
-   "text": "Getting an API key Create a key scoped to one job, make a read-only request, then submit and fetch a run. In short Create the key in Developer API › API keys . Copy the secret now — you won't see it again. Give it only the projects and scopes it needs, and an expiry. Prove it works with a read before you let it write."
+   "text": "Getting an API key Create a key, check that it works, and run a scenario from a program. In short Create the key under Developer API › API keys and copy it at once. It is shown only once. Give it only the rights and projects it needs. They cannot be changed later. To start a run, a program needs two ids: a scenario and a saved policy version. Both are under Developer API › Notebook ."
+  },
+  {
+   "id": "docs/getting-an-api-key#what-a-key-is",
+   "source": "docs",
+   "title": "Getting an API key — What a key is",
+   "ref": "/docs/getting-an-api-key#what-a-key-is",
+   "text": "A program cannot sign in with your password. It sends a key instead: a long text that begins with sk_test_ or sk_live_ . Whoever has the key can do everything the key may do, so treat it like a password. You need a key to call the platform from a program of your own, or from Python . To work in the application, you need none."
   },
   {
    "id": "docs/getting-an-api-key#creating-one",
    "source": "docs",
    "title": "Getting an API key — Create a key",
    "ref": "/docs/getting-an-api-key#creating-one",
-   "text": "1 Open API keys /developer Developer API › API keys › Create API key . Any user can create a personal key with the read scopes ( read:data , read:policies , read:runs ); an organization key, or any write scope, needs an administrator or modeler. 2 Name it for its job Create API key Pick test or live, restrict it to the projects and scopes it needs, and set an expiry. 3 Copy the secret Create API key It's shown once. Later views show only a prefix. You should see the key in your list, showing its prefix, scopes and expiry. Start with a scoped read Illustration. Source-checked request flow; no live authenticated call was made. Scopes used in this guide. Scope Allows read:data Listing projects and reading data — the first request read:policies Listing saved policy versions read:runs Listing scenarios, polling a run, fetching replications write:runs Creating a scenario or submitting a run What a key can and can't do Keys carry an organization and optional project restrictions. What a key can reach also depends on its owner's current eligibility — a stored scope list isn't a permanent entitlement. GET /key returns the scopes the key may use now; the notebooks check it before they start. The test/live label controls limits. It isn't proof that the key points at a separate database."
+   "text": "1 Open the dialog Developer API › API keys Open Developer API , stay on the tab API keys and choose Create API key . 2 Say what it is for Create API key Under Name , type what will use the key, for example “Weekly report”. Leave Environment on test and Acts as on you . What these two mean is explained below. 3 Choose the rights Scopes read:data and read:runs are already ticked. For the example on this page, also tick read:policies and write:runs . 4 Choose the projects Project access Remove the tick at All projects in my organization , then tick the projects the program needs. Tick at least one: without a tick, the key works for all projects. 5 Set the last day Expiry Choose 30 days, 90 days or 1 year instead of Never expires , and note the date. The application does not show it again. 6 Copy the key Copy your API key now Choose Create key , copy the text and keep it in a password manager. Then choose I've stored it safely . You should see the key in the list, with its first characters and the status active."
+  },
+  {
+   "id": "docs/getting-an-api-key#scopes",
+   "source": "docs",
+   "title": "Getting an API key — What each right allows",
+   "ref": "/docs/getting-an-api-key#scopes",
+   "text": "read:data Read the projects and their frozen data with all rows, and download the engine. write:data Save the data as it is now as a frozen version. It cannot upload or change data. read:policies Read the policies and the saved policy versions. write:policies Change the project's policies and save them as a version. read:runs Read scenarios, runs and results. write:runs Create scenarios, start runs and cancel them. admin:keys List the organization's keys and revoke them. Only a program that looks after keys needs it. Which address needs which right is on Endpoints & schemas ."
+  },
+  {
+   "id": "docs/getting-an-api-key#who-can-create",
+   "source": "docs",
+   "title": "Getting an API key — Who can create which key",
+   "ref": "/docs/getting-an-api-key#who-can-create",
+   "text": "User A key for yourself that can only read: read:data, read:policies and read:runs. That is enough to fetch data and to simulate on your own computer. Modeler, Admin Keys with all rights. Only these accounts see Acts as and the keys of the whole organization."
+  },
+  {
+   "id": "docs/getting-an-api-key#personal-keys",
+   "source": "docs",
+   "title": "Getting an API key — Acts as: you or the organization",
+   "ref": "/docs/getting-an-api-key#personal-keys",
+   "text": "You : the key stops working when your account is switched off or leaves the organization. If you are no longer a modeler or admin, it can only read. The request log names you. Take this for your own work. The organization : the key keeps working when you leave, and the request log names no person. Take this for a program that several people rely on, and agree on who looks after the key."
+  },
+  {
+   "id": "docs/getting-an-api-key#environments",
+   "source": "docs",
+   "title": "Getting an API key — Test or live",
+   "ref": "/docs/getting-an-api-key#environments",
+   "text": "The two differ only in how much a key may do . A test key works on the same projects as a live key. What it creates there is real, and your colleagues see it."
   },
   {
    "id": "docs/getting-an-api-key#first-request",
    "source": "docs",
    "title": "Getting an API key — Make your first request",
    "ref": "/docs/getting-an-api-key#first-request",
-   "text": "Set SURESUITE_API_BASE (your gateway URL, ending in /functions/v1/api/v1 ) and SURESUITE_API_KEY in your local environment. Never commit the secret. This request needs read:data . curl --fail-with-body \\ -H \"Authorization: Bearer $SURESUITE_API_KEY\" \\ \"$SURESUITE_API_BASE/projects?limit=10\" Success is a data array and a next_cursor . A key that can see no projects gets a valid empty page: { \"data\": [], \"next_cursor\": null } Follow next_cursor until it's null. An empty data array is not a simulation result. The request and response shape are checked against the current handler; this guide doesn't claim a live authenticated request was run."
+   "text": "Store the key and the address where your program can read them, not in the program itself. You find the address under Developer API › Quickstart › Base URL . export SURESUITE_API_KEY=\"sk_test_…\" export SURESUITE_BASE_URL=\"https://…/functions/v1/api/v1\" First ask what the key may do. Every valid key can ask this. curl -s \"$SURESUITE_BASE_URL/key\" \\ -H \"Authorization: Bearer $SURESUITE_API_KEY\" { \"key_prefix\": \"df8e453c\", \"env\": \"test\", \"principal\": \"personal\", \"scopes\": [\"read:data\", \"read:policies\", \"read:runs\", \"write:runs\"], \"project_ids\": [\"2d2e57f0-…\"] } Then ask for the projects. This needs read:data . curl -s \"$SURESUITE_BASE_URL/projects\" \\ -H \"Authorization: Bearer $SURESUITE_API_KEY\" { \"data\": [ { \"id\": \"2d2e57f0-…\", \"name\": \"Control-unit tutorial\", \"plant_name\": \"Assembly\", \"supply_chain_model\": \"Make-To-Order\", … } ], \"next_cursor\": null } If you see your project, the key works. The commands are for a terminal on macOS or Linux. On Windows, use Git Bash or the Python library ."
   },
   {
    "id": "docs/getting-an-api-key#submit",
    "source": "docs",
-   "title": "Getting an API key — Submit a run",
+   "title": "Getting an API key — Start a run and read the result",
    "ref": "/docs/getting-an-api-key#submit",
-   "text": "1 Find real IDs read:policies · read:runs List saved policy versions and scenarios in the authorized project. Don't copy example UUIDs into production. 2 POST the run write:runs POST to /projects/PROJECT_ID/runs with scenario_id and policy_version_id . Leave acknowledge_warnings and force_rerun false unless you mean them. Set a unique Idempotency-Key , and reuse it only to retry this same request. 3 Poll until it's done read:runs A run_id and status means accepted, not finished. Poll GET /runs/RUN_ID , then fetch GET /runs/RUN_ID/replications . You should see status done, the versions you expected, the replication count, and the conversion notes. { \"scenario_id\": \"UUID_FROM_SCENARIO_LIST\", \"policy_version_id\": \"UUID_FROM_POLICY_VERSION_LIST\", \"acknowledge_warnings\": false, \"force_rerun\": false }"
+   "text": "The example starts Board disruption from Your first project again, this time from a program. 1 Copy the three ids Developer API › Notebook Under Project , choose your project. Copy the Project ID . In the table Scenarios , click the id of Board disruption . In the table Policy versions , click the id of Validate ×3 , which was saved when you chose Run replications. 2 Send the run write:runs PROJECT=\"…\" SCENARIO=\"…\" POLICY=\"…\" curl -s -X POST \"$SURESUITE_BASE_URL/projects/$PROJECT/runs\" \\ -H \"Authorization: Bearer $SURESUITE_API_KEY\" \\ -H \"Content-Type: application/json\" \\ -H \"Idempotency-Key: board-disruption-1\" \\ -d \"{\\\"scenario_id\\\": \\\"$SCENARIO\\\", \\\"policy_version_id\\\": \\\"$POLICY\\\"}\" The answer is a refusal with the status 422, because your data has a warning that you have not accepted: the variation of the demand is missing. It is the warning you know from the tutorial. There, nothing is wrong, because the customer buys exactly 100 every week. 3 Accept the warning write:runs Send the same command again with this last line: -d \"{\\\"scenario_id\\\": \\\"$SCENARIO\\\", \\\"policy_version_id\\\": \\\"$POLICY\\\", \\\"acknowledge_warnings\\\": true}\" If you did the tutorial, the answer is 409 reuse_available : this result exists, and run_id names it. For a new run, the answer is 202 with a run_id . It means that the run was accepted, not that it is finished. 4 Ask for the result read:runs Repeat …"
   },
   {
    "id": "docs/getting-an-api-key#errors",
    "source": "docs",
    "title": "Getting an API key — If a request fails",
    "ref": "/docs/getting-an-api-key#errors",
-   "text": "401 Missing, malformed, expired or revoked key. Check the error code and replace the key in Developer API. Never paste a key into a support message. 403 or 404 A missing scope, or a project or run the key can't reach. A 404 can deliberately hide something inaccessible. 400 or a validation response Read the error body for malformed IDs, unsupported fields or invalid input. Run-readiness findings mean fixing the model, not the auth header. 409 reuse_available A compatible result already exists. Inspect it; force a rerun only when you really want fresh computation. 429 or 503 Quota, rate limit or a service that's down. Respect any retry information, retry a bounded number of times, and keep the same idempotency key. Keep the response's X-Request-Id and error code for diagnosis. Details: Endpoints & schemas and rate limits and idempotency ."
+   "text": "“missing or malformed API key …” (401) The header is missing or the key is not complete. Check that SURESUITE_API_KEY is set in the same terminal. “invalid API key” (401) The platform does not know this key. Usually something was lost or added when it was copied. “this API key has expired” or “this API key has been revoked” (401) Create a new key. An expired key cannot be made valid again, not even with Rotate. “this key does not have the write:runs scope” (403) The right is missing. Rights cannot be added, so create a new key. “project not found” (404) The id is wrong, or the key is not allowed to use this project. Ask for the list of projects: it shows all that the key can reach. “scenario not found” or “policy version not found” (500) The id is wrong. Copy it again from the tab Notebook. “run rejected by the required-data manifest” (422) The check of the data found something, and details.findings lists it. If ack_required is true , you may accept it. Otherwise correct the data first. “the organization has 1 runs queued or running; the limit is 1” (429) A test key can start a run only when no other run of your organization is at work. Wait a minute. All other codes are on Endpoints & schemas . If you need help, note the header X-Request-Id of the answer: Request log ."
+  },
+  {
+   "id": "docs/getting-an-api-key#losing-one",
+   "source": "docs",
+   "title": "Getting an API key — Replace or stop a key",
+   "ref": "/docs/getting-an-api-key#losing-one",
+   "text": "You lost the key, or it is due for a change Choose the icon with the two arrows in its row, then Rotate key . You get a new key with the same rights and projects. The old one keeps working for 72 hours, so you have time to change your programs. Somebody else may have seen it Choose the icon with the crossed-out shield, then Revoke key . The key stops at once and for good. Do not use Rotate here, because the old key would work for three more days. It needs other rights or projects Create a new key, change your programs, and revoke the old one. What else to know about rotating The new key has the same last day as the old one, so rotating does not extend it. Only its owner can rotate a personal key. A modeler or admin of the organization can revoke it."
+  },
+  {
+   "id": "docs/getting-an-api-key#notebook",
+   "source": "docs",
+   "title": "Getting an API key — Work in Python instead",
+   "ref": "/docs/getting-an-api-key#notebook",
+   "text": "Under Developer API › Notebook you find six ready-made notebooks. They and the library are described on Python library & notebooks ."
+  },
+  {
+   "id": "docs/getting-an-api-key#related",
+   "source": "docs",
+   "title": "Getting an API key — Next",
+   "ref": "/docs/getting-an-api-key#related",
+   "text": "Python library & notebooks Read your data and simulate on your own computer, with a ready-made notebook or your own code. Endpoints & schemas Every address of the API: what to send, what comes back, and what each error means."
+  },
+  {
+   "id": "docs/python-library",
+   "source": "docs",
+   "title": "Python library & notebooks",
+   "ref": "/docs/python-library",
+   "text": "Python library & notebooks Read your data and simulate on your own computer, with a ready-made notebook or your own code. With Python you can read your project's data, run the platform's simulation engine on your own computer, and start runs on the platform. Six notebooks are ready to use. For your own programs there is the library suresuite . You need a key . To read data and simulate on your computer, read:data , read:policies and read:runs are enough, and every account can create such a key."
+  },
+  {
+   "id": "docs/python-library#notebooks",
+   "source": "docs",
+   "title": "Python library & notebooks — Use a ready-made notebook",
+   "ref": "/docs/python-library#notebooks",
+   "text": "1 Choose your project Developer API › Notebook Open Developer API › Notebook and choose your project under Project . The downloaded notebook then knows its id. 2 Open or download it Developer API › Notebook Open in Colab opens Google Colab and downloads the file. In Colab, choose File › Upload notebook and select it. Download (.ipynb) is for Jupyter on your own computer. 3 Give it your key In Colab: open the panel with the key symbol on the left, add a secret named SURESUITE_API_KEY , and allow this notebook to use it. In Jupyter: set the variable SURESUITE_API_KEY before you start it. Never type the key into a cell. 4 Run the cells from top to bottom If the check of your data has warnings, the notebook shows them and stops. Read them. If you accept them, write ACKNOWLEDGE_WARNINGS = True in the cell CONFIG, run that cell, and then run the one that stopped. 00 · Quickstart Starts one run on the platform and reads its results. 01 · Policy experiment Changes the safety stock, runs both versions and compares them. It changes the project's settings while it runs and sets them back at the end, so use a project in which nobody else is working. Also needs write:policies. 02 · Disruption and resilience Tests a plant stop, supplier outages and a capacity cut against normal times. It creates scenarios in your project. 03 · Simulate on your own machine Calculates a run on your computer, …"
+  },
+  {
+   "id": "docs/python-library#install",
+   "source": "docs",
+   "title": "Python library & notebooks — Install the library",
+   "ref": "/docs/python-library#install",
+   "text": "You need Python 3.11 or newer. In a terminal: pip install \"suresuite[plots,excel] @ https://…/python/suresuite-0.1.0-py3-none-any.whl\" export SURESUITE_API_KEY=\"sk_test_…\" Then load the simulation engine, once for each Python installation. The library checks that the files arrived unchanged. import suresuite as ss api = ss.connect() ss.install_engine(api) If your application runs under another address Compare the Base URL under Developer API › Quickstart with ss.DEFAULT_BASE_URL . If they differ, set the variable SURESUITE_BASE_URL to the Base URL."
+  },
+  {
+   "id": "docs/python-library#first-run",
+   "source": "docs",
+   "title": "Python library & notebooks — Simulate the tutorial on your computer",
+   "ref": "/docs/python-library#first-run",
+   "text": "This example takes the data, the policies and the scenario of Your first project and calculates two runs: one in normal times, and one in which S-BOARD loses 80% of its capacity for four weeks. import suresuite as ss api = ss.connect() project = ss.pick_project(api, \"your project id\") pid = project[\"id\"] data = ss.dataset(api, pid) version = next(v for v in api.policy_versions(pid) if v[\"label\"] == \"Validate ×3\") policy = ss.policy(api, pid, version[\"id\"]) scenario = next(s for s in api.scenarios(pid) if s[\"name\"] == \"Board disruption\") settings = dict(warmup_mode=\"manual\", project_model=project[\"supply_chain_model\"]) normal = ss.simulate(data, policy, scenario, disruptions=[], **settings) cut = ss.simulate(data, policy, scenario, **settings) ss.assert_disruption_applied(cut[\"replications\"]) print(ss.kpi_table(cut[\"run\"], [\"fill_rate\", \"lost_sales_value\", \"ttr_weeks\"])) print(ss.paired_compare(normal[\"replications\"], cut[\"replications\"], [\"fill_rate\", \"lost_sales_value\"], labels=(\"normal\", \"cut\")).to_string()) You see the numbers of the tutorial. The fill rate is 95.96%, lost sales are €12,600, and recovery takes 5.0 weeks. The comparison shows the fill rate falling from 100.00% to 95.96% and says “cut worse”. It follows the rules of Compare . Nothing of this reaches the platform. These runs use none of your organization's computing time, and your colleagues do not see them."
+  },
+  {
+   "id": "docs/python-library#what-if",
+   "source": "docs",
+   "title": "Python library & notebooks — Try several values",
+   "ref": "/docs/python-library#what-if",
+   "text": "On your own computer you can try as many versions as you like. This loop answers a question from the tutorial: how much safety stock is enough for this event? import copy for days in (0, 7, 14, 21, 28): changed = copy.deepcopy(policy.snapshot) for row in changed[\"overrides\"]: if row[\"family\"] == \"inventory\": row[\"patch\"][\"safety_stock_days\"] = days kpis = ss.simulate(data, changed, scenario, **settings)[\"run\"][\"aggregate_kpis\"] print(days, kpis[\"fill_rate\"], kpis[\"cost_of_resilience\"]) The five runs. All other settings are the same. Safety stock Fill rate Cost of resilience 0 days 95.96% 12,600 7 days 96.54% 11,400 14 days 99.42% 3,000 21 days 100% 1,800 28 days 100% 2,400 21 days are the cheapest of the five: every order arrives, and the stock costs less than with 28 days. The cost of resilience adds up lost sales and what the protection costs. Change the rows, not only the project's settings In the tutorial you typed the safety stock into the rows of the table, and a value in a row counts before the setting of the whole project. That is why the loop changes overrides . If you change defaults instead, all five results are the same. You can change the data in the same way. Here S-BOARD gets twice the capacity, 300 a week. The fill rate becomes 97.69%, and lost sales fall to €7,200. suppliers = data.tables[\"suppliers\"].copy() suppliers.loc[suppliers[\"supplier_id\"] == \"S-BOARD\",…"
+  },
+  {
+   "id": "docs/python-library#same-numbers",
+   "source": "docs",
+   "title": "Python library & notebooks — When your numbers differ from the application",
+   "ref": "/docs/python-library#same-numbers",
+   "text": "With the same inputs, your computer gives the same numbers as the platform. If they differ, look here: Warm-up A scenario made from a Validated Model has a fixed warm-up , but the API does not tell the library so. Write warmup_mode=\"manual\" , as above. Without it, the average stock in this example is 451.7 instead of 454.6 units. Policies ss.policy(api, pid) takes the newest version. After the tutorial, that is not the version of the scenario, so the example picks it by name. Data ss.dataset(api, pid) takes the newest version. The run may have used an older one: run[\"dataset_version_id\"] says which. Engine Compare run[\"code_version\"] of both runs. With ss.install_engine(api, version=run[\"code_version\"]) you get the engine of an older run."
+  },
+  {
+   "id": "docs/python-library#on-the-platform",
+   "source": "docs",
+   "title": "Python library & notebooks — Start a run on the platform",
+   "ref": "/docs/python-library#on-the-platform",
+   "text": "If your colleagues should see the run, start it on the platform. This needs write:runs . The second line reads the values of every week, and the third writes the results to an Excel file. run = api.run_and_wait(pid, scenario[\"id\"], version[\"id\"], acknowledge_warnings=True) weeks = api.series(run[\"id\"]) ss.export_run_workbook(api, run, scenario, \"run.xlsx\") If the same run exists already, you receive that one. acknowledge_warnings=True accepts the warnings about your data. Leave it out the first time: then the library prints them and stops. Reading and ss.simulate change nothing in your project. The functions that do are in the last group of the list below."
+  },
+  {
+   "id": "docs/python-library#functions",
+   "source": "docs",
+   "title": "Python library & notebooks — All functions",
+   "ref": "/docs/python-library#functions",
+   "text": "Connect ss.connect Opens the connection. Reads the key from SURESUITE_API_KEY . ss.pick_project The project with the id you give, or the newest one your key can see. api.key What the key may do at the moment. api.projects All projects. api.project One project. Read data and policies ss.dataset A frozen version of the data. data.tables holds one pandas table per file. ss.policy A saved policy version. api.dataset_versions The list of data versions. api.policy_versions The list of policy versions. api.dataset_version A data version as the API sends it. api.policy_version A policy version as the API sends it. api.policies The policies as they are stored now. api.policy_defaults The same, only the settings of the whole project. api.catalog The policies the engine knows. api.scenarios All scenarios. Simulate on your computer ss.install_engine Downloads and installs the engine. version= gives you an older one. ss.engine_available Whether the engine is installed. ss.simulate Calculates a run. ss.outage Describes one disruption. ss.with_tables A copy of the data with some tables changed. api.engine The links to the engine's files. Read results ss.kpi_table The results of a run as a table, with the names of the Simulation Lab. ss.paired_compare The difference between two runs, repeat by repeat, as in Compare. ss.replications_frame One line per repeat. ss.assert_disruption_applied Stops…"
+  },
+  {
+   "id": "docs/python-library#what-goes-wrong",
+   "source": "docs",
+   "title": "Python library & notebooks — What goes wrong",
+   "ref": "/docs/python-library#what-goes-wrong",
+   "text": "“no API key: pass api_key=…, set SURESUITE_API_KEY, …” Python does not see the key. Set the variable in the same terminal in which you start Python or Jupyter. “the simulation engine is not installed here — run suresuite.install_engine(api) …” Run ss.install_engine(api) once in this environment. “no disruption reached the engine: every event was skipped. …” The run is a normal one, without the event. Usually the target is misspelt. It must be a supplier_id of your project or plant . cut[\"run\"][\"mapping_warnings\"] names the reason, for example “no supplier or plant named 'S-BORD' in this project's data — event skipped”. “[422 validation_failed] run rejected by the required-data manifest” The platform found something in your data, and the library has printed it above. If you accept it, add acknowledge_warnings=True . A setting has no effect ss.simulate ignores names it does not know, so replicatons=30 changes nothing and gives no message. Check the spelling. The names are horizon_days , replications , seed , crn , warmup_mode , warmup_days , disruptions and recovery_overrides . “rate-limited — waiting 5s” Nothing is wrong. A test key may send 30 requests a minute, and the library waits by itself. A notebook says “Stopped: PROJECT_ID … is not a project this key can see” Either the key may not use this project, or the notebook runs without a key. To look at it without a key, write…"
+  },
+  {
+   "id": "docs/python-library#related",
+   "source": "docs",
+   "title": "Python library & notebooks — Next",
+   "ref": "/docs/python-library#related",
+   "text": "Reproducibility record The list of everything a result depends on, and how somebody else repeats the run from it. Endpoints & schemas Every address of the API: what to send, what comes back, and what each error means."
   },
   {
    "id": "docs/endpoints-and-schemas",
    "source": "docs",
    "title": "Endpoints & schemas",
    "ref": "/docs/endpoints-and-schemas",
-   "text": "Endpoints & schemas Every endpoint, the scope it requires, and how the surface is shaped."
+   "text": "Endpoints & schemas Every address of the API: what to send, what comes back, and what each error means. The API has 23 addresses. With them a program can read a project, save its data and policies as versions, create scenarios, start runs and fetch the results. If you work in Python, the library calls them for you."
   },
   {
    "id": "docs/endpoints-and-schemas#the-shape",
    "source": "docs",
-   "title": "Endpoints & schemas — The shape of the surface",
+   "title": "Endpoints & schemas — How a request looks",
    "ref": "/docs/endpoints-and-schemas#the-shape",
-   "text": "22 routes, under /v1 , over three resources: projects and what hangs off them, runs, and keys. Everything is scoped to a project by its id, and the id is checked against your key's organization before any handler runs. A key cannot reach a project it was not issued for, whatever the path says."
+   "text": "Every address begins with the Base URL , which you can copy under Developer API › Quickstart . It ends in /v1 ; add the path from the list below. Send your key in the header Authorization: Bearer sk_… . What you send and what you receive is JSON. For {id} , put in the id of a project, a run or a key. The ids of your projects, scenarios and versions are under Developer API › Notebook : choose the project, then click an id to copy it. A refused request always answers like this. Let your program decide by the code; the message is for people. { \"error\": { \"code\": \"missing_scope\", \"message\": \"this key does not have the write:runs scope\" } } What the API cannot do It cannot upload input files, correct data, delete anything, validate a model or calculate the network measures. Do that in the application."
   },
   {
    "id": "docs/endpoints-and-schemas#the-routes",
    "source": "docs",
-   "title": "Endpoints & schemas — The routes",
+   "title": "Endpoints & schemas — All addresses",
    "ref": "/docs/endpoints-and-schemas#the-routes",
-   "text": "/engine GET /v1/engine read:data /keys GET /v1/keys admin:keys POST /v1/keys/{id}:revoke admin:keys /projects GET /v1/projects read:data GET /v1/projects/{id} read:data POST /v1/projects/{id}/datasets:freeze write:data GET /v1/projects/{id}/dataset-versions read:data GET /v1/projects/{id}/dataset-versions/{version} read:data GET /v1/projects/{id}/policy-catalog read:policies GET /v1/projects/{id}/policies read:policies PUT /v1/projects/{id}/policies write:policies POST /v1/projects/{id}/policy-versions write:policies GET /v1/projects/{id}/policy-versions read:policies GET /v1/projects/{id}/policy-versions/{version} read:policies GET /v1/projects/{id}/scenarios read:runs POST /v1/projects/{id}/scenarios write:runs POST /v1/projects/{id}/runs write:runs /runs GET /v1/runs/{id} read:runs GET /v1/runs/{id}/replications read:runs POST /v1/runs/{id}:cancel write:runs POST /v1/runs/{id}:add-reps write:runs GET /v1/runs/{id}/validation read:runs A colon in a path is an action, not a resource Routes like :freeze , :cancel and :revoke are things you do rather than things you fetch. They are always POST, and they are named that way so that a URL cannot be mistaken for something you can GET."
+   "text": "At the end of each line you see the right (scope) that your key needs. Choose a line for the details. Projects and data GET /projects read:data GET /projects/{id} read:data GET /projects/{id}/dataset-versions read:data GET /projects/{id}/dataset-versions/{version} read:data POST /projects/{id}/datasets:freeze write:data Policies GET /projects/{id}/policy-versions read:policies GET /projects/{id}/policy-versions/{version} read:policies POST /projects/{id}/policy-versions write:policies GET /projects/{id}/policies read:policies PUT /projects/{id}/policies write:policies GET /projects/{id}/policy-catalog read:policies Scenarios GET /projects/{id}/scenarios read:runs POST /projects/{id}/scenarios write:runs Runs POST /projects/{id}/runs write:runs GET /runs/{id} read:runs GET /runs/{id}/replications read:runs GET /runs/{id}/validation read:runs POST /runs/{id}:cancel write:runs POST /runs/{id}:add-reps write:runs Engine and keys GET /engine read:data GET /key any key GET /keys admin:keys POST /keys/{id}:revoke admin:keys"
+  },
+  {
+   "id": "docs/endpoints-and-schemas#projects-and-data",
+   "source": "docs",
+   "title": "Endpoints & schemas — Projects and data",
+   "ref": "/docs/endpoints-and-schemas#projects-and-data",
+   "text": "GET /projects The projects your key may read, the newest first. You receive (200): id , name , plant_name , supply_chain_model , organization and dates. Right: read:data GET /projects/{id} One project. You receive (200): The same fields. Right: read:data GET /projects/{id}/dataset-versions All frozen versions of the data, without their rows. You receive (200): For each version id , version_no , label , graph_hash and the date. Right: read:data GET /projects/{id}/dataset-versions/{version} One version with its rows. {version} is an id or the word latest . Add ?tables=suppliers,inbound to receive only these tables. You receive (200): snapshot.inputs holds the tables a simulation reads: suppliers, materials, products, customers, bom, bom_multi_level, inbound and outbound. snapshot.network holds the tables of the network pages. Right: read:data POST /projects/{id}/datasets:freeze Saves the data as it is now as a version. If nothing has changed, you receive the existing version. You send: label A name for the version. (text, up to 200 characters, optional) You receive (201): id , label , graph_hash , created_at . Right: write:data"
+  },
+  {
+   "id": "docs/endpoints-and-schemas#policies",
+   "source": "docs",
+   "title": "Endpoints & schemas — Policies",
+   "ref": "/docs/endpoints-and-schemas#policies",
+   "text": "GET /projects/{id}/policy-versions All saved policy versions, without their content. You receive (200): For each version id , version_no , label , policy_hash , the date and the number of runs that used it. Right: read:policies GET /projects/{id}/policy-versions/{version} One saved version with its content. {version} is an id or the word latest . You receive (200): snapshot.defaults holds the settings of the whole project, snapshot.overrides the values of single rows. Right: read:policies POST /projects/{id}/policy-versions Saves the policies as they are now as a version. Every run needs one. If nothing has changed, you receive the existing version. You send: label A name for the version. (text, up to 200 characters, optional) You receive (201): id , label , policy_hash , created_at . Right: write:policies GET /projects/{id}/policies The policies as they are stored now, saved as a version or not. You receive (200): defaults and overrides , as in a version. Right: read:policies PUT /projects/{id}/policies Changes the stored policies. What you send replaces what is there, one family at a time: read the family first, change it, and send all of it. Nothing can be removed this way. There is no undo, so save a version before you write. You send: defaults The settings of the whole project, by family. A family you send replaces the stored one completely. (object, optional) fulfillment…"
+  },
+  {
+   "id": "docs/endpoints-and-schemas#scenarios",
+   "source": "docs",
+   "title": "Endpoints & schemas — Scenarios",
+   "ref": "/docs/endpoints-and-schemas#scenarios",
+   "text": "GET /projects/{id}/scenarios The scenarios of a project, the newest first. You receive (200): The fields of the next address, with id and dates. One thing is missing: whether the warm-up is fixed. When your numbers differ says why that matters. Right: read:runs POST /projects/{id}/scenarios Creates a scenario. It appears in the Simulation Lab. Sending the same request twice creates two. You send: name The name in the Simulation Lab. (text, up to 200 characters, required) description Any text. (text, up to 2,000 characters, optional) horizon_days How long to simulate. A run never covers less than 52 weeks (364 days), so a smaller number has no effect. (whole number, 1 to 3,650, otherwise 90) warmup_days Stored, but not used: in a scenario made here, the engine always chooses the warm-up itself. (whole number, 0 to 365, otherwise 14) replications How many repeats to calculate. (whole number, 1 to 200, otherwise 10) seed The start number of the random draws. (whole number, otherwise 42) crn Leave it on. Scenarios with the same start number then meet the same chance events and can be compared pair by pair. (true or false, otherwise true) disruption_schedule The events. The engine uses the first five and skips the rest. (list, up to 50 entries, optional) disruption_schedule.target A supplier_id of your project, or plant . An event with any other target is skipped, and the answer do…"
+  },
+  {
+   "id": "docs/endpoints-and-schemas#runs",
+   "source": "docs",
+   "title": "Endpoints & schemas — Runs",
+   "ref": "/docs/endpoints-and-schemas#runs",
+   "text": "POST /projects/{id}/runs Starts a run of one scenario with one policy version, on the data as it is now. Send the header Idempotency-Key as well, so that a repeated request does not start a second run ( how it works ). You send: scenario_id The scenario. (id, required) policy_version_id The saved policy version. (id, required) acknowledge_warnings Start although the check of the data has warnings. Read them first. (true or false, otherwise false) force_rerun Calculate again although the same result exists. (true or false, otherwise false) You receive (202): run_id , status , policy_hash , graph_hash . If gate_skipped is true , the check of the data could not be done and the run started without it. Right: write:runs GET /runs/{id} One run. Ask again every few seconds until status is done , failed or cancelled . You receive (200): aggregate_kpis holds the average of every measure, ci_half_widths the ± of its 95% range, warmup_detected_at the week in which measuring starts. The versions of data, policies and engine are named too, and error_message if the run failed. Right: read:runs GET /runs/{id}/replications The results of every single repeat. Add ?include=time_series for the weekly values. You receive (200): rep_index , seed_used , kpis and more for each repeat. The weekly values come as one Parquet file: series.url is valid for ten minutes. If series.location is expired , onl…"
+  },
+  {
+   "id": "docs/endpoints-and-schemas#engine-and-keys",
+   "source": "docs",
+   "title": "Endpoints & schemas — Engine and keys",
+   "ref": "/docs/endpoints-and-schemas#engine-and-keys",
+   "text": "GET /engine The simulation engine for your own computer. Add ?version= with a version or an exact build for an older one. The Python library does this for you with install_engine . You receive (200): engine_version , engine_build , and for every file a link that is valid for ten minutes and its SHA-256. Right: read:data GET /key What your key may do at this moment. A good first line of a program: it can stop at once and say which right is missing. You receive (200): scopes , project_ids ( null means all projects), env , principal . Right: every valid key may ask this GET /keys The keys of the organization, without their secrets. This is the only place that shows the last day of a key. You receive (200): name , key_prefix , scopes , status , expires_at , last_used_at and more. Right: admin:keys POST /keys/{id}:revoke Stops a key at once and for good. You receive (200): id and \"status\": \"revoked\" . Right: admin:keys"
   },
   {
    "id": "docs/endpoints-and-schemas#paging",
    "source": "docs",
-   "title": "Endpoints & schemas — Reading a list",
+   "title": "Endpoints & schemas — Read a long list",
    "ref": "/docs/endpoints-and-schemas#paging",
-   "text": "Lists are cursor-paged, not offset-paged. A list response carries its rows under data and a next_cursor beside them; pass that value back as ?cursor= to get the following page, and stop when it comes back null. ?limit= takes 20 by default and 100 at most. A larger number is clamped rather than refused, so a client asking for a thousand rows gets 100 and a cursor, not an error — which is worth knowing, because a loop that stops when it receives fewer rows than it asked for will stop on the first page. A cursor is a position, not a snapshot. Rows created while you are paging can appear or shift, so for anything you intend to reconcile later, freeze a dataset version first and read against that."
+   "text": "The lists of projects, scenarios and repeats come in pages of 20. With ?limit= you receive up to 100; a larger number counts as 100. If next_cursor in the answer is not null , there is more: send the same request again with this value as ?cursor= , until next_cursor is null . Encode the value, because it contains a + . Otherwise you receive read_failed . In curl, this does it: curl -s -G \"$SURESUITE_BASE_URL/projects/$PROJECT/scenarios\" \\ -H \"Authorization: Bearer $SURESUITE_API_KEY\" \\ --data-urlencode \"cursor=2026-12-25T09:18:58.283925+00:00\" All other lists arrive complete."
   },
   {
    "id": "docs/endpoints-and-schemas#errors",
    "source": "docs",
-   "title": "Endpoints & schemas — Every error this API can return",
+   "title": "Endpoints & schemas — All error codes",
    "ref": "/docs/endpoints-and-schemas#errors",
-   "text": "Failures carry a stable machine code beside the HTTP status, and the code is what a client should branch on: statuses are shared — four different things return 429 — and only the code says which. 32 codes exist, and they are read from the dispatcher's own throw sites rather than listed by hand, so one that stops being thrown leaves this page. Status Code What it means 400 invalid_cursor cursor must be a replication index 400 invalid_json request body is not valid JSON 400 invalid_request request body failed validation 401 expired_key this API key has expired 401 invalid_key missing or malformed API key (expected Authorization: Bearer sk_… ) 401 key_owner_inactive this personal key's owner is no longer active in its organization 401 org_suspended the key's organization is not active 401 revoked_key this API key has been revoked 402 quota_exceeded ${e.message} 403 missing_scope this key does not have the ${scope} scope 403 replications_exceeded ${e.message} 404 dataset_version_not_found no such dataset version in this project 404 engine_version_not_published engine ${wanted} was never published; published versions: ${publishedVersions(versions).join(\", \")} 404 key_not_found key not found 404 policy_version_not_found no such policy version in this project 404 project_not_found project not found 404 route_not_found no such route: ${req.method} /v1${subPath} 404 run_not_found run n…"
+   "text": "In quotation marks is the message as it is sent; “…” stands for the part that differs. Which of them you may simply repeat is explained under Rate limits & idempotency . invalid_cursor 400 “cursor must be a replication index” Use the cursor exactly as the last answer gave it, or leave it out. invalid_json 400 “request body is not valid JSON” The body is not valid JSON. Often a comma is left over or a quotation mark is missing. invalid_request 400 “request body failed validation” or “unknown table(s): …” A field is missing, wrong or unknown. details names it: under fieldErrors a wrong value, under formErrors a field that does not exist. expired_key 401 “this API key has expired” Create a new key. Rotating an expired key does not help. invalid_key 401 “missing or malformed API key (expected Authorization: Bearer sk_…)” or “invalid API key” The key is missing, not complete or not one of the platform's. Check that the header begins with Bearer and that nothing was lost when you copied the key. key_owner_inactive 401 “this personal key's owner is no longer active in its organization” A personal key stops when its owner's account is switched off or leaves the organization. Create another key. org_suspended 401 “the key's organization is not active” The organization is suspended. A super admin can change that. revoked_key 401 “this API key has been revoked” Somebody has revoked the k…"
   },
   {
    "id": "docs/endpoints-and-schemas#related",
    "source": "docs",
-   "title": "Endpoints & schemas — Related",
+   "title": "Endpoints & schemas — Next",
    "ref": "/docs/endpoints-and-schemas#related",
-   "text": "Getting an API key · Rate limits & idempotency · Request log · Reproducibility record Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Rate limits & idempotency How often a key may call, and how to repeat a request without a second run. Python library & notebooks Read your data and simulate on your own computer, with a ready-made notebook or your own code. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/rate-limits-and-idempotency",
    "source": "docs",
    "title": "Rate limits & idempotency",
    "ref": "/docs/rate-limits-and-idempotency",
-   "text": "Rate limits & idempotency How often you may call, and how to retry without doing something twice."
+   "text": "Rate limits & idempotency How often a key may call, and how to repeat a request without a second run. A key may send a certain number of requests per minute and per day, and have a certain number of runs at work. At a limit you receive the status 429, usually with the time to wait. If you start a run and are not sure that it worked, you can send the request again without starting a second run."
   },
   {
    "id": "docs/rate-limits-and-idempotency#limits",
    "source": "docs",
-   "title": "Rate limits & idempotency — Limits",
+   "title": "Rate limits & idempotency — How much a key may do",
    "ref": "/docs/rate-limits-and-idempotency#limits",
-   "text": "Every response tells you where you stand, so a well-behaved client never has to guess. X-RateLimit-Limit What your key is allowed, per minute. X-RateLimit-Remaining What is left in the current window. X-RateLimit-Reset When the window rolls over. Retry-After On a refusal, how long to wait. Honour it rather than backing off by guess. Read the headers rather than assuming the numbers. A limit is resolved per request from three places, in order: a row for your key , then a row for your organization , then the default for the key's environment. So two keys in the same organization can have different ceilings, and neither has to match the table below. If nothing is configured Per minute Per day Runs at once sk_live_… 120 5000 5 sk_test_… 30 300 1 Raising either is an administrator's decision rather than something a client can negotiate. It takes effect on the next request — there is no deploy behind it."
+   "text": "Key Per minute Per day Runs at once sk_live_… 120 5,000 5 sk_test_… 30 300 1 These are the usual numbers. The people who run the platform can set others for a key or an organization. “Runs at once” counts all runs of the organization, also those that your colleagues started in the application. The answers tell you where you stand: X-RateLimit-Limit How many requests per minute your key may send. X-RateLimit-Remaining How many are left in this minute. X-RateLimit-Reset In how many seconds the next minute starts. Retry-After Only with the status 429: how many seconds to wait. They are missing when the key, the right or the address was wrong."
   },
   {
    "id": "docs/rate-limits-and-idempotency#the-other-three",
    "source": "docs",
-   "title": "Rate limits & idempotency — Three more ceilings that are not requests per minute",
+   "title": "Rate limits & idempotency — Other limits",
    "ref": "/docs/rate-limits-and-idempotency#the-other-three",
-   "text": "The per-minute limit is the one everybody meets first and the one least likely to stop a real integration. These three are the ones that do. Simulations running at once, per organization Counted across everything your organization has queued or running — the API, the application, everyone's browser tab. Exceeding it answers concurrent_runs_exceeded with a Retry-After of 60 seconds, and the message tells you how many are active. This is the limit a batch script hits, and the fix is to finish a run before dispatching the next rather than to raise the ceiling. Replications per run, where your organization sets one A scenario asking for more than your organization allows is refused with replications_exceeded before any compute starts — a 403, not a truncation, so you never receive a run quietly shorter than the one you asked for. Under that there is a hard global clamp at 200. 512 KB per request body Over it is payload_too_large . There are no bulk endpoints, so the only way to approach this is a very large policy document; a request that hits it is usually a loop that meant to send one override and sent every override. Failed authentication is throttled by address, not by key 30 failed authentications a minute from one address answers too_many_failed_auths — a 429, for what is really a 401. It exists to make key-guessing expensive. It catches an honest client too: a deployment th…"
+   "text": "Repeats in one run A scenario can have 200 at most. Your organization can have a lower limit. Then the run is refused with replications_exceeded ; it is never shortened. Computing time and storage Your organization can have a limit per month for computing time and one for stored results. When it is used up, a new run is refused with quota_exceeded . Runs on your own computer do not count: Python library . Size of a request 512 KB. More is refused with payload_too_large . Wrong keys After 30 in a minute from the same internet address, the answer is too_many_failed_auths with the status 429. The cause is then the key, not the number of requests."
+  },
+  {
+   "id": "docs/rate-limits-and-idempotency#what-to-repeat",
+   "source": "docs",
+   "title": "Rate limits & idempotency — When to repeat a request",
+   "ref": "/docs/rate-limits-and-idempotency#what-to-repeat",
+   "text": "Repeat the same request only in these cases. In every other case, change something first. After the time in Retry-After concurrent_runs_exceeded , rate_limited and too_many_failed_auths After a few seconds internal_error , snapshot_failed , write_failed , auth_unavailable , authz_unavailable , engine_unpublished , rate_limiter_unavailable and read_failed . Wait longer after each attempt and give up after a few. The same goes for a connection that broke off. After midnight UTC daily_quota_exceeded . Here Retry-After says one hour, although the counting starts again only at midnight. What a repeated request does: Reading, cancelling a run and revoking a key: nothing changes. Saving data or policies as a version: you receive the version that exists. Changing policies: the same values are stored again. Creating a scenario: you get a second scenario with the same name. Starting a run: see the next section."
   },
   {
    "id": "docs/rate-limits-and-idempotency#idempotency",
    "source": "docs",
-   "title": "Rate limits & idempotency — Idempotency",
+   "title": "Rate limits & idempotency — Start a run only once",
    "ref": "/docs/rate-limits-and-idempotency#idempotency",
-   "text": "Starting a run is the call you must not accidentally make twice, because the second one costs real compute and produces a second result that looks like a disagreement. Send an Idempotency-Key header with it. If a request carrying that key already started a run, the original run is returned rather than a new one started — so a retry after a timeout you are not sure about is safe. You can tell the two apart: a replayed request comes back with Idempotency-Replayed: true , and the body is the original run's id and current status rather than a freshly queued one. A client that wants to know whether it actually caused the run should read that header. The record lasts 24 hours , and the key is scoped to your API key . After that window the same header starts a new run, and two keys using the same string never collide with each other. Use a key that means something Derive it from what the request is about — the project, the policy version, the scenario — rather than from a fresh random value per attempt. A key generated per attempt makes every retry a new request, which is precisely what the header exists to prevent. The other protection against a duplicate run costs you nothing to ignore Dispatching a run whose inputs, policy version and scenario exactly match a completed run answers reuse_available — a 409 — instead of computing it again. It is not an error: it is the API telling yo…"
+   "text": "A request can reach the platform while the answer gets lost on the way back. Send a header Idempotency-Key with a text of your own, and you can repeat the request without risk: curl -s -X POST \"$SURESUITE_BASE_URL/projects/$PROJECT/runs\" \\ -H \"Authorization: Bearer $SURESUITE_API_KEY\" \\ -H \"Content-Type: application/json\" \\ -H \"Idempotency-Key: 3f0c1a52-board-disruption\" \\ -d '{\"scenario_id\": \"…\", \"policy_version_id\": \"…\"}' If a request with the same text arrives again within 24 hours, you receive the first run, and the answer carries the header Idempotency-Replayed: true . The text belongs to your key, so nobody else can use it up. It can have up to 200 characters. Take a new text for every new run Only the text is compared, not the rest. If you send it with another scenario, or after a new upload, you still receive the first run. A random number that your program makes once per run and keeps until the answer is there works well. In Python, run_and_wait makes this text from the project, the scenario and the policy version. If you have uploaded new data since, add your own: idempotency_key=\"after-upload-2\" ."
+  },
+  {
+   "id": "docs/rate-limits-and-idempotency#same-run",
+   "source": "docs",
+   "title": "Rate limits & idempotency — If the result exists already",
+   "ref": "/docs/rate-limits-and-idempotency#same-run",
+   "text": "The platform recognizes a run it has done before: same data, same policies, same settings, same engine. It then answers reuse_available with the status 409 and names the run in details.reuse_candidate.run_id . You can read that run at once. With \"force_rerun\": true it is calculated again and gives the same numbers. If the same run is still being calculated, you receive that run, as if you had started it."
   },
   {
    "id": "docs/rate-limits-and-idempotency#related",
    "source": "docs",
-   "title": "Rate limits & idempotency — Related",
+   "title": "Rate limits & idempotency — Next",
    "ref": "/docs/rate-limits-and-idempotency#related",
-   "text": "Getting an API key · Endpoints & schemas · Request log Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Endpoints & schemas Every address of the API: what to send, what comes back, and what each error means. Request log How often a key was used, and how to find out why a request failed."
   },
   {
    "id": "docs/request-log",
    "source": "docs",
    "title": "Request log",
    "ref": "/docs/request-log",
-   "text": "Request log What your key did, and when."
-  },
-  {
-   "id": "docs/request-log#what-is-recorded",
-   "source": "docs",
-   "title": "Request log — What each request records",
-   "ref": "/docs/request-log#what-is-recorded",
-   "text": "Every request, successful or not, whether or not it reached a handler. Which key And which organization it belongs to. Method and route What was asked for. Status and error code What came back, and why if it failed. Scope used Which permission the route required. Latency and bytes How long it took and how much came back. Request id Returned in X-Request-Id on every response — quote it when asking about a particular call."
+   "text": "Request log How often a key was used, and how to find out why a request failed. The platform notes every request, but there is no screen that shows this log. You can see how often each key was used. For a single request, keep its number: the people who run the platform find the request with it."
   },
   {
    "id": "docs/request-log#what-it-is-for",
    "source": "docs",
-   "title": "Request log — What it is for",
+   "title": "Request log — See how often a key is used",
    "ref": "/docs/request-log#what-it-is-for",
-   "text": "Two things, and they are different. Debugging: your client says the call failed and this says what the server saw. And review: which keys are active, what they are doing, and whether a key is being used for something it was not issued for. The API keys tab of Developer API is where the second one is answered without reading rows: each key shows its request count over the last 30 days and when it was last used. A key with no traffic for months is a key to revoke, and a key with traffic nobody can account for is the question this log exists to answer."
+   "text": "Open Developer API › API keys . For every key the list shows Req 30d , the number of requests in the last 30 days, with the number of refused ones after it (“err”), and Last used . A key that nobody has used for months: revoke it. Requests that nobody can explain: revoke the key at once and create a new one. Many refused requests: a program probably runs with an old key or a missing right."
   },
   {
    "id": "docs/request-log#reading-a-failure",
    "source": "docs",
-   "title": "Request log — Reading a failed call",
+   "title": "Request log — Find out why a request failed",
    "ref": "/docs/request-log#reading-a-failure",
-   "text": "Three fields together tell you what happened, and reading only one of them is how a debugging session goes wrong. Status Not enough on its own. Four different failures answer 429, and three of them are not rate limits. Error code The stable name, and the one to branch on. Endpoints & schemas lists every one the server can produce. Scope used Which permission the route demanded. On a missing_scope refusal this is the field that says what to add, and it is recorded even though the call never reached a handler. Set your own X-Request-Id on a request and it is kept rather than replaced, so a request id you generated in your own logs is the same string here. Send none and one is generated and returned to you. Either way the response carries it, so the id in your client's log is the id to quote. Nothing you send in a request body is recorded here The log holds the method, the route, the status, the size of the response and the timing. It does not hold what you sent or what came back, and it never records the Authorization header. That is right for a log that will outlive the request, and it means this log cannot answer “what did that call change”. For that you want the audit log , which records the change rather than the call. Logging never delays or fails your request The row is written after the response has been handed back, and a write that fails is reported to the server's own …"
+   "text": "1 Read the code in the answer It says more than the status: three different limits answer with 429. All error codes explains each one. 2 Note the number of the request Every answer has the header X-Request-Id . With curl, -i shows the headers. You can also send your own number, with up to 100 characters. It is kept, so it is the same in your records and in the log: curl -i \"$SURESUITE_BASE_URL/projects\" \\ -H \"Authorization: Bearer $SURESUITE_API_KEY\" \\ -H \"X-Request-Id: nightly-import-0412\" 3 Ask the people who run the platform Give them the number, the time and the first characters of the key, as the list shows them. Never send the whole key."
+  },
+  {
+   "id": "docs/request-log#what-is-recorded",
+   "source": "docs",
+   "title": "Request log — What the platform notes",
+   "ref": "/docs/request-log#what-is-recorded",
+   "text": "Who The key and its organization, for a personal key also the person, and the internet address the request came from. For a wrong key only the address is known. What The method and the path, the project, and the right that was needed. Result The status, the error code, the size of the answer and how long it took. When and which The time and the number of the request. It does not note what you sent or received, and not the key itself. Nothing in the log is deleted automatically. Only a super admin with direct access to the database can read it. A line can be missing The line is written after your answer has been sent. If that fails, your request has still worked. So the log helps to explain a request; it is no proof that there was none."
+  },
+  {
+   "id": "docs/request-log#audit",
+   "source": "docs",
+   "title": "Request log — What a request changed",
+   "ref": "/docs/request-log#audit",
+   "text": "The request log says that a request came, not what it changed. A change of policies through a key is also in the audit log , where it says no actor , because a key is not a person. Starting or cancelling a run is not in the audit log; the runs themselves are in the project."
   },
   {
    "id": "docs/request-log#related",
    "source": "docs",
-   "title": "Request log — Related",
+   "title": "Request log — Next",
    "ref": "/docs/request-log#related",
-   "text": "Getting an API key · Rate limits & idempotency · Audit log · Endpoints & schemas Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Audit log Who did what in the application, and what the log leaves out. Endpoints & schemas Every address of the API: what to send, what comes back, and what each error means."
   },
   {
    "id": "docs/all-tables",

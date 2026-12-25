@@ -2262,142 +2262,463 @@ export const STRESS_TESTS: StressTest[] = [
  * or re-scoped changes the manual with nobody editing a page. Another
  * instance of §4 D90's weakest door, and the page says so.
  */
-export type ApiRoute = { method: string; path: string; scope: string; handler: string };
+export type ApiRoute = {
+  method: string;
+  path: string;
+  /** null = any valid key may call it. */
+  scope: string | null;
+  handler: string;
+  /** The status a success answers. */
+  status: number;
+  /** The query parameters the handler reads. */
+  query: string[];
+  /** The key of its body in `API_BODIES`, or null when it takes none. */
+  body: string | null;
+};
 
 export const API_ROUTES: ApiRoute[] = [
   {
     "method": "GET",
     "path": "/v1/projects",
     "scope": "read:data",
-    "handler": "listProjects"
+    "handler": "listProjects",
+    "status": 200,
+    "query": [
+      "limit",
+      "cursor"
+    ],
+    "body": null
   },
   {
     "method": "GET",
     "path": "/v1/projects/{id}",
     "scope": "read:data",
-    "handler": "getProject"
+    "handler": "getProject",
+    "status": 200,
+    "query": [],
+    "body": null
   },
   {
     "method": "POST",
     "path": "/v1/projects/{id}/datasets:freeze",
     "scope": "write:data",
-    "handler": "freezeDataset"
+    "handler": "freezeDataset",
+    "status": 201,
+    "query": [],
+    "body": "Label"
   },
   {
     "method": "GET",
     "path": "/v1/projects/{id}/dataset-versions",
     "scope": "read:data",
-    "handler": "listDatasetVersions"
+    "handler": "listDatasetVersions",
+    "status": 200,
+    "query": [],
+    "body": null
   },
   {
     "method": "GET",
     "path": "/v1/projects/{id}/dataset-versions/{version}",
     "scope": "read:data",
-    "handler": "getDatasetVersion"
+    "handler": "getDatasetVersion",
+    "status": 200,
+    "query": [
+      "tables"
+    ],
+    "body": null
   },
   {
     "method": "GET",
     "path": "/v1/projects/{id}/policy-catalog",
     "scope": "read:policies",
-    "handler": "getPolicyCatalog"
+    "handler": "getPolicyCatalog",
+    "status": 200,
+    "query": [],
+    "body": null
   },
   {
     "method": "GET",
     "path": "/v1/projects/{id}/policies",
     "scope": "read:policies",
-    "handler": "getPolicies"
+    "handler": "getPolicies",
+    "status": 200,
+    "query": [],
+    "body": null
   },
   {
     "method": "PUT",
     "path": "/v1/projects/{id}/policies",
     "scope": "write:policies",
-    "handler": "putPolicies"
+    "handler": "putPolicies",
+    "status": 200,
+    "query": [],
+    "body": "PoliciesPut"
   },
   {
     "method": "POST",
     "path": "/v1/projects/{id}/policy-versions",
     "scope": "write:policies",
-    "handler": "snapshotPolicyVersion"
+    "handler": "snapshotPolicyVersion",
+    "status": 201,
+    "query": [],
+    "body": "Label"
   },
   {
     "method": "GET",
     "path": "/v1/projects/{id}/policy-versions",
     "scope": "read:policies",
-    "handler": "listPolicyVersions"
+    "handler": "listPolicyVersions",
+    "status": 200,
+    "query": [],
+    "body": null
   },
   {
     "method": "GET",
     "path": "/v1/projects/{id}/policy-versions/{version}",
     "scope": "read:policies",
-    "handler": "getPolicyVersion"
+    "handler": "getPolicyVersion",
+    "status": 200,
+    "query": [],
+    "body": null
   },
   {
     "method": "GET",
     "path": "/v1/projects/{id}/scenarios",
     "scope": "read:runs",
-    "handler": "listScenarios"
+    "handler": "listScenarios",
+    "status": 200,
+    "query": [
+      "limit",
+      "cursor"
+    ],
+    "body": null
   },
   {
     "method": "POST",
     "path": "/v1/projects/{id}/scenarios",
     "scope": "write:runs",
-    "handler": "createScenario"
+    "handler": "createScenario",
+    "status": 201,
+    "query": [],
+    "body": "ScenarioCreate"
   },
   {
     "method": "POST",
     "path": "/v1/projects/{id}/runs",
     "scope": "write:runs",
-    "handler": "createRun"
+    "handler": "createRun",
+    "status": 202,
+    "query": [],
+    "body": "RunCreate"
   },
   {
     "method": "GET",
     "path": "/v1/runs/{id}",
     "scope": "read:runs",
-    "handler": "getRun"
+    "handler": "getRun",
+    "status": 200,
+    "query": [],
+    "body": null
   },
   {
     "method": "GET",
     "path": "/v1/runs/{id}/replications",
     "scope": "read:runs",
-    "handler": "getRunReplications"
+    "handler": "getRunReplications",
+    "status": 200,
+    "query": [
+      "limit",
+      "cursor",
+      "include"
+    ],
+    "body": null
   },
   {
     "method": "POST",
     "path": "/v1/runs/{id}:cancel",
     "scope": "write:runs",
-    "handler": "cancelRun"
+    "handler": "cancelRun",
+    "status": 202,
+    "query": [],
+    "body": null
   },
   {
     "method": "POST",
     "path": "/v1/runs/{id}:add-reps",
     "scope": "write:runs",
-    "handler": "addRunReps"
+    "handler": "addRunReps",
+    "status": 202,
+    "query": [],
+    "body": "AddReps"
   },
   {
     "method": "GET",
     "path": "/v1/runs/{id}/validation",
     "scope": "read:runs",
-    "handler": "getRunValidation"
+    "handler": "getRunValidation",
+    "status": 200,
+    "query": [],
+    "body": null
   },
   {
     "method": "GET",
     "path": "/v1/engine",
     "scope": "read:data",
-    "handler": "getEngine"
+    "handler": "getEngine",
+    "status": 200,
+    "query": [
+      "version"
+    ],
+    "body": null
+  },
+  {
+    "method": "GET",
+    "path": "/v1/key",
+    "scope": null,
+    "handler": "getKey",
+    "status": 200,
+    "query": [],
+    "body": null
   },
   {
     "method": "GET",
     "path": "/v1/keys",
     "scope": "admin:keys",
-    "handler": "listKeys"
+    "handler": "listKeys",
+    "status": 200,
+    "query": [],
+    "body": null
   },
   {
     "method": "POST",
     "path": "/v1/keys/{id}:revoke",
     "scope": "admin:keys",
-    "handler": "revokeKey"
+    "handler": "revokeKey",
+    "status": 200,
+    "query": [],
+    "body": null
   }
 ];
+
+/**
+ * What each body accepts, from the schemas the gateway parses it with.
+ *
+ * `min` and `max` are the smallest and largest number, the shortest and
+ * longest text, or the number of entries of a list. A field that is not
+ * listed is refused: every schema is strict.
+ */
+export type ApiField = {
+  name: string;
+  type: "uuid" | "string" | "integer" | "number" | "boolean" | "array" | "object" | "enum";
+  required: boolean;
+  default?: unknown;
+  min?: number;
+  max?: number;
+  values?: string[];
+  of?: ApiField[];
+};
+
+export const API_BODIES: Record<string, ApiField[]> = {
+  "Label": [
+    {
+      "name": "label",
+      "type": "string",
+      "required": false,
+      "max": 200
+    }
+  ],
+  "PoliciesPut": [
+    {
+      "name": "defaults",
+      "type": "object",
+      "required": false,
+      "default": {}
+    },
+    {
+      "name": "fulfillment_strategy",
+      "type": "string",
+      "required": false,
+      "max": 100
+    },
+    {
+      "name": "overrides",
+      "type": "array",
+      "required": false,
+      "max": 500,
+      "of": [
+        {
+          "name": "scope",
+          "type": "string",
+          "required": true,
+          "max": 50
+        },
+        {
+          "name": "target_key",
+          "type": "string",
+          "required": true,
+          "max": 200
+        },
+        {
+          "name": "family",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "sourcing",
+            "inventory",
+            "transport",
+            "fulfillment",
+            "production",
+            "recovery",
+            "demand"
+          ]
+        },
+        {
+          "name": "patch",
+          "type": "object",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "ScenarioCreate": [
+    {
+      "name": "name",
+      "type": "string",
+      "required": true,
+      "min": 1,
+      "max": 200
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "required": false,
+      "default": "",
+      "max": 2000
+    },
+    {
+      "name": "horizon_days",
+      "type": "integer",
+      "required": false,
+      "default": 90,
+      "min": 1,
+      "max": 3650
+    },
+    {
+      "name": "warmup_days",
+      "type": "integer",
+      "required": false,
+      "default": 14,
+      "min": 0,
+      "max": 365
+    },
+    {
+      "name": "replications",
+      "type": "integer",
+      "required": false,
+      "default": 10,
+      "min": 1,
+      "max": 200
+    },
+    {
+      "name": "seed",
+      "type": "integer",
+      "required": false,
+      "default": 42
+    },
+    {
+      "name": "crn",
+      "type": "boolean",
+      "required": false,
+      "default": true
+    },
+    {
+      "name": "disruption_schedule",
+      "type": "array",
+      "required": false,
+      "default": [],
+      "max": 50,
+      "of": [
+        {
+          "name": "target",
+          "type": "string",
+          "required": true,
+          "max": 200
+        },
+        {
+          "name": "target_type",
+          "type": "string",
+          "required": false,
+          "max": 50
+        },
+        {
+          "name": "start_day",
+          "type": "integer",
+          "required": true,
+          "min": 0
+        },
+        {
+          "name": "duration_days",
+          "type": "integer",
+          "required": true,
+          "min": 1
+        },
+        {
+          "name": "magnitude_pct",
+          "type": "number",
+          "required": true,
+          "min": 0,
+          "max": 100
+        }
+      ]
+    },
+    {
+      "name": "recovery_overrides",
+      "type": "object",
+      "required": false,
+      "default": {}
+    },
+    {
+      "name": "primary_kpi",
+      "type": "string",
+      "required": false,
+      "default": "fill_rate",
+      "max": 50
+    }
+  ],
+  "RunCreate": [
+    {
+      "name": "scenario_id",
+      "type": "uuid",
+      "required": true
+    },
+    {
+      "name": "policy_version_id",
+      "type": "uuid",
+      "required": true
+    },
+    {
+      "name": "acknowledge_warnings",
+      "type": "boolean",
+      "required": false,
+      "default": false
+    },
+    {
+      "name": "force_rerun",
+      "type": "boolean",
+      "required": false,
+      "default": false
+    }
+  ],
+  "AddReps": [
+    {
+      "name": "n",
+      "type": "integer",
+      "required": true,
+      "min": 1,
+      "max": 100
+    }
+  ]
+};
 
 /**
  * The seven stress presets Simulation Lab offers, from the drawer's own
@@ -2701,201 +3022,273 @@ export const API_NOTEBOOKS: string[] = [
  * the server stops throwing leaves this page on the next regenerate —
  * which is §4 D21 and D22 pointed at an error a client branches on.
  * `sites` is how many places raise it; `message` is the first, with
- * `${...}` left in place because a runtime value's SHAPE is the fact.
+ * `${...}` left in place because a runtime value's SHAPE is the fact, and
+ * null where the whole sentence is written at the time.
  */
-export type ApiErrorCode = { code: string; status: number; message: string; sites: number };
+export type ApiErrorCode = { code: string; status: number; message: string | null; also: string[]; sites: number };
 
 export const API_ERRORS: ApiErrorCode[] = [
   {
     "code": "invalid_cursor",
     "status": 400,
     "message": "cursor must be a replication index",
+    "also": [],
     "sites": 1
   },
   {
     "code": "invalid_json",
     "status": 400,
     "message": "request body is not valid JSON",
+    "also": [],
     "sites": 1
   },
   {
     "code": "invalid_request",
     "status": 400,
     "message": "request body failed validation",
+    "also": [
+      "unknown table(s): ${unknown.join(\", \")}"
+    ],
     "sites": 2
   },
   {
     "code": "expired_key",
     "status": 401,
     "message": "this API key has expired",
+    "also": [],
     "sites": 1
   },
   {
     "code": "invalid_key",
     "status": 401,
     "message": "missing or malformed API key (expected `Authorization: Bearer sk_…`)",
+    "also": [
+      "invalid API key"
+    ],
     "sites": 2
   },
   {
     "code": "key_owner_inactive",
     "status": 401,
     "message": "this personal key's owner is no longer active in its organization",
+    "also": [],
     "sites": 1
   },
   {
     "code": "org_suspended",
     "status": 401,
     "message": "the key's organization is not active",
+    "also": [],
     "sites": 1
   },
   {
     "code": "revoked_key",
     "status": 401,
     "message": "this API key has been revoked",
+    "also": [],
     "sites": 1
   },
   {
     "code": "quota_exceeded",
     "status": 402,
-    "message": "${e.message}",
+    "message": null,
+    "also": [],
     "sites": 1
   },
   {
     "code": "missing_scope",
     "status": 403,
     "message": "this key does not have the ${scope} scope",
+    "also": [],
     "sites": 1
   },
   {
     "code": "replications_exceeded",
     "status": 403,
-    "message": "${e.message}",
+    "message": null,
+    "also": [],
     "sites": 1
   },
   {
     "code": "dataset_version_not_found",
     "status": 404,
     "message": "no such dataset version in this project",
+    "also": [],
     "sites": 1
   },
   {
     "code": "engine_version_not_published",
     "status": 404,
     "message": "engine ${wanted} was never published; published versions: ${publishedVersions(versions).join(\", \")}",
+    "also": [],
     "sites": 1
   },
   {
     "code": "key_not_found",
     "status": 404,
     "message": "key not found",
+    "also": [],
     "sites": 1
   },
   {
     "code": "policy_version_not_found",
     "status": 404,
     "message": "no such policy version in this project",
+    "also": [],
     "sites": 1
   },
   {
     "code": "project_not_found",
     "status": 404,
     "message": "project not found",
+    "also": [],
     "sites": 1
   },
   {
     "code": "route_not_found",
     "status": 404,
     "message": "no such route: ${req.method} /v1${subPath}",
+    "also": [],
     "sites": 1
   },
   {
     "code": "run_not_found",
     "status": 404,
     "message": "run not found",
+    "also": [],
     "sites": 2
   },
   {
     "code": "reuse_available",
     "status": 409,
     "message": "identical completed run exists — read it or retry with force_rerun=true",
+    "also": [],
     "sites": 1
   },
   {
     "code": "payload_too_large",
     "status": 413,
     "message": "request body exceeds 512 KB",
+    "also": [],
     "sites": 1
   },
   {
     "code": "validation_failed",
     "status": 422,
     "message": "run rejected by the required-data manifest",
+    "also": [],
     "sites": 1
   },
   {
     "code": "concurrent_runs_exceeded",
     "status": 429,
-    "message": "${e.message}",
+    "message": null,
+    "also": [],
     "sites": 1
   },
   {
     "code": "daily_quota_exceeded",
     "status": 429,
     "message": "daily request quota exceeded",
+    "also": [],
     "sites": 1
   },
   {
     "code": "rate_limited",
     "status": 429,
     "message": "per-minute rate limit exceeded",
+    "also": [],
     "sites": 1
   },
   {
     "code": "too_many_failed_auths",
     "status": 429,
     "message": "too many failed authentication attempts from this address",
+    "also": [],
+    "sites": 1
+  },
+  {
+    "code": "dispatch_failed",
+    "status": 500,
+    "message": null,
+    "also": [],
+    "sites": 1
+  },
+  {
+    "code": "internal_error",
+    "status": 500,
+    "message": "internal error (see X-Request-Id)",
+    "also": [],
     "sites": 1
   },
   {
     "code": "snapshot_failed",
     "status": 500,
     "message": "dataset snapshot failed",
+    "also": [
+      "policy snapshot failed"
+    ],
     "sites": 2
   },
   {
     "code": "write_failed",
     "status": 500,
     "message": "saving ${family} defaults failed",
+    "also": [
+      "saving fulfillment strategy failed",
+      "saving policy overrides failed",
+      "scenario create failed",
+      "key revoke failed"
+    ],
     "sites": 5
   },
   {
     "code": "auth_unavailable",
     "status": 503,
     "message": "authentication backend unavailable",
+    "also": [],
     "sites": 2
   },
   {
     "code": "authz_unavailable",
     "status": 503,
     "message": "authorization backend unavailable",
+    "also": [],
     "sites": 1
   },
   {
     "code": "engine_unpublished",
     "status": 503,
     "message": "the engine has not been published to the API yet",
+    "also": [
+      "the published engine index is unreadable",
+      "a published engine wheel is missing from storage"
+    ],
     "sites": 3
   },
   {
     "code": "rate_limiter_unavailable",
     "status": 503,
     "message": "rate limiter unavailable, request denied",
+    "also": [],
     "sites": 1
   },
   {
     "code": "read_failed",
     "status": 503,
     "message": "run read failed",
+    "also": [
+      "project list failed",
+      "dataset versions read failed",
+      "policy read failed",
+      "policy versions read failed",
+      "scenario list failed",
+      "replications read failed",
+      "validation read failed",
+      "key list failed",
+      "dataset version read failed",
+      "policy version read failed"
+    ],
     "sites": 11
   }
 ];

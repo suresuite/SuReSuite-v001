@@ -404,10 +404,11 @@ export const DOC_GROUPS: DocGroup[] = [
     audience: "Developers",
     blurb: "Driving the platform from your own code.",
     pages: [
-      { ...live, slug: "getting-an-api-key", kind: "guide", title: "Getting an API key", summary: "Create a key scoped to one job, make a read-only request, then submit and fetch a run.", keywords: "api key developer token issue revoke scope" },
-      { ...live, slug: "endpoints-and-schemas", kind: "reference", title: "Endpoints & schemas", summary: "Every endpoint and the shape it expects.", keywords: "api endpoints schemas request response openapi", source: "contract" },
-      { ...live, slug: "rate-limits-and-idempotency", kind: "concept", title: "Rate limits & idempotency", summary: "How often you may call, and how to retry safely.", keywords: "rate limits idempotency retry throttle keys" },
-      { ...live, slug: "request-log", kind: "guide", title: "Request log", summary: "What your key did, and when.", keywords: "request log api history calls audit" },
+      { ...live, slug: "getting-an-api-key", kind: "guide", title: "Getting an API key", summary: "Create a key, check that it works, and run a scenario from a program.", keywords: "api key developer token issue create revoke rotate scope rights curl" },
+      { ...live, slug: "python-library", kind: "guide", title: "Python library & notebooks", summary: "Read your data and simulate on your own computer, with a ready-made notebook or your own code.", keywords: "python library notebook jupyter colab pandas pip install package suresuite local simulation" },
+      { ...live, slug: "endpoints-and-schemas", kind: "reference", title: "Endpoints & schemas", summary: "Every address of the API: what to send, what comes back, and what each error means.", keywords: "api endpoints schemas request response fields error codes openapi rest json", source: "contract" },
+      { ...live, slug: "rate-limits-and-idempotency", kind: "concept", title: "Rate limits & idempotency", summary: "How often a key may call, and how to repeat a request without a second run.", keywords: "rate limits idempotency retry throttle quota 429 too many requests" },
+      { ...live, slug: "request-log", kind: "guide", title: "Request log", summary: "How often a key was used, and how to find out why a request failed.", keywords: "request log api history calls failed debug request id" },
     ],
   },
   {

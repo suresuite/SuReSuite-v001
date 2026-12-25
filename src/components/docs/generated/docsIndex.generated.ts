@@ -2610,11 +2610,31 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "getting-an-api-key": {
-    "minutes": 3,
+    "minutes": 8,
     "sections": [
+      {
+        "id": "what-a-key-is",
+        "title": "What a key is"
+      },
       {
         "id": "creating-one",
         "title": "Create a key"
+      },
+      {
+        "id": "scopes",
+        "title": "What each right allows"
+      },
+      {
+        "id": "who-can-create",
+        "title": "Who can create which key"
+      },
+      {
+        "id": "personal-keys",
+        "title": "Acts as: you or the organization"
+      },
+      {
+        "id": "environments",
+        "title": "Test or live"
       },
       {
         "id": "first-request",
@@ -2622,78 +2642,163 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "submit",
-        "title": "Submit a run"
+        "title": "Start a run and read the result"
       },
       {
         "id": "errors",
         "title": "If a request fails"
+      },
+      {
+        "id": "losing-one",
+        "title": "Replace or stop a key"
+      },
+      {
+        "id": "notebook",
+        "title": "Work in Python instead"
+      },
+      {
+        "id": "related",
+        "title": "Next"
+      }
+    ]
+  },
+  "python-library": {
+    "minutes": 10,
+    "sections": [
+      {
+        "id": "notebooks",
+        "title": "Use a ready-made notebook"
+      },
+      {
+        "id": "install",
+        "title": "Install the library"
+      },
+      {
+        "id": "first-run",
+        "title": "Simulate the tutorial on your computer"
+      },
+      {
+        "id": "what-if",
+        "title": "Try several values"
+      },
+      {
+        "id": "same-numbers",
+        "title": "When your numbers differ from the application"
+      },
+      {
+        "id": "on-the-platform",
+        "title": "Start a run on the platform"
+      },
+      {
+        "id": "functions",
+        "title": "All functions"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
+      },
+      {
+        "id": "related",
+        "title": "Next"
       }
     ]
   },
   "endpoints-and-schemas": {
-    "minutes": 6,
+    "minutes": 15,
     "sections": [
       {
         "id": "the-shape",
-        "title": "The shape of the surface"
+        "title": "How a request looks"
       },
       {
         "id": "the-routes",
-        "title": "The routes"
+        "title": "All addresses"
+      },
+      {
+        "id": "projects-and-data",
+        "title": "Projects and data"
+      },
+      {
+        "id": "policies",
+        "title": "Policies"
+      },
+      {
+        "id": "scenarios",
+        "title": "Scenarios"
+      },
+      {
+        "id": "runs",
+        "title": "Runs"
+      },
+      {
+        "id": "engine-and-keys",
+        "title": "Engine and keys"
       },
       {
         "id": "paging",
-        "title": "Reading a list"
+        "title": "Read a long list"
       },
       {
         "id": "errors",
-        "title": "Every error this API can return"
+        "title": "All error codes"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "rate-limits-and-idempotency": {
-    "minutes": 5,
+    "minutes": 4,
     "sections": [
       {
         "id": "limits",
-        "title": "Limits"
+        "title": "How much a key may do"
       },
       {
         "id": "the-other-three",
-        "title": "Three more ceilings that are not requests per minute"
+        "title": "Other limits"
+      },
+      {
+        "id": "what-to-repeat",
+        "title": "When to repeat a request"
       },
       {
         "id": "idempotency",
-        "title": "Idempotency"
+        "title": "Start a run only once"
+      },
+      {
+        "id": "same-run",
+        "title": "If the result exists already"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "request-log": {
-    "minutes": 4,
+    "minutes": 3,
     "sections": [
       {
-        "id": "what-is-recorded",
-        "title": "What each request records"
-      },
-      {
         "id": "what-it-is-for",
-        "title": "What it is for"
+        "title": "See how often a key is used"
       },
       {
         "id": "reading-a-failure",
-        "title": "Reading a failed call"
+        "title": "Find out why a request failed"
+      },
+      {
+        "id": "what-is-recorded",
+        "title": "What the platform notes"
+      },
+      {
+        "id": "audit",
+        "title": "What a request changed"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },

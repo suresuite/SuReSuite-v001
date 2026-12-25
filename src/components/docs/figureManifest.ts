@@ -430,10 +430,10 @@ export const FIGURE_SLOTS: FigureSlot[] = [
   },
   {
     id: "api-request", page: "getting-an-api-key", file: "api-request.svg",
-    title: "Start with a scoped read",
-    alt: "Illustration: Client · Bearer API key: GET /projects with read:data Use the deployment gateway base URL.. Gateway: Key → scope → tenancy → limits An organization key may be project-limited.. Response: data array + next_cursor An empty page can be a valid result.. Then submit work: write:runs submits; read:runs retrieves 202 acceptance is not completion.",
-    caption: "Illustration. Source-checked request flow; no live authenticated call was made.",
-    shows: "Illustration: Client · Bearer API key: GET /projects with read:data Use the deployment gateway base URL.. Gateway: Key → scope → tenancy → limits An organization key may be project-limited.. Response: data array + next_cursor An empty page can be a valid result.. Then submit work: write:runs submits; read:runs retrieves 202 acceptance is not completion.",
+    title: "One request, three normal answers",
+    alt: "A flow from top to bottom. You start the run. Three answers are possible: 422, the data has warnings, with an arrow back to the start; 409, the result exists already; 202, the run was accepted. 409 and 202 give a run_id. With it you ask for the run until it is done, and read a fill rate of 0.9596.",
+    caption: "Only 202 starts something new. After 422 you decide, and after 409 the result is already there.",
+    shows: "Three boxes side by side under the first request, one for each answer: 422 warnings, 409 exists already, 202 accepted. A thick arrow leads from 422 back to the start. The other two lead to the box that asks for the run, and from there to the result.",
   },
   {
     id: "trust-boundaries", page: "known-limits", file: "trust-boundaries.svg",

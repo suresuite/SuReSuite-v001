@@ -192,7 +192,7 @@ export default function VerifiableExports() {
                 <>
                   Your data changed after the run. Use <strong>Export</strong> beside the policy version instead: it
                   takes the data of the last run with that version. The{" "}
-                  <DocLink to="getting-an-api-key">Python library</DocLink> can read any older version of the data.
+                  <DocLink to="python-library">Python library</DocLink> can read any older version of the data.
                 </>
               ),
             },
@@ -211,7 +211,8 @@ export default function VerifiableExports() {
               a: (
                 <>
                   The list has the last 25 finished runs of the project. For an older run use{" "}
-                  <Term>export_run_workbook</Term> in the Python library.
+                  <Term>export_run_workbook</Term> in the{" "}
+                  <DocLink to="python-library#on-the-platform">Python library</DocLink>.
                 </>
               ),
             },

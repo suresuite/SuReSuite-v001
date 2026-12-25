@@ -217,7 +217,8 @@ export default function PerItemTimeSeries() {
         <P>
           The application has no screen for this, because its inspection runs never contain a disruption. The notebook{" "}
           <strong>04 · Component inventory</strong> does it: open <AppLink to="/developer">Developer API</AppLink>, tab{" "}
-          <strong>Notebook</strong>. It follows the materials you choose with and without a failing supplier. This is
+          <strong>Notebook</strong>. It follows the materials you choose with and without a failing supplier.{" "}
+          <DocLink to="python-library#notebooks">Python library &amp; notebooks</DocLink> says how to start it. This is
           what happens in the tutorial, where the board supplier can ship only 30 instead of 150 a week from week 16 to
           19:
         </P>

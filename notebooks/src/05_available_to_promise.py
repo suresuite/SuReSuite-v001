@@ -12,7 +12,9 @@
 # - **Case 2 · above it:** accept the week's ATP in the week, and the rest from each following
 #   week's ATP until it is complete.
 #
-# Run all cells once, then edit **Requests** and run again. Nothing here changes your project.
+# **You need** a key with `read:data` and `read:policies` (`read:runs` to use your scenario): the engine is
+# not handed out in demo mode. Run all cells once, then edit **Requests** and run again. No setting of your
+# project changes; a key with `write:data` or `write:policies` saves your data and policies as versions first.
 
 # %% include: config
 

@@ -107,6 +107,7 @@ import AuditLog from "./AuditLog";
 import AdminScreens from "./AdminScreens";
 import AccountAndPassword from "./AccountAndPassword";
 import GettingAnApiKey from "./GettingAnApiKey";
+import PythonLibrary from "./PythonLibrary";
 import EndpointsAndSchemas from "./EndpointsAndSchemas";
 import RateLimitsAndIdempotency from "./RateLimitsAndIdempotency";
 import RequestLog from "./RequestLog";
@@ -218,6 +219,7 @@ export const DOC_BODIES: Record<string, ComponentType> = {
 
   // 14 · Developer API
   "getting-an-api-key": GettingAnApiKey,
+  "python-library": PythonLibrary,
   "endpoints-and-schemas": EndpointsAndSchemas,
   "rate-limits-and-idempotency": RateLimitsAndIdempotency,
   "request-log": RequestLog,

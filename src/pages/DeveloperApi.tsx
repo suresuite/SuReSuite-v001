@@ -20,10 +20,11 @@
 // treatment so every table/card is consistent. All data flow, RPCs, hooks and
 // interactive primitives (Button/Dialog/Select/Input/Checkbox) are unchanged.
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { PageLayout } from '@/components/shared/PageLayout';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { ApiCodeBlock, InlineCode, TableBlock, PAGE_GUTTER, PAGE_GUTTER_SKIN } from '@/components/shared';
+import { ApiCodeBlock, InlineCode, TableBlock, FROZEN_CELL, FROZEN_CELL_ON_TINT, PAGE_GUTTER, PAGE_GUTTER_SKIN } from '@/components/shared';
 import { MobileSheet } from '@/components/shared/MobileSheet';
 import { useIsMobile } from '@/hooks/use-is-mobile';
 import { useRowBudget } from '@/hooks/useViewport';
@@ -57,7 +58,6 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
-import { FROZEN_CELL, FROZEN_CELL_ON_TINT } from '@/components/shared';
 import { tupleNumbers, tupleText } from '@/lib/trust/graphLevels';
 
 interface Props {
@@ -171,8 +171,8 @@ const SCOPES: { id: string; label: string; hint: string }[] = [
   { id: 'write:data', label: 'write:data', hint: 'Freeze dataset versions' },
   { id: 'read:policies', label: 'read:policies', hint: 'Policy catalog, configs, saved versions' },
   { id: 'write:policies', label: 'write:policies', hint: 'Edit policies, snapshot policy versions' },
-  { id: 'read:runs', label: 'read:runs', hint: 'Run status, KPIs, replications, validation' },
-  { id: 'write:runs', label: 'write:runs', hint: 'Dispatch, cancel, extend simulation runs' },
+  { id: 'read:runs', label: 'read:runs', hint: 'Scenarios, run status, KPIs, replications, validation' },
+  { id: 'write:runs', label: 'write:runs', hint: 'Create scenarios, dispatch and cancel simulation runs' },
   { id: 'admin:keys', label: 'admin:keys', hint: 'List/revoke keys over the API (rarely needed)' },
 ];
 
@@ -186,15 +186,15 @@ const EXPIRY_OPTIONS = [
 const ENDPOINTS: [string, string, string][] = [
   ['GET /projects · GET /projects/{id}', 'read:data', 'List / read projects'],
   ['POST /projects/{id}/datasets:freeze', 'write:data', 'Freeze an immutable dataset version (graph_hash)'],
-  ['GET /projects/{id}/dataset-versions', 'read:data', 'Dataset provenance history'],
+  ['GET /projects/{id}/dataset-versions · /{version}', 'read:data', 'List dataset versions / read one with all its rows'],
   ['GET /projects/{id}/policy-catalog', 'read:policies', 'Engine policy catalog (registry export)'],
   ['GET · PUT /projects/{id}/policies', 'read/write:policies', 'Read / edit policy defaults & overrides'],
-  ['GET · POST /projects/{id}/policy-versions', 'read/write:policies', 'List / snapshot immutable policy versions'],
+  ['GET · POST /projects/{id}/policy-versions · GET /{version}', 'read/write:policies', 'List / snapshot immutable policy versions / read one'],
   ['GET · POST /projects/{id}/scenarios', 'read/write:runs', 'List / create scenarios'],
   ['POST /projects/{id}/runs', 'write:runs', 'Dispatch a run (Idempotency-Key supported)'],
   ['GET /runs/{id} · /replications · /validation', 'read:runs', 'Status, KPIs, per-rep rows, credibility badge'],
-  ['POST /runs/{id}:cancel · :add-reps', 'write:runs', 'Cancel or extend an in-flight run'],
-  ['GET /key', 'any key', 'The calling key: the scopes it may use now, its projects'],
+  ['POST /runs/{id}:cancel · :add-reps', 'write:runs', 'Cancel a run / accepted, but adds no replications yet'],
+  ['GET /key · GET /engine', 'any key / read:data', 'What the calling key may do / links to the engine files'],
   ['GET /keys · POST /keys/{id}:revoke', 'admin:keys', 'Key inventory / kill switch over the API'],
 ];
 
@@ -572,76 +572,64 @@ export default function DeveloperApi({ isCollapsed, setIsCollapsed }: Props) {
   const curlRun = `curl -s -X POST ${API_BASE}/projects/PROJECT_ID/runs \\
   -H "Authorization: Bearer ${exampleKey}" \\
   -H "Content-Type: application/json" \\
-  -H "Idempotency-Key: my-run-2026-07-11" \\
+  -H "Idempotency-Key: my-run-1" \\
   -d '{"scenario_id":"SCENARIO_ID","policy_version_id":"POLICY_VERSION_ID"}'`;
   const curlPoll = `curl -s ${API_BASE}/runs/RUN_ID \\
   -H "Authorization: Bearer ${exampleKey}"`;
-  const pythonSnippet = `import os, time, requests
+  const pythonSnippet = `import os, time, uuid, requests
 
 BASE = "${API_BASE}"
 HEADERS = {"Authorization": f"Bearer {os.environ['SURESUITE_API_KEY']}"}
 
+def api(method, path, headers=None, **body):
+    r = requests.request(method, BASE + path, headers={**HEADERS, **(headers or {})}, json=body or None)
+    answer = r.json()
+    if r.ok:
+        return answer
+    error = answer["error"]
+    if error["code"] == "reuse_available":  # 409: this run exists already, so read that one
+        return error["details"]["reuse_candidate"]
+    raise SystemExit(f"{r.status_code} {error['code']}: {error['message']} {error.get('details') or ''}")
+
 # 1. pick a project
-projects = requests.get(f"{BASE}/projects", headers=HEADERS).json()["data"]
-project_id = projects[0]["id"]
+project_id = api("GET", "/projects")["data"][0]["id"]
 
-# 2. snapshot the current policy configuration
-version = requests.post(
-    f"{BASE}/projects/{project_id}/policy-versions",
-    headers=HEADERS, json={"label": "api run"},
-).json()
+# 2. snapshot the current policy configuration (write:policies)
+version = api("POST", f"/projects/{project_id}/policy-versions", label="api run")
 
-# 3. dispatch a run against an existing scenario
-scenarios = requests.get(f"{BASE}/projects/{project_id}/scenarios", headers=HEADERS).json()["data"]
-run = requests.post(
-    f"{BASE}/projects/{project_id}/runs",
-    headers={**HEADERS, "Idempotency-Key": "notebook-demo-1"},
-    json={"scenario_id": scenarios[0]["id"], "policy_version_id": version["id"]},
-).json()
+# 3. dispatch a run against an existing scenario (write:runs)
+scenario = api("GET", f"/projects/{project_id}/scenarios")["data"][0]
+run = api("POST", f"/projects/{project_id}/runs", headers={"Idempotency-Key": str(uuid.uuid4())},
+          scenario_id=scenario["id"], policy_version_id=version["id"])
+# a 422 lists what the data check found; add acknowledge_warnings=True to accept warnings
 
 # 4. poll until finished, then read replications
 while True:
-    r = requests.get(f"{BASE}/runs/{run['run_id']}", headers=HEADERS).json()
+    r = api("GET", f"/runs/{run['run_id']}")
     if r["status"] in ("done", "failed", "cancelled"):
         break
     time.sleep(5)
-reps = requests.get(f"{BASE}/runs/{run['run_id']}/replications", headers=HEADERS).json()["data"]
-print(r["aggregate_kpis"], len(reps))`;
-  const shortageSnippet = `import os, time, requests
+reps = api("GET", f"/runs/{run['run_id']}/replications")["data"]
+print(r["status"], r["aggregate_kpis"], len(reps))`;
+  const shortageSnippet = `import suresuite as ss
 
-BASE = "${API_BASE}"
-HEADERS = {"Authorization": f"Bearer {os.environ['SURESUITE_API_KEY']}"}
-PROJECT_ID = "your-project-id"
-SOLE_SUPPLIER = "S2"  # a supplier_id of YOUR project that is the only source of a material
+SUPPLIER = "S-BOARD"  # a supplier_id of YOUR project that is the only source of a material
 
-def run_and_wait(scenario_id, policy_version_id):
-    submitted = requests.post(
-        f"{BASE}/projects/{PROJECT_ID}/runs", headers={**HEADERS, "Idempotency-Key": f"{scenario_id}:{policy_version_id}"},
-        json={"scenario_id": scenario_id, "policy_version_id": policy_version_id},
-    ).json()
-    while True:
-        run = requests.get(f"{BASE}/runs/{submitted['run_id']}", headers=HEADERS).json()
-        if run["status"] in ("done", "failed", "cancelled"):  # a finished run is "done"
-            return run
-        time.sleep(5)
+api = ss.connect()  # reads the key from SURESUITE_API_KEY
+project = ss.pick_project(api, "your-project-id")
+pid = project["id"]
 
-version = requests.post(f"{BASE}/projects/{PROJECT_ID}/policy-versions", headers=HEADERS,
-                        json={"label": "shortage study"}).json()
-frame = {"horizon_days": 364, "replications": 10, "seed": 42, "crn": True}  # 52 weeks: the engine's minimum
+policies = ss.policy(api, pid)            # the newest saved policy version
+normal = ss.baseline_scenario(api, pid)   # the newest scenario without a disruption, or a new one
+shortage = ss.stress_scenario(api, pid, normal, [ss.outage(SUPPLIER, start_day=140, duration_days=42)],
+                              name=f"{SUPPLIER} stops for 6 weeks")
 
-# A material runs short when its suppliers stop: the engine disrupts suppliers and
-# the plant (a material target is skipped), so starve the material via its only source.
-baseline = requests.post(f"{BASE}/projects/{PROJECT_ID}/scenarios", headers=HEADERS,
-                         json={"name": "Shortage study — baseline", **frame}).json()
-shortage = requests.post(f"{BASE}/projects/{PROJECT_ID}/scenarios", headers=HEADERS, json={
-    "name": f"Shortage study — {SOLE_SUPPLIER} 6-week outage", **frame,
-    "disruption_schedule": [{"target": SOLE_SUPPLIER, "start_day": 140, "duration_days": 42, "magnitude_pct": 100}],
-}).json()
-
-a = run_and_wait(baseline["id"], version["id"])
-b = run_and_wait(shortage["id"], version["id"])
-for kpi in ("fill_rate", "lost_units", "lost_sales_value", "max_backlog", "ttr_weeks", "cost_of_resilience"):
-    print(f"{kpi:20s} baseline={a['aggregate_kpis'].get(kpi)}  shortage={b['aggregate_kpis'].get(kpi)}")`;
+a = api.run_and_wait(pid, normal["id"], policies.id)
+b = api.run_and_wait(pid, shortage["id"], policies.id)
+reps_a, reps_b = api.replications(a["id"]), api.replications(b["id"])
+ss.assert_disruption_applied(reps_b)      # stops here if the engine skipped the disruption
+print(ss.paired_compare(reps_a, reps_b, ["fill_rate", "lost_sales_value", "max_backlog", "cost_of_resilience"],
+                        labels=("normal", "shortage")).to_string())`;
 
   // The three dialogs are the REAL editors and both chromes mount them
   // unchanged (§8). Below `md` they take the touch floor on every control;
@@ -1003,7 +991,7 @@ for kpi in ("fill_rate", "lost_units", "lost_sales_value", "max_backlog", "ttr_w
       {/* A code block is one of the two places §9.5 allows sideways scroll. */}
       <MobileGroup label="Calls">
         <ApiCodeBlock title="List your projects" code={curlList} />
-        <ApiCodeBlock title="Dispatch a run (202 → run_id)" code={curlRun} />
+        <ApiCodeBlock title="Dispatch a run (202 → run_id; use a new Idempotency-Key for every new run)" code={curlRun} />
         <ApiCodeBlock title="Poll a run until it finishes" code={curlPoll} />
         <ApiCodeBlock title="Python: end-to-end" code={pythonSnippet} />
         <ApiCodeBlock title="Python: material shortage — a sole-source supplier outage" code={shortageSnippet} />
@@ -1022,7 +1010,8 @@ for kpi in ("fill_rate", "lost_units", "lost_sales_value", "max_backlog", "ttr_w
             />
           )}
           <p className="px-3 py-3 text-[12px] leading-[1.45] text-[#525252]">
-            Full reference: <span className="font-mono">docs/api/README.md</span> in the repository.
+            Every address with its fields and errors:{' '}
+            <Link to="/docs/endpoints-and-schemas" className="underline underline-offset-2">Endpoints &amp; schemas</Link>.
           </p>
         </MobilePanel>
       </MobileGroup>
@@ -1047,9 +1036,10 @@ for kpi in ("fill_rate", "lost_units", "lost_sales_value", "max_backlog", "ttr_w
       <MobileGroup label="Notebooks">
         <MobilePanel label="The notebook series" counter={`${NOTEBOOKS.length}`}>
           <p className="px-3 py-3 text-[12.5px] leading-[1.55] text-[#3f3f46] [text-wrap:pretty]">
-            Each notebook is the Python version of one workflow in the app. Without a key it runs
-            in demo mode on recorded engine output; pick your project below first and a download
-            fills in its project id. Choose the scenario and policy version yourself.
+            Each notebook is the Python version of one workflow in the app. Pick your project below
+            first: a download fills in its project id. Choose the scenario and policy version
+            yourself. Without a key, 00 to 03 show recorded results of an example project, if you
+            download them without picking a project; 04 and 05 need a key.
           </p>
           {NOTEBOOKS.map((nb, i) => (
             <div key={nb.path} className="border-t border-[#e5e5e5] p-3">
@@ -1446,22 +1436,20 @@ for kpi in ("fill_rate", "lost_units", "lost_sales_value", "max_backlog", "ttr_w
 
             <div className="grid gap-3.5 md:grid-cols-2">
               <ApiCodeBlock title="List your projects" code={curlList} />
-              <ApiCodeBlock title="Dispatch a run (202 → run_id; a retried submit with the same Idempotency-Key returns the same run)" code={curlRun} />
+              <ApiCodeBlock title="Dispatch a run (202 → run_id; the same Idempotency-Key returns the same run, so use a new one for every new run)" code={curlRun} />
               <ApiCodeBlock title="Poll a run until it finishes" code={curlPoll} />
               <ApiCodeBlock title="Python: end-to-end (snapshot → dispatch → poll → replications)" code={pythonSnippet} />
             </div>
 
             <div>
-              <div className="text-[14px] font-semibold">Example: material shortage on Project AA (Version 3)</div>
+              <div className="text-[14px] font-semibold">Example: a supplier stops for six weeks</div>
               <p className="mt-2 text-xs leading-[1.5] text-muted-foreground">
-                Resolves a real project and policy snapshot by name, runs a baseline and a
-                supplier/material capacity-cut scenario, then compares the shortage KPIs
-                (<span className="font-mono">fill_rate</span>,{' '}
-                <span className="font-mono">lost_sales_value</span>,{' '}
-                <span className="font-mono">max_backlog</span>) driven by policy{' '}
-                <span className="font-mono">P-C.1 unmet_demand_handling</span>. The full
-                version — with baseline vs. shortage charts and a weekly fill-rate
-                trajectory plot — is §13 of the{' '}
+                Runs the project once in normal times and once while the only supplier of a
+                material stops, then compares the two, replication by replication. It uses
+                the Python library <span className="font-mono">suresuite</span>:{' '}
+                <Link to="/docs/python-library#install" className="underline underline-offset-2 hover:text-foreground">
+                  how to install it
+                </Link>. Notebook 02 on the{' '}
                 <button
                   type="button"
                   className="underline underline-offset-2 hover:text-foreground"
@@ -1472,7 +1460,7 @@ for kpi in ("fill_rate", "lost_units", "lost_sales_value", "max_backlog", "ttr_w
                 >
                   Notebook tab
                 </button>{' '}
-                quickstart.
+                runs such tests with charts.
               </p>
             </div>
             <ApiCodeBlock title="Python: material shortage — a sole-source supplier outage" code={shortageSnippet} />
@@ -1493,7 +1481,10 @@ for kpi in ("fill_rate", "lost_units", "lost_sales_value", "max_backlog", "ttr_w
                 </table>
               </div>
               <div className="border-t border-[--hair-border] px-4 py-2.5 text-[11px] text-muted-foreground">
-                Full reference: <span className="font-mono">docs/api/README.md</span> in the repository.
+                Every address with its fields and errors:{' '}
+                <Link to="/docs/endpoints-and-schemas" className="underline underline-offset-2 hover:text-foreground">
+                  Endpoints &amp; schemas
+                </Link>.
               </div>
             </TableBlock>
           </TabsContent>
@@ -1507,10 +1498,10 @@ for kpi in ("fill_rate", "lost_units", "lost_sales_value", "max_backlog", "ttr_w
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Each notebook is the Python version of one workflow in the app, for Google Colab or
-                  a local Jupyter. Without a key it runs in demo mode on recorded engine output for
-                  the Example project; with one it works on your project. Pick a project below first —
-                  a download fills in its project id{nbProject ? ` (now: “${nbProject.name}”)` : ''}. The
-                  scenario and the policy version are yours to choose from the tables below.
+                  a local Jupyter. Pick a project below first — a download fills in its project
+                  id{nbProject ? ` (now: “${nbProject.name}”)` : ''}. The scenario and the policy version are
+                  yours to choose from the tables below. Without a key, 00 to 03 show recorded results of
+                  an example project, if you download them without picking a project; 04 and 05 need a key.
                 </p>
               </div>
               <div className={`${SURFACE} divide-y divide-[--hair-border]`}>

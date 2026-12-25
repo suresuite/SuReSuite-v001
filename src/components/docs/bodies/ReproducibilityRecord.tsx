@@ -151,9 +151,9 @@ export default function ReproducibilityRecord() {
           <strong>Run validated versions</strong>. The application always uses the current engine.
         </P>
         <P>
-          <strong>On another computer:</strong> use Python with the values from <Term>run_meta</Term>. This also works
-          with an older engine. You need a <DocLink to="getting-an-api-key">key</DocLink> that may read data and
-          policies.
+          <strong>On another computer:</strong> use the <DocLink to="python-library#install">Python library</DocLink> with
+          the values from <Term>run_meta</Term>. This also works with an older engine. You need a{" "}
+          <DocLink to="getting-an-api-key">key</DocLink> that may read data and policies.
         </P>
         <Code>{PYTHON}</Code>
         <P>For the tutorial this prints a fill rate of 0.9596 and lost sales of 12,600, as in the exported file.</P>

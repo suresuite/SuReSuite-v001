@@ -22,7 +22,7 @@ const TASKS: { slug: string; icon: LucideIcon; label: string; sub: string }[] = 
   { slug: "how-policies-work", icon: SlidersHorizontal, label: "Set policies", sub: "Decide how the chain reorders, sources and produces." },
   { slug: "simulation-lab", icon: FlaskConical, label: "Run a simulation", sub: "Run a scenario — with or without a disruption." },
   { slug: "reading-your-results", icon: TrendingUp, label: "Read results", sub: "Check the run, then read service, cost and uncertainty." },
-  { slug: "getting-an-api-key", icon: Code2, label: "Use the API", sub: "Create a scoped key and make your first request." },
+  { slug: "getting-an-api-key", icon: Code2, label: "Use the API", sub: "Create a key and make your first request." },
 ];
 
 /** The four role paths §6.5 says every first-time reader arrives with. */

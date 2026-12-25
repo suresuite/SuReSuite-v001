@@ -203,9 +203,30 @@ export function deriveStressTests(registry) {
  * exists. The page's footer says so. A version prefix is not in the literal —
  * the dispatcher strips `/v1` before matching — so the prefix is added here,
  * once, next to the fact that it is added.
+ *
+ * A route's scope is a string or `null`: `GET /key` answers any valid key. A row
+ * expression that required the quotes left that route out of the manual, so the
+ * number of rows read is compared with the number of rows written.
+ *
+ * What the handler does with a request is read as well — the status a success
+ * answers, the query parameters, and the schema that parses the body
+ * (`deriveApiBodies` holds its fields) — because a list of paths with no bodies
+ * is not something a client can be written against.
  */
+const apiGateway = (root) => readFileSync(join(root, "supabase", "functions", "api", "index.ts"), "utf8");
+
+/** One handler's source: from its `const name: Handler =` to the line that closes it. */
+function apiHandler(src, name) {
+  const at = src.indexOf(`const ${name}: Handler = `);
+  const end = at < 0 ? -1 : src.indexOf("\n};", at);
+  if (end < 0) {
+    throw new Error(`chains: the handler \`${name}\` was not found in supabase/functions/api/index.ts`);
+  }
+  return src.slice(at, end);
+}
+
 export function deriveApiRoutes(root) {
-  const src = readFileSync(join(root, "supabase", "functions", "api", "index.ts"), "utf8");
+  const src = apiGateway(root);
   const block = /const routes:\s*Route\[\]\s*=\s*\[([\s\S]*?)\n\];/.exec(src);
   if (!block) {
     throw new Error(
@@ -214,10 +235,18 @@ export function deriveApiRoutes(root) {
     );
   }
   const row =
-    /method:\s*"(\w+)",\s*pattern:\s*new RegExp\(`\^([^`]*)\$`\),\s*scope:\s*"([^"]+)",\s*handler:\s*(\w+)/g;
+    /method:\s*"(\w+)",\s*pattern:\s*new RegExp\(`\^([^`]*)\$`\),\s*scope:\s*(?:"([^"]+)"|null),\s*handler:\s*(\w+)/g;
   const routes = [];
   let m;
   while ((m = row.exec(block[1]))) {
+    const handler = apiHandler(src, m[4]);
+    const statuses = [...new Set([...handler.matchAll(/\bstatus: (2\d\d),/g)].map((x) => Number(x[1])))];
+    if (statuses.length !== 1) {
+      throw new Error(
+        `chains: \`${m[4]}\` answers a success with ${statuses.length ? statuses.join(" or ") : "no status the scan sees"}; ` +
+          "the manual states one per route. Fix the scan, or let the page say both.",
+      );
+    }
     routes.push({
       method: m[1],
       // `(${UUID})` is a capture group for an id. Rendered as `{id}`, which is
@@ -226,14 +255,131 @@ export function deriveApiRoutes(root) {
       // `(${VERSION_ID})` (WP 12.2) is a version id OR the word `latest`, so it
       // renders as `{version}` and the route's own description says which.
       path: `/v1${m[2].replace(/\(\$\{UUID\}\)/g, "{id}").replace(/\(\$\{VERSION_ID\}\)/g, "{version}")}`,
-      scope: m[3],
+      scope: m[3] ?? null,
       handler: m[4],
+      status: statuses[0],
+      query: [
+        ...(handler.includes("parsePage(ctx.url)") ? ["limit", "cursor"] : []),
+        ...(handler.includes("tablesParam(ctx.url)") ? ["tables"] : []),
+        ...[...handler.matchAll(/ctx\.url\.searchParams\.get\("(\w+)"\)/g)].map((x) => x[1]),
+      ],
+      body: /parseBody\((\w+)Schema, ctx\.body\)/.exec(handler)?.[1] ?? null,
     });
   }
-  if (routes.length < 10) {
-    throw new Error(`chains: parsed ${routes.length} API routes; the dispatcher declares more`);
+  const written = (block[1].match(/\bhandler:/g) ?? []).length;
+  if (routes.length !== written || written < 10) {
+    throw new Error(`chains: parsed ${routes.length} of the ${written} API routes the dispatcher declares`);
   }
   return routes;
+}
+
+/**
+ * The fields each POST or PUT body accepts — from the zod schemas the gateway
+ * parses it with.
+ *
+ * The page used to say that bodies cannot be generated and that it would rather
+ * show none. They can: every body goes through `parseBody(<Name>Schema, …)`, the
+ * schemas are literals in the same file, and their builder calls — `.min(1)`,
+ * `.max(200)`, `.default(42)` — ARE the limits a caller meets. This reads the
+ * handful of calls those schemas use and throws on any other, so a schema that
+ * grows a new kind of field stops the build instead of leaving a page.
+ */
+const ZOD_BASE = { string: "string", number: "number", boolean: "boolean", array: "array", record: "object", enum: "enum", object: "object" };
+const ZOD_MODIFIERS = new Set(["uuid", "int", "min", "max", "optional", "default", "strict"]);
+
+/** The index just past the bracket that closes the one at `open`; strings and comments are skipped. */
+function pastBracket(text, open) {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"' || c === "'" || c === "`") {
+      for (i += 1; text[i] !== c; i++) if (text[i] === "\\") i += 1;
+    } else if (text.startsWith("/*", i)) {
+      i = text.indexOf("*/", i) + 1;
+    } else if ("([{".includes(c)) depth += 1;
+    else if (")]}".includes(c) && (depth -= 1) === 0) return i + 1;
+  }
+  throw new Error("chains: unbalanced brackets in an API request schema");
+}
+
+/** `string().uuid()` → [{ fn: "string", arg: "" }, { fn: "uuid", arg: "" }] */
+function zodCalls(chain) {
+  const calls = [];
+  let rest = chain.trim();
+  while (rest) {
+    const m = /^\.?\s*(\w+)\(/.exec(rest);
+    if (!m) throw new Error(`chains: cannot read the API request schema at \`${rest.slice(0, 60)}\``);
+    const end = pastBracket(rest, m[0].length - 1);
+    calls.push({ fn: m[1], arg: rest.slice(m[0].length, end - 1).trim() });
+    rest = rest.slice(end).trim();
+  }
+  return calls;
+}
+
+function zodFields(objectBody, src) {
+  const body = objectBody.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const fields = [];
+  let i = 0;
+  while (i < body.length) {
+    const m = /^\s*(\w+):\s*z\b/.exec(body.slice(i));
+    if (!m) {
+      if (body.slice(i).trim()) throw new Error(`chains: cannot read the API request field at \`${body.slice(i).trim().slice(0, 60)}\``);
+      break;
+    }
+    let j = i + m[0].length;
+    while (j < body.length && body[j] !== ",") j = "([{".includes(body[j]) ? pastBracket(body, j) : j + 1;
+    fields.push(zodField(m[1], body.slice(i + m[0].length, j), src));
+    i = j + 1;
+  }
+  return fields;
+}
+
+function zodField(name, chain, src) {
+  const [base, ...mods] = zodCalls(chain);
+  const unread = mods.find((c) => !ZOD_MODIFIERS.has(c.fn));
+  if (!ZOD_BASE[base.fn] || unread) {
+    throw new Error(`chains: the API request field \`${name}\` uses \`${unread?.fn ?? base.fn}\`, which this scan does not read`);
+  }
+  const arg = (fn) => mods.find((c) => c.fn === fn)?.arg;
+  const has = (fn) => mods.some((c) => c.fn === fn);
+  const field = {
+    name,
+    type: has("uuid") ? "uuid" : has("int") ? "integer" : ZOD_BASE[base.fn],
+    required: !has("optional") && !has("default"),
+  };
+  if (arg("default") !== undefined) field.default = JSON.parse(arg("default"));
+  if (arg("min") !== undefined) field.min = Number(arg("min"));
+  if (arg("max") !== undefined) field.max = Number(arg("max"));
+  if (base.fn === "enum") {
+    const list = new RegExp(`const ${base.arg} = \\[([\\s\\S]*?)\\] as const;`).exec(src);
+    if (!list) throw new Error(`chains: the values of \`${base.arg}\` were not found in the API gateway`);
+    field.values = [...list[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
+  }
+  if (base.fn === "array") {
+    const named = /^(\w+)Schema$/.exec(base.arg);
+    field.of = named
+      ? apiBody(src, named[1])
+      : zodFields(/^z\.object\(\{([\s\S]*)\}\)\.strict\(\),?$/.exec(base.arg)[1], src);
+  }
+  return field;
+}
+
+function apiBody(src, name) {
+  const head = `const ${name}Schema = z.object(`;
+  const at = src.indexOf(head);
+  if (at < 0) throw new Error(`chains: \`${name}Schema\` was not found in supabase/functions/api/index.ts`);
+  const open = src.indexOf("{", at + head.length);
+  const end = pastBracket(src, open);
+  if (!src.startsWith(").strict()", end)) {
+    throw new Error(`chains: \`${name}Schema\` is no longer strict; the page says unknown fields are refused`);
+  }
+  return zodFields(src.slice(open + 1, end - 1), src);
+}
+
+export function deriveApiBodies(root) {
+  const src = apiGateway(root);
+  const names = [...new Set(deriveApiRoutes(root).map((r) => r.body).filter(Boolean))];
+  return Object.fromEntries(names.map((name) => [name, apiBody(src, name)]));
 }
 
 /**
@@ -516,30 +662,60 @@ export function deriveApiNotebooks(root) {
  * from nine places with nine messages, and a reader branching on the code cares
  * that it exists and what it means, not how many `.select()` calls can produce
  * it.
+ *
+ * `message` is null where the sentence is written at the time — by the database
+ * for the three capacity codes, by the step that failed for `dispatch_failed` —
+ * because `${e.message}` is a line of TypeScript and not something a caller
+ * ever receives.
  */
 export function deriveApiErrors(root) {
-  const src = readFileSync(join(root, "supabase", "functions", "api", "index.ts"), "utf8");
-  // Two construction sites, because the dispatcher has two. Most failures are
+  const src = apiGateway(root);
+  // Three construction sites, because the dispatcher has three. Most failures are
   // `new ApiError(status, "code", "message")`; every 401 goes through a local
   // `fail("code", "message")` that adds the key-guessing throttle first, and a
   // scan that saw only the first form would publish an API with no
-  // authentication errors at all.
+  // authentication errors at all. The last catch answers `internal_error` with
+  // a literal of its own.
   const thrown =
-    /(?:new ApiError\(\s*(\d{3})|(fail)\()\s*,?\s*"([a-z0-9_]+)",\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g;
+    /(?:new ApiError\(\s*(\d{3})|(fail)\()\s*,?\s*"([a-z0-9_]+)",\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`|String\()/g;
+  const literal = /respond\((\d{3}),\s*\{\s*error:\s*\{\s*code:\s*"([a-z0-9_]+)",\s*message:\s*"([^"]*)"/g;
   const byCode = new Map();
+  // One code often has several messages ("project list failed", "run read
+  // failed"). `message` is the first; `also` holds the others, so that a page
+  // can show them all or say that the one it shows is an example.
+  const add = (code, status, message) => {
+    const seen = byCode.get(code);
+    if (!seen) {
+      byCode.set(code, { code, status, message, also: [], sites: 1 });
+      return;
+    }
+    seen.sites += 1;
+    if (message !== null && message !== seen.message && !seen.also.includes(message)) seen.also.push(message);
+  };
   let m;
   while ((m = thrown.exec(src))) {
-    const status = m[2] === "fail" ? 401 : Number(m[1]);
-    const code = m[3];
     // A template literal's `${...}` is a runtime value; the shape is what a
     // reader needs, so the placeholder is kept rather than guessed at.
-    const message = (m[4] ?? m[5] ?? "").replace(/\\"/g, '"').replace(/\\`/g, "`");
-    const seen = byCode.get(code);
-    if (seen) {
-      seen.sites += 1;
-      continue;
-    }
-    byCode.set(code, { code, status, message, sites: 1 });
+    const written = m[4] ?? m[5];
+    const message = written === undefined || written === "${e.message}"
+      ? null
+      : written.replace(/\\"/g, '"').replace(/\\`/g, "`");
+    add(m[3], m[2] === "fail" ? 401 : Number(m[1]), message);
+  }
+  while ((m = literal.exec(src))) add(m[2], Number(m[1]), m[3]);
+
+  // Every code the file writes in one of those forms, counted without the
+  // message: a fourth way of writing one would otherwise go missing unseen.
+  const declared = new Set(
+    [
+      ...src.matchAll(/new ApiError\(\s*\d{3},\s*"([a-z0-9_]+)"/g),
+      ...src.matchAll(/\bfail\("([a-z0-9_]+)"/g),
+      ...src.matchAll(/error: \{ code: "([a-z0-9_]+)"/g),
+    ].map((x) => x[1]),
+  );
+  const missed = [...declared].filter((code) => !byCode.has(code));
+  if (missed.length) {
+    throw new Error(`chains: the API error scan does not see ${missed.join(", ")}`);
   }
   const errors = [...byCode.values()].sort((a, b) => a.status - b.status || a.code.localeCompare(b.code));
   if (errors.length < 20) {
@@ -555,7 +731,7 @@ export function deriveApiErrors(root) {
 }
 
 export function deriveApiLimits(root) {
-  const src = readFileSync(join(root, "supabase", "functions", "api", "index.ts"), "utf8");
+  const src = apiGateway(root);
   const block = /const DEFAULT_LIMITS = \{([\s\S]*?)\n\} as const;/.exec(src);
   if (!block) {
     throw new Error(

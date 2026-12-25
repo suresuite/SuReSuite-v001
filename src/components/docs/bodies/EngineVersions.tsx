@@ -340,8 +340,8 @@ export default function EngineVersions() {
       <Section id="rerun" title="Running a result again on its own engine">
         <P>
           Every engine build the platform has published stays published, and none is ever deleted. To recompute a
-          stored result with the engine that produced it, install that build with the Python library and run the
-          same frozen inputs:
+          stored result with the engine that produced it, install that build with the{" "}
+          <DocLink to="python-library">Python library</DocLink> and run the same frozen inputs:
         </P>
         <pre className="overflow-x-auto rounded bg-muted p-3 text-xs">
           {`import suresuite as ss

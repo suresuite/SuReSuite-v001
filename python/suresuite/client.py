@@ -6,7 +6,7 @@
 #                                  against the scopes the notebook needs
 #   api.run_and_wait(...)          dispatch a simulation run and poll it to the end
 #   kpi_table / replications_frame / paired_compare / assert_disruption_applied
-#   editing_policies(...)          edit policies and ALWAYS put them back
+#   editing_policies(...)          edit policies and put them back at the end of the block
 #   plot_kpis / plot_series        small, honest charts
 # Every helper talks to the public /v1 API the same way in live and demo mode.
 import base64
@@ -280,8 +280,9 @@ class SuReSuite:
             body["acknowledge_warnings"] = True
         if force_rerun:
             body["force_rerun"] = True
-        # The key is derived from WHAT you ask for: re-running this cell replays the
-        # same run, and changing any input dispatches a new one.
+        # The key is derived from WHAT you ask for, so running the same call again returns
+        # the same run. For 24 h that is also true after new data was uploaded, and with
+        # force_rerun: pass an idempotency_key of your own to start another run.
         key = idempotency_key or "nb-" + hashlib.sha256(
             json.dumps({"project": project_id, **body}, sort_keys=True).encode()).hexdigest()[:40]
         try:
@@ -447,8 +448,9 @@ def paired_compare(reps_a, reps_b, kpis=None, labels=("A", "B")):
 @contextlib.contextmanager
 def editing_policies(api, project_id):
     """Edit the project's live policy defaults inside this block; they are put back
-    exactly as they were when the block ends — even if a run fails. (Per-node
-    overrides are not touched: the API has no way to delete one.)"""
+    exactly as they were when the block ends — even if a run fails, but not if the
+    program itself is stopped before that. (Per-node overrides are not put back: the
+    API has no way to delete one.)"""
     original = api.policy_defaults(project_id)
     try:
         yield original
@@ -553,7 +555,8 @@ def outage(target, start_day=140, duration_days=42, magnitude_pct=100):
     """One disruption event. target: a supplier id of the project, or "plant".
     magnitude_pct 100 = the target ships nothing for the window (its deliveries are
     deferred, not lost); below 100 = its capacity is cut BY that share, which bites
-    only when the remaining capacity is below what the plan needs."""
+    only when the remaining capacity is below what the plan needs. A supplier without
+    a capacity has nothing to cut and stops completely."""
     return {"target": target, "target_type": "node", "start_day": start_day,
             "duration_days": duration_days, "magnitude_pct": magnitude_pct}
 
