@@ -2047,69 +2047,85 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "connecting-erp": {
-    "minutes": 4,
+    "minutes": 3,
     "sections": [
       {
         "id": "what-a-link-is",
-        "title": "What a link is"
+        "title": "Bring your ERP data in today"
+      },
+      {
+        "id": "which-list",
+        "title": "Which list goes into which file"
+      },
+      {
+        "id": "traps",
+        "title": "What goes wrong with ERP exports"
+      },
+      {
+        "id": "keep-current",
+        "title": "Keep the data current"
       },
       {
         "id": "columns",
-        "title": "Every column"
-      },
-      {
-        "id": "database-rules",
-        "title": "Rules the database enforces"
+        "title": "The card “Connect a data source”"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "reviewing-a-sync": {
-    "minutes": 9,
+    "minutes": 5,
     "sections": [
       {
         "id": "the-shape",
-        "title": "The shape of a sync"
+        "title": "Why no sync can run"
       },
       {
         "id": "the-run",
-        "title": "A run is the unit you approve"
+        "title": "What a sync would do"
       },
       {
         "id": "the-diff",
-        "title": "The diff, and why it is computed twice"
+        "title": "What you would see before you apply"
+      },
+      {
+        "id": "what-it-writes",
+        "title": "What it would write"
+      },
+      {
+        "id": "to-settle",
+        "title": "What to settle before it is switched on"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
       }
     ]
   },
   "csv-vs-connector": {
-    "minutes": 4,
+    "minutes": 2,
     "sections": [
       {
         "id": "what-each-covers",
-        "title": "What each one can actually load"
+        "title": "The two ways side by side"
       },
       {
         "id": "the-trade",
-        "title": "The trade"
+        "title": "Would a connector replace your files?"
       },
       {
-        "id": "what-is-the-same",
-        "title": "What is genuinely the same"
-      },
-      {
-        "id": "what-is-not",
-        "title": "What is not"
+        "id": "a-routine",
+        "title": "Make the files a routine"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
@@ -2851,7 +2867,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "all-tables": {
-    "minutes": 201,
+    "minutes": 200,
     "sections": [
       {
         "id": "how-to-read-this",

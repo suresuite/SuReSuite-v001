@@ -203,6 +203,6 @@ When it was written.
 
 ---
 
-*Generated from data contract `98424c251d10`, engine `0.8.3`,
+*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
 sidecar `supabase/contract/model_validation_evidence.contract.yaml`, table created by `20261001000008_validated_model.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

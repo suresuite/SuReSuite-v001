@@ -327,26 +327,6 @@ export const FIGURE_SLOTS: FigureSlot[] = [
       "cause and effect can be seen, with time to survive and time to recover drawn below.",
   },
   {
-    id: "two-ingest-paths",
-    page: "csv-vs-connector",
-    file: "two-ingest-paths.svg",
-    title: "Where the routes diverge",
-    alt:
-      "The CSV route and the connector route side by side from source to your data. They " +
-      "differ at every step: the file is kept and the sync has nothing to keep, the file is " +
-      "diffed value by value and the sync only asks whether an id is already there, and the " +
-      "connector's path forks — one branch to a person, one branch to nobody.",
-    caption:
-      "Both end in your data, and almost nothing between is shared. The branch with nobody on " +
-      "it is the one to know about.",
-    shows:
-      "The two paths at the same scale, diverging step by step, with the auto-apply branch " +
-      "drawn as a FORK rather than a footnote — a person on one side and nobody on the other. " +
-      "§4 D116. Each fact belongs to the path it came from: the connector's diff is an " +
-      "id-presence test, so `rows_unchanged` is always 0, and that is worth stating on the " +
-      "drawing rather than in prose beside it.",
-  },
-  {
     id: "capability-layers",
     page: "roles-and-capabilities",
     file: "capability-layers.svg",

@@ -155,6 +155,6 @@ The super admin who closed it; NULL while open, or once that account is deleted 
 
 ---
 
-*Generated from data contract `98424c251d10`, engine `0.8.3`,
+*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
 sidecar `supabase/contract/password_reset_requests.contract.yaml`, table created by `20261001000011_password_reset_requests.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

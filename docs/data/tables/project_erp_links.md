@@ -9,7 +9,7 @@
 
 **Tier G** — governance — identity, capability, delegation, audit · owned by `data-ingestion` · `public.project_erp_links`
 
-**One row is** One authorized link between one project and one company in one external system: project ownership proved on this side, company membership proved on that side by the linking user's own OAuth consent. One link is one credential and one project — never shared, so revoking one project's link cannot be bypassed by a sibling.
+**One row is** One connection between one project and one company in another system. The connector that writes it is not deployed, so the table is empty. The person who connects proves membership of the company by signing in there. One connection is one stored access and one project, never shared.
 
 NOT RENAMED BY WP 3.1, AND THAT IS A DECISION. The four tables around it became `ingest_*` because they hold rows from ANY source; this one holds the credential and the consent for ONE source, and calling it `ingest_links` would promise a generality it does not have — a CSV upload has nothing to link. When a second connector arrives, the question to ask is whether it shares this shape (a per-user delegated token proving membership of an external tenant) or needs its own; `ingest_runs.source_kind` already carries the distinction that matters to everything downstream. ITS SIDECAR IS HERE BECAUSE WP 3.1 IS WHERE IT WAS DUE. The table was deferred under this package in `coverage.yaml` since WP 1.4, and a deferral is a commitment: carrying it forward to the next open package would have been the same move that produced D41 — an owner who has gone home, indistinguishable from an owner.
 
@@ -82,27 +82,27 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate key. The link's identity for every run that used it. |
-| `project_id` | — | `uuid` | — | — | The SuReSuite project this link feeds. One side of the two-sided grant. |
-| `external_system` | — | `text` | — | — | Which external system — `orbit-mrp` is the only value any code writes. Free text, not CHECK-constrained, and that is the one place this table still assumes a single vendor: `ingest_runs.source_kind` is the closed vocabulary WP 3.1 added, and it is the one a reader should trust. |
-| `external_company_id` | — | `text` | — | — | The company/tenant identifier IN THE EXTERNAL SYSTEM. Part of the natural key with the project and the system: one project may link one company of one system exactly once. |
-| `external_company_name` | — | `text` | — | — | The company's display name, cached for the picker and refreshed on each sync. A LABEL and never a key (G1) — the id above is what the grant is about. |
-| `linked_by_user_id` | — | `uuid` | — | — | The person whose own OAuth consent proved membership of that company, in `auth.users`. NOT NULL because the link IS that proof: there is no way to create one from a hand-typed company id, and an unattributed link would be a credential with no owner. |
-| `external_oauth_token_ref` | — | `text` | — | — | The NAME of a secret in Supabase Vault, never a token. `get_erp_oauth_token(p_ref)` resolves it and is granted to `service_role` only, so a browser session cannot read the credential even though it can read this row. |
-| `status` | — | `text` | — | — | active, needs_attention or revoked. A sync re-verifies both sides before touching data and revokes the link on failure rather than continuing on the old assumption. |
-| `status_detail` | — | `text` | — | — | Why the status is what it is, in words a user can act on — "Access revoked in orbit-mrp — reconnect". The reason a revoked link is not a mystery. |
-| `last_verified_at` | — | `timestamp with time zone` | — | — | When both sides were last proved live. The age of the claim that this link still works. |
-| `auto_apply_threshold_pct` | — | `numeric` | `percent` | — | The percentage of changed rows below which a sync may promote itself without a human. 0 — the default — means every sync waits for approval. |
-| `created_at` | — | `timestamp with time zone` | — | — | When the link was created. Server-stamped. |
-| `revoked_at` | — | `timestamp with time zone` | — | — | When the link was revoked, or NULL. With `status_detail`, the revocation is a record rather than a disappearance. |
-| `sync_schedule_cron` | — | `text` | — | — | A cron expression for scheduled syncs, or NULL for manual-only. Read by the pg_cron sweep and by any external scheduler driving the same RPC. |
-| `sync_enabled` | — | `boolean` | — | — | Whether the schedule is live. Two fields rather than one because a paused schedule must not lose its expression — turning sync off and on again should not require retyping the cron. |
+| `id` 🔑 | — | `uuid` | — | — | The connection's own number. Every sync names the connection it used. |
+| `project_id` | — | `uuid` | — | — | The project the connection belongs to. |
+| `external_system` | — | `text` | — | — | Which other system. `orbit-mrp` is the only value any code writes. |
+| `external_company_id` | — | `text` | — | — | The company's identifier in the other system. A project can be connected to one company of one system exactly once, also after that connection was closed. |
+| `external_company_name` | — | `text` | — | — | The company's name as it was when the connection was made. A sync does not refresh it. A label, never a key. |
+| `linked_by_user_id` | — | `uuid` | — | — | The person who made the connection by signing in to the other system. |
+| `external_oauth_token_ref` | — | `text` | — | — | The name under which the access token is kept in the database's vault, never the token itself. |
+| `status` | — | `text` | — | — | active, needs_attention or revoked. Before it fetches anything, a sync checks that the person may still use the project and the company, and closes the connection if not. No code writes needs_attention. |
+| `status_detail` | — | `text` | — | — | Why a connection was closed, for example "orbit-mrp rejected the stored token (expired or revoked)" or "Revoked by user". |
+| `last_verified_at` | — | `timestamp with time zone` | — | — | When a sync last found that both sides still allow the connection. |
+| `auto_apply_threshold_pct` | — | `numeric` | `percent` | — | The largest share of new and changed products, in percent of the products fetched, at which a sync applies itself without a person. 0, the default, means that every sync waits for a person. No screen sets it. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the connection was made. |
+| `revoked_at` | — | `timestamp with time zone` | — | — | When the connection was closed. Empty while it is open. |
+| `sync_schedule_cron` | — | `text` | — | — | Times at which a sync should start by itself, as a cron expression. Empty means only when a person asks. The times are not evaluated yet, and no screen sets them. |
+| `sync_enabled` | — | `boolean` | — | — | Whether the schedule is switched on. A paused schedule keeps its times. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate key. The link's identity for every run that used it.
+The connection's own number. Every sync names the connection it used.
 
 | | |
 |---|---|
@@ -116,7 +116,7 @@ Surrogate key. The link's identity for every run that used it.
 
 ### `project_id`
 
-The SuReSuite project this link feeds. One side of the two-sided grant.
+The project the connection belongs to.
 
 | | |
 |---|---|
@@ -131,7 +131,7 @@ The SuReSuite project this link feeds. One side of the two-sided grant.
 
 ### `external_system`
 
-Which external system — `orbit-mrp` is the only value any code writes. Free text, not CHECK-constrained, and that is the one place this table still assumes a single vendor: `ingest_runs.source_kind` is the closed vocabulary WP 3.1 added, and it is the one a reader should trust.
+Which other system. `orbit-mrp` is the only value any code writes.
 
 | | |
 |---|---|
@@ -143,11 +143,11 @@ Which external system — `orbit-mrp` is the only value any code writes. Free te
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> A second connector would add a value here AND a `source_kind`, and the two would have to agree. Whoever adds it: make this column a CHECK, or derive it. Two vocabularies for one fact is what I1 exists to prevent, and this is the half WP 3.1 did not close.
+> Free text, not CHECK-constrained; `ingest_runs.source_kind` is the closed vocabulary WP 3.1 added, and it is the one a reader should trust. A second connector would add a value here AND a `source_kind`, and the two would have to agree. Whoever adds it: make this column a CHECK, or derive it. Two vocabularies for one fact is what I1 exists to prevent, and this is the half WP 3.1 did not close.
 
 ### `external_company_id`
 
-The company/tenant identifier IN THE EXTERNAL SYSTEM. Part of the natural key with the project and the system: one project may link one company of one system exactly once.
+The company's identifier in the other system. A project can be connected to one company of one system exactly once, also after that connection was closed.
 
 | | |
 |---|---|
@@ -161,7 +161,7 @@ The company/tenant identifier IN THE EXTERNAL SYSTEM. Part of the natural key wi
 
 ### `external_company_name`
 
-The company's display name, cached for the picker and refreshed on each sync. A LABEL and never a key (G1) — the id above is what the grant is about.
+The company's name as it was when the connection was made. A sync does not refresh it. A label, never a key.
 
 | | |
 |---|---|
@@ -175,7 +175,7 @@ The company's display name, cached for the picker and refreshed on each sync. A 
 
 ### `linked_by_user_id`
 
-The person whose own OAuth consent proved membership of that company, in `auth.users`. NOT NULL because the link IS that proof: there is no way to create one from a hand-typed company id, and an unattributed link would be a credential with no owner.
+The person who made the connection by signing in to the other system.
 
 | | |
 |---|---|
@@ -190,7 +190,7 @@ The person whose own OAuth consent proved membership of that company, in `auth.u
 
 ### `external_oauth_token_ref`
 
-The NAME of a secret in Supabase Vault, never a token. `get_erp_oauth_token(p_ref)` resolves it and is granted to `service_role` only, so a browser session cannot read the credential even though it can read this row.
+The name under which the access token is kept in the database's vault, never the token itself.
 
 | | |
 |---|---|
@@ -202,11 +202,11 @@ The NAME of a secret in Supabase Vault, never a token. `get_erp_oauth_token(p_re
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> The pointer is readable by any project member and the value is not. That is the design: a per-link, per-user delegated token, so revoking one project's link cannot be bypassed by a sibling project.
+> The design is that a project member can read this pointer and not the value: `get_erp_oauth_token(p_ref)` resolves it and is meant for `service_role`. The migration that creates the function grants it to `service_role` and does not revoke PostgreSQL's default grant to PUBLIC, so the intent is not enforced by the repository. Revoke it before a connection is offered.
 
 ### `status`
 
-active, needs_attention or revoked. A sync re-verifies both sides before touching data and revokes the link on failure rather than continuing on the old assumption.
+active, needs_attention or revoked. Before it fetches anything, a sync checks that the person may still use the project and the company, and closes the connection if not. No code writes needs_attention.
 
 | | |
 |---|---|
@@ -218,11 +218,11 @@ active, needs_attention or revoked. A sync re-verifies both sides before touchin
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Not an engine input. It is the field the sync path reads first, and `revoked` is terminal: the connector never resurrects a link, a person re-links.
+> Not an engine input. `revoked` is terminal: the connector never resurrects a link, and the unique key on project, system and company refuses a second one. The check of the project side calls `has_project_access` as `service_role`, with no user, and gets `false`; so as written, the first sync revokes the link.
 
 ### `status_detail`
 
-Why the status is what it is, in words a user can act on — "Access revoked in orbit-mrp — reconnect". The reason a revoked link is not a mystery.
+Why a connection was closed, for example "orbit-mrp rejected the stored token (expired or revoked)" or "Revoked by user".
 
 | | |
 |---|---|
@@ -236,7 +236,7 @@ Why the status is what it is, in words a user can act on — "Access revoked in 
 
 ### `last_verified_at`
 
-When both sides were last proved live. The age of the claim that this link still works.
+When a sync last found that both sides still allow the connection.
 
 | | |
 |---|---|
@@ -250,7 +250,7 @@ When both sides were last proved live. The age of the claim that this link still
 
 ### `auto_apply_threshold_pct`
 
-The percentage of changed rows below which a sync may promote itself without a human. 0 — the default — means every sync waits for approval.
+The largest share of new and changed products, in percent of the products fetched, at which a sync applies itself without a person. 0, the default, means that every sync waits for a person. No screen sets it.
 
 | | |
 |---|---|
@@ -262,11 +262,11 @@ The percentage of changed rows below which a sync may promote itself without a h
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> A number with teeth: above it, staged rows reach tier 2 with no person in the loop, and the resulting audit row names no actor (D36). It is bounded 0..100 by CHECK, and the connector additionally refuses to auto-apply any run with `fields_failed > 0`.
+> Every fetched product counts as new or changed, because no values are compared, so the share is always 100 and only a threshold of exactly 100 lets a run through. Such a write names the person who created the link (WP 4.1). It is bounded 0..100 by CHECK, and the connector additionally refuses to auto-apply any run with `fields_failed > 0`.
 
 ### `created_at`
 
-When the link was created. Server-stamped.
+When the connection was made.
 
 | | |
 |---|---|
@@ -280,7 +280,7 @@ When the link was created. Server-stamped.
 
 ### `revoked_at`
 
-When the link was revoked, or NULL. With `status_detail`, the revocation is a record rather than a disappearance.
+When the connection was closed. Empty while it is open.
 
 | | |
 |---|---|
@@ -294,7 +294,7 @@ When the link was revoked, or NULL. With `status_detail`, the revocation is a re
 
 ### `sync_schedule_cron`
 
-A cron expression for scheduled syncs, or NULL for manual-only. Read by the pg_cron sweep and by any external scheduler driving the same RPC.
+Times at which a sync should start by itself, as a cron expression. Empty means only when a person asks. The times are not evaluated yet, and no screen sets them.
 
 | | |
 |---|---|
@@ -308,7 +308,7 @@ A cron expression for scheduled syncs, or NULL for manual-only. Read by the pg_c
 
 ### `sync_enabled`
 
-Whether the schedule is live. Two fields rather than one because a paused schedule must not lose its expression — turning sync off and on again should not require retyping the cron.
+Whether the schedule is switched on. A paused schedule keeps its times.
 
 | | |
 |---|---|
@@ -330,6 +330,6 @@ Whether the schedule is live. Two fields rather than one because a paused schedu
 
 ---
 
-*Generated from data contract `98424c251d10`, engine `0.8.3`,
+*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
 sidecar `supabase/contract/project_erp_links.contract.yaml`, table created by `20260829120000_erp_connector_phase1_2.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

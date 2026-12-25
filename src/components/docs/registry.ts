@@ -347,11 +347,11 @@ export const DOC_GROUPS: DocGroup[] = [
     key: "connectors",
     group: "Connectors",
     audience: "Engineers and admins",
-    blurb: "Getting data in from a system you already run.",
+    blurb: "How data from an ERP system gets into SuReSuite. Today that is a CSV file.",
     pages: [
-      { ...live, slug: "connecting-erp", kind: "guide", title: "Connecting an ERP / MRP system", summary: "Linking a project to a system of record.", keywords: "erp mrp connector link integration orbit oauth" },
-      { ...live, slug: "reviewing-a-sync", kind: "guide", title: "Reviewing and applying a sync", summary: "Seeing what changed before it lands.", keywords: "sync runs staged review apply diff promote" },
-      { ...live, slug: "csv-vs-connector", kind: "concept", title: "CSV or connector — which to use", summary: "The trade-off, stated plainly.", keywords: "csv connector choice comparison upload integration" },
+      { ...live, slug: "connecting-erp", kind: "guide", title: "Connecting an ERP / MRP system", summary: "SuReSuite cannot read your ERP system yet. Export lists from it and upload them as CSV files.", keywords: "erp mrp sap connector link integration orbit oauth export import master data" },
+      { ...live, slug: "reviewing-a-sync", kind: "guide", title: "Reviewing and applying a sync", summary: "No sync can run yet. This page says what the connector would read and write, for whoever decides about it.", keywords: "sync runs staged review apply diff promote connector orbit" },
+      { ...live, slug: "csv-vs-connector", kind: "concept", title: "CSV or connector — which to use", summary: "Use CSV files. The connector cannot be used yet, and it would bring in only the list of products.", keywords: "csv connector choice comparison upload integration erp" },
     ],
   },
   {

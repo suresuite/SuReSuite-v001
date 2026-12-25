@@ -1,73 +1,212 @@
-// §6.3 section 10 — connecting an ERP / MRP system.
+// Connectors, page 1: how data gets from an ERP system into SuReSuite today.
+//
+// The connector to orbit-mrp cannot be used (the reasons are on the next page), so this
+// page answers the question a reader brings with them: which list goes into which file.
+// connectorPages.test.ts fails on the day the connector is published, so that these
+// pages are rewritten and do not go on saying "not yet".
+//
+// Checked on screen: the card "Connect a data source" below View data, and its message.
+// Checked in the code: ErpConnectionsPanel.tsx; the 23 addresses of the API, of which
+// none uploads data; the check for a product without a bill of materials.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, Provenance } from "@/components/docs/prose";
-import { refTable } from "@/components/docs/tableFacts";
-import { SuppliedAndComputed, DatabaseRules } from "@/components/docs/tableRef";
+import {
+  AppLink, Defs, DocLink, DocPageTitle, P, QA, RelatedCards, Section, Steps, Term,
+} from "@/components/docs/prose";
 
 export default function ConnectingErp() {
-  const t = refTable("project_erp_links");
-
   return (
     <>
-      <PageTitle lead="Linking a project to a system of record, so the data comes to you.">
-        Connecting an ERP / MRP system
-      </PageTitle>
+      <DocPageTitle slug="connecting-erp" />
 
-      <Section id="what-a-link-is" title="What a link is">
-        <Key>
-          A standing permission to read from your system, attached to one project.
-        </Key>
+      <Section id="what-a-link-is" title="Bring your ERP data in today">
         <P>
-          Once linked, a sync can be requested: the rows arrive into staging, diffed against what
-          you already have, and wait for somebody to approve — unless the link's own auto-apply
-          threshold lets them through.{" "}
-          <DocLink to="reviewing-a-sync">Reviewing and applying a sync</DocLink> is that half, and
-          it is where the threshold's consequences are.
+          An ERP or MRP system is the software in which your company books purchases, stock, production and sales. SuReSuite
+          has no connection to one yet, so the way in is a file for each list.
         </P>
+        <Steps
+          steps={[
+            {
+              title: "Export the lists",
+              where: "your ERP system",
+              body: (
+                <>
+                  Export the lists <a href="#which-list" className="docs-link">below</a> for one plant. Begin with the first
+                  three. They describe the chain, and a run needs them.
+                </>
+              ),
+            },
+            {
+              title: "Use our column names",
+              where: "spreadsheet",
+              body: (
+                <>
+                  Open the template of the file and copy its first line. Rename your columns to match. Extra columns can stay:
+                  they are kept with the file and not used.
+                </>
+              ),
+            },
+            {
+              title: "Save as CSV and upload",
+              where: "Project Manager › Upload",
+              body: (
+                <>
+                  Send one file after the other. <DocLink to="uploading-data">Uploading data</DocLink> shows every click.
+                </>
+              ),
+              check: "a review with the number of new, changed and unchanged rows, before anything is stored.",
+            },
+          ]}
+        />
+      </Section>
+
+      <Section id="which-list" title="Which list goes into which file">
+        <Defs
+          items={[
+            {
+              term: "Bills of materials",
+              def: (
+                <>
+                  <DocLink to="bom-single-level">BOM</DocLink>: which material goes into which product, and how many pieces.
+                </>
+              ),
+            },
+            {
+              term: "Purchase prices and delivery times",
+              def: (
+                <>
+                  <DocLink to="inbound-logistics">Inbound</DocLink>: who delivers which material, how much you buy, how long a
+                  delivery takes, and the price.
+                </>
+              ),
+            },
+            {
+              term: "Sales",
+              def: (
+                <>
+                  <DocLink to="outbound-logistics">Outbound</DocLink>: which customer buys which product, how much, how long
+                  the delivery takes, and the price.
+                </>
+              ),
+            },
+            {
+              term: "Finished products",
+              def: (
+                <>
+                  <DocLink to="products">Products</DocLink>: the price, how many the plant can make in a week, and how demand
+                  varies.
+                </>
+              ),
+            },
+            {
+              term: "Purchased materials",
+              def: (
+                <>
+                  <DocLink to="materials">Materials</DocLink>: the cost, the stock on hand and the smallest order.
+                </>
+              ),
+            },
+            {
+              term: "Suppliers",
+              def: (
+                <>
+                  <DocLink to="suppliers">Suppliers</DocLink>: how much each one can deliver in a week.
+                </>
+              ),
+            },
+            {
+              term: "Customers",
+              def: (
+                <>
+                  <DocLink to="customers">Customers</DocLink>: who is served first when there is not enough.
+                </>
+              ),
+            },
+          ]}
+        />
         <P>
-          <strong>One system is supported today and it brings across products.</strong> Your other
-          tables — lanes, bills of materials, materials, suppliers, the deep-tier network — are files
-          whether or not a link exists. <DocLink to="csv-vs-connector">CSV or connector</DocLink>{" "}
-          sets out what that means for how you build a model.
-        </P>
-        <P>
-          A link belongs to one project. Connecting a system does not connect it to your
-          organization, and a second project needs its own link — which is deliberate: a connector
-          that silently spanned projects would put one project's data in another.
+          Two values matter for a simulation and may not be in your ERP system. Ask the supplier how much it can deliver in a
+          week. Calculate how demand varies from the sales of past weeks: divide the standard deviation by the average (
+          <DocLink to="glossary#cv">coefficient of variation</DocLink>).
         </P>
       </Section>
 
-      <Section id="columns" title="Every column">
-        <SuppliedAndComputed table={t} />
+      <Section id="traps" title="What goes wrong with ERP exports">
+        <QA
+          items={[
+            {
+              q: "Codes have lost the zeros in front",
+              a: "A spreadsheet turns 000123 into 123. Import that column as text. An item must have the same code in every file, otherwise SuReSuite sees two items.",
+            },
+            {
+              q: "The amounts are totals of a year",
+              a: (
+                <>
+                  Keep the total in <Term>volume</Term> and write <Term>year</Term> in <Term>time_unit</Term>. The upload turns
+                  it into an amount per week.
+                </>
+              ),
+            },
+            {
+              q: "Twelve thousand is written 12.000",
+              a: (
+                <>
+                  It is read as 12, without a message. Remove the separators first:{" "}
+                  <DocLink to="uploading-data#file-format">How the file must look</DocLink>.
+                </>
+              ),
+            },
+            {
+              q: "The export holds several plants",
+              a: (
+                <>
+                  Keep the rows of one plant. A project is one plant; the next plant is a{" "}
+                  <DocLink to="projects">second project</DocLink>.
+                </>
+              ),
+            },
+            {
+              q: "The bills of materials have several levels",
+              a: (
+                <>
+                  Decide before the first upload whether you need the levels:{" "}
+                  <DocLink to="projects#settle-first">Two answers to settle first</DocLink>.
+                </>
+              ),
+            },
+            {
+              q: "“\"P-OLD\" has no products.bom — required by the engine.”",
+              a: "The product list holds a product without a bill of materials, for example one you no longer make. One such product stops every run. Send only products that have a bill of materials.",
+            },
+          ]}
+        />
       </Section>
 
-      <Callout tone="limit" title="Changes to a link are not recorded in the audit log">
-        <p>
-          {t.governance && !t.governance.audited
-            ? "This table carries no audit triggers, so who created, changed or removed a connection is not written to the audit log."
-            : "Every change to this table is recorded."}{" "}
-          A connection is a standing grant of read access to a system of record, which is exactly
-          the kind of change a reader of{" "}
-          <DocLink to="audit-log">the audit log</DocLink> would expect to find there.
-        </p>
-        <p>
-          We are stating it because the alternative is that somebody looks, finds nothing, and
-          concludes nothing happened.
-        </p>
-      </Callout>
-
-      <DatabaseRules table={t} />
-
-      <Section id="related" title="Related">
+      <Section id="keep-current" title="Keep the data current">
         <P>
-          <DocLink to="reviewing-a-sync">Reviewing and applying a sync</DocLink> ·{" "}
-          <DocLink to="csv-vs-connector">CSV or connector</DocLink> ·{" "}
-          <DocLink to="uploading-data">Uploading data</DocLink> ·{" "}
-          <DocLink to="who-can-see-your-data">Who can see your data</DocLink>
+          Export and upload the same files again when something has changed. Rows with the same codes are updated, and rows
+          that are missing in the new file stay: see{" "}
+          <DocLink to="uploading-data#uploading-twice">Uploading the same file again</DocLink>. You cannot automate this step,
+          because the Developer API has no address for uploading data.
         </P>
       </Section>
 
-      <Provenance from="supabase/contract/project_erp_links.contract.yaml, joined to the schema" />
+      <Section id="columns" title="The card “Connect a data source”">
+        <span id="database-rules" className="scroll-mt-20" />
+        <P>
+          You find it in <AppLink to="/project-manager">Project Manager</AppLink> below the stored rows, after you click{" "}
+          <strong>View data</strong>. It is the beginning of a connector to one system, orbit-mrp. The button{" "}
+          <strong>Connect orbit-mrp</strong> only answers “VITE_ORBIT_MRP_BASE_URL is not configured for this environment”.
+          Nothing is wrong with your project, and you can ignore the card.
+        </P>
+        <P>
+          If you decide about systems in your company, read what the connector would do:{" "}
+          <DocLink to="reviewing-a-sync">Reviewing and applying a sync</DocLink>.
+        </P>
+      </Section>
+
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["uploading-data", "verify-your-inputs"]} />
+      </Section>
     </>
   );
 }

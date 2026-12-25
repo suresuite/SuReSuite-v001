@@ -13186,7 +13186,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Staged rows whose live counterpart exists and differs.",
+          "meaning": "Staged rows whose live counterpart exists and differs. For a connector run it counts every product that is already there, because no values are compared.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -13250,7 +13250,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Rows present in the live table under this source and absent from the pull — `diff_state = removed_upstream`. Never promoted by the connector: a source dropping a row is not authority to delete the project's row. ALWAYS 0 FOR A FILE RUN, and that zero is a statement rather than a measurement: a connector pull speaks for the whole source, a CSV speaks only for the rows it contains, so an upload can never mark anything removed. The review screen says so in those words rather than rendering the zero (§5 T1).",
+          "meaning": "Rows present in the live table under this source and absent from the pull (`diff_state = removed_upstream`). Never promoted by the connector: a source dropping a row is not authority to delete the project's row. ALWAYS 0 FOR A FILE RUN, and that zero is a statement rather than a measurement: a connector pull speaks for the whole source, a CSV speaks only for the rows it contains, so an upload can never mark anything removed. The review screen says so in those words rather than rendering the zero (§5 T1).",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -13346,7 +13346,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Source fields the source did not provide, left null for the project's defaults to fill at promotion. This is the count that drives the amber badge — a defaulted field is a substitution and §5 T2 says it is visible at the point of display.",
+          "meaning": "Fields of a connector run that the other system left empty. They stay empty in the staged row. The promotion of a connector run writes only the code and the name of a product, so nothing is filled in for them.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -13482,7 +13482,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Who approved the promotion, in `auth.users`. NULL when the link's auto-apply threshold promoted it, and that NULL is the one D36 is about: an automatic promotion has no actor and says so rather than borrowing one.",
+          "meaning": "Who approved the promotion. For a connector run that applied itself, the person who created the connection.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -29012,7 +29012,7 @@
       "schema_name": "public",
       "tier": "G",
       "tier_name": "governance — identity, capability, delegation, audit",
-      "grain": "One authorized link between one project and one company in one external system: project ownership proved on this side, company membership proved on that side by the linking user's own OAuth consent. One link is one credential and one project — never shared, so revoking one project's link cannot be bypassed by a sibling.",
+      "grain": "One connection between one project and one company in another system. The connector that writes it is not deployed, so the table is empty. The person who connects proves membership of the company by signing in there. One connection is one stored access and one project, never shared.",
       "owner": "data-ingestion",
       "created_by": "20260829120000_erp_connector_phase1_2.sql",
       "sidecar": "supabase/contract/project_erp_links.contract.yaml",
@@ -29143,7 +29143,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Surrogate key. The link's identity for every run that used it.",
+          "meaning": "The connection's own number. Every sync names the connection it used.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -29182,7 +29182,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The SuReSuite project this link feeds. One side of the two-sided grant.",
+          "meaning": "The project the connection belongs to.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -29214,7 +29214,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Which external system — `orbit-mrp` is the only value any code writes. Free text, not CHECK-constrained, and that is the one place this table still assumes a single vendor: `ingest_runs.source_kind` is the closed vocabulary WP 3.1 added, and it is the one a reader should trust.",
+          "meaning": "Which other system. `orbit-mrp` is the only value any code writes.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -29230,7 +29230,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "A second connector would add a value here AND a `source_kind`, and the two would have to agree. Whoever adds it: make this column a CHECK, or derive it. Two vocabularies for one fact is what I1 exists to prevent, and this is the half WP 3.1 did not close.",
+          "note": "Free text, not CHECK-constrained; `ingest_runs.source_kind` is the closed vocabulary WP 3.1 added, and it is the one a reader should trust. A second connector would add a value here AND a `source_kind`, and the two would have to agree. Whoever adds it: make this column a CHECK, or derive it. Two vocabularies for one fact is what I1 exists to prevent, and this is the half WP 3.1 did not close.",
           "engine_requirement": null
         },
         {
@@ -29246,7 +29246,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The company/tenant identifier IN THE EXTERNAL SYSTEM. Part of the natural key with the project and the system: one project may link one company of one system exactly once.",
+          "meaning": "The company's identifier in the other system. A project can be connected to one company of one system exactly once, also after that connection was closed.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -29278,7 +29278,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The company's display name, cached for the picker and refreshed on each sync. A LABEL and never a key (G1) — the id above is what the grant is about.",
+          "meaning": "The company's name as it was when the connection was made. A sync does not refresh it. A label, never a key.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -29317,7 +29317,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The person whose own OAuth consent proved membership of that company, in `auth.users`. NOT NULL because the link IS that proof: there is no way to create one from a hand-typed company id, and an unattributed link would be a credential with no owner.",
+          "meaning": "The person who made the connection by signing in to the other system.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -29349,7 +29349,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The NAME of a secret in Supabase Vault, never a token. `get_erp_oauth_token(p_ref)` resolves it and is granted to `service_role` only, so a browser session cannot read the credential even though it can read this row.",
+          "meaning": "The name under which the access token is kept in the database's vault, never the token itself.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -29365,7 +29365,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "The pointer is readable by any project member and the value is not. That is the design: a per-link, per-user delegated token, so revoking one project's link cannot be bypassed by a sibling project.",
+          "note": "The design is that a project member can read this pointer and not the value: `get_erp_oauth_token(p_ref)` resolves it and is meant for `service_role`. The migration that creates the function grants it to `service_role` and does not revoke PostgreSQL's default grant to PUBLIC, so the intent is not enforced by the repository. Revoke it before a connection is offered.",
           "engine_requirement": null
         },
         {
@@ -29381,7 +29381,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "active, needs_attention or revoked. A sync re-verifies both sides before touching data and revokes the link on failure rather than continuing on the old assumption.",
+          "meaning": "active, needs_attention or revoked. Before it fetches anything, a sync checks that the person may still use the project and the company, and closes the connection if not. No code writes needs_attention.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -29397,7 +29397,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "Not an engine input. It is the field the sync path reads first, and `revoked` is terminal: the connector never resurrects a link, a person re-links.",
+          "note": "Not an engine input. `revoked` is terminal: the connector never resurrects a link, and the unique key on project, system and company refuses a second one. The check of the project side calls `has_project_access` as `service_role`, with no user, and gets `false`; so as written, the first sync revokes the link.",
           "engine_requirement": null
         },
         {
@@ -29413,7 +29413,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Why the status is what it is, in words a user can act on — \"Access revoked in orbit-mrp — reconnect\". The reason a revoked link is not a mystery.",
+          "meaning": "Why a connection was closed, for example \"orbit-mrp rejected the stored token (expired or revoked)\" or \"Revoked by user\".",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -29445,7 +29445,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "When both sides were last proved live. The age of the claim that this link still works.",
+          "meaning": "When a sync last found that both sides still allow the connection.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -29477,7 +29477,7 @@
           "unit_source": "fixed",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The percentage of changed rows below which a sync may promote itself without a human. 0 — the default — means every sync waits for approval.",
+          "meaning": "The largest share of new and changed products, in percent of the products fetched, at which a sync applies itself without a person. 0, the default, means that every sync waits for a person. No screen sets it.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -29493,7 +29493,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "A number with teeth: above it, staged rows reach tier 2 with no person in the loop, and the resulting audit row names no actor (D36). It is bounded 0..100 by CHECK, and the connector additionally refuses to auto-apply any run with `fields_failed > 0`.",
+          "note": "Every fetched product counts as new or changed, because no values are compared, so the share is always 100 and only a threshold of exactly 100 lets a run through. Such a write names the person who created the link (WP 4.1). It is bounded 0..100 by CHECK, and the connector additionally refuses to auto-apply any run with `fields_failed > 0`.",
           "engine_requirement": null
         },
         {
@@ -29509,7 +29509,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "When the link was created. Server-stamped.",
+          "meaning": "When the connection was made.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -29541,7 +29541,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "When the link was revoked, or NULL. With `status_detail`, the revocation is a record rather than a disappearance.",
+          "meaning": "When the connection was closed. Empty while it is open.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -29573,7 +29573,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "A cron expression for scheduled syncs, or NULL for manual-only. Read by the pg_cron sweep and by any external scheduler driving the same RPC.",
+          "meaning": "Times at which a sync should start by itself, as a cron expression. Empty means only when a person asks. The times are not evaluated yet, and no screen sets them.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -29605,7 +29605,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Whether the schedule is live. Two fields rather than one because a paused schedule must not lose its expression — turning sync off and on again should not require retyping the cron.",
+          "meaning": "Whether the schedule is switched on. A paused schedule keeps its times.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -46111,5 +46111,5 @@
   },
   "orphans": [],
   "phantom_tables": [],
-  "contract_version": "98424c251d10"
+  "contract_version": "d5c3db6e1d62"
 }

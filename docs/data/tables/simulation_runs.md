@@ -707,6 +707,6 @@ How `calendar_start` was recorded: 'dispatch' (stamped at insert) or 'backfill' 
 
 ---
 
-*Generated from data contract `98424c251d10`, engine `0.8.3`,
+*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
 sidecar `supabase/contract/simulation_runs.contract.yaml`, table created by `20260607121406_fcbd47e9-93de-4b3b-988f-7f4718159c91.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

@@ -239,7 +239,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Staged rows whose live counterpart exists and differs.
+      Staged rows whose live counterpart exists and differs. For a connector run it
+      counts every product that is already there, because no values are compared.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -266,7 +267,7 @@ fields:
     unit_source: none
     meaning: >-
       Rows present in the live table under this source and absent from the
-      pull — `diff_state = removed_upstream`. Never promoted by the connector:
+      pull (`diff_state = removed_upstream`). Never promoted by the connector:
       a source dropping a row is not authority to delete the project's row.
       ALWAYS 0 FOR A FILE RUN, and that zero is a statement rather than a
       measurement: a connector pull speaks for the whole source, a CSV speaks
@@ -350,10 +351,9 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Source fields the source did not provide, left null for the project's
-      defaults to fill at promotion. This is the count that drives the amber
-      badge — a defaulted field is a substitution and §5 T2 says it is visible
-      at the point of display.
+      Fields of a connector run that the other system left empty. They stay empty in
+      the staged row. The promotion of a connector run writes only the code and the
+      name of a product, so nothing is filled in for them.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -410,10 +410,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Who approved the promotion, in `auth.users`. NULL when the link's
-      auto-apply threshold promoted it, and that NULL is the one D36 is about:
-      an automatic promotion has no actor and says so rather than borrowing
-      one.
+      Who approved the promotion. For a connector run that applied itself, the person
+      who created the connection.
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []

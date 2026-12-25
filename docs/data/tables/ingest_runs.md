@@ -84,16 +84,16 @@ that gap is defect D21. A dash means the column has no CSV origin.
 | `status` | — | `text` | — | — | running, staged, applied, failed or skipped. `staged` is the state that matters: rows are in tier 1 and a human has not approved them. Nothing reaches tier 2 before `applied`. |
 | `rows_fetched` | — | `jsonb` | — | — | Row counts pulled from the source, per entity — {"products": 1007, "bom_versions": 25}. What the source OFFERED, which is not what was staged and not what was promoted. |
 | `rows_new` | — | `integer` | — | — | Staged rows the diff classified as new: no live row carries this source identifier yet. For a file run this is `ingest_diff_run`'s count of rows whose natural key is absent from the tier-2 table, and it excludes the rows a later line of the same file superseded. |
-| `rows_changed` | — | `integer` | — | — | Staged rows whose live counterpart exists and differs. |
+| `rows_changed` | — | `integer` | — | — | Staged rows whose live counterpart exists and differs. For a connector run it counts every product that is already there, because no values are compared. |
 | `rows_unchanged` | — | `integer` | — | — | Staged rows identical to their live counterpart. Counted rather than dropped: 'nothing changed' is a result, and a report that omits it cannot be distinguished from one that failed. |
-| `rows_removed` | — | `integer` | — | — | Rows present in the live table under this source and absent from the pull — `diff_state = removed_upstream`. Never promoted by the connector: a source dropping a row is not authority to delete the project's row. ALWAYS 0 FOR A FILE RUN, and that zero is a statement rather than a measurement: a connector pull speaks for the whole source, a CSV speaks only for the rows it contains, so an upload can never mark anything removed. The review screen says so in those words rather than rendering the zero (§5 T1). |
+| `rows_removed` | — | `integer` | — | — | Rows present in the live table under this source and absent from the pull (`diff_state = removed_upstream`). Never promoted by the connector: a source dropping a row is not authority to delete the project's row. ALWAYS 0 FOR A FILE RUN, and that zero is a statement rather than a measurement: a connector pull speaks for the whole source, a CSV speaks only for the rows it contains, so an upload can never mark anything removed. The review screen says so in those words rather than rendering the zero (§5 T1). |
 | `mapping_warnings` | — | `jsonb` | — | — | The per-field mapping report: [{level, entity, field, reason}], the same shape as `simulation_runs.mapping_warnings` and scsim's MappingWarning, so MappingWarningsCard renders it unmodified. |
 | `fields_mapped` | — | `integer` | — | — | Source fields that landed in a staged column with a value. |
-| `fields_defaulted` | — | `integer` | — | — | Source fields the source did not provide, left null for the project's defaults to fill at promotion. This is the count that drives the amber badge — a defaulted field is a substitution and §5 T2 says it is visible at the point of display. |
+| `fields_defaulted` | — | `integer` | — | — | Fields of a connector run that the other system left empty. They stay empty in the staged row. The promotion of a connector run writes only the code and the name of a product, so nothing is filled in for them. |
 | `fields_failed` | — | `integer` | — | — | Source fields that could not be mapped at all. A run with any failure never auto-applies, whatever the link's threshold says. |
 | `diff_summary` | — | `jsonb` | — | — | The rendered diff the review UI reads, kept until the run is applied or rejected. WP 3.4 builds that screen; the column is the connector's own and predates it. |
 | `applied_at` | — | `timestamp with time zone` | — | — | When the staged rows were promoted to tier 2. NULL for every run that has not been approved — which is most of them, by design. |
-| `applied_by_user_id` | — | `uuid` | — | — | Who approved the promotion, in `auth.users`. NULL when the link's auto-apply threshold promoted it, and that NULL is the one D36 is about: an automatic promotion has no actor and says so rather than borrowing one. |
+| `applied_by_user_id` | — | `uuid` | — | — | Who approved the promotion. For a connector run that applied itself, the person who created the connection. |
 | `error_detail` | — | `text` | — | — | Why a failed run failed, in the source's own words. Kept verbatim: a paraphrased error is a second source for a fact that already had one. |
 | `created_at` | — | `timestamp with time zone` | — | — | When the run opened. Server-stamped. |
 | `project_id` | — | `uuid` | — | — | The project this run ingests into. Added in WP 3.1 and NOT NULL: it is what the RLS policy reads, so a run is governed by the project it writes to rather than by the credential it happened to use. |
@@ -220,7 +220,7 @@ Staged rows the diff classified as new: no live row carries this source identifi
 
 ### `rows_changed`
 
-Staged rows whose live counterpart exists and differs.
+Staged rows whose live counterpart exists and differs. For a connector run it counts every product that is already there, because no values are compared.
 
 | | |
 |---|---|
@@ -248,7 +248,7 @@ Staged rows identical to their live counterpart. Counted rather than dropped: 'n
 
 ### `rows_removed`
 
-Rows present in the live table under this source and absent from the pull — `diff_state = removed_upstream`. Never promoted by the connector: a source dropping a row is not authority to delete the project's row. ALWAYS 0 FOR A FILE RUN, and that zero is a statement rather than a measurement: a connector pull speaks for the whole source, a CSV speaks only for the rows it contains, so an upload can never mark anything removed. The review screen says so in those words rather than rendering the zero (§5 T1).
+Rows present in the live table under this source and absent from the pull (`diff_state = removed_upstream`). Never promoted by the connector: a source dropping a row is not authority to delete the project's row. ALWAYS 0 FOR A FILE RUN, and that zero is a statement rather than a measurement: a connector pull speaks for the whole source, a CSV speaks only for the rows it contains, so an upload can never mark anything removed. The review screen says so in those words rather than rendering the zero (§5 T1).
 
 | | |
 |---|---|
@@ -292,7 +292,7 @@ Source fields that landed in a staged column with a value.
 
 ### `fields_defaulted`
 
-Source fields the source did not provide, left null for the project's defaults to fill at promotion. This is the count that drives the amber badge — a defaulted field is a substitution and §5 T2 says it is visible at the point of display.
+Fields of a connector run that the other system left empty. They stay empty in the staged row. The promotion of a connector run writes only the code and the name of a product, so nothing is filled in for them.
 
 | | |
 |---|---|
@@ -352,7 +352,7 @@ is about the column and not only about the table.
 
 ### `applied_by_user_id`
 
-Who approved the promotion, in `auth.users`. NULL when the link's auto-apply threshold promoted it, and that NULL is the one D36 is about: an automatic promotion has no actor and says so rather than borrowing one.
+Who approved the promotion. For a connector run that applied itself, the person who created the connection.
 
 | | |
 |---|---|
@@ -472,6 +472,6 @@ Staged rows that a LATER line of the same file repeats on the natural key. The p
 
 ---
 
-*Generated from data contract `98424c251d10`, engine `0.8.3`,
+*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`,
 sidecar `supabase/contract/ingest_runs.contract.yaml`, table created by `20260829120000_erp_connector_phase1_2.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

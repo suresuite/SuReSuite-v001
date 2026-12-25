@@ -70,6 +70,7 @@ export default function Guide() { return <>
   />
   <P>You may send them in any order. The upload does not compare one file with another. If a code is spelled S-BOARD in one file and SBOARD in the other, both files are accepted, and the gap shows up later on the Policies page. So keep codes identical, capital letters included.</P>
   <P>Two more files are optional: the <DocLink to="node-list">Node List</DocLink> puts places on a map, and the <DocLink to="deep-tier-nodes">deep-tier files</DocLink> describe the companies behind your suppliers. Both are stored at once, without a review.</P>
+  <P>Is your data in an ERP system? <DocLink to="connecting-erp#which-list">Which list goes into which file</DocLink>.</P>
 </Section>
 
 <Section id="file-format" title="How the file must look">

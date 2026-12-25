@@ -34,7 +34,7 @@
    "source": "docs",
    "title": "What SuReSuite is — What it is not",
    "ref": "/docs/what-suresuite-is#what-it-is-not",
-   "text": "SuReSuite supports experiments and decision review. It does not place operational orders. The engine advances in weekly steps around one focal production stage; it does not simulate every upstream company or individual factory operation shown in a graph. The engine is the software that calculates outcomes. Optional connectors can import data from business systems, so check how your project is connected. Read this before you rely on a number Every model leaves things out, and a manual that does not say which things is asking for a trust it has not earned. The omissions are listed on Known limits — one page, near the front, on purpose."
+   "text": "SuReSuite supports experiments and decision review. It does not place operational orders. The engine advances in weekly steps around one focal production stage; it does not simulate every upstream company or individual factory operation shown in a graph. The engine is the software that calculates outcomes. SuReSuite cannot read your ERP system yet: you upload CSV files. Read this before you rely on a number Every model leaves things out, and a manual that does not say which things is asking for a trust it has not earned. The omissions are listed on Known limits — one page, near the front, on purpose."
   },
   {
    "id": "docs/what-suresuite-is#accurate",
@@ -405,7 +405,7 @@
    "source": "docs",
    "title": "The data model at a glance — Tier G",
    "ref": "/docs/data-model#tier-g",
-   "text": "governance — identity, capability, delegation, audit 18 tables Tables in tier G Table One row is Reference approved_users 19 columns One person who may sign in. — audit_logs 14 columns One entry of the audit log: something an administrator did ( admin ), a change of stored data ( data ), or a sign-in or an export ( access ). — capabilities 7 columns One thing a user may or may not be permitted to do — a page they may open or a feature they may use. — delegation_grants 9 columns One temporary, subtractive grant of project access from one person to another. — docs_faq 11 columns One question and its prepared answer, shown on the manual's Questions & answers page. — docs_section_releases 4 columns One section of the /docs manual and who may read it. — org_capabilities 5 columns One grant or denial, for one org_id and one capability. — organization_members 6 columns One person in one organization, and their role there. — organizations 18 columns One organization: the group of people who share projects. Organizations and members password_reset_requests 6 columns One \"Forgot password?\" request for one account, from the moment the person asks until a super admin resets the password or dismisses the request . — project_erp_links 15 columns One authorized link between one project and one company in one external system: project ownership proved on this side, company membership proved on…"
+   "text": "governance — identity, capability, delegation, audit 18 tables Tables in tier G Table One row is Reference approved_users 19 columns One person who may sign in. — audit_logs 14 columns One entry of the audit log: something an administrator did ( admin ), a change of stored data ( data ), or a sign-in or an export ( access ). — capabilities 7 columns One thing a user may or may not be permitted to do — a page they may open or a feature they may use. — delegation_grants 9 columns One temporary, subtractive grant of project access from one person to another. — docs_faq 11 columns One question and its prepared answer, shown on the manual's Questions & answers page. — docs_section_releases 4 columns One section of the /docs manual and who may read it. — org_capabilities 5 columns One grant or denial, for one org_id and one capability. — organization_members 6 columns One person in one organization, and their role there. — organizations 18 columns One organization: the group of people who share projects. Organizations and members password_reset_requests 6 columns One \"Forgot password?\" request for one account, from the moment the person asks until a super admin resets the password or dismisses the request . — project_erp_links 15 columns One connection between one project and one company in another system. — project_members 8 columns One person's standing on one project. — project_r…"
   },
   {
    "id": "docs/data-model#tier-reference",
@@ -426,7 +426,7 @@
    "source": "docs",
    "title": "The data model at a glance — Looking for a specific column?",
    "ref": "/docs/data-model#the-detailed-index",
-   "text": "This page is the map. The detailed index — every column of every described table, with its type, unit and constraints — is All tables , and Field index lists every field alphabetically. Start there for a field definition, unit or constraint. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "This page is the map. The detailed index — every column of every described table, with its type, unit and constraints — is All tables , and Field index lists every field alphabetically. Start there for a field definition, unit or constraint. Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/your-first-project",
@@ -615,7 +615,7 @@
    "source": "docs",
    "title": "Uploading data — Which files you need",
    "ref": "/docs/uploading-data#dependencies",
-   "text": "Three files make the chain and are required: BOM, Inbound and Outbound. The four lists add prices, stock and capacities. Without them a run still works, but with assumed values. What each file says, and what a run does without it. File What it says Without it BOM How much of each material goes into a product No run is possible Inbound Who delivers each material, at what price, in how many weeks No run is possible Outbound Who buys each product, and how much There is no demand Products Price, weekly capacity, how demand varies Price and demand come from Outbound; the capacity is assumed Materials Cost, stock, smallest order Cost comes from the inbound price; stock is assumed Suppliers How much a supplier can deliver per week Unlimited, so a partial capacity cut cannot be tested Customers Who is served first Nobody has priority You may send them in any order. The upload does not compare one file with another. If a code is spelled S-BOARD in one file and SBOARD in the other, both files are accepted, and the gap shows up later on the Policies page. So keep codes identical, capital letters included. Two more files are optional: the Node List puts places on a map, and the deep-tier files describe the companies behind your suppliers. Both are stored at once, without a review."
+   "text": "Three files make the chain and are required: BOM, Inbound and Outbound. The four lists add prices, stock and capacities. Without them a run still works, but with assumed values. What each file says, and what a run does without it. File What it says Without it BOM How much of each material goes into a product No run is possible Inbound Who delivers each material, at what price, in how many weeks No run is possible Outbound Who buys each product, and how much There is no demand Products Price, weekly capacity, how demand varies Price and demand come from Outbound; the capacity is assumed Materials Cost, stock, smallest order Cost comes from the inbound price; stock is assumed Suppliers How much a supplier can deliver per week Unlimited, so a partial capacity cut cannot be tested Customers Who is served first Nobody has priority You may send them in any order. The upload does not compare one file with another. If a code is spelled S-BOARD in one file and SBOARD in the other, both files are accepted, and the gap shows up later on the Policies page. So keep codes identical, capital letters included. Two more files are optional: the Node List puts places on a map, and the deep-tier files describe the companies behind your suppliers. Both are stored at once, without a review. Is your data in an ERP system? Which list goes into which file ."
   },
   {
    "id": "docs/uploading-data#file-format",
@@ -951,7 +951,7 @@
    "source": "docs",
    "title": "BOM — single level — For technical readers",
    "ref": "/docs/bom-single-level#database-rules",
-   "text": "You do not need this part to fill in the file. The rows are stored in the database table bom_single_level . What the engine calls each column Column Type Engine name What happens to the value product_id text datamap.py::build_project_data -> BomArc.product_id used as typed, without spaces at the ends. material_id text datamap.py::build_project_data -> BomArc.material_id used as typed, without spaces at the ends. consumption_rate numeric datamap.py::build_project_data -> BomArc.consumption_rate a rate of 0 is read as 1.0. The 7 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this line belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. ingest_run_id The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. source_row_id The line of the uploaded file this row came from. Blank when that upload was deleted. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this pag…"
+   "text": "You do not need this part to fill in the file. The rows are stored in the database table bom_single_level . What the engine calls each column Column Type Engine name What happens to the value product_id text datamap.py::build_project_data -> BomArc.product_id used as typed, without spaces at the ends. material_id text datamap.py::build_project_data -> BomArc.material_id used as typed, without spaces at the ends. consumption_rate numeric datamap.py::build_project_data -> BomArc.consumption_rate a rate of 0 is read as 1.0. The 7 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this line belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. ingest_run_id The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. source_row_id The line of the uploaded file this row came from. Blank when that upload was deleted. Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this pag…"
   },
   {
    "id": "docs/bom-multi-level",
@@ -1441,7 +1441,7 @@
    "source": "docs",
    "title": "Deep-Tier Edges — For technical readers",
    "ref": "/docs/deep-tier-edges#database-rules",
-   "text": "You do not need this part to fill in the file. The rows are stored in the database table network_edges . The 8 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this connection belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. organization The name of the organization the project belongs to. It is only shown. created_by The account that added the row. uploaded_by The account that uploaded the row. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "You do not need this part to fill in the file. The rows are stored in the database table network_edges . The 8 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this connection belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. organization The name of the organization the project belongs to. It is only shown. created_by The account that added the row. uploaded_by The account that uploaded the row. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/multi-tier-suppliers",
@@ -1469,7 +1469,7 @@
    "source": "docs",
    "title": "Multi-Tier Suppliers — Next",
    "ref": "/docs/multi-tier-suppliers#related",
-   "text": "Deep-Tier Nodes The companies behind your direct suppliers, one row each. Firm-Level Network The companies behind your direct suppliers, and how they are connected. The page needs two extra files, and no simulation reads them. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Deep-Tier Nodes The companies behind your direct suppliers, one row each. Firm-Level Network The companies behind your direct suppliers, and how they are connected. The page needs two extra files, and no simulation reads them. Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/units-and-time-periods",
@@ -1525,7 +1525,7 @@
    "source": "docs",
    "title": "Units and time periods — Next",
    "ref": "/docs/units-and-time-periods#related",
-   "text": "Uploading data How a CSV gets into your project, how the file must look, and what each refusal means. Units & conventions Every unit the system uses, and the one place it is defined. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Uploading data How a CSV gets into your project, how the file must look, and what each refusal means. Units & conventions Every unit the system uses, and the one place it is defined. Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/supply-chain-data",
@@ -1651,7 +1651,7 @@
    "source": "docs",
    "title": "Network Summary — For technical readers",
    "ref": "/docs/network-summary#database-rules",
-   "text": "You do not need this part to use the application. The rows are stored in the database table network_summary . All 13 columns and what they hold id The row's internal number. It means nothing outside the system. project_id The project this row belongs to. plant_name The name of the project's plant. organization The name of the organization the project belongs to. It is only shown. created_by The account that wrote the row. uploaded_by The account that wrote the row. created_at When the row was written. updated_at When the row last changed. nodes_count How many companies the network holds. edges_count How many links the network holds. tiers_data How many companies there are at each depth. computed_from_hash The fingerprint of the project data the numbers were counted from. computed_at When the numbers were counted. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "You do not need this part to use the application. The rows are stored in the database table network_summary . All 13 columns and what they hold id The row's internal number. It means nothing outside the system. project_id The project this row belongs to. plant_name The name of the project's plant. organization The name of the organization the project belongs to. It is only shown. created_by The account that wrote the row. uploaded_by The account that wrote the row. created_at When the row was written. updated_at When the row last changed. nodes_count How many companies the network holds. edges_count How many links the network holds. tiers_data How many companies there are at each depth. computed_from_hash The fingerprint of the project data the numbers were counted from. computed_at When the numbers were counted. Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/dataset-versions",
@@ -3198,7 +3198,7 @@
    "source": "docs",
    "title": "Network science metrics — Next",
    "ref": "/docs/network-science-metrics#related",
-   "text": "Disruptions A disruption is something that goes wrong in a run: a supplier or your plant delivers late, or less, for some weeks. Stress tests A stress test is a scenario with the disruption already filled in. Two of the seven work at the moment; the other five you build by hand in a few minutes. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Disruptions A disruption is something that goes wrong in a run: a supplier or your plant delivers late, or less, for some weeks. Stress tests A stress test is a scenario with the disruption already filled in. Two of the seven work at the moment; the other five you build by hand in a few minutes. Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/ai-assistant",
@@ -3275,7 +3275,7 @@
    "source": "docs",
    "title": "The AI assistant — Next",
    "ref": "/docs/ai-assistant#related",
-   "text": "Plans and proposals The assistant prepares simulation runs on a card. You read the card and approve or reject it. Recovery playbooks A response is what you do when something goes wrong: order elsewhere, hold more stock, work overtime. This page shows which one helps against what. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Plans and proposals The assistant prepares simulation runs on a card. You read the card and approve or reject it. Recovery playbooks A response is what you do when something goes wrong: order elsewhere, hold more stock, work overtime. This page shows which one helps against what. Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/plans-and-proposals",
@@ -3345,7 +3345,7 @@
    "source": "docs",
    "title": "Plans and proposals — Next",
    "ref": "/docs/plans-and-proposals#related",
-   "text": "Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Recovery playbooks A response is what you do when something goes wrong: order elsewhere, hold more stock, work overtime. This page shows which one helps against what. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Recovery playbooks A response is what you do when something goes wrong: order elsewhere, hold more stock, work overtime. This page shows which one helps against what. Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/project-memory",
@@ -3401,7 +3401,7 @@
    "source": "docs",
    "title": "Project memory — Next",
    "ref": "/docs/project-memory#related",
-   "text": "The AI assistant Ask about your project in plain words. The assistant answers from your data and your finished runs, and it runs nothing until you approve. Who can see your data On the screens, only your organization. Behind the screens, part of the data is not protected. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "The AI assistant Ask about your project in plain words. The assistant answers from your data and your finished runs, and it runs nothing until you approve. Who can see your data On the screens, only your organization. Behind the screens, part of the data is not protected. Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/models-budgets-limits",
@@ -3471,112 +3471,140 @@
    "source": "docs",
    "title": "Connecting an ERP / MRP system",
    "ref": "/docs/connecting-erp",
-   "text": "Connecting an ERP / MRP system Linking a project to a system of record, so the data comes to you."
+   "text": "Connecting an ERP / MRP system SuReSuite cannot read your ERP system yet. Export lists from it and upload them as CSV files."
   },
   {
    "id": "docs/connecting-erp#what-a-link-is",
    "source": "docs",
-   "title": "Connecting an ERP / MRP system — What a link is",
+   "title": "Connecting an ERP / MRP system — Bring your ERP data in today",
    "ref": "/docs/connecting-erp#what-a-link-is",
-   "text": "A standing permission to read from your system, attached to one project. Once linked, a sync can be requested: the rows arrive into staging, diffed against what you already have, and wait for somebody to approve — unless the link's own auto-apply threshold lets them through. Reviewing and applying a sync is that half, and it is where the threshold's consequences are. One system is supported today and it brings across products. Your other tables — lanes, bills of materials, materials, suppliers, the deep-tier network — are files whether or not a link exists. CSV or connector sets out what that means for how you build a model. A link belongs to one project. Connecting a system does not connect it to your organization, and a second project needs its own link — which is deliberate: a connector that silently spanned projects would put one project's data in another."
+   "text": "An ERP or MRP system is the software in which your company books purchases, stock, production and sales. SuReSuite has no connection to one yet, so the way in is a file for each list. 1 Export the lists your ERP system Export the lists below for one plant. Begin with the first three. They describe the chain, and a run needs them. 2 Use our column names spreadsheet Open the template of the file and copy its first line. Rename your columns to match. Extra columns can stay: they are kept with the file and not used. 3 Save as CSV and upload Project Manager › Upload Send one file after the other. Uploading data shows every click. You should see a review with the number of new, changed and unchanged rows, before anything is stored."
+  },
+  {
+   "id": "docs/connecting-erp#which-list",
+   "source": "docs",
+   "title": "Connecting an ERP / MRP system — Which list goes into which file",
+   "ref": "/docs/connecting-erp#which-list",
+   "text": "Bills of materials BOM : which material goes into which product, and how many pieces. Purchase prices and delivery times Inbound : who delivers which material, how much you buy, how long a delivery takes, and the price. Sales Outbound : which customer buys which product, how much, how long the delivery takes, and the price. Finished products Products : the price, how many the plant can make in a week, and how demand varies. Purchased materials Materials : the cost, the stock on hand and the smallest order. Suppliers Suppliers : how much each one can deliver in a week. Customers Customers : who is served first when there is not enough. Two values matter for a simulation and may not be in your ERP system. Ask the supplier how much it can deliver in a week. Calculate how demand varies from the sales of past weeks: divide the standard deviation by the average ( coefficient of variation )."
+  },
+  {
+   "id": "docs/connecting-erp#traps",
+   "source": "docs",
+   "title": "Connecting an ERP / MRP system — What goes wrong with ERP exports",
+   "ref": "/docs/connecting-erp#traps",
+   "text": "Codes have lost the zeros in front A spreadsheet turns 000123 into 123. Import that column as text. An item must have the same code in every file, otherwise SuReSuite sees two items. The amounts are totals of a year Keep the total in volume and write year in time_unit . The upload turns it into an amount per week. Twelve thousand is written 12.000 It is read as 12, without a message. Remove the separators first: How the file must look . The export holds several plants Keep the rows of one plant. A project is one plant; the next plant is a second project . The bills of materials have several levels Decide before the first upload whether you need the levels: Two answers to settle first . “\"P-OLD\" has no products.bom — required by the engine.” The product list holds a product without a bill of materials, for example one you no longer make. One such product stops every run. Send only products that have a bill of materials."
+  },
+  {
+   "id": "docs/connecting-erp#keep-current",
+   "source": "docs",
+   "title": "Connecting an ERP / MRP system — Keep the data current",
+   "ref": "/docs/connecting-erp#keep-current",
+   "text": "Export and upload the same files again when something has changed. Rows with the same codes are updated, and rows that are missing in the new file stay: see Uploading the same file again . You cannot automate this step, because the Developer API has no address for uploading data."
   },
   {
    "id": "docs/connecting-erp#columns",
    "source": "docs",
-   "title": "Connecting an ERP / MRP system — Every column",
+   "title": "Connecting an ERP / MRP system — The card “Connect a data source”",
    "ref": "/docs/connecting-erp#columns",
-   "text": "id uuid Surrogate key. The link's identity for every run that used it. project_id uuid The SuReSuite project this link feeds. One side of the two-sided grant. external_system text Which external system — orbit-mrp is the only value any code writes. Free text, not CHECK-constrained, and that is the one place this table still assumes a single vendor: ingest_runs.source_kind is the closed vocabulary WP 3.1 added, and it is the one a reader should trust. external_company_id text The company/tenant identifier IN THE EXTERNAL SYSTEM. Part of the natural key with the project and the system: one project may link one company of one system exactly once. external_company_name text The company's display name, cached for the picker and refreshed on each sync. A LABEL and never a key (G1) — the id above is what the grant is about. linked_by_user_id uuid The person whose own OAuth consent proved membership of that company, in auth.users . NOT NULL because the link IS that proof: there is no way to create one from a hand-typed company id, and an unattributed link would be a credential with no owner. external_oauth_token_ref text The NAME of a secret in Supabase Vault, never a token. get_erp_oauth_token(p_ref) resolves it and is granted to service_role only, so a browser session cannot read the credential even though it can read this row. status text active, needs_attention or revoked. A sync …"
-  },
-  {
-   "id": "docs/connecting-erp#database-rules",
-   "source": "docs",
-   "title": "Connecting an ERP / MRP system — Rules the database enforces",
-   "ref": "/docs/connecting-erp#database-rules",
-   "text": "The database checks these on every write, whoever makes it. A row that breaks one is refused. CHECK (status IN ('active', 'needs_attention', 'revoked')) CHECK (auto_apply_threshold_pct >= 0 AND auto_apply_threshold_pct <= 100)"
+   "text": "You find it in Project Manager below the stored rows, after you click View data . It is the beginning of a connector to one system, orbit-mrp. The button Connect orbit-mrp only answers “VITE_ORBIT_MRP_BASE_URL is not configured for this environment”. Nothing is wrong with your project, and you can ignore the card. If you decide about systems in your company, read what the connector would do: Reviewing and applying a sync ."
   },
   {
    "id": "docs/connecting-erp#related",
    "source": "docs",
-   "title": "Connecting an ERP / MRP system — Related",
+   "title": "Connecting an ERP / MRP system — Next",
    "ref": "/docs/connecting-erp#related",
-   "text": "Reviewing and applying a sync · CSV or connector · Uploading data · Who can see your data Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Uploading data How a CSV gets into your project, how the file must look, and what each refusal means. Verify your inputs Before a run the application checks your data. A red finding stops the run, an amber one only warns. This page shows how to clear each of them."
   },
   {
    "id": "docs/reviewing-a-sync",
    "source": "docs",
    "title": "Reviewing and applying a sync",
    "ref": "/docs/reviewing-a-sync",
-   "text": "Reviewing and applying a sync Seeing exactly what would change, before any of it does. Read this first: an ERP sync is not the CSV path with a different front door The review screen, the run record and the role check below are shared. What is not shared is the promotion: an ERP sync stages into its own table and is applied by its own function, which does not re-diff and does not take the contract's column rules with it. Three consequences, and each has its own box further down: a link can apply itself with nobody looking; the run's diff counts do not mean what the same words mean on an upload; and only two fields of a product actually cross."
+   "text": "Reviewing and applying a sync No sync can run yet. This page says what the connector would read and write, for whoever decides about it."
   },
   {
    "id": "docs/reviewing-a-sync#the-shape",
    "source": "docs",
-   "title": "Reviewing and applying a sync — The shape of a sync",
+   "title": "Reviewing and applying a sync — Why no sync can run",
    "ref": "/docs/reviewing-a-sync#the-shape",
-   "text": "A sync fetches, stages and diffs before anything changes. Whether a person approves it is a setting. Rows are fetched from the connected system, mapped into staged rows, and held with a diff against what you already have. Applying is a separate act — and it is the person with the review screen open, unless the link carries an auto-apply threshold. The review screen, the run record and the warnings are the same ones an upload produces, which is why the two feel alike. The rules underneath are not the same, and the sections below say where they part. A link with an auto-apply threshold does not wait for you When a link has a threshold above zero and a sync's change is small relative to the live table — and nothing failed to map — the run applies itself . No review screen is opened and no approval is given at the time. It is attributed rather than anonymous: the write records the person who created the link and set the threshold, because that is when the authorisation happened. The run records that it was triggered automatically rather than by somebody present. Set the threshold to zero if you want every sync reviewed. A link whose creator has no recorded identity cannot auto-apply at all — the promotion refuses an unattributed write, and the run is left staged for a person instead, with the reason on the run."
+   "text": "A sync is one transfer of data from another system. A connector to one system, orbit-mrp, has been written, but three things are missing: The part of the connector that runs on the server is not published. The address of an orbit-mrp system is not set. The server wants to know who is signed in, and the application does not tell it yet. So no connection could be saved. Do you want to check a file before it changes your data? That works today: Read the review ."
   },
   {
    "id": "docs/reviewing-a-sync#the-run",
    "source": "docs",
-   "title": "Reviewing and applying a sync — A run is the unit you approve",
+   "title": "Reviewing and applying a sync — What a sync would do",
    "ref": "/docs/reviewing-a-sync#the-run",
-   "text": "Rows belong to a run , and approval is a decision about the run rather than about a row. So a sync is all-or-nothing: you cannot accept half of it and leave the rest staged, because half a consistent set of rows is not a consistent set of rows. id uuid Surrogate key. Not the grain: a run is identified by what it did, and nothing joins to this except the staging rows and the landed files. link_id uuid The ERP link this run used, or NULL for a source that has none. NULL means 'this source needs no link', never 'the link was lost' — a CSV upload and an API push have no credential to point at. triggered_by text manual or scheduled. A manual run was asked for by a person; a scheduled one was started by the cron sweep against the link's sync_schedule_cron . triggered_by_user_id uuid The person who asked for a manual run, in auth.users . NULL for a scheduled run, where there is no person — stated rather than back-filled to a service account, because 'nobody asked, the schedule did' is the true answer (G4). status text running, staged, applied, failed or skipped. staged is the state that matters: rows are in tier 1 and a human has not approved them. Nothing reaches tier 2 before applied . rows_fetched jsonb Row counts pulled from the source, per entity — {\"products\": 1007, \"bom_versions\": 25}. What the source OFFERED, which is not what was staged and not what was promoted. rows_new in…"
+   "text": "1 Connect You sign in to orbit-mrp with your own account there and choose a company. The connection belongs to one project. 2 Fetch Sync now reads the list of products and puts it aside. The project does not change. 3 Look The card shows how many products are new, changed and removed, and which of their fields were empty. 4 Write Apply sync to this project writes the products into the project."
   },
   {
    "id": "docs/reviewing-a-sync#the-diff",
    "source": "docs",
-   "title": "Reviewing and applying a sync — The diff, and why it is computed twice",
+   "title": "Reviewing and applying a sync — What you would see before you apply",
    "ref": "/docs/reviewing-a-sync#the-diff",
-   "text": "1 At landing Every staged row is compared against what is in your data now, and marked as new, changed or unchanged. 2 On demand Recomputed whenever you open the review, because your data may have moved since the rows landed. 3 Inside the promotion Computed again , in the same transaction that writes. This is the one that counts: the review screen shows a decision, and the promotion verifies the decision still describes what it is about to do. The two answers are cross-checked against each other, and a disagreement raises rather than reporting a promotion that did something else. That is the upload path. An ERP sync's diff is computed once, at landing, and the promotion does not recompute it — so the counts you approve are the counts as they were when the rows arrived. On an ERP sync, “changed” does not mean anything changed The sync's diff asks one question per row: have we seen this external id before? If not it is new ; if so it is changed . No values are compared. So a sync that pulls a completely unmodified catalogue reports every row as changed, and the unchanged count is always zero. Read the number as “rows we already had” rather than as “rows that differ”, and do not use it to decide whether a sync is worth reviewing. This is also what an auto-apply threshold is measured against, so a first sync of a large catalogue will always be far over any sensible threshold and a…"
+   "text": "Only the numbers. The rows themselves are not shown, and the words mean less than on the review of a file: New No product with this orbit-mrp number is in the project. Changed The product is already in the project. No value is compared, so this counts every known product, also when nothing is different. Removed upstream The product is no longer in orbit-mrp. It stays in your project."
+  },
+  {
+   "id": "docs/reviewing-a-sync#what-it-writes",
+   "source": "docs",
+   "title": "Reviewing and applying a sync — What it would write",
+   "ref": "/docs/reviewing-a-sync#what-it-writes",
+   "text": "The code and the name of each product, and nothing else. The code is the article number (SKU). If orbit-mrp has none, its internal number is used. Two products with the same article number become one. Costs, smallest orders and lead times are fetched and put aside, but not written. Bills of materials are not fetched at all. This matters: a product without a bill of materials stops every run . After a sync of a whole product list, no simulation could start until each product has one."
+  },
+  {
+   "id": "docs/reviewing-a-sync#to-settle",
+   "source": "docs",
+   "title": "Reviewing and applying a sync — What to settle before it is switched on",
+   "ref": "/docs/reviewing-a-sync#to-settle",
+   "text": "The first sync closes the connection The server first checks whether the person who connected the project may still use it. It makes this check without naming a person, so the answer is no. Who may apply The card is shown only to people with the right Edit Input Data. The database itself does not check the role; for a file it does. Expiry The stored access to orbit-mrp is not renewed. When it runs out, the connection is closed, and the same company cannot be connected to this project a second time. Record Who created, changed or removed a connection is not written to the audit log. Syncs without a person The database has fields for a schedule and for applying small changes by itself. No screen sets them, and neither works yet: the times in the schedule are ignored, and every product counts as a change, so no change is ever small. Read from the program, not seen in use Nobody can run a sync, so this page describes what the program would do. Test it with made-up data before it touches a real project."
   },
   {
    "id": "docs/reviewing-a-sync#related",
    "source": "docs",
-   "title": "Reviewing and applying a sync — Related",
+   "title": "Reviewing and applying a sync — Next",
    "ref": "/docs/reviewing-a-sync#related",
-   "text": "Connecting an ERP / MRP system · Uploading data · CSV or connector · How your data flows Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "CSV or connector — which to use Use CSV files. The connector cannot be used yet, and it would bring in only the list of products. Uploading data How a CSV gets into your project, how the file must look, and what each refusal means."
+  },
+  {
+   "id": "docs/reviewing-a-sync#database-rules",
+   "source": "docs",
+   "title": "Reviewing and applying a sync — For technical readers",
+   "ref": "/docs/reviewing-a-sync#database-rules",
+   "text": "You do not need this part to use the application. The rows are stored in the database table project_erp_links . All 15 columns and what they hold id The connection's own number. Every sync names the connection it used. project_id The project the connection belongs to. external_system Which other system. orbit-mrp is the only value any code writes. external_company_id The company's identifier in the other system. A project can be connected to one company of one system exactly once, also after that connection was closed. external_company_name The company's name as it was when the connection was made. A sync does not refresh it. A label, never a key. linked_by_user_id The person who made the connection by signing in to the other system. external_oauth_token_ref The name under which the access token is kept in the database's vault, never the token itself. status active, needs_attention or revoked. Before it fetches anything, a sync checks that the person may still use the project and the company, and closes the connection if not. No code writes needs_attention. status_detail Why a connection was closed, for example \"orbit-mrp rejected the stored token (expired or revoked)\" or \"Revoked by user\". last_verified_at When a sync last found that both sides still allow the connection. auto_apply_threshold_pct The largest share of new and changed products, in percent of the products fetche…"
   },
   {
    "id": "docs/csv-vs-connector",
    "source": "docs",
    "title": "CSV or connector — which to use",
    "ref": "/docs/csv-vs-connector",
-   "text": "CSV or connector — which to use The trade-off, stated plainly — including the three things that are not the same. They are not two doors into one room It is tempting to read a connector as “the same upload, automated”. It is not, and the differences all point the same way: the file route is the one with the full set of guarantees behind it."
+   "text": "CSV or connector — which to use Use CSV files. The connector cannot be used yet, and it would bring in only the list of products."
   },
   {
    "id": "docs/csv-vs-connector#what-each-covers",
    "source": "docs",
-   "title": "CSV or connector — which to use — What each one can actually load",
+   "title": "CSV or connector — which to use — The two ways side by side",
    "ref": "/docs/csv-vs-connector#what-each-covers",
-   "text": "The file route loads 11 datasets. The connector loads one. Uploading covers your whole chain — lanes, bills of materials, item masters, the deep-tier network. The ERP connector brings across products , and nothing else. Every other table is a file, whether or not you have a connector configured. So this is not really a choice between two ways of loading your data. It is a choice about one table, made against a background where everything else arrives as a file."
+   "text": "What a connector is written to do, next to what files do today. CSV files Connector Can be used Yes No Brings in The whole chain Code and name of products Before it writes Compares every value Counts the products Runs by itself Never Planned, does not work yet The original Your file is kept Not kept Who may write Checked in the database Checked on the screen only Two kinds of file are stored at once, without a review: the Node List and the deep-tier files . The details about the connector are on Reviewing and applying a sync ."
   },
   {
    "id": "docs/csv-vs-connector#the-trade",
    "source": "docs",
-   "title": "CSV or connector — which to use — The trade",
+   "title": "CSV or connector — which to use — Would a connector replace your files?",
    "ref": "/docs/csv-vs-connector#the-trade",
-   "text": "A file You control exactly what goes in, and you can edit it before it does. Good for a first model, for a one-off study, and for any situation where the data needs judgement applied before it is loaded. It goes stale the moment you export it. A connector The product data comes to you and can be refreshed without anybody exporting anything. Good for a model that is kept current. It carries whatever your system of record carries, including the parts you would have cleaned up by hand."
+   "text": "No, not even when it works. Bills of materials, suppliers, purchase prices, sales and stock would still come as files, because the connector does not fetch them. So plan your work with files, and do not wait for the connector."
   },
   {
-   "id": "docs/csv-vs-connector#what-is-the-same",
+   "id": "docs/csv-vs-connector#a-routine",
    "source": "docs",
-   "title": "CSV or connector — which to use — What is genuinely the same",
-   "ref": "/docs/csv-vs-connector#what-is-the-same",
-   "text": "Both routes stage before they change anything, both produce a run you can look at with a count of new, changed and unchanged rows, and both record what was substituted on the way in as mapping warnings. Neither writes over your tier-2 data without a staged copy existing first. Both also name the person who applied the change, and the tier-2 write records them. For a sync that applied itself, that person is whoever created the link and set the threshold — attribution to who authorised the automation, not to somebody present at the time. The run records which of the two it was."
-  },
-  {
-   "id": "docs/csv-vs-connector#what-is-not",
-   "source": "docs",
-   "title": "CSV or connector — which to use — What is not",
-   "ref": "/docs/csv-vs-connector#what-is-not",
-   "text": "Where the routes diverge Both end in your data, and almost nothing between is shared. The branch with nobody on it is the one to know about. A sync can apply itself, and an upload cannot A link with an auto-apply threshold applies its own run when the change is small relative to the live table and nothing failed to map. That is the setting doing what it says — but it means a connector can change your data with nobody looking at the diff , and an upload never can. Set the threshold to zero if you want every sync reviewed. No file is kept for a sync An upload keeps the bytes you uploaded, so “what exactly did we load in March” is answerable from the file itself. A sync has no file — what it fetched is reconstructed from the staged rows, and only for as long as they are kept. The two paths are different code An upload is parsed and validated from the data contract itself, so a column rule changes in one place and both the uploader and the documentation follow. The sync maps its own fields. They agree today; nothing makes them agree tomorrow. The honest answer for most people is both Connect products if your item master genuinely moves and you have the connector. Upload the rest, and upload the things you decided — which materials are in scope, how the bill of materials is modelled. A model is not a copy of your ERP, and the parts of it that are judgement do not belong in a sync. …"
+   "title": "CSV or connector — which to use — Make the files a routine",
+   "ref": "/docs/csv-vs-connector#a-routine",
+   "text": "Export the same columns every time , in the same order. Then the names of the columns have to be changed only once: copy the first line of your last file. Export all files on the same day. They describe one chain, and codes that are missing in one of them only show up at the check before a run . Name one person who exports and uploads. The data versions show when the data changed, and each run keeps the version it used. Look at your settings again after an upload. A value you typed on the Policies page stays, even if the file now holds a newer one: see which value wins ."
   },
   {
    "id": "docs/csv-vs-connector#related",
    "source": "docs",
-   "title": "CSV or connector — which to use — Related",
+   "title": "CSV or connector — which to use — Next",
    "ref": "/docs/csv-vs-connector#related",
-   "text": "Connecting an ERP / MRP system is how a link is made · Reviewing and applying a sync is the review a threshold can skip · Uploading data is the other route · Products is the one table both can write. Both live on Project Manager . Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Connecting an ERP / MRP system SuReSuite cannot read your ERP system yet. Export lists from it and upload them as CSV files. Uploading data How a CSV gets into your project, how the file must look, and what each refusal means."
   },
   {
    "id": "docs/reading-your-results",
@@ -3723,7 +3751,7 @@
    "source": "docs",
    "title": "KPIs & the Resilience Index — Next",
    "ref": "/docs/kpis-and-resilience-index#related",
-   "text": "Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/per-item-time-series",
@@ -4031,7 +4059,7 @@
    "source": "docs",
    "title": "Engine versions & changes — Next",
    "ref": "/docs/engine-versions#related",
-   "text": "Reproducibility record The list of everything a result depends on, and how somebody else repeats the run from it. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Reproducibility record The list of everything a result depends on, and how somebody else repeats the run from it. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/exporting-and-deleting",
@@ -4073,7 +4101,7 @@
    "source": "docs",
    "title": "Exporting and deleting your data — What goes wrong",
    "ref": "/docs/exporting-and-deleting#what-goes-wrong",
-   "text": "“Could not delete \"…\": … Nothing was deleted.” The middle part names the reason. If it is that you may not delete this project, ask the person who created it. “No answer from the server while deleting …” Look whether the project is still in the list. If it is, nothing was deleted. Try again. Codes of the deleted table still appear in the node list The node list keeps codes that are no longer used. See leftover codes . For technical readers: the tables behind this 56 tables hold rows of a project. 45 follow it through a foreign key with ON DELETE CASCADE. 5 have no such key and are emptied by name in delete_project : disruption_scenarios , network_edges , network_nodes , simulation_results , supply_chain_data_multi_tier . admin_delete_project deletes only the project row, so these keep theirs. 2 lose their link to the project and stay: chat_threads , user_files . 4 are not touched: ai_chat_events , ai_usage_logs , api_request_logs , run_series_orphans . The last one is a list of stored weekly values that the simulation server removes the next time it runs. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "“Could not delete \"…\": … Nothing was deleted.” The middle part names the reason. If it is that you may not delete this project, ask the person who created it. “No answer from the server while deleting …” Look whether the project is still in the list. If it is, nothing was deleted. Try again. Codes of the deleted table still appear in the node list The node list keeps codes that are no longer used. See leftover codes . For technical readers: the tables behind this 56 tables hold rows of a project. 45 follow it through a foreign key with ON DELETE CASCADE. 5 have no such key and are emptied by name in delete_project : disruption_scenarios , network_edges , network_nodes , simulation_results , supply_chain_data_multi_tier . admin_delete_project deletes only the project row, so these keep theirs. 2 lose their link to the project and stay: chat_threads , user_files . 4 are not touched: ai_chat_events , ai_usage_logs , api_request_logs , run_series_orphans . The last one is a list of stored weekly values that the simulation server removes the next time it runs. Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/exporting-and-deleting#related",
@@ -4738,7 +4766,7 @@
    "source": "docs",
    "title": "Endpoints & schemas — Next",
    "ref": "/docs/endpoints-and-schemas#related",
-   "text": "Rate limits & idempotency How often a key may call, and how to repeat a request without a second run. Python library & notebooks Read your data and simulate on your own computer, with a ready-made notebook or your own code. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Rate limits & idempotency How often a key may call, and how to repeat a request without a second run. Python library & notebooks Read your data and simulate on your own computer, with a ready-made notebook or your own code. Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/rate-limits-and-idempotency",
@@ -5186,7 +5214,7 @@
    "source": "docs",
    "title": "All tables — project_erp_links",
    "ref": "/docs/all-tables#project_erp_links",
-   "text": "Tier G data-ingestion 15 columns One authorized link between one project and one company in one external system: project ownership proved on this side, company membership proved on that side by the linking user's own OAuth consent. One link is one credential and one project — never shared, so revoking one project's link cannot be bypassed by a sibling. Columns of project_erp_links Column Type What it means id not uploaded uuid Surrogate key. The link's identity for every run that used it. never empty key project_id not uploaded uuid The SuReSuite project this link feeds. One side of the two-sided grant. required external_system not uploaded text Which external system — orbit-mrp is the only value any code writes. Free text, not CHECK-constrained, and that is the one place this table still assumes a single vendor: ingest_runs.source_kind is the closed vocabulary WP 3.1 added, and it is the one a reader should trust. required external_company_id not uploaded text The company/tenant identifier IN THE EXTERNAL SYSTEM. Part of the natural key with the project and the system: one project may link one company of one system exactly once. required external_company_name not uploaded text The company's display name, cached for the picker and refreshed on each sync. A LABEL and never a key (G1) — the id above is what the grant is about. linked_by_user_id not uploaded uuid The person whose…"
+   "text": "Tier G data-ingestion 15 columns One connection between one project and one company in another system. The connector that writes it is not deployed, so the table is empty. The person who connects proves membership of the company by signing in there. One connection is one stored access and one project, never shared. Columns of project_erp_links Column Type What it means id not uploaded uuid The connection's own number. Every sync names the connection it used. never empty key project_id not uploaded uuid The project the connection belongs to. required external_system not uploaded text Which other system. orbit-mrp is the only value any code writes. required external_company_id not uploaded text The company's identifier in the other system. A project can be connected to one company of one system exactly once, also after that connection was closed. required external_company_name not uploaded text The company's name as it was when the connection was made. A sync does not refresh it. A label, never a key. linked_by_user_id not uploaded uuid The person who made the connection by signing in to the other system. required external_oauth_token_ref not uploaded text The name under which the access token is kept in the database's vault, never the token itself. required status not uploaded text active, needs_attention or revoked. Before it fetches anything, a sync checks that the person may…"
   },
   {
    "id": "docs/all-tables#project_graph_state",
@@ -5403,7 +5431,7 @@
    "source": "docs",
    "title": "All tables — Not yet described",
    "ref": "/docs/all-tables#not-yet-described",
-   "text": "These 17 tables exist and hold real data. What they lack is a description of every column — the thing this page is generated from. Each is listed under the work package that owes it, so the index is complete and true rather than partial and quiet. WP 5.2 17 tables Outside the data spine. These are the AI and public-API control planes: they carry no simulation input, no engine-read field and no user-uploaded value, so a data-contract sidecar would describe machinery rather than the user's data. PLAN.md §6.3 documents them in the manual's sections 14 and 15 instead, and lists several of them explicitly as internal-only. If one ever starts carrying a value a simulation reads, it moves into the contract — that is the test, not the table's age. ai_budgets ai_chat_events ai_model_capabilities ai_models ai_providers ai_usage_logs api_idempotency api_keys api_rate_limits api_request_logs chat_folders chat_messages chat_plans chat_threads project_memory proposals user_files Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "These 17 tables exist and hold real data. What they lack is a description of every column — the thing this page is generated from. Each is listed under the work package that owes it, so the index is complete and true rather than partial and quiet. WP 5.2 17 tables Outside the data spine. These are the AI and public-API control planes: they carry no simulation input, no engine-read field and no user-uploaded value, so a data-contract sidecar would describe machinery rather than the user's data. PLAN.md §6.3 documents them in the manual's sections 14 and 15 instead, and lists several of them explicitly as internal-only. If one ever starts carrying a value a simulation reads, it moves into the contract — that is the test, not the table's age. ai_budgets ai_chat_events ai_model_capabilities ai_models ai_providers ai_usage_logs api_idempotency api_keys api_rate_limits api_request_logs chat_folders chat_messages chat_plans chat_threads project_memory proposals user_files Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/units-and-conventions",
@@ -5445,7 +5473,7 @@
    "source": "docs",
    "title": "Units & conventions — Where this is defined",
    "ref": "/docs/units-and-conventions#where-defined",
-   "text": "supabase/functions/_shared/grading.ts UNIT_DAYS This page imports that object directly rather than copying it, so the table above is the table the software uses — not a description of it. For the narrative difference between a lane's time unit and its lead time, see Units and time periods . Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "supabase/functions/_shared/grading.ts UNIT_DAYS This page imports that object directly rather than copying it, so the table above is the table the software uses — not a description of it. For the narrative difference between a lane's time unit and its lead time, see Units and time periods . Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/glossary",

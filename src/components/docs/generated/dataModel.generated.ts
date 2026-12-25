@@ -25,7 +25,7 @@ export type UndescribedGroup = {
 };
 
 /** The contract version these figures came from. §6.4: a version, never a date. */
-export const CONTRACT_VERSION = "98424c251d10";
+export const CONTRACT_VERSION = "d5c3db6e1d62";
 export const ENGINE_VERSION = "0.8.3";
 export const LAST_MIGRATION = "20261226000001_site_logo_package.sql";
 
@@ -482,7 +482,7 @@ export const TIERS: GlanceTier[] = [
       },
       {
         "table": "project_erp_links",
-        "grain": "One authorized link between one project and one company in one external system: project ownership proved on this side, company membership proved on that side by the linking user's own OAuth consent. One link is one credential and one project — never shared, so revoking one project's link cannot be bypassed by a sibling.",
+        "grain": "One connection between one project and one company in another system. The connector that writes it is not deployed, so the table is empty. The person who connects proves membership of the company by signing in there. One connection is one stored access and one project, never shared.",
         "columns": 15,
         "owner": "data-ingestion"
       },

@@ -60,7 +60,7 @@ with its reason in [`scripts/data-contract/coverage.yaml`](../../../scripts/data
 | [`policy_presets`](policy_presets.md) | 4 | `policy-ui` | 9 | One named policy bundle a user can apply to a project — the DECISION plane's catalog of starting points. A system preset (`is_system`) ships with the product; a user preset belongs to its `owner_id`. |
 | [`policy_versions`](policy_versions.md) | 4 | `policy-ui` | 15 | One saved snapshot of a project's whole policy bundle, with the bundle it replaced and the hash of both. The audit trail of the /policies grid: what the policies WERE at a moment somebody chose to record, which is what makes a simulation result reproducible from the policy side. |
 | [`products`](products.md) | 2 | `data-ingestion` | 30 | One finished product: its price, its capacity, its demand, and how it is fulfilled. |
-| [`project_erp_links`](project_erp_links.md) | G | `data-ingestion` | 15 | One authorized link between one project and one company in one external system: project ownership proved on this side, company membership proved on that side by the linking user's own OAuth consent. One link is one credential and one project — never shared, so revoking one project's link cannot be bypassed by a sibling. |
+| [`project_erp_links`](project_erp_links.md) | G | `data-ingestion` | 15 | One connection between one project and one company in another system. The connector that writes it is not deployed, so the table is empty. The person who connects proves membership of the company by signing in there. One connection is one stored access and one project, never shared. |
 | [`project_graph_state`](project_graph_state.md) | 3 | `analysis` | 13 | One row per project: every hash of the project's LIVE data — the composite `graph_hash`, its two domains and the three levels — stored, so a page that asks "has this project's graph changed?" reads a row instead of rebuilding a snapshot of thirteen tables. A CACHE of a pure function of tier 2, safe to drop: the next read rebuilds it. |
 | [`project_members`](project_members.md) | G | `platform` | 8 | One person's standing on one project. This is the level of access the platform did not have until WP 2.2 — between "in the organization" (sees every project) and "not in it" (sees none). |
 | [`project_role_capabilities`](project_role_capabilities.md) | G | `platform` | 5 | What one project role may do — one row per (project_role, capability). The project layer of the four-layer resolver, shaped exactly like `role_capabilities` so all four layers read the same way. |
@@ -94,4 +94,4 @@ with its reason in [`scripts/data-contract/coverage.yaml`](../../../scripts/data
 
 ---
 
-*Generated from data contract `98424c251d10`, engine `0.8.3`.*
+*Generated from data contract `d5c3db6e1d62`, engine `0.8.3`.*

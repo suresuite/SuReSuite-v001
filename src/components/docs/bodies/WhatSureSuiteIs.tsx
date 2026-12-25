@@ -94,7 +94,7 @@ export default function WhatSureSuiteIs() {
           SuReSuite supports experiments and decision review. It does not place operational orders.
           The engine advances in weekly steps around one focal production stage; it does not
           simulate every upstream company or individual factory operation shown in a graph. The engine is the software that calculates outcomes.
-          Optional connectors can import data from business systems, so check how your project is connected.
+          SuReSuite cannot read your ERP system yet: you upload CSV files.
         </P>
         <Callout tone="limit" title="Read this before you rely on a number">
           <p>
