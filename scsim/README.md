@@ -1,75 +1,65 @@
-# scsim — Resilience-Grade 3-Echelon Supply Chain Simulator
+# scsim, the simulation engine of SuReSuite
 
-The SCSIM engine of the Master Development Plan v2.0: a phase-pipeline,
-vectorized weekly DES that stress-tests supplier/material risk, evaluates
-portfolios of resilience strategies, and measures synergy under common
-random numbers. Operationalizes Nguyen & Ivanov, *"Synergistic Effects of
-Combining Resilience Strategies in Supply Chains."*
+`scsim` simulates a supply chain with suppliers, one plant and customers, week by week. It adds
+disruptions and the strategies that answer them, and measures service, recovery and cost. It is
+a Python package without any connection to the application. The method comes from Nguyen &
+Ivanov, *"Synergistic Effects of Combining Resilience Strategies in Supply Chains."*
 
-**Full documentation: [`docs/`](docs/index.md)** (MkDocs;
-`pip install mkdocs-material && mkdocs serve` here). The reference section
-(policy catalog, variable dictionary, pipeline contract, KPI dictionary) is
-**generated from the code registry** — `python scripts/gen_docs.py`;
-`--check` is the CI gate.
+**Start with [`docs/index.md`](docs/index.md)**: an example you can run, and links to all pages.
 
-## What's inside
+## Install and test
 
-```
-scsim/
-  entities/    Part III variable dictionary (Pydantic-canonical)
-  core/        phase pipeline (PH-00..PH-99), SimContext, engine
-  policies/    plugin registry — 22-policy catalog, 9 implemented ✅
-  disruption/  generalized event injector (LT-extension ✅, capacity cuts)
-  stats/       keyed SeedSequence tree, MSER-5 + Conway, bootstrap
-  kpi/         Part V dictionary + Resilience Index
-  synergy/     CRN portfolio decomposition + breadth ladder
-  stress/      ST-1 ✅ / ST-2 batteries with warm-state snapshots
-  io/          registry export, Parquet/CSV traces, snapshots,
-               legacy sim-worker graph adapter
-```
-
-Implemented (✅) policies: P-P.1 `inventory_control`, P-C.1
-`unmet_demand_handling`, P-S.1 `backup_supplier`, P-S.2
-`proactive_multi_sourcing`, P-P.3 `safety_stock_materials`, P-P.4
-`fg_safety_stock` (MTS), P-P.5 `short_term_capacity`, P-P.9
-`material_allocation` (rolling HiGHS LP), P-T.2 `expedited_shipments`.
-Both fulfillment modes of the CODP run on the same pipeline: MTO and MTS
-(ADR 0001), mixable per product. The 13 planned (🧩) policies register
-full parameter schemas and raise a milestone-pointing error if enabled —
-never a silent no-op.
-
-## Install & test
+Python 3.11 or later. Run these in this folder:
 
 ```bash
-pip install -e ".[io,dev]"     # pyarrow optional (CSV fallback without it)
-pytest                          # ~90 tests, < 30 s
-pytest -m "not slow"            # skip the perf guard
-python scripts/benchmark.py     # Part X targets (--large for the big instance)
+pip install -e ".[io,dev]"
 ```
 
-## Quick example
+```bash
+python -m pytest tests -q
+```
 
-See [docs/index.md](docs/index.md#quickstart). Highlights:
+The tests take two to three minutes. `-m "not slow"` leaves out the speed test. `[io]` adds
+`pyarrow`, so that traces are written as Parquet instead of CSV.
 
-* `run_scenario(scenario)` — replication grid, warm-up detection, KPI
-  aggregation with CIs.
-* `run_st1(scenario)` — the manuscript supplier-outage sweep with
-  per-cell Resilience Index and ρ_s overlay.
-* `run_portfolio_study(...)` + `synergy.decompose(...)` — CRN-paired
-  ΔR/ΔC vs S0 and bootstrap-starred synergy.
-* `io.legacy_graph.from_legacy_graph(graph, policies, ...)` — run an
-  existing SuReSuite sim-worker project on this engine (see
-  `sim-worker/sim_worker/scsim_bridge.py`).
+To read the documentation as a website:
 
-## Determinism contract
+```bash
+pip install mkdocs-material && mkdocs serve
+```
 
-World streams (demand, lead time, hazards) are keyed structurally by
-`(project_seed, model_rep, …)`; every policy draws only from its
-`ctx.rng(policy_id)` child stream keyed by a digest of the policy id —
-adding policy #22 cannot perturb policies #1–21 or the world (tested:
-G-RNG). Golden traces #1–#5 freeze the engine semantics; the pipeline
-schema snapshot (`scsim/pipeline_schema.json`) fails the build on
-accidental contract drift.
+## What is inside
+
+```text
+scsim/
+  entities/    the model: network, disruptions, settings
+  core/        the weekly phases and the engine
+  policies/    the policy catalog, implemented and planned
+  agents/      the coordinating agents (policy P-X.2)
+  disruption/  how a disruption acts
+  stats/       seeds, warm-up detection, bootstrap
+  kpi/         the measures and the Resilience Index
+  synergy/     portfolio studies
+  stress/      the tests ST-1, ST-2 and nexus
+  io/          from project data to a scenario, registry export, traces, saved states
+docs/          the documentation; reference/, releases/ and changelog.md are generated
+scripts/       generators and studies
+tests/
+CHANGELOG.yaml what each version changed
+```
+
+The [policy catalog](docs/reference/policies.md) lists every policy with its settings and says
+which ones are implemented. A planned policy raises an error if you switch it on.
+
+## Three things you can rely on
+
+* **The same seed gives the same result.** All random numbers come from `project_seed`.
+* **A comparison is fair.** Two scenarios with the same seed meet the same demand and the same
+  delays, whatever policies they use ([Statistics](docs/statistics.md)).
+* **A change of behaviour is visible.** Frozen results in `tests/data/golden_digests.json` fail
+  when a number moves, and [`CHANGELOG.yaml`](CHANGELOG.yaml) must then say which and why.
+
+Before you change the engine, read [Extending the engine](docs/extending.md).
 
 ## Copyright, licence and funding
 

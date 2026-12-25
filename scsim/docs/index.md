@@ -1,18 +1,22 @@
-# SCSIM — Resilience-Grade 3-Echelon Supply Chain Simulator
+# SCSIM, the simulation engine of SuReSuite
 
-SCSIM is a discrete-time simulation platform that **stress-tests supplier and
-material risk in a three-echelon network** (suppliers → plant → customers),
-evaluates **portfolios of resilience strategies**, measures **synergy**
-between them under common random numbers, and grounds recommendations in
-disruption duration, supplier sourcing structure, and fulfillment mode.
+SCSIM simulates a supply chain week by week: suppliers deliver materials to one plant, the
+plant builds products, and customers buy them. You add a disruption and the strategies that
+answer it. The engine tells you how much of the demand is still served, how long recovery
+takes, and what the answer costs.
 
-It operationalizes the methodology of *"Synergistic Effects of Combining
-Resilience Strategies in Supply Chains"* (Nguyen & Ivanov). Manuscript
-constructs are the validated core (✅); everything else is a governed
-extension (🧩) that ships through the change-governance tiers in
-[Extending the engine](extending.md).
+These pages are for people who write Python or want to check the method. To use the
+application, read its manual at `/docs`.
+
+The method comes from the paper *"Synergistic Effects of Combining Resilience Strategies in
+Supply Chains"* (Nguyen & Ivanov). The engine has grown since. In the tables, ✅ means
+implemented and 🧩 means planned.
 
 ## Quickstart
+
+One plant builds a widget from resin. Its main supplier fails, and a second supplier and
+express transport help out. Install the engine with `pip install -e ./scsim` from the root of
+the repository, then run:
 
 ```python
 from scsim import (
@@ -39,51 +43,72 @@ scenario = Scenario(
     name="acme outage",
     network=network,
     settings=SimulationSettings(project_seed=42),
-    events=[DisruptionEvent(target_id="acme")],   # start/duration drawn per rep
+    events=[DisruptionEvent(target_id="acme")],   # start and duration are drawn
     policies={"backup_supplier": {}, "expedited_shipments": {}},
 )
 
 result = run_scenario(scenario)
-print(result.aggregates["fill_rate"], result.aggregates["cost_of_resilience"])
+for name in ("fill_rate", "cost_of_resilience"):
+    kpi = result.aggregates[name]
+    print(name, round(kpi["mean"], 4), "±", round(kpi["ci_halfwidth"], 4), "n =", kpi["n"])
 ```
 
-Three higher-level entry points sit on top of `run_scenario`:
+It prints:
 
-| Entry point | Question it answers | Docs |
+```text
+fill_rate 0.995 ± 0.0005 n = 540
+cost_of_resilience 976.1158 ± 67.5718 n = 540
+```
+
+So 99.5% of the demand is served although the main supplier stops for 5 to 10 weeks, and the
+outage costs €976 on average over the 52 weeks that count.
+
+The 540 replications are 30 demand worlds times 18 drawn disruptions, the default. They take
+about 20 seconds. For a first try, set `model_seeds=10, disruption_event_seeds=6` in
+`SimulationSettings`: 60 replications, about 3 seconds. Read
+[Intervals](statistics.md#intervals) before you quote the ± of a run with drawn disruptions.
+
+## Which function to call
+
+| Function | Question it answers | Page |
 |---|---|---|
-| `scsim.stress.run_st1` / `run_st2` | *Which supplier hurts most, under delay vs volume loss?* | [Stress tests](stress-tests.md) |
-| `scsim.core.engine.run_portfolio_study` | *What does each strategy buy me vs doing nothing (ΔR, ΔC, SLA)?* | [Synergy](synergy.md) |
-| `scsim.synergy.decompose` | *Do these strategies reinforce or cannibalize each other?* | [Synergy](synergy.md) |
+| `scsim.core.engine.run_scenario` | What happens in this one scenario? | this page |
+| `scsim.core.engine.run_portfolio_study` | What does each strategy bring, compared with doing nothing? | [Synergy](synergy.md) |
+| `scsim.synergy.decompose` | Do two strategies help each other, or do they overlap? | [Synergy](synergy.md) |
+| `scsim.stress.run_st1`, `run_st2` | Which supplier hurts most, when it stops or when it delivers less? | [Stress tests](stress-tests.md) |
+| `scsim.stress.run_nexus_battery` | Which single supplier or material costs the most sales? | [Stress tests](stress-tests.md#the-nexus-test) |
 
-## How it fits the SuReSuite stack
+## How SuReSuite uses the engine
 
+```text
+Application, API or Python library
+     │   a run = one frozen version of the data + one of the policies + a scenario
+     ▼
+sim-worker on the server, or the browser, or your computer
+     │   scsim.io.from_project_data turns them into a Scenario
+     ▼
+run_scenario
 ```
-Frontend (/simulation-lab, /policies)
-   renders forms from the /scsim/registry payload ONLY
-        │
-Supabase (scenarios, policy bundles, runs)
-        │
-sim-worker (Fly.io)  ──  scsim.io.legacy_graph.from_legacy_graph(...)
-        │                       converts the existing project graph + policy
-        ▼                       dict into a Scenario (notes list every
-scsim engine                    structural approximation)
-```
 
-`scsim.io.registry_export.build_registry()` produces the single JSON payload
-behind the frontend forms, the Zod/Supabase validator codegen, and the
-[generated reference pages](reference/policies.md) — Pydantic is canonical,
-so an undocumented parameter fails the docs CI gate.
+`from_project_data` also returns `warnings`: every value it had to replace, with the reason.
+The application shows them as the engine mapping report. The older
+`scsim.io.legacy_graph.from_legacy_graph` belongs to the retired engine path; do not build on it.
 
-## Map of the documentation
+The description of every policy field has one source, the Pydantic models of the engine.
+`scsim.io.registry_export` writes it as JSON. `scripts/gen_frontend_registry.py` copies that
+JSON to the application, and `scripts/gen_docs.py` makes the
+[reference pages](reference/policies.md) from it. The tests fail when a copy is out of date.
 
-* [Architecture](architecture.md) — the phase pipeline, engine semantics, determinism.
-* [Statistics](statistics.md) — seed tree, CRN, warm-up, bootstrap (Part VIII hard requirements).
-* [KPIs](kpis.md) — definitions and the Resilience Index normalizations.
-* [Stress tests](stress-tests.md) — the ST-1..7 battery.
-* [Synergy](synergy.md) — portfolio decomposition under CRN.
-* [Extending](extending.md) — how to add policies/variables/phases without rewrites.
-* [Performance](performance.md) — targets and the engineering that meets them.
-* [Roadmap](roadmap.md) — milestone status (M1..M8).
-* Reference (generated): [policies](reference/policies.md) ·
-  [variables](reference/variables.md) · [pipeline](reference/pipeline.md) ·
+## The other pages
+
+* [Architecture](architecture.md): what happens in one simulated week.
+* [Statistics](statistics.md): random numbers, warm-up and intervals.
+* [KPIs](kpis.md): how each measure is calculated.
+* [Stress tests](stress-tests.md) and [Synergy](synergy.md): many scenarios at once.
+* [Extending](extending.md): how to add a policy, and which checks it must pass.
+* [Performance](performance.md): how long a run takes.
+* [Roadmap](roadmap.md) and [change record](changelog.md): what is planned, and what each
+  version changed.
+* Reference, generated from the code: [policies](reference/policies.md) ·
+  [variables](reference/variables.md) · [weekly steps](reference/pipeline.md) ·
   [KPIs](reference/kpis.md).

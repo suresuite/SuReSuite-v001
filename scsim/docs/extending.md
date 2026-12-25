@@ -1,67 +1,120 @@
-# Extending the engine (Part IX)
+# Extending the engine
 
-## Change-governance tiers
+To add a policy you write one Python file, register it, regenerate three files, and add a test.
+This page has the steps, and the checks that every change to the engine must pass.
 
-| Tier | Change | Ceremony | Version |
+## Which kind of change is it?
+
+| Tier | Change | What it needs | Version |
 |---|---|---|---|
-| 1 | New policy on EXISTING hooks | plugin file + registry entry + generated docs row (CI-enforced) + 1 validation experiment | none |
-| 2 | New variable / entity field | behavior-neutral default + migration; golden traces stay byte-identical | patch |
-| 3 | New phase or contract change | ADR + pipeline schema snapshot re-frozen (old set archived) + golden traces re-frozen | minor/major |
+| 1 | A new policy that uses the existing phases | the steps below | an amendment to the current entry of the change record |
+| 2 | A new field, or a correction | a default that changes nothing for old scenarios, or a new version that says what changed | patch, if results can change |
+| 3 | A new phase, or a changed contract between phases | a decision record in `docs/adr/`, a new frozen pipeline schema | minor or major |
 
-Results carry `engine_version` (`StatisticsReport`); cross-version
-comparisons must be flagged in any UI, never silent. The pipeline definition
-is schema-snapshotted (`scsim/pipeline_schema.json`); the snapshot test
-fails the build on accidental drift.
+Every result carries `engine_version`. Results of different versions must be marked wherever they
+are shown side by side.
 
-## Tier 1 walkthrough: adding a policy
+## Add a policy
 
-1. **Pick the phases** from the [pipeline contract](reference/pipeline.md).
-   If the existing phases and state keys suffice, it's Tier 1.
-2. **Write the Params model** (subclass `PolicyParams`; every field carries
-   `unit`/`scope`/`notes` via `json_schema_extra` — the registry, frontend
-   forms, and generated docs all read them; `extra="forbid"` makes typos
-   validation errors).
-3. **Write the plugin** (subclass `PolicyPlugin`): ClassVar metadata
-   (`id`, `catalog_ref`, `stage`, `strategy_class`, `constraint_targeted`,
-   `requires_predeployment`, `status`, `summary`), `hooks`, `on_phase`,
-   optional `setup` / `cost_contribution` / `feasibility`. Decorate with
-   `@register_plugin` and import the module in
-   `scsim/policies/registry.py::_ensure_loaded`.
-4. **Respect the contracts** — they are enforced, not advisory:
-   * declare every read/write; the debug write-guard and load-time
-     validation both bite;
-   * if you write a key another hook writes in the same phase, pick a
-     distinct priority and declare a `resolution` rule (see P-P.3 / P-S.1 /
-     P-P.9 for the pattern);
-   * randomness ONLY from `ctx.rng(self.id)` — never `numpy.random`
-     globals, never the world streams. The G-RNG golden test will catch
-     leaks;
-   * per-replication mutable state lives in `ctx.policy_state[self.id]`,
-     not on `self` (plugin instances are shared across replications);
-   * costs go through `ctx.cost.add(component, amount)` (activation costs
-     in-phase) or `cost_contribution` (standing costs, assessed at PH-99).
-5. **Regenerate the docs** — `python scripts/gen_docs.py` — and commit the
-   reference pages; `--check` gates CI.
-6. **Ship one validation experiment**: a test that demonstrates the policy's
-   directional claim (see `tests/test_policies.py` for the seven shipped
-   examples — e.g. P-T.2's "cannot conjure units under a capacity cut").
+1. **Choose the phases** from the [pipeline contract](reference/pipeline.md). If the existing
+   phases and values are enough, it is Tier 1.
+2. **Describe the settings** in a subclass of `PolicyParams`. Give every field a unit, a scope
+   and a note in `json_schema_extra`: the forms of the application and the reference pages use
+   them. An unknown setting is an error, so a typing mistake cannot stay unnoticed.
+3. **Write the policy** as a subclass of `PolicyPlugin`, decorated with `@register_plugin`.
 
-A planned (🧩) policy that isn't ready to run still registers its full
-parameter schema via `register_planned(...)` with a milestone; compiling a
-scenario that enables it raises `PolicyNotImplementedError` with that
-pointer — planned policies never silently no-op.
+    | Part | Purpose |
+    |---|---|
+    | `id`, `catalog_ref`, `stage`, `strategy_class`, `constraint_targeted`, `requires_predeployment`, `status`, `summary` | what the catalog shows |
+    | `data_requirements` | the columns the policy needs, and what happens if they are blank |
+    | `hooks` | the phases, the values it reads and writes, its priority |
+    | `configure_model` | optional: prepare the network once, before the first replication |
+    | `setup` | optional: prepare one replication |
+    | `on_phase` | what the policy does |
+    | `cost_contribution` | optional: costs that arise every week |
+    | `kpi_contribution` | optional: measures of its own |
+    | `feasibility` | optional: refuse or warn before a run |
+    | `rationale_codes`, `decide()` | optional: say in the decision record why it acted |
 
-## Tier 2: new variables
+4. **Import the file** in `_ensure_loaded` in `scsim/policies/registry.py`.
+5. **Write a test** that shows the effect you claim. `tests/test_policies.py` has examples, such
+   as "express transport cannot create goods that were never shipped".
+6. **Connect it to the application**, if planners should use it: map its settings in
+   `scsim/io/project_map.py` and in `supabase/functions/_shared/engineBridge.json`.
 
-Add the field to the Pydantic entity with a **behavior-neutral default**
-(the `Lane` entity is the worked example: lead time 0, capacity ∞, cost 0 —
-manuscript reproduction is untouched until a feature reads it). Golden
-traces must remain byte-identical; bump the patch version.
+A planned policy uses `register_planned(…)` instead. It appears in the catalog with its settings,
+and a scenario that switches it on stops with `PolicyNotImplementedError`. It is never ignored
+silently.
 
-## Tier 3: new phases
+## Rules a policy must follow
 
-Example: Tier-2 supplier propagation as a `PH-85 upstream_cascade`. Add the
-`PhaseSpec` to `PIPELINE`, define its owned keys, re-freeze
-`pipeline_schema.json`, archive the old golden traces, write the ADR, and
-bump minor/major. The snapshot test exists precisely to make skipping this
-ceremony impossible.
+* Declare everything you read and write. The engine checks it when it loads and, in a debug run,
+  while it runs.
+* If another hook writes the same value in the same phase, choose a different priority and
+  explain in `resolution` how the two combine. `p_p3_safety_stock.py` and
+  `p_s1_backup_supplier.py` are good examples.
+* Draw random numbers only from `ctx.rng(self.id)`.
+* Keep the state of a replication in `ctx.policy_state[self.id]`, never on `self`: all
+  replications share the same object.
+* Book costs with `ctx.cost.add(part, amount)` when something happens, and with
+  `cost_contribution` when they arise every week.
+
+## Checks before you commit
+
+Run these in `scsim/`:
+
+```bash
+python -m pytest tests -q
+python scripts/gen_docs.py
+python scripts/gen_frontend_registry.py
+python scripts/engine_changelog.py generate
+python scripts/engine_changelog.py check --base auto
+```
+
+Then in the root of the repository:
+
+```bash
+node scripts/check_registry_bridge.mjs
+bash scripts/build_engine_wheels.sh
+python notebooks/tools/record_demo.py
+```
+
+And in `sim-worker/`:
+
+```bash
+python -m pytest tests -q
+python ../scsim/scripts/release_report.py
+python ../scsim/scripts/study_demand_driven_planning.py
+python ../scsim/scripts/study_mas_coordination.py
+python ../scsim/scripts/study_control_tower.py
+```
+
+The scripts rewrite the files that depend on the engine; commit them with your change. CI runs
+the same commands with `--check` and fails if a file is out of date.
+
+## Write the change record
+
+`scsim/CHANGELOG.yaml` is the only place that says what a version changed. The page
+[Engine changelog](changelog.md) and the page "Engine versions & changes" in the manual come from
+it. Its header explains every field. The most important rules:
+
+* **You changed anything under `scsim/scsim/` but kept the version:** add an amendment to the
+  current entry, with date, `commit: null`, tier and summary.
+* **A frozen result changed** (`tests/test_golden_digests.py` or the one in `sim-worker` fails):
+  raise `ENGINE_VERSION`, and list exactly the changed results in `goldens_moved`. To freeze the
+  new ones, run the test with `SCSIM_WRITE_GOLDEN=1`, in `sim-worker` with
+  `SIMWORKER_WRITE_GOLDEN=1`.
+* **The contract between the phases changed:** Tier 3 with a decision record.
+* **Never change an entry that is already on `main`.** Add to it.
+
+## Add a field
+
+Add it to the Pydantic model with a default that changes nothing for existing scenarios. The
+frozen results must stay identical. `Lane` is a good example: its lead time, capacity and cost
+are neutral until somebody sets them.
+
+## Add a phase
+
+Add a `PhaseSpec` to `PIPELINE` and say which values it owns. Then freeze the pipeline schema
+again (`scsim/pipeline_schema.json`), write the decision record, and raise the minor or major
+version. A test compares the schema, so this step cannot be forgotten.

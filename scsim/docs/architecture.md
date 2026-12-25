@@ -1,120 +1,138 @@
 # Architecture
 
-## The weekly cycle is data, not code
+The engine repeats one fixed sequence of steps for every week. This page says what happens in
+each step, how a disruption acts, and how a run starts.
 
-Every simulated week executes the named phase sequence PH-00 → PH-99
-(see the [generated pipeline contract](reference/pipeline.md)). Engine
-mechanics and policy hooks are both registered as hooks with declared
-`reads`/`writes`; **load-time validation** rejects, with hard errors:
+## The weekly cycle
 
-* a hook on an unknown phase;
-* a read of a transient key before its owning phase has produced it
-  (including same-phase priority ordering);
-* a write to a transient key outside its owning phase, or to a persistent
-  `state.*` key from a non-authorized phase;
-* two hooks writing the same key in the same phase without distinct
-  priorities **and** a declared `resolution` rule on the later writer.
+Every simulated week runs the phases PH-00 to PH-99 in the same order; the
+[pipeline contract](reference/pipeline.md) lists them. Both the engine's own mechanics and the
+policies register as *hooks* on a phase, and each hook declares what it reads and writes.
+Before a run starts, the engine checks these declarations. It refuses:
 
-The shipped catalog exercises the resolution mechanism on purpose:
-P-P.3 rewrites `inventory_levels` after P-P.1, P-S.1 rewrites
-`purchase_orders` after P-P.1's release, and P-P.9 replaces the default
-`production_plan`. Each declares how the overlap is resolved; the generated
-[policy catalog](reference/policies.md) shows every rule.
+* a hook on a phase that does not exist;
+* a hook that reads a weekly value before the phase that produces it;
+* a hook that writes a value of another phase, or a `state.*` key it may not write;
+* two hooks that write the same value in the same phase, unless they have different
+  priorities and the later one says how it combines with the earlier one (`resolution`).
 
-MTO and MTS are the SAME pipeline: PH-30 (`fulfill_from_stock`) is a no-op
-for MTO products and serves MTS demand from finished-goods stock (active
-since 0.2.0 — ADR 0001). Networks may mix modes per product.
+Several policies use the last rule on purpose. For example, `safety_stock_materials` raises the
+levels that `inventory_control` has set, and `backup_supplier` changes the orders that
+`inventory_control` has placed. The [policy catalog](reference/policies.md) shows each rule.
 
-## One week in detail (MTO core)
+Products that are made to order (MTO) and made to stock (MTS) run through the same phases, and
+one network may hold both ([ADR 0001](adr/0001-mts-fulfillment-mode.md)).
+
+## One week in detail
 
 | Phase | What happens |
 |---|---|
-| PH-00 | Reset weekly transients; compose physical disruption state per supplier (max severity across events: min capacity factor, max deferral end). |
-| PH-10 | Update the demand forecast from history (§3.3 models: naive/ma/exp_smoothing/perfect + bias lever; no RNG), then draw `D_p[t]` from the world demand stream (per-model vectorized groups; order fixed → CRN-stable). |
-| PH-20 | Firm knowledge = events with `t ≥ start + detection_lag` (lag 0 by default; P-S.4 will govern it). |
-| PH-30 | MTO: no-op. MTS (§3.3 step ①): serve `min(D_p + B_p, I^FG_p)` from FG stock, backlog first; the shortfall flows to P-C.1. |
-| PH-40 | Default plan — MTO: `min(D_p + B_p, O_p + δ^o)`; MTS (step ②): replenish `max(0, S^FG − I^FG) + unserved backlog`, capacity-capped. P-P.5 grants overtime headroom δ^o (priority 40); P-P.9 replaces the plan with the rolling LP when active (priority 60). |
-| PH-50 | Eq. 8 executed greedily in fixed product (declaration) order against on-hand materials; consumption via the sparse BoM. MTS output credits `I^FG` (Eq. 9; same-week completion, W^FG = 0 in v1). |
-| PH-60 | P-C.1 applies the lost-sales / backorder / partial rule, CODP-aware: MTO ships production output, MTS shipped from FG at PH-30. Backorders age in weekly buckets and expire to lost sales. |
-| PH-70 | `D_m` projection (Eq. 1 — stationary for MTO, forecast for MTS); FG cycle target base (mechanic, priority 45) + P-P.4 FG safety stock (priority 55) → `state.fg_target` for next week's PH-40; P-P.1 sets `s_m = E·T`, `S_m = E·(T+κ)` (Eqs. 2–3, κ mode strip nominal→crisis under a visible event); P-P.3 adds `z·σ·√T` / `z·σ·√(T+κ)` (Eqs. 20–21). |
-| PH-80 | P-P.1 releases orders (Eqs. 4–6: `max(S − position, MOQ)` when `position < s`, on the primary = min-cost link); P-S.2 splits releases across warm sources (priority 55); P-S.1 reroutes firm-visibly disrupted slices to the selected backup (priority 60); orders enter the supplier queue. |
-| PH-90 | Deferral mechanic → queue shipping under capacity gating → P-T.2 expediting → arrivals land. Details below. |
-| PH-99 | KPI row, lost-sales cost, policy `cost_contribution`s into the C^res ledger, optional full-debug matrices. |
+| PH-00 | Reset the weekly values. Work out which suppliers, materials and plant are disrupted. If several events hit the same target, the most severe one counts. |
+| PH-10 | Update the demand forecast from past weeks (naive, moving average, exponential smoothing, or perfect, plus a bias). Then read this week's demand. All demand of a replication is drawn before the first week, per product or per customer and product. |
+| PH-20 | Decide which events the plant knows about: those that started at least `detection_lag_weeks` ago (0 by default). `early_warning_failover` (P-S.4) can shorten this delay. |
+| PH-30 | MTS only: serve open backorders, then new demand, from finished stock. |
+| PH-40 | Plan production. MTO: this week's demand plus backorders. MTS: what the finished-goods rule asks for (base stock, min-max, or days of cover) plus open backorders. With a production lead time, the plan is made for the week in which the product will be finished. It never exceeds capacity. `short_term_capacity` adds overtime; `material_allocation` replaces the plan with an optimised one. |
+| PH-50 | Produce in the fixed order of the products, as far as the materials reach (Eq. 8). Materials are used when production starts. A product with a production lead time is finished that many weeks later; without one, in the same week. |
+| PH-60 | Deliver. What is missing is lost, waits as a backorder, or both, as `unmet_demand_handling` says. Backorders that wait too long are lost. If there is not enough for all customers, each gets the same share of its demand, unless `customer_allocation` sets another rule. |
+| PH-70 | Set the stock levels for materials and the target for finished goods. See [Ordering](#ordering). |
+| PH-80 | Place orders. `proactive_multi_sourcing` splits them between suppliers; `backup_supplier` moves orders away from a supplier the plant knows is disrupted. Orders join the supplier's queue. |
+| PH-90 | Transport, in this order: postpone deliveries of a stopped supplier; ship from the queues within the suppliers' capacity; expedite; receive goods. |
+| PH-99 | Record the week: measures, lost sales, and the cost of every policy. |
+
+## Ordering
+
+Each material follows one of five rules. `E` is the expected use per week, `T` the lead time of
+the main supplier in weeks, and `κ` the coverage in weeks.
+
+| Rule | When it orders | How much |
+|---|---|---|
+| `min_max` | the position is below `s = E·T` | up to `S = E·(T+κ)`, at least the minimum order quantity |
+| `base_stock` | the position is below `S` | up to `S`, at least the minimum order quantity |
+| `rop_q` | the position is below `s` | the fixed quantity `Q`, at least the minimum order quantity |
+| `periodic` | every few weeks, if the position is below `S` | up to `S`, at least the minimum order quantity |
+| `mrp` | the plan and the safety stock need more than the stock and the orders on the way | the difference, at least the minimum order quantity |
+
+The *position* is the stock plus everything on order. Safety stock is added to `s` and `S`. A
+level that is typed for a material replaces the formula and gets no safety stock on top.
+Coverage has a second value, `crisis`, that applies while the plant knows of a disruption.
+
+MRP does not look at `s` and `S`. It adds up what the production plan needs over the lead time
+([ADR 0002](adr/0002-demand-driven-planning.md)). The plan uses the expected demand, never the
+drawn future demand.
+
+**The main supplier** of a material is the one marked as primary. Without a mark it is the
+cheapest, then the one with the shortest lead time, then the first by id.
 
 ## Disruption semantics
 
-**Event = (target, effect, magnitude, start, duration).** Targets resolve to
-suppliers (`edge:lane` maps to the lane's supplier while edges are
-behavior-neutral — golden trace #5 asserts the equivalence; `node:plant`
-lands in M7).
+An event has a target, an effect, a size, a start and a duration. The target is a supplier
+(`node:supplier`), one material from all its suppliers (`node:material`, only with
+`lead_time_extension`), the plant (`node:plant`), or a transport lane (`edge:lane`), which today
+acts on the supplier of that lane.
 
-### lead_time_extension (✅ Eqs. 11–12)
+**`lead_time_extension`: nothing arrives** (Eqs. 11–12). During the event the target delivers
+nothing to the plant.
 
-The target ships nothing *into the plant* during `[t*, t*+Δt)`:
+* Deliveries that were due during the event can be used from the first week after it.
+* Orders placed during the event arrive after their normal lead time, but not before the event
+  has ended.
+* Goods are late. They are never destroyed.
+* On the plant, production stops, and overtime cannot replace it.
 
-* in-transit quantities whose arrival week falls inside the window are
-  deferred to the first week after it (slice-shift, applied week-by-week as
-  arrivals come due);
-* orders placed during the window are quoted `arrival = max(t + T_s, t_end)`;
-* units are delayed, never destroyed (conservation invariant, tested).
+**`capacity_reduction`: less is shipped.** The supplier ships only the share `φ` of its weekly
+capacity, so it needs a capacity.
 
-### capacity_reduction
+* Orders wait in the supplier's queue. When the capacity is short, every waiting order gets the
+  same share of it; older orders do not come first.
+* With `overflow_rule="queue"` nothing is lost. With `"reject"` the rest is cancelled, counted
+  in `lost_inbound_units`, and ordered again later.
+* `ramp_linear` lets the capacity fall or return over `ramp_weeks` instead of at once.
+* On the plant, the production capacity falls.
 
-The supplier's weekly outbound flow is throttled to `φ × capacity_per_week`
-(finite capacity required — validated at compile). Orders accumulate in the
-supplier **queue**, shipped FIFO pro-rata when capacity allows. Under
-`overflow_rule="queue"` nothing is lost; under `"reject"` the overflow is
-logged as `lost_inbound_units` and the position drop triggers reordering.
-`ramp_linear` onset/recovery interpolates φ over `ramp_weeks`.
+**Demand shocks** are not events. `Scenario.demand_shocks` multiplies the demand of chosen
+products in chosen weeks.
 
-### Why expediting can beat the LT window but not the capacity queue
+### Why express transport helps in one case only
 
-P-T.2 pulls **in-transit** quantities forward — premium freight around the
-blockage — including arrivals the LT event deferred. That is the strategy's
-entire point and reproduces the manuscript's "expedite dominates long
-disruptions" result. It cannot touch the supplier queue: goods a capacity
-cut never shipped do not exist in transit (asymmetry preserved, tested).
+`expedited_shipments` pulls forward goods that are already on the way, also those that a
+stopped supplier has delayed. It cannot help with a capacity cut, because goods that were never
+shipped are not on the way. This matches the paper: express transport is strong in long
+stoppages.
 
-## Timing conventions
+## Timing
 
-* Pipeline slot `w` means "usable for production in week `w`"; slot `w`
-  lands into on-hand during PH-90 of week `w − 1`.
-* An order placed in week `t` with lead time `T` is therefore usable in
-  week `t + T` exactly.
-* P-T.2 expedites future slots into the slot landing this week → usable
-  next week ("arrives current week" in Eq. 18–19 terms).
+* What arrives in PH-90 of week `w − 1` can be used in week `w`.
+* An order placed in week `t` with a lead time of `T` weeks can therefore be used in week
+  `t + T`.
+* Expedited goods arrive in the same week and can be used in the next one.
 
-## Initialization (warm start)
+## How a run starts
 
-At `t = 0` the engine runs the PH-70 chain once to obtain levels, then sets
-`I_m(0) = max(S_m − E[D_m]·T_s, 0)` (= `E·κ` + safety stock) and primes the
-pipeline with one expected week per lead-time slot — so position starts at
-exactly `S_m` and the min-max saw-tooth begins in phase. `initial_on_hand`
-overrides per material.
+A run does not start empty. The engine calculates the stock levels once and then sets
 
-## SimContext and determinism
+* the stock of each material to `max(S − E·T, 0)`, or to `initial_on_hand` if you give it;
+* one expected week of deliveries for every week of the lead time.
 
-Policies receive a `SimContext` and interact only through typed accessors:
-state views, guarded mutation helpers (`write_levels`, `write_purchase_orders`,
-`move_pipeline`, …), `ctx.events_visible()` (the post-detection view),
-`ctx.params(policy_id)`, `ctx.cost.add(component, amount)`, and
-`ctx.rng(policy_id)` — the **only** RNG a policy may consume
-([keyed streams](statistics.md)). In debug builds the mutation helpers
-enforce each hook's declared write-set (`WriteGuardError`).
+So, without `initial_on_hand`, the position of each material starts at `S`. Finished goods start
+at their own opening stock, or at their target.
 
-Within a replication everything is single-threaded and deterministic;
-parallelism is across replications/cells only (§10.2.3). Golden trace #1
-asserts byte-identical weekly traces across runs.
+## What a policy may do
 
-## Deviations from the manuscript (documented, deliberate)
+A policy sees a `SimContext` and works only through its methods: it reads the state, writes the
+values it has declared, asks `ctx.events_visible()` which events the plant knows, books costs
+with `ctx.cost.add`, and draws random numbers only from `ctx.rng(policy_id)`. In a debug run,
+an undeclared write raises `WriteGuardError`.
 
-1. **Continuous quantities.** Eq. 8 floors `⌊I_m/r⌋`; the engine uses the
-   fluid approximation (standard for weekly buckets; negligible at
-   manuscript volumes). An integer mode is a Tier-2 candidate.
-2. **Baseline shared-material allocation** is greedy in fixed product order
-   (deterministic, documented); the manuscript's implicit baseline is
-   sequential too. P-P.9 exists to replace exactly this.
-3. **Stochastic lead times** (`lognormal`/`gamma`) consume the world
-   leadtime stream only when an order ships — see the
-   [CRN caveat](statistics.md#crn-caveats). The manuscript core is
-   deterministic-LT and unaffected.
+One replication runs in a single thread and always gives the same result for the same seed.
+Several replications may run in parallel.
+
+## Deviations
+
+The engine differs from the paper in three points.
+
+1. **Quantities are not rounded.** Eq. 8 rounds down to whole units; the engine allows fractions.
+2. **Shared materials** go to the products in their fixed order. `material_allocation` replaces
+   this rule.
+3. **Lead times can vary.** The paper uses fixed ones. Random lead times are drawn in advance
+   for every supply link and week, so two policies on the same seed meet the same lead times
+   ([Statistics](statistics.md#common-random-numbers)).

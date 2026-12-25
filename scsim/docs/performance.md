@@ -1,50 +1,51 @@
-# Performance engineering (Part X)
+# Performance
 
-## Targets and current numbers
+One replication of a realistic network takes about 0.2 seconds, a very large one about 1.2
+seconds. A run is that time multiplied by the number of replications, so the number of
+replications is what you control.
 
-Measured with `python scripts/benchmark.py --large` (single core, full ✅
-portfolio enabled: P-P.3, P-P.5, P-P.9, P-S.1, P-T.2):
+## Measured speed
 
-| Workload | Target | Measured (dev container) |
+Measure your own machine with `python scripts/benchmark.py --large`. These numbers come from a
+cloud machine with 4 cores:
+
+| Network, 156 weeks | Goal | Measured |
 |---|---|---|
-| Single replication, manuscript scale (15 P × 556 M × 58 S × 156 wk) | ≤ 0.5 s | ~0.33 s |
-| Large instance (200 P × 5,000 M × 300 S × 156 wk) | ≤ 5 s/rep | ~2.5 s |
-| One experiment cell (540 reps) | ≤ 90 s on 8 cores | ~0.33 s × 540 / cores; embarrassingly parallel |
+| Size of the paper: 15 products, 556 materials, 58 suppliers | 0.5 s | 0.20 s |
+| Very large: 200 products, 5,000 materials, 300 suppliers | 5 s | 1.20 s |
 
-CI runs the manuscript-scale case with a 3× guard band
-(`tests/test_performance.py`, marked `slow`) so shared runners don't flake
-while real regressions still fail (§10.4).
+The benchmark switches on five policies: `safety_stock_materials`, `short_term_capacity`,
+`material_allocation`, `backup_supplier` and `expedited_shipments`. Preparing the network adds
+0.4 s and 1.0 s, once per run.
 
-## The choices that make it fast
+`run_scenario` calculates the replications one after the other. The seeds allow replications to
+run in parallel, so a study can be split over several processes; the engine does not do this
+itself.
 
-1. **Phase-sweep vectorization, not per-entity events.** PH-70/80 inventory
-   math is NumPy over M-vectors; PH-50 producibility walks the sparse BoM
-   (CSR) once; demand draws are grouped per distribution. A 5,000-material
-   week costs milliseconds, not 5,000 events.
-2. **Ring-buffer pipeline over supplier-material links.** In-transit is a
-   `[n_links, W]` circular array (`W = max_LT + 52 + 12`); advancing is a
-   slot index, LT-extension deferral is a slice move, expediting is a slot
-   move. Link-level attribution is what lets disruptions target one
-   supplier's flow inside a multi-sourced material.
-3. **Parallelism ACROSS runs only.** Replications and stress cells are
-   embarrassingly parallel (the seed tree is structural — see
-   [statistics](statistics.md)); within-run stays single-threaded →
-   deterministic, debuggable.
-4. **Warm-state snapshots.** Stress batteries restore the post-warm-up
-   world per model seed instead of re-simulating it for every cell
-   (~`t_w/horizon` of every run saved; bit-identity tested).
-5. **LP discipline (P-P.9).** Active-products × binding-shared-materials
-   prefilter (per-τ cumulative check), 4-week horizon, HiGHS; `no_binding`
-   weeks skip the solve entirely; solver failures fall back to the
-   revenue-ranked greedy and are counted in `ScenarioResult.lp_fallbacks`
-   (Risk R3 flag).
-6. **IO discipline.** Traces buffer in NumPy and write one Parquet (zstd)
-   file per replication when pyarrow is installed; verbosity
-   {kpi_only, weekly, full_debug} — stress tests default to kpi_only.
+A test in `tests/test_performance.py` fails if one replication of the first size takes longer
+than 1.5 seconds, three times the goal.
 
-## Complexity budget (per simulated week)
+## What makes it fast
 
-inventory math O(M) · production O(nnz(BoM)) · procurement O(M) ·
-logistics O(L + S) · allocation LP bounded by design. Memory: the link ring
-buffer dominates at O(L × (max_LT + 64)) floats — ~9 MB/rep at the large
-instance.
+1. **Whole vectors, not single objects.** Stock levels and orders of all materials are calculated
+   in one step with NumPy.
+2. **A ring for goods in transit.** For every supply link the engine keeps one row with one slot
+   per week. A new week moves a pointer. A postponed or an expedited delivery moves an amount
+   to another slot.
+3. **Random numbers are drawn before the first week**, in blocks.
+4. **The warm-up is simulated once.** Stress tests save the state after the warm-up and start
+   every cell from there.
+5. **The production plan solver sees only what matters.** `material_allocation` passes on only
+   the materials that are really short. In a week without a shortage the solver does not run. If
+   it fails, a simple rule takes over: the product with the highest value first. The result
+   counts these cases in `lp_fallbacks`.
+
+## Memory
+
+The large network needs about 12 MB for the arrays of one replication: 7 MB for the lead times
+drawn in advance and 4 MB for goods in transit.
+
+`trace_verbosity` decides what a run keeps: `kpi_only`, `weekly` (the default) or `full_debug`,
+which keeps the weekly values of every material and product, for one replication only.
+`fast_scan` always uses `kpi_only`. Nothing is written to a file unless you call
+`scsim.io.write_trace` yourself. It writes Parquet if `pyarrow` is installed, otherwise CSV.

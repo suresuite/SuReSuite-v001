@@ -5973,214 +5973,312 @@
    "text": "P-X.2 (cross stage, implemented): Multi-agent coordinated planning: orchestrator, risk, mapping, supply, fulfillment and finance agents replan every cycle, negotiate spare capacity with supplier agents against competing buyers, calibrate optimistic supplier ETAs and act on deep-tier risk signals. mode=central runs the same levers as one planner on public data (the IBP baseline)."
   },
   {
-   "id": "engine/architecture.md#the-weekly-cycle-is-data-not-code",
+   "id": "engine/architecture.md#the-weekly-cycle",
    "source": "engine",
-   "title": "Engine — The weekly cycle is data, not code",
+   "title": "Engine — The weekly cycle",
    "ref": "scsim/docs/architecture.md",
-   "text": "Every simulated week executes the named phase sequence PH 00 → PH 99 (see the [generated pipeline contract](reference/pipeline.md)). Engine mechanics and policy hooks are both registered as hooks with declared reads / writes ; load time validation rejects, with hard errors: a hook on an unknown phase; a read of a transient key before its owning phase has produced it (including same phase priority ordering); a write to a transient key outside its owning phase, or to a persistent state. key from a non authorized phase; two hooks writing the same key in the same phase without distinct priorities and a declared resolution rule on the later writer. The shipped catalog exercises the resolution mechanism on purpose: P P.3 rewrites inventory_levels after P P.1, P S.1 rewrites purchase_orders after P P.1's release, and P P.9 replaces the default production_plan . Each declares how the overlap is resolved; the generated [policy catalog](reference/policies.md) shows every rule. MTO and MTS are the SAME pipeline: PH 30 ( fulfill_from_stock ) is a no op for MTO products and serves MTS demand from finished goods stock (active since 0.2.0 — ADR 0001). Networks may mix modes per product."
+   "text": "Every simulated week runs the phases PH 00 to PH 99 in the same order; the [pipeline contract](reference/pipeline.md) lists them. Both the engine's own mechanics and the policies register as hooks on a phase, and each hook declares what it reads and writes. Before a run starts, the engine checks these declarations. It refuses: a hook on a phase that does not exist; a hook that reads a weekly value before the phase that produces it; a hook that writes a value of another phase, or a state. key it may not write; two hooks that write the same value in the same phase, unless they have different priorities and the later one says how it combines with the earlier one ( resolution ). Several policies use the last rule on purpose. For example, safety_stock_materials raises the levels that inventory_control has set, and backup_supplier changes the orders that inventory_control has placed. The [policy catalog](reference/policies.md) shows each rule. Products that are made to order (MTO) and made to stock (MTS) run through the same phases, and one network may hold both ([ADR 0001](adr/0001 mts fulfillment mode.md))."
   },
   {
-   "id": "engine/architecture.md#one-week-in-detail-mto-core",
+   "id": "engine/architecture.md#one-week-in-detail",
    "source": "engine",
-   "title": "Engine — One week in detail (MTO core)",
+   "title": "Engine — One week in detail",
    "ref": "scsim/docs/architecture.md",
-   "text": "Phase What happens PH 00 Reset weekly transients; compose physical disruption state per supplier (max severity across events: min capacity factor, max deferral end). PH 10 Update the demand forecast from history (§3.3 models: naive/ma/exp_smoothing/perfect + bias lever; no RNG), then draw D_p[t] from the world demand stream (per model vectorized groups; order fixed → CRN stable). PH 20 Firm knowledge = events with t ≥ start + detection_lag (lag 0 by default; P S.4 will govern it). PH 30 MTO: no op. MTS (§3.3 step ①): serve min(D_p + B_p, I^FG_p) from FG stock, backlog first; the shortfall flows to P C.1. PH 40 Default plan — MTO: min(D_p + B_p, O_p + δ^o) ; MTS (step ②): replenish max(0, S^FG − I^FG) + unserved backlog , capacity capped. P P.5 grants overtime headroom δ^o (priority 40); P P.9 replaces the plan with the rolling LP when active (priority 60). PH 50 Eq. 8 executed greedily in fixed product (declaration) order against on hand materials; consumption via the sparse BoM. MTS output credits I^FG (Eq. 9; same week completion, W^FG = 0 in v1). PH 60 P C.1 applies the lost sales / backorder / partial rule, CODP aware: MTO ships production output, MTS shipped from FG at PH 30. Backorders age in weekly buckets and expire to lost sales. PH 70 D_m projection (Eq. 1 — stationary for MTO, forecast for MTS); FG cycle target base (mechanic, priority 45) + P P.4 FG safety stock (p…"
+   "text": "Phase What happens PH 00 Reset the weekly values. Work out which suppliers, materials and plant are disrupted. If several events hit the same target, the most severe one counts. PH 10 Update the demand forecast from past weeks (naive, moving average, exponential smoothing, or perfect, plus a bias). Then read this week's demand. All demand of a replication is drawn before the first week, per product or per customer and product. PH 20 Decide which events the plant knows about: those that started at least detection_lag_weeks ago (0 by default). early_warning_failover (P S.4) can shorten this delay. PH 30 MTS only: serve open backorders, then new demand, from finished stock. PH 40 Plan production. MTO: this week's demand plus backorders. MTS: what the finished goods rule asks for (base stock, min max, or days of cover) plus open backorders. With a production lead time, the plan is made for the week in which the product will be finished. It never exceeds capacity. short_term_capacity adds overtime; material_allocation replaces the plan with an optimised one. PH 50 Produce in the fixed order of the products, as far as the materials reach (Eq. 8). Materials are used when production starts. A product with a production lead time is finished that many weeks later; without one, in the same week. PH 60 Deliver. What is missing is lost, waits as a backorder, or both, as unmet_demand_handli…"
+  },
+  {
+   "id": "engine/architecture.md#ordering",
+   "source": "engine",
+   "title": "Engine — Ordering",
+   "ref": "scsim/docs/architecture.md",
+   "text": "Each material follows one of five rules. E is the expected use per week, T the lead time of the main supplier in weeks, and κ the coverage in weeks. Rule When it orders How much min_max the position is below s = E·T up to S = E·(T+κ) , at least the minimum order quantity base_stock the position is below S up to S , at least the minimum order quantity rop_q the position is below s the fixed quantity Q , at least the minimum order quantity periodic every few weeks, if the position is below S up to S , at least the minimum order quantity mrp the plan and the safety stock need more than the stock and the orders on the way the difference, at least the minimum order quantity The position is the stock plus everything on order. Safety stock is added to s and S . A level that is typed for a material replaces the formula and gets no safety stock on top. Coverage has a second value, crisis , that applies while the plant knows of a disruption. MRP does not look at s and S . It adds up what the production plan needs over the lead time ([ADR 0002](adr/0002 demand driven planning.md)). The plan uses the expected demand, never the drawn future demand. The main supplier of a material is the one marked as primary. Without a mark it is the cheapest, then the one with the shortest lead time, then the first by id."
   },
   {
    "id": "engine/architecture.md#disruption-semantics",
    "source": "engine",
    "title": "Engine — Disruption semantics",
    "ref": "scsim/docs/architecture.md",
-   "text": "Event = (target, effect, magnitude, start, duration). Targets resolve to suppliers ( edge:lane maps to the lane's supplier while edges are behavior neutral — golden trace 5 asserts the equivalence; node:plant lands in M7). lead_time_extension (✅ Eqs. 11–12) The target ships nothing into the plant during [t , t +Δt) : in transit quantities whose arrival week falls inside the window are deferred to the first week after it (slice shift, applied week by week as arrivals come due); orders placed during the window are quoted arrival = max(t + T_s, t_end) ; units are delayed, never destroyed (conservation invariant, tested). capacity_reduction The supplier's weekly outbound flow is throttled to φ × capacity_per_week (finite capacity required — validated at compile). Orders accumulate in the supplier queue , shipped FIFO pro rata when capacity allows. Under overflow_rule=\"queue\" nothing is lost; under \"reject\" the overflow is logged as lost_inbound_units and the position drop triggers reordering. ramp_linear onset/recovery interpolates φ over ramp_weeks . Why expediting can beat the LT window but not the capacity queue P T.2 pulls in transit quantities forward — premium freight around the blockage — including arrivals the LT event deferred. That is the strategy's entire point and reproduces the manuscript's \"expedite dominates long disruptions\" result. It cannot touch the supplier que…"
+   "text": "An event has a target, an effect, a size, a start and a duration. The target is a supplier ( node:supplier ), one material from all its suppliers ( node:material , only with lead_time_extension ), the plant ( node:plant ), or a transport lane ( edge:lane ), which today acts on the supplier of that lane. lead_time_extension : nothing arrives (Eqs. 11–12). During the event the target delivers nothing to the plant. Deliveries that were due during the event can be used from the first week after it. Orders placed during the event arrive after their normal lead time, but not before the event has ended. Goods are late. They are never destroyed. On the plant, production stops, and overtime cannot replace it. capacity_reduction : less is shipped. The supplier ships only the share φ of its weekly capacity, so it needs a capacity. Orders wait in the supplier's queue. When the capacity is short, every waiting order gets the same share of it; older orders do not come first. With overflow_rule=\"queue\" nothing is lost. With \"reject\" the rest is cancelled, counted in lost_inbound_units , and ordered again later. ramp_linear lets the capacity fall or return over ramp_weeks instead of at once. On the plant, the production capacity falls. Demand shocks are not events. Scenario.demand_shocks multiplies the demand of chosen products in chosen weeks. Why express transport helps in one case only exp…"
   },
   {
-   "id": "engine/architecture.md#timing-conventions",
+   "id": "engine/architecture.md#timing",
    "source": "engine",
-   "title": "Engine — Timing conventions",
+   "title": "Engine — Timing",
    "ref": "scsim/docs/architecture.md",
-   "text": "Pipeline slot w means \"usable for production in week w \"; slot w lands into on hand during PH 90 of week w − 1 . An order placed in week t with lead time T is therefore usable in week t + T exactly. P T.2 expedites future slots into the slot landing this week → usable next week (\"arrives current week\" in Eq. 18–19 terms)."
+   "text": "What arrives in PH 90 of week w − 1 can be used in week w . An order placed in week t with a lead time of T weeks can therefore be used in week t + T . Expedited goods arrive in the same week and can be used in the next one."
   },
   {
-   "id": "engine/architecture.md#initialization-warm-start",
+   "id": "engine/architecture.md#how-a-run-starts",
    "source": "engine",
-   "title": "Engine — Initialization (warm start)",
+   "title": "Engine — How a run starts",
    "ref": "scsim/docs/architecture.md",
-   "text": "At t = 0 the engine runs the PH 70 chain once to obtain levels, then sets I_m(0) = max(S_m − E[D_m]·T_s, 0) (= E·κ + safety stock) and primes the pipeline with one expected week per lead time slot — so position starts at exactly S_m and the min max saw tooth begins in phase. initial_on_hand overrides per material."
+   "text": "A run does not start empty. The engine calculates the stock levels once and then sets the stock of each material to max(S − E·T, 0) , or to initial_on_hand if you give it; one expected week of deliveries for every week of the lead time. So, without initial_on_hand , the position of each material starts at S . Finished goods start at their own opening stock, or at their target."
   },
   {
-   "id": "engine/architecture.md#simcontext-and-determinism",
+   "id": "engine/architecture.md#what-a-policy-may-do",
    "source": "engine",
-   "title": "Engine — SimContext and determinism",
+   "title": "Engine — What a policy may do",
    "ref": "scsim/docs/architecture.md",
-   "text": "Policies receive a SimContext and interact only through typed accessors: state views, guarded mutation helpers ( write_levels , write_purchase_orders , move_pipeline , …), ctx.events_visible() (the post detection view), ctx.params(policy_id) , ctx.cost.add(component, amount) , and ctx.rng(policy_id) — the only RNG a policy may consume ([keyed streams](statistics.md)). In debug builds the mutation helpers enforce each hook's declared write set ( WriteGuardError ). Within a replication everything is single threaded and deterministic; parallelism is across replications/cells only (§10.2.3). Golden trace 1 asserts byte identical weekly traces across runs."
+   "text": "A policy sees a SimContext and works only through its methods: it reads the state, writes the values it has declared, asks ctx.events_visible() which events the plant knows, books costs with ctx.cost.add , and draws random numbers only from ctx.rng(policy_id) . In a debug run, an undeclared write raises WriteGuardError . One replication runs in a single thread and always gives the same result for the same seed. Several replications may run in parallel."
   },
   {
-   "id": "engine/architecture.md#deviations-from-the-manuscript-documented-deliberate",
+   "id": "engine/architecture.md#deviations",
    "source": "engine",
-   "title": "Engine — Deviations from the manuscript (documented, deliberate)",
+   "title": "Engine — Deviations",
    "ref": "scsim/docs/architecture.md",
-   "text": "1. Continuous quantities. Eq. 8 floors ⌊I_m/r⌋ ; the engine uses the fluid approximation (standard for weekly buckets; negligible at manuscript volumes). An integer mode is a Tier 2 candidate. 2. Baseline shared material allocation is greedy in fixed product order (deterministic, documented); the manuscript's implicit baseline is sequential too. P P.9 exists to replace exactly this. 3. Stochastic lead times ( lognormal / gamma ) consume the world leadtime stream only when an order ships — see the [CRN caveat](statistics.md crn caveats). The manuscript core is deterministic LT and unaffected."
+   "text": "The engine differs from the paper in three points. 1. Quantities are not rounded. Eq. 8 rounds down to whole units; the engine allows fractions. 2. Shared materials go to the products in their fixed order. material_allocation replaces this rule. 3. Lead times can vary. The paper uses fixed ones. Random lead times are drawn in advance for every supply link and week, so two policies on the same seed meet the same lead times ([Statistics](statistics.md common random numbers))."
   },
   {
-   "id": "engine/extending.md#change-governance-tiers",
+   "id": "engine/extending.md#which-kind-of-change-is-it",
    "source": "engine",
-   "title": "Engine — Change-governance tiers",
+   "title": "Engine — Which kind of change is it?",
    "ref": "scsim/docs/extending.md",
-   "text": "Tier Change Ceremony Version 1 New policy on EXISTING hooks plugin file + registry entry + generated docs row (CI enforced) + 1 validation experiment none 2 New variable / entity field behavior neutral default + migration; golden traces stay byte identical patch 3 New phase or contract change ADR + pipeline schema snapshot re frozen (old set archived) + golden traces re frozen minor/major Results carry engine_version ( StatisticsReport ); cross version comparisons must be flagged in any UI, never silent. The pipeline definition is schema snapshotted ( scsim/pipeline_schema.json ); the snapshot test fails the build on accidental drift."
+   "text": "Tier Change What it needs Version 1 A new policy that uses the existing phases the steps below an amendment to the current entry of the change record 2 A new field, or a correction a default that changes nothing for old scenarios, or a new version that says what changed patch, if results can change 3 A new phase, or a changed contract between phases a decision record in docs/adr/ , a new frozen pipeline schema minor or major Every result carries engine_version . Results of different versions must be marked wherever they are shown side by side."
   },
   {
-   "id": "engine/extending.md#tier-1-walkthrough-adding-a-policy",
+   "id": "engine/extending.md#add-a-policy",
    "source": "engine",
-   "title": "Engine — Tier 1 walkthrough: adding a policy",
+   "title": "Engine — Add a policy",
    "ref": "scsim/docs/extending.md",
-   "text": "1. Pick the phases from the [pipeline contract](reference/pipeline.md). If the existing phases and state keys suffice, it's Tier 1. 2. Write the Params model (subclass PolicyParams ; every field carries unit / scope / notes via json_schema_extra — the registry, frontend forms, and generated docs all read them; extra=\"forbid\" makes typos validation errors). 3. Write the plugin (subclass PolicyPlugin ): ClassVar metadata ( id , catalog_ref , stage , strategy_class , constraint_targeted , requires_predeployment , status , summary ), hooks , on_phase , optional setup / cost_contribution / feasibility . Decorate with @register_plugin and import the module in scsim/policies/registry.py::_ensure_loaded . 4. Respect the contracts — they are enforced, not advisory: declare every read/write; the debug write guard and load time validation both bite; if you write a key another hook writes in the same phase, pick a distinct priority and declare a resolution rule (see P P.3 / P S.1 / P P.9 for the pattern); randomness ONLY from ctx.rng(self.id) — never numpy.random globals, never the world streams. The G RNG golden test will catch leaks; per replication mutable state lives in ctx.policy_state[self.id] , not on self (plugin instances are shared across replications); costs go through ctx.cost.add(component, amount) (activation costs in phase) or cost_contribution (standing costs, assessed at …"
+   "text": "1. Choose the phases from the [pipeline contract](reference/pipeline.md). If the existing phases and values are enough, it is Tier 1. 2. Describe the settings in a subclass of PolicyParams . Give every field a unit, a scope and a note in json_schema_extra : the forms of the application and the reference pages use them. An unknown setting is an error, so a typing mistake cannot stay unnoticed. 3. Write the policy as a subclass of PolicyPlugin , decorated with @register_plugin . Part Purpose id , catalog_ref , stage , strategy_class , constraint_targeted , requires_predeployment , status , summary what the catalog shows data_requirements the columns the policy needs, and what happens if they are blank hooks the phases, the values it reads and writes, its priority configure_model optional: prepare the network once, before the first replication setup optional: prepare one replication on_phase what the policy does cost_contribution optional: costs that arise every week kpi_contribution optional: measures of its own feasibility optional: refuse or warn before a run rationale_codes , decide() optional: say in the decision record why it acted 4. Import the file in _ensure_loaded in scsim/policies/registry.py . 5. Write a test that shows the effect you claim. tests/test_policies.py has examples, such as \"express transport cannot create goods that were never shipped\". 6. Connect it to t…"
   },
   {
-   "id": "engine/extending.md#tier-2-new-variables",
+   "id": "engine/extending.md#rules-a-policy-must-follow",
    "source": "engine",
-   "title": "Engine — Tier 2: new variables",
+   "title": "Engine — Rules a policy must follow",
    "ref": "scsim/docs/extending.md",
-   "text": "Add the field to the Pydantic entity with a behavior neutral default (the Lane entity is the worked example: lead time 0, capacity ∞, cost 0 — manuscript reproduction is untouched until a feature reads it). Golden traces must remain byte identical; bump the patch version."
+   "text": "Declare everything you read and write. The engine checks it when it loads and, in a debug run, while it runs. If another hook writes the same value in the same phase, choose a different priority and explain in resolution how the two combine. p_p3_safety_stock.py and p_s1_backup_supplier.py are good examples. Draw random numbers only from ctx.rng(self.id) . Keep the state of a replication in ctx.policy_state[self.id] , never on self : all replications share the same object. Book costs with ctx.cost.add(part, amount) when something happens, and with cost_contribution when they arise every week."
   },
   {
-   "id": "engine/extending.md#tier-3-new-phases",
+   "id": "engine/extending.md#checks-before-you-commit",
    "source": "engine",
-   "title": "Engine — Tier 3: new phases",
+   "title": "Engine — Checks before you commit",
    "ref": "scsim/docs/extending.md",
-   "text": "Example: Tier 2 supplier propagation as a PH 85 upstream_cascade . Add the PhaseSpec to PIPELINE , define its owned keys, re freeze pipeline_schema.json , archive the old golden traces, write the ADR, and bump minor/major. The snapshot test exists precisely to make skipping this ceremony impossible."
+   "text": "Run these in scsim/ : Then in the root of the repository: And in sim worker/ : The scripts rewrite the files that depend on the engine; commit them with your change. CI runs the same commands with check and fails if a file is out of date."
+  },
+  {
+   "id": "engine/extending.md#write-the-change-record",
+   "source": "engine",
+   "title": "Engine — Write the change record",
+   "ref": "scsim/docs/extending.md",
+   "text": "scsim/CHANGELOG.yaml is the only place that says what a version changed. The page [Engine changelog](changelog.md) and the page \"Engine versions & changes\" in the manual come from it. Its header explains every field. The most important rules: You changed anything under scsim/scsim/ but kept the version: add an amendment to the current entry, with date, commit: null , tier and summary. A frozen result changed ( tests/test_golden_digests.py or the one in sim worker fails): raise ENGINE_VERSION , and list exactly the changed results in goldens_moved . To freeze the new ones, run the test with SCSIM_WRITE_GOLDEN=1 , in sim worker with SIMWORKER_WRITE_GOLDEN=1 . The contract between the phases changed: Tier 3 with a decision record. Never change an entry that is already on main . Add to it."
+  },
+  {
+   "id": "engine/extending.md#add-a-field",
+   "source": "engine",
+   "title": "Engine — Add a field",
+   "ref": "scsim/docs/extending.md",
+   "text": "Add it to the Pydantic model with a default that changes nothing for existing scenarios. The frozen results must stay identical. Lane is a good example: its lead time, capacity and cost are neutral until somebody sets them."
+  },
+  {
+   "id": "engine/extending.md#add-a-phase",
+   "source": "engine",
+   "title": "Engine — Add a phase",
+   "ref": "scsim/docs/extending.md",
+   "text": "Add a PhaseSpec to PIPELINE and say which values it owns. Then freeze the pipeline schema again ( scsim/pipeline_schema.json ), write the decision record, and raise the minor or major version. A test compares the schema, so this step cannot be forgotten."
   },
   {
    "id": "engine/index.md#quickstart",
    "source": "engine",
    "title": "Engine — Quickstart",
    "ref": "scsim/docs/index.md",
-   "text": "Three higher level entry points sit on top of run_scenario : Entry point Question it answers Docs scsim.stress.run_st1 / run_st2 Which supplier hurts most, under delay vs volume loss? [Stress tests](stress tests.md) scsim.core.engine.run_portfolio_study What does each strategy buy me vs doing nothing (ΔR, ΔC, SLA)? [Synergy](synergy.md) scsim.synergy.decompose Do these strategies reinforce or cannibalize each other? [Synergy](synergy.md)"
+   "text": "One plant builds a widget from resin. Its main supplier fails, and a second supplier and express transport help out. Install the engine with pip install e ./scsim from the root of the repository, then run: It prints: So 99.5% of the demand is served although the main supplier stops for 5 to 10 weeks, and the outage costs €976 on average over the 52 weeks that count. The 540 replications are 30 demand worlds times 18 drawn disruptions, the default. They take about 20 seconds. For a first try, set model_seeds=10, disruption_event_seeds=6 in SimulationSettings : 60 replications, about 3 seconds. Read [Intervals](statistics.md intervals) before you quote the ± of a run with drawn disruptions."
   },
   {
-   "id": "engine/index.md#how-it-fits-the-suresuite-stack",
+   "id": "engine/index.md#which-function-to-call",
    "source": "engine",
-   "title": "Engine — How it fits the SuReSuite stack",
+   "title": "Engine — Which function to call",
    "ref": "scsim/docs/index.md",
-   "text": "scsim.io.registry_export.build_registry() produces the single JSON payload behind the frontend forms, the Zod/Supabase validator codegen, and the [generated reference pages](reference/policies.md) — Pydantic is canonical, so an undocumented parameter fails the docs CI gate."
+   "text": "Function Question it answers Page scsim.core.engine.run_scenario What happens in this one scenario? this page scsim.core.engine.run_portfolio_study What does each strategy bring, compared with doing nothing? [Synergy](synergy.md) scsim.synergy.decompose Do two strategies help each other, or do they overlap? [Synergy](synergy.md) scsim.stress.run_st1 , run_st2 Which supplier hurts most, when it stops or when it delivers less? [Stress tests](stress tests.md) scsim.stress.run_nexus_battery Which single supplier or material costs the most sales? [Stress tests](stress tests.md the nexus test)"
   },
   {
-   "id": "engine/index.md#map-of-the-documentation",
+   "id": "engine/index.md#how-suresuite-uses-the-engine",
    "source": "engine",
-   "title": "Engine — Map of the documentation",
+   "title": "Engine — How SuReSuite uses the engine",
    "ref": "scsim/docs/index.md",
-   "text": "[Architecture](architecture.md) — the phase pipeline, engine semantics, determinism. [Statistics](statistics.md) — seed tree, CRN, warm up, bootstrap (Part VIII hard requirements). [KPIs](kpis.md) — definitions and the Resilience Index normalizations. [Stress tests](stress tests.md) — the ST 1..7 battery. [Synergy](synergy.md) — portfolio decomposition under CRN. [Extending](extending.md) — how to add policies/variables/phases without rewrites. [Performance](performance.md) — targets and the engineering that meets them. [Roadmap](roadmap.md) — milestone status (M1..M8). Reference (generated): [policies](reference/policies.md) · [variables](reference/variables.md) · [pipeline](reference/pipeline.md) · [KPIs](reference/kpis.md)."
+   "text": "from_project_data also returns warnings : every value it had to replace, with the reason. The application shows them as the engine mapping report. The older scsim.io.legacy_graph.from_legacy_graph belongs to the retired engine path; do not build on it. The description of every policy field has one source, the Pydantic models of the engine. scsim.io.registry_export writes it as JSON. scripts/gen_frontend_registry.py copies that JSON to the application, and scripts/gen_docs.py makes the [reference pages](reference/policies.md) from it. The tests fail when a copy is out of date."
   },
   {
-   "id": "engine/kpis.md#conventions",
+   "id": "engine/index.md#the-other-pages",
    "source": "engine",
-   "title": "Engine — Conventions",
+   "title": "Engine — The other pages",
+   "ref": "scsim/docs/index.md",
+   "text": "[Architecture](architecture.md): what happens in one simulated week. [Statistics](statistics.md): random numbers, warm up and intervals. [KPIs](kpis.md): how each measure is calculated. [Stress tests](stress tests.md) and [Synergy](synergy.md): many scenarios at once. [Extending](extending.md): how to add a policy, and which checks it must pass. [Performance](performance.md): how long a run takes. [Roadmap](roadmap.md) and [change record](changelog.md): what is planned, and what each version changed. Reference, generated from the code: [policies](reference/policies.md) · [variables](reference/variables.md) · [weekly steps](reference/pipeline.md) · [KPIs](reference/kpis.md)."
+  },
+  {
+   "id": "engine/kpis.md#service",
+   "source": "engine",
+   "title": "Engine — Service",
    "ref": "scsim/docs/kpis.md",
-   "text": "Analysis window = [t_w, min(t_w + analysis_window, horizon)) . Every KPI is computed over this window only. fill_rate is value weighted β service against the week's own demand: Σ u_p · served_new_p / Σ u_p · D_p . Backlog clearing counts in revenue , not in the FR numerator (so FR ≤ 1 by construction). cost_of_resilience sums the ledger components ss_holding + backup_premium + expediting + overtime + lost_sales + allocation_labor + fg_ss_holding + backorder_penalty ; each replication row also carries every component separately ( cost_ ). ΔR / ΔC (Eqs. 24–25 style) are computed per replication, CRN paired against S0 (built ins only, same world): ΔR = Σu(Q_i − Q_S0) / Σu(D − Q_S0) , ΔC = 1 − C_i/C_S0 , then percentile bootstrapped. TTR / TTS use the replication's own pre disruption fill rate band (mean over [t_w, t ) minus 2 pp). TTS = weeks from t surviving inside the band (censored at the window if FR never leaves it). TTR = weeks from t until FR re enters the band sustained for 3 weeks (0 if it never left; censored at the window if it never recovers). service_loss_area needs a clean reference: the SAME portfolio without events, CRN paired per model seed — Σ max(0, FR_clean − FR_disrupted) over the window. Produced by run_portfolio_study(..., include_clean_reference=True) and by every stress battery automatically."
+   "text": "fill_rate is the value delivered for the demand of the same week, divided by the value of that demand. Goods that clear an old backorder do not count, so the fill rate never exceeds 1. Without any demand in the window it is not a number (NaN), not 100%. lost_sales_value and lost_units are what customers did not get and no longer want. max_backlog is the highest number of units that waited in any week. service_loss_area compares each week with the same run without a disruption, and adds up what is missing: Σ max(0, fill rate without − fill rate with) , in weeks. One lost week counts 1, ten weeks at 90% also count 1. It needs that second run, so only run_portfolio_study and the stress tests return it."
+  },
+  {
+   "id": "engine/kpis.md#recovery",
+   "source": "engine",
+   "title": "Engine — Recovery",
+   "ref": "scsim/docs/kpis.md",
+   "text": "Both measures compare the weekly fill rate with a band : the average of the counted weeks before the disruption, minus 2 percentage points. Measure Meaning Special cases ttr_weeks , time to recover weeks from the start of the disruption until the fill rate is back in the band for 3 weeks in a row (fewer at the end of the window) 0 if it never left the band; missing , with ttr_censored = 1 , if it did not come back in time tts_weeks , time to survive weeks from the start until the fill rate first leaves the band missing , with tts_censored = 1 , if it never left the band recovery_measurable is 0 if the disruption starts in the first week that counts. Then there is no week to compare with, and both measures are missing. That can happen whenever the start is drawn, because t_w is one of its three possible weeks: in the [Quickstart](index.md quickstart) it concerns 90 of the 540 replications. So always read the mean together with n and the two censored shares. The mean of ttr_weeks covers only the replications that recovered."
+  },
+  {
+   "id": "engine/kpis.md#cost-of-resilience",
+   "source": "engine",
+   "title": "Engine — Cost of resilience",
+   "ref": "scsim/docs/kpis.md",
+   "text": "cost_of_resilience is the sum of ten parts. Each is also returned on its own, as cost_… . Part What it counts lost_sales revenue that was lost backorder_penalty the price of letting customers wait ss_holding , fg_ss_holding the cost of carrying safety stock of materials and of finished goods backup_premium the higher price of a backup supplier multi_sourcing_premium the higher price of a planned second supplier expediting express transport overtime overtime in the plant allocation_labor the work of changing the production plan monitoring the cost of early warning Normal stock and normal purchases are not part of it."
+  },
+  {
+   "id": "engine/kpis.md#comparing-with-doing-nothing",
+   "source": "engine",
+   "title": "Engine — Comparing with doing nothing",
+   "ref": "scsim/docs/kpis.md",
+   "text": "run_portfolio_study compares each portfolio with S0 , the same world without strategies: ΔR ( delta_revenue ) is the share of the production value missing in S0 that the portfolio wins back. 1 means all of it; a negative value means that the portfolio produced less than S0. ΔC ( delta_cost ) is the share of S0's cost of resilience that the portfolio saves. Watch the denominator. Both are calculated for each replication. Where S0 loses next to nothing, ΔR becomes huge: in the [synergy example](synergy.md) single replications reach −100. Then the average says little, and the plain difference in euros is the better measure."
   },
   {
    "id": "engine/kpis.md#resilience-index",
    "source": "engine",
    "title": "Engine — Resilience Index",
    "ref": "scsim/docs/kpis.md",
-   "text": "RI = 100·[w₁(1−ŠLA) + w₂(1−ŤTR) + w₃·ŤTS + w₄(1−Č)] , default weights (.35, .25, .15, .25) (editable; must sum to 1). Components are always returned alongside the score ( ResilienceIndex.as_dict() ). Normalizations (deliberate, documented choices): Component Normalization Rationale ŠLA SLA / window_weeks FR ∈ [0,1] bounds the area by the window length. ŤTR TTR / window_weeks Censored at window ⇒ 1 (never recovered). ŤTS TTS / window_weeks Censored at window ⇒ 1 (never knocked below the band). Č C^res / clean baseline revenue , clipped to [0,1] Cost in units of healthy revenue."
+   "text": "RI = 100 · [0.35·(1 − SLA) + 0.25·(1 − TTR) + 0.15·TTS + 0.25·(1 − C)] Part How it is scaled to 0…1 SLA service loss area ÷ weeks in the window TTR time to recover ÷ weeks in the window; not recovered counts as the whole window TTS time to survive ÷ weeks in the window; never affected counts as the whole window C cost of resilience ÷ revenue without a disruption, at most 1 If no replication of a stress test cell can measure the recovery, the cell uses 0 for TTR and the whole window for TTS , the best values. Check recovery_measurable before you trust its index. resilience_index(…, weights=…) accepts other weights that add up to 1. run_st1 and run_st2 always use the weights above. The four parts are returned with the index ( as_dict() )."
   },
   {
-   "id": "engine/performance.md#targets-and-current-numbers",
+   "id": "engine/kpis.md#other-measures",
    "source": "engine",
-   "title": "Engine — Targets and current numbers",
+   "title": "Engine — Other measures",
+   "ref": "scsim/docs/kpis.md",
+   "text": "Each run also returns: demand_value , revenue and produced_value (the same number: the value of what was produced), the average stock of materials and finished goods in units and in value ( avg_on_hand_… , avg_fg_… ), the use of plant and supplier capacity ( capacity_utilization , supplier_capacity_utilization ), how many products or suppliers reached their limit ( products_capacity_bound , suppliers_capacity_bound ), and lost_inbound_units . With MRP or with demand per customer there are a few more. capacity_utilization is missing if no capacity was offered, and supplier_capacity_utilization if no supplier has a limit. Missing means \"cannot be said\", never 0."
+  },
+  {
+   "id": "engine/performance.md#measured-speed",
+   "source": "engine",
+   "title": "Engine — Measured speed",
    "ref": "scsim/docs/performance.md",
-   "text": "Measured with python scripts/benchmark.py large (single core, full ✅ portfolio enabled: P P.3, P P.5, P P.9, P S.1, P T.2): Workload Target Measured (dev container) Single replication, manuscript scale (15 P × 556 M × 58 S × 156 wk) ≤ 0.5 s ~0.33 s Large instance (200 P × 5,000 M × 300 S × 156 wk) ≤ 5 s/rep ~2.5 s One experiment cell (540 reps) ≤ 90 s on 8 cores ~0.33 s × 540 / cores; embarrassingly parallel CI runs the manuscript scale case with a 3× guard band ( tests/test_performance.py , marked slow ) so shared runners don't flake while real regressions still fail (§10.4)."
+   "text": "Measure your own machine with python scripts/benchmark.py large . These numbers come from a cloud machine with 4 cores: Network, 156 weeks Goal Measured Size of the paper: 15 products, 556 materials, 58 suppliers 0.5 s 0.20 s Very large: 200 products, 5,000 materials, 300 suppliers 5 s 1.20 s The benchmark switches on five policies: safety_stock_materials , short_term_capacity , material_allocation , backup_supplier and expedited_shipments . Preparing the network adds 0.4 s and 1.0 s, once per run. run_scenario calculates the replications one after the other. The seeds allow replications to run in parallel, so a study can be split over several processes; the engine does not do this itself. A test in tests/test_performance.py fails if one replication of the first size takes longer than 1.5 seconds, three times the goal."
   },
   {
-   "id": "engine/performance.md#the-choices-that-make-it-fast",
+   "id": "engine/performance.md#what-makes-it-fast",
    "source": "engine",
-   "title": "Engine — The choices that make it fast",
+   "title": "Engine — What makes it fast",
    "ref": "scsim/docs/performance.md",
-   "text": "1. Phase sweep vectorization, not per entity events. PH 70/80 inventory math is NumPy over M vectors; PH 50 producibility walks the sparse BoM (CSR) once; demand draws are grouped per distribution. A 5,000 material week costs milliseconds, not 5,000 events. 2. Ring buffer pipeline over supplier material links. In transit is a [n_links, W] circular array ( W = max_LT + 52 + 12 ); advancing is a slot index, LT extension deferral is a slice move, expediting is a slot move. Link level attribution is what lets disruptions target one supplier's flow inside a multi sourced material. 3. Parallelism ACROSS runs only. Replications and stress cells are embarrassingly parallel (the seed tree is structural — see [statistics](statistics.md)); within run stays single threaded → deterministic, debuggable. 4. Warm state snapshots. Stress batteries restore the post warm up world per model seed instead of re simulating it for every cell (~ t_w/horizon of every run saved; bit identity tested). 5. LP discipline (P P.9). Active products × binding shared materials prefilter (per τ cumulative check), 4 week horizon, HiGHS; no_binding weeks skip the solve entirely; solver failures fall back to the revenue ranked greedy and are counted in ScenarioResult.lp_fallbacks (Risk R3 flag). 6. IO discipline. Traces buffer in NumPy and write one Parquet (zstd) file per replication when pyarrow is installed; verb…"
+   "text": "1. Whole vectors, not single objects. Stock levels and orders of all materials are calculated in one step with NumPy. 2. A ring for goods in transit. For every supply link the engine keeps one row with one slot per week. A new week moves a pointer. A postponed or an expedited delivery moves an amount to another slot. 3. Random numbers are drawn before the first week , in blocks. 4. The warm up is simulated once. Stress tests save the state after the warm up and start every cell from there. 5. The production plan solver sees only what matters. material_allocation passes on only the materials that are really short. In a week without a shortage the solver does not run. If it fails, a simple rule takes over: the product with the highest value first. The result counts these cases in lp_fallbacks ."
   },
   {
-   "id": "engine/performance.md#complexity-budget-per-simulated-week",
+   "id": "engine/performance.md#memory",
    "source": "engine",
-   "title": "Engine — Complexity budget (per simulated week)",
+   "title": "Engine — Memory",
    "ref": "scsim/docs/performance.md",
-   "text": "inventory math O(M) · production O(nnz(BoM)) · procurement O(M) · logistics O(L + S) · allocation LP bounded by design. Memory: the link ring buffer dominates at O(L × (max_LT + 64)) floats — ~9 MB/rep at the large instance."
+   "text": "The large network needs about 12 MB for the arrays of one replication: 7 MB for the lead times drawn in advance and 4 MB for goods in transit. trace_verbosity decides what a run keeps: kpi_only , weekly (the default) or full_debug , which keeps the weekly values of every material and product, for one replication only. fast_scan always uses kpi_only . Nothing is written to a file unless you call scsim.io.write_trace yourself. It writes Parquet if pyarrow is installed, otherwise CSV."
   },
   {
-   "id": "engine/statistics.md#seed-tree-keyed-structural-leak-proof",
+   "id": "engine/statistics.md#common-random-numbers",
    "source": "engine",
-   "title": "Engine — Seed tree — keyed, structural, leak-proof",
+   "title": "Engine — Common random numbers",
    "ref": "scsim/docs/statistics.md",
-   "text": "All randomness derives from SimulationSettings.project_seed through numpy.random.SeedSequence spawn keys (never sequential spawning), in three realms: Realm Key Streams WORLD (realm, model_rep, stream_id) demand, leadtime HAZARD (realm, event_rep, event_index, draw_id) start, duration, magnitude POLICY (realm, model_rep, event_rep, sha256(policy_id)[:8]) one per policy instance Consequences, all tested: CRN by construction — world streams are scenario and portfolio independent, so every portfolio, every stress cell, and every event seed of a project shares identical demand/lead time worlds. No configuration can break this. Determinism guarantee for additions (§9.4) — policy_key is a digest of the policy id, so enabling policy 22 cannot perturb the draws of policies 1–21 or the world. Golden test G RNG asserts identical demand trajectories across portfolios. World streams are NEVER handed to policies: the SimContext only exposes ctx.rng(policy_id) ."
+   "text": "The seed is split into separate streams with numpy.random.SeedSequence . Each stream has a fixed address, so adding one never moves another. Group What is drawn Changes with World demand; lead time of each supply link; production lead time of each product the model seed Hazard start and duration of each disruption, if they are not fixed the event seed Policy one stream for each policy the model seed and the event seed What follows from this: Fair comparison. Every portfolio and every cell of a stress test meets the same demand and the same lead times. A difference between two results comes from the strategy, not from luck. New policies disturb nothing. The stream of a policy depends on its name. Switching on another policy changes neither the world nor the draws of the policies you already had. A policy cannot touch the world. It draws only from ctx.rng(policy_id) . Lead times are drawn in advance , for every supply link and every week. The draws do not depend on how much or when a policy orders. The setting crn_enabled is only recorded. It has no effect, because the streams are always shared."
   },
   {
-   "id": "engine/statistics.md#replication-grid",
+   "id": "engine/statistics.md#how-many-replications",
    "source": "engine",
-   "title": "Engine — Replication grid",
+   "title": "Engine — How many replications",
    "ref": "scsim/docs/statistics.md",
-   "text": "replications = model_seeds × disruption_event_seeds , where the event axis collapses to 1 when every event is fully specified (fixed start and duration). The 30 seed floor is study grade guidance: runs below 10 model seeds carry below_replication_floor in their StatisticsReport ; fast_scan results always carry wide_ci_badge (Risk R4) and the budget (10×6, kpi_only traces) is enforced by the settings model itself. Optional replication_stopping=\"sequential_ci\" extends model seeds in batches of 10 (cap 200) until the fill rate CI half width meets ci_halfwidth_target . Keep it fixed for portfolio studies — synergy needs one shared grid (the engine refuses mismatched grids)."
+   "text": "replications = model_seeds × disruption_event_seeds . The defaults are 30 demand worlds (1 to 200 possible) and 18 drawn disruptions (1 to 100), together 540. If every disruption has a fixed start and a fixed duration, there is nothing to draw, and only the model seeds count. Below 10 model seeds, the report sets below_replication_floor and wide_ci_badge . run_mode=\"fast_scan\" allows at most 10 × 6 and always sets wide_ci_badge . Use it to rank, not to report numbers. replication_stopping=\"sequential_ci\" adds 10 model seeds at a time, up to 200, until the half width of the fill rate reaches ci_halfwidth_target (0.05 unless you set 0.01 to 0.10). It works only for scenarios with a disruption. Stopping as soon as an interval looks narrow makes it a little too narrow. The report says so in stopping_rule . For a study of several portfolios keep the default fixed . Synergy needs the same grid everywhere, and the engine refuses different ones."
   },
   {
-   "id": "engine/statistics.md#warm-up-always-both-detectors",
+   "id": "engine/statistics.md#warm-up",
    "source": "engine",
-   "title": "Engine — Warm-up (always both detectors)",
+   "title": "Engine — Warm-up",
    "ref": "scsim/docs/statistics.md",
-   "text": "resolve_warmup runs clean replications, averages the weekly fill rate series across them, and computes MSER 5 (White 1997: batch means of 5, z(d) = Σ(b − b̄)² / (n_b − d)², truncation restricted to the first half — the published statistic since engine 0.2.7; the earlier one, which divided by one factor too many, is reported for one release as mser5_legacy_week ) and Conway's rule (first observation that is neither min nor max of the remainder). most_conservative adopts the later week; both are always reported in WarmupReport . manual pins warmup_end (the manuscript uses week 85 on its 156 week horizon). Auto started events draw t ~ U{t_w, t_w+2} from the hazard start stream — the manuscript's \"steady state, U{85..87}\"."
+   "text": "The first weeks of a run depend on how the run was started, so they do not count. The first week that counts is t_w . By default the engine finds it: up to 10 replications without a disruption are averaged to one weekly fill rate series, and two rules look for the week from which it is steady. MSER 5 (White 1997) groups the weeks in fives and picks the cut that makes the remaining average most precise. Conway's rule takes the first week that is neither the lowest nor the highest of all the weeks after it. most_conservative , the default, takes the later of the two, but never more than half of the horizon. The report shows both, and also mser5_legacy_week , an older formula that decides nothing. Week 0 is a possible answer: then there is no warm up at all. With warmup_method=\"manual\" you set warmup_end yourself. Neither rule runs then, and the report shows −1 for both. The value may be at most half of the horizon. The paper uses week 85 of 156 weeks; here week 85 needs a horizon of at least 170 weeks. A disruption without a start is drawn from the first three weeks that count: t_w , t_w + 1 or t_w + 2 . A fixed start before t_w is moved to t_w and listed in event_shifts ."
+  },
+  {
+   "id": "engine/statistics.md#intervals",
+   "source": "engine",
+   "title": "Engine — Intervals",
+   "ref": "scsim/docs/statistics.md",
+   "text": "aggregates gives a mean and a half width for every measure: Student's t with n − 1 degrees of freedom, times the standard deviation, divided by √n . ci_level can be 90, 95 or 99. Three points are easy to miss: n can be smaller than the number of replications. A replication in which a measure could not be determined is left out. In the [Quickstart](index.md quickstart), survival time exists in 271 of 540 replications. One replication gives a half width of 0. That means \"unknown\", not \"exact\". With drawn disruptions the interval is too narrow. The formula treats all replications as independent. They are not: 18 of them share each demand world, and 30 share each drawn disruption. How much too narrow? In the Quickstart the engine reports 976 ± 68 for the cost of resilience. An interval that respects the shared seeds is about ± 250; for the fill rate it is about ± 0.0016 instead of ± 0.0005. A simple way to be safe: average the replications per event seed (18 values) and per model seed (30 values), take the interval of each, and use the wider one. Here that gives ± 230. Or fix the start and the duration. This concerns run_scenario with drawn events, run_portfolio_study , run_st1 and run_st2 . It does not concern runs from the application, the API or the Python library, nor the nexus test: there, the start and the duration are always fixed."
   },
   {
    "id": "engine/statistics.md#significance",
    "source": "engine",
    "title": "Engine — Significance",
    "ref": "scsim/docs/statistics.md",
-   "text": "Δ and synergy metrics are CRN paired per replication and tested with a two sided percentile bootstrap (default 10,000 resamples, level from ci_level ): resampling replication indices preserves the pairing. Stars: p<.05, p<.01, p<.001; significant means 0 outside the CI. The bootstrap RNG is analysis time randomness — deterministically seeded, but outside the simulation seed tree. Plain KPI aggregates use Student t half widths ( aggregate_mean_ci )."
+   "text": "scsim.synergy.decompose tests a synergy with a percentile bootstrap : it draws the replications again, 10,000 times, and keeps the pairs together. significant means that 0 lies outside the interval. The stars mean: p < 0.05, p < 0.01, p < 0.001. run_portfolio_study itself returns only the differences per replication, without an interval. Pass them to scsim.stats.bootstrap.bootstrap_mean to get one. The bootstrap, too, counts every replication as independent. With drawn disruptions, stars from few event seeds can therefore be wrong. [Synergy](synergy.md check it with more seeds) shows an example in which three stars disappear."
   },
   {
-   "id": "engine/statistics.md#crn-caveats",
+   "id": "engine/statistics.md#saved-warm-up-states",
    "source": "engine",
-   "title": "Engine — CRN caveats",
+   "title": "Engine — Saved warm-up states",
    "ref": "scsim/docs/statistics.md",
-   "text": "Stochastic lead times ( lognormal / gamma links) are drawn per (link, week) from the world leadtime stream at replication start, as standardised variates (a standard normal, or Γ(1/cv², 1)); the shipment's own mean is applied at use. The draw count therefore no longer depends on how many orders a policy ships, and CRN pairing holds on those links too. This was the planned draw per (link, week) scheme; it shipped in engine 0.2.6 (audit 2026 09 22, F 24). Before it, draws happened at ship time and portfolios with different ordering patterns consumed the stream differently. Warm state snapshots capture world RNG states at t_w . Policy streams are deliberately not captured (the ✅ policies draw nothing pre event); if a policy ever draws during warm up, the snapshot is refused for that family — correctness over speed ( SnapshotInvalid )."
+   "text": "SnapshotStore can keep the state at t_w , so that a large sweep simulates the warm up only once. If a policy draws random numbers during the warm up, the store refuses that family of scenarios ( SnapshotInvalid ) rather than give a wrong result."
   },
   {
-   "id": "engine/stress-tests.md#outputs",
+   "id": "engine/stress-tests.md#the-tests",
    "source": "engine",
-   "title": "Engine — Outputs",
+   "title": "Engine — The tests",
    "ref": "scsim/docs/stress-tests.md",
-   "text": "StressTestReport.scorecard() — one row per cell: KPI mean/CI stats (fill_rate, revenue, lost_sales_value, C^res, TTR, TTS, max_backlog, lost_inbound_units, service_loss_area), the Resilience Index with its components , the supplier's ρ_s and profile (the vulnerability map overlay of manuscript Figs. 4–5), replication counts, and badges. StressTestReport.vulnerability_ranking() — suppliers ranked by worst cell RI (lower = more vulnerable), with ρ_s beside each entry: the headline \"which supplier, and is it even backup able?\" view."
+   "text": "Test What it does Function ST 1, outage Each supplier delivers nothing for 5, 8 or 10 weeks scsim.stress.run_st1 ST 2, capacity cut Each supplier ships only 75, 50, 25 or 0% of its capacity for 4 or 8 weeks scsim.stress.run_st2 Nexus Each supplier and each purchased material stops alone for 2 to 9 weeks scsim.stress.run_nexus_battery ST 3 to ST 7 Material shortage, lane shock, demand surge, two shocks at once, attack on the most critical nodes planned In ST 1 and ST 2 you can pass your own suppliers and durations , in ST 2 also capacity_factors . The start is drawn from the first three weeks that count. Some planned tests can already be built by hand: a scenario may stop a single material ( node:material ), disrupt the plant, combine up to five events, or raise the demand ( Scenario.demand_shocks )."
   },
   {
-   "id": "engine/stress-tests.md#st-1-vs-st-2-the-headline-contrast",
+   "id": "engine/stress-tests.md#run-one",
    "source": "engine",
-   "title": "Engine — ST-1 vs ST-2 — the headline contrast",
+   "title": "Engine — Run one",
    "ref": "scsim/docs/stress-tests.md",
-   "text": "The same supplier ranks differently under delay (LT extension: time compression strategies win — P T.2, P T.3) and volume loss (capacity cut: source/substitute diversification wins — P S.2, P S.3, P P.8). Run both batteries with the same portfolio and compare rankings; the effect type hints in §4.6 rule 4 come from exactly this contrast."
+   "text": "Take scenario from the [Quickstart](index.md quickstart), give both suppliers a weekly limit, and use the fast mode for a first ranking: Each line shows the supplier, its lowest [Resilience Index](kpis.md resilience index), and the length of the outage that caused it. The first supplier is the most vulnerable. ST 1 takes about 13 seconds here, ST 2 about 42."
   },
   {
-   "id": "engine/stress-tests.md#budgets",
+   "id": "engine/stress-tests.md#late-is-not-the-same-as-less",
    "source": "engine",
-   "title": "Engine — Budgets",
+   "title": "Engine — Late is not the same as less",
    "ref": "scsim/docs/stress-tests.md",
-   "text": "run_mode=\"full\" uses the scenario's model_seeds × disruption_event_seeds grid. fast_scan (10×6 seeds, kpi_only traces) stamps every cell with wide_ci_badge — fast scan numbers must never be silently mixed with full mode results (Risk R4); the badge travels with the row."
+   "text": "Compare the 8 weeks without acme in the two tests: 8 weeks without acme Fill rate Lost sales ST 1: deliveries are late 98.8% €1,227 ST 2: nothing is shipped (0% capacity) 87.6% €12,927 In ST 1 the goods exist and are only late, so express transport can fetch them. In ST 2 they were never shipped, and only another supplier helps. A strategy that looks good in one test can fail in the other. Run both before you decide."
+  },
+  {
+   "id": "engine/stress-tests.md#what-a-report-contains",
+   "source": "engine",
+   "title": "Engine — What a report contains",
+   "ref": "scsim/docs/stress-tests.md",
+   "text": "scorecard() gives one row per cell. A cell is one supplier with one length and size. The row holds the measures with their interval, the Resilience Index and its four parts, and rho_s , the share of the supplier's materials that another supplier can also deliver. vulnerability_ranking() gives one row per supplier, for its worst cell. skipped lists cells that could not run, with the reason. ST 2 skips every supplier without capacity_per_week , because a cut needs a limit to cut. In the unchanged Quickstart it skips all 16 cells. All cells share the demand worlds, one run without a disruption, and the state after the warm up. So the cells can be compared directly."
+  },
+  {
+   "id": "engine/stress-tests.md#before-you-trust-a-ranking",
+   "source": "engine",
+   "title": "Engine — Before you trust a ranking",
+   "ref": "scsim/docs/stress-tests.md",
+   "text": "Look at wide_ci_badge . It is set in the fast mode and below 10 model seeds. Use such a ranking to choose what to look at, and repeat the top places with run_mode=\"full\" . Look at n of ttr_weeks . Time to recover and to survive may be missing in some replications, or in all ([KPIs](kpis.md recovery)). The intervals are too narrow , because the start is drawn ([Statistics](statistics.md intervals))."
+  },
+  {
+   "id": "engine/stress-tests.md#the-nexus-test",
+   "source": "engine",
+   "title": "Engine — The nexus test",
+   "ref": "scsim/docs/stress-tests.md",
+   "text": "The nexus test answers one question: which supplier or material costs the most sales if it stops? It is stricter than ST 1. Every target stops completely, alone, from the same fixed week, and is compared with the same run without the outage. With the unchanged Quickstart scenario and model_seeds=5 : The outage starts in week 26, or in the week after the first week that counts, if that is later. It lasts 2, 3, … 9 weeks. The number is the extra lost sales in euros, averaged over the eight lengths. by_duration , units_by_duration , backlog_by_duration and fill_rate_drop_by_duration hold the details for each length. A row with 0 says why in zero_reason : absorbed (nobody noticed) or backordered (customers waited, nothing was lost). The test refuses to run if a 9 week outage does not fit into the weeks that count. Use a longer horizon, or pass spec=nexus_variant(…) with other weeks."
   },
   {
    "id": "engine/synergy.md#portfolio-study",
    "source": "engine",
    "title": "Engine — Portfolio study",
    "ref": "scsim/docs/synergy.md",
-   "text": "run_portfolio_study runs, under one shared world (CRN by construction): S0 — built ins only (P P.1 + P C.1 with the scenario's params): the do nothing baseline of Eqs. 24–25; each portfolio (built ins + the strategy set); a clean reference per portfolio (same policies, no events) for the SLA series — disrupted rep (i, j) pairs with the clean rep at model seed i . Warm up is detected once on S0 and shared (same network and built ins ⇒ same steady state). Per replication ΔR, ΔC and SLA arrays live in study.deltas[name] ."
+   "text": "Take scenario from the [Quickstart](index.md quickstart). For this example set model_seeds=12, disruption_event_seeds=6 in its settings, then run: It takes about 13 seconds and prints: Express transport alone saves the most here. Adding the backup supplier does not help further. The study contains: study.s0 : the run without strategies, called S0 . Only the ordering rule and the rule for unmet demand are active. study.portfolios[name] : the run with each portfolio. study.clean[name] : the same portfolio without a disruption, needed for service_loss_area . Switch it off with include_clean_reference=False to save time. study.deltas[name] : for each replication delta_revenue , delta_cost and service_loss_area , explained in [KPIs](kpis.md comparing with doing nothing). All runs share the demand worlds, the disruptions and the warm up, so replication 1 of one portfolio can be compared with replication 1 of another."
   },
   {
    "id": "engine/synergy.md#synergy-decomposition",
    "source": "engine",
    "title": "Engine — Synergy decomposition",
    "ref": "scsim/docs/synergy.md",
-   "text": "synergy_X(AB…) = Δ_X(combo) − Σ Δ_X(components) , computed per replication on the CRN paired delta arrays, then percentile bootstrapped (two sided, bootstrap_resamples , stars at .05/.01/.001). Positive synergy: the combination unlocks more than its parts (complementary constraints). Negative synergy: submodular overlap — both strategies fix the same bottleneck. The engine's own test suite reproduces the manuscript's headline case: backup_supplier + expedited_shipments on a long supplier outage is strongly negative and significant (each alone recovers most of the same lost revenue). SynergyResult.overlap_diagnostics lists constraint tags targeted by more than one component portfolio — the structural warning that pairs with the empirical number."
+   "text": "Synergy is what the combination brings beyond the sum of its parts: Δ(both) − Δ(backup) − Δ(express) . It prints 0.224 . Positive: together they achieve more than separately. Negative: they overlap. Both repair the same damage, so the second one adds little. significant is false: the study cannot tell. decompose works with ΔR and ΔC , which are shares of the loss in S0. overlap_diagnostics names two portfolios that act on the same limit, for example both on capacity. It is empty here."
   },
   {
-   "id": "engine/synergy.md#breadth-ladder",
+   "id": "engine/synergy.md#check-it-with-more-seeds",
    "source": "engine",
-   "title": "Engine — Breadth ladder",
+   "title": "Engine — Check it with more seeds",
    "ref": "scsim/docs/synergy.md",
-   "text": "scsim.synergy.breadth_ladder(study, ladder) produces the inverted U rows: breadth, mean ΔR, mean ΔC, and the 2–3 guidance band flag (§4.6 rule 6). Compile time composition checks complement it: portfolios with breadth ≥ 4 or ≥ 2 pre deployed strategies on one constraint tag carry structured warnings in every result ( feasibility_warnings )."
+   "text": "Three stars are not a proof. The same example with the default 30 × 18 seeds gives +0.237 , with an interval from −0.040 to 0.655 and no star: the sign has changed. There are two reasons. In single replications S0 loses only a few euros, and dividing by them gives values down to −100 for ΔR . And the test counts all replications as independent, though with drawn disruptions they are related ([Statistics](statistics.md intervals)). So do three things before you report a synergy: 1. Repeat it with more event seeds, and see whether the sign stays. 2. Look at the euros too, as above. They do not explode. In this example the overlap is clear in euros: 4,441 − 1,197 − 4,618 = −1,374. 3. Give the disruption a fixed start and a fixed duration if your question allows it."
+  },
+  {
+   "id": "engine/synergy.md#how-many-strategies",
+   "source": "engine",
+   "title": "Engine — How many strategies",
+   "ref": "scsim/docs/synergy.md",
+   "text": "breadth_ladder lists the average benefit against the number of strategies: in_guidance_band marks two or three strategies, where the paper found the best results. A scenario with four or more strategies, or with two strategies that both prepare in advance against the same limit, still runs, but every result carries a note in feasibility_warnings ."
   }
  ]
 }

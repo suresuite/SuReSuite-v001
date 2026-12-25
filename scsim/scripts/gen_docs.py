@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from scsim import ENGINE_VERSION
+from scsim.core.context import COST_COMPONENTS
 from scsim.io.registry_export import build_registry
 
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "reference"
@@ -44,17 +45,66 @@ def _fmt_default(prop: dict[str, Any]) -> str:
     return "required" if prop.get("_required") else "—"
 
 
-def _fmt_range(prop: dict[str, Any]) -> str:
+def _num(x: float) -> str:
+    """A limit as a reader writes it: 52, not 52.0, and 2^64 by name."""
+    if x == 2**64:
+        return "2^64"
+    return str(int(x)) if float(x).is_integer() else str(x)
+
+
+def _fmt_limits(prop: dict[str, Any]) -> str:
+    """The numeric limits in words. An excluded limit says so (`> 0`): printed
+    as `[0, ∞]` it read as if 0 were allowed."""
+    lo, hi = prop.get("minimum"), prop.get("maximum")
+    above, below = prop.get("exclusiveMinimum"), prop.get("exclusiveMaximum")
+    if lo is not None and hi is not None:
+        return f"{_num(lo)} to {_num(hi)}"
+    parts = []
+    if lo is not None:
+        parts.append(f"≥ {_num(lo)}")
+    if above is not None:
+        parts.append(f"> {_num(above)}")
+    if hi is not None:
+        parts.append(f"≤ {_num(hi)}")
+    if below is not None:
+        parts.append(f"< {_num(below)}")
+    return " and ".join(parts)
+
+
+def _fmt_range(prop: dict[str, Any], defs: dict[str, Any] | None = None) -> str:
     if prop.get("range"):
-        return str(prop["range"])
-    lo = prop.get("minimum", prop.get("exclusiveMinimum"))
-    hi = prop.get("maximum", prop.get("exclusiveMaximum"))
-    if lo is not None or hi is not None:
-        return f"[{lo if lo is not None else '−∞'}, {hi if hi is not None else '∞'}]"
+        # A map or a strip states its range as text, "[0, 26]": one spelling here too.
+        lo_hi = str(prop["range"]).strip("[]").split(", ")
+        return " to ".join(lo_hi) if len(lo_hi) == 2 else str(prop["range"])
+    limits = _fmt_limits(prop)
+    if limits:
+        return limits
     if "enum" in prop:
         return "{" + ", ".join(map(str, prop["enum"])) + "}"
-    if "$ref" in prop or "allOf" in prop or "anyOf" in prop:
-        return "see schema"
+    if "const" in prop:
+        return repr(prop["const"])
+    if "anyOf" in prop:
+        # An optional field is "a value or null"; what a reader needs is the
+        # range of the value. "Not set" is said once, in the page's legend.
+        said = []
+        for variant in prop["anyOf"]:
+            if variant.get("type") == "null":
+                continue
+            v = _resolve(variant, defs or {})
+            if v.get("type") == "object" and v.get("properties"):
+                inner = ", ".join(
+                    f"{k} {_fmt_range(p, defs)}".replace(" —", "")
+                    for k, p in v["properties"].items()
+                )
+                said.append("{" + inner + "}")
+                continue
+            words = _fmt_range(v, defs)
+            if words == "—":
+                words = {"array": "a list", "integer": "a whole number",
+                         "string": "text"}.get(v.get("type", ""), "—")
+            if words != "—":
+                said.append(words)
+        return " or ".join(said) or "—"
     return "—"
 
 
@@ -90,20 +140,41 @@ def _params_table(schema: dict[str, Any]) -> list[str]:
         notes = prop.get("notes", "") or prop.get("description", "")
         out.append(
             f"| `{name}` | {prop.get('unit', '—')} | {prop.get('scope', '—')} "
-            f"| {_fmt_default(prop)} | {_fmt_range(prop)} | {notes} |"
+            f"| {_fmt_default(prop)} | {_fmt_range(prop, defs)} | {notes} |"
         )
     out.append("")
     return out
 
 
+SCOPES = (
+    "*Scope* says what one value applies to: G the whole run · P a product · M a material · "
+    "S a supplier · SM a supplier and a material · E a transport lane · C a customer · "
+    "PC a customer and a product. A dash under *Default* means not set; a dash under *Range* "
+    "means that there is no fixed range.\n"
+)
+
+
+def _first_paragraph(text: str) -> str:
+    """The first paragraph on one line. The first LINE alone cut sentences off
+    in the middle wherever a docstring wraps."""
+    return " ".join(text.strip().split("\n\n")[0].split())
+
+
 def render_policies(reg: dict[str, Any]) -> str:
-    lines = [HEADER, "# Policy catalog (Part IV)\n"]
+    lines = [HEADER, "# Policy catalog\n"]
+    # Counted, never typed: the sentence said "twenty-two" long after there were 24.
+    done = sum(p["status"] == "implemented" for p in reg["policies"])
+    total = len(reg["policies"])
     lines.append(
-        "Twenty-two policies in five classes. ✅ = validated manuscript core, runnable "
-        "today; 🧩 = governed extension — full parameter schema in the registry, engine "
-        "lands at the listed milestone (compiling one raises a clear error, never a "
-        "silent no-op).\n"
+        f"{total} policies: {done} implemented, {total - done} planned. ✅ An implemented policy "
+        "runs today. 🧩 A planned policy shows its settings here, but a scenario that switches "
+        "it on stops with an error; its milestone is on the [roadmap](../roadmap.md).\n"
     )
+    lines.append(
+        "*Constraint* is the limit the policy works against. *Requires pre-deployment* means "
+        "that it costs money before anything has happened.\n"
+    )
+    lines.append(SCOPES)
     lines.append("| Ref | id | Stage | Class | Constraint | Status |")
     lines.append("|---|---|---|---|---|---|")
     for p in reg["policies"]:
@@ -139,40 +210,45 @@ def render_policies(reg: dict[str, Any]) -> str:
 
 
 def render_variables(reg: dict[str, Any]) -> str:
-    lines = [HEADER, "# Variable dictionary (Part III)\n"]
+    lines = [HEADER, "# Variable dictionary\n"]
     lines.append(
-        "Rendered from the canonical Pydantic entities. Scope legend: G global · "
-        "P product · M material · S supplier · SM supplier×material · E edge · "
-        "C customer.\n"
+        "Every field of a scenario that is not a policy setting: the simulation settings, the "
+        "network and the disruptions. The page is made from the Pydantic models of the engine, "
+        "which also check the values.\n"
     )
+    lines.append(SCOPES)
     titles = {
-        "simulation_settings": "§3.0 Global simulation & statistics",
-        "product": "§3.1–3.3 Customer demand, plant products & fulfillment mode",
-        "customer": "§3.1 Customer segments",
-        "bom_line": "§3.2 Bill of materials",
-        "material": "§3.4 Material inventory",
-        "supplier": "§3.5 Supplier echelon",
-        "supplier_link": "§3.5 Qualified (supplier × material) sources",
-        "lane": "§3.6 Transport edges (behavior-neutral defaults)",
-        "disruption_event": "§3.7 Disruption event model",
+        "simulation_settings": "Simulation settings",
+        "product": "Products and their demand",
+        "customer": "Customers",
+        "bom_line": "Bill of materials",
+        "material": "Materials",
+        "supplier": "Suppliers",
+        "supplier_link": "Supply links (supplier × material)",
+        "lane": "Transport lanes",
+        "disruption_event": "Disruptions",
     }
     for key in ("simulation_settings", "product", "customer", "bom_line", "material",
                 "supplier", "supplier_link", "lane", "disruption_event"):
         schema = reg["entities"][key]
         lines.append(f"## {titles[key]} — `{key}`\n")
         if schema.get("description"):
-            lines.append(schema["description"].strip().split("\n")[0] + "\n")
+            lines.append(_first_paragraph(schema["description"]) + "\n")
         lines.extend(_params_table(schema))
     return "\n".join(lines)
 
 
 def render_pipeline(reg: dict[str, Any]) -> str:
-    lines = [HEADER, "# Phase pipeline contract (Part IX §9.1)\n"]
+    lines = [HEADER, "# Pipeline contract\n"]
     lines.append(
-        "The weekly cycle is data, not code. Each phase owns its transient write-"
-        "contract; persistent `state.*` keys list their authorized writer phases. "
-        "This page mirrors `scsim/pipeline_schema.json` — the snapshot test fails "
-        "the build on accidental drift (Tier-3 changes re-freeze it with an ADR).\n"
+        "Every simulated week runs these phases in this order; "
+        "[Architecture](../architecture.md#one-week-in-detail) explains them in plain words. "
+        "Only a hook of the phase that *owns* a weekly value may write it.\n"
+    )
+    lines.append(
+        "The page mirrors `scsim/pipeline_schema.json`. A test fails when the two differ, so "
+        "the contract cannot change by accident "
+        "([Extending](../extending.md#add-a-phase)).\n"
     )
     lines.append("| Phase | Name | Owns (transient) | Description |")
     lines.append("|---|---|---|---|")
@@ -181,6 +257,7 @@ def render_pipeline(reg: dict[str, Any]) -> str:
                      f"| {ph['description']} |")
     lines.append("")
     lines.append("## Persistent state writers\n")
+    lines.append("These values live on from week to week. Only the listed phases may change them.\n")
     lines.append("| Key | Writable from |")
     lines.append("|---|---|")
     for key, phases in reg["pipeline"]["persistent_state"].items():
@@ -190,12 +267,22 @@ def render_pipeline(reg: dict[str, Any]) -> str:
 
 
 def render_kpis(reg: dict[str, Any]) -> str:
-    lines = [HEADER, "# KPI dictionary (Part V)\n"]
+    lines = [HEADER, "# KPI dictionary\n"]
+    lines.append(
+        "The measures of the paper with their formulas. [KPIs](../kpis.md) explains them in "
+        "plain words, says when a measure is missing, and lists the other measures a run "
+        "returns.\n"
+    )
     lines.append("| KPI | Symbol | Definition | Unit |")
     lines.append("|---|---|---|---|")
     for k in reg["kpis"]:
         lines.append(f"| `{k['name']}` | {k['symbol']} | {k['definition']} | {k['unit']} |")
     lines.append("")
+    # From the ledger itself, so a new part cannot be left out of the list.
+    lines.append(
+        "`cost_of_resilience` is the sum of these parts, and each is also returned on its own: "
+        + ", ".join(f"`cost_{c}`" for c in COST_COMPONENTS) + ".\n"
+    )
     return "\n".join(lines)
 
 
