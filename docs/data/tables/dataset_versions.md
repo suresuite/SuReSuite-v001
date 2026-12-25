@@ -9,7 +9,7 @@
 
 **Tier 3** — derived — a pure function of tier 2 · owned by `platform` · `public.dataset_versions`
 
-**One row is** One frozen snapshot of a project's tier-2 data, with the hash that identifies it. The trust anchor: a run that names a dataset_version can be reproduced, and one that does not cannot.
+**One row is** One frozen copy of a project's data, with the fingerprint that identifies it. A run names the copy it read.
 
 ## Uniqueness
 
@@ -72,30 +72,30 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate identifier for the version. Referenced by runs. |
-| `project_id` | — | `uuid` | — | — | The project this snapshot is of. |
-| `label` | — | `text` | — | — | A human-chosen name for this version, so a user can say which one they mean. |
-| `snapshot` | — | `jsonb` | — | — | The frozen tier-2 rows themselves, as JSON. What the run actually ran against, not a pointer to rows that may since have changed. |
-| `graph_hash` | — | `text` | — | — | The fingerprint of the snapshot. Two runs with the same graph_hash saw the same world; two with different hashes did not. |
-| `author_user_id` | — | `uuid` | — | — | Who froze this version. |
-| `author_email` | — | `text` | — | — | The author's email, denormalized so the version survives the user record. |
-| `created_at` | — | `timestamp with time zone` | — | — | When the version was frozen. Server-set. |
-| `hash_inputs` | — | `text` | — | — | SHA-256 over the `inputs` domain of the snapshot — the tier-2 tables a SIMULATION reads. When this moves, a run stamped with the old composite cannot be reproduced. |
-| `hash_network` | — | `text` | — | — | SHA-256 over the `network` domain — `tier2_suppliers`, `tier3_suppliers`, `multi_tier_supply_chain`, and since `schema_version` 3 the deep-tier topology itself: the six columns the two prominence RPCs return from `network_nodes` and `network_edges`. When this moves a multi-tier or deep-tier ANALYSIS is stale; no simulation changes. |
-| `hash_product` | — | `text` | — | — | SHA-256 over the PRODUCT level (WP 10.1, §4 D235): suppliers, materials, products, customers, the single-level BOM and the inbound / outbound lanes — every column the `inputs` domain hashes except the multi-level BOM. A projection of facts already hashed; the composite does not include it, so adding it moved no `graph_hash`. NULL never — computed for every snapshot that has `inputs`. |
-| `hash_process` | — | `text` | — | — | SHA-256 over the PROCESS level (WP 10.1): `bom_multi_level` and `multi_tier_supply_chain` whole, plus the endpoints and quantities — not the prices — of the single-level BOM and the lanes, and the product ids. Exactly what `rebuild_supply_chain_lanes` builds the two lane graphs from, so the derived lane tables never enter an identity. NULL on a pre-v2 snapshot, which has no `network` domain. |
-| `hash_firm` | — | `text` | — | — | SHA-256 over the FIRM level (WP 10.1): the deep-tier topology (`network_nodes(uid, revenue)`, `network_edges(src_uid, dst_uid, relative_revenue)`) and the tier-2 / tier-3 supplier tables. NULL on a snapshot older than `schema_version` 3, which did not hash the deep tier — a level computed from it would hash an absence, which is not a fact. |
-| `version_no` | — | `integer` | — | — | "Graph v7" — one number per CONTENT (`graph_hash`) per project, in order of first appearance, assigned by a BEFORE INSERT trigger (WP 10.1, §4 D234). Since WP 10.1 `snapshot_dataset` returns the OLDEST version of a content, so a reverted edit is the earlier number again; rows that predate that and share a hash share the number. |
-| `product_version_id` | — | `uuid` | — | — | This snapshot's PRODUCT level version — the `graph_level_versions` row whose content is this row's `hash_product` ("Product graph v3"). With its two siblings it is the snapshot's TUPLE: a snapshot IS its level versions (WP 11.1, §4 D258). Written by the registration trigger the moment the row is frozen. |
-| `process_version_id` | — | `uuid` | — | — | This snapshot's PROCESS level version — the `graph_level_versions` row whose content is this row's `hash_process` ("Process graph v3"). With its two siblings it is the snapshot's TUPLE: a snapshot IS its level versions (WP 11.1, §4 D258). Written by the registration trigger the moment the row is frozen. |
-| `firm_version_id` | — | `uuid` | — | — | This snapshot's FIRM level version — the `graph_level_versions` row whose content is this row's `hash_firm` ("Firm graph v3"). With its two siblings it is the snapshot's TUPLE: a snapshot IS its level versions (WP 11.1, §4 D258). Written by the registration trigger the moment the row is frozen. |
-| `simulation_version_id` | — | `uuid` | — | — | This snapshot's SIMULATION scope version — the `graph_level_versions` row whose content is this row's `hash_inputs`, the tables the engine reads (WP 11.2, §4 D259, D264). The fourth element of the tuple; what a Validated Model and RunKey v2 bind. NULL where `hash_inputs` is (a snapshot frozen before WP 4.1). |
+| `id` 🔑 | — | `uuid` | — | — | The number of this copy. Runs and Validated Models refer to it. |
+| `project_id` | — | `uuid` | — | — | The project the copy belongs to. |
+| `label` | — | `text` | — | — | A name the system writes by itself, for example "After upload 2026-12-25 06:55". Only the programming interface can give another one. |
+| `snapshot` | — | `jsonb` | — | — | The copy itself: every row of your input files as they were at that moment. Names and places are left out, because no calculation reads them. |
+| `graph_hash` | — | `text` | — | — | The fingerprint of the whole copy. The same data always has the same fingerprint, and any change of a value gives another one. |
+| `author_user_id` | — | `uuid` | — | — | The account whose action made the copy. |
+| `author_email` | — | `text` | — | — | The email address of that account, kept so that the copy still names its author after the account is gone. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the copy was made. |
+| `hash_inputs` | — | `text` | — | — | The fingerprint of the part a simulation reads. Two copies with the same value here are the same data for a run. |
+| `hash_network` | — | `text` | — | — | The fingerprint of the part only the network analyses read: the deep-tier network and the older tier-2 and tier-3 supplier tables. A change here changes no simulation. |
+| `hash_product` | — | `text` | — | — | The fingerprint of the data behind the Product-Level view: suppliers, materials, products, customers, the single-level BOM, and the inbound and outbound files. |
+| `hash_process` | — | `text` | — | — | The fingerprint of the data behind the Process-Level view: both BOM files, the product codes, and the codes and amounts of the inbound and outbound files. Prices and lead times are left out. |
+| `hash_firm` | — | `text` | — | — | The fingerprint of the data behind the Firm-Level view: the deep-tier network and the older tier-2 and tier-3 supplier tables. |
+| `version_no` | — | `integer` | — | — | The number of this content, counted from 1 in each project. If you change a value and change it back, you get the earlier number again. |
+| `product_version_id` | — | `uuid` | — | — | Which version of the Product-Level data this copy holds. |
+| `process_version_id` | — | `uuid` | — | — | Which version of the Process-Level data this copy holds. |
+| `firm_version_id` | — | `uuid` | — | — | Which version of the Firm-Level data this copy holds. |
+| `simulation_version_id` | — | `uuid` | — | — | Which version of the simulation's data this copy holds. A Validated Model is tied to it. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate identifier for the version. Referenced by runs.
+The number of this copy. Runs and Validated Models refer to it.
 
 | | |
 |---|---|
@@ -113,7 +113,7 @@ is about the column and not only about the table.
 
 ### `project_id`
 
-The project this snapshot is of.
+The project the copy belongs to.
 
 | | |
 |---|---|
@@ -129,7 +129,7 @@ The project this snapshot is of.
 
 ### `label`
 
-A human-chosen name for this version, so a user can say which one they mean.
+A name the system writes by itself, for example "After upload 2026-12-25 06:55". Only the programming interface can give another one.
 
 | | |
 |---|---|
@@ -145,11 +145,11 @@ A human-chosen name for this version, so a user can say which one they mean.
 each of these names this column in an explicit `select` list, so the claim
 is about the column and not only about the table.
 
-> Display only. Not read by the engine and deliberately not part of the hash — renaming a version must not change its identity.
+> Set by the caller of `snapshot_dataset`: the promotion trigger, the wizard after a deep-tier upload, `combine`, or "Dataset <date>". Not part of the hash: renaming a version must not change its identity.
 
 ### `snapshot`
 
-The frozen tier-2 rows themselves, as JSON. What the run actually ran against, not a pointer to rows that may since have changed.
+The copy itself: every row of your input files as they were at that moment. Names and places are left out, because no calculation reads them.
 
 | | |
 |---|---|
@@ -170,7 +170,7 @@ is about the column and not only about the table.
 
 ### `graph_hash`
 
-The fingerprint of the snapshot. Two runs with the same graph_hash saw the same world; two with different hashes did not.
+The fingerprint of the whole copy. The same data always has the same fingerprint, and any change of a value gives another one.
 
 | | |
 |---|---|
@@ -191,7 +191,7 @@ is about the column and not only about the table.
 
 ### `author_user_id`
 
-Who froze this version.
+The account whose action made the copy.
 
 | | |
 |---|---|
@@ -207,7 +207,7 @@ Who froze this version.
 
 ### `author_email`
 
-The author's email, denormalized so the version survives the user record.
+The email address of that account, kept so that the copy still names its author after the account is gone.
 
 | | |
 |---|---|
@@ -223,7 +223,7 @@ The author's email, denormalized so the version survives the user record.
 
 ### `created_at`
 
-When the version was frozen. Server-set.
+When the copy was made.
 
 | | |
 |---|---|
@@ -241,7 +241,7 @@ is about the column and not only about the table.
 
 ### `hash_inputs`
 
-SHA-256 over the `inputs` domain of the snapshot — the tier-2 tables a SIMULATION reads. When this moves, a run stamped with the old composite cannot be reproduced.
+The fingerprint of the part a simulation reads. Two copies with the same value here are the same data for a run.
 
 | | |
 |---|---|
@@ -258,11 +258,11 @@ SHA-256 over the `inputs` domain of the snapshot — the tier-2 tables a SIMULAT
 each of these names this column in an explicit `select` list, so the claim
 is about the column and not only about the table.
 
-> NULL on every version frozen before WP 4.1 and NOT BACKFILLABLE: a v1 snapshot has no `inputs` key and the rows it was built from have moved on. A NULL here means "this version predates the split", never "this version has no inputs", and a reader that treats the two as the same is reporting an absence as a fact.
+> SHA-256 over the `inputs` domain. NULL on every version frozen before WP 4.1 and NOT BACKFILLABLE: a v1 snapshot has no `inputs` key. A NULL means "this version predates the split", never "no inputs". When it moves, a NEW version row exists; the old row keeps its content and its runs.
 
 ### `hash_network`
 
-SHA-256 over the `network` domain — `tier2_suppliers`, `tier3_suppliers`, `multi_tier_supply_chain`, and since `schema_version` 3 the deep-tier topology itself: the six columns the two prominence RPCs return from `network_nodes` and `network_edges`. When this moves a multi-tier or deep-tier ANALYSIS is stale; no simulation changes.
+The fingerprint of the part only the network analyses read: the deep-tier network and the older tier-2 and tier-3 supplier tables. A change here changes no simulation.
 
 | | |
 |---|---|
@@ -279,11 +279,11 @@ SHA-256 over the `network` domain — `tier2_suppliers`, `tier3_suppliers`, `mul
 each of these names this column in an explicit `select` list, so the claim
 is about the column and not only about the table.
 
-> THIS TEXT SAID THREE TABLES UNTIL WP 5.2f, AND `20260917000009` HAD ADDED TWO MORE. WP 5.3 folded the deep-tier topology in to close §4 D75 — a re-uploaded network was being served the previous graph's centralities as a cache hit, because the anchor could not see the tables the two centrality analyzers read. The sidecar was not updated with the migration, and the manual renders this sentence, so the drift would have been published. The original three source tables hold ZERO rows in production (§15); the two deep-tier tables do not, so the domain is no longer the digest of an empty set on every project. NULL before WP 4.1, and not backfillable, for the same reason as `hash_inputs`.
+> SHA-256 over the `network` domain: `tier2_suppliers`, `tier3_suppliers`, `multi_tier_supply_chain`, and since `schema_version` 3 five columns of the deep-tier topology: `network_nodes` (uid, revenue) and `network_edges` (src_uid, dst_uid, relative_revenue), which closed §4 D75. NULL before WP 4.1 and not backfillable.
 
 ### `hash_product`
 
-SHA-256 over the PRODUCT level (WP 10.1, §4 D235): suppliers, materials, products, customers, the single-level BOM and the inbound / outbound lanes — every column the `inputs` domain hashes except the multi-level BOM. A projection of facts already hashed; the composite does not include it, so adding it moved no `graph_hash`. NULL never — computed for every snapshot that has `inputs`.
+The fingerprint of the data behind the Product-Level view: suppliers, materials, products, customers, the single-level BOM, and the inbound and outbound files.
 
 | | |
 |---|---|
@@ -294,10 +294,12 @@ SHA-256 over the PRODUCT level (WP 10.1, §4 D235): suppliers, materials, produc
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> The PRODUCT level (WP 10.1, §4 D235): the `inputs` domain without `bom_multi_level` and `demand_forecasts`. A projection of facts already hashed; the composite does not include it. Computed for every snapshot that has `inputs`.
 
 ### `hash_process`
 
-SHA-256 over the PROCESS level (WP 10.1): `bom_multi_level` and `multi_tier_supply_chain` whole, plus the endpoints and quantities — not the prices — of the single-level BOM and the lanes, and the product ids. Exactly what `rebuild_supply_chain_lanes` builds the two lane graphs from, so the derived lane tables never enter an identity. NULL on a pre-v2 snapshot, which has no `network` domain.
+The fingerprint of the data behind the Process-Level view: both BOM files, the product codes, and the codes and amounts of the inbound and outbound files. Prices and lead times are left out.
 
 | | |
 |---|---|
@@ -308,10 +310,12 @@ SHA-256 over the PROCESS level (WP 10.1): `bom_multi_level` and `multi_tier_supp
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> The PROCESS level (WP 10.1): exactly what `rebuild_supply_chain_lanes` builds the two lane graphs from, plus `multi_tier_supply_chain`. NULL on a pre-v2 snapshot, which has no `network` domain.
 
 ### `hash_firm`
 
-SHA-256 over the FIRM level (WP 10.1): the deep-tier topology (`network_nodes(uid, revenue)`, `network_edges(src_uid, dst_uid, relative_revenue)`) and the tier-2 / tier-3 supplier tables. NULL on a snapshot older than `schema_version` 3, which did not hash the deep tier — a level computed from it would hash an absence, which is not a fact.
+The fingerprint of the data behind the Firm-Level view: the deep-tier network and the older tier-2 and tier-3 supplier tables.
 
 | | |
 |---|---|
@@ -323,9 +327,11 @@ SHA-256 over the FIRM level (WP 10.1): the deep-tier topology (`network_nodes(ui
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> The FIRM level (WP 10.1). NULL on a snapshot older than `schema_version` 3, which did not hash the deep tier: a level computed from it would hash an absence.
+
 ### `version_no`
 
-"Graph v7" — one number per CONTENT (`graph_hash`) per project, in order of first appearance, assigned by a BEFORE INSERT trigger (WP 10.1, §4 D234). Since WP 10.1 `snapshot_dataset` returns the OLDEST version of a content, so a reverted edit is the earlier number again; rows that predate that and share a hash share the number.
+The number of this content, counted from 1 in each project. If you change a value and change it back, you get the earlier number again.
 
 | | |
 |---|---|
@@ -337,9 +343,11 @@ SHA-256 over the FIRM level (WP 10.1): the deep-tier topology (`network_nodes(ui
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> One number per CONTENT (`graph_hash`), assigned by a BEFORE INSERT trigger (WP 10.1, §4 D234); `snapshot_dataset` returns the OLDEST version of a content. Rows that predate that and share a hash share the number.
+
 ### `product_version_id`
 
-This snapshot's PRODUCT level version — the `graph_level_versions` row whose content is this row's `hash_product` ("Product graph v3"). With its two siblings it is the snapshot's TUPLE: a snapshot IS its level versions (WP 11.1, §4 D258). Written by the registration trigger the moment the row is frozen.
+Which version of the Product-Level data this copy holds.
 
 | | |
 |---|---|
@@ -356,7 +364,7 @@ This snapshot's PRODUCT level version — the `graph_level_versions` row whose c
 
 ### `process_version_id`
 
-This snapshot's PROCESS level version — the `graph_level_versions` row whose content is this row's `hash_process` ("Process graph v3"). With its two siblings it is the snapshot's TUPLE: a snapshot IS its level versions (WP 11.1, §4 D258). Written by the registration trigger the moment the row is frozen.
+Which version of the Process-Level data this copy holds.
 
 | | |
 |---|---|
@@ -373,7 +381,7 @@ This snapshot's PROCESS level version — the `graph_level_versions` row whose c
 
 ### `firm_version_id`
 
-This snapshot's FIRM level version — the `graph_level_versions` row whose content is this row's `hash_firm` ("Firm graph v3"). With its two siblings it is the snapshot's TUPLE: a snapshot IS its level versions (WP 11.1, §4 D258). Written by the registration trigger the moment the row is frozen.
+Which version of the Firm-Level data this copy holds.
 
 | | |
 |---|---|
@@ -390,7 +398,7 @@ This snapshot's FIRM level version — the `graph_level_versions` row whose cont
 
 ### `simulation_version_id`
 
-This snapshot's SIMULATION scope version — the `graph_level_versions` row whose content is this row's `hash_inputs`, the tables the engine reads (WP 11.2, §4 D259, D264). The fourth element of the tuple; what a Validated Model and RunKey v2 bind. NULL where `hash_inputs` is (a snapshot frozen before WP 4.1).
+Which version of the simulation's data this copy holds. A Validated Model is tied to it.
 
 | | |
 |---|---|
@@ -403,6 +411,8 @@ This snapshot's SIMULATION scope version — the `graph_level_versions` row whos
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> The `graph_level_versions` row whose content is this row's `hash_inputs` (WP 11.2, §4 D259, D264); what a Validated Model and RunKey v2 bind. NULL where `hash_inputs` is.
+
 ## Indexes
 
 | Index | Columns | Unique | Added by |
@@ -412,6 +422,6 @@ This snapshot's SIMULATION scope version — the `graph_level_versions` row whos
 
 ---
 
-*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
+*Generated from data contract `b0e182bbb897`, engine `0.8.3`,
 sidecar `supabase/contract/dataset_versions.contract.yaml`, table created by `20260703000001_dataset_versions.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

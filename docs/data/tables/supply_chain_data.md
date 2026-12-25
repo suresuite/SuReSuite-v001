@@ -9,7 +9,7 @@
 
 **Tier 3** — derived — a pure function of tier 2 · owned by `etl` · `public.supply_chain_data`
 
-**One row is** One edge of the project's PRODUCT-LEVEL supply graph — four echelons with the BILL OF MATERIALS COLLAPSED: supplier → purchased material → finished product → customer. A bom edge here runs from a material the plant BUYS to the product it ends up in, however many assemblies lie between them; `supply_chain_data_multi_tier` is the same network with the tree intact. Derived from the four lane tables by `rebuild_supply_chain_lanes` and always safe to drop and rebuild — which since WP 8.2 it IS, on every change to any of those four tables (§4 D142).
+**One row is** One link of your supply chain, with the bill of materials folded into one step: supplier to material, material to finished product, or finished product to customer. The system builds the list from your files and builds it again after every change.
 
 ## Uniqueness
 
@@ -71,33 +71,33 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate row identifier. Carries no meaning. |
-| `from_location` | — | `text` | — | — | The upstream end of the edge — a supplier, a PURCHASED material, or a finished product, depending on which lane produced it. THIS SENTENCE IS WHY §4 D127 EXISTS: the column carries no role, so every consumer infers one at render time and eight of them disagree. The role is authored once now, on `node_list.echelon`, and read rather than inferred. |
-| `to_location` | — | `text` | — | — | The downstream end of the edge — a customer, a FINISHED PRODUCT, or a purchased material, by lane. On the bom lane it is always a finished product, never an intermediate assembly: this lane is the collapsed graph. |
-| `plant_name` | — | `text` | — | — | The focal plant this edge belongs to, by NAME — the join key G1 forbids. Renamed from `plant` by 20250822025432, which is also when its incorrect UNIQUE constraint stopped meaning one-row-per-plant. |
-| `weighted` | — | `numeric(16,6)` | `units per week` | — | The volume on this edge after unit normalization — always per WEEK, whatever period the uploaded row quoted. This is where D2's fix lands: before it, a supplier quoting 52 000 a year and one quoting 1 000 a week were summed as 52 000 and 1 000. |
-| `material_consumption_rate` | — | `numeric(16,6)` | `units of upstream per unit of downstream` | — | How much of the upstream item one unit of the downstream item consumes. On a bom edge that is the EFFECTIVE rate through the collapsed tree — the sum over every path of the product of the rates along it, which on a single-level BOM is exactly the uploaded `consumption_rate`. Before WP 8.2 the multi-level path wrote a literal 0 here while the single-level path wrote the real number, so one column meant two things depending on the project's shape (§4 D136). |
-| `sourcing_ratio` | — | `numeric(16,6)` | `fraction of the destination's inbound flow` | — | This edge's share of everything flowing into its destination. A share, so the D2 unit error did not cancel: it decides which supplier the platform calls primary. |
-| `created_at` | — | `timestamp with time zone` | — | — | When the edge was first computed. Server-set. |
-| `updated_at` | — | `timestamp with time zone` | — | — | When the edge was last recomputed. Server-set. |
-| `is_critical_node` | — | `boolean` | — | — | DEPRECATED (§4 D307). Whether the old lane-row scorer flagged this edge's source node as critical. The live answer is `node_list.is_critical_node`, one per node, which a lane rebuild does not delete. |
-| `critical_node_score` | — | `numeric(5,4)` | `score in [0, 1]` | — | The score behind `is_critical_node`. DEPRECATED (§4 D307): the live destination is `node_list`, one row per node; nothing in the repository writes this lane-row column, and only the published pre-D307 build of `predict-critical-nodes` does until it redeploys. |
-| `prediction_timestamp` | — | `timestamp with time zone` | — | — | When the criticality prediction was made. The closest thing this table has to a version stamp, and it names no model and no input hash. DEPRECATED (§4 D307): the live destination is `node_list`, one row per node; nothing in the repository writes this lane-row column, and only the published pre-D307 build of `predict-critical-nodes` does until it redeploys. |
-| `uploaded_by` | — | `uuid` | — | — | The user whose upload produced this edge. Referenced by the RLS policies. NULL once that account is deleted (`ON DELETE SET NULL` since `20260930000007`; before it the key had no ON DELETE rule and refused the delete — §4 D213). |
-| `organization` | — | `text` | — | — | The owning organization, as a NAME with a `default_org` default. A displayable string used as an authorization key — the second half of G1, and the identity D13 says is compared by string. |
-| `project_id` | — | `uuid` | — | — | The project this edge belongs to. NULLABLE here, unlike every lane table — a row with no project is reachable only through the organization/uploader policies. |
-| `data_source` | — | `text` | — | — | Which lane produced this edge — inbound, outbound or BOM. |
-| `is_zero_flow_filtered` | — | `boolean` | — | — | Whether this edge was hidden for carrying no flow in either direction. |
-| `zero_flow_filter_applied_at` | — | `timestamp with time zone` | — | — | When the zero-flow filter last ran over this edge. |
-| `zero_flow_filter_reason` | — | `text` | — | — | Why the edge was filtered. One value is used today: zero_incoming_outgoing_flow. |
-| `computed_from_hash` | — | `text` | — | — | WP 4.3 · the `analysis_runs.input_hash` of the run that last wrote `is_critical_node` and `critical_node_score` on this row. It describes THOSE TWO COLUMNS ONLY — the rest of the row is `combine-project`'s ETL output, whose own run is recorded under `analysis_kind = 'combine_etl'`. NULL means the prediction predates WP 4.3 or was made through the deprecated two-argument `analysis_mark_critical_nodes`, which cannot name its run; NULL is the honest record and not a silent default (`declared-fallback`, I6). This is the column invariant `input-hash` (I5) is about. DEPRECATED (§4 D307): the live destination is `node_list`, one row per node; nothing in the repository writes this lane-row column, and only the published pre-D307 build of `predict-critical-nodes` does until it redeploys. |
-| `computed_at` | — | `timestamp with time zone` | — | — | WP 4.3 · when the run that wrote the criticality columns finished. It is provenance, not staleness: staleness is `computed_from_hash <> current_graph_hash()`, WP 4.4's one rule, and a timestamp comparison is precisely what that rule replaces (§4 D12). DEPRECATED (§4 D307): the live destination is `node_list`, one row per node; nothing in the repository writes this lane-row column, and only the published pre-D307 build of `predict-critical-nodes` does until it redeploys. |
+| `id` 🔑 | — | `uuid` | — | — | The row's internal number. It means nothing outside the system. |
+| `from_location` | — | `text` | — | — | Where the goods come from: a supplier, a purchased material or a finished product. |
+| `to_location` | — | `text` | — | — | Where the goods go: a purchased material, a finished product or a customer. On a bill-of-materials link it is always the finished product, never a sub-assembly. |
+| `plant_name` | — | `text` | — | — | The name of the project's plant. |
+| `weighted` | — | `numeric(16,6)` | `units per week` | — | What flows on this link per week. Customer's link: the volume from your outbound file. Bill-of-materials link: what the plant needs of the material for this product. Supplier's link: what the plant needs of the material, times this supplier's share. |
+| `material_consumption_rate` | — | `numeric(16,6)` | `units of upstream per unit of downstream` | — | On a bill-of-materials link: how much of the material one finished product needs, multiplied through all levels. On a supplier's or a customer's link: the volume from your file, per week. |
+| `sourcing_ratio` | — | `numeric(16,6)` | `fraction of the destination's inbound flow` | — | A share between 0 and 1. On a supplier's link: this supplier's part of the volume that all suppliers offer for the material. On a customer's link: this customer's part of all sales of the product. On a bill-of-materials link it is always 1. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the row was written. Every rebuild writes all rows again. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When the row was written. Every rebuild writes all rows again. |
+| `is_critical_node` | — | `boolean` | — | — | Not filled in any more. The present result of the critical-node analysis is on the node list. |
+| `critical_node_score` | — | `numeric(5,4)` | `score in [0, 1]` | — | Not filled in any more. The present result of the critical-node analysis is on the node list. |
+| `prediction_timestamp` | — | `timestamp with time zone` | — | — | Not filled in any more. The present result of the critical-node analysis is on the node list. |
+| `uploaded_by` | — | `uuid` | — | — | The account whose change led to the last rebuild. Blank after that account was deleted. |
+| `organization` | — | `text` | — | — | The name of the organization the project belongs to. It is only shown. |
+| `project_id` | — | `uuid` | — | — | The project this link belongs to. |
+| `data_source` | — | `text` | — | — | Which of your files the link comes from: `inbound`, `outbound` or `bom`. |
+| `is_zero_flow_filtered` | — | `boolean` | — | — | Not used any more. An earlier version marked links here on which nothing flows. |
+| `zero_flow_filter_applied_at` | — | `timestamp with time zone` | — | — | Not used any more. See `is_zero_flow_filtered`. |
+| `zero_flow_filter_reason` | — | `text` | — | — | Not used any more. See `is_zero_flow_filtered`. |
+| `computed_from_hash` | — | `text` | — | — | Not filled in any more. The present result of the critical-node analysis is on the node list. |
+| `computed_at` | — | `timestamp with time zone` | — | — | Not filled in any more. The present result of the critical-node analysis is on the node list. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate row identifier. Carries no meaning.
+The row's internal number. It means nothing outside the system.
 
 | | |
 |---|---|
@@ -111,7 +111,7 @@ Surrogate row identifier. Carries no meaning.
 
 ### `from_location`
 
-The upstream end of the edge — a supplier, a PURCHASED material, or a finished product, depending on which lane produced it. THIS SENTENCE IS WHY §4 D127 EXISTS: the column carries no role, so every consumer infers one at render time and eight of them disagree. The role is authored once now, on `node_list.echelon`, and read rather than inferred.
+Where the goods come from: a supplier, a purchased material or a finished product.
 
 | | |
 |---|---|
@@ -124,9 +124,11 @@ The upstream end of the edge — a supplier, a PURCHASED material, or a finished
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> The column carries no role; the role is authored once, on `node_list.echelon` (§4 D127, WP 8.1).
+
 ### `to_location`
 
-The downstream end of the edge — a customer, a FINISHED PRODUCT, or a purchased material, by lane. On the bom lane it is always a finished product, never an intermediate assembly: this lane is the collapsed graph.
+Where the goods go: a purchased material, a finished product or a customer. On a bill-of-materials link it is always the finished product, never a sub-assembly.
 
 | | |
 |---|---|
@@ -141,7 +143,7 @@ The downstream end of the edge — a customer, a FINISHED PRODUCT, or a purchase
 
 ### `plant_name`
 
-The focal plant this edge belongs to, by NAME — the join key G1 forbids. Renamed from `plant` by 20250822025432, which is also when its incorrect UNIQUE constraint stopped meaning one-row-per-plant.
+The name of the project's plant.
 
 | | |
 |---|---|
@@ -154,9 +156,11 @@ The focal plant this edge belongs to, by NAME — the join key G1 forbids. Renam
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> A name, and the join key G1 forbids. Renamed from `plant` by 20250822025432.
+
 ### `weighted`
 
-The volume on this edge after unit normalization — always per WEEK, whatever period the uploaded row quoted. This is where D2's fix lands: before it, a supplier quoting 52 000 a year and one quoting 1 000 a week were summed as 52 000 and 1 000.
+What flows on this link per week. Customer's link: the volume from your outbound file. Bill-of-materials link: what the plant needs of the material for this product. Supplier's link: what the plant needs of the material, times this supplier's share.
 
 | | |
 |---|---|
@@ -174,7 +178,7 @@ The volume on this edge after unit normalization — always per WEEK, whatever p
 
 ### `material_consumption_rate`
 
-How much of the upstream item one unit of the downstream item consumes. On a bom edge that is the EFFECTIVE rate through the collapsed tree — the sum over every path of the product of the rates along it, which on a single-level BOM is exactly the uploaded `consumption_rate`. Before WP 8.2 the multi-level path wrote a literal 0 here while the single-level path wrote the real number, so one column meant two things depending on the project's shape (§4 D136).
+On a bill-of-materials link: how much of the material one finished product needs, multiplied through all levels. On a supplier's or a customer's link: the volume from your file, per week.
 
 | | |
 |---|---|
@@ -187,9 +191,11 @@ How much of the upstream item one unit of the downstream item consumes. On a bom
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Two meanings by lane, as `rebuild_supply_chain_lanes` writes it. On a bom link the EFFECTIVE rate, the sum over every path of the product of the rates along it (§4 D136); until WP 8.2 the multi-level path wrote a literal 0.
+
 ### `sourcing_ratio`
 
-This edge's share of everything flowing into its destination. A share, so the D2 unit error did not cancel: it decides which supplier the platform calls primary.
+A share between 0 and 1. On a supplier's link: this supplier's part of the volume that all suppliers offer for the material. On a customer's link: this customer's part of all sales of the product. On a bill-of-materials link it is always 1.
 
 | | |
 |---|---|
@@ -203,9 +209,11 @@ This edge's share of everything flowing into its destination. A share, so the D2
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> `volumeShare` over WEEKLY volumes: `i.wk / inb_total.wk` and `o.wk / demand.wk` in `rebuild_supply_chain_lanes` (§4 D140, D148, D150).
+
 ### `created_at`
 
-When the edge was first computed. Server-set.
+When the row was written. Every rebuild writes all rows again.
 
 | | |
 |---|---|
@@ -219,7 +227,7 @@ When the edge was first computed. Server-set.
 
 ### `updated_at`
 
-When the edge was last recomputed. Server-set.
+When the row was written. Every rebuild writes all rows again.
 
 | | |
 |---|---|
@@ -233,7 +241,7 @@ When the edge was last recomputed. Server-set.
 
 ### `is_critical_node`
 
-DEPRECATED (§4 D307). Whether the old lane-row scorer flagged this edge's source node as critical. The live answer is `node_list.is_critical_node`, one per node, which a lane rebuild does not delete.
+Not filled in any more. The present result of the critical-node analysis is on the node list.
 
 | | |
 |---|---|
@@ -245,11 +253,11 @@ DEPRECATED (§4 D307). Whether the old lane-row scorer flagged this edge's sourc
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> NOT an engine input. It is analyzer output written onto a tier-3 entity row with no identity, no version and no input hash (D19). WP 4.2 moves it to `analysis_results`; WP 5.3 drops the column. Recorded here so the move has a starting inventory.
+> DEPRECATED (§4 D307): the live destination is `node_list`, one row per node. Analyzer output on a tier-3 entity row (D19); nothing in the repository writes this lane-row column.
 
 ### `critical_node_score`
 
-The score behind `is_critical_node`. DEPRECATED (§4 D307): the live destination is `node_list`, one row per node; nothing in the repository writes this lane-row column, and only the published pre-D307 build of `predict-critical-nodes` does until it redeploys.
+Not filled in any more. The present result of the critical-node analysis is on the node list.
 
 | | |
 |---|---|
@@ -261,11 +269,11 @@ The score behind `is_critical_node`. DEPRECATED (§4 D307): the live destination
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Analyzer output smeared onto the entity row (D19). See is_critical_node.
+> DEPRECATED (§4 D307): the live destination is `node_list`, one row per node. Analyzer output on a tier-3 entity row (D19); nothing in the repository writes this lane-row column.
 
 ### `prediction_timestamp`
 
-When the criticality prediction was made. The closest thing this table has to a version stamp, and it names no model and no input hash. DEPRECATED (§4 D307): the live destination is `node_list`, one row per node; nothing in the repository writes this lane-row column, and only the published pre-D307 build of `predict-critical-nodes` does until it redeploys.
+Not filled in any more. The present result of the critical-node analysis is on the node list.
 
 | | |
 |---|---|
@@ -277,11 +285,11 @@ When the criticality prediction was made. The closest thing this table has to a 
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Analyzer output smeared onto the entity row (D19). See is_critical_node.
+> DEPRECATED (§4 D307): the live destination is `node_list`, one row per node. Analyzer output on a tier-3 entity row (D19); nothing in the repository writes this lane-row column.
 
 ### `uploaded_by`
 
-The user whose upload produced this edge. Referenced by the RLS policies. NULL once that account is deleted (`ON DELETE SET NULL` since `20260930000007`; before it the key had no ON DELETE rule and refused the delete — §4 D213).
+The account whose change led to the last rebuild. Blank after that account was deleted.
 
 | | |
 |---|---|
@@ -293,11 +301,11 @@ The user whose upload produced this edge. Referenced by the RLS policies. NULL o
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Governance, not a parameter. Read by this table's RLS policies, which grant on `uploaded_by = get_current_user_id() AND organization = get_current_user_org()`.
+> Governance, not a parameter. Read by this table's RLS policies. `ON DELETE SET NULL` since `20260930000007` (§4 D213).
 
 ### `organization`
 
-The owning organization, as a NAME with a `default_org` default. A displayable string used as an authorization key — the second half of G1, and the identity D13 says is compared by string.
+The name of the organization the project belongs to. It is only shown.
 
 | | |
 |---|---|
@@ -309,11 +317,11 @@ The owning organization, as a NAME with a `default_org` default. A displayable s
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Governance, not a parameter. WP 2.1 replaces it with an org uuid.
+> A display name and never a join key (`uuid-identity`, G1); the live predicate is `org_is_current_user_org`, uuid-only since WP 3.0 (D29).
 
 ### `project_id`
 
-The project this edge belongs to. NULLABLE here, unlike every lane table — a row with no project is reachable only through the organization/uploader policies.
+The project this link belongs to.
 
 | | |
 |---|---|
@@ -326,9 +334,11 @@ The project this edge belongs to. NULLABLE here, unlike every lane table — a r
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> NULLABLE here, unlike every lane table; `rebuild_supply_chain_lanes` always writes it.
+
 ### `data_source`
 
-Which lane produced this edge — inbound, outbound or BOM.
+Which of your files the link comes from: `inbound`, `outbound` or `bom`.
 
 | | |
 |---|---|
@@ -343,7 +353,7 @@ Which lane produced this edge — inbound, outbound or BOM.
 
 ### `is_zero_flow_filtered`
 
-Whether this edge was hidden for carrying no flow in either direction.
+Not used any more. An earlier version marked links here on which nothing flows.
 
 | | |
 |---|---|
@@ -357,9 +367,11 @@ Whether this edge was hidden for carrying no flow in either direction.
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Written by no function and read by no page since the edge function's lane build was removed (WP 8.2).
+
 ### `zero_flow_filter_applied_at`
 
-When the zero-flow filter last ran over this edge.
+Not used any more. See `is_zero_flow_filtered`.
 
 | | |
 |---|---|
@@ -375,7 +387,7 @@ When the zero-flow filter last ran over this edge.
 
 ### `zero_flow_filter_reason`
 
-Why the edge was filtered. One value is used today: zero_incoming_outgoing_flow.
+Not used any more. See `is_zero_flow_filtered`.
 
 | | |
 |---|---|
@@ -391,7 +403,7 @@ Why the edge was filtered. One value is used today: zero_incoming_outgoing_flow.
 
 ### `computed_from_hash`
 
-WP 4.3 · the `analysis_runs.input_hash` of the run that last wrote `is_critical_node` and `critical_node_score` on this row. It describes THOSE TWO COLUMNS ONLY — the rest of the row is `combine-project`'s ETL output, whose own run is recorded under `analysis_kind = 'combine_etl'`. NULL means the prediction predates WP 4.3 or was made through the deprecated two-argument `analysis_mark_critical_nodes`, which cannot name its run; NULL is the honest record and not a silent default (`declared-fallback`, I6). This is the column invariant `input-hash` (I5) is about. DEPRECATED (§4 D307): the live destination is `node_list`, one row per node; nothing in the repository writes this lane-row column, and only the published pre-D307 build of `predict-critical-nodes` does until it redeploys.
+Not filled in any more. The present result of the critical-node analysis is on the node list.
 
 | | |
 |---|---|
@@ -403,9 +415,11 @@ WP 4.3 · the `analysis_runs.input_hash` of the run that last wrote `is_critical
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> DEPRECATED (§4 D307): the live destination is `node_list`, one row per node. Analyzer output on a tier-3 entity row (D19); nothing in the repository writes this lane-row column. It described the two criticality columns only, never the rest of the row.
+
 ### `computed_at`
 
-WP 4.3 · when the run that wrote the criticality columns finished. It is provenance, not staleness: staleness is `computed_from_hash <> current_graph_hash()`, WP 4.4's one rule, and a timestamp comparison is precisely what that rule replaces (§4 D12). DEPRECATED (§4 D307): the live destination is `node_list`, one row per node; nothing in the repository writes this lane-row column, and only the published pre-D307 build of `predict-critical-nodes` does until it redeploys.
+Not filled in any more. The present result of the critical-node analysis is on the node list.
 
 | | |
 |---|---|
@@ -416,6 +430,8 @@ WP 4.3 · when the run that wrote the criticality columns finished. It is proven
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> DEPRECATED (§4 D307): the live destination is `node_list`, one row per node. Analyzer output on a tier-3 entity row (D19); nothing in the repository writes this lane-row column.
 
 ## Indexes
 
@@ -435,6 +451,6 @@ WP 4.3 · when the run that wrote the criticality columns finished. It is proven
 
 ---
 
-*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
+*Generated from data contract `b0e182bbb897`, engine `0.8.3`,
 sidecar `supabase/contract/supply_chain_data.contract.yaml`, table created by `20250815235125_cfc18b38-6bb4-4fc3-9c2a-5247afb7f311.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

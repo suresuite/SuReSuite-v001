@@ -293,8 +293,10 @@ export function ForTechnicalReaders({ table }: { table: RefTable }) {
   return (
     <Section id="database-rules" title="For technical readers">
       <P>
-        You do not need this part to fill in the file. The rows are stored in the database table{" "}
-        <Term>{table.table}</Term>.
+        {file.length > 0
+          ? "You do not need this part to fill in the file."
+          : "You do not need this part to use the application."}{" "}
+        The rows are stored in the database table <Term>{table.table}</Term>.
       </P>
       {read.length > 0 && (
         <Details title="What the engine calls each column">
@@ -310,15 +312,22 @@ export function ForTechnicalReaders({ table }: { table: RefTable }) {
         </Details>
       )}
       {system.length > 0 && (
-        <Details title={`The ${system.length} columns the system fills in`}>
+        <Details
+          title={
+            file.length > 0
+              ? `The ${system.length} columns the system fills in`
+              : `All ${system.length} columns and what they hold`
+          }
+        >
           <NameList cols={system} />
         </Details>
       )}
       {table.checks.length > 0 && (
         <Details title="Rules the database enforces">
           <p>
-            One row that breaks one of these rules stops the whole promotion, and nothing is
-            written.
+            {file.length > 0
+              ? "One row that breaks one of these rules stops the whole promotion, and nothing is written."
+              : "The database refuses a row that breaks one of these rules."}
           </p>
           <CheckList table={table} />
         </Details>
@@ -340,42 +349,6 @@ export function DatabaseRules({ table }: { table: RefTable }) {
         <CheckList table={table} />
       </div>
     </Section>
-  );
-}
-
-// ── tables nobody uploads ──────────────────────────────────────────────────
-
-/**
- * What a row of a computed or recorded table is, and where it comes from.
- *
- * An uploaded table's page does not use this: its upload card says the same
- * things as steps. `instead` is the one thing the contract cannot answer — what
- * writes a table that no file loads.
- */
-export function HowItLoads({ table, instead }: { table: RefTable; instead?: ReactNode }) {
-  const { key, enforced } = rowKey(table);
-  return (
-    <div className="space-y-3">
-      <P>
-        <Prose text={table.grain} />
-      </P>
-      {instead && (
-        <Callout title="You do not upload this">
-          {instead}
-        </Callout>
-      )}
-      {key.length > 0 && !instead && (
-        <P>
-          Two rows are the same row when <Names names={key} /> match
-          {enforced
-            ? ", so uploading a file twice updates its rows instead of doubling them."
-            : ". The database does not enforce that, so uploading a file twice stores its rows twice."}
-        </P>
-      )}
-      {table.governance && !table.governance.audited && (
-        <P>Changes to this table are not recorded in the audit log.</P>
-      )}
-    </div>
   );
 }
 

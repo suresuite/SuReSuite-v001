@@ -1,69 +1,108 @@
-// §6.3 section 4 — Multi-Tier Data.
+// Section 4 — Multi-Tier Data: the same links, with every level of the recipe.
+//
+// Built by `rebuild_supply_chain_lanes` from the four BOM and logistics files. Nothing
+// from the deep-tier upload enters it, which is what this page used to say. The rows are
+// the example with one sub-assembly (the recipe of `bom-multi-level`), computed in the
+// tutorial project and rolled back.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, Provenance } from "@/components/docs/prose";
+import {
+  Callout,
+  DocLink,
+  DocPageTitle,
+  DocTable,
+  P,
+  Provenance,
+  QA,
+  RelatedCards,
+  Section,
+  Term,
+} from "@/components/docs/prose";
 import { refTable } from "@/components/docs/tableFacts";
-import { SuppliedAndComputed, DatabaseRules, HowItLoads } from "@/components/docs/tableRef";
+import { ForTechnicalReaders } from "@/components/docs/tableRef";
+
+const code = (id: string) => <Term>{id}</Term>;
 
 export default function MultiTierData() {
   const t = refTable("supply_chain_data_multi_tier");
 
   return (
     <>
-      <PageTitle lead="The same computed graph, extended behind your direct suppliers.">
-        Multi-Tier Data
-      </PageTitle>
+      <DocPageTitle slug="multi-tier-data" />
 
-      <Section id="what-it-is" title="What this table is">
+      <Section id="what-it-is" title="What this list is">
         <P>
-          One row per edge of the <em>deep</em> supply graph — the tier-2 and tier-3 relationships
-          behind the suppliers you buy from. Built by the same graph build as{" "}
-          <DocLink to="supply-chain-data">Supply Chain Data</DocLink>, from the deep-tier uploads
-          instead of the logistics ones.
+          Here is the example with one part in between: the plant paints each housing and calls the result{" "}
+          <Term>A-SHELL</Term>. <DocLink to="bom-multi-level">BOM — multi level</DocLink> shows the file.
         </P>
-        <Key>
-          <Term>level</Term> is how many tiers upstream the edge sits — 2 is a supplier's supplier.{" "}
-          <Term>path_root</Term> is the direct supplier the whole chain hangs off, which is what
-          lets a deep risk be attributed to a firm you actually have a contract with.
-        </Key>
-        <HowItLoads
-          table={t}
-          instead={
-            <p>
-              Computed from the deep-tier uploads rather than uploaded. Rebuilt with the rest of the
-              graph.
-            </p>
-          }
+        <DocTable
+          caption="The six links of the example with one sub-assembly"
+          head={["From", "To", "Per week", "Depth"]}
+          rows={[
+            [code("P-CONTROL"), code("C-ASSEMBLY"), "100", "0"],
+            [code("M-BOARD"), code("P-CONTROL"), "100", "1"],
+            [code("A-SHELL"), code("P-CONTROL"), "200", "1"],
+            [code("M-CASE"), code("A-SHELL"), "200", "2"],
+            [code("S-BOARD"), code("M-BOARD"), "100", "2"],
+            [code("S-CASE"), code("M-CASE"), "200", "3"],
+          ]}
+        />
+        <P>
+          <strong>Depth</strong> counts the steps down from the finished product to the start of the link. The product itself
+          has depth 0 and a part that goes straight into it has depth 1. A supplier has the depth of its material plus one.
+        </P>
+        <P>
+          The <DocLink to="process-level-network">Process-Level view</DocLink> draws this list. The application builds it from
+          your BOM, inbound and outbound files and builds it again after every change. You never edit it.
+        </P>
+        <Callout title="“Multi-tier” means the levels of your recipe">
+          <p>
+            It does not mean the suppliers behind your suppliers. You upload those as a separate network, and the{" "}
+            <DocLink to="firm-level-network">Firm-Level view</DocLink> shows them. See{" "}
+            <DocLink to="deep-tier-nodes">Deep-Tier Nodes</DocLink>.
+          </p>
+        </Callout>
+      </Section>
+
+      <Section id="path-root" title="One part in two products">
+        <P>
+          If a part goes into two finished products, the list has two rows for it, one per product. The column{" "}
+          <Term>path_root</Term> says which product a row belongs to. In a supplier&apos;s row it holds the material instead.
+        </P>
+      </Section>
+
+      <Section id="what-goes-wrong" title="What goes wrong">
+        <QA
+          items={[
+            {
+              q: "A part shows no depth.",
+              a: "The material is in no recipe, so there is no product to count from. Add it to the BOM or remove its supplier row.",
+            },
+            {
+              q: "The view shows a part that a run leaves out.",
+              a: (
+                <>
+                  The part has no parent in your file. This view places it under every product you sell. A run ignores the row.
+                  Write the code of the parent, as <DocLink to="bom-multi-level#what-goes-wrong">BOM — multi level</DocLink>{" "}
+                  explains.
+                </>
+              ),
+            },
+          ]}
         />
       </Section>
 
-      <Callout tone="limit" title="The simulation does not read this table">
-        <p>
-          The strategic engine models a single focal plant with three echelons. Deep-tier structure
-          is not propagated into it, so these rows feed the network views and the analyses and
-          nothing that produces a fill rate or a cost.
-        </p>
-        <p>
-          That is a modelling boundary rather than an omission, and it is on{" "}
-          <DocLink to="known-limits">Known limits</DocLink> for the same reason it is here: a reader
-          who assumes their tier-3 concentration is inside the simulation would be wrong about what
-          their results mean.
-        </p>
-      </Callout>
-
-      <Section id="columns" title="Every column">
-        <SuppliedAndComputed table={t} />
-      </Section>
-
-      <DatabaseRules table={t} />
-
-      <Section id="related" title="Related">
+      <Section id="what-reads-it" title="Does a simulation use it?">
         <P>
-          <DocLink to="supply-chain-data">Supply Chain Data</DocLink> ·{" "}
-          <DocLink to="deep-tier-edges">Deep-Tier Edges</DocLink> ·{" "}
-          <DocLink to="firm-level-network">Firm-Level Network</DocLink> ·{" "}
-          <DocLink to="process-level-network">Process-Level Network</DocLink>
+          No. A run reads your files directly and multiplies the levels of the recipe itself. The result is the same as with a
+          recipe of one level.
         </P>
       </Section>
+
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["process-level-network", "bom-multi-level"]} />
+      </Section>
+
+      <ForTechnicalReaders table={t} />
 
       <Provenance from="supabase/contract/supply_chain_data_multi_tier.contract.yaml, joined to the schema" />
     </>

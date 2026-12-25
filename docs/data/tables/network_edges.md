@@ -335,6 +335,6 @@ Which way the network was followed, such as `suppliers`. Only the project's data
 
 ---
 
-*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
+*Generated from data contract `b0e182bbb897`, engine `0.8.3`,
 sidecar `supabase/contract/network_edges.contract.yaml`, table created by `20250904105527_e00a21a9-0120-48a7-a62d-e2db83fd4cc6.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

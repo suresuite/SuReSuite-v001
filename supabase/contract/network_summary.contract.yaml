@@ -15,8 +15,8 @@ table: network_summary
 tier: "3"
 schema_name: public
 grain: >-
-  One rolled-up description of one project's deep-tier graph: node and edge
-  counts and a per-depth breakdown. Every value column is derived.
+  Meant to hold one row per project with the size of its deep-tier network. Nothing fills it
+  today.
 owner: analysis
 natural_key_unique:
   - source: "column PRIMARY KEY"
@@ -57,9 +57,7 @@ fields:
     type: "uuid"
     unit: null
     unit_source: none
-    meaning: >-
-      Surrogate row identifier. Carries no meaning: what identifies a
-      row here is the natural key, not this.
+    meaning: "The row's internal number. It means nothing outside the system."
     grain: identifier
     engine:
       consumed_by: null
@@ -81,10 +79,7 @@ fields:
     type: "uuid"
     unit: null
     unit_source: none
-    meaning: >-
-      The project this row belongs to. Referenced by uuid and never by a
-      displayable name (`uuid-identity`, G1); cascades on project
-      delete.
+    meaning: "The project this row belongs to."
     grain: identifier
     engine:
       consumed_by: null
@@ -106,11 +101,7 @@ fields:
     type: "text"
     unit: null
     unit_source: none
-    meaning: >-
-      The plant label the row was uploaded under. NOT a project scope —
-      a plant name is not unique across projects, which is the ambiguity
-      `analysis_mark_critical_nodes` had to work around by deriving the
-      project from the rows it was given.
+    meaning: "The name of the project's plant."
     grain: identifier
     engine:
       consumed_by: null
@@ -132,11 +123,7 @@ fields:
     type: "text"
     unit: null
     unit_source: none
-    meaning: >-
-      Legacy organization display string, defaulted to `default_org`. A
-      DISPLAY name and never a join key (`uuid-identity`, G1): the live
-      predicate is `org_is_current_user_org`, uuid-only since WP 3.0
-      (D29).
+    meaning: "The name of the organization the project belongs to. It is only shown."
     grain: identifier
     engine:
       consumed_by: null
@@ -158,11 +145,7 @@ fields:
     type: "uuid"
     unit: null
     unit_source: none
-    meaning: >-
-      The user who created the row, as the uploader asserted it. This
-      application authenticates against `approved_users` rather than
-      Supabase Auth, so the id is CLIENT-ASSERTED — a real constraint,
-      not proof of identity (D28).
+    meaning: "The account that wrote the row."
     grain: metadata
     engine:
       consumed_by: null
@@ -184,9 +167,7 @@ fields:
     type: "uuid"
     unit: null
     unit_source: none
-    meaning: >-
-      The user the upload named. Same client-asserted caveat as
-      `created_by` (D28).
+    meaning: "The account that wrote the row."
     grain: metadata
     engine:
       consumed_by: null
@@ -208,8 +189,7 @@ fields:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      Row insert time, maintained by the database.
+    meaning: "When the row was written."
     grain: metadata
     engine:
       consumed_by: null
@@ -231,10 +211,7 @@ fields:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      Row update time, maintained by the database. When a row was
-      TOUCHED is not what it SAYS, which is why `input-hash` (I5) is
-      anchored on `computed_from_hash` and not on this (§4 D12).
+    meaning: "When the row last changed."
     grain: metadata
     engine:
       consumed_by: null
@@ -256,8 +233,7 @@ fields:
     type: "integer"
     unit: null
     unit_source: none
-    meaning: >-
-      ANALYSIS OUTPUT — the node count of the project's graph.
+    meaning: "How many companies the network holds."
     grain: level
     computed_by: "bulk_insert_network_summary"
     computed_by_unreachable: >-
@@ -290,8 +266,7 @@ fields:
     type: "integer"
     unit: null
     unit_source: none
-    meaning: >-
-      ANALYSIS OUTPUT — the edge count of the project's graph.
+    meaning: "How many links the network holds."
     grain: level
     computed_by: "bulk_insert_network_summary"
     computed_by_unreachable: >-
@@ -324,8 +299,7 @@ fields:
     type: "jsonb"
     unit: null
     unit_source: none
-    meaning: >-
-      ANALYSIS OUTPUT — per-depth breakdown of the graph, as jsonb.
+    meaning: "How many companies there are at each depth."
     grain: level
     computed_by: "bulk_insert_network_summary"
     computed_by_unreachable: >-
@@ -358,12 +332,7 @@ fields:
     type: "text"
     unit: null
     unit_source: none
-    meaning: >-
-      WP 4.3 · the `analysis_runs.input_hash` of the run that wrote this
-      row's computed columns — the world the number came from. NULL
-      means "written before WP 4.3, provenance unknown", which is a
-      reportable state and not a silent default (`declared-fallback`,
-      I6). This is the column invariant `input-hash` (I5) is about.
+    meaning: "The fingerprint of the project data the numbers were counted from."
     grain: metadata
     computed_by: "bulk_insert_network_summary"
     computed_by_unreachable: >-
@@ -395,11 +364,7 @@ fields:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      WP 4.3 · when the run that wrote the computed columns finished. It
-      is provenance, not staleness: staleness is `computed_from_hash <>
-      current_graph_hash()`, which is WP 4.4's one rule, and a timestamp
-      comparison is the thing that rule replaces (§4 D12).
+    meaning: "When the numbers were counted."
     grain: metadata
     computed_by: "bulk_insert_network_summary"
     computed_by_unreachable: >-

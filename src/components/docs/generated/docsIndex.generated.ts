@@ -906,57 +906,77 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "supply-chain-data": {
-    "minutes": 7,
-    "sections": [
-      {
-        "id": "what-it-is",
-        "title": "What this table is"
-      },
-      {
-        "id": "the-three-numbers",
-        "title": "The three numbers worth understanding"
-      },
-      {
-        "id": "columns",
-        "title": "Every column, and who wrote it"
-      },
-      {
-        "id": "related",
-        "title": "Related"
-      }
-    ]
-  },
-  "multi-tier-data": {
-    "minutes": 6,
-    "sections": [
-      {
-        "id": "what-it-is",
-        "title": "What this table is"
-      },
-      {
-        "id": "columns",
-        "title": "Every column"
-      },
-      {
-        "id": "related",
-        "title": "Related"
-      }
-    ]
-  },
-  "network-summary": {
     "minutes": 5,
     "sections": [
       {
         "id": "what-it-is",
-        "title": "What this table is"
+        "title": "What this list is"
       },
       {
-        "id": "columns",
-        "title": "Every column, and who wrote it"
+        "id": "two-suppliers",
+        "title": "When a material has two suppliers"
+      },
+      {
+        "id": "the-three-numbers",
+        "title": "The three numbers of a link"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
+      }
+    ]
+  },
+  "multi-tier-data": {
+    "minutes": 4,
+    "sections": [
+      {
+        "id": "what-it-is",
+        "title": "What this list is"
+      },
+      {
+        "id": "path-root",
+        "title": "One part in two products"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
+      },
+      {
+        "id": "what-reads-it",
+        "title": "Does a simulation use it?"
+      },
+      {
+        "id": "related",
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
+      }
+    ]
+  },
+  "network-summary": {
+    "minutes": 1,
+    "sections": [
+      {
+        "id": "what-it-is",
+        "title": "An empty table"
+      },
+      {
+        "id": "related",
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
       }
     ]
   },
@@ -965,19 +985,31 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     "sections": [
       {
         "id": "why",
-        "title": "Why a version exists at all"
+        "title": "What a version is"
+      },
+      {
+        "id": "when",
+        "title": "When the application makes one"
+      },
+      {
+        "id": "where",
+        "title": "Where you see it"
       },
       {
         "id": "the-hashes",
-        "title": "The fingerprints, and why there are three"
+        "title": "Why the numbers differ between screens"
       },
       {
-        "id": "columns",
-        "title": "Every column"
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
       }
     ]
   },
@@ -1537,7 +1569,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "disruptions": {
-    "minutes": 5,
+    "minutes": 6,
     "sections": [
       {
         "id": "the-live-one",
@@ -1607,7 +1639,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "experiments-and-comparison": {
-    "minutes": 5,
+    "minutes": 6,
     "sections": [
       {
         "id": "what-an-experiment-is",
@@ -2034,178 +2066,250 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "reading-your-results": {
-    "minutes": 4,
+    "minutes": 6,
     "sections": [
       {
         "id": "the-order",
-        "title": "Start with the run record"
-      },
-      {
-        "id": "the-panels",
-        "title": "What each panel answers"
+        "title": "Read a result in four steps"
       },
       {
         "id": "worked-reading",
-        "title": "Reading the tutorial result"
+        "title": "The results of the tutorial, read aloud"
+      },
+      {
+        "id": "the-panels",
+        "title": "What each chart tells you"
       },
       {
         "id": "window",
-        "title": "Know what's being measured"
+        "title": "Which weeks are measured"
       },
       {
         "id": "trust",
-        "title": "What a result can support"
+        "title": "What a result cannot tell you"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
+      },
+      {
+        "id": "related",
+        "title": "Next"
       }
     ]
   },
   "kpis-and-resilience-index": {
-    "minutes": 5,
+    "minutes": 12,
     "sections": [
       {
         "id": "how-to-read",
-        "title": "How to read this page"
+        "title": "How to read a row"
       },
       {
         "id": "window-and-availability",
-        "title": "Window, units and availability"
-      },
-      {
-        "id": "index-formula",
-        "title": "Resilience Index: formula and worked arithmetic"
-      },
-      {
-        "id": "three-as-regions",
-        "title": "Three of them are shapes, not numbers"
+        "title": "Which weeks count"
       },
       {
         "id": "the-measures",
-        "title": "The measures"
+        "title": "Service: did customers get what they ordered?"
+      },
+      {
+        "id": "stock",
+        "title": "Stock: how much lies in the warehouse?"
+      },
+      {
+        "id": "capacity",
+        "title": "Capacity: was something too small?"
+      },
+      {
+        "id": "cost",
+        "title": "Cost of resilience"
+      },
+      {
+        "id": "cost-parts",
+        "title": "The ten parts of the cost"
+      },
+      {
+        "id": "three-as-regions",
+        "title": "Recovery: how long did it hold, and how long did it hurt?"
+      },
+      {
+        "id": "internal-names",
+        "title": "Rows with an internal name"
+      },
+      {
+        "id": "index-formula",
+        "title": "The Resilience Index, for researchers"
+      },
+      {
+        "id": "library-measures",
+        "title": "Other measures of the library"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "per-item-time-series": {
-    "minutes": 9,
+    "minutes": 8,
     "sections": [
       {
-        "id": "why",
-        "title": "Why the weekly view is usually the finding"
-      },
-      {
-        "id": "the-measures",
-        "title": "The 18 measures, and what each one is a count of"
+        "id": "the-explorer",
+        "title": "Open it"
       },
       {
         "id": "the-tables",
-        "title": "The two tables, and how they are ranked"
+        "title": "Read the table"
       },
       {
-        "id": "the-explorer",
-        "title": "Using the explorer"
+        "id": "why",
+        "title": "Why week by week"
       },
       {
         "id": "reading-one",
-        "title": "Reading one"
+        "title": "Find the cause in the charts"
+      },
+      {
+        "id": "with-a-disruption",
+        "title": "With a disruption"
+      },
+      {
+        "id": "the-measures",
+        "title": "Every line explained"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "performance-and-caching": {
-    "minutes": 2,
+    "minutes": 3,
     "sections": [
       {
-        "id": "the-rule",
-        "title": "The rule that decides a reuse"
+        "id": "why-a-run-is-slow",
+        "title": "What makes a run slow"
       },
       {
-        "id": "why-a-run-is-slow",
-        "title": "Why a particular run is slow"
+        "id": "the-rule",
+        "title": "When a stored result is used again"
+      },
+      {
+        "id": "networks",
+        "title": "What each change affects"
+      },
+      {
+        "id": "how-large",
+        "title": "How large a project may be"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "reports-and-files": {
-    "minutes": 5,
+    "minutes": 3,
     "sections": [
       {
+        "id": "send-today",
+        "title": "What you can send today"
+      },
+      {
         "id": "what-a-report-is",
-        "title": "What a rendered report is, and where it comes from"
+        "title": "How a report is made"
       },
       {
         "id": "formats",
-        "title": "What you get"
+        "title": "PDF or Excel"
       },
       {
         "id": "who-can-open-it",
-        "title": "Who can open it"
+        "title": "Who can open a file"
       },
       {
         "id": "how-long",
         "title": "How long a file lasts"
       },
       {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
+      },
+      {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "verifiable-exports": {
-    "minutes": 3,
+    "minutes": 4,
     "sections": [
       {
-        "id": "the-idea",
-        "title": "What makes an export verifiable"
+        "id": "where",
+        "title": "Download the files"
       },
       {
         "id": "the-three",
-        "title": "The three workbooks"
+        "title": "What is in them"
       },
       {
-        "id": "where",
-        "title": "Where to get them"
+        "id": "the-idea",
+        "title": "Check a result yourself"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "reproducibility-record": {
-    "minutes": 3,
+    "minutes": 4,
     "sections": [
       {
-        "id": "what-it-would-be",
-        "title": "What a reproducibility record is"
+        "id": "where",
+        "title": "Where to find it"
       },
       {
-        "id": "the-stamps-that-do-exist",
-        "title": "What is in place"
+        "id": "what-it-would-be",
+        "title": "What it lists"
+      },
+      {
+        "id": "verdict",
+        "title": "Why it says “NOT reproducible”"
       },
       {
         "id": "what-to-do",
-        "title": "What to do if you need a defensible figure today"
+        "title": "Repeat a run"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "When the numbers differ"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "engine-versions": {
-    "minutes": 27,
+    "minutes": 28,
     "sections": [
       {
         "id": "how-to-read",
-        "title": "How to read this page"
+        "title": "Does a new engine change my result?"
       },
       {
         "id": "now",
@@ -2222,6 +2326,10 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       {
         "id": "limits",
         "title": "What this page cannot tell you"
+      },
+      {
+        "id": "related",
+        "title": "Next"
       }
     ]
   },
@@ -2229,20 +2337,28 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     "minutes": 4,
     "sections": [
       {
-        "id": "the-commitment",
-        "title": "The commitment"
-      },
-      {
         "id": "getting-it-out",
-        "title": "Getting it out"
+        "title": "Take your data out"
       },
       {
         "id": "deleting",
-        "title": "Deleting a project"
+        "title": "Delete a project"
+      },
+      {
+        "id": "one-table",
+        "title": "Delete one table"
+      },
+      {
+        "id": "what-stays",
+        "title": "What a deletion does not reach"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
@@ -2498,7 +2614,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "all-tables": {
-    "minutes": 216,
+    "minutes": 208,
     "sections": [
       {
         "id": "how-to-read-this",

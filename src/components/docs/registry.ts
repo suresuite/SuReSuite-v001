@@ -260,12 +260,12 @@ export const DOC_GROUPS: DocGroup[] = [
     key: "computed-tables",
     group: "Computed tables",
     audience: "Analysts",
-    blurb: "What we build from your data. Always rebuildable, never edited by hand.",
+    blurb: "What the application builds from your files. You never edit it.",
     pages: [
-      { ...live, slug: "supply-chain-data", kind: "reference", table: "supply_chain_data", title: "Supply Chain Data", summary: "How sourcing shares and consumption rates are derived.", keywords: "supply chain data sourcing ratio weighted material consumption rate etl", source: "contract" },
-      { ...live, slug: "multi-tier-data", kind: "reference", table: "supply_chain_data_multi_tier", title: "Multi-Tier Data", summary: "How tiers are expanded into paths.", keywords: "multi tier data level path root expansion", source: "contract" },
-      { ...live, slug: "network-summary", kind: "reference", table: "network_summary", title: "Network Summary", summary: "Cartographer output and the evidence behind it.", keywords: "network summary external evidence cartographer", source: "contract" },
-      { ...live, slug: "dataset-versions", kind: "concept", table: "dataset_versions", title: "Dataset Versions", summary: "The graph hash, the snapshot, and why a version changes.", keywords: "dataset versions graph hash snapshot trust anchor reproducibility", source: "contract" },
+      { ...live, slug: "supply-chain-data", kind: "reference", table: "supply_chain_data", title: "Supply Chain Data", summary: "The list of links the application builds from your files: who delivers what to whom, and how much per week.", keywords: "supply chain data links lines flow per week share sourcing ratio weighted material consumption rate two suppliers computed" },
+      { ...live, slug: "multi-tier-data", kind: "reference", table: "supply_chain_data_multi_tier", title: "Multi-Tier Data", summary: "The same links with every level of your recipe, including the parts in between. The Process-Level view draws them.", keywords: "multi tier data level depth bom_depth path root sub-assembly process level recipe" },
+      { ...live, slug: "network-summary", kind: "reference", table: "network_summary", title: "Network Summary", summary: "A table that nothing fills today. The Firm-Level view counts your network itself.", keywords: "network summary deep summary empty count companies links" },
+      { ...live, slug: "dataset-versions", kind: "concept", table: "dataset_versions", title: "Dataset Versions", summary: "The application keeps a frozen, numbered copy of your data. Every run reads such a copy, so later uploads never change an old result.", keywords: "dataset versions data version number frozen copy snapshot graph hash fingerprint unsaved up to date changed since snapshot reproducibility" },
     ],
   },
   {
@@ -361,11 +361,11 @@ export const DOC_GROUPS: DocGroup[] = [
     audience: "Analysts and managers",
     blurb: "Reading what came back, and knowing how much of it is signal.",
     pages: [
-      { ...live, slug: "reading-your-results", kind: "guide", title: "Reading your results", summary: "Check the run first, then the assumptions, then read service, cost and how sure you can be.", keywords: "results runs replications interpret read output", source: "registry" },
-      { ...live, slug: "kpis-and-resilience-index", kind: "reference", title: "KPIs & the Resilience Index", summary: "Every KPI, its definition and its unit.", keywords: "kpi fill rate cost of resilience ttr tts resilience index service level", source: "registry" },
-      { ...live, slug: "per-item-time-series", kind: "reference", title: "Per-item time series", summary: "What happened to one material, week by week.", keywords: "time series per item weekly inventory backlog series", source: "registry" },
-      { ...live, slug: "performance-and-caching", kind: "troubleshooting", title: "Performance & caching", summary: "Why a second run is faster, and when the cache is dropped.", keywords: "performance caching metrics speed invalidation" },
-      { ...live, slug: "reports-and-files", kind: "guide", title: "Reports & files", summary: "Rendered reports and where they are kept.", keywords: "reports files render export download user files" },
+      { ...live, slug: "reading-your-results", kind: "guide", title: "Reading your results", summary: "Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is.", keywords: "results result runs replications interpret read understand output charts failed cancelled no progress series expired partial" },
+      { ...live, slug: "kpis-and-resilience-index", kind: "reference", title: "KPIs & the Resilience Index", summary: "Every row of the results table in plain words: what it counts, how to read it, and what the example gives.", keywords: "kpi measures fill rate lost sales backlog inventory utilization cost of resilience time to recover time to survive ttr tts resilience index service level sigma ci not measured" },
+      { ...live, slug: "per-item-time-series", kind: "reference", title: "Per-item time series", summary: "Which material or product runs short first: stock, orders and deliveries of every item, week by week.", keywords: "time series per item weekly inventory explorer inspection run inspection mode backlog series material stock on hand in transit cover stockout week by week single run" },
+      { ...live, slug: "performance-and-caching", kind: "troubleshooting", title: "Performance & caching", summary: "What makes a run slow, when a stored result is used again, and how large a project may be.", keywords: "performance speed slow fast caching cache reuse stored results identical run again recompute recalculate size limit how many suppliers materials products 500 too large waiting queued" },
+      { ...live, slug: "reports-and-files", kind: "guide", title: "Reports & files", summary: "What you can send to others today, how a report file is made, who can open it and how long it lasts.", keywords: "reports files pdf excel xlsx download my files keep expire 14 days share send colleague report builder decision report summary" },
     ],
   },
   {
@@ -375,10 +375,10 @@ export const DOC_GROUPS: DocGroup[] = [
     audience: "Analysts and researchers",
     blurb: "Taking a figure out of the system with its provenance attached.",
     pages: [
-      { ...live, slug: "verifiable-exports", kind: "concept", title: "Verifiable exports", summary: "The workbooks, and what makes each one checkable.", keywords: "exports workbooks verifiable xlsx download provenance" },
-      { ...live, slug: "reproducibility-record", kind: "concept", title: "Reproducibility record", summary: "The stamp that lets someone else rerun what you ran.", keywords: "reproducibility record versions dataset policy scenario engine stamp" },
+      { ...live, slug: "verifiable-exports", kind: "guide", title: "Verifiable exports", summary: "Download the data, the engine's inputs and the results of a run as Excel files, and check a number yourself.", keywords: "exports workbooks verifiable xlsx excel download provenance run-results dataset simulation-input graph_hash history check colleague auditor" },
+      { ...live, slug: "reproducibility-record", kind: "guide", title: "Reproducibility record", summary: "The list of everything a result depends on, and how somebody else repeats the run from it.", keywords: "reproducibility reproducible not reproducible rerun repeat run hash seed engine version python paper researcher binding" },
       { ...live, slug: "engine-versions", kind: "reference", title: "Engine versions & changes", summary: "Every engine version, what it changed, who it affects, and how to re-run a result on its own engine.", keywords: "engine version build changelog changes release comparable withdrawn archive install reproduce scsim", related: ["reproducibility-record", "model-validation", "experiments-and-comparison"] },
-      { ...live, slug: "exporting-and-deleting", kind: "guide", title: "Exporting and deleting your data", summary: "Getting everything out, and getting it removed.", keywords: "export delete data removal gdpr portability account" },
+      { ...live, slug: "exporting-and-deleting", kind: "guide", title: "Exporting and deleting your data", summary: "Download your data, delete a project or one table, and know what stays after a deletion.", keywords: "export delete remove erase project table data download csv gdpr privacy retention backup uploaded files storage conversations" },
     ],
   },
   {

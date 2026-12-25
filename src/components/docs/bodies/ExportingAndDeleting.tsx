@@ -1,164 +1,255 @@
-// §6.3 section 12 — getting everything out, and getting it removed.
+// §6.3 section 12 — taking data out, deleting it, and what a deletion does not reach.
+//
+// Checked in the running application: a project deleted from its card, one table deleted
+// in the data viewer, and both ways of deleting a project compared in a test that was
+// rolled back (the card's leaves nothing; Admin › Projects left nodes, edges and
+// multi-tier rows, §4 D208).
+//
+// Sources: ProjectCard.tsx, DataManager.tsx, projectDeletion.ts, datasetDeletion.ts,
+// `delete_project`, `admin_delete_project`, `delete_project_dataset`, and
+// ingest-file/index.ts for the uploaded files, which no deletion removes.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
-import { DocFigure } from "@/components/docs/DocFigure";
-import { COUNTS } from "@/components/docs/generated/dataModel.generated";
+import {
+  AppLink,
+  Bullets,
+  Callout,
+  Defs,
+  Details,
+  DocLink,
+  DocPageTitle,
+  InShort,
+  P,
+  Provenance,
+  QA,
+  RelatedCards,
+  Section,
+  Steps,
+  Term,
+} from "@/components/docs/prose";
 import { PROJECT_DELETION } from "@/components/docs/generated/policy.generated";
+
+const names = (list: string[]) =>
+  list.map((t, i) => (
+    <span key={t}>
+      {i > 0 ? ", " : ""}
+      <Term>{t}</Term>
+    </span>
+  ));
 
 export default function ExportingAndDeleting() {
   const d = PROJECT_DELETION;
   return (
     <>
-      <PageTitle lead="Taking your data out, and having it removed.">
-        Exporting and deleting your data
-      </PageTitle>
+      <DocPageTitle slug="exporting-and-deleting" />
 
-      <Section id="the-commitment" title="The commitment">
-        <Key>
-          Your data is yours. You can take it out in a format nothing here owns, and you can have it
-          removed.
-        </Key>
+      <InShort
+        items={[
+          "You can download your inputs, policies and results as ordinary Excel and CSV files.",
+          "A deleted project is gone at once and cannot be brought back.",
+          "Your original upload files, your conversations and the usage records stay. The list is below.",
+        ]}
+      />
+
+      <Section id="getting-it-out" title="Take your data out">
+        <Defs
+          items={[
+            {
+              term: "Inputs",
+              def: (
+                <>
+                  <strong>Project Manager</strong> › <strong>View data</strong>: every table has the button{" "}
+                  <strong>Download CSV</strong>. For all tables in one file, use the{" "}
+                  <DocLink to="verifiable-exports#where">data export</DocLink>.
+                </>
+              ),
+            },
+            {
+              term: "Policies",
+              def: (
+                <>
+                  <strong>Policies</strong> › <strong>Excel ▾</strong> › <strong>Export</strong>, once per stage.
+                </>
+              ),
+            },
+            {
+              term: "Results",
+              def: (
+                <>
+                  One Excel file per run, from the <DocLink to="verifiable-exports#where">history of your policies</DocLink>.
+                </>
+              ),
+            },
+          ]}
+        />
         <P>
-          That is one of the five commitments this product is built on —{" "}
-          <DocLink to="what-happens-to-your-data">What happens to your data</DocLink> states all
-          five, and this page is the practical half of the last one.
+          There is no button that exports everything at once. Conversations with the assistant cannot be downloaded.
         </P>
       </Section>
 
-      <Section id="getting-it-out" title="Getting it out">
+      <Section id="deleting" title="Delete a project">
+        <Steps
+          steps={[
+            {
+              title: "Open the menu of the project",
+              where: "Project Manager › the three dots on the project's card",
+              body: (
+                <>
+                  Choose <strong>Delete project</strong>. The entry is grey if you may not delete it. You may if you
+                  created the project, if your account has the role Admin, or if you are Owner or Admin of its
+                  organization.
+                </>
+              ),
+            },
+            {
+              title: "Read the question and confirm",
+              body: <>It names what is deleted and what is kept. There is no way back after this.</>,
+              check: '“Project "…" deleted.” The card is gone.',
+            },
+          ]}
+        />
         <P>
-          Everything you uploaded is a CSV you already have. What you may not have is everything the
-          system computed from it, and the three{" "}
-          <DocLink to="verifiable-exports">verifiable workbooks</DocLink> are the way to take that:
-          the exact rows a version was computed over, the decisions you made, and what came out.
+          Everything goes in one step: data, network, policies, scenarios, runs and results, for all members. If
+          something fails, nothing is deleted.
         </P>
-        <P>
-          They are ordinary spreadsheets. Nothing in them needs this software to be read, which is
-          the point — an export you can only open here is not an export.
-        </P>
-      </Section>
-
-      <Callout tone="limit" title="There is no one-click “export everything” yet">
-        <p>
-          The workbooks cover the data spine — inputs, decisions, results. The system holds{" "}
-          {COUNTS.tablesInSchema} tables in all, and some of what surrounds the spine (conversation
-          threads, request logs, admin records) has no export of its own.
-        </p>
-        <p>
-          If you need a complete copy rather than the model and its results, that is a request to
-          make of whoever administers your organization rather than a button on a screen. We would
-          rather say that than let you assume the workbooks are exhaustive.
-        </p>
-      </Callout>
-
-      <Section id="deleting" title="Deleting a project">
-        <DocFigure id="delete-reach" />
-        <Key>
-          Two mechanisms do it, and knowing which is which tells you what is actually gone.
-        </Key>
-        <P>
-          {d.projectScoped} tables hold rows belonging to a project. Deleting one removes them two
-          ways: <strong>{d.cascade}</strong> tables are wired to the project in the database and go
-          automatically, and a further <strong>{d.sweptOnly.length}</strong> are deleted by name by
-          the deletion itself, because they were created without that wiring.
-        </P>
-        <P>
-          <DocLink to="all-tables">All tables</DocLink> shows, for every described table, what it
-          points at and what happens to it when the thing it points at goes.
-        </P>
-      </Section>
-
-      {d.detached.length > 0 && (
-        <Callout title={`${d.detached.length} things are detached rather than deleted, on purpose`}>
+        <Callout tone="warning" title="For administrators: do not use Admin › Projects for this">
           <p>
-            Your conversation threads and your rendered files are not removed with the project. They
-            lose their link to it and remain yours — a report you rendered last month is still in
-            your file list after the project it described is gone.
-          </p>
-          <p>
-            That is the right behaviour for something you own personally, and it is worth knowing
-            before you delete a project expecting everything about it to disappear. Deleting those
-            is a separate act, on the file itself.
+            The delete button there leaves parts of the project in the database, such as its deep-tier network. Delete the project on
+            its card in Project Manager.
           </p>
         </Callout>
-      )}
-
-      {d.neither.length > 0 && (
-        <Callout
-          tone="note"
-          title={`${d.neither.length} project-scoped tables are deliberately left behind`}
-        >
-          <p>
-            They have no database wiring to the project and are not on the deletion's list, so{" "}
-            <strong>their rows survive it</strong> — and for these three that is the intended
-            answer, not an oversight:{" "}
-            {d.neither.map((t, i) => (
-              <span key={t}>
-                {i > 0 ? ", " : ""}
-                <Term>{t}</Term>
-              </span>
-            ))}
-            . Usage, API traffic and assistant events are facts about the <em>account</em>, and
-            deleting one project should not rewrite last quarter's usage.
-          </p>
-          <p>
-            <strong>This used to be a list of ten, and seven of them were your data</strong> —{" "}
-            <Term>policy_defaults</Term> and <Term>policy_overrides</Term> (the decisions you typed
-            into the grid), <Term>customers</Term>, the tier-2 and tier-3 supplier uploads, the
-            network summary and the job magnitudes. They now follow the project because the schema
-            says so, on every path that deletes one. The rows that had already been orphaned were
-            removed at the same time.
-          </p>
-          <p>
-            If removal has to be provably complete — a contractual erasure rather than tidying a
-            workspace — the three above are what remains, and they are the deliberate part. Name
-            this page when you ask.
-          </p>
-        </Callout>
-      )}
-
-      {d.asynchronous && (
-        <Callout tone="limit" title="Deletion is confirmed before it has happened">
-          <p>
-            The screen reports success as soon as the deletion <em>starts</em>. The work then runs in
-            the background in batches, and if it fails part way through{" "}
-            <strong>nothing tells you</strong> — the failure is recorded in the server's own logs
-            and the message you already saw said it worked.
-          </p>
-          <p>
-            In practice a partly deleted project shows up as a project that has disappeared from
-            your list with rows left behind it. If you have reason to need a deletion verified
-            rather than assumed, that is an administrator's check today, not something this screen
-            can answer.
-          </p>
-        </Callout>
-      )}
-
-      <Callout tone="limit" title="What a deletion does not reach">
-        <p>
-          The audit record of a change is not the change. Removing a project removes its data;{" "}
-          <DocLink to="audit-log">the audit log</DocLink> keeps the record that data existed and was
-          modified, because a log that could be deleted by the person it describes would not be a
-          log.
-        </p>
-        <p>
-          Exports you have already downloaded are on your machine and outside this system entirely.
-        </p>
-      </Callout>
-
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="verifiable-exports">Verifiable exports</DocLink> ·{" "}
-          <DocLink to="what-happens-to-your-data">What happens to your data</DocLink> ·{" "}
-          <DocLink to="who-can-see-your-data">Who can see your data</DocLink> ·{" "}
-          <DocLink to="audit-log">Audit log</DocLink>
-        </P>
-        <P>
-          Projects are managed at <AppLink to="/project-manager">Project Manager</AppLink>.
-        </P>
       </Section>
 
-      <Provenance from="the data contract's table count, the project foreign keys the introspected schema records for every project-scoped table, and the delete-project function's own table list — the two joined, which is the only way the gap between them is visible" />
+      <Section id="one-table" title="Delete one table">
+        <Steps
+          steps={[
+            {
+              title: "Open the data",
+              where: "Project Manager › View data",
+              body: (
+                <>
+                  If another project was selected, the first click only selects this one. Click a second time. Then choose
+                  the tab of the table.
+                </>
+              ),
+            },
+            {
+              title: "Delete the table",
+              body: (
+                <>
+                  Choose for example <strong>Delete Outbound data</strong> and confirm.
+                </>
+              ),
+              check: "The tab disappears. No message is shown.",
+            },
+          ]}
+        />
+        <Bullets
+          items={[
+            <>
+              Suppliers, materials, products and customers have no such button.{" "}
+              <DocLink to="correcting-data">Correct them</DocLink> instead.
+            </>,
+            <>On the tab Node List the button only clears the places and descriptions you uploaded.</>,
+            <>Earlier runs keep the deleted rows, because every run has its own copy of the data.</>,
+          ]}
+        />
+      </Section>
+
+      <Section id="what-stays" title="What a deletion does not reach">
+        <Defs
+          items={[
+            {
+              term: "The CSV files you uploaded",
+              def: "The original files stay in the storage of the platform. No screen shows or removes them. Only the operator of the platform can.",
+            },
+            {
+              term: "Your conversations with the assistant",
+              def: (
+                <>
+                  They belong to you and stay in Project Intelligence. Delete them there, one by one, with{" "}
+                  <strong>Delete</strong> in the menu of the conversation.
+                </>
+              ),
+            },
+            {
+              term: "Your report files",
+              def: (
+                <>
+                  They stay under <DocLink to="reports-and-files#how-long">My files</DocLink> until they expire.
+                </>
+              ),
+            },
+            {
+              term: "Usage records",
+              def: "Who used the assistant and the programming interface, and when.",
+            },
+            {
+              term: "The audit log",
+              def: (
+                <>
+                  Who changed which table, when, and how many rows. Not the values. See{" "}
+                  <DocLink to="audit-log">Audit log</DocLink>.
+                </>
+              ),
+            },
+            {
+              term: "Files somebody has downloaded",
+              def: "They are outside the application.",
+            },
+          ]}
+        />
+        <Callout tone="limit" title="If data must be removed completely">
+          <p>
+            Delete the project on its card and your conversations in Project Intelligence. Then ask the operator to
+            remove the uploaded files, and ask how long backups are kept. This manual cannot tell you that.
+          </p>
+        </Callout>
+      </Section>
+
+      <Section id="what-goes-wrong" title="What goes wrong">
+        <QA
+          items={[
+            {
+              q: <>“Could not delete "…": … Nothing was deleted.”</>,
+              a: "The middle part names the reason. If it is that you may not delete this project, ask the person who created it.",
+            },
+            {
+              q: <>“No answer from the server while deleting …”</>,
+              a: "Look whether the project is still in the list. If it is, nothing was deleted. Try again.",
+            },
+            {
+              q: "Codes of the deleted table still appear in the node list",
+              a: (
+                <>
+                  The node list keeps codes that are no longer used. See{" "}
+                  <DocLink to="correcting-data#leftover-codes">leftover codes</DocLink>.
+                </>
+              ),
+            },
+          ]}
+        />
+      </Section>
+
+      <Details title="For technical readers: the tables behind this">
+        <P>
+          {d.projectScoped} tables hold rows of a project. {d.cascade} follow it through a foreign key with ON DELETE
+          CASCADE. {d.sweptOnly.length} have no such key and are emptied by name in <Term>delete_project</Term>:{" "}
+          {names(d.sweptOnly)}. <Term>admin_delete_project</Term> deletes only the project row, so these keep theirs.
+        </P>
+        <P>
+          {d.detached.length} lose their link to the project and stay: {names(d.detached)}. {d.neither.length} are not
+          touched: {names(d.neither)}. The last one is a list of stored weekly values that the simulation server removes
+          the next time it runs.
+        </P>
+        <Provenance from="the foreign keys and the deletion's own list" />
+      </Details>
+
+      <Section id="related" title="Next">
+        <P>
+          Projects are deleted in <AppLink to="/project-manager">Project Manager</AppLink>.
+        </P>
+        <RelatedCards slugs={["what-happens-to-your-data", "who-can-see-your-data"]} />
+      </Section>
     </>
   );
 }

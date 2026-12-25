@@ -12,7 +12,7 @@
 // this page changes with no edit — which is the point of authoring it once.
 
 import { useEffect, useState } from "react";
-import { PageTitle, Section, P, Key, Callout, Bullets, Defs, DocLink, Provenance, Prose } from "@/components/docs/prose";
+import { DocPageTitle, InShort, Section, P, Callout, Bullets, Defs, Details, DocLink, Provenance, Prose, QA, RelatedCards, Term } from "@/components/docs/prose";
 import { ENGINE_CHANGES, type EngineChange } from "@/components/docs/generated/engineChangelog.generated";
 import { CURRENT_ENGINE, RELEASE_REPORTS } from "@/lib/sim/engineChanges";
 import { FROZEN_CELL } from "@/components/shared/frozenCell";
@@ -75,8 +75,7 @@ function ReportLine({ version }: { version: string }) {
   if (!r) {
     return (
       <p className="text-xs text-muted-foreground">
-        Measured release report: none — reports start with 0.6.1 (WP 15.5); earlier versions are described,
-        not measured.
+        Measured release report: none. Reports start with 0.6.1; earlier versions are described, not measured.
       </p>
     );
   }
@@ -205,69 +204,116 @@ function Ledger() {
 }
 
 export default function EngineVersions() {
-  const changing = ENGINE_CHANGES.filter((e) => e.comparable !== "identical").length;
+  // The first version has nothing before it, so it changed nobody's results.
+  const changes = ENGINE_CHANGES.slice(0, -1);
+  const changing = changes.filter((e) => e.comparable !== "identical").length;
   return (
     <>
-      <PageTitle lead="Every version of the simulation engine, what it changed, who it affects, and how to run a result again on the engine that produced it.">
-        Engine versions &amp; changes
-      </PageTitle>
+      <DocPageTitle slug="engine-versions" />
 
-      <Section id="how-to-read" title="How to read this page">
-        <Key>
-          A result is only as reproducible as the engine that computed it. Every run records which engine that was,
-          and this page says what each engine version changed.
-        </Key>
-        <Defs
+      <InShort
+        items={[
+          <>
+            The engine is the program that computes your results. Version {CURRENT_ENGINE.version} is the newest.
+          </>,
+          "Every result names the engine that computed it.",
+          "A newer engine can give other numbers for the same model. This page says which models that concerns.",
+        ]}
+      />
+
+      <Section id="how-to-read" title="Does a new engine change my result?">
+        <QA
           items={[
             {
-              term: "Engine version",
-              def: (
+              q: "Which engine computed my result?",
+              a: (
                 <>
-                  The number a person reads, such as <code>{CURRENT_ENGINE.version}</code>. It moves when the engine's
-                  behaviour or its contract changes.
+                  It is in the line above the result, for example <Term>scsim-0.8.3+e04ac1c45198</Term>. The number
+                  before the plus is the version.
                 </>
               ),
             },
             {
-              term: "Engine build",
-              def: (
+              q: "How do I notice that the engine has changed?",
+              a: (
                 <>
-                  What actually ran, named by the content of its code: <code>scsim-{CURRENT_ENGINE.version}+</code> followed
-                  by a 12-character code computed from the engine's source. Two builds of
-                  one version are different code. Since build identity arrived, every run records its build, so a
-                  result can say exactly which code computed it.
+                  The result gets the badge <strong>stale</strong>. A{" "}
+                  <DocLink to="model-validation#the-badge">Validated Model</DocLink> goes stale as well, and{" "}
+                  <DocLink to="experiments-and-comparison#the-four-conditions">Compare</DocLink> marks two results from
+                  different engines as not like-for-like.
                 </>
               ),
             },
             {
-              term: "Comparable",
-              def: (
+              q: "Does the change concern my model?",
+              a: (
                 <>
-                  Whether a result from the previous version can be set beside one from this version. “Results
-                  unchanged” means every reference run gave the same numbers. “Changed for some projects” names who.
-                  “Not comparable” means a result must be re-run before it can be a paired experiment; Compare
-                  still shows such a pair, marked not like-for-like.
+                  Look up every version after yours in the list below. <strong>Results unchanged</strong> means nothing
+                  to do. <strong>Changed for some projects</strong> means read “Who is affected”.{" "}
+                  <strong>Not comparable</strong> means do not compare an old result with a new one.
                 </>
               ),
             },
             {
-              term: "Tier",
-              def: (
+              q: "What do I do if it does?",
+              a: (
                 <>
-                  The engineering classification. Tier 1 changes no behaviour, Tier 2 adds something that is off by
-                  default or corrects a result, and Tier 3 changes the engine's contract and comes with a design record.
-                  A Tier 2 change can still change results for the projects that use it, which is why
-                  comparability is stated separately.
+                  Run the scenario again. The application always uses the current engine. Repeat the baseline too, so
+                  that both results come from the same engine.
                 </>
               ),
             },
           ]}
         />
         <P>
-          Of {ENGINE_CHANGES.length} versions, {changing} change results for at least some projects. When two runs
-          you compare were computed by different engines, the comparison says so and names the versions between
-          them, and a validated model goes stale and says which change made it stale.
+          {changing} of the {changes.length} changes so far gave other results for at least some projects.
         </P>
+        <Details title="For technical readers: version, build and tier">
+          <Defs
+            items={[
+              {
+                term: "Engine version",
+                def: (
+                  <>
+                    The number a person reads, such as <code>{CURRENT_ENGINE.version}</code>. It moves when the engine's
+                    behaviour or its contract changes.
+                  </>
+                ),
+              },
+              {
+                term: "Engine build",
+                def: (
+                  <>
+                    What actually ran, named by the content of its code: <code>scsim-{CURRENT_ENGINE.version}+</code>{" "}
+                    followed by a 12-character code computed from the engine's source. Two builds of one version are
+                    different code.
+                  </>
+                ),
+              },
+              {
+                term: "Comparable",
+                def: (
+                  <>
+                    “Results unchanged” means every reference run gave the same numbers as the version before. “Changed
+                    for some projects” names who. “Not comparable” means a result must be run again before it can be
+                    part of a paired comparison.
+                  </>
+                ),
+              },
+              {
+                term: "Tier",
+                def: (
+                  <>
+                    The engineering classification. Tier 1 changes no behaviour. Tier 2 adds something that is off by
+                    default, or corrects a result. Tier 3 changes the engine's contract and comes with a design record.
+                    A Tier 2 change can still change results for the projects that use it, which is why comparability is
+                    stated separately.
+                  </>
+                ),
+              },
+            ]}
+          />
+        </Details>
       </Section>
 
       <Section id="now" title="The engine running now">
@@ -328,6 +374,10 @@ ss.install_engine(api, version=run["code_version"])   # the exact build the run 
             </>,
           ]}
         />
+      </Section>
+
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["reproducibility-record", "experiments-and-comparison"]} />
       </Section>
 
       <Provenance from="scsim/CHANGELOG.yaml (engine_changelog.py, CI-gated) · scsim/docs/releases/*.json (release_report.py, CI-compared) · the sim_engine_builds ledger, read live" />

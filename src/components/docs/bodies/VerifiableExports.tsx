@@ -1,113 +1,267 @@
-// §6.3 section 12 — the three workbooks (A4).
+// §6.3 section 12 — the three Excel files that let somebody check a result.
+//
+// Checked against files exported from the tutorial project: `run-results-…` and
+// `dataset-…` from the panel VERIFIABLE EXPORTS, and `simulation-input-…` built by the
+// same code (`engineInputWorkbook.ts`) from the stored versions. The three sums on this
+// page were recomputed from the exported sheets.
+//
+// Sources: useVerifiableExports.tsx, VerifiableExportsSection.tsx, verifiableExports.ts,
+// engineInputExport.ts, usePolicies.tsx (`exportVersion`).
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
-
-const WORKBOOKS = [
-  {
-    name: "Policy snapshot",
-    what: "The saved policy version: every family, every override, every cell.",
-    stamp: "the policy fingerprint",
-    checkable:
-      "Under every value row sits a provenance row grading the cell — set (differs from the schema default), equal to the schema default, override, or inherited. So a reader can tell a decision you made from a default you never touched.",
-    honest:
-      "Storage cannot distinguish “never touched” from “deliberately set to the default value”, and the export says so rather than picking one.",
-  },
-  {
-    name: "Dataset",
-    what: "The exact canonical rows the dataset fingerprint was computed over, one sheet per table the engine reads.",
-    stamp: "the dataset fingerprint",
-    checkable:
-      "Not “the rows as they are now” — the rows as they were when the version was frozen, taken from the snapshot itself. Someone can recompute the fingerprint from the sheets and get the same value.",
-    honest:
-      "A sheet the fingerprint does not cover would be a sheet a reader would wrongly believe was verified, so the workbook carries the snapshot and not a fresh query.",
-  },
-  {
-    name: "Run results",
-    what: "Per-run metadata, aggregate KPIs with confidence intervals, one row per seed, and a weeks-by-seeds sheet per stored series.",
-    stamp: "the run's own provenance",
-    checkable:
-      "The per-seed sheet is what makes the confidence interval checkable: a reader can recompute the spread rather than taking the summary on trust.",
-    honest:
-      "A single aggregate number with no seeds behind it is not a result anyone can argue with, which is why the seeds ship.",
-  },
-];
+import {
+  AppLink,
+  Bullets,
+  Callout,
+  Defs,
+  DocLink,
+  DocPageTitle,
+  InShort,
+  P,
+  QA,
+  RelatedCards,
+  Section,
+  Steps,
+  Term,
+} from "@/components/docs/prose";
 
 export default function VerifiableExports() {
   return (
     <>
-      <PageTitle lead="Three workbooks that let someone check your model without access to this software.">
-        Verifiable exports
-      </PageTitle>
+      <DocPageTitle slug="verifiable-exports" />
 
-      <Section id="the-idea" title="What makes an export verifiable">
-        <Key>
-          It carries what it was computed from, not only what was computed.
-        </Key>
-        <P>
-          A spreadsheet of results is a claim. A spreadsheet of results, plus the exact inputs, plus
-          the fingerprint tying the two together, is something a reviewer can check — by recomputing
-          the fingerprint, by reading the inputs, or by rerunning the model elsewhere.
-        </P>
-        <P>
-          That is the whole difference, and it is why there are three files rather than one: they
-          answer <em>what did you decide</em>, <em>what did you decide it on</em>, and{" "}
-          <em>what came out</em>.
-        </P>
+      <InShort
+        items={[
+          "Three Excel files let somebody check your result without an account: what went in, what the engine made of it, and what came out.",
+          <>
+            All three are under <strong>Policies</strong> › <strong>History</strong>.
+          </>,
+          "The files carry a code for the data. The same code in two files means the same data.",
+        ]}
+      />
+
+      <Section id="where" title="Download the files">
+        <Steps
+          steps={[
+            {
+              title: "Open the history",
+              where: "Policies › History (on a phone: Version history)",
+              body: (
+                <>
+                  The panel <strong>Model version history</strong> opens. The box{" "}
+                  <strong>Verifiable exports</strong> is at the top, your saved versions are below it.
+                </>
+              ),
+            },
+            {
+              title: "The results",
+              body: (
+                <>
+                  Open the list “Pick a completed run…”. It shows the scenario, the time and the number of repeats of
+                  your last 25 runs. Choose one, then <strong>Export results</strong>.
+                </>
+              ),
+              check: "“Run results exported”, and a file run-results-….xlsx.",
+            },
+            {
+              title: "The data",
+              body: (
+                <>
+                  Choose <strong>Export dataset (graph_hash-stamped)</strong>. This takes the data of{" "}
+                  <strong>today</strong>, so export it before you upload something new.
+                </>
+              ),
+              check: "“Dataset exported (graph_hash 359bbc07…)”. The file name ends with the same eight characters.",
+            },
+            {
+              title: "What the engine received",
+              body: (
+                <>
+                  Choose <strong>Export</strong> beside the policy version your run used. The first time your browser
+                  loads the engine, which takes about 20 seconds.
+                </>
+              ),
+              check: "“Exported: exactly what the engine receives for this version”, and a file simulation-input-….xlsx.",
+            },
+          ]}
+        />
       </Section>
 
-      <Section id="the-three" title="The three workbooks">
-        <div className="space-y-3">
-          {WORKBOOKS.map((w) => (
-            <div key={w.name} id={w.name.toLowerCase().replace(/\s+/g, "-")} className="scroll-mt-20 rounded-sm border border-border bg-card p-4 shadow-xs">
-              <div className="text-sm font-semibold text-foreground">{w.name}</div>
-              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{w.what}</p>
-              <p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">
-                <span className="text-foreground">Stamped with:</span> {w.stamp}
-              </p>
-              <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-                <span className="text-foreground">What makes it checkable:</span> {w.checkable}
-              </p>
-              <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-                <span className="text-foreground">And what it admits:</span> {w.honest}
-              </p>
-            </div>
-          ))}
-        </div>
+      <Section id="the-three" title="What is in them">
+        <Defs
+          items={[
+            {
+              term: "Results (run-results-….xlsx)",
+              def: (
+                <>
+                  <Term>run_meta</Term> says which data, policies, scenario and engine the run used.{" "}
+                  <Term>aggregate_kpis</Term> has the averages, <Term>replication_kpis</Term> one row per repeat, and
+                  each <Term>series_…</Term> sheet one row per week. The last sheet is the{" "}
+                  <DocLink to="reproducibility-record">reproducibility record</DocLink>.
+                </>
+              ),
+            },
+            {
+              term: "Data (dataset-….xlsx)",
+              def: (
+                <>
+                  One sheet per input table. <Term>_provenance</Term> says which uploaded file and which line each row
+                  came from. <Term>_meta</Term> has the code of the data.
+                </>
+              ),
+            },
+            {
+              term: "What the engine received (simulation-input-….xlsx)",
+              def: (
+                <>
+                  The inputs and policies after all rules have been applied, with units. Open the sheet{" "}
+                  <strong>Where values came from</strong> to see which numbers are yours and which are a default, and{" "}
+                  <strong>Mapping notes</strong> for everything the engine replaced.
+                </>
+              ),
+            },
+          ]}
+        />
+        <Callout tone="note" title="Before you send the files outside your company">
+          <p>
+            The sheet <Term>_provenance</Term> contains the email address of everybody who uploaded a file. The policy
+            file names the person who saved the version.
+          </p>
+        </Callout>
       </Section>
 
-      <Callout tone="limit" title="Three files, not yet one record">
-        <p>
-          Each workbook carries its own stamp. What does not exist yet is the single record that
-          binds all four things together — dataset, policy set, scenario and engine version — as one
-          artifact you can hand over.{" "}
-          <DocLink to="reproducibility-record">Reproducibility record</DocLink> is that page, and it
-          says plainly that the record is owed rather than shipped.
-        </p>
-        <p>
-          In the meantime, exporting all three of these for the same run is the closest thing, and
-          the fingerprints are what let a reader confirm they belong together.
-        </p>
-      </Callout>
-
-      <Section id="where" title="Where to get them">
+      <Section id="the-idea" title="Check a result yourself">
         <P>
-          From the policy screen at <AppLink to="/policies">/policies</AppLink>, against a saved{" "}
-          <DocLink to="policy-versions-and-presets">policy version</DocLink>. A version is required
-          rather than optional: an export of unsaved decisions would carry a fingerprint over
-          something nobody could return to.
+          Try it with the run <strong>Board disruption</strong> of the{" "}
+          <DocLink to="your-first-project">tutorial</DocLink>. The run counts weeks 8 to 59. In the weekly sheets these
+          are rows 10 to 61.
         </P>
-      </Section>
-
-      <Section id="related" title="Related">
+        <Defs
+          items={[
+            {
+              term: "Revenue",
+              def: (
+                <>
+                  Open the sheet <Term>series_revenue_value</Term> and type <Term>=SUM(B10:B61)</Term> in a free cell. You
+                  get 299,400.
+                </>
+              ),
+            },
+            {
+              term: "Fill rate",
+              def: (
+                <>
+                  Sheet <Term>series_fill_rate</Term>, <Term>=AVERAGE(B10:B61)</Term>. You get 0.9596, which is 95.96%.
+                </>
+              ),
+            },
+            {
+              term: "Average material inventory (value)",
+              def: (
+                <>
+                  Sheet <Term>series_on_hand_value</Term>, <Term>=AVERAGE(B10:B61)</Term>. You get 4,425.
+                </>
+              ),
+            },
+          ]}
+        />
         <P>
-          <DocLink to="dataset-versions">Dataset Versions</DocLink> ·{" "}
-          <DocLink to="reproducibility-record">Reproducibility record</DocLink> ·{" "}
-          <DocLink to="reading-your-results">Reading your results</DocLink> ·{" "}
-          <DocLink to="exporting-and-deleting">Exporting and deleting your data</DocLink>
+          Column B is the first repeat, so you find the same three numbers in the first row of{" "}
+          <Term>replication_kpis</Term>, under <Term>revenue</Term>, <Term>fill_rate</Term> and{" "}
+          <Term>avg_on_hand_value</Term>. The average of all its rows is the number in <Term>aggregate_kpis</Term>.
         </P>
+        <Bullets
+          items={[
+            <>
+              <strong>The same data?</strong> <Term>graph_hash (SHA-256)</Term> must be equal in <Term>run_meta</Term>{" "}
+              of the results and in <Term>_meta</Term> of the data.
+            </>,
+            <>
+              <strong>Your fill rate differs?</strong> The simple average is only right when the demand is the same
+              every week. Use the revenue for the check.
+            </>,
+          ]}
+        />
       </Section>
 
-      <Provenance from="the three workbook builders and the stamps each one writes" />
+      <Section id="what-goes-wrong" title="What goes wrong">
+        <QA
+          items={[
+            {
+              q: "The code of the data is not the one in the results",
+              a: (
+                <>
+                  Your data changed after the run. Use <strong>Export</strong> beside the policy version instead: it
+                  takes the data of the last run with that version. The{" "}
+                  <DocLink to="getting-an-api-key">Python library</DocLink> can read any older version of the data.
+                </>
+              ),
+            },
+            {
+              q: <>The disruption in run_meta is not the one I simulated</>,
+              a: (
+                <>
+                  <Term>run_meta</Term> shows the scenario as it is today. If you changed the scenario after the run,
+                  the file has the new settings and the old results. Export right after the run, and make changes in a
+                  copy (⧉) of the scenario.
+                </>
+              ),
+            },
+            {
+              q: "My run is not in the list",
+              a: (
+                <>
+                  The list has the last 25 finished runs of the project. For an older run use{" "}
+                  <Term>export_run_workbook</Term> in the Python library.
+                </>
+              ),
+            },
+            {
+              q: <>“Could not export this version: Failed to fetch dynamically imported module …”</>,
+              a: (
+                <>
+                  Your browser could not load the engine. Many company networks block its address. Ask your IT to allow{" "}
+                  <Term>cdn.jsdelivr.net</Term>. The other two files do not need it.
+                </>
+              ),
+            },
+            {
+              q: "The sheets series_… are missing",
+              a: (
+                <>
+                  Weekly values are normally deleted after 90 days. Repeat the run, or choose{" "}
+                  <strong>Keep series</strong> on the <DocLink to="reading-your-results#the-panels">Results</DocLink>{" "}
+                  screen next time.
+                </>
+              ),
+            },
+            {
+              q: "A column I uploaded is not in the data file",
+              a: (
+                <>
+                  The data file leaves out production lead times, stock rules of finished goods, varying lead times,
+                  demand per customer and product, and forecasts. All of them are in the simulation input file.
+                </>
+              ),
+            },
+            {
+              q: "The buttons are grey",
+              a: (
+                <>
+                  A line above them says that <strong>Export</strong> is not enabled for you. An administrator can
+                  change that.
+                </>
+              ),
+            },
+          ]}
+        />
+      </Section>
+
+      <Section id="related" title="Next">
+        <P>
+          The exports are on the <AppLink to="/policies">Policies</AppLink> screen.
+        </P>
+        <RelatedCards slugs={["reproducibility-record", "exporting-and-deleting"]} />
+      </Section>
     </>
   );
 }

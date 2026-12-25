@@ -3933,13 +3933,16 @@ export const RECOVERY_LEVERS: RecoveryLevers = {
  * `autoTooltip` is the unlock condition for the disabled third mode, taken
  * VERBATIM: it is a commitment about when autonomous change becomes
  * possible, and paraphrasing a commitment is how it quietly loosens.
+ *
+ * `agents[].on` is the deployment's own switch (`AGENT_ENABLED_IDS` in the deploy
+ * workflow). A specialist who is off cannot be reached by asking for them.
  */
 export type Assistant = {
   personas: { id: string; name: string; blurb: string; requiresProject: boolean }[];
   modes: { id: string; label: string; hint: string; live: boolean }[];
   autoTooltip: string;
   defaultMode: string;
-  agents: { slug: string; mission: string }[];
+  agents: { slug: string; mission: string; on: boolean }[];
 };
 
 export const ASSISTANT: Assistant = {
@@ -3994,35 +3997,43 @@ export const ASSISTANT: Assistant = {
   "agents": [
     {
       "slug": "data-steward",
-      "mission": "completes and corrects item-master data (materials, products, suppliers) as reviewable diffs"
+      "mission": "completes and corrects item-master data (materials, products, suppliers) as reviewable diffs",
+      "on": false
     },
     {
       "slug": "cost-estimator",
-      "mission": "estimates missing item-master economics with method-cited values and uncertainty intervals where the data alone cannot supply them"
+      "mission": "estimates missing item-master economics with method-cited values and uncertainty intervals where the data alone cannot supply them",
+      "on": false
     },
     {
       "slug": "network-cartographer",
-      "mission": "maps the supply network beyond tier 1 from user-provided documents and registered external sources, as evidence-cited reviewable graph extensions"
+      "mission": "maps the supply network beyond tier 1 from user-provided documents and registered external sources, as evidence-cited reviewable graph extensions",
+      "on": false
     },
     {
       "slug": "disruption-sentinel",
-      "mission": "assesses disruption events on demand against registered sensing feeds and files corroborated, simulation-sized risk alerts for the project's network"
+      "mission": "assesses disruption events on demand against registered sensing feeds and files corroborated, simulation-sized risk alerts for the project's network",
+      "on": false
     },
     {
       "slug": "policy-configurator",
-      "mission": "turns natural-language intent into a reviewable policy-configuration change (defaults + overrides)"
+      "mission": "turns natural-language intent into a reviewable policy-configuration change (defaults + overrides)",
+      "on": false
     },
     {
       "slug": "vv-analyst",
-      "mission": "interprets verification & validation evidence and drafts model-validation cards"
+      "mission": "interprets verification & validation evidence and drafts model-validation cards",
+      "on": true
     },
     {
       "slug": "experiment-designer",
-      "mission": "compiles decision questions into reviewable, gate-checked experiment specifications"
+      "mission": "compiles decision questions into reviewable, gate-checked experiment specifications",
+      "on": true
     },
     {
       "slug": "report-builder",
-      "mission": "turns persisted data and completed simulation runs into downloadable decision reports (XLSX/PDF) via a reviewable spec"
+      "mission": "turns persisted data and completed simulation runs into downloadable decision reports (XLSX/PDF) via a reviewable spec",
+      "on": false
     }
   ]
 };

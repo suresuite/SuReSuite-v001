@@ -133,6 +133,6 @@ The super admin who last changed it. NULL after that account is deleted.
 
 ---
 
-*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
+*Generated from data contract `b0e182bbb897`, engine `0.8.3`,
 sidecar `supabase/contract/site_settings.contract.yaml`, table created by `20261225000001_site_settings.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

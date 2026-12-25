@@ -9,7 +9,7 @@
 
 **Tier 3** — derived — a pure function of tier 2 · owned by `etl` · `public.supply_chain_data_multi_tier`
 
-**One row is** One edge of the REAL BOM TREE, at the BOM's own depth — where `supply_chain_data` is the same network with the BOM COLLAPSED to purchased-material → finished-product. A bom edge appears once per root product, so `(from_location, to_location, path_root)` is its grain and not `(from_location, to_location)`. Read by the network pages, and NOT propagated into the simulation: the engine models a single focal plant with three echelons (blueprint §2.4). WP 8.2 REWROTE THIS LINE. It said "tier-2 and tier-3 suppliers behind the direct ones", which is `tier2_suppliers` / `tier3_suppliers` and a different node universe — and it is where `level`'s "tiers upstream" claim came from (§4 D140). Nothing has ever written a tier-2 supplier into this table.
+**One row is** One link of your supply chain with every level of the bill of materials, so with the sub-assemblies. A part that goes into two finished products has one row for each. The system builds the list from your files and builds it again after every change.
 
 ## Uniqueness
 
@@ -63,28 +63,28 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate row identifier. Carries no meaning. |
-| `project_id` | — | `uuid` | — | — | The project this edge belongs to. NOT NULL here, unlike supply_chain_data. |
-| `plant_name` | — | `text` | — | — | The focal plant this edge hangs off, by NAME — the join key G1 forbids. |
-| `data_source` | — | `text` | — | — | Which deep-tier upload produced this edge. |
-| `from_location` | — | `text` | — | — | The upstream end of the edge: the finished product on the outbound lane, the component on a bom edge, the supplier on an inbound one. It said "a tier-2 or tier-3 supplier" until WP 8.2 and no writer has ever put one here (see the table's `grain`). |
-| `to_location` | — | `text` | — | — | The downstream end of the edge: the customer on the outbound lane, the parent assembly on a bom edge, the material on an inbound one. Where a `bom_multi_level` row names NO parent, this is the FINISHED PRODUCT — never blank and never `ROOT` (§4 D129, D141). |
-| `material_consumption_rate` | — | `numeric` | `units of upstream per unit of downstream` | — | How much of the upstream item one unit of the downstream item consumes — this BOM row's own `consumption_rate`. On the outbound and inbound lanes it is the row's WEEKLY volume instead, which is the convention both writers have always had and is stated here rather than left to be inferred. |
-| `sourcing_ratio` | — | `numeric` | `fraction of the destination's inbound flow` | — | This edge's share of everything flowing into its destination. Its denominator is the eighth raw-volume read D2 missed — a share computed over unnormalized volumes until WP 0.2 in the edge function and until WP 8.2 in the SQL writer that was actually deployed (§4 D148). 1.0 on a bom edge: a BOM row is the whole of what its parent takes from that component. |
-| `weighted` | — | `numeric` | `units per week` | — | The weekly flow along this edge: on a bom edge, the parent's demand for this edge's `path_root` times this row's consumption rate — so the edge carries ITS OWN contribution and not the child's whole requirement, which double-counted a material used by two assemblies. Unconstrained `numeric` here, unlike supply_chain_data's numeric(16,6) — so the normalization carries no overflow risk. |
-| `level` | — | `integer` | `levels down the bill of materials` | — | DEPRECATED since WP 8.2 — a deprecated ALIAS of `bom_depth`, written with the same value (NULLs included) for one release while the network pages move to the honest name. Read `bom_depth`. This column named FOUR different measurements across two live writers (§4 D140) — 0 on outbound, a literal 1 on the single-level bom lane, a literal 2 on the multi-level one whatever the BOM's real depth, and `max_level + 1` on inbound — while this sidecar claimed a fifth ("tiers upstream of the plant; 2 is a supplier's supplier"), which is `supply_tier` and lives on `node_list`. |
-| `path_root` | — | `text` | — | — | The node at the DOWNSTREAM end of the path this edge belongs to. On the outbound and bom lanes that is the FINISHED PRODUCT whose demand flows along the edge — a bom edge appears once per root product, so one BOM row feeding two products is two rows with two roots. On the inbound lane it is the material the supplier delivers. NULL on a bom edge that no finished product reaches: the structure is real and no demand flows through it, and that is a thing to say rather than a row to drop. CORRECTED IN WP 8.2. This field previously read "the direct (tier-1) supplier this deep chain hangs off", which NEITHER writer has ever written — the RPC wrote the product, the product, the parent component and the material on its four lanes, and the edge function wrote the root product. A sidecar describing a fifth thing is §5 T1 in the contract itself. |
-| `uploaded_by` | — | `uuid` | — | — | The user whose upload produced this edge. Referenced by RLS. |
-| `organization` | — | `text` | — | — | The owning organization, as a NAME with a `default_org` default (G1, D13). |
-| `created_at` | — | `timestamp with time zone` | — | — | When the edge was first computed. Server-set. |
-| `updated_at` | — | `timestamp with time zone` | — | — | When the edge was last recomputed. Server-set. |
-| `bom_depth` | — | `integer` | `levels down the bill of materials` | — | How deep in the BILL OF MATERIALS this edge's UPSTREAM end sits — 0 a finished product, 1 a material directly under one, N the Nth level of `bom_multi_level`. A bom edge takes it from `bom_multi_level.level`, the table that OWNS the measurement; an inbound edge takes the depth of the material it feeds PLUS ONE, from `node_bom_depth`, which is the one rule `node_list.bom_depth` also reads. NULL means UNKNOWN — a supplier of a material that is in no BOM has no depth, and reporting 0 for it is §4 D134: the ladder calls 0 a PRODUCT, so an unknown arrives as a confident wrong answer and the page's own `unknown` case can never be reached. |
+| `id` 🔑 | — | `uuid` | — | — | The row's internal number. It means nothing outside the system. |
+| `project_id` | — | `uuid` | — | — | The project this link belongs to. |
+| `plant_name` | — | `text` | — | — | The name of the project's plant. |
+| `data_source` | — | `text` | — | — | Which of your files the link comes from: `inbound`, `outbound` or `bom`. |
+| `from_location` | — | `text` | — | — | Where the goods come from: a supplier, a material, a sub-assembly or a finished product. |
+| `to_location` | — | `text` | — | — | Where the goods go: a material, a sub-assembly, a finished product or a customer. A part without a parent in your file is placed under every product the plant ships. |
+| `material_consumption_rate` | — | `numeric` | `units of upstream per unit of downstream` | — | On a bill-of-materials link: how much of this part one unit of the part above it needs, as in your file. On a supplier's or a customer's link: the volume from your file, per week. |
+| `sourcing_ratio` | — | `numeric` | `fraction of the destination's inbound flow` | — | A share between 0 and 1. On a supplier's link: this supplier's part of the volume that all suppliers offer for the material. On a customer's link: this customer's part of all sales of the product. On a bill-of-materials link it is always 1. |
+| `weighted` | — | `numeric` | `units per week` | — | What flows on this link per week. Bill-of-materials link: what the finished product in `path_root` needs over this link. Supplier's link: what the plant needs of the material, times this supplier's share. |
+| `level` | — | `integer` | `levels down the bill of materials` | — | The same number as `bom_depth`, under its old name. |
+| `path_root` | — | `text` | — | — | The finished product this link belongs to. On a supplier's link it is the material the supplier delivers. Blank for a part that ends up in no product with a customer. |
+| `uploaded_by` | — | `uuid` | — | — | The account whose change led to the last rebuild. Blank after that account was deleted. |
+| `organization` | — | `text` | — | — | The name of the organization the project belongs to. It is only shown. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the row was written. Every rebuild writes all rows again. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When the row was written. Every rebuild writes all rows again. |
+| `bom_depth` | — | `integer` | `levels down the bill of materials` | — | How many levels below the finished product the start of this link lies: 0 for the product itself, 1 for a part that goes straight into it, and so on. A supplier has the depth of its material plus one. Blank when the material is in no bill of materials. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate row identifier. Carries no meaning.
+The row's internal number. It means nothing outside the system.
 
 | | |
 |---|---|
@@ -102,7 +102,7 @@ is about the column and not only about the table.
 
 ### `project_id`
 
-The project this edge belongs to. NOT NULL here, unlike supply_chain_data.
+The project this link belongs to.
 
 | | |
 |---|---|
@@ -117,7 +117,7 @@ The project this edge belongs to. NOT NULL here, unlike supply_chain_data.
 
 ### `plant_name`
 
-The focal plant this edge hangs off, by NAME — the join key G1 forbids.
+The name of the project's plant.
 
 | | |
 |---|---|
@@ -132,7 +132,7 @@ The focal plant this edge hangs off, by NAME — the join key G1 forbids.
 
 ### `data_source`
 
-Which deep-tier upload produced this edge.
+Which of your files the link comes from: `inbound`, `outbound` or `bom`.
 
 | | |
 |---|---|
@@ -151,7 +151,7 @@ is about the column and not only about the table.
 
 ### `from_location`
 
-The upstream end of the edge: the finished product on the outbound lane, the component on a bom edge, the supplier on an inbound one. It said "a tier-2 or tier-3 supplier" until WP 8.2 and no writer has ever put one here (see the table's `grain`).
+Where the goods come from: a supplier, a material, a sub-assembly or a finished product.
 
 | | |
 |---|---|
@@ -166,7 +166,7 @@ The upstream end of the edge: the finished product on the outbound lane, the com
 
 ### `to_location`
 
-The downstream end of the edge: the customer on the outbound lane, the parent assembly on a bom edge, the material on an inbound one. Where a `bom_multi_level` row names NO parent, this is the FINISHED PRODUCT — never blank and never `ROOT` (§4 D129, D141).
+Where the goods go: a material, a sub-assembly, a finished product or a customer. A part without a parent in your file is placed under every product the plant ships.
 
 | | |
 |---|---|
@@ -179,9 +179,11 @@ The downstream end of the edge: the customer on the outbound lane, the parent as
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> A `bom_multi_level` row that names NO parent gets the finished product, never blank and never `ROOT` (§4 D129, D141). The engine's mapper drops such a row instead.
+
 ### `material_consumption_rate`
 
-How much of the upstream item one unit of the downstream item consumes — this BOM row's own `consumption_rate`. On the outbound and inbound lanes it is the row's WEEKLY volume instead, which is the convention both writers have always had and is stated here rather than left to be inferred.
+On a bill-of-materials link: how much of this part one unit of the part above it needs, as in your file. On a supplier's or a customer's link: the volume from your file, per week.
 
 | | |
 |---|---|
@@ -196,7 +198,7 @@ How much of the upstream item one unit of the downstream item consumes — this 
 
 ### `sourcing_ratio`
 
-This edge's share of everything flowing into its destination. Its denominator is the eighth raw-volume read D2 missed — a share computed over unnormalized volumes until WP 0.2 in the edge function and until WP 8.2 in the SQL writer that was actually deployed (§4 D148). 1.0 on a bom edge: a BOM row is the whole of what its parent takes from that component.
+A share between 0 and 1. On a supplier's link: this supplier's part of the volume that all suppliers offer for the material. On a customer's link: this customer's part of all sales of the product. On a bill-of-materials link it is always 1.
 
 | | |
 |---|---|
@@ -209,9 +211,11 @@ This edge's share of everything flowing into its destination. Its denominator is
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> `volumeShare` over WEEKLY volumes: `i.wk / inb_total.wk` and `o.wk / demand.wk` in `rebuild_supply_chain_lanes` (§4 D140, D148, D150).
+
 ### `weighted`
 
-The weekly flow along this edge: on a bom edge, the parent's demand for this edge's `path_root` times this row's consumption rate — so the edge carries ITS OWN contribution and not the child's whole requirement, which double-counted a material used by two assemblies. Unconstrained `numeric` here, unlike supply_chain_data's numeric(16,6) — so the normalization carries no overflow risk.
+What flows on this link per week. Bill-of-materials link: what the finished product in `path_root` needs over this link. Supplier's link: what the plant needs of the material, times this supplier's share.
 
 | | |
 |---|---|
@@ -224,9 +228,11 @@ The weekly flow along this edge: on a bom edge, the parent's demand for this edg
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> On a bom edge the parent's demand for this edge's `path_root` times this row's rate, so the edge carries ITS OWN contribution and a material used by two assemblies is not counted twice. Unconstrained `numeric`, unlike supply_chain_data.
+
 ### `level`
 
-DEPRECATED since WP 8.2 — a deprecated ALIAS of `bom_depth`, written with the same value (NULLs included) for one release while the network pages move to the honest name. Read `bom_depth`. This column named FOUR different measurements across two live writers (§4 D140) — 0 on outbound, a literal 1 on the single-level bom lane, a literal 2 on the multi-level one whatever the BOM's real depth, and `max_level + 1` on inbound — while this sidecar claimed a fifth ("tiers upstream of the plant; 2 is a supplier's supplier"), which is `supply_tier` and lives on `node_list`.
+The same number as `bom_depth`, under its old name.
 
 | | |
 |---|---|
@@ -243,9 +249,11 @@ DEPRECATED since WP 8.2 — a deprecated ALIAS of `bom_depth`, written with the 
 each of these names this column in an explicit `select` list, so the claim
 is about the column and not only about the table.
 
+> DEPRECATED ALIAS of `bom_depth` since WP 8.2, written with the same value, NULLs included. Before that it named four different measurements across two writers (§4 D140).
+
 ### `path_root`
 
-The node at the DOWNSTREAM end of the path this edge belongs to. On the outbound and bom lanes that is the FINISHED PRODUCT whose demand flows along the edge — a bom edge appears once per root product, so one BOM row feeding two products is two rows with two roots. On the inbound lane it is the material the supplier delivers. NULL on a bom edge that no finished product reaches: the structure is real and no demand flows through it, and that is a thing to say rather than a row to drop. CORRECTED IN WP 8.2. This field previously read "the direct (tier-1) supplier this deep chain hangs off", which NEITHER writer has ever written — the RPC wrote the product, the product, the parent component and the material on its four lanes, and the edge function wrote the root product. A sidecar describing a fifth thing is §5 T1 in the contract itself.
+The finished product this link belongs to. On a supplier's link it is the material the supplier delivers. Blank for a part that ends up in no product with a customer.
 
 | | |
 |---|---|
@@ -258,9 +266,11 @@ The node at the DOWNSTREAM end of the path this edge belongs to. On the outbound
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Until WP 8.2 this field claimed a direct supplier, which no writer has ever written.
+
 ### `uploaded_by`
 
-The user whose upload produced this edge. Referenced by RLS.
+The account whose change led to the last rebuild. Blank after that account was deleted.
 
 | | |
 |---|---|
@@ -276,7 +286,7 @@ The user whose upload produced this edge. Referenced by RLS.
 
 ### `organization`
 
-The owning organization, as a NAME with a `default_org` default (G1, D13).
+The name of the organization the project belongs to. It is only shown.
 
 | | |
 |---|---|
@@ -288,11 +298,11 @@ The owning organization, as a NAME with a `default_org` default (G1, D13).
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> Governance, not a parameter. WP 2.1 replaces it with an org uuid.
+> A display name and never a join key (`uuid-identity`, G1); the live predicate is `org_is_current_user_org`, uuid-only since WP 3.0 (D29).
 
 ### `created_at`
 
-When the edge was first computed. Server-set.
+When the row was written. Every rebuild writes all rows again.
 
 | | |
 |---|---|
@@ -306,7 +316,7 @@ When the edge was first computed. Server-set.
 
 ### `updated_at`
 
-When the edge was last recomputed. Server-set.
+When the row was written. Every rebuild writes all rows again.
 
 | | |
 |---|---|
@@ -320,7 +330,7 @@ When the edge was last recomputed. Server-set.
 
 ### `bom_depth`
 
-How deep in the BILL OF MATERIALS this edge's UPSTREAM end sits — 0 a finished product, 1 a material directly under one, N the Nth level of `bom_multi_level`. A bom edge takes it from `bom_multi_level.level`, the table that OWNS the measurement; an inbound edge takes the depth of the material it feeds PLUS ONE, from `node_bom_depth`, which is the one rule `node_list.bom_depth` also reads. NULL means UNKNOWN — a supplier of a material that is in no BOM has no depth, and reporting 0 for it is §4 D134: the ladder calls 0 a PRODUCT, so an unknown arrives as a confident wrong answer and the page's own `unknown` case can never be reached.
+How many levels below the finished product the start of this link lies: 0 for the product itself, 1 for a part that goes straight into it, and so on. A supplier has the depth of its material plus one. Blank when the material is in no bill of materials.
 
 | | |
 |---|---|
@@ -332,6 +342,8 @@ How deep in the BILL OF MATERIALS this edge's UPSTREAM end sits — 0 a finished
 | Transform | `bom_multi_level.level` for a bom edge, `node_bom_depth(...) + 1` for a supplier |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> From `bom_multi_level.level` on a bom edge; from `node_bom_depth` plus one on an inbound edge. NULL means UNKNOWN and never 0 (§4 D134).
 
 ## Indexes
 
@@ -347,6 +359,6 @@ How deep in the BILL OF MATERIALS this edge's UPSTREAM end sits — 0 a finished
 
 ---
 
-*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
+*Generated from data contract `b0e182bbb897`, engine `0.8.3`,
 sidecar `supabase/contract/supply_chain_data_multi_tier.contract.yaml`, table created by `20250908191450_810873d6-5329-4d67-80f4-e96bbe46c340.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

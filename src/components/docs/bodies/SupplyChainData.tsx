@@ -1,97 +1,140 @@
-// §6.3 section 4 — Supply Chain Data. The first computed table, and the page
-// that has to establish what "computed" means here: always rebuildable, never
-// edited by hand, and carrying a stamp saying which version of your data it
-// came from — or, more often today, carrying none.
+// Section 4 — Supply Chain Data, the list of links the network views draw.
+//
+// Built by the database function `rebuild_supply_chain_lanes`, which a trigger on
+// the four BOM and logistics tables starts. The rows on this page were read from the
+// tutorial project; the second supplier and the missing customer row were tried in
+// the same project and rolled back.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, Provenance } from "@/components/docs/prose";
-import { refTable, computedColumns, suppliedColumns } from "@/components/docs/tableFacts";
-import { SuppliedAndComputed, DatabaseRules, HowItLoads } from "@/components/docs/tableRef";
+import {
+  DocLink,
+  DocPageTitle,
+  DocTable,
+  Defs,
+  P,
+  Provenance,
+  QA,
+  RelatedCards,
+  Section,
+  Term,
+} from "@/components/docs/prose";
+import { refTable } from "@/components/docs/tableFacts";
+import { ForTechnicalReaders } from "@/components/docs/tableRef";
+
+const code = (id: string) => <Term>{id}</Term>;
 
 export default function SupplyChainData() {
   const t = refTable("supply_chain_data");
-  const written = computedColumns(t);
 
   return (
     <>
-      <PageTitle lead="The computed supply graph: who flows to whom, how much, and what share of it.">
-        Supply Chain Data
-      </PageTitle>
+      <DocPageTitle slug="supply-chain-data" />
 
-      <Section id="what-it-is" title="What this table is">
+      <Section id="what-it-is" title="What this list is">
+        <DocTable
+          caption="The five links of the example project"
+          head={["From", "To", "Per week"]}
+          rows={[
+            [code("P-CONTROL"), code("C-ASSEMBLY"), "100"],
+            [code("M-BOARD"), code("P-CONTROL"), "100"],
+            [code("M-CASE"), code("P-CONTROL"), "200"],
+            [code("S-BOARD"), code("M-BOARD"), "100"],
+            [code("S-CASE"), code("M-CASE"), "200"],
+          ]}
+        />
         <P>
-          One row per edge of your chain, worked out from the four upload files rather than typed.
-          Where <DocLink to="inbound-logistics">Inbound Logistics</DocLink> says <em>this supplier
-          can deliver this material</em>, this says <em>and it is 40% of what that material's
-          consumer takes</em>.
+          Read it from the customer back to the supplier. The customer takes 100 control units per week. Each one needs 2
+          housings, so the plant needs 200 housings per week. S-CASE is the only supplier of housings, so all 200 come from
+          there.
         </P>
-        <Key>
-          Nothing here is yours to edit. It is derived, it is always safe to drop and rebuild, and
-          if a number looks wrong the fix is in the file it came from.
-        </Key>
-        <HowItLoads
-          table={t}
-          instead={
-            <p>
-              It is not uploaded at all. It is computed from your four logistics and BOM files by
-              the graph build, and rebuilt whenever they change.
-            </p>
-          }
+        <P>
+          The <DocLink to="product-level-network">Product-Level view</DocLink> draws this list: one line per link, with the
+          weekly amount on it. If your recipe has several levels, the parts in between are left out here.{" "}
+          <DocLink to="multi-tier-data">Multi-Tier Data</DocLink> has them.
+        </P>
+        <P>
+          You never edit this list. The application builds it again whenever you change the BOM, the inbound or the outbound
+          file. If a number looks wrong, correct the file it comes from.
+        </P>
+      </Section>
+
+      <Section id="two-suppliers" title="When a material has two suppliers">
+        <P>
+          Say S-CASE also offers control boards: 300 per week, next to the 100 per week of S-BOARD. Together they offer 400,
+          so S-BOARD has a share of 25% and S-CASE has 75%. The plant still needs only 100 boards.
+        </P>
+        <DocTable
+          caption="Boards per week, with two suppliers"
+          head={["From", "In your file", "Share", "Per week"]}
+          rows={[
+            [code("S-BOARD"), "100", "25%", "25"],
+            [code("S-CASE"), "300", "75%", "75"],
+          ]}
+        />
+        <P>
+          So the number on a supplier&apos;s line is not the volume in your file. It is what the plant needs, divided in the
+          same proportion as the volumes in your file.
+        </P>
+        <P>
+          <strong>A simulation does not use these shares.</strong> In a run the cheapest supplier gets the orders, unless you
+          set shares yourself. See <DocLink to="inbound-logistics#what-reads-it">what a run does with the inbound file</DocLink>.
+        </P>
+      </Section>
+
+      <Section id="the-three-numbers" title="The three numbers of a link">
+        <P>You meet these names in an export or through the programming interface. Two of them change with the kind of link.</P>
+        <Defs
+          items={[
+            {
+              term: <Term>weighted</Term>,
+              def: "The amount per week. It is the number on the line.",
+            },
+            {
+              term: <Term>sourcing_ratio</Term>,
+              def: "The share, from 0 to 1. For a supplier: its part of all the volume offered for this material. For a customer: its part of all sales of this product. For a recipe line it is always 1.",
+            },
+            {
+              term: <Term>material_consumption_rate</Term>,
+              def: "For a recipe line: how much of the material one finished product needs. For a supplier or a customer: the volume in your file, per week.",
+            },
+          ]}
         />
       </Section>
 
-      <Section id="the-three-numbers" title="The three numbers worth understanding">
-        <P>
-          <Term>weighted</Term> is the volume on this edge <em>after</em> unit normalisation —
-          always per week, whatever period the uploaded row was quoted in. That is what makes two
-          rows comparable, and it is why a monthly volume and a weekly one can sit in the same graph
-          without either being rescaled by a reader.
-        </P>
-        <P>
-          <Term>sourcing_ratio</Term> is this edge's share of everything flowing into its
-          destination. A share, so it is dimensionless and adding two of them is meaningful.
-        </P>
-        <P>
-          <Term>material_consumption_rate</Term> is carried through from your bill of materials
-          rather than recomputed, so it means exactly what it means there.
-        </P>
+      <Section id="what-goes-wrong" title="What goes wrong">
+        <QA
+          items={[
+            {
+              q: "The line of a supplier shows 0.",
+              a: (
+                <>
+                  Nobody needs this material. Either no recipe names it, or its product has no row in the{" "}
+                  <DocLink to="outbound-logistics">outbound file</DocLink>. Compare the spelling of the codes first.
+                </>
+              ),
+            },
+            {
+              q: "A finished product and its recipe are missing.",
+              a: "The product has no row in the outbound file. Without a customer there is no demand to pass down, so its recipe lines are left out.",
+            },
+            {
+              q: "The number is not the one I typed.",
+              a: (
+                <>
+                  All amounts here are per week. 100 per month become 23 per week. See{" "}
+                  <DocLink to="units-and-time-periods">Units and time periods</DocLink>. If the material has two suppliers, see
+                  the example above.
+                </>
+              ),
+            },
+          ]}
+        />
       </Section>
 
-      <Section id="columns" title="Every column, and who wrote it">
-        <SuppliedAndComputed table={t} />
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["product-level-network", "multi-tier-data"]} />
       </Section>
 
-      {written.length > 0 && (
-        <Callout tone="limit" title="Some columns here are analysis results wearing a graph row">
-          <p>
-            {written.length} of this table's columns are not part of the graph at all — they are the
-            output of the critical-node analysis, written onto the same rows. So a row of this table
-            mixes something recomputed whenever your files change with something recomputed only
-            when an analysis is run.
-          </p>
-          <p>
-            <Term>computed_from_hash</Term> is what tells the two apart: it names the version of
-            your data the analysis columns came from.{" "}
-            <DocLink to="dataset-versions">Dataset Versions</DocLink> explains that anchor, and{" "}
-            <DocLink to="reproducibility-record">Reproducibility record</DocLink> says plainly how
-            many rows carry it today.
-          </p>
-        </Callout>
-      )}
-
-      <DatabaseRules table={t} />
-
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="multi-tier-data">Multi-Tier Data</DocLink> ·{" "}
-          <DocLink to="inbound-logistics">Inbound Logistics</DocLink> ·{" "}
-          <DocLink to="product-level-network">Product-Level Network</DocLink>, which draws it ·{" "}
-          <DocLink to="units-and-time-periods">Units and time periods</DocLink>
-        </P>
-        <P>
-          {suppliedColumns(t).length} columns come from the graph build; {written.length} from an
-          analysis.
-        </P>
-      </Section>
+      <ForTechnicalReaders table={t} />
 
       <Provenance from="supabase/contract/supply_chain_data.contract.yaml, joined to the schema" />
     </>

@@ -1,126 +1,266 @@
-// §6.3 section 11 — KPIs. Marked G*: every definition, symbol and unit is read
-// from the engine registry export. §6.6 forbids mining KPI definitions from the
-// archive for exactly the reason this page exists.
+// §6.3 section 11 — the results table, row by row.
+//
+// Which measures a run produces is generated from the engine's code (`RUN_KPIS`), what
+// they are called on screen comes from `kpiDisplay.ts`, and the explanations and the
+// example numbers live in `kpiText.tsx`, which a test compares with all of them.
 
-import { PageTitle, Section, P, Key, Callout, Prose, Term, DocLink, Provenance } from "@/components/docs/prose";
-import { engineVersion } from "@/lib/policies/registryAccess";
-import registry from "@/lib/policies/registry.generated.json";
+import type { ReactNode } from "react";
+import {
+  PageTitle, InShort, Section, P, Defs, Details, DocTable, Callout, DocLink, Term, RelatedCards, Provenance, Bullets,
+} from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
+import { EXAMPLE_RUNS, INTERNAL_ROWS, KPI_GROUPS, KPI_TEXT, LIBRARY_KPIS, type KpiText } from "@/components/docs/kpiText";
+import { kpiDisplay } from "@/lib/sim/kpiDisplay";
 
-type Kpi = { name: string; symbol: string; unit: string; definition: string };
+/** The three tutorial runs, written the way the screen writes them. */
+function exampleLine(key: string, example: NonNullable<KpiText["example"]>): string {
+  const shown = (v: number | null) => (v === null ? "not measured" : kpiDisplay(key).format(v));
+  const all = example.filter((v): v is number | null => v !== undefined).map(shown);
+  if (all.length === EXAMPLE_RUNS.length && new Set(all).size === 1) return `${all[0]} in all three runs`;
+  return example
+    .map((v, i) => (v === undefined ? null : `${EXAMPLE_RUNS[i].name} ${shown(v)}`))
+    .filter(Boolean)
+    .join(" · ");
+}
 
-/** What each measure is FOR, in a planner's terms. The registry has the maths. */
-const WHY: Record<string, string> = {
-  fill_rate: "The headline service measure. Weighted by value, so missing an expensive product hurts more than missing a cheap one.",
-  lost_sales_value: "What the unserved demand was worth. The number a commercial reader will ask for first.",
-  cost_of_resilience: "The engine-defined sum of resilience-cost components, including lost-sales cost. Review the components before treating it as extra cash expenditure.",
-  delta_cost: "How much a strategy changed the cost of resilience, against the baseline.",
-  delta_revenue: "How much it changed revenue, against the baseline. Read with delta_cost, never alone.",
-  ttr_weeks: "Time to recover: how long until the chain is working normally again after a shock.",
-  tts_weeks: "Time to survive: how long the chain can absorb the shock before service degrades. If it exceeds the disruption, nothing is felt outside.",
-  service_loss_area: "Not just how deep the service dip went, but how long it lasted — depth times duration, which is what a customer experiences.",
-  max_backlog: "The worst point of the queue. A capacity question as much as a service one.",
-  lost_inbound_units: "Supply that never arrived, in units.",
-  "synergy_R / synergy_C": "Whether combining two strategies did more than the two apart, on revenue and on cost.",
-  resilience_index: "A single 0–100 score rolling the rest together, for ranking. Useful for a shortlist and misleading as an answer.",
-};
+function Measures({ keys }: { keys: string[] }) {
+  return (
+    <dl className="divide-y divide-[--hair-divider] rounded-lg border border-border">
+      {keys.map((key) => {
+        const { what, example } = KPI_TEXT[key];
+        return (
+          <div key={key} id={key} className="scroll-mt-20 px-4 py-3">
+            <dt className="text-[14px] font-semibold text-foreground">{kpiDisplay(key).label}</dt>
+            <dd className="mt-1 max-w-[68ch] text-[13.5px] leading-[1.6] text-gray-600">{what}</dd>
+            {example && (
+              <dd className="mt-1 max-w-[68ch] text-[13px] leading-[1.6] text-foreground">
+                Example: {exampleLine(key, example)}
+              </dd>
+            )}
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+function Group({ group, intro, after }: { group: keyof typeof KPI_GROUPS; intro?: ReactNode; after?: ReactNode }) {
+  const g = KPI_GROUPS[group];
+  return (
+    <Section id={g.id} title={g.title}>
+      {intro}
+      <Measures keys={g.keys} />
+      {after}
+    </Section>
+  );
+}
 
 export default function KpisAndResilienceIndex() {
-  const kpis = (registry as { kpis: Kpi[] }).kpis;
-
   return (
     <>
-      <PageTitle lead="Every measure the engine reports, what it is for, and its unit.">
+      <PageTitle lead="Every row of the results table in plain words, in the order of the screen: what it counts, how to read it, and what the example project gives.">
         KPIs &amp; the Resilience Index
       </PageTitle>
 
-      <Section id="how-to-read" title="How to read this page">
-        <Key>
-          {kpis.length} measures, from engine <Term>{engineVersion()}</Term>. The definition under
-          each one is the engine's own, read from its export rather than restated.
-        </Key>
+      <InShort
+        items={[
+          <>
+            Read four rows first: <strong>Fill rate</strong>, <strong>Lost sales (value)</strong>,{" "}
+            <strong>Cost of resilience</strong> and <strong>Time to recover</strong>. The other rows explain them.
+          </>,
+          <>
+            Every number covers only the <DocLink to="glossary#measured-weeks">measured weeks</DocLink> and is the
+            average over all repeats of the run.
+          </>,
+          <>“not measured” is not zero and not an error. The text beside it says why there is no number.</>,
+        ]}
+      />
+
+      <Section id="how-to-read" title="How to read a row">
         <P>
-          The definitions below come from the committed engine registry export. Regeneration checks help keep the reference aligned; the run record identifies which engine actually produced your result.
+          The table is called <strong>KPI summary across replications</strong>. You find it in the Simulation Lab,
+          stage <strong>4 Results</strong>, below the charts.
+        </P>
+        <Defs
+          items={[
+            { term: "Mean", def: <>The average over all repeats (<DocLink to="glossary#replication">replications</DocLink>).</> },
+            {
+              term: "± 95% CI",
+              def: (
+                <>
+                  How far the true average may lie from the mean. It is 0 in the example, because its demand never
+                  changes. See <DocLink to="seeds-replications-confidence#confidence">confidence ranges</DocLink>.
+                </>
+              ),
+            },
+            {
+              term: "Σ",
+              def: "The usual distance of a single repeat from the mean, the standard deviation. The sign looks like a sum, but it is not one.",
+            },
+            { term: "Min, Max", def: "The lowest and the highest repeat." },
+            { term: "N", def: "How many repeats have a number for this row." },
+          ]}
+        />
+      </Section>
+
+      <Section id="window-and-availability" title="Which weeks count">
+        <P>
+          Only the measured weeks. The weeks before them, the <DocLink to="glossary#warm-up">warm-up</DocLink>, are
+          left out. In the example 52 weeks are measured. Money and lost units are totals over these weeks. Stock is
+          the average of all weeks, and the backlog is that of the worst week.
+        </P>
+        <P>
+          The lines “Example” below give the three runs of{" "}
+          <DocLink to="your-first-project">Your first project</DocLink>: <strong>undisturbed</strong>, with the{" "}
+          <strong>disruption</strong> (S-BOARD delivers 80% less for four weeks), and the same disruption{" "}
+          <strong>with 28 days of stock</strong>. All three are measured over the same weeks.
         </P>
       </Section>
 
+      <Group group="service" />
 
-      <Section id="window-and-availability" title="Window, units and availability">
-        <P>Ordinary run KPIs use the engine's analysis window after warm-up, not necessarily the whole requested horizon. Fill rate is fulfilled value divided by demand value; higher is better, and no demand produces an unavailable measure. Lost sales and resilience costs are monetary amounts; lower is generally better when the service comparison is held fixed. Inventory is averaged over the window. Utilization has no universally preferred direction.</P>
-        <P>The registry also defines library measures that ordinary application runs do not emit. In particular, the Resilience Index below is calculated by the engine's stress-battery library, not the standard Results dashboard.</P>
-      </Section>
-      <Section id="index-formula" title="Resilience Index: formula and worked arithmetic">
-        <P>RI = 100 × [0.35(1 − L) + 0.25(1 − R) + 0.15S + 0.25(1 − C)]. L is service-loss area divided by window weeks; R is recovery weeks divided by window weeks; S is survival weeks divided by window weeks; C is resilience cost divided by clean-baseline revenue. Each normalized component is clipped to [0, 1]. The implementation guards the window denominator with at least 1 and revenue with at least 10⁻⁹.</P>
-        <P>Illustrative arithmetic only: a 20-week window, service-loss area 2, recovery time 4, survival time 3 and cost 10 against clean revenue 100 give L=0.10, R=0.20, S=0.15 and C=0.10. The default weighted score is 76.25. These are invented teaching inputs, not a simulation result.</P>
-        <P>Weights sum to one; their choice encodes priorities. Changing the window, clean baseline or weights changes the meaning of the score. Compare underlying measures alongside it. A near-zero clean revenue makes the guarded ratio numerically defined but economically difficult to interpret.</P>
-      </Section>
-      <Section id="three-as-regions" title="Three of them are shapes, not numbers">
+      <Group
+        group="stock"
+        intro={
+          <P>
+            Stock is counted at the end of every week. More of it is neither good nor bad: it costs money and it buys
+            time.
+          </P>
+        }
+        after={
+          <P>
+            Your own validation run shows 453 units and €4,529 instead of 450 and €4,500, because it starts to measure
+            in another week.
+          </P>
+        }
+      />
+
+      <Group group="capacity" />
+
+      <Group
+        group="cost"
+        after={
+          <Callout tone="limit" title="It is not your total cost">
+            <p>
+              The price of materials and production, and the holding cost of ordinary stock, are not in it. Neither
+              are finished products that you keep in stock with <strong>FG policy</strong>: 500 finished control units,
+              worth €15,000, add nothing. Look at{" "}
+              <DocLink to="kpis-and-resilience-index#avg_fg_value">Average finished-goods inventory</DocLink> before you
+              call such a solution free.
+            </p>
+          </Callout>
+        }
+      />
+
+      <Group
+        group="costParts"
+        intro={<P>In the example only two of them are ever above 0: the lost sales and the holding of the safety stock.</P>}
+      />
+
+      <Group
+        group="recovery"
+        intro={
+          <P>
+            These rows appear only if the scenario has a disruption. “Normal” means at most 2 percentage points below
+            the average before it began, and “stays there” means three weeks in a row.
+          </P>
+        }
+        after={
+          <>
+            <DocFigure id="resilience-curve" />
+            <P>
+              If the disruption begins in the first measured week, there is nothing to compare with, and all three rows
+              say “had no pre-disruption week to measure against”. Let the event start later.
+            </P>
+          </>
+        }
+      />
+
+      <Section id="internal-names" title="Rows with an internal name">
         <P>
-          <Term>ttr_weeks</Term>, <Term>tts_weeks</Term> and <Term>service_loss_area</Term> are
-          defined on the fill-rate trace itself. Reading their definitions as sentences is
-          possible; seeing them is faster, and the three-week rule in particular does not read as
-          load-bearing until you watch it disqualify a week.
+          At the end of the table some rows carry the name that the engine uses. The dots stand for a code from your
+          files. Shares are written as a decimal here: 0.960 is 96%.
         </P>
-        <DocFigure id="resilience-curve" />
+        <Defs items={INTERNAL_ROWS.map((r) => ({ term: <Term>{r.name}</Term>, def: r.what }))} />
+        <P>
+          Rows that begin with <strong>Agents</strong> appear only with{" "}
+          <DocLink to="recovery-playbooks#agents">coordinating agents</DocLink>. They count what the agents did, for
+          example how many messages they sent. They do not say whether it helped.
+        </P>
       </Section>
 
-      <Section id="the-measures" title="The measures">
-        <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-          {kpis.map((k) => (
-            <div key={k.name} id={k.name} className="scroll-mt-20 p-4">
-              <div className="flex flex-wrap items-baseline gap-2">
-                <span className="font-mono text-[13px] font-semibold text-foreground">{k.name}</span>
-                {k.symbol && k.symbol !== "—" && (
-                  <span className="text-[12px] text-muted-foreground">{k.symbol}</span>
-                )}
-                <span className="text-[11px] text-muted-foreground">in {k.unit}</span>
-              </div>
-              {WHY[k.name] && (
-                <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{WHY[k.name]}</p>
-              )}
-              <details className="mt-1.5">
-                <summary className="cursor-pointer text-[12px] text-muted-foreground">
-                  The engine's definition
-                </summary>
-                <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-                  <Prose text={k.definition} />
-                </p>
-              </details>
+      <Section id="index-formula" title="The Resilience Index, for researchers">
+        <P>
+          <strong>No screen and no run of the application shows a Resilience Index.</strong> It is a score from 0 to
+          100 that belongs to the stress-test functions of the Python library <Term>scsim</Term>, where it sorts many
+          stress tests into one list.
+        </P>
+        <P>RI = 100 × [0.35 × (1 − L) + 0.25 × (1 − R) + 0.15 × S + 0.25 × (1 − C)]</P>
+        <DocTable
+          caption="The formula with the numbers of the example"
+          head={["Part", "Disruption", "28 days of stock"]}
+          rows={[
+            ["L: service loss ÷ measured weeks", "2.1 ÷ 52", "0"],
+            ["R: time to recover ÷ measured weeks", "5 ÷ 52", "0"],
+            ["S: time to survive ÷ measured weeks", "2 ÷ 52", "1"],
+            ["C: cost of resilience ÷ revenue of the undisturbed run", "12,600 ÷ 312,000", "2,400 ÷ 312,000"],
+            ["Resilience Index", "80.75", "99.81"],
+          ]}
+        />
+        <P>
+          Service that never drops counts as S = 1, and service that never recovers as R = 1. Every part is kept
+          between 0 and 1.
+        </P>
+        <Callout tone="limit" title="Use it to sort, not to decide">
+          <p>
+            Two supply chains can reach the same score in opposite ways, one cheap and fragile, the other expensive and
+            steady. The weights are a choice, and other weights change the order. State them, and show the four parts
+            next to the score.
+          </p>
+        </Callout>
+      </Section>
+
+      <Section id="library-measures" title="Other measures of the library">
+        <P>These, too, appear on no screen. The library compares runs that share the same random draws.</P>
+        <dl className="divide-y divide-[--hair-divider] rounded-lg border border-border">
+          {Object.entries(LIBRARY_KPIS).map(([name, what]) => (
+            <div key={name} id={name} className="scroll-mt-20 px-4 py-3">
+              <dt className="text-[14px]"><Term>{name}</Term></dt>
+              <dd className="mt-1 max-w-[68ch] text-[13.5px] leading-[1.6] text-gray-600">{what}</dd>
             </div>
           ))}
-        </div>
+        </dl>
+        <Details title="Definitions for a methods section">
+          <Bullets
+            items={[
+              <>
+                <strong>Fill rate</strong>: Σ price × units delivered in the week of the order ÷ Σ price × units
+                ordered, over all measured weeks and customers. The screen adds an α, but it is a quantity-based
+                measure, which most textbooks call β.
+              </>,
+              <>
+                <strong>Time to recover</strong>: the first week, counted from the start of the first disruption, from
+                which the weekly fill rate stays within the band for three weeks (fewer at the end of the window). The
+                band is the mean weekly fill rate before the disruption less 2 percentage points.
+              </>,
+              <>
+                Repeats without a value for time to recover or time to survive are left out of the mean, and the note
+                under the row says how many (<DocLink to="glossary#censored">censored</DocLink>).
+              </>,
+              <>
+                <strong>Utilization</strong>: the sum of what was used ÷ the sum of what was available, not the mean of
+                the weekly values.
+              </>,
+            ]}
+          />
+        </Details>
       </Section>
 
-      <Callout tone="limit" title="The Resilience Index is a ranking device, not a verdict">
-        <p>
-          One number rolling several together is useful for sorting a list and dangerous as an
-          answer, because two chains can reach the same score in incompatible ways — one cheap and
-          fragile, one expensive and steady.
-        </p>
-        <p>
-          Use it to decide what to look at. Decide with the measures underneath it, which is why
-          they are all on this page rather than behind it.
-        </p>
-      </Callout>
-
-      <Callout title="Cost and revenue deltas belong together">
-        <p>
-          A strategy that improves revenue tells you nothing on its own — it may have cost more than
-          it returned. The two deltas are reported as a pair and should be read as one, which is
-          also what the synergy figures are decomposing.
-        </p>
-      </Callout>
-
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="reading-your-results">Reading your results</DocLink> ·{" "}
-          <DocLink to="experiments-and-comparison">Experiments &amp; comparison</DocLink> ·{" "}
-          <DocLink to="stress-tests">Stress tests</DocLink> ·{" "}
-          <DocLink to="per-item-time-series">Per-item time series</DocLink>
-        </P>
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["reading-your-results", "experiments-and-comparison"]} />
       </Section>
 
-      <Provenance from="the engine registry export's KPI block" />
+      <Provenance from="the engine's own list of measures and the labels of the results table; the example numbers are compared with the recorded runs of the example project" />
     </>
   );
 }

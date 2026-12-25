@@ -211,14 +211,14 @@ export const FIGURE_SLOTS: FigureSlot[] = [
     id: "series-vs-mean",
     page: "per-item-time-series",
     file: "series-vs-mean.svg",
-    title: "The shape the average hides",
+    title: "Two years with a fill rate of 96%",
     alt:
-      "Two weekly fill-rate series with the same mean: one flat and slightly short, one " +
-      "perfect for most of the window and then collapsing.",
-    caption: "Same average, different businesses. The mean cannot tell them apart.",
+      "Two bar charts of 52 weekly deliveries. In A every week delivers 96 of 100 units. In B 49 " +
+      "weeks deliver all 100 and three weeks in spring deliver only 30.",
+    caption: "Both deliver 96% of the year's orders. B is the disruption of the tutorial.",
     shows:
-      "Two series, identical means, wildly different shapes, with the mean drawn across both. " +
-      "This is the page's whole argument in one picture.",
+      "Two years with the same fill rate: a chain that is always a little short, and the tutorial's " +
+      "disruption, which delivers everything except in three weeks. Only the weeks tell them apart.",
   },
 
   // ── 5 · Policies (WP 5.2k) ──────────────────────────────────────────────
@@ -291,22 +291,18 @@ export const FIGURE_SLOTS: FigureSlot[] = [
     id: "resilience-curve",
     page: "kpis-and-resilience-index",
     file: "resilience-curve.svg",
-    title: "Three measures as regions",
+    title: "When a recovery counts",
     alt:
-      "One weekly fill-rate trace through a disruption. TTS is the span before service falls " +
-      "out of the pre-disruption band; TTR is the span to the first week that then stays " +
-      "inside it for three weeks; the service-loss area is the whole shaded region between " +
-      "the undisrupted run and this one. Two weeks that look recovered are circled and do " +
-      "not count, because service fell out of the band again afterwards.",
+      "Bars for the weekly fill rate, from two weeks before a disruption to twelve weeks after its " +
+      "start. Weeks 0 and 1 stay at 100%, weeks 2 to 4 drop. Weeks 5 and 6 are back at 100%, but " +
+      "weeks 7 and 8 drop again, so these two do not count. From week 9 on service stays at 100%. " +
+      "Time to survive is 2 weeks, time to recover is 9 weeks.",
     caption:
-      "Three of the engine's measures are regions on this picture rather than facts about a " +
-      "single week. The three-week rule is why the first week that looks fine is usually not " +
-      "the recovery.",
+      "Made-up weekly fill rates. Service counts as recovered from the first of three normal weeks in a row.",
     shows:
-      "The three geometric KPIs on one trace, with the band and the 3-week sustained-recovery " +
-      "rule visible — read FR_BAND_PP and TTR_SUSTAIN_WEEKS from the engine rather than from " +
-      "memory. Draw a FALSE recovery: without one, the 3-week rule looks like a formality " +
-      "instead of the thing that decides the answer.",
+      "One weekly fill-rate trace with a false recovery, and the two spans it produces, under the names " +
+      "of the results table. The rule is the engine's: the average before the disruption less 2 points, " +
+      "held for three weeks.",
   },
 
   // ── 13 · Access & administration ────────────────────────────────────────
@@ -341,30 +337,19 @@ export const FIGURE_SLOTS: FigureSlot[] = [
       "The run window of the tutorial to scale: 65 weeks, warm-up 8, at most 52 measured weeks, the rest run but not measured, and the disruption inside the measured part. The rule is the engine's own in project_map.py.",
   },
   {
-    id: "kpi-vocabulary-gap", page: "reading-your-results", file: "kpi-vocabulary-gap.svg",
-    title: "Read the evidence in this order",
-    alt: "Illustration: 1 · Run status and identity: Done? Expected replications? Which versions and measurement window?. 2 · Conversion notes: Defaults, substitutions and clamping Do these alter the question?. 3 · KPIs and uncertainty: Engine-returned keys drive the table Unavailable is not zero.. 4 · Weekly traces and comparison: When did service fall and recover? What changed against the baseline?",
-    caption: "Illustration. Ordinary application runs do not produce the library Resilience Index.",
-    shows: "Illustration: 1 · Run status and identity: Done? Expected replications? Which versions and measurement window?. 2 · Conversion notes: Defaults, substitutions and clamping Do these alter the question?. 3 · KPIs and uncertainty: Engine-returned keys drive the table Unavailable is not zero.. 4 · Weekly traces and comparison: When did service fall and recover? What changed against the baseline?",
-  },
-  {
-    id: "delete-reach",
-    page: "exporting-and-deleting",
-    file: "delete-reach.svg",
-    title: "What a deletion reaches",
+    id: "kpi-vocabulary-gap",
+    page: "reading-your-results",
+    file: "kpi-vocabulary-gap.svg",
+    title: "The trouble reaches the customer two weeks later",
     alt:
-      "Four groups a project-scoped table can fall into when a project is deleted: gone by " +
-      "cascade, gone because a function deletes it by name, kept and detached, and kept on " +
-      "purpose. The last group is named — the three log tables — and so is the third.",
-    caption:
-      "Three tables outlive a deleted project, and all three are facts about the account " +
-      "rather than the project. That is a decision, and it is as hard to lose as the cascade.",
+      "Three rows of weekly bars, run weeks 14 to 22. S-BOARD can ship 150 boards a week, but only 30 in " +
+      "weeks 16 to 19. The boards in stock fall from 200 to 100 in week 16 and stay at 30 in weeks 17 to " +
+      "19. The customer gets 100 control units a week, but only 30 in weeks 18 to 20. Time to survive is " +
+      "2 weeks and time to recover is 5 weeks, both counted from week 16.",
+    caption: "Second run of the tutorial: what the supplier can ship, what is left in stock, what the customer gets.",
     shows:
-      "The four groups, with the SMALL ones named rather than counted so the figure cannot " +
-      "quietly disagree with the page's own rendered numbers. **The original brief is " +
-      "superseded**: it asked for §4 D117's ten-tables-reached-by-neither, and WP 6.2 closed " +
-      "that with a foreign key each — PROJECT_DELETION now reports three, and they are the " +
-      "log tables, kept deliberately. Draw the decision, not the old defect (F7).",
+      "Supplier capacity, end-of-week stock of boards and deliveries, week by week, so that the delay between " +
+      "cause and effect can be seen, with time to survive and time to recover drawn below.",
   },
   {
     id: "two-ingest-paths",

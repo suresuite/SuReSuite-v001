@@ -6,14 +6,9 @@ table: supply_chain_data
 tier: "3"
 schema_name: public
 grain: >-
-  One edge of the project's PRODUCT-LEVEL supply graph — four echelons with the
-  BILL OF MATERIALS COLLAPSED: supplier → purchased material → finished product →
-  customer. A bom edge here runs from a material the plant BUYS to the product it
-  ends up in, however many assemblies lie between them;
-  `supply_chain_data_multi_tier` is the same network with the tree intact.
-  Derived from the four lane tables by `rebuild_supply_chain_lanes` and always
-  safe to drop and rebuild — which since WP 8.2 it IS, on every change to any of
-  those four tables (§4 D142).
+  One link of your supply chain, with the bill of materials folded into one step: supplier
+  to material, material to finished product, or finished product to customer. The system
+  builds the list from your files and builds it again after every change.
 owner: etl
 
 natural_key_unique:
@@ -69,8 +64,7 @@ fields:
     type: "uuid"
     unit: null
     unit_source: none
-    meaning: >-
-      Surrogate row identifier. Carries no meaning.
+    meaning: "The row's internal number. It means nothing outside the system."
     grain: identifier
     engine:
       consumed_by: null
@@ -88,11 +82,7 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The upstream end of the edge — a supplier, a PURCHASED material, or a
-      finished product, depending on which lane produced it. THIS SENTENCE IS
-      WHY §4 D127 EXISTS: the column carries no role, so every consumer infers
-      one at render time and eight of them disagree. The role is authored once
-      now, on `node_list.echelon`, and read rather than inferred.
+      Where the goods come from: a supplier, a purchased material or a finished product.
     grain: identifier
     engine:
       consumed_by: "network pages and the analyzers; not read by the engine mapping"
@@ -105,14 +95,16 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: >-
+      The column carries no role; the role is authored once, on `node_list.echelon` (§4
+      D127, WP 8.1).
   to_location:
     type: "text"
     unit: null
     unit_source: none
     meaning: >-
-      The downstream end of the edge — a customer, a FINISHED PRODUCT, or a
-      purchased material, by lane. On the bom lane it is always a finished
-      product, never an intermediate assembly: this lane is the collapsed graph.
+      Where the goods go: a purchased material, a finished product or a customer. On a
+      bill-of-materials link it is always the finished product, never a sub-assembly.
     grain: identifier
     engine:
       consumed_by: "network pages and the analyzers; not read by the engine mapping"
@@ -129,10 +121,7 @@ fields:
     type: "text"
     unit: null
     unit_source: none
-    meaning: >-
-      The focal plant this edge belongs to, by NAME — the join key G1 forbids.
-      Renamed from `plant` by 20250822025432, which is also when its incorrect
-      UNIQUE constraint stopped meaning one-row-per-plant.
+    meaning: "The name of the project's plant."
     grain: identifier
     engine:
       consumed_by: "network pages; per-plant filtering"
@@ -145,15 +134,15 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: "A name, and the join key G1 forbids. Renamed from `plant` by 20250822025432."
   weighted:
     type: "numeric(16,6)"
     unit: "units per week"
     unit_source: fixed
     meaning: >-
-      The volume on this edge after unit normalization — always per WEEK, whatever
-      period the uploaded row quoted. This is where D2's fix lands: before it, a
-      supplier quoting 52 000 a year and one quoting 1 000 a week were summed as
-      52 000 and 1 000.
+      What flows on this link per week. Customer's link: the volume from your outbound file.
+      Bill-of-materials link: what the plant needs of the material for this product.
+      Supplier's link: what the plant needs of the material, times this supplier's share.
     grain: rate
     engine:
       consumed_by: "the analyzers and the policy grid's volume basis; not the engine mapping"
@@ -176,13 +165,9 @@ fields:
     unit: "units of upstream per unit of downstream"
     unit_source: derived
     meaning: >-
-      How much of the upstream item one unit of the downstream item consumes.
-      On a bom edge that is the EFFECTIVE rate through the collapsed tree — the
-      sum over every path of the product of the rates along it, which on a
-      single-level BOM is exactly the uploaded `consumption_rate`. Before WP 8.2
-      the multi-level path wrote a literal 0 here while the single-level path
-      wrote the real number, so one column meant two things depending on the
-      project's shape (§4 D136).
+      On a bill-of-materials link: how much of the material one finished product needs,
+      multiplied through all levels. On a supplier's or a customer's link: the volume from
+      your file, per week.
     grain: level
     engine:
       consumed_by: "the analyzers and the network pages; not the engine mapping"
@@ -195,14 +180,18 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: >-
+      Two meanings by lane, as `rebuild_supply_chain_lanes` writes it. On a bom link the
+      EFFECTIVE rate, the sum over every path of the product of the rates along it (§4
+      D136); until WP 8.2 the multi-level path wrote a literal 0.
   sourcing_ratio:
     type: "numeric(16,6)"
     unit: "fraction of the destination's inbound flow"
     unit_source: derived
     meaning: >-
-      This edge's share of everything flowing into its destination. A share, so
-      the D2 unit error did not cancel: it decides which supplier the platform
-      calls primary.
+      A share between 0 and 1. On a supplier's link: this supplier's part of the volume that
+      all suppliers offer for the material. On a customer's link: this customer's part of
+      all sales of the product. On a bill-of-materials link it is always 1.
     grain: level
     engine:
       consumed_by: "the policy grid's primary-source suggestion; the analyzers"
@@ -215,12 +204,14 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: >-
+      `volumeShare` over WEEKLY volumes: `i.wk / inb_total.wk` and `o.wk / demand.wk` in
+      `rebuild_supply_chain_lanes` (§4 D140, D148, D150).
   created_at:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      When the edge was first computed. Server-set.
+    meaning: "When the row was written. Every rebuild writes all rows again."
     grain: metadata
     engine:
       consumed_by: null
@@ -237,8 +228,7 @@ fields:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      When the edge was last recomputed. Server-set.
+    meaning: "When the row was written. Every rebuild writes all rows again."
     grain: metadata
     engine:
       consumed_by: null
@@ -256,9 +246,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      DEPRECATED (§4 D307). Whether the old lane-row scorer flagged this edge's
-      source node as critical. The live answer is `node_list.is_critical_node`,
-      one per node, which a lane rebuild does not delete.
+      Not filled in any more. The present result of the critical-node analysis is on the
+      node list.
     grain: metadata
     computed_by: "analysis_mark_critical_nodes"
     engine:
@@ -273,17 +262,16 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      NOT an engine input. It is analyzer output written onto a tier-3 entity row
-      with no identity, no version and no input hash (D19). WP 4.2 moves it to
-      `analysis_results`; WP 5.3 drops the column. Recorded here so the move has a
-      starting inventory.
+      DEPRECATED (§4 D307): the live destination is `node_list`, one row per node. Analyzer
+      output on a tier-3 entity row (D19); nothing in the repository writes this lane-row
+      column.
   critical_node_score:
     type: "numeric(5,4)"
     unit: "score in [0, 1]"
     unit_source: fixed
     meaning: >-
-      The score behind `is_critical_node`.
-      DEPRECATED (§4 D307): the live destination is `node_list`, one row per node; nothing in the repository writes this lane-row column, and only the published pre-D307 build of `predict-critical-nodes` does until it redeploys.
+      Not filled in any more. The present result of the critical-node analysis is on the
+      node list.
     grain: level
     computed_by: "analysis_mark_critical_nodes"
     engine:
@@ -298,15 +286,16 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      Analyzer output smeared onto the entity row (D19). See is_critical_node.
+      DEPRECATED (§4 D307): the live destination is `node_list`, one row per node. Analyzer
+      output on a tier-3 entity row (D19); nothing in the repository writes this lane-row
+      column.
   prediction_timestamp:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
     meaning: >-
-      When the criticality prediction was made. The closest thing this table has
-      to a version stamp, and it names no model and no input hash.
-      DEPRECATED (§4 D307): the live destination is `node_list`, one row per node; nothing in the repository writes this lane-row column, and only the published pre-D307 build of `predict-critical-nodes` does until it redeploys.
+      Not filled in any more. The present result of the critical-node analysis is on the
+      node list.
     grain: metadata
     computed_by: "analysis_mark_critical_nodes"
     engine:
@@ -321,16 +310,16 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      Analyzer output smeared onto the entity row (D19). See is_critical_node.
+      DEPRECATED (§4 D307): the live destination is `node_list`, one row per node. Analyzer
+      output on a tier-3 entity row (D19); nothing in the repository writes this lane-row
+      column.
   uploaded_by:
     type: "uuid"
     unit: null
     unit_source: none
     meaning: >-
-      The user whose upload produced this edge. Referenced by the RLS policies.
-      NULL once that account is deleted (`ON DELETE SET NULL` since
-      `20260930000007`; before it the key had no ON DELETE rule and refused the
-      delete — §4 D213).
+      The account whose change led to the last rebuild. Blank after that account was
+      deleted.
     grain: identifier
     engine:
       consumed_by: null
@@ -344,17 +333,13 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      Governance, not a parameter. Read by this table's RLS policies, which grant
-      on `uploaded_by = get_current_user_id() AND organization =
-      get_current_user_org()`.
+      Governance, not a parameter. Read by this table's RLS policies. `ON DELETE SET NULL`
+      since `20260930000007` (§4 D213).
   organization:
     type: "text"
     unit: null
     unit_source: none
-    meaning: >-
-      The owning organization, as a NAME with a `default_org` default. A
-      displayable string used as an authorization key — the second half of G1, and
-      the identity D13 says is compared by string.
+    meaning: "The name of the organization the project belongs to. It is only shown."
     grain: identifier
     engine:
       consumed_by: null
@@ -368,15 +353,13 @@ fields:
     surfaces: []
     resolution: null
     note: >-
-      Governance, not a parameter. WP 2.1 replaces it with an org uuid.
+      A display name and never a join key (`uuid-identity`, G1); the live predicate is
+      `org_is_current_user_org`, uuid-only since WP 3.0 (D29).
   project_id:
     type: "uuid"
     unit: null
     unit_source: none
-    meaning: >-
-      The project this edge belongs to. NULLABLE here, unlike every lane table — a
-      row with no project is reachable only through the organization/uploader
-      policies.
+    meaning: "The project this link belongs to."
     grain: identifier
     engine:
       consumed_by: "datamap.py::rows -> per-project fetch"
@@ -389,12 +372,13 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: >-
+      NULLABLE here, unlike every lane table; `rebuild_supply_chain_lanes` always writes it.
   data_source:
     type: "text"
     unit: null
     unit_source: none
-    meaning: >-
-      Which lane produced this edge — inbound, outbound or BOM.
+    meaning: "Which of your files the link comes from: `inbound`, `outbound` or `bom`."
     grain: metadata
     engine:
       consumed_by: "the network pages, to colour and filter edges by origin"
@@ -412,7 +396,7 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      Whether this edge was hidden for carrying no flow in either direction.
+      Not used any more. An earlier version marked links here on which nothing flows.
     grain: metadata
     engine:
       consumed_by: "the network pages, to exclude dead edges from the drawn graph"
@@ -425,12 +409,14 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: >-
+      Written by no function and read by no page since the edge function's lane build was
+      removed (WP 8.2).
   zero_flow_filter_applied_at:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
-    meaning: >-
-      When the zero-flow filter last ran over this edge.
+    meaning: "Not used any more. See `is_zero_flow_filtered`."
     grain: metadata
     engine:
       consumed_by: null
@@ -449,9 +435,7 @@ fields:
     type: "text"
     unit: null
     unit_source: none
-    meaning: >-
-      Why the edge was filtered. One value is used today:
-      zero_incoming_outgoing_flow.
+    meaning: "Not used any more. See `is_zero_flow_filtered`."
     grain: metadata
     engine:
       consumed_by: null
@@ -471,15 +455,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      WP 4.3 · the `analysis_runs.input_hash` of the run that last wrote
-      `is_critical_node` and `critical_node_score` on this row. It describes THOSE
-      TWO COLUMNS ONLY — the rest of the row is `combine-project`'s ETL output,
-      whose own run is recorded under `analysis_kind = 'combine_etl'`. NULL means
-      the prediction predates WP 4.3 or was made through the deprecated
-      two-argument `analysis_mark_critical_nodes`, which cannot name its run;
-      NULL is the honest record and not a silent default (`declared-fallback`, I6).
-      This is the column invariant `input-hash` (I5) is about.
-      DEPRECATED (§4 D307): the live destination is `node_list`, one row per node; nothing in the repository writes this lane-row column, and only the published pre-D307 build of `predict-critical-nodes` does until it redeploys.
+      Not filled in any more. The present result of the critical-node analysis is on the
+      node list.
     grain: metadata
     computed_by: "analysis_mark_critical_nodes"
     engine:
@@ -493,16 +470,17 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: >-
+      DEPRECATED (§4 D307): the live destination is `node_list`, one row per node. Analyzer
+      output on a tier-3 entity row (D19); nothing in the repository writes this lane-row
+      column. It described the two criticality columns only, never the rest of the row.
   computed_at:
     type: "timestamp with time zone"
     unit: null
     unit_source: none
     meaning: >-
-      WP 4.3 · when the run that wrote the criticality columns finished. It is
-      provenance, not staleness: staleness is `computed_from_hash <>
-      current_graph_hash()`, WP 4.4's one rule, and a timestamp comparison is
-      precisely what that rule replaces (§4 D12).
-      DEPRECATED (§4 D307): the live destination is `node_list`, one row per node; nothing in the repository writes this lane-row column, and only the published pre-D307 build of `predict-critical-nodes` does until it redeploys.
+      Not filled in any more. The present result of the critical-node analysis is on the
+      node list.
     grain: metadata
     computed_by: "analysis_mark_critical_nodes"
     engine:
@@ -516,3 +494,7 @@ fields:
       validate: null
     surfaces: []
     resolution: null
+    note: >-
+      DEPRECATED (§4 D307): the live destination is `node_list`, one row per node. Analyzer
+      output on a tier-3 entity row (D19); nothing in the repository writes this lane-row
+      column.

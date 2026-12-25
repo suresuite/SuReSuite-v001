@@ -384,7 +384,7 @@
    "source": "docs",
    "title": "The data model at a glance — Tier 3",
    "ref": "/docs/data-model#tier-3",
-   "text": "derived — a pure function of tier 2 11 tables Tables in tier 3 Table One row is Reference analysis_results 6 columns One entity's metrics from one run. — analysis_runs 19 columns One execution of one analysis for one project, identified by the world it ran against ( input_hash ), the parameters it ran with ( params_hash ) and the code that ran ( code_version ). — dataset_versions 18 columns One frozen snapshot of a project's tier-2 data, with the hash that identifies it. Dataset Versions graph_level_versions 10 columns One row per (project, level, content): the FIRST time a project's product, process, firm or simulation level had that hash. — network_edges 15 columns One connection between two companies of the deep-tier network, from src_uid to dst_uid . Deep-Tier Edges network_nodes 30 columns One company in the deep-tier network, identified by uid . Deep-Tier Nodes network_summary 13 columns One rolled-up description of one project's deep-tier graph: node and edge counts and a per-depth breakdown. Network Summary node_list 22 columns One node of your supply chain: a customer, a finished product, a sub-assembly, a material or a supplier. Node List project_graph_state 13 columns One row per project: every hash of the project's LIVE data — the composite graph_hash , its two domains and the three levels — stored, so a page that asks \"has this project's graph changed?\" reads a ro…"
+   "text": "derived — a pure function of tier 2 11 tables Tables in tier 3 Table One row is Reference analysis_results 6 columns One entity's metrics from one run. — analysis_runs 19 columns One execution of one analysis for one project, identified by the world it ran against ( input_hash ), the parameters it ran with ( params_hash ) and the code that ran ( code_version ). — dataset_versions 18 columns One frozen copy of a project's data, with the fingerprint that identifies it. Dataset Versions graph_level_versions 10 columns One row per (project, level, content): the FIRST time a project's product, process, firm or simulation level had that hash. — network_edges 15 columns One connection between two companies of the deep-tier network, from src_uid to dst_uid . Deep-Tier Edges network_nodes 30 columns One company in the deep-tier network, identified by uid . Deep-Tier Nodes network_summary 13 columns Meant to hold one row per project with the size of its deep-tier network. Network Summary node_list 22 columns One node of your supply chain: a customer, a finished product, a sub-assembly, a material or a supplier. Node List project_graph_state 13 columns One row per project: every hash of the project's LIVE data — the composite graph_hash , its two domains and the three levels — stored, so a page that asks \"has this project's graph changed?\" reads a row instead of rebuilding a snapshot of …"
   },
   {
    "id": "docs/data-model#tier-4",
@@ -426,7 +426,7 @@
    "source": "docs",
    "title": "The data model at a glance — Looking for a specific column?",
    "ref": "/docs/data-model#the-detailed-index",
-   "text": "This page is the map. The detailed index — every column of every described table, with its type, unit and constraints — is All tables , and Field index lists every field alphabetically. Start there for a field definition, unit or constraint. Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "This page is the map. The detailed index — every column of every described table, with its type, unit and constraints — is All tables , and Field index lists every field alphabetically. Start there for a field definition, unit or constraint. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/your-first-project",
@@ -951,7 +951,7 @@
    "source": "docs",
    "title": "BOM — single level — For technical readers",
    "ref": "/docs/bom-single-level#database-rules",
-   "text": "You do not need this part to fill in the file. The rows are stored in the database table bom_single_level . What the engine calls each column Column Type Engine name What happens to the value product_id text datamap.py::build_project_data -> BomArc.product_id used as typed, without spaces at the ends. material_id text datamap.py::build_project_data -> BomArc.material_id used as typed, without spaces at the ends. consumption_rate numeric datamap.py::build_project_data -> BomArc.consumption_rate a rate of 0 is read as 1.0. The 7 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this line belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. ingest_run_id The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. source_row_id The line of the uploaded file this row came from. Blank when that upload was deleted. Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this pag…"
+   "text": "You do not need this part to fill in the file. The rows are stored in the database table bom_single_level . What the engine calls each column Column Type Engine name What happens to the value product_id text datamap.py::build_project_data -> BomArc.product_id used as typed, without spaces at the ends. material_id text datamap.py::build_project_data -> BomArc.material_id used as typed, without spaces at the ends. consumption_rate numeric datamap.py::build_project_data -> BomArc.consumption_rate a rate of 0 is read as 1.0. The 7 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this line belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. ingest_run_id The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. source_row_id The line of the uploaded file this row came from. Blank when that upload was deleted. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this pag…"
   },
   {
    "id": "docs/bom-multi-level",
@@ -1441,7 +1441,7 @@
    "source": "docs",
    "title": "Deep-Tier Edges — For technical readers",
    "ref": "/docs/deep-tier-edges#database-rules",
-   "text": "You do not need this part to fill in the file. The rows are stored in the database table network_edges . The 8 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this connection belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. organization The name of the organization the project belongs to. It is only shown. created_by The account that added the row. uploaded_by The account that uploaded the row. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "You do not need this part to fill in the file. The rows are stored in the database table network_edges . The 8 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this connection belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. organization The name of the organization the project belongs to. It is only shown. created_by The account that added the row. uploaded_by The account that uploaded the row. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/multi-tier-suppliers",
@@ -1469,7 +1469,7 @@
    "source": "docs",
    "title": "Multi-Tier Suppliers — Next",
    "ref": "/docs/multi-tier-suppliers#related",
-   "text": "Deep-Tier Nodes The companies behind your direct suppliers, one row each. Firm-Level Network The deep-tier firm graph. Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Deep-Tier Nodes The companies behind your direct suppliers, one row each. Firm-Level Network The deep-tier firm graph. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/units-and-time-periods",
@@ -1525,133 +1525,189 @@
    "source": "docs",
    "title": "Units and time periods — Next",
    "ref": "/docs/units-and-time-periods#related",
-   "text": "Uploading data How a CSV gets into your project, how the file must look, and what each refusal means. Units & conventions Every unit the system uses, and the one place it is defined. Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Uploading data How a CSV gets into your project, how the file must look, and what each refusal means. Units & conventions Every unit the system uses, and the one place it is defined. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/supply-chain-data",
    "source": "docs",
    "title": "Supply Chain Data",
    "ref": "/docs/supply-chain-data",
-   "text": "Supply Chain Data The computed supply graph: who flows to whom, how much, and what share of it."
+   "text": "Supply Chain Data The list of links the application builds from your files: who delivers what to whom, and how much per week."
   },
   {
    "id": "docs/supply-chain-data#what-it-is",
    "source": "docs",
-   "title": "Supply Chain Data — What this table is",
+   "title": "Supply Chain Data — What this list is",
    "ref": "/docs/supply-chain-data#what-it-is",
-   "text": "One row per edge of your chain, worked out from the four upload files rather than typed. Where Inbound Logistics says this supplier can deliver this material , this says and it is 40% of what that material's consumer takes . Nothing here is yours to edit. It is derived, it is always safe to drop and rebuild, and if a number looks wrong the fix is in the file it came from. One edge of the project's PRODUCT-LEVEL supply graph — four echelons with the BILL OF MATERIALS COLLAPSED: supplier → purchased material → finished product → customer. A bom edge here runs from a material the plant BUYS to the product it ends up in, however many assemblies lie between them; supply_chain_data_multi_tier is the same network with the tree intact. Derived from the four lane tables by rebuild_supply_chain_lanes and always safe to drop and rebuild — which since WP 8.2 it IS, on every change to any of those four tables (§4 D142). You do not upload this It is not uploaded at all. It is computed from your four logistics and BOM files by the graph build, and rebuilt whenever they change."
+   "text": "The five links of the example project From To Per week P-CONTROL C-ASSEMBLY 100 M-BOARD P-CONTROL 100 M-CASE P-CONTROL 200 S-BOARD M-BOARD 100 S-CASE M-CASE 200 Read it from the customer back to the supplier. The customer takes 100 control units per week. Each one needs 2 housings, so the plant needs 200 housings per week. S-CASE is the only supplier of housings, so all 200 come from there. The Product-Level view draws this list: one line per link, with the weekly amount on it. If your recipe has several levels, the parts in between are left out here. Multi-Tier Data has them. You never edit this list. The application builds it again whenever you change the BOM, the inbound or the outbound file. If a number looks wrong, correct the file it comes from."
+  },
+  {
+   "id": "docs/supply-chain-data#two-suppliers",
+   "source": "docs",
+   "title": "Supply Chain Data — When a material has two suppliers",
+   "ref": "/docs/supply-chain-data#two-suppliers",
+   "text": "Say S-CASE also offers control boards: 300 per week, next to the 100 per week of S-BOARD. Together they offer 400, so S-BOARD has a share of 25% and S-CASE has 75%. The plant still needs only 100 boards. Boards per week, with two suppliers From In your file Share Per week S-BOARD 100 25% 25 S-CASE 300 75% 75 So the number on a supplier's line is not the volume in your file. It is what the plant needs, divided in the same proportion as the volumes in your file. A simulation does not use these shares. In a run the cheapest supplier gets the orders, unless you set shares yourself. See what a run does with the inbound file ."
   },
   {
    "id": "docs/supply-chain-data#the-three-numbers",
    "source": "docs",
-   "title": "Supply Chain Data — The three numbers worth understanding",
+   "title": "Supply Chain Data — The three numbers of a link",
    "ref": "/docs/supply-chain-data#the-three-numbers",
-   "text": "weighted is the volume on this edge after unit normalisation — always per week, whatever period the uploaded row was quoted in. That is what makes two rows comparable, and it is why a monthly volume and a weekly one can sit in the same graph without either being rescaled by a reader. sourcing_ratio is this edge's share of everything flowing into its destination. A share, so it is dimensionless and adding two of them is meaningful. material_consumption_rate is carried through from your bill of materials rather than recomputed, so it means exactly what it means there."
+   "text": "You meet these names in an export or through the programming interface. Two of them change with the kind of link. weighted The amount per week. It is the number on the line. sourcing_ratio The share, from 0 to 1. For a supplier: its part of all the volume offered for this material. For a customer: its part of all sales of this product. For a recipe line it is always 1. material_consumption_rate For a recipe line: how much of the material one finished product needs. For a supplier or a customer: the volume in your file, per week."
   },
   {
-   "id": "docs/supply-chain-data#columns",
+   "id": "docs/supply-chain-data#what-goes-wrong",
    "source": "docs",
-   "title": "Supply Chain Data — Every column, and who wrote it",
-   "ref": "/docs/supply-chain-data#columns",
-   "text": "id uuid Surrogate row identifier. Carries no meaning. from_location text The upstream end of the edge — a supplier, a PURCHASED material, or a finished product, depending on which lane produced it. THIS SENTENCE IS WHY §4 D127 EXISTS: the column carries no role, so every consumer infers one at render time and eight of them disagree. The role is authored once now, on node_list.echelon , and read rather than inferred. to_location text The downstream end of the edge — a customer, a FINISHED PRODUCT, or a purchased material, by lane. On the bom lane it is always a finished product, never an intermediate assembly: this lane is the collapsed graph. plant_name text The focal plant this edge belongs to, by NAME — the join key G1 forbids. Renamed from plant by 20250822025432, which is also when its incorrect UNIQUE constraint stopped meaning one-row-per-plant. weighted numeric(16,6) The volume on this edge after unit normalization — always per WEEK, whatever period the uploaded row quoted. This is where D2's fix lands: before it, a supplier quoting 52 000 a year and one quoting 1 000 a week were summed as 52 000 and 1 000. material_consumption_rate numeric(16,6) How much of the upstream item one unit of the downstream item consumes. On a bom edge that is the EFFECTIVE rate through the collapsed tree — the sum over every path of the product of the rates along it, which on a single-level…"
+   "title": "Supply Chain Data — What goes wrong",
+   "ref": "/docs/supply-chain-data#what-goes-wrong",
+   "text": "The line of a supplier shows 0. Nobody needs this material. Either no recipe names it, or its product has no row in the outbound file . Compare the spelling of the codes first. A finished product and its recipe are missing. The product has no row in the outbound file. Without a customer there is no demand to pass down, so its recipe lines are left out. The number is not the one I typed. All amounts here are per week. 100 per month become 23 per week. See Units and time periods . If the material has two suppliers, see the example above."
   },
   {
    "id": "docs/supply-chain-data#related",
    "source": "docs",
-   "title": "Supply Chain Data — Related",
+   "title": "Supply Chain Data — Next",
    "ref": "/docs/supply-chain-data#related",
-   "text": "Multi-Tier Data · Inbound Logistics · Product-Level Network , which draws it · Units and time periods 16 columns come from the graph build; 5 from an analysis. Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Product-Level Network Supplier to material to product to customer. Multi-Tier Data The same links with every level of your recipe, including the parts in between. The Process-Level view draws them."
+  },
+  {
+   "id": "docs/supply-chain-data#database-rules",
+   "source": "docs",
+   "title": "Supply Chain Data — For technical readers",
+   "ref": "/docs/supply-chain-data#database-rules",
+   "text": "You do not need this part to use the application. The rows are stored in the database table supply_chain_data . All 21 columns and what they hold id The row's internal number. It means nothing outside the system. from_location Where the goods come from: a supplier, a purchased material or a finished product. to_location Where the goods go: a purchased material, a finished product or a customer. On a bill-of-materials link it is always the finished product, never a sub-assembly. plant_name The name of the project's plant. weighted What flows on this link per week. Customer's link: the volume from your outbound file. Bill-of-materials link: what the plant needs of the material for this product. Supplier's link: what the plant needs of the material, times this supplier's share. material_consumption_rate On a bill-of-materials link: how much of the material one finished product needs, multiplied through all levels. On a supplier's or a customer's link: the volume from your file, per week. sourcing_ratio A share between 0 and 1. On a supplier's link: this supplier's part of the volume that all suppliers offer for the material. On a customer's link: this customer's part of all sales of the product. On a bill-of-materials link it is always 1. created_at When the row was written. Every rebuild writes all rows again. updated_at When the row was written. Every rebuild writes all rows ag…"
   },
   {
    "id": "docs/multi-tier-data",
    "source": "docs",
    "title": "Multi-Tier Data",
    "ref": "/docs/multi-tier-data",
-   "text": "Multi-Tier Data The same computed graph, extended behind your direct suppliers."
+   "text": "Multi-Tier Data The same links with every level of your recipe, including the parts in between. The Process-Level view draws them."
   },
   {
    "id": "docs/multi-tier-data#what-it-is",
    "source": "docs",
-   "title": "Multi-Tier Data — What this table is",
+   "title": "Multi-Tier Data — What this list is",
    "ref": "/docs/multi-tier-data#what-it-is",
-   "text": "One row per edge of the deep supply graph — the tier-2 and tier-3 relationships behind the suppliers you buy from. Built by the same graph build as Supply Chain Data , from the deep-tier uploads instead of the logistics ones. level is how many tiers upstream the edge sits — 2 is a supplier's supplier. path_root is the direct supplier the whole chain hangs off, which is what lets a deep risk be attributed to a firm you actually have a contract with. One edge of the REAL BOM TREE, at the BOM's own depth — where supply_chain_data is the same network with the BOM COLLAPSED to purchased-material → finished-product. A bom edge appears once per root product, so (from_location, to_location, path_root) is its grain and not (from_location, to_location) . Read by the network pages, and NOT propagated into the simulation: the engine models a single focal plant with three echelons (blueprint §2.4). WP 8.2 REWROTE THIS LINE. It said \"tier-2 and tier-3 suppliers behind the direct ones\", which is tier2_suppliers / tier3_suppliers and a different node universe — and it is where level 's \"tiers upstream\" claim came from (§4 D140). Nothing has ever written a tier-2 supplier into this table. You do not upload this Computed from the deep-tier uploads rather than uploaded. Rebuilt with the rest of the graph. The simulation does not read this table The strategic engine models a single focal plant wi…"
+   "text": "Here is the example with one part in between: the plant paints each housing and calls the result A-SHELL . BOM — multi level shows the file. The six links of the example with one sub-assembly From To Per week Depth P-CONTROL C-ASSEMBLY 100 0 M-BOARD P-CONTROL 100 1 A-SHELL P-CONTROL 200 1 M-CASE A-SHELL 200 2 S-BOARD M-BOARD 100 2 S-CASE M-CASE 200 3 Depth counts the steps down from the finished product to the start of the link. The product itself has depth 0 and a part that goes straight into it has depth 1. A supplier has the depth of its material plus one. The Process-Level view draws this list. The application builds it from your BOM, inbound and outbound files and builds it again after every change. You never edit it. “Multi-tier” means the levels of your recipe It does not mean the suppliers behind your suppliers. You upload those as a separate network, and the Firm-Level view shows them. See Deep-Tier Nodes ."
   },
   {
-   "id": "docs/multi-tier-data#columns",
+   "id": "docs/multi-tier-data#path-root",
    "source": "docs",
-   "title": "Multi-Tier Data — Every column",
-   "ref": "/docs/multi-tier-data#columns",
-   "text": "id uuid Surrogate row identifier. Carries no meaning. project_id uuid The project this edge belongs to. NOT NULL here, unlike supply_chain_data. plant_name text The focal plant this edge hangs off, by NAME — the join key G1 forbids. data_source text Which deep-tier upload produced this edge. from_location text The upstream end of the edge: the finished product on the outbound lane, the component on a bom edge, the supplier on an inbound one. It said \"a tier-2 or tier-3 supplier\" until WP 8.2 and no writer has ever put one here (see the table's grain ). to_location text The downstream end of the edge: the customer on the outbound lane, the parent assembly on a bom edge, the material on an inbound one. Where a bom_multi_level row names NO parent, this is the FINISHED PRODUCT — never blank and never ROOT (§4 D129, D141). material_consumption_rate numeric How much of the upstream item one unit of the downstream item consumes — this BOM row's own consumption_rate . On the outbound and inbound lanes it is the row's WEEKLY volume instead, which is the convention both writers have always had and is stated here rather than left to be inferred. sourcing_ratio numeric This edge's share of everything flowing into its destination. Its denominator is the eighth raw-volume read D2 missed — a share computed over unnormalized volumes until WP 0.2 in the edge function and until WP 8.2 in the SQ…"
+   "title": "Multi-Tier Data — One part in two products",
+   "ref": "/docs/multi-tier-data#path-root",
+   "text": "If a part goes into two finished products, the list has two rows for it, one per product. The column path_root says which product a row belongs to. In a supplier's row it holds the material instead."
+  },
+  {
+   "id": "docs/multi-tier-data#what-goes-wrong",
+   "source": "docs",
+   "title": "Multi-Tier Data — What goes wrong",
+   "ref": "/docs/multi-tier-data#what-goes-wrong",
+   "text": "A part shows no depth. The material is in no recipe, so there is no product to count from. Add it to the BOM or remove its supplier row. The view shows a part that a run leaves out. The part has no parent in your file. This view places it under every product you sell. A run ignores the row. Write the code of the parent, as BOM — multi level explains."
+  },
+  {
+   "id": "docs/multi-tier-data#what-reads-it",
+   "source": "docs",
+   "title": "Multi-Tier Data — Does a simulation use it?",
+   "ref": "/docs/multi-tier-data#what-reads-it",
+   "text": "No. A run reads your files directly and multiplies the levels of the recipe itself. The result is the same as with a recipe of one level."
   },
   {
    "id": "docs/multi-tier-data#related",
    "source": "docs",
-   "title": "Multi-Tier Data — Related",
+   "title": "Multi-Tier Data — Next",
    "ref": "/docs/multi-tier-data#related",
-   "text": "Supply Chain Data · Deep-Tier Edges · Firm-Level Network · Process-Level Network Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Process-Level Network The shop-floor view, level by level. BOM — multi level What goes into each product when it is built from sub-assemblies, level by level."
+  },
+  {
+   "id": "docs/multi-tier-data#database-rules",
+   "source": "docs",
+   "title": "Multi-Tier Data — For technical readers",
+   "ref": "/docs/multi-tier-data#database-rules",
+   "text": "You do not need this part to use the application. The rows are stored in the database table supply_chain_data_multi_tier . All 16 columns and what they hold id The row's internal number. It means nothing outside the system. project_id The project this link belongs to. plant_name The name of the project's plant. data_source Which of your files the link comes from: inbound , outbound or bom . from_location Where the goods come from: a supplier, a material, a sub-assembly or a finished product. to_location Where the goods go: a material, a sub-assembly, a finished product or a customer. A part without a parent in your file is placed under every product the plant ships. material_consumption_rate On a bill-of-materials link: how much of this part one unit of the part above it needs, as in your file. On a supplier's or a customer's link: the volume from your file, per week. sourcing_ratio A share between 0 and 1. On a supplier's link: this supplier's part of the volume that all suppliers offer for the material. On a customer's link: this customer's part of all sales of the product. On a bill-of-materials link it is always 1. weighted What flows on this link per week. Bill-of-materials link: what the finished product in path_root needs over this link. Supplier's link: what the plant needs of the material, times this supplier's share. level The same number as bom_depth , under its old…"
   },
   {
    "id": "docs/network-summary",
    "source": "docs",
    "title": "Network Summary",
    "ref": "/docs/network-summary",
-   "text": "Network Summary One rolled-up description of a project's deep-tier graph."
+   "text": "Network Summary A table that nothing fills today. The Firm-Level view counts your network itself."
   },
   {
    "id": "docs/network-summary#what-it-is",
    "source": "docs",
-   "title": "Network Summary — What this table is",
+   "title": "Network Summary — An empty table",
    "ref": "/docs/network-summary#what-it-is",
-   "text": "A single row per project: how many firms the deep-tier graph holds, how many relationships between them, and how those break down by depth. It is the headline you see before opening the Firm-Level Network itself. Every value column of it is derived. There is nothing here you supplied — the whole row is a count over tables you did. One rolled-up description of one project's deep-tier graph: node and edge counts and a per-depth breakdown. Every value column is derived. You do not upload this Nothing uploads it and nothing edits it. The contract names the ETL as what computes it — and see the box below, because that is not what happens today. Nothing writes this table today The columns below are marked as computed by the ETL that rebuilds your chain. That ETL does not write this table. It writes the sourcing shares and it refreshes the node list, and it never touches the summary. The only thing that can write a row here is a bulk-insert function, and nothing calls it — no screen, no upload, no edge function, no job. So on a project created today this table is empty, and it stays empty. We are saying it because the reference below reads as a description of something that gets filled in. If you have rows here, they predate this and were written by something that no longer runs; read them as a historical artifact rather than as a current count."
-  },
-  {
-   "id": "docs/network-summary#columns",
-   "source": "docs",
-   "title": "Network Summary — Every column, and who wrote it",
-   "ref": "/docs/network-summary#columns",
-   "text": "The “written by” marks below are the contract's declaration, not an observation. Read them as what each column is for , given the box above. id uuid Surrogate row identifier. Carries no meaning: what identifies a row here is the natural key, not this. project_id uuid The project this row belongs to. Referenced by uuid and never by a displayable name ( uuid-identity , G1); cascades on project delete. plant_name text The plant label the row was uploaded under. NOT a project scope — a plant name is not unique across projects, which is the ambiguity analysis_mark_critical_nodes had to work around by deriving the project from the rows it was given. organization text Legacy organization display string, defaulted to default_org . A DISPLAY name and never a join key ( uuid-identity , G1): the live predicate is org_is_current_user_org , uuid-only since WP 3.0 (D29). created_by uuid The user who created the row, as the uploader asserted it. This application authenticates against approved_users rather than Supabase Auth, so the id is CLIENT-ASSERTED — a real constraint, not proof of identity (D28). uploaded_by uuid The user the upload named. Same client-asserted caveat as created_by (D28). created_at timestamp with time zone Row insert time, maintained by the database. updated_at timestamp with time zone Row update time, maintained by the database. When a row was TOUCHED is not what it S…"
+   "text": "The table was meant to hold one row per project: how many companies and links the deep-tier network has. No upload, no screen and no analysis writes it, so in your project it is empty. Nothing is missing because of that. The Firm-Level view counts the companies and links itself every time you open it. Use those numbers. If you see a tab Deep Summary under View data , the project holds an old row. Don't rely on it: it does not follow your data."
   },
   {
    "id": "docs/network-summary#related",
    "source": "docs",
-   "title": "Network Summary — Related",
+   "title": "Network Summary — Next",
    "ref": "/docs/network-summary#related",
-   "text": "Deep-Tier Nodes · Deep-Tier Edges · Firm-Level Network · Dataset Versions Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Firm-Level Network The deep-tier firm graph. Deep-Tier Nodes The companies behind your direct suppliers, one row each."
+  },
+  {
+   "id": "docs/network-summary#database-rules",
+   "source": "docs",
+   "title": "Network Summary — For technical readers",
+   "ref": "/docs/network-summary#database-rules",
+   "text": "You do not need this part to use the application. The rows are stored in the database table network_summary . All 13 columns and what they hold id The row's internal number. It means nothing outside the system. project_id The project this row belongs to. plant_name The name of the project's plant. organization The name of the organization the project belongs to. It is only shown. created_by The account that wrote the row. uploaded_by The account that wrote the row. created_at When the row was written. updated_at When the row last changed. nodes_count How many companies the network holds. edges_count How many links the network holds. tiers_data How many companies there are at each depth. computed_from_hash The fingerprint of the project data the numbers were counted from. computed_at When the numbers were counted. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/dataset-versions",
    "source": "docs",
    "title": "Dataset Versions",
    "ref": "/docs/dataset-versions",
-   "text": "Dataset Versions A frozen copy of your data, and the fingerprint that identifies it."
+   "text": "Dataset Versions The application keeps a frozen, numbered copy of your data. Every run reads such a copy, so later uploads never change an old result."
   },
   {
    "id": "docs/dataset-versions#why",
    "source": "docs",
-   "title": "Dataset Versions — Why a version exists at all",
+   "title": "Dataset Versions — What a version is",
    "ref": "/docs/dataset-versions#why",
-   "text": "A result is only meaningful with the data that produced it. A run that names a dataset version can be reproduced; one that does not, cannot. So freezing a version does two things. It keeps the actual rows — not a pointer to rows that may since have changed, the rows themselves — and it computes a fingerprint over them. Two runs with the same fingerprint saw the same world. One frozen snapshot of a project's tier-2 data, with the hash that identifies it. The trust anchor: a run that names a dataset_version can be reproduced, and one that does not cannot. You do not upload this Written when a version is frozen, from the tier-2 tables as they stand at that moment. Nothing uploads it and nothing edits it afterwards — that is the point of it."
+   "text": "A version is a complete copy of the data in your project at one moment. Each one has a number. In the tutorial you upload seven files, so you get the versions 1 to 7, and version 7 is the complete example. Every run reads one version and remembers which. If you upload new prices tomorrow, today's result does not change, and it still belongs to today's prices. Your policies are not part of it. They have versions of their own . A result needs both, plus the scenario and the engine version ."
+  },
+  {
+   "id": "docs/dataset-versions#when",
+   "source": "docs",
+   "title": "Dataset Versions — When the application makes one",
+   "ref": "/docs/dataset-versions#when",
+   "text": "You have nothing to do. The application makes a version when you promote an upload, when you upload a deep-tier network, when you start a run or export your data, if something has changed since the last version. What gives a new number You do this Result Change the capacity of S-BOARD from 150 to 160 Version 8 Change it back to 150 Version 7 again Upload the same file once more Version 7, nothing changed Give S-BOARD another name Version 7, no calculation reads names"
+  },
+  {
+   "id": "docs/dataset-versions#where",
+   "source": "docs",
+   "title": "Dataset Versions — Where you see it",
+   "ref": "/docs/dataset-versions#where",
+   "text": "In the network views A line such as Process graph v5 · 81464f0 · metrics computed 09:44 · reused . It says: this view shows version 5 of its data, and the figures were calculated at 09:44. The badge beside it says Analysis current or Analysis needs recalculation . On the Product-Level page, click Analytics first, the button with the small bars. In Policies › Run & validate Under Verification , after the word Dataset : 359bbc07 and up to date , or changed since snapshot if you changed something since the last version. In the Simulation Lab In the name of the Validated Model , for example 2026Q4 - Data 20261225-7 - Policy 20261225 . 20261225-7 is the seventh version of the simulation's data on 25 December 2026. In an export At the end of the file name, for example dataset-Tutorial-check-359bbc07.xlsx . See Verifiable exports . The letters and digits, such as 359bbc07 , are the start of a fingerprint of the data, called a hash . If two of them are equal, the data are equal."
   },
   {
    "id": "docs/dataset-versions#the-hashes",
    "source": "docs",
-   "title": "Dataset Versions — The fingerprints, and why there are three",
+   "title": "Dataset Versions — Why the numbers differ between screens",
    "ref": "/docs/dataset-versions#the-hashes",
-   "text": "One hash would answer “did anything change”. Three answer “did anything that matters to this question change”, which is a more useful thing to know when you are trying to work out whether a stored result is still good. graph_hash The fingerprint of the snapshot. Two runs with the same graph_hash saw the same world; two with different hashes did not. hash_inputs SHA-256 over the inputs domain of the snapshot — the tier-2 tables a SIMULATION reads. When this moves, a run stamped with the old composite cannot be reproduced. hash_network SHA-256 over the network domain — tier2_suppliers , tier3_suppliers , multi_tier_supply_chain , and since schema_version 3 the deep-tier topology itself: the six columns the two prominence RPCs return from network_nodes and network_edges . When this moves a multi-tier or deep-tier ANALYSIS is stale; no simulation changes. hash_product SHA-256 over the PRODUCT level (WP 10.1, §4 D235): suppliers, materials, products, customers, the single-level BOM and the inbound / outbound lanes — every column the inputs domain hashes except the multi-level BOM. A projection of facts already hashed; the composite does not include it, so adding it moved no graph_hash . NULL never — computed for every snapshot that has inputs . hash_process SHA-256 over the PROCESS level (WP 10.1): bom_multi_level and multi_tier_supply_chain whole, plus the endpoints and quantities…"
+   "text": "In the tutorial project the Product-Level view shows version 7 and the Process-Level view version 5. That is right. Each view counts only the changes in the data it uses. The Process-Level view uses neither the materials file nor the customers file, so those two uploads gave it no new number. This helps you: when you change a price, the figures of the Process-Level view stay valid, and nothing has to be calculated again."
   },
   {
-   "id": "docs/dataset-versions#columns",
+   "id": "docs/dataset-versions#what-goes-wrong",
    "source": "docs",
-   "title": "Dataset Versions — Every column",
-   "ref": "/docs/dataset-versions#columns",
-   "text": "id uuid Surrogate identifier for the version. Referenced by runs. project_id uuid The project this snapshot is of. label text A human-chosen name for this version, so a user can say which one they mean. snapshot jsonb The frozen tier-2 rows themselves, as JSON. What the run actually ran against, not a pointer to rows that may since have changed. graph_hash text The fingerprint of the snapshot. Two runs with the same graph_hash saw the same world; two with different hashes did not. author_user_id uuid Who froze this version. author_email text The author's email, denormalized so the version survives the user record. created_at timestamp with time zone When the version was frozen. Server-set. hash_inputs text SHA-256 over the inputs domain of the snapshot — the tier-2 tables a SIMULATION reads. When this moves, a run stamped with the old composite cannot be reproduced. hash_network text SHA-256 over the network domain — tier2_suppliers , tier3_suppliers , multi_tier_supply_chain , and since schema_version 3 the deep-tier topology itself: the six columns the two prominence RPCs return from network_nodes and network_edges . When this moves a multi-tier or deep-tier ANALYSIS is stale; no simulation changes. hash_product text SHA-256 over the PRODUCT level (WP 10.1, §4 D235): suppliers, materials, products, customers, the single-level BOM and the inbound / outbound lanes — every colu…"
+   "title": "Dataset Versions — What goes wrong",
+   "ref": "/docs/dataset-versions#what-goes-wrong",
+   "text": "I want to go back to an older version. No screen opens or restores one. Upload the older files again. When all values are as they were, you get the old number back. The view says “unsaved” instead of a number. You changed a value in the application and nothing has made a version yet. The next run or export does. The Validated Model says “stale” after an upload. The model belongs to an older version of the data. You can still run it. See Model validation . Can I delete a version? No. The versions go when you delete the project."
   },
   {
    "id": "docs/dataset-versions#related",
    "source": "docs",
-   "title": "Dataset Versions — Related",
+   "title": "Dataset Versions — Next",
    "ref": "/docs/dataset-versions#related",
-   "text": "Reproducibility record · Data Trust Report · Verifiable exports · Network science metrics Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Model validation A Validated Model is a run without a disruption that you checked and accepted. You need one before you can work in the Simulation Lab. Reproducibility record The list of everything a result depends on, and how somebody else repeats the run from it."
+  },
+  {
+   "id": "docs/dataset-versions#database-rules",
+   "source": "docs",
+   "title": "Dataset Versions — For technical readers",
+   "ref": "/docs/dataset-versions#database-rules",
+   "text": "You do not need this part to use the application. The rows are stored in the database table dataset_versions . All 18 columns and what they hold id The number of this copy. Runs and Validated Models refer to it. project_id The project the copy belongs to. label A name the system writes by itself, for example \"After upload 2026-12-25 06:55\". Only the programming interface can give another one. snapshot The copy itself: every row of your input files as they were at that moment. Names and places are left out, because no calculation reads them. graph_hash The fingerprint of the whole copy. The same data always has the same fingerprint, and any change of a value gives another one. author_user_id The account whose action made the copy. author_email The email address of that account, kept so that the copy still names its author after the account is gone. created_at When the copy was made. hash_inputs The fingerprint of the part a simulation reads. Two copies with the same value here are the same data for a run. hash_network The fingerprint of the part only the network analyses read: the deep-tier network and the older tier-2 and tier-3 supplier tables. A change here changes no simulation. hash_product The fingerprint of the data behind the Product-Level view: suppliers, materials, products, customers, the single-level BOM, and the inbound and outbound files. hash_process The fingerpr…"
   },
   {
    "id": "docs/how-policies-work",
@@ -2330,7 +2386,7 @@
    "source": "docs",
    "title": "Policy versions — Next",
    "ref": "/docs/policy-versions-and-presets#related",
-   "text": "Model validation A Validated Model is a run without a disruption that you checked and accepted. You need one before you can work in the Simulation Lab. Dataset Versions The graph hash, the snapshot, and why a version changes."
+   "text": "Model validation A Validated Model is a run without a disruption that you checked and accepted. You need one before you can work in the Simulation Lab. Dataset Versions The application keeps a frozen, numbered copy of your data. Every run reads such a copy, so later uploads never change an old result."
   },
   {
    "id": "docs/verify-your-inputs",
@@ -2421,7 +2477,7 @@
    "source": "docs",
    "title": "Data Trust Report — Next",
    "ref": "/docs/data-trust-report#related",
-   "text": "Known limits The model, data and access limits to check before using a result for a decision. Dataset Versions The graph hash, the snapshot, and why a version changes."
+   "text": "Known limits The model, data and access limits to check before using a result for a decision. Dataset Versions The application keeps a frozen, numbered copy of your data. Every run reads such a copy, so later uploads never change an old result."
   },
   {
    "id": "docs/model-validation",
@@ -2547,7 +2603,7 @@
    "source": "docs",
    "title": "Simulation Lab — running an experiment — Next",
    "ref": "/docs/simulation-lab#related",
-   "text": "Disruptions A disruption is something that goes wrong in a run: a supplier or your plant delivers late, or less, for some weeks. Reading your results Check the run first, then the assumptions, then read service, cost and how sure you can be."
+   "text": "Disruptions A disruption is something that goes wrong in a run: a supplier or your plant delivers late, or less, for some weeks. Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is."
   },
   {
    "id": "docs/scenarios",
@@ -2652,7 +2708,7 @@
    "source": "docs",
    "title": "Disruptions — Next",
    "ref": "/docs/disruptions#related",
-   "text": "Recovery playbooks A response is what you do when something goes wrong: order elsewhere, hold more stock, work overtime. This page shows which one helps against what. Reading your results Check the run first, then the assumptions, then read service, cost and how sure you can be."
+   "text": "Recovery playbooks A response is what you do when something goes wrong: order elsewhere, hold more stock, work overtime. This page shows which one helps against what. Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is."
   },
   {
    "id": "docs/recovery-playbooks",
@@ -2715,7 +2771,7 @@
    "source": "docs",
    "title": "Recovery playbooks — Next",
    "ref": "/docs/recovery-playbooks#related",
-   "text": "Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reading your results Check the run first, then the assumptions, then read service, cost and how sure you can be."
+   "text": "Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is."
   },
   {
    "id": "docs/experiments-and-comparison",
@@ -2750,7 +2806,7 @@
    "source": "docs",
    "title": "Experiments & comparison — “not like-for-like”",
    "ref": "/docs/experiments-and-comparison#the-four-conditions",
-   "text": "The application calls two runs like-for-like when they met the same random demand and differ in exactly one of four things: data, policies, run window or disruption. If not, it still shows the numbers, but writes not like-for-like above the column and why: “… differ — the difference cannot be attributed to one of them; isolate one component for a paired experiment” Two things changed, for example your data and your policies. Make a run in between that has only one of the two changes. “both runs share the same data, policies, world and disruptions — nothing to compare” You see this when the two scenarios differ only in a response or in a change of demand. The averages and the differences are right; the application only does not count this as one of the four things. It shows a wider range than necessary and leaves the scenario out when it marks the best one. “seed spec differs (1 vs 42) — the runs are not CRN-paired”, or “common random numbers are off” The two scenarios met a different random demand. Give both the same seed and leave Common random numbers on ( settings ), then run again. “No baseline: every scenario with results ran exploratory” An exploratory run cannot be the baseline. Run your model or one of its scenarios without the tick at Exploratory run (unvalidated) , and choose that as the baseline. “… re-run one side for a paired experiment” One result comes from an o…"
+   "text": "The application calls two runs like-for-like when they met the same random demand and differ in exactly one of four things: data, policies, run window or disruption. If not, it still shows the numbers, but writes not like-for-like above the column and why: “… differ — the difference cannot be attributed to one of them; isolate one component for a paired experiment” Two things changed, for example your data and your policies. Make a run in between that has only one of the two changes. “both runs share the same data, policies, world and disruptions — nothing to compare” You see this when the two scenarios differ only in a response or in a change of demand. The averages and the differences are right; the application only does not count this as one of the four things. It shows a wider range than necessary and leaves the scenario out when it marks the best one. “seed spec differs (1 vs 42) — the runs are not CRN-paired”, or “common random numbers are off” The two scenarios met a different random demand. Give both the same seed and leave Common random numbers on ( settings ), then run again. “No baseline: every scenario with results ran exploratory” An exploratory run cannot be the baseline. Run your model or one of its scenarios without the tick at Exploratory run (unvalidated) , and choose that as the baseline. Policy validation (auto) is missing in the list Baseline You made anot…"
   },
   {
    "id": "docs/experiments-and-comparison#scope",
@@ -2764,7 +2820,7 @@
    "source": "docs",
    "title": "Experiments & comparison — Next",
    "ref": "/docs/experiments-and-comparison#related",
-   "text": "Reading your results Check the run first, then the assumptions, then read service, cost and how sure you can be. Seeds, replications & confidence Your demand is never the same twice, so a run is repeated. This page shows how to read the ± behind a result, and how many repeats you need."
+   "text": "Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is. Seeds, replications & confidence Your demand is never the same twice, so a run is repeated. This page shows how to read the ± behind a result, and how many repeats you need."
   },
   {
    "id": "docs/seeds-replications-confidence",
@@ -2820,7 +2876,7 @@
    "source": "docs",
    "title": "Seeds, replications & confidence — Next",
    "ref": "/docs/seeds-replications-confidence#next",
-   "text": "Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reading your results Check the run first, then the assumptions, then read service, cost and how sure you can be."
+   "text": "Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is."
   },
   {
    "id": "docs/stress-tests",
@@ -3044,7 +3100,7 @@
    "source": "docs",
    "title": "Interactive Network Space — Related",
    "ref": "/docs/interactive-network-space#related",
-   "text": "Product-Level Network · Process-Level Network · Firm-Level Network · Network science metrics Open it at /network/interactive-space . Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Product-Level Network · Process-Level Network · Firm-Level Network · Network science metrics Open it at /network/interactive-space . Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/network-science-metrics",
@@ -3093,7 +3149,7 @@
    "source": "docs",
    "title": "Network science metrics — Related",
    "ref": "/docs/network-science-metrics#related",
-   "text": "Firm-Level Network · Deep-Tier Nodes · Node List · Dataset Versions Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Firm-Level Network · Deep-Tier Nodes · Node List · Dataset Versions Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/ai-assistant",
@@ -3163,7 +3219,7 @@
    "source": "docs",
    "title": "The AI assistant — Related",
    "ref": "/docs/ai-assistant#related",
-   "text": "Plans and proposals is what Review mode produces · Project memory is what it remembers between threads · Models, budgets and limits is which model answers and what it costs · Reports & files is what the report builder produces · Who can see your data . Open it at /project-intelligence . Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Plans and proposals is what Review mode produces · Project memory is what it remembers between threads · Models, budgets and limits is which model answers and what it costs · Reports & files is what the report builder produces · Who can see your data . Open it at /project-intelligence . Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/plans-and-proposals",
@@ -3219,7 +3275,7 @@
    "source": "docs",
    "title": "Plans and proposals — Related",
    "ref": "/docs/plans-and-proposals#related",
-   "text": "The AI assistant · How policies work · Audit log · Policy versions & presets Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "The AI assistant · How policies work · Audit log · Policy versions & presets Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/project-memory",
@@ -3268,7 +3324,7 @@
    "source": "docs",
    "title": "Project memory — Related",
    "ref": "/docs/project-memory#related",
-   "text": "The AI assistant is what reads it · Plans and proposals is the other thing it keeps between turns · Models, budgets and limits · Who can see your data · All tables . The panel is in the sidebar at /project-intelligence . Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "The AI assistant is what reads it · Plans and proposals is the other thing it keeps between turns · Models, budgets and limits · Who can see your data · All tables . The panel is in the sidebar at /project-intelligence . Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/models-budgets-limits",
@@ -3324,7 +3380,7 @@
    "source": "docs",
    "title": "Models, budgets and limits — Related",
    "ref": "/docs/models-budgets-limits#related",
-   "text": "The AI assistant · Roles and capabilities · Admin screens · Known limits Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "The AI assistant · Roles and capabilities · Admin screens · Known limits Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/connecting-erp",
@@ -3359,7 +3415,7 @@
    "source": "docs",
    "title": "Connecting an ERP / MRP system — Related",
    "ref": "/docs/connecting-erp#related",
-   "text": "Reviewing and applying a sync · CSV or connector · Uploading data · Who can see your data Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Reviewing and applying a sync · CSV or connector · Uploading data · Who can see your data Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/reviewing-a-sync",
@@ -3394,7 +3450,7 @@
    "source": "docs",
    "title": "Reviewing and applying a sync — Related",
    "ref": "/docs/reviewing-a-sync#related",
-   "text": "Connecting an ERP / MRP system · Uploading data · CSV or connector · How your data flows Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Connecting an ERP / MRP system · Uploading data · CSV or connector · How your data flows Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/csv-vs-connector",
@@ -3436,301 +3492,427 @@
    "source": "docs",
    "title": "CSV or connector — which to use — Related",
    "ref": "/docs/csv-vs-connector#related",
-   "text": "Connecting an ERP / MRP system is how a link is made · Reviewing and applying a sync is the review a threshold can skip · Uploading data is the other route · Products is the one table both can write. Both live on Project Manager . Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Connecting an ERP / MRP system is how a link is made · Reviewing and applying a sync is the review a threshold can skip · Uploading data is the other route · Products is the one table both can write. Both live on Project Manager . Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/reading-your-results",
    "source": "docs",
    "title": "Reading your results",
    "ref": "/docs/reading-your-results",
-   "text": "Reading your results Check the run first, then the assumptions, then read service, cost and how sure you can be. In short Before quoting any number, confirm the run finished and which data, policy and scenario versions it used. Read the conversion notes — they say where the engine used a default, clamped a value or ignored one. A narrow interval means precise for this model. It doesn't mean the model is right."
+   "text": "Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is. In short Read four rows of the table first: Fill rate , Lost sales (value) , Cost of resilience and Time to recover . Then use the charts to find the week in which it happened, and the supplier or plant behind it. A result always belongs to the last run. If you changed the scenario afterwards, run it again before you read."
   },
   {
    "id": "docs/reading-your-results#the-order",
    "source": "docs",
-   "title": "Reading your results — Start with the run record",
+   "title": "Reading your results — Read a result in four steps",
    "ref": "/docs/reading-your-results#the-order",
-   "text": "1 Run record status · versions · count ↓ → 2 Conversion notes defaults · clamping ↓ → 3 KPIs mean · interval · range ↓ → 4 Interpretation assumptions stated Read a result in this order. Each step can stop you before the next. 1 Open the finished run /simulation-lab › Results In Simulation Lab › Results , or the shared results panel in Policies › Run & Validate . 2 Confirm what it is Run record Status, completed replication count, the credibility badge, and the exact dataset, policy and scenario versions. A preliminary estimate can move as replications finish; a failed or cancelled run with some rows is not the experiment you asked for. 3 Read the notes before the numbers Engine conversion notes Notes can describe defaults, clamping, unsupported values or a target that couldn't be used. Write down anything that matters to your question. You should see a completed run, its versions, and no surprises in the notes. Read the evidence in this order Illustration. Ordinary application runs do not produce the library Resilience Index."
-  },
-  {
-   "id": "docs/reading-your-results#the-panels",
-   "source": "docs",
-   "title": "Reading your results — What each panel answers",
-   "ref": "/docs/reading-your-results#the-panels",
-   "text": "KPI summary Mean, confidence interval, standard deviation, range and count across replications. Rows follow the measures the engine actually returned; labels and directions come from the KPI catalog. A measure the engine didn't return is unavailable — never zero. Convergence plot Whether the running estimate has settled — the simulation's precision, not whether your demand, capacity or BOM are right. One replication cannot give an interval between replications. Replication & seed explorer The weekly trace. Find when the shock starts, whether stock delays its effect, and whether service recovers within the measured window. Inventory and capacity Materials and finished goods, read separately. Average inventory is a level averaged over the window, not a weekly sum. Utilization alone doesn't show whether capacity refused production; check the binding measures too. Per-item inspection Product or material detail, from an inspection run. A missing series isn't evidence of zero stock or zero demand. Utilization heatmap — removed The former panel depended on a per-node capacity_utilization series that the engine did not produce. Its removal does not mean capacity is unlimited. Use the returned aggregate capacity measures and binding indicators described above."
+   "text": "1 Check that it is a result Simulation Lab › your scenario › 4 Results Open Simulation Lab and look at the line at the top. You should see “Monte Carlo result · 3 replications” and the version of the engine. If you read “Failed”, “Cancelled” or “No progress” instead, go to What goes wrong . 2 Read the four numbers KPI summary across replications The table stands below the charts, so scroll down. How good is the service, what does the trouble cost, and how long does it last? KPIs explains every other row. 3 Find the week and the cause The charts above the table Weekly traces by replication shows when service dropped, and Capacity utilization › Suppliers shows who was too small. 4 Ask how sure it is The column ± 95% CI If two scenarios differ by less than this range, the difference may be chance. Then run more repeats ."
   },
   {
    "id": "docs/reading-your-results#worked-reading",
    "source": "docs",
-   "title": "Reading your results — Reading the tutorial result",
+   "title": "Reading your results — The results of the tutorial, read aloud",
    "ref": "/docs/reading-your-results#worked-reading",
-   "text": "The tutorial needs 100 boards and 200 housings a week. An 80% capacity cut takes S-BOARD from 150 to 30 a week. Opening stock and replenishment can delay the customer impact, so service won't drop the same week the event starts. Compare baseline against disruption to measure the shock. Compare the same disruption under two policy versions to measure the buffer. Read lost sales, service and cost together. The example's demand and lead times are fixed, so identical replications and a zero-width interval are expected here. Don't count a loss twice Cost of resilience already includes lost-sales cost, among its engine-defined parts. It isn't just the cash spent on extra stock."
+   "text": "The three runs of Your first project Row of the table Undisturbed Disruption 28 days of stock Fill rate 100% 95.96% 100% Lost sales €0 €12,600 €0 Cost of resilience €0 €12,600 €2,400 Time to recover – 5 weeks 0 weeks “If S-BOARD delivers 80% less for four weeks, we lose sales of €12,600, and it takes five weeks until our customer gets everything again. With 28 days of safety stock the customer notices nothing. Holding that stock costs €2,400 a year.” That is the whole result, in words a manager understands. The trouble reaches the customer two weeks later Second run of the tutorial: what the supplier can ship, what is left in stock, what the customer gets. The customer goes short two weeks later than the supplier. First the boards in stock are used up. From week 18 on, the plant can only use the 30 boards that arrived the week before. After the disruption it needs one more week until enough boards are there. Do not count a loss twice The cost of resilience of the disruption is the lost sales, and nothing else. The two rows show the same €12,600. Never add them up."
+  },
+  {
+   "id": "docs/reading-your-results#the-panels",
+   "source": "docs",
+   "title": "Reading your results — What each chart tells you",
+   "ref": "/docs/reading-your-results#the-panels",
+   "text": "From top to bottom. The dashed red line marks the end of the warm-up; what lies left of it does not count. Inventory over time How much is in stock each week, in money or in units. It adds all materials together, so a full warehouse can hide one missing part. In week 18 of the disruption the example has 570 pieces in stock, more than usual, and the plant still stands: 540 of them are housings. Capacity utilization How busy the plant or the suppliers were. The dashed line is what they could have done. Under Suppliers a table names every supplier that could not ship everything at once, and in how many weeks. A few such weeks are normal when you order in large lots. Convergence Whether you ran enough repeats. The line shows the average after each repeat, and it should become flat towards the right. Weekly traces by replication When it happened. Choose Fill rate , then one repeat or all of them. In the example the line drops to 30% in weeks 18, 19 and 20. KPI summary across replications All numbers. KPIs explains them row by row. Inventory explorer Each material on its own, week by week. It is empty after a normal run. Per-item time series tells you how to fill it."
   },
   {
    "id": "docs/reading-your-results#window",
    "source": "docs",
-   "title": "Reading your results — Know what's being measured",
+   "title": "Reading your results — Which weeks are measured",
    "ref": "/docs/reading-your-results#window",
-   "text": "Fill rate is fulfilled demand value divided by demand value in the measured window — value-weighted, so expensive products count for more. No demand means no fill rate. A missing recovery figure can mean recovery didn't happen inside the window. The engine separates the total horizon, the excluded warm-up and the measured window. A longer horizon doesn't always lengthen the measured part by the same amount — read the run-window summary, and check that the disruption and recovery both fall inside it. Warm-up excluded ↓ → Measured window KPIs computed here ↓ → Rest of horizon if any Only the measured window counts toward a KPI. Check that the disruption and recovery fall inside it."
+   "text": "Every number covers the measured weeks only, in the example the 52 weeks after a warm-up of 8. A disruption must begin and end inside them, and leave room to recover. Scenarios shows how to choose these weeks."
   },
   {
    "id": "docs/reading-your-results#trust",
    "source": "docs",
-   "title": "Reading your results — What a result can support",
+   "title": "Reading your results — What a result cannot tell you",
    "ref": "/docs/reading-your-results#trust",
-   "text": "A narrow interval is precision given the model. It says nothing about missing suppliers, wrong BOM quantities, uncertain forecasts or policy mapping errors. For a management conclusion, write down those assumptions, test plausible alternatives, and say where the conclusion changes. Resilience Index The engine's stress-battery library defines one; ordinary runs don't produce it. Don't infer a score from an empty field. The KPI reference has the formula and normalization. Next: controlled comparisons and verifiable exports . Keep the inputs and protocol with the result, not just a screenshot of a mean."
+   "text": "A narrow range means that chance plays no big part any more. It does not mean that your data is right. If a supplier is missing in your files, or a lead time is too short, you get a very exact wrong number. So before you use a result for a decision, write down what you assumed, change the most uncertain assumption and run again. If your conclusion stays the same, it is a good one. If it changes, say so. Known limits lists what the model leaves out in every project."
+  },
+  {
+   "id": "docs/reading-your-results#what-goes-wrong",
+   "source": "docs",
+   "title": "Reading your results — What goes wrong",
+   "ref": "/docs/reading-your-results#what-goes-wrong",
+   "text": "“Failed — … Not a result.” The run stopped, and the text between the dashes gives the reason. Often it is a response that cannot work with your data: see Recovery playbooks . Change the scenario and run again. “Running — 1 of 3 replications so far; figures are partial.” Wait until the stage says done . The averages still move with every repeat. “Cancelled — 1 of 3 replications ran before the cancel; not a result.” Somebody stopped the run. Start it again; do not use what is on the screen. “No progress for 12 min — …; the worker may have stopped.” The service that computes the runs does not answer. Open 3 Run , choose Cancel beside Latest run , and then run again. If the message comes back, tell your administrator. The numbers are the same as before my change You are looking at the old run. Nothing marks it when you change a disruption or a setting. The words older version appear only when your policies have changed. Run again. The disruption is there, and nothing happened Usually the stock covers it, or it lies outside the measured weeks. Disruptions lists the reasons. “Unchecked — the pre-run data check did not run …” The run started without looking for missing values, so some of them may have been replaced by standard values. Open 3 Run , wait for the check, and run again. “Series expired — re-run reproduces it …” The weekly values behind the charts are deleted 90 days after…"
+  },
+  {
+   "id": "docs/reading-your-results#related",
+   "source": "docs",
+   "title": "Reading your results — Next",
+   "ref": "/docs/reading-your-results#related",
+   "text": "Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Verifiable exports Download the data, the engine's inputs and the results of a run as Excel files, and check a number yourself. Utilization heatmap — removed Older versions had one more chart, a heatmap of the utilization of every node. It read a weekly capacity_utilization per node that the engine never writes, so it was always empty. The two rows and the chart on capacity take its place."
   },
   {
    "id": "docs/kpis-and-resilience-index",
    "source": "docs",
    "title": "KPIs & the Resilience Index",
    "ref": "/docs/kpis-and-resilience-index",
-   "text": "KPIs & the Resilience Index Every measure the engine reports, what it is for, and its unit."
+   "text": "KPIs & the Resilience Index Every row of the results table in plain words, in the order of the screen: what it counts, how to read it, and what the example project gives. In short Read four rows first: Fill rate , Lost sales (value) , Cost of resilience and Time to recover . The other rows explain them. Every number covers only the measured weeks and is the average over all repeats of the run. “not measured” is not zero and not an error. The text beside it says why there is no number."
   },
   {
    "id": "docs/kpis-and-resilience-index#how-to-read",
    "source": "docs",
-   "title": "KPIs & the Resilience Index — How to read this page",
+   "title": "KPIs & the Resilience Index — How to read a row",
    "ref": "/docs/kpis-and-resilience-index#how-to-read",
-   "text": "12 measures, from engine 0.8.3 . The definition under each one is the engine's own, read from its export rather than restated. The definitions below come from the committed engine registry export. Regeneration checks help keep the reference aligned; the run record identifies which engine actually produced your result."
+   "text": "The table is called KPI summary across replications . You find it in the Simulation Lab, stage 4 Results , below the charts. Mean The average over all repeats ( replications ). ± 95% CI How far the true average may lie from the mean. It is 0 in the example, because its demand never changes. See confidence ranges . Σ The usual distance of a single repeat from the mean, the standard deviation. The sign looks like a sum, but it is not one. Min, Max The lowest and the highest repeat. N How many repeats have a number for this row."
   },
   {
    "id": "docs/kpis-and-resilience-index#window-and-availability",
    "source": "docs",
-   "title": "KPIs & the Resilience Index — Window, units and availability",
+   "title": "KPIs & the Resilience Index — Which weeks count",
    "ref": "/docs/kpis-and-resilience-index#window-and-availability",
-   "text": "Ordinary run KPIs use the engine's analysis window after warm-up, not necessarily the whole requested horizon. Fill rate is fulfilled value divided by demand value; higher is better, and no demand produces an unavailable measure. Lost sales and resilience costs are monetary amounts; lower is generally better when the service comparison is held fixed. Inventory is averaged over the window. Utilization has no universally preferred direction. The registry also defines library measures that ordinary application runs do not emit. In particular, the Resilience Index below is calculated by the engine's stress-battery library, not the standard Results dashboard."
-  },
-  {
-   "id": "docs/kpis-and-resilience-index#index-formula",
-   "source": "docs",
-   "title": "KPIs & the Resilience Index — Resilience Index: formula and worked arithmetic",
-   "ref": "/docs/kpis-and-resilience-index#index-formula",
-   "text": "RI = 100 × [0.35(1 − L) + 0.25(1 − R) + 0.15S + 0.25(1 − C)]. L is service-loss area divided by window weeks; R is recovery weeks divided by window weeks; S is survival weeks divided by window weeks; C is resilience cost divided by clean-baseline revenue. Each normalized component is clipped to [0, 1]. The implementation guards the window denominator with at least 1 and revenue with at least 10⁻⁹. Illustrative arithmetic only: a 20-week window, service-loss area 2, recovery time 4, survival time 3 and cost 10 against clean revenue 100 give L=0.10, R=0.20, S=0.15 and C=0.10. The default weighted score is 76.25. These are invented teaching inputs, not a simulation result. Weights sum to one; their choice encodes priorities. Changing the window, clean baseline or weights changes the meaning of the score. Compare underlying measures alongside it. A near-zero clean revenue makes the guarded ratio numerically defined but economically difficult to interpret."
-  },
-  {
-   "id": "docs/kpis-and-resilience-index#three-as-regions",
-   "source": "docs",
-   "title": "KPIs & the Resilience Index — Three of them are shapes, not numbers",
-   "ref": "/docs/kpis-and-resilience-index#three-as-regions",
-   "text": "ttr_weeks , tts_weeks and service_loss_area are defined on the fill-rate trace itself. Reading their definitions as sentences is possible; seeing them is faster, and the three-week rule in particular does not read as load-bearing until you watch it disqualify a week. Three measures as regions Three of the engine's measures are regions on this picture rather than facts about a single week. The three-week rule is why the first week that looks fine is usually not the recovery."
+   "text": "Only the measured weeks. The weeks before them, the warm-up , are left out. In the example 52 weeks are measured. Money and lost units are totals over these weeks. Stock is the average of all weeks, and the backlog is that of the worst week. The lines “Example” below give the three runs of Your first project : undisturbed , with the disruption (S-BOARD delivers 80% less for four weeks), and the same disruption with 28 days of stock . All three are measured over the same weeks."
   },
   {
    "id": "docs/kpis-and-resilience-index#the-measures",
    "source": "docs",
-   "title": "KPIs & the Resilience Index — The measures",
+   "title": "KPIs & the Resilience Index — Service: did customers get what they ordered?",
    "ref": "/docs/kpis-and-resilience-index#the-measures",
-   "text": "fill_rate FR in % The headline service measure. Weighted by value, so missing an expensive product hurts more than missing a cheap one. The engine's definition Value-weighted served demand: Σ u_p·served_p / Σ u_p·D_p over the analysis window (Eq. 10); weekly FR[t] recorded in the trace. NOT MEASURED (NaN → null) when the window holds no demand — never a perfect 100%; a week with no demand keeps FR[t] = 1. lost_sales_value in € What the unserved demand was worth. The number a commercial reader will ask for first. The engine's definition Σ u_p · L_p over the window. cost_of_resilience C^res in € The engine-defined sum of resilience-cost components, including lost-sales cost. Review the components before treating it as extra cash expenditure. The engine's definition mat-SS holding + backup premiums + multi-sourcing premiums + expediting + overtime + lost sales + allocation labor + FG-SS holding (MTS) + backorder penalties (Eq. 23). delta_cost ΔC^res_i in % How much a strategy changed the cost of resilience, against the baseline. The engine's definition 1 − C^res_i / C^res_S0, CRN-paired per replication (Eq. 24-style); positive = cheaper than do-nothing. delta_revenue ΔR_i in % How much it changed revenue, against the baseline. Read with delta_cost, never alone. The engine's definition Σu_p(Q_i − Q_S0) / Σu_p(D − Q_S0), CRN-paired (Eq. 25-style); share of S0's lost revenue recover…"
+   "text": "Fill rate (α) The share of the ordered value that was delivered in the week it was ordered. A late delivery does not count, even if the customer accepts it. An expensive product weighs more than a cheap one. Example: undisturbed 100.00% · disruption 95.96% · with 28 days of stock 100.00% Revenue Price × units delivered, late deliveries included. If customers wait ( Backorder on), revenue can be complete although the fill rate is low. Example: undisturbed €312,000 · disruption €299,400 · with 28 days of stock €312,000 Demand (value) Price × units ordered, so the most you could sell. In the example 100 units × 52 weeks × €60. Example: €312,000 in all three runs Produced (value) Always the same number as Revenue . It is not the value of what the plant made. Example: undisturbed €312,000 · disruption €299,400 · with 28 days of stock €312,000 Lost sales (value) Price × units that customers ordered and never got ( lost sales ). Example: undisturbed €0 · disruption €12,600 · with 28 days of stock €0 Lost units The same in units. In the example 70 units are missing in each of three weeks. Example: undisturbed 0 · disruption 210 · with 28 days of stock 0 Lost inbound units Always 0 in the application. It does not show what a supplier failed to deliver. For that, look at the chart Capacity utilization › Suppliers . Example: 0 in all three runs Peak backlog (units) The most units that cu…"
+  },
+  {
+   "id": "docs/kpis-and-resilience-index#stock",
+   "source": "docs",
+   "title": "KPIs & the Resilience Index — Stock: how much lies in the warehouse?",
+   "ref": "/docs/kpis-and-resilience-index#stock",
+   "text": "Stock is counted at the end of every week. More of it is neither good nor bad: it costs money and it buys time. Average material inventory (value) What the materials in stock are worth on average, at their unit cost. Example: undisturbed €4,500 · disruption €4,425 · with 28 days of stock €15,940 Average finished-goods inventory (value) The same for finished products, valued at the cost of their materials. It is 0 for a product that is made to order , because it never goes into stock. Example: €0 in all three runs Average material inventory (units) The pieces of all materials added up, here boards and housings. Use it to compare two runs of the same project, not as a number of its own. Example: undisturbed 450 · disruption 455 · with 28 days of stock 1,621 Average finished-goods inventory (units) The pieces of all finished products added up. Example: 0 in all three runs Your own validation run shows 453 units and €4,529 instead of 450 and €4,500, because it starts to measure in another week."
+  },
+  {
+   "id": "docs/kpis-and-resilience-index#capacity",
+   "source": "docs",
+   "title": "KPIs & the Resilience Index — Capacity: was something too small?",
+   "ref": "/docs/kpis-and-resilience-index#capacity",
+   "text": "Plant capacity utilization What the plant made, as a share of what it could have made. In the example it makes 100 units a week and could make 150. Example: undisturbed 66.7% · disruption 64.0% · with 28 days of stock 66.7% Supplier capacity utilization The same for the suppliers. Only suppliers with a weekly capacity count. If none has one, the row says “not measured”. Example: undisturbed 67.3% · disruption 66.6% · with 28 days of stock 66.8% Products capacity held back For how many products the plant wanted to make more than it could, in at least one week. Example: 0 in all three runs Suppliers capacity held back How many suppliers could not ship everything at once, in at least one week. In the example this is normal, even without a disruption : the boards are ordered 300 at a time, every third week, and S-BOARD can ship 150 a week. It matters only when customers go short as well. Example: 2 in all three runs"
+  },
+  {
+   "id": "docs/kpis-and-resilience-index#cost",
+   "source": "docs",
+   "title": "KPIs & the Resilience Index — Cost of resilience",
+   "ref": "/docs/kpis-and-resilience-index#cost",
+   "text": "Cost of resilience What you pay to be prepared, plus the sales you lose because you were not ( cost of resilience ). It is the sum of the ten rows below it. Lost sales are already in it, so do not add them a second time. Example: undisturbed €0 · disruption €12,600 · with 28 days of stock €2,400 It is not your total cost The price of materials and production, and the holding cost of ordinary stock, are not in it. Neither are finished products that you keep in stock with FG policy : 500 finished control units, worth €15,000, add nothing. Look at Average finished-goods inventory before you call such a solution free."
+  },
+  {
+   "id": "docs/kpis-and-resilience-index#cost-parts",
+   "source": "docs",
+   "title": "KPIs & the Resilience Index — The ten parts of the cost",
+   "ref": "/docs/kpis-and-resilience-index#cost-parts",
+   "text": "In the example only two of them are ever above 0: the lost sales and the holding of the safety stock. Cost · safety-stock holding Holding the safety stock of the materials: its value × the holding cost per year. In the example 400 boards at €20 and 800 housings at €5 are worth €12,000, and 20% of that is €2,400. Example: undisturbed €0 · disruption €0 · with 28 days of stock €2,400 Cost · backup supplier premium What a Backup supplier charged more than the usual one. Cost · multi-sourcing premium What the other suppliers charged more, when a material is always bought from several ( Share on the supplier stage). Cost · expediting freight The extra freight for Expedite shipments . Cost · overtime capacity The extra pay for Overtime production . Cost · lost sales The same number as Lost sales (value) . Example: undisturbed €0 · disruption €12,600 · with 28 days of stock €0 Cost · allocation labour The planners’ time for Material reallocation . Cost · finished-goods safety stock An extra buffer of finished goods that only old policy versions still have. Cost · backorder penalty What waiting customers cost you: units × days of waiting × Backorder cost . If Backorder is on, the disruption of the example loses no sales and costs €10,640 here. Cost · supplier monitoring Always 0. It belongs to a policy that the application does not offer."
+  },
+  {
+   "id": "docs/kpis-and-resilience-index#three-as-regions",
+   "source": "docs",
+   "title": "KPIs & the Resilience Index — Recovery: how long did it hold, and how long did it hurt?",
+   "ref": "/docs/kpis-and-resilience-index#three-as-regions",
+   "text": "These rows appear only if the scenario has a disruption. “Normal” means at most 2 percentage points below the average before it began, and “stays there” means three weeks in a row. Time to recover (weeks) Weeks from the start of the disruption until service is back to normal and stays there ( time to recover ). 0.0 means that it never left normal. “never recovered inside the window” means that it was still not back at the end. Example: disruption 5.0 · with 28 days of stock 0.0 Time to survive (weeks) Weeks from the start of the disruption until service first drops ( time to survive ). A number, even a high one, means that customers noticed the trouble. “not measured”, with the note “never left the band (survived the whole window)”, is the best result: they did not. Example: disruption 2.0 · with 28 days of stock not measured Fill rate before the disruption The average weekly service from the first measured week to the start of the disruption. This is what counts as normal. Example: disruption 100.00% · with 28 days of stock 100.00% When a recovery counts Made-up weekly fill rates. Service counts as recovered from the first of three normal weeks in a row. If the disruption begins in the first measured week, there is nothing to compare with, and all three rows say “had no pre-disruption week to measure against”. Let the event start later."
+  },
+  {
+   "id": "docs/kpis-and-resilience-index#internal-names",
+   "source": "docs",
+   "title": "KPIs & the Resilience Index — Rows with an internal name",
+   "ref": "/docs/kpis-and-resilience-index#internal-names",
+   "text": "At the end of the table some rows carry the name that the engine uses. The dots stand for a code from your files. Shares are written as a decimal here: 0.960 is 96%. fill_rate_customer_… The fill rate of one customer. fill_rate_row_… The fill rate of one product at one customer. lost_units_row_… The units this customer ordered of this product and never got. backorder_cost_row_… What it cost to let this customer wait for this product. fill_rate_segment_… The fill rate of a group of customers. Only with an allocation rule and at least two customers. min_segment_fill_rate The lowest of these group values. demand_forecast_bias How far the plan was off in total. 0.05 means that you planned for 5% more than was ordered, −0.05 for 5% less. Only if demand is typed for each customer row. demand_forecast_mape How far the plan was off in an average week, up or down. 0.10 means 10%. mrp_late_receipt_weeks Only with MRP materials: the weeks in which an order was late, added up over all materials. material_shortage_weeks Only with MRP materials: the weeks in which the plant started less than it had planned. event_rep, model_rep Counters the engine uses itself. Ignore them. Rows that begin with Agents appear only with coordinating agents . They count what the agents did, for example how many messages they sent. They do not say whether it helped."
+  },
+  {
+   "id": "docs/kpis-and-resilience-index#index-formula",
+   "source": "docs",
+   "title": "KPIs & the Resilience Index — The Resilience Index, for researchers",
+   "ref": "/docs/kpis-and-resilience-index#index-formula",
+   "text": "No screen and no run of the application shows a Resilience Index. It is a score from 0 to 100 that belongs to the stress-test functions of the Python library scsim , where it sorts many stress tests into one list. RI = 100 × [0.35 × (1 − L) + 0.25 × (1 − R) + 0.15 × S + 0.25 × (1 − C)] The formula with the numbers of the example Part Disruption 28 days of stock L: service loss ÷ measured weeks 2.1 ÷ 52 0 R: time to recover ÷ measured weeks 5 ÷ 52 0 S: time to survive ÷ measured weeks 2 ÷ 52 1 C: cost of resilience ÷ revenue of the undisturbed run 12,600 ÷ 312,000 2,400 ÷ 312,000 Resilience Index 80.75 99.81 Service that never drops counts as S = 1, and service that never recovers as R = 1. Every part is kept between 0 and 1. Use it to sort, not to decide Two supply chains can reach the same score in opposite ways, one cheap and fragile, the other expensive and steady. The weights are a choice, and other weights change the order. State them, and show the four parts next to the score."
+  },
+  {
+   "id": "docs/kpis-and-resilience-index#library-measures",
+   "source": "docs",
+   "title": "KPIs & the Resilience Index — Other measures of the library",
+   "ref": "/docs/kpis-and-resilience-index#library-measures",
+   "text": "These, too, appear on no screen. The library compares runs that share the same random draws. service_loss_area Add up, over all weeks, how far the fill rate lies below that of the same run without the disruption. The result is in weeks of complete loss. In the example it is 3 weeks × 0.7 = 2.1. delta_cost How much cheaper a strategy is than doing nothing: 1 − its cost of resilience ÷ the cost of doing nothing. For the 28 days of stock that is 1 − 2,400 ÷ 12,600 = 81%. delta_revenue The share of the lost revenue that a strategy saves. For the 28 days of stock that is 100%. synergy_R / synergy_C What two strategies achieve together beyond the sum of what each achieves alone, on revenue ( synergy_R ) and on cost ( synergy_C ). Definitions for a methods section Fill rate : Σ price × units delivered in the week of the order ÷ Σ price × units ordered, over all measured weeks and customers. The screen adds an α, but it is a quantity-based measure, which most textbooks call β. Time to recover : the first week, counted from the start of the first disruption, from which the weekly fill rate stays within the band for three weeks (fewer at the end of the window). The band is the mean weekly fill rate before the disruption less 2 percentage points. Repeats without a value for time to recover or time to survive are left out of the mean, and the note under the row says how many ( censored ).…"
   },
   {
    "id": "docs/kpis-and-resilience-index#related",
    "source": "docs",
-   "title": "KPIs & the Resilience Index — Related",
+   "title": "KPIs & the Resilience Index — Next",
    "ref": "/docs/kpis-and-resilience-index#related",
-   "text": "Reading your results · Experiments & comparison · Stress tests · Per-item time series Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/per-item-time-series",
    "source": "docs",
    "title": "Per-item time series",
    "ref": "/docs/per-item-time-series",
-   "text": "Per-item time series Every material's and every finished good's stock, week by week, ranked by risk and downloadable to Excel — and the switch you have to throw before the run to get it. You have to ask for this before the run, and only a single-replication run can give it Per-item series are off by default and cannot be produced afterwards. A run that did not keep them has to be run again to get them — which costs time and nothing else, because the same seed reproduces the same world exactly. The switch is Inspection mode , on Policies → Run & validate → the Single tab. It is not in Simulation Lab, and it is not on the multi-run tab, because the engine only writes item series for a run with exactly one replication . Ask for it on a run with more and the request is dropped with a warning rather than honoured. Simulation Lab shows the explorer for such a run and, for any other, links to where one is started: a Lab scenario carries its own replication count, so the Lab cannot start one without writing a scenario."
-  },
-  {
-   "id": "docs/per-item-time-series#why",
-   "source": "docs",
-   "title": "Per-item time series — Why the weekly view is usually the finding",
-   "ref": "/docs/per-item-time-series#why",
-   "text": "An average tells you the level. A series tells you the shape, and the shape is what a decision is made about. A 94% fill rate can be 94% every week, or perfect for forty weeks and 40% for ten. The first is a chain running slightly short; the second is a chain that failed and recovered. They need different responses and the aggregate cannot distinguish them. The shape the average hides Same average, different businesses. The mean cannot tell them apart."
-  },
-  {
-   "id": "docs/per-item-time-series#the-measures",
-   "source": "docs",
-   "title": "Per-item time series — The 18 measures, and what each one is a count of",
-   "ref": "/docs/per-item-time-series#the-measures",
-   "text": "Every value is one week's worth , in the item's own units — pieces, kilograms, whatever the quantities in your files are in. Nothing here is a rate or a percentage, so a number is directly comparable with the volumes you uploaded. A material and a product carry different measures, because they are different halves of the chain: a material is something you hold and replenish, a product is something you promise and deliver. A material — 7 lines On hand on_hand How much you were holding at the end of that week. The line that hits zero is the stockout, and it is the last event rather than the first. In transit in_transit How much was ordered and not yet arrived. Read beside on hand: inventory falling while this stays flat means replenishment stopped, and inventory falling while this rises means it did not stop, it is just too slow. Orders placed orders How much you ordered that week. This is the policy speaking — it is the only one of the three that is a decision rather than a consequence, so it is where a policy change shows up first. MRP need (next lead time) mrp_need MRP on hand (after production) mrp_on_hand MRP on the way mrp_on_the_way MRP net mrp_net A product — 11 lines Demand demand How much was asked for that week. This is the draw the rest of the chain is answering, and on a stochastic demand model it is different on every seed. Projected demand (plan) projected_demand …"
-  },
-  {
-   "id": "docs/per-item-time-series#the-tables",
-   "source": "docs",
-   "title": "Per-item time series — The two tables, and how they are ranked",
-   "ref": "/docs/per-item-time-series#the-tables",
-   "text": "The explorer opens on Materials ; the switch beside it shows Finished goods . Each table has every item of the run, riskiest first, and leaves out the weeks before the warm-up ends. Materials : suppliers, average and minimum on hand, weeks at zero, the first week it ran out, average in transit, average use per week, minimum cover in weeks (minimum on hand over average use) and the total ordered. Ranked by weeks at zero, then by the thinnest cover — the order notebook 04 uses. Finished goods : fulfillment mode, average and minimum finished-goods stock, average target, weeks with no stock while demand was waiting, the first such week, weeks of cover, fill rate (everything delivered over everything demanded, so backlog served late counts), average backlog and lost units. Ranked by the largest shortfall — lost units plus average backlog — then by weeks out of stock, then by the lowest fill rate. That puts make-to-stock and make-to-order products on one scale. What the tables cannot say Use is derived, not measured. It is each product's production (units started) times its bill of materials, flattened through sub-assemblies. The engine consumes materials at production start, so it is the consumption it booked — but it is computed for this view, and so is minimum cover. A sub-assembly has no row. The engine holds stock per leaf material and per finished good; an intermediate compone…"
+   "text": "Per-item time series Which material or product runs short first: stock, orders and deliveries of every item, week by week. In short The results screen adds up the whole chain. The Inventory explorer shows every material and every finished good on its own, the riskiest first. It needs an inspection run: one repeat, without a disruption, started in Policies . Look at Min cover (wk) first. It says for how many weeks production can go on when a material stops arriving."
   },
   {
    "id": "docs/per-item-time-series#the-explorer",
    "source": "docs",
-   "title": "Per-item time series — Using the explorer",
+   "title": "Per-item time series — Open it",
    "ref": "/docs/per-item-time-series#the-explorer",
-   "text": "1 Run with Inspection mode on /policies → Run & validate → Single Set the seed you want — the series you get are that seed's world, and writing the number down is how you come back to the same one. The panel appears under the run once it finishes. 2 Choose materials or finished goods Two buttons, and two different tables. The header tells you how many of each this run has. The search box filters by id or name. 3 Tick the items you want to see Each ticked row draws its own chart below the table, in the order you ticked them, up to twelve at once. A material shows on hand and in transit with a marker on every week it ran out, and below it orders placed as bars with use as a line (and the MRP record, when it has one). A finished good shows its stock against its target with stockout markers, and below it demand, production and fulfillment with the backlog as an area, plus the plan's projected demand and planned production. 4 Download Excel For the selected items, or for all of them. The workbook opens with the run's reproducibility record — the dataset, policy, scenario, seed and engine that produced these numbers, and their limits — then the materials and products tables, one weekly sheet per selected item, and a long weekly sheet (week, kind, item, measure, value) for every item in the download. It needs the Export right on the project. 5 Read the chart against the warm-up line …"
+   "text": "1 Check the data Policies › D Run & validate › 1 Verification Choose Run checks . Without it the run does not start. 2 Start an inspection run 2 Run simulation › Single run Enter the seed and the weeks of your model, in the tutorial 42 and 65. Switch on Inspection mode and choose Run single . You should see The tutorial shows “fill 100.0% ±0.0 · €312,000 · 1 replication”, and below it Inventory explorer (inspection run) . 3 Choose what you want to see Switch between Materials and Finished goods . Click the rows that interest you. Each gets its own chart, up to twelve at once. 4 Take it along Download Excel gives you both tables, one sheet for each chosen row, and every value week by week. You need the right to export in this project. Later you find the same view in the Simulation Lab : select Policy validation (auto) , open 4 Results and scroll to the end."
+  },
+  {
+   "id": "docs/per-item-time-series#the-tables",
+   "source": "docs",
+   "title": "Per-item time series — Read the table",
+   "ref": "/docs/per-item-time-series#the-tables",
+   "text": "This is the tutorial, first without safety stock and then with 28 days. Production uses 100 boards and 200 housings a week. Material Min on hand Min cover (wk) Control board 100 1 Housing 200 1 Control board, 28 days 500 5 Housing, 28 days 1,000 5 Without safety stock, some weeks end with boards for only one more week. The disruption of the tutorial takes four weeks, so the boards run short. With 28 days, even the worst week leaves boards for five weeks, and the same disruption costs no order. Avg on hand, Min on hand The average and the lowest stock at the end of a week. Weeks at zero, First stockout How many weeks ended without any stock, and the first of them. A 0 here does not mean that there was always enough: the stock is counted after the week's arrivals ( example ). Avg in transit What suppliers had shipped and what had not arrived yet. With a lead time of one week it is always 0. Avg use / wk (derived) What production took from stock. It is calculated from the units started and the bill of materials. Min cover (wk) The lowest stock divided by the average use. Ordered Everything ordered in the weeks that count. Finished goods Stock, stock target and cover appear for products that are made to stock. A product made to order shows “not stocked (make-to-order)”. Fill rate here also counts orders that were delivered late, so it can be higher than the fill rate in the result…"
+  },
+  {
+   "id": "docs/per-item-time-series#why",
+   "source": "docs",
+   "title": "Per-item time series — Why week by week",
+   "ref": "/docs/per-item-time-series#why",
+   "text": "An average hides the bad weeks. The disruption in the tutorial ends with a fill rate of 96%. That is not a chain that is always a little short. It is a chain that delivers everything in 49 weeks and almost nothing in three. Two years with a fill rate of 96% Both deliver 96% of the year's orders. B is the disruption of the tutorial."
   },
   {
    "id": "docs/per-item-time-series#reading-one",
    "source": "docs",
-   "title": "Per-item time series — Reading one",
+   "title": "Per-item time series — Find the cause in the charts",
    "ref": "/docs/per-item-time-series#reading-one",
-   "text": "Start at the week the aggregate went wrong and read backwards. A stockout is the last event in a sequence — on-hand falling, in-transit not arriving, demand unchanged — and the useful question is which of those moved first. A material's two charts share their weeks on purpose. If on-hand is falling while orders placed are flat, the policy is not reacting; if orders are rising and in-transit is not, the supply is not answering. Those are different problems with different fixes, and the charts distinguish them at a glance in a way the KPIs never can. A material the disruption did not touch, used less: production stopped for want of another one. One seed, one world — there is nothing here to average An inspection run is one replication . The chart is one possible world, not the expected one, and a spike in it may be that seed rather than your chain. You cannot check it against the other seeds on this screen, because this run has none. The way to tell them apart is to change the seed and run inspection again. If the spike moves, it was the seed; if it stays in the same week, it is structural. Seeds, replications & confidence is why one run is never the answer on its own. An inspection run that could not store its series fails rather than reporting green The series are the entire point of asking for one, so a run whose item rows fail to persist is marked failed — not completed with…"
+   "text": "The stock falls, and nothing is ordered The policy waits too long. Raise the safety stock or choose another type: Inventory . Something is ordered, but the stock does not rise The supplier cannot ship that much. An order that waits at the supplier is in none of the lines, not even in In transit. One material piles up while another is at its lowest The plant is waiting for the other one. More of the first does not help. Production is lower than Planned production A material was missing. Planned production is lower than Demand The plant has too little capacity, or finished stock covers the rest: How much is built ."
+  },
+  {
+   "id": "docs/per-item-time-series#with-a-disruption",
+   "source": "docs",
+   "title": "Per-item time series — With a disruption",
+   "ref": "/docs/per-item-time-series#with-a-disruption",
+   "text": "The application has no screen for this, because its inspection runs never contain a disruption. The notebook 04 · Component inventory does it: open Developer API , tab Notebook . It follows the materials you choose with and without a failing supplier. This is what happens in the tutorial, where the board supplier can ship only 30 instead of 150 a week from week 16 to 19: Stock at the end of the week, and control units built Week Boards Housings Built 16 100 200 100 17 30 300 100 18 30 540 30 19 30 480 30 20 150 420 30 21 110 220 100 The customer notices nothing for two weeks, because the stock of boards is used up first. In weeks 18 to 20 the plant builds only as many units as boards arrive. The housings pile up. The boards never show 0, although they are what is missing. Each week the 30 that arrive are still there at the end of the week, and are used up in the next."
+  },
+  {
+   "id": "docs/per-item-time-series#the-measures",
+   "source": "docs",
+   "title": "Per-item time series — Every line explained",
+   "ref": "/docs/per-item-time-series#the-measures",
+   "text": "All values are quantities in the unit of your files, one per week. Stocks, goods in transit and open orders are counted at the end of the week, so never add them up over several weeks. The workbook holds all of these lines, the charts most of them. A material On hand Stock at the end of the week, after that week's arrivals. In transit On the road at the end of the week. It counts what the supplier has shipped. An order that still waits at a full supplier is not in it, and goods that take only one week never show up. Orders placed What was ordered that week, already raised to the minimum order quantity. A material planned with MRP MRP need (next lead time) What production will need until an order placed now can arrive. MRP on hand (after production) The stock that MRP counts on, after that week's production. MRP on the way What is ordered and has not arrived. MRP net The need plus the safety stock, less the two lines before. Above 0, MRP orders this quantity. A finished good Demand What the customers ordered that week. Production What the plant started to build. Fulfillment What was delivered, including orders from earlier weeks. Backlog Orders still open at the end of the week. Lost units Orders that were given up. FG on hand Finished stock at the end of the week. FG target The finished stock the plan wants to have next week. The production plan of a finished good Projected de…"
+  },
+  {
+   "id": "docs/per-item-time-series#what-goes-wrong",
+   "source": "docs",
+   "title": "Per-item time series — What goes wrong",
+   "ref": "/docs/per-item-time-series#what-goes-wrong",
+   "text": "An inspection run becomes the last result of your model Afterwards Policy validation (auto) is missing as a baseline in 5 Compare . How to get a baseline back: Experiments and comparison . “this run has none. Every material's and finished good's stock week by week comes from an inspection run …” The run you are looking at was not an inspection run. The values cannot be added afterwards. Start an inspection run as described above. The averages in Policies and in the Simulation Lab are not the same Both leave out the first weeks, but not the same number: Policies uses the warm-up of your model, the Lab the one that this run found by itself. In the tutorial these are 8 weeks and 0 weeks. The run is the same. A sub-assembly is missing It has no stock of its own in the simulation. Its materials are in the list. The view is empty, although it was filled some months ago Weekly values are kept for 90 days. The averages stay. To keep the weeks as well, choose Keep series above the results in the Simulation Lab in time, or download the workbook. “per-item series failed to persist …” The weekly values could not be stored, so the run counts as failed. Start it again. If the message comes back, tell your administrator."
   },
   {
    "id": "docs/per-item-time-series#related",
    "source": "docs",
-   "title": "Per-item time series — Related",
+   "title": "Per-item time series — Next",
    "ref": "/docs/per-item-time-series#related",
-   "text": "Reading your results is the layer above this one · KPIs & the Resilience Index is what these series are summarised into · Seeds, replications & confidence is why one seed is not an answer · Verifiable exports ships the series as a weeks-by-seeds sheet · Model validation is how the warm-up line got where it is. Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Supplier stage Where each material comes from, when it is ordered and how much stock you keep. One row per supplier and material. Disruptions A disruption is something that goes wrong in a run: a supplier or your plant delivers late, or less, for some weeks."
   },
   {
    "id": "docs/performance-and-caching",
    "source": "docs",
    "title": "Performance & caching",
    "ref": "/docs/performance-and-caching",
-   "text": "Performance & caching Why a second run is faster, and when the answer is recomputed instead."
-  },
-  {
-   "id": "docs/performance-and-caching#the-rule",
-   "source": "docs",
-   "title": "Performance & caching — The rule that decides a reuse",
-   "ref": "/docs/performance-and-caching#the-rule",
-   "text": "An answer is reused when it was computed from the same data, with the same parameters, by the same version of the code. Not when it is recent. That is the whole design, and it is the opposite of the usual one. A cache keyed on freshness is a bet: probably nothing has changed in the last hour . This is keyed on identity — two requests carrying the same three things are asking the same question, so answering from the store is not an optimisation with a risk attached, it is the same answer. The consequence a user feels: change your data and the next request recomputes, every time, without you having to remember to clear anything. Change nothing and it returns immediately, however long ago it was computed. A result you are shown always knows what it was computed from Because reuse is keyed on identity, every stored answer carries the identity it was keyed on — which data, which parameters, which code version. That is what lets the Data Trust Report sort a project's computed rows into current, out of date, and we cannot tell . In practice the store is empty, and that is worth knowing The mechanism is shipped and correct. What has not happened is that anybody has run an analysis since it shipped — so every computed row that exists predates it and carries no identity at all, and none of them can be reused. The first analysis you run fills it in for the rows it writes. Until then, eve…"
+   "text": "Performance & caching What makes a run slow, when a stored result is used again, and how large a project may be. In short Repeats and weeks decide how long a run takes. Twice as many take about twice as long. If you ask for exactly the same run again, the application offers the stored result. It compares what goes into the run, not how old the result is. If something that matters has changed, it calculates again."
   },
   {
    "id": "docs/performance-and-caching#why-a-run-is-slow",
    "source": "docs",
-   "title": "Performance & caching — Why a particular run is slow",
+   "title": "Performance & caching — What makes a run slow",
    "ref": "/docs/performance-and-caching#why-a-run-is-slow",
-   "text": "The simulation cost scales with the size of your chain, the length of the window and the number of replications — and only the last of those is free to change. Halving replications halves the time and widens every interval, which is a trade to make deliberately rather than to discover. Replications are independent, so they parallelise; a single replication does not, and is deterministic for that reason. A run that is slow because the model is large will not get faster on a bigger machine per replication — it gets faster because more of them run at once. Uploading a large network is one recomputation, not one per row Loading a deep-tier graph used to trigger a full recomputation of the whole graph for every row inserted — thousands of identical requests, none of which could reuse another because each one saw a slightly different graph. That is fixed: a bulk load is one statement and triggers one recomputation."
+   "text": "The tutorial is calculated within a few seconds. These things add to that: Repeats They are calculated one after the other. 40 repeats take about four times as long as 10. Weeks 130 weeks take about twice as long as 65. Size A chain with 500 materials takes about 20 times as long as the tutorial with its two. Automatic warm-up The engine first makes up to 10 extra repeats to find the warm-up . A warm-up that you type yourself saves them. Waiting The runs of one project are calculated one after the other. The first run after a quiet time also waits until the service has started. So try things out with 10 repeats, and use more only for the runs that you decide on."
+  },
+  {
+   "id": "docs/performance-and-caching#the-rule",
+   "source": "docs",
+   "title": "Performance & caching — When a stored result is used again",
+   "ref": "/docs/performance-and-caching#the-rule",
+   "text": "Before it calculates, the application looks for a finished run of the same scenario that is identical. It then asks: “Identical results already exist from … (3 replication(s), engine …). OK — reuse the stored results (no recompute). Cancel — re-run the simulation from scratch.” Choose OK . A second calculation gives the same numbers. On a phone the two buttons are called Reuse results and Re-run . This must be the same All settings of the scenario (weeks, warm-up, repeats, seed, disruptions, responses), the content of the policies, the data that a run reads, and the version of the engine. This may be different The name and the description of the scenario, and your deep-tier network , because a run does not read it. A copy of a scenario counts as another scenario. Its first run is always calculated, even if nothing was changed."
+  },
+  {
+   "id": "docs/performance-and-caching#networks",
+   "source": "docs",
+   "title": "Performance & caching — What each change affects",
+   "ref": "/docs/performance-and-caching#networks",
+   "text": "The measures on the network pages are stored in the same way. Each page depends only on the data it shows: You change Out of date A price, a stock level, a capacity Runs A bill of materials, a volume per week Runs, Product-Level, Process-Level The deep-tier network Firm-Level A policy or a setting of a scenario Runs “Out of date” does not mean lost. The old result stays, and the next request calculates a new one."
+  },
+  {
+   "id": "docs/performance-and-caching#how-large",
+   "source": "docs",
+   "title": "Performance & caching — How large a project may be",
+   "ref": "/docs/performance-and-caching#how-large",
+   "text": "A run can hold at most: 500 suppliers 5,000 materials 500 finished goods 10,000 customers Every row in your lists counts, also a supplier that delivers nothing. The upload accepts more, and no check warns you, but the run then fails."
+  },
+  {
+   "id": "docs/performance-and-caching#what-goes-wrong",
+   "source": "docs",
+   "title": "Performance & caching — What goes wrong",
+   "ref": "/docs/performance-and-caching#what-goes-wrong",
+   "text": "“1 validation error for Network … List should have at most 500 items” The project is too large for a run. The line before it names the list, for example suppliers. Make a second project with only the part of the chain that you want to examine. I changed something, and the result is still the same A result belongs to the last run and does not change by itself. Run the scenario again. If the numbers then stay the same, your change has no effect on this chain, or a run does not read it: what reaches the engine . “… is already running with identical inputs — showing that run” Someone in your project has started exactly this run. You see its progress and get the same result."
   },
   {
    "id": "docs/performance-and-caching#related",
    "source": "docs",
-   "title": "Performance & caching — Related",
+   "title": "Performance & caching — Next",
    "ref": "/docs/performance-and-caching#related",
-   "text": "Dataset Versions · Network science metrics · Seeds, replications & confidence · Data Trust Report Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Seeds, replications & confidence Your demand is never the same twice, so a run is repeated. This page shows how to read the ± behind a result, and how many repeats you need. Simulation Lab — running an experiment Here you try out what could go wrong: copy your model, change one thing, run it, and compare."
   },
   {
    "id": "docs/reports-and-files",
    "source": "docs",
    "title": "Reports & files",
    "ref": "/docs/reports-and-files",
-   "text": "Reports & files Rendered reports, who can open them, how long they last, and what they are worth later."
+   "text": "Reports & files What you can send to others today, how a report file is made, who can open it and how long it lasts. In short A report is a PDF or Excel file that the assistant puts together from your data and your runs, after you have approved it. This is switched off at the moment. The assistant cannot make report files. A report explains. If somebody has to check your numbers, send an export ."
+  },
+  {
+   "id": "docs/reports-and-files#send-today",
+   "source": "docs",
+   "title": "Reports & files — What you can send today",
+   "ref": "/docs/reports-and-files#send-today",
+   "text": "The numbers of a run As a workbook that also says which data, policies and settings they come from: Verifiable exports . Every material week by week Download Excel in the Inventory explorer . What is measured in your data and what is assumed Download JSON in the data trust report . A summary in words Ask the assistant , for example “Summarize the last run”. The answer appears in the chat and is not a file. Compare its numbers with the results before you pass them on."
   },
   {
    "id": "docs/reports-and-files#what-a-report-is",
    "source": "docs",
-   "title": "Reports & files — What a rendered report is, and where it comes from",
+   "title": "Reports & files — How a report is made",
    "ref": "/docs/reports-and-files#what-a-report-is",
-   "text": "A report is produced by the assistant, from a proposal you approved — not by a button on a results screen. You ask the project assistant for a decision report. It proposes one: a title, a template and a list of sections. Nothing is rendered until you approve that proposal, and what is rendered is exactly what you approved. Plans and proposals is that review step. At render time every section is resolved against live data — the runs and readings it cites, as they are now. A report is therefore current at the moment it is rendered rather than at the moment it was proposed, and a section citing a run that has since been deleted makes the render fail rather than quietly drop the section."
+   "text": "This is how it works as soon as reports are switched on again: 1 Ask for it Project Intelligence Write for example “Generate a risk-posture report for this project”. Reports about your data need no run. Reports about results need a finished run. 2 Read the card and approve it The assistant shows a card with the title and the parts of the report. Nothing is made before you choose Approve . The numbers are read at that moment. 3 Download the file My files, on the left Choose Keep if you need it for longer than two weeks."
   },
   {
    "id": "docs/reports-and-files#formats",
    "source": "docs",
-   "title": "Reports & files — What you get",
+   "title": "Reports & files — PDF or Excel",
    "ref": "/docs/reports-and-files#formats",
-   "text": "Three choices, and two of them give you two files. XLSX only The data pack: one sheet per section, numbers and narrative as cells. This is what you want if the report is going to be worked on rather than read. PDF — which always brings the XLSX too Ask for a PDF and you get two files, the document and the data pack behind it. That is deliberate and it is the same principle as the verifiable workbooks: a rendered document never circulates without the numbers it was made from. Asking for “both” gives you the same two files. The PDF drops characters the XLSX keeps The PDF is written with the standard Latin-1 fonts. Em dashes, curly quotes and ellipses are converted to plain equivalents, and anything outside Latin-1 — Greek, Cyrillic, Chinese, most accented non-European characters — is replaced. So a product or supplier id in a non-Latin script reads correctly in the XLSX and is mangled in the PDF. If your item names are not Latin-1, circulate the XLSX."
+   "text": "With a PDF you always get the Excel file with the same numbers as well. The first sheet of the Excel file, Overview , says for each part whether it is “computed from your data” or “AI-drafted — verify”. Check the second kind yourself. A PDF cannot show every character. €, š, ł, ő and all Greek, Cyrillic and Chinese letters become “?”. The Excel file shows them."
   },
   {
    "id": "docs/reports-and-files#who-can-open-it",
    "source": "docs",
-   "title": "Reports & files — Who can open it",
+   "title": "Reports & files — Who can open a file",
    "ref": "/docs/reports-and-files#who-can-open-it",
-   "text": "A file belongs to the person who created it. Your colleagues cannot see it, even on a project you share. user_files is read under one rule — the row's owner — plus a super-admin rule for platform operations. Project membership does not grant access to a file, and there is no sharing control. To give somebody a report, you send them the file. Downloading is the only way out, and it goes through a server action that checks the file is yours and then mints a link good for one hour . The storage bucket is not public and there are no permanent URLs — a link you pasted into a chat yesterday does not work today."
+   "text": "Only you. Your colleagues do not see your files, not even in a project you share, and there is no button to share them. Download the file and send it. The administrators of the platform can open every file."
   },
   {
    "id": "docs/reports-and-files#how-long",
    "source": "docs",
    "title": "Reports & files — How long a file lasts",
    "ref": "/docs/reports-and-files#how-long",
-   "text": "1 Fourteen days, by default Every rendered file expires 14 days after it is created. The sweep deletes the row and the stored object together, so an expired file is gone rather than orphaned. 2 Mark it Keep to stop the clock A retained file is never swept. This is the one action that decides whether a report exists in three weeks, and it costs one click at the time you make it. 3 500 MB of retained files per person The cap is on what you keep, not on what you render, and it is enforced when you press Keep — so you are told at that moment rather than losing something later. An expired file stops appearing in your list before it is physically swept, so the list never shows you something you can no longer download. A report is not a verifiable export A rendered report shows results. The three verifiable workbooks show results and the inputs and fingerprints they were computed from , which is what lets somebody else check them. Send a report to explain. Send the workbooks to be believed. The whole file workspace is a deployment switch Reports, the file list and downloads exist only where the file workspace is turned on for the deployment. Where it is off, the assistant cannot store a report and every download answers with a service-unavailable message rather than a broken page. If you cannot find the file list at all, that is the likeliest reason, and it is an administrator's sett…"
+   "text": "A file is deleted after 14 days. Keep stops that. You can keep up to 500 MB. A download link works for one hour. A link that you sent somebody yesterday no longer works. A file does not change any more Once a file is on somebody's computer, nothing marks it as out of date when your data changes. Write the date and the run into your message."
+  },
+  {
+   "id": "docs/reports-and-files#what-goes-wrong",
+   "source": "docs",
+   "title": "Reports & files — What goes wrong",
+   "ref": "/docs/reports-and-files#what-goes-wrong",
+   "text": "The assistant answers with text and shows no card Reports are switched off at the moment. Use one of the files above. “Nothing here yet — approved reports land here.” You have made no report, or your files were deleted after 14 days. There is no My files Your account may not use reports. An administrator can change that. “the cited run … no longer exists as a completed run in this project” The run was deleted after the card was written. Ask for a new report."
   },
   {
    "id": "docs/reports-and-files#related",
    "source": "docs",
-   "title": "Reports & files — Related",
+   "title": "Reports & files — Next",
    "ref": "/docs/reports-and-files#related",
-   "text": "Verifiable exports is the artifact to send when somebody has to check you · Plans and proposals is the approval a render needs · Exporting and deleting your data · Who can see your data is the rest of the access picture · Reading your results is what a report is made of. Your files are listed in Project Intelligence , beside the assistant that produced them. Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "The files are listed in Project Intelligence . Verifiable exports Download the data, the engine's inputs and the results of a run as Excel files, and check a number yourself. The AI assistant What it can see and what it can do."
   },
   {
    "id": "docs/verifiable-exports",
    "source": "docs",
    "title": "Verifiable exports",
    "ref": "/docs/verifiable-exports",
-   "text": "Verifiable exports Three workbooks that let someone check your model without access to this software."
-  },
-  {
-   "id": "docs/verifiable-exports#the-idea",
-   "source": "docs",
-   "title": "Verifiable exports — What makes an export verifiable",
-   "ref": "/docs/verifiable-exports#the-idea",
-   "text": "It carries what it was computed from, not only what was computed. A spreadsheet of results is a claim. A spreadsheet of results, plus the exact inputs, plus the fingerprint tying the two together, is something a reviewer can check — by recomputing the fingerprint, by reading the inputs, or by rerunning the model elsewhere. That is the whole difference, and it is why there are three files rather than one: they answer what did you decide , what did you decide it on , and what came out ."
-  },
-  {
-   "id": "docs/verifiable-exports#the-three",
-   "source": "docs",
-   "title": "Verifiable exports — The three workbooks",
-   "ref": "/docs/verifiable-exports#the-three",
-   "text": "Policy snapshot The saved policy version: every family, every override, every cell. Stamped with: the policy fingerprint What makes it checkable: Under every value row sits a provenance row grading the cell — set (differs from the schema default), equal to the schema default, override, or inherited. So a reader can tell a decision you made from a default you never touched. And what it admits: Storage cannot distinguish “never touched” from “deliberately set to the default value”, and the export says so rather than picking one. Dataset The exact canonical rows the dataset fingerprint was computed over, one sheet per table the engine reads. Stamped with: the dataset fingerprint What makes it checkable: Not “the rows as they are now” — the rows as they were when the version was frozen, taken from the snapshot itself. Someone can recompute the fingerprint from the sheets and get the same value. And what it admits: A sheet the fingerprint does not cover would be a sheet a reader would wrongly believe was verified, so the workbook carries the snapshot and not a fresh query. Run results Per-run metadata, aggregate KPIs with confidence intervals, one row per seed, and a weeks-by-seeds sheet per stored series. Stamped with: the run's own provenance What makes it checkable: The per-seed sheet is what makes the confidence interval checkable: a reader can recompute the spread rather than …"
+   "text": "Verifiable exports Download the data, the engine's inputs and the results of a run as Excel files, and check a number yourself. In short Three Excel files let somebody check your result without an account: what went in, what the engine made of it, and what came out. All three are under Policies › History . The files carry a code for the data. The same code in two files means the same data."
   },
   {
    "id": "docs/verifiable-exports#where",
    "source": "docs",
-   "title": "Verifiable exports — Where to get them",
+   "title": "Verifiable exports — Download the files",
    "ref": "/docs/verifiable-exports#where",
-   "text": "From the policy screen at /policies , against a saved policy version . A version is required rather than optional: an export of unsaved decisions would carry a fingerprint over something nobody could return to."
+   "text": "1 Open the history Policies › History (on a phone: Version history) The panel Model version history opens. The box Verifiable exports is at the top, your saved versions are below it. 2 The results Open the list “Pick a completed run…”. It shows the scenario, the time and the number of repeats of your last 25 runs. Choose one, then Export results . You should see “Run results exported”, and a file run-results-….xlsx. 3 The data Choose Export dataset (graph_hash-stamped) . This takes the data of today , so export it before you upload something new. You should see “Dataset exported (graph_hash 359bbc07…)”. The file name ends with the same eight characters. 4 What the engine received Choose Export beside the policy version your run used. The first time your browser loads the engine, which takes about 20 seconds. You should see “Exported: exactly what the engine receives for this version”, and a file simulation-input-….xlsx."
+  },
+  {
+   "id": "docs/verifiable-exports#the-three",
+   "source": "docs",
+   "title": "Verifiable exports — What is in them",
+   "ref": "/docs/verifiable-exports#the-three",
+   "text": "Results (run-results-….xlsx) run_meta says which data, policies, scenario and engine the run used. aggregate_kpis has the averages, replication_kpis one row per repeat, and each series_… sheet one row per week. The last sheet is the reproducibility record . Data (dataset-….xlsx) One sheet per input table. _provenance says which uploaded file and which line each row came from. _meta has the code of the data. What the engine received (simulation-input-….xlsx) The inputs and policies after all rules have been applied, with units. Open the sheet Where values came from to see which numbers are yours and which are a default, and Mapping notes for everything the engine replaced. Before you send the files outside your company The sheet _provenance contains the email address of everybody who uploaded a file. The policy file names the person who saved the version."
+  },
+  {
+   "id": "docs/verifiable-exports#the-idea",
+   "source": "docs",
+   "title": "Verifiable exports — Check a result yourself",
+   "ref": "/docs/verifiable-exports#the-idea",
+   "text": "Try it with the run Board disruption of the tutorial . The run counts weeks 8 to 59. In the weekly sheets these are rows 10 to 61. Revenue Open the sheet series_revenue_value and type =SUM(B10:B61) in a free cell. You get 299,400. Fill rate Sheet series_fill_rate , =AVERAGE(B10:B61) . You get 0.9596, which is 95.96%. Average material inventory (value) Sheet series_on_hand_value , =AVERAGE(B10:B61) . You get 4,425. Column B is the first repeat, so you find the same three numbers in the first row of replication_kpis , under revenue , fill_rate and avg_on_hand_value . The average of all its rows is the number in aggregate_kpis . The same data? graph_hash (SHA-256) must be equal in run_meta of the results and in _meta of the data. Your fill rate differs? The simple average is only right when the demand is the same every week. Use the revenue for the check."
+  },
+  {
+   "id": "docs/verifiable-exports#what-goes-wrong",
+   "source": "docs",
+   "title": "Verifiable exports — What goes wrong",
+   "ref": "/docs/verifiable-exports#what-goes-wrong",
+   "text": "The code of the data is not the one in the results Your data changed after the run. Use Export beside the policy version instead: it takes the data of the last run with that version. The Python library can read any older version of the data. The disruption in run_meta is not the one I simulated run_meta shows the scenario as it is today. If you changed the scenario after the run, the file has the new settings and the old results. Export right after the run, and make changes in a copy (⧉) of the scenario. My run is not in the list The list has the last 25 finished runs of the project. For an older run use export_run_workbook in the Python library. “Could not export this version: Failed to fetch dynamically imported module …” Your browser could not load the engine. Many company networks block its address. Ask your IT to allow cdn.jsdelivr.net . The other two files do not need it. The sheets series_… are missing Weekly values are normally deleted after 90 days. Repeat the run, or choose Keep series on the Results screen next time. A column I uploaded is not in the data file The data file leaves out production lead times, stock rules of finished goods, varying lead times, demand per customer and product, and forecasts. All of them are in the simulation input file. The buttons are grey A line above them says that Export is not enabled for you. An administrator can change that."
   },
   {
    "id": "docs/verifiable-exports#related",
    "source": "docs",
-   "title": "Verifiable exports — Related",
+   "title": "Verifiable exports — Next",
    "ref": "/docs/verifiable-exports#related",
-   "text": "Dataset Versions · Reproducibility record · Reading your results · Exporting and deleting your data Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "The exports are on the Policies screen. Reproducibility record The list of everything a result depends on, and how somebody else repeats the run from it. Exporting and deleting your data Download your data, delete a project or one table, and know what stays after a deletion."
   },
   {
    "id": "docs/reproducibility-record",
    "source": "docs",
    "title": "Reproducibility record",
    "ref": "/docs/reproducibility-record",
-   "text": "Reproducibility record The stamp that lets someone else rerun exactly what you ran — and what is honestly in place today."
+   "text": "Reproducibility record The list of everything a result depends on, and how somebody else repeats the run from it. In short The last sheet of the results file lists what a result depends on: data, policies, scenario, random numbers and engine. Somebody who uses the same five gets exactly the same numbers. Its first lines say “NOT reproducible” at the moment. That is a fault of the application, not of your run."
+  },
+  {
+   "id": "docs/reproducibility-record#where",
+   "source": "docs",
+   "title": "Reproducibility record — Where to find it",
+   "ref": "/docs/reproducibility-record#where",
+   "text": "Download the results of a run as described in Verifiable exports and open the sheet reproducibility . The workbook of the Inventory explorer has the same list on its first sheet."
   },
   {
    "id": "docs/reproducibility-record#what-it-would-be",
    "source": "docs",
-   "title": "Reproducibility record — What a reproducibility record is",
+   "title": "Reproducibility record — What it lists",
    "ref": "/docs/reproducibility-record#what-it-would-be",
-   "text": "Four things, bound to one result: the data it ran on, the decisions it ran under, the scenario it ran in, and the version of the engine that ran it. With all four, a figure can be handed to somebody else and recreated. With any one missing, it cannot — a number reproduced against different data is a different number that happens to look the same. This record does not exist yet, and this page will not pretend it does The single artifact binding all four is not built. It is the next substantial piece of work in this area, and until it lands the honest statement is that a result is reproducible in pieces rather than as a record . What you can do today: export all three verifiable workbooks for the same run. Between them they carry the dataset fingerprint, the policy fingerprint and the run's own metadata, and a reader can confirm the three belong together. That is most of the record, assembled by hand, with nothing checking that you assembled it completely. One conclusion already has all four, and it is the exception worth knowing. A model-validation card records the dataset, the policy set, the scenario and the engine build it was reached under — each by identity and by fingerprint — and names the run that was its evidence. So a validated model IS reproducible today. What is missing is the same binding on an ordinary figure."
+   "text": "These are the entries that decide the numbers, with the values of the tutorial's run “Board disruption”. Dataset hash 359bbc07… . A code calculated from your data. Change one number and the code is another one. Policy hash 1cdf6219… . The same for all policy settings. Root seed 1 . The start of the random numbers . Disruption schedule 1 event(s) and a code. The event itself is in the sheet run_meta . Engine version (worker) scsim-0.8.3+e04ac1c45198 . Another version can give other numbers. See Engine versions . Below them are the analyses that had been run for the project, and the known limits of the numbers."
   },
   {
-   "id": "docs/reproducibility-record#the-stamps-that-do-exist",
+   "id": "docs/reproducibility-record#verdict",
    "source": "docs",
-   "title": "Reproducibility record — What is in place",
-   "ref": "/docs/reproducibility-record#the-stamps-that-do-exist",
-   "text": "Every computed row is able to say which version of your data it came from. The columns exist on 4 tables, the analyses that write them fill them in from the run rather than from a parameter — so a row cannot name a world its run never saw — and a check compares the stored values field by field against the run store. network_nodes node_list network_summary supply_chain_data One table deliberately has no such column: the deep-tier edges, because every column of it is uploaded. A provenance stamp no writer could fill would be a promise rather than a fact. And every derived row that exists today carries no stamp The mechanism is shipped and correct. What has not happened is that anybody has run an analysis since it shipped — so the rows sitting in the database were all written before provenance existed, and computed_from_hash is empty on every one of them. They cannot be back-filled. A row written before the anchor existed has no hash, and inventing one would be fabricated provenance — worse than an empty column, because an empty column is legible as “we do not know” and a made-up hash is not. The practical reading: a computed number in a project that has not been recomputed recently is reported as unknown rather than as current or stale, and Data Trust Report is where you see that count. Running the analysis again is what fills it in."
+   "title": "Reproducibility record — Why it says “NOT reproducible”",
+   "ref": "/docs/reproducibility-record#verdict",
+   "text": "Every file says at the moment: “NOT reproducible: 1 required binding(s) missing (dataset.hash_schema_version).” The application looks for the number of its calculation method in the wrong place. The number itself is not lost. It is in the data file, sheet _meta , row Snapshot schema_version . If this is the only entry with “MISSING (required)”, your record is complete. If another entry is missing, the last column says why. The run is then usually an old one. “MISSING (recommended)” does not matter for repeating the run."
   },
   {
    "id": "docs/reproducibility-record#what-to-do",
    "source": "docs",
-   "title": "Reproducibility record — What to do if you need a defensible figure today",
+   "title": "Reproducibility record — Repeat a run",
    "ref": "/docs/reproducibility-record#what-to-do",
-   "text": "Freeze a dataset version and save a policy version before the run, not after. Both are fingerprinted at the moment you take them, and a run that names them can be pointed at later; a run against unfrozen data cannot, however carefully it was recorded elsewhere. Then export the three workbooks for that run and keep them together. It is assembly by hand, and it works."
+   "text": "In the application: open the scenario in the Simulation Lab and choose Run . If nothing has changed, you get the stored result. If your data or policies have changed since, a scenario that belongs to a Validated Model offers Run validated versions . The application always uses the current engine. On another computer: use Python with the values from run_meta . This also works with an older engine. You need a key that may read data and policies. import suresuite as ss api = ss.connect(api_key=\"sk_…\") # your own key project = \"2d2e57f0-…\" # project_id ss.install_engine(api, version=\"scsim-0.8.3+e04ac1c45198\") # code_version data = ss.dataset(api, project, \"5843632c-…\") # dataset_version_id policy = ss.policy(api, project, \"e35ce988-…\") # policy_version_id run = ss.simulate( data, policy, project_model=api.project(project)[\"supply_chain_model\"], seed=1, replications=3, horizon_days=455, warmup_mode=\"manual\", warmup_days=56, disruptions=[{\"target\": \"supplier:S-BOARD\", \"target_type\": \"node\", \"start_day\": 112, \"duration_days\": 28, \"magnitude_pct\": 80}], # disruption_schedule ) print(ss.kpi_table(run[\"run\"])) For the tutorial this prints a fill rate of 0.9596 and lost sales of 12,600, as in the exported file."
+  },
+  {
+   "id": "docs/reproducibility-record#what-goes-wrong",
+   "source": "docs",
+   "title": "Reproducibility record — When the numbers differ",
+   "ref": "/docs/reproducibility-record#what-goes-wrong",
+   "text": "The scenario has a response strategy The file does not name the responses you chose in stage 2 of the Simulation Lab. Tell the other person which ones you used. In Python you find them with api.scenarios(project) under recovery_overrides , and pass them on as recovery_overrides=… . The scenario was changed after the run The settings in run_meta are those of today. Compare the code of the disruption schedule with that of an earlier file: if it is the same, the run was the same. The engine is another one Compare the engine version, then read on Engine versions whether the change concerns your model. The averages differ a little The number of repeats is not the same. The first repeats are equal, the average is taken over more or fewer of them. For a paper or a decision that must last Keep the three exported files together, and choose Keep series beside the result. Then the weekly values are not deleted after 90 days."
   },
   {
    "id": "docs/reproducibility-record#related",
    "source": "docs",
-   "title": "Reproducibility record — Related",
+   "title": "Reproducibility record — Next",
    "ref": "/docs/reproducibility-record#related",
-   "text": "Verifiable exports · Dataset Versions · Data Trust Report · Known limits · Model validation Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Engine versions & changes Every engine version, what it changed, who it affects, and how to re-run a result on its own engine. Verifiable exports Download the data, the engine's inputs and the results of a run as Excel files, and check a number yourself."
   },
   {
    "id": "docs/engine-versions",
    "source": "docs",
    "title": "Engine versions & changes",
    "ref": "/docs/engine-versions",
-   "text": "Engine versions & changes Every version of the simulation engine, what it changed, who it affects, and how to run a result again on the engine that produced it."
+   "text": "Engine versions & changes Every engine version, what it changed, who it affects, and how to re-run a result on its own engine. In short The engine is the program that computes your results. Version 0.8.3 is the newest. Every result names the engine that computed it. A newer engine can give other numbers for the same model. This page says which models that concerns."
   },
   {
    "id": "docs/engine-versions#how-to-read",
    "source": "docs",
-   "title": "Engine versions & changes — How to read this page",
+   "title": "Engine versions & changes — Does a new engine change my result?",
    "ref": "/docs/engine-versions#how-to-read",
-   "text": "A result is only as reproducible as the engine that computed it. Every run records which engine that was, and this page says what each engine version changed. Engine version The number a person reads, such as 0.8.3 . It moves when the engine's behaviour or its contract changes. Engine build What actually ran, named by the content of its code: scsim-0.8.3+ followed by a 12-character code computed from the engine's source. Two builds of one version are different code. Since build identity arrived, every run records its build, so a result can say exactly which code computed it. Comparable Whether a result from the previous version can be set beside one from this version. “Results unchanged” means every reference run gave the same numbers. “Changed for some projects” names who. “Not comparable” means a result must be re-run before it can be a paired experiment; Compare still shows such a pair, marked not like-for-like. Tier The engineering classification. Tier 1 changes no behaviour, Tier 2 adds something that is off by default or corrects a result, and Tier 3 changes the engine's contract and comes with a design record. A Tier 2 change can still change results for the projects that use it, which is why comparability is stated separately. Of 23 versions, 18 change results for at least some projects. When two runs you compare were computed by different engines, the comparison says …"
+   "text": "Which engine computed my result? It is in the line above the result, for example scsim-0.8.3+e04ac1c45198 . The number before the plus is the version. How do I notice that the engine has changed? The result gets the badge stale . A Validated Model goes stale as well, and Compare marks two results from different engines as not like-for-like. Does the change concern my model? Look up every version after yours in the list below. Results unchanged means nothing to do. Changed for some projects means read “Who is affected”. Not comparable means do not compare an old result with a new one. What do I do if it does? Run the scenario again. The application always uses the current engine. Repeat the baseline too, so that both results come from the same engine. 17 of the 22 changes so far gave other results for at least some projects. For technical readers: version, build and tier Engine version The number a person reads, such as 0.8.3 . It moves when the engine's behaviour or its contract changes. Engine build What actually ran, named by the content of its code: scsim-0.8.3+ followed by a 12-character code computed from the engine's source. Two builds of one version are different code. Comparable “Results unchanged” means every reference run gave the same numbers as the version before. “Changed for some projects” names who. “Not comparable” means a result must be run again before it can…"
   },
   {
    "id": "docs/engine-versions#now",
@@ -3758,42 +3940,63 @@
    "source": "docs",
    "title": "Engine versions & changes — What this page cannot tell you",
    "ref": "/docs/engine-versions#limits",
-   "text": "Runs before build identity name only a version. Several different builds often shipped under one number then, so for those runs the version is known and the exact code is not. Every one of those builds is archived and installable, but the run did not record which it was. The measured report sees only what the reference runs exercise. A change that acts only on fields those runs do not set (a typed replenishment level, MRP, demand per customer row) shows as unchanged there. The entry's “who is affected” line is what says who else is touched. Some history is counted, not described. Where engine changes were made without any record, the entry gives their number rather than inventing what they were. Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Runs before build identity name only a version. Several different builds often shipped under one number then, so for those runs the version is known and the exact code is not. Every one of those builds is archived and installable, but the run did not record which it was. The measured report sees only what the reference runs exercise. A change that acts only on fields those runs do not set (a typed replenishment level, MRP, demand per customer row) shows as unchanged there. The entry's “who is affected” line is what says who else is touched. Some history is counted, not described. Where engine changes were made without any record, the entry gives their number rather than inventing what they were."
+  },
+  {
+   "id": "docs/engine-versions#related",
+   "source": "docs",
+   "title": "Engine versions & changes — Next",
+   "ref": "/docs/engine-versions#related",
+   "text": "Reproducibility record The list of everything a result depends on, and how somebody else repeats the run from it. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/exporting-and-deleting",
    "source": "docs",
    "title": "Exporting and deleting your data",
    "ref": "/docs/exporting-and-deleting",
-   "text": "Exporting and deleting your data Taking your data out, and having it removed."
-  },
-  {
-   "id": "docs/exporting-and-deleting#the-commitment",
-   "source": "docs",
-   "title": "Exporting and deleting your data — The commitment",
-   "ref": "/docs/exporting-and-deleting#the-commitment",
-   "text": "Your data is yours. You can take it out in a format nothing here owns, and you can have it removed. That is one of the five commitments this product is built on — What happens to your data states all five, and this page is the practical half of the last one."
+   "text": "Exporting and deleting your data Download your data, delete a project or one table, and know what stays after a deletion. In short You can download your inputs, policies and results as ordinary Excel and CSV files. A deleted project is gone at once and cannot be brought back. Your original upload files, your conversations and the usage records stay. The list is below."
   },
   {
    "id": "docs/exporting-and-deleting#getting-it-out",
    "source": "docs",
-   "title": "Exporting and deleting your data — Getting it out",
+   "title": "Exporting and deleting your data — Take your data out",
    "ref": "/docs/exporting-and-deleting#getting-it-out",
-   "text": "Everything you uploaded is a CSV you already have. What you may not have is everything the system computed from it, and the three verifiable workbooks are the way to take that: the exact rows a version was computed over, the decisions you made, and what came out. They are ordinary spreadsheets. Nothing in them needs this software to be read, which is the point — an export you can only open here is not an export. There is no one-click “export everything” yet The workbooks cover the data spine — inputs, decisions, results. The system holds 96 tables in all, and some of what surrounds the spine (conversation threads, request logs, admin records) has no export of its own. If you need a complete copy rather than the model and its results, that is a request to make of whoever administers your organization rather than a button on a screen. We would rather say that than let you assume the workbooks are exhaustive."
+   "text": "Inputs Project Manager › View data : every table has the button Download CSV . For all tables in one file, use the data export . Policies Policies › Excel ▾ › Export , once per stage. Results One Excel file per run, from the history of your policies . There is no button that exports everything at once. Conversations with the assistant cannot be downloaded."
   },
   {
    "id": "docs/exporting-and-deleting#deleting",
    "source": "docs",
-   "title": "Exporting and deleting your data — Deleting a project",
+   "title": "Exporting and deleting your data — Delete a project",
    "ref": "/docs/exporting-and-deleting#deleting",
-   "text": "What a deletion reaches Three tables outlive a deleted project, and all three are facts about the account rather than the project. That is a decision, and it is as hard to lose as the cascade. Two mechanisms do it, and knowing which is which tells you what is actually gone. 56 tables hold rows belonging to a project. Deleting one removes them two ways: 45 tables are wired to the project in the database and go automatically, and a further 5 are deleted by name by the deletion itself, because they were created without that wiring. All tables shows, for every described table, what it points at and what happens to it when the thing it points at goes. 2 things are detached rather than deleted, on purpose Your conversation threads and your rendered files are not removed with the project. They lose their link to it and remain yours — a report you rendered last month is still in your file list after the project it described is gone. That is the right behaviour for something you own personally, and it is worth knowing before you delete a project expecting everything about it to disappear. Deleting those is a separate act, on the file itself. 4 project-scoped tables are deliberately left behind They have no database wiring to the project and are not on the deletion's list, so their rows survive it — and for these three that is the intended answer, not an oversight: ai_chat_events , ai_u…"
+   "text": "1 Open the menu of the project Project Manager › the three dots on the project's card Choose Delete project . The entry is grey if you may not delete it. You may if you created the project, if your account has the role Admin, or if you are Owner or Admin of its organization. 2 Read the question and confirm It names what is deleted and what is kept. There is no way back after this. You should see “Project \"…\" deleted.” The card is gone. Everything goes in one step: data, network, policies, scenarios, runs and results, for all members. If something fails, nothing is deleted. For administrators: do not use Admin › Projects for this The delete button there leaves parts of the project in the database, such as its deep-tier network. Delete the project on its card in Project Manager."
+  },
+  {
+   "id": "docs/exporting-and-deleting#one-table",
+   "source": "docs",
+   "title": "Exporting and deleting your data — Delete one table",
+   "ref": "/docs/exporting-and-deleting#one-table",
+   "text": "1 Open the data Project Manager › View data If another project was selected, the first click only selects this one. Click a second time. Then choose the tab of the table. 2 Delete the table Choose for example Delete Outbound data and confirm. You should see The tab disappears. No message is shown. Suppliers, materials, products and customers have no such button. Correct them instead. On the tab Node List the button only clears the places and descriptions you uploaded. Earlier runs keep the deleted rows, because every run has its own copy of the data."
+  },
+  {
+   "id": "docs/exporting-and-deleting#what-stays",
+   "source": "docs",
+   "title": "Exporting and deleting your data — What a deletion does not reach",
+   "ref": "/docs/exporting-and-deleting#what-stays",
+   "text": "The CSV files you uploaded The original files stay in the storage of the platform. No screen shows or removes them. Only the operator of the platform can. Your conversations with the assistant They belong to you and stay in Project Intelligence. Delete them there, one by one, with Delete in the menu of the conversation. Your report files They stay under My files until they expire. Usage records Who used the assistant and the programming interface, and when. The audit log Who changed which table, when, and how many rows. Not the values. See Audit log . Files somebody has downloaded They are outside the application. If data must be removed completely Delete the project on its card and your conversations in Project Intelligence. Then ask the operator to remove the uploaded files, and ask how long backups are kept. This manual cannot tell you that."
+  },
+  {
+   "id": "docs/exporting-and-deleting#what-goes-wrong",
+   "source": "docs",
+   "title": "Exporting and deleting your data — What goes wrong",
+   "ref": "/docs/exporting-and-deleting#what-goes-wrong",
+   "text": "“Could not delete \"…\": … Nothing was deleted.” The middle part names the reason. If it is that you may not delete this project, ask the person who created it. “No answer from the server while deleting …” Look whether the project is still in the list. If it is, nothing was deleted. Try again. Codes of the deleted table still appear in the node list The node list keeps codes that are no longer used. See leftover codes . For technical readers: the tables behind this 56 tables hold rows of a project. 45 follow it through a foreign key with ON DELETE CASCADE. 5 have no such key and are emptied by name in delete_project : disruption_scenarios , network_edges , network_nodes , simulation_results , supply_chain_data_multi_tier . admin_delete_project deletes only the project row, so these keep theirs. 2 lose their link to the project and stay: chat_threads , user_files . 4 are not touched: ai_chat_events , ai_usage_logs , api_request_logs , run_series_orphans . The last one is a list of stored weekly values that the simulation server removes the next time it runs. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/exporting-and-deleting#related",
    "source": "docs",
-   "title": "Exporting and deleting your data — Related",
+   "title": "Exporting and deleting your data — Next",
    "ref": "/docs/exporting-and-deleting#related",
-   "text": "Verifiable exports · What happens to your data · Who can see your data · Audit log Projects are managed at Project Manager . Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Projects are deleted in Project Manager . What happens to your data Five transparency commitments: sources, substitutions, limits, repeatable results and checked definitions. Who can see your data The honest answer, including the parts that are not you."
   },
   {
    "id": "docs/organizations-and-members",
@@ -3842,7 +4045,7 @@
    "source": "docs",
    "title": "Organizations and members — Related",
    "ref": "/docs/organizations-and-members#related",
-   "text": "Project access · Roles and capabilities · Who can see your data · Admin screens Managed at /admin/organizations . Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Project access · Roles and capabilities · Who can see your data · Admin screens Managed at /admin/organizations . Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/roles-and-capabilities",
@@ -3968,7 +4171,7 @@
    "source": "docs",
    "title": "Who can see your data — Related",
    "ref": "/docs/who-can-see-your-data#related",
-   "text": "What happens to your data · Roles and capabilities · Audit log · Known limits · Exporting and deleting your data Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "What happens to your data · Roles and capabilities · Audit log · Known limits · Exporting and deleting your data Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/audit-log",
@@ -4003,7 +4206,7 @@
    "source": "docs",
    "title": "Audit log — Related",
    "ref": "/docs/audit-log#related",
-   "text": "Who can see your data · Admin screens · Reviewing and applying a sync Read it at /admin/audit — super admins only — over the last 24 hours, 7 days or 30 days, with a summary of who signed in and what they changed. Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Who can see your data · Admin screens · Reviewing and applying a sync Read it at /admin/audit — super admins only — over the last 24 hours, 7 days or 30 days, with a summary of who signed in and what they changed. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/admin-screens",
@@ -4031,7 +4234,7 @@
    "source": "docs",
    "title": "Admin screens — Related",
    "ref": "/docs/admin-screens#related",
-   "text": "Roles and capabilities · Organizations and members · Audit log · Models, budgets and limits Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Roles and capabilities · Organizations and members · Audit log · Models, budgets and limits Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/account-and-password",
@@ -4066,7 +4269,7 @@
    "source": "docs",
    "title": "Account & password — Related",
    "ref": "/docs/account-and-password#related",
-   "text": "Who can see your data · Roles and capabilities · Getting an API key Managed at /profile . Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Who can see your data · Roles and capabilities · Getting an API key Managed at /profile . Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/getting-an-api-key",
@@ -4143,7 +4346,7 @@
    "source": "docs",
    "title": "Endpoints & schemas — Related",
    "ref": "/docs/endpoints-and-schemas#related",
-   "text": "Getting an API key · Rate limits & idempotency · Request log · Reproducibility record Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Getting an API key · Rate limits & idempotency · Request log · Reproducibility record Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/rate-limits-and-idempotency",
@@ -4178,7 +4381,7 @@
    "source": "docs",
    "title": "Rate limits & idempotency — Related",
    "ref": "/docs/rate-limits-and-idempotency#related",
-   "text": "Getting an API key · Endpoints & schemas · Request log Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Getting an API key · Endpoints & schemas · Request log Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/request-log",
@@ -4213,7 +4416,7 @@
    "source": "docs",
    "title": "Request log — Related",
    "ref": "/docs/request-log#related",
-   "text": "Getting an API key · Rate limits & idempotency · Audit log · Endpoints & schemas Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Getting an API key · Rate limits & idempotency · Audit log · Endpoints & schemas Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/all-tables",
@@ -4297,7 +4500,7 @@
    "source": "docs",
    "title": "All tables — dataset_versions",
    "ref": "/docs/all-tables#dataset_versions",
-   "text": "Tier 3 platform 18 columns One frozen snapshot of a project's tier-2 data, with the hash that identifies it. The trust anchor: a run that names a dataset_version can be reproduced, and one that does not cannot. Columns of dataset_versions Column Type What it means id not uploaded uuid Surrogate identifier for the version. Referenced by runs. never empty key project_id not uploaded uuid The project this snapshot is of. never empty label not uploaded text A human-chosen name for this version, so a user can say which one they mean. snapshot not uploaded jsonb The frozen tier-2 rows themselves, as JSON. What the run actually ran against, not a pointer to rows that may since have changed. never empty graph_hash not uploaded text The fingerprint of the snapshot. Two runs with the same graph_hash saw the same world; two with different hashes did not. never empty author_user_id not uploaded uuid Who froze this version. author_email not uploaded text The author's email, denormalized so the version survives the user record. created_at not uploaded timestamp with time zone When the version was frozen. Server-set. never empty hash_inputs not uploaded text SHA-256 over the inputs domain of the snapshot — the tier-2 tables a SIMULATION reads. When this moves, a run stamped with the old composite cannot be reproduced. hash_network not uploaded text SHA-256 over the network domain — tier2_sup…"
+   "text": "Tier 3 platform 18 columns One frozen copy of a project's data, with the fingerprint that identifies it. A run names the copy it read. Columns of dataset_versions Column Type What it means id not uploaded uuid The number of this copy. Runs and Validated Models refer to it. never empty key project_id not uploaded uuid The project the copy belongs to. never empty label not uploaded text A name the system writes by itself, for example \"After upload 2026-12-25 06:55\". Only the programming interface can give another one. snapshot not uploaded jsonb The copy itself: every row of your input files as they were at that moment. Names and places are left out, because no calculation reads them. never empty graph_hash not uploaded text The fingerprint of the whole copy. The same data always has the same fingerprint, and any change of a value gives another one. never empty author_user_id not uploaded uuid The account whose action made the copy. author_email not uploaded text The email address of that account, kept so that the copy still names its author after the account is gone. created_at not uploaded timestamp with time zone When the copy was made. never empty hash_inputs not uploaded text The fingerprint of the part a simulation reads. Two copies with the same value here are the same data for a run. hash_network not uploaded text The fingerprint of the part only the network analyses rea…"
   },
   {
    "id": "docs/all-tables#delegation_grants",
@@ -4479,7 +4682,7 @@
    "source": "docs",
    "title": "All tables — network_summary",
    "ref": "/docs/all-tables#network_summary",
-   "text": "Tier 3 analysis 13 columns One rolled-up description of one project's deep-tier graph: node and edge counts and a per-depth breakdown. Every value column is derived. Columns of network_summary Column Type What it means id not uploaded uuid Surrogate row identifier. Carries no meaning: what identifies a row here is the natural key, not this. never empty key project_id not uploaded uuid The project this row belongs to. Referenced by uuid and never by a displayable name ( uuid-identity , G1); cascades on project delete. never empty plant_name not uploaded text The plant label the row was uploaded under. NOT a project scope — a plant name is not unique across projects, which is the ambiguity analysis_mark_critical_nodes had to work around by deriving the project from the rows it was given. never empty organization not uploaded text Legacy organization display string, defaulted to default_org . A DISPLAY name and never a join key ( uuid-identity , G1): the live predicate is org_is_current_user_org , uuid-only since WP 3.0 (D29). never empty created_by not uploaded uuid The user who created the row, as the uploader asserted it. This application authenticates against approved_users rather than Supabase Auth, so the id is CLIENT-ASSERTED — a real constraint, not proof of identity (D28). uploaded_by not uploaded uuid The user the upload named. Same client-asserted caveat as created_by …"
+   "text": "Tier 3 analysis 13 columns Meant to hold one row per project with the size of its deep-tier network. Nothing fills it today. Columns of network_summary Column Type What it means id not uploaded uuid The row's internal number. It means nothing outside the system. never empty key project_id not uploaded uuid The project this row belongs to. never empty plant_name not uploaded text The name of the project's plant. never empty organization not uploaded text The name of the organization the project belongs to. It is only shown. never empty created_by not uploaded uuid The account that wrote the row. uploaded_by not uploaded uuid The account that wrote the row. created_at not uploaded timestamp with time zone When the row was written. never empty updated_at not uploaded timestamp with time zone When the row last changed. never empty nodes_count not uploaded integer How many companies the network holds. edges_count not uploaded integer How many links the network holds. tiers_data not uploaded jsonb How many companies there are at each depth. computed_from_hash not uploaded text The fingerprint of the project data the numbers were counted from. computed_at not uploaded timestamp with time zone When the numbers were counted."
   },
   {
    "id": "docs/all-tables#node_list",
@@ -4745,14 +4948,14 @@
    "source": "docs",
    "title": "All tables — supply_chain_data",
    "ref": "/docs/all-tables#supply_chain_data",
-   "text": "Tier 3 etl 21 columns One edge of the project's PRODUCT-LEVEL supply graph — four echelons with the BILL OF MATERIALS COLLAPSED: supplier → purchased material → finished product → customer. A bom edge here runs from a material the plant BUYS to the product it ends up in, however many assemblies lie between them; supply_chain_data_multi_tier is the same network with the tree intact. Derived from the four lane tables by rebuild_supply_chain_lanes and always safe to drop and rebuild — which since WP 8.2 it IS, on every change to any of those four tables (§4 D142). Columns of supply_chain_data Column Type What it means id not uploaded uuid Surrogate row identifier. Carries no meaning. never empty key from_location not uploaded text The upstream end of the edge — a supplier, a PURCHASED material, or a finished product, depending on which lane produced it. THIS SENTENCE IS WHY §4 D127 EXISTS: the column carries no role, so every consumer infers one at render time and eight of them disagree. The role is authored once now, on node_list.echelon , and read rather than inferred. never empty to_location not uploaded text The downstream end of the edge — a customer, a FINISHED PRODUCT, or a purchased material, by lane. On the bom lane it is always a finished product, never an intermediate assembly: this lane is the collapsed graph. never empty plant_name not uploaded text The focal plant t…"
+   "text": "Tier 3 etl 21 columns One link of your supply chain, with the bill of materials folded into one step: supplier to material, material to finished product, or finished product to customer. The system builds the list from your files and builds it again after every change. Columns of supply_chain_data Column Type What it means id not uploaded uuid The row's internal number. It means nothing outside the system. never empty key from_location not uploaded text Where the goods come from: a supplier, a purchased material or a finished product. never empty to_location not uploaded text Where the goods go: a purchased material, a finished product or a customer. On a bill-of-materials link it is always the finished product, never a sub-assembly. never empty plant_name not uploaded text The name of the project's plant. never empty weighted not uploaded numeric(16,6) in units per week What flows on this link per week. Customer's link: the volume from your outbound file. Bill-of-materials link: what the plant needs of the material for this product. Supplier's link: what the plant needs of the material, times this supplier's share. material_consumption_rate not uploaded numeric(16,6) in units of upstream per unit of downstream On a bill-of-materials link: how much of the material one finished product needs, multiplied through all levels. On a supplier's or a customer's link: the volume from y…"
   },
   {
    "id": "docs/all-tables#supply_chain_data_multi_tier",
    "source": "docs",
    "title": "All tables — supply_chain_data_multi_tier",
    "ref": "/docs/all-tables#supply_chain_data_multi_tier",
-   "text": "Tier 3 etl 16 columns One edge of the REAL BOM TREE, at the BOM's own depth — where supply_chain_data is the same network with the BOM COLLAPSED to purchased-material → finished-product. A bom edge appears once per root product, so (from_location, to_location, path_root) is its grain and not (from_location, to_location) . Read by the network pages, and NOT propagated into the simulation: the engine models a single focal plant with three echelons (blueprint §2.4). WP 8.2 REWROTE THIS LINE. It said \"tier-2 and tier-3 suppliers behind the direct ones\", which is tier2_suppliers / tier3_suppliers and a different node universe — and it is where level 's \"tiers upstream\" claim came from (§4 D140). Nothing has ever written a tier-2 supplier into this table. Columns of supply_chain_data_multi_tier Column Type What it means id not uploaded uuid Surrogate row identifier. Carries no meaning. never empty key project_id not uploaded uuid The project this edge belongs to. NOT NULL here, unlike supply_chain_data. never empty plant_name not uploaded text The focal plant this edge hangs off, by NAME — the join key G1 forbids. never empty data_source not uploaded text Which deep-tier upload produced this edge. from_location not uploaded text The upstream end of the edge: the finished product on the outbound lane, the component on a bom edge, the supplier on an inbound one. It said \"a tier-2 or t…"
+   "text": "Tier 3 etl 16 columns One link of your supply chain with every level of the bill of materials, so with the sub-assemblies. A part that goes into two finished products has one row for each. The system builds the list from your files and builds it again after every change. Columns of supply_chain_data_multi_tier Column Type What it means id not uploaded uuid The row's internal number. It means nothing outside the system. never empty key project_id not uploaded uuid The project this link belongs to. never empty plant_name not uploaded text The name of the project's plant. never empty data_source not uploaded text Which of your files the link comes from: inbound , outbound or bom . from_location not uploaded text Where the goods come from: a supplier, a material, a sub-assembly or a finished product. never empty to_location not uploaded text Where the goods go: a material, a sub-assembly, a finished product or a customer. A part without a parent in your file is placed under every product the plant ships. never empty material_consumption_rate not uploaded numeric in units of upstream per unit of downstream On a bill-of-materials link: how much of this part one unit of the part above it needs, as in your file. On a supplier's or a customer's link: the volume from your file, per week. sourcing_ratio not uploaded numeric in fraction of the destination's inbound flow A share between 0 …"
   },
   {
    "id": "docs/all-tables#tier2_suppliers",
@@ -4787,7 +4990,7 @@
    "source": "docs",
    "title": "All tables — Not yet described",
    "ref": "/docs/all-tables#not-yet-described",
-   "text": "These 17 tables exist and hold real data. What they lack is a description of every column — the thing this page is generated from. Each is listed under the work package that owes it, so the index is complete and true rather than partial and quiet. WP 5.2 17 tables Outside the data spine. These are the AI and public-API control planes: they carry no simulation input, no engine-read field and no user-uploaded value, so a data-contract sidecar would describe machinery rather than the user's data. PLAN.md §6.3 documents them in the manual's sections 14 and 15 instead, and lists several of them explicitly as internal-only. If one ever starts carrying a value a simulation reads, it moves into the contract — that is the test, not the table's age. ai_budgets ai_chat_events ai_model_capabilities ai_models ai_providers ai_usage_logs api_idempotency api_keys api_rate_limits api_request_logs chat_folders chat_messages chat_plans chat_threads project_memory proposals user_files Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "These 17 tables exist and hold real data. What they lack is a description of every column — the thing this page is generated from. Each is listed under the work package that owes it, so the index is complete and true rather than partial and quiet. WP 5.2 17 tables Outside the data spine. These are the AI and public-API control planes: they carry no simulation input, no engine-read field and no user-uploaded value, so a data-contract sidecar would describe machinery rather than the user's data. PLAN.md §6.3 documents them in the manual's sections 14 and 15 instead, and lists several of them explicitly as internal-only. If one ever starts carrying a value a simulation reads, it moves into the contract — that is the test, not the table's age. ai_budgets ai_chat_events ai_model_capabilities ai_models ai_providers ai_usage_logs api_idempotency api_keys api_rate_limits api_request_logs chat_folders chat_messages chat_plans chat_threads project_memory proposals user_files Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/units-and-conventions",
@@ -4829,7 +5032,7 @@
    "source": "docs",
    "title": "Units & conventions — Where this is defined",
    "ref": "/docs/units-and-conventions#where-defined",
-   "text": "supabase/functions/_shared/grading.ts UNIT_DAYS This page imports that object directly rather than copying it, so the table above is the table the software uses — not a description of it. For the narrative difference between a lane's time unit and its lead time, see Units and time periods . Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "supabase/functions/_shared/grading.ts UNIT_DAYS This page imports that object directly rather than copying it, so the table above is the table the software uses — not a description of it. For the narrative difference between a lane's time unit and its lead time, see Units and time periods . Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/glossary",

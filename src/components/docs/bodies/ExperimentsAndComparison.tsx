@@ -170,6 +170,22 @@ export default function ExperimentsAndComparison() {
               ),
             },
             {
+              q: (
+                <>
+                  <strong>Policy validation (auto)</strong> is missing in the list <strong>Baseline</strong>
+                </>
+              ),
+              a: (
+                <>
+                  You made another run in Policies after you had saved the model, so the last result no longer belongs to
+                  the model. Select the first row in the list of scenarios and choose <strong>Run this model</strong>.
+                  This adds a scenario with “— run” in its name. If the run stops at a warning, set the tick at{" "}
+                  <strong>Use engine defaults</strong> and choose <strong>Run</strong>. Then use this scenario as the
+                  baseline.
+                </>
+              ),
+            },
+            {
               q: <>“… re-run one side for a paired experiment”</>,
               a: <>One result comes from an older version of the engine. Run that scenario again.</>,
             },

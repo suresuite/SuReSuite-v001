@@ -9,7 +9,7 @@
 
 **Tier 3** — derived — a pure function of tier 2 · owned by `analysis` · `public.network_summary`
 
-**One row is** One rolled-up description of one project's deep-tier graph: node and edge counts and a per-depth breakdown. Every value column is derived.
+**One row is** Meant to hold one row per project with the size of its deep-tier network. Nothing fills it today.
 
 ## Uniqueness
 
@@ -68,25 +68,25 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate row identifier. Carries no meaning: what identifies a row here is the natural key, not this. |
-| `project_id` | — | `uuid` | — | — | The project this row belongs to. Referenced by uuid and never by a displayable name (`uuid-identity`, G1); cascades on project delete. |
-| `plant_name` | — | `text` | — | — | The plant label the row was uploaded under. NOT a project scope — a plant name is not unique across projects, which is the ambiguity `analysis_mark_critical_nodes` had to work around by deriving the project from the rows it was given. |
-| `organization` | — | `text` | — | — | Legacy organization display string, defaulted to `default_org`. A DISPLAY name and never a join key (`uuid-identity`, G1): the live predicate is `org_is_current_user_org`, uuid-only since WP 3.0 (D29). |
-| `created_by` | — | `uuid` | — | — | The user who created the row, as the uploader asserted it. This application authenticates against `approved_users` rather than Supabase Auth, so the id is CLIENT-ASSERTED — a real constraint, not proof of identity (D28). |
-| `uploaded_by` | — | `uuid` | — | — | The user the upload named. Same client-asserted caveat as `created_by` (D28). |
-| `created_at` | — | `timestamp with time zone` | — | — | Row insert time, maintained by the database. |
-| `updated_at` | — | `timestamp with time zone` | — | — | Row update time, maintained by the database. When a row was TOUCHED is not what it SAYS, which is why `input-hash` (I5) is anchored on `computed_from_hash` and not on this (§4 D12). |
-| `nodes_count` | — | `integer` | — | — | ANALYSIS OUTPUT — the node count of the project's graph. |
-| `edges_count` | — | `integer` | — | — | ANALYSIS OUTPUT — the edge count of the project's graph. |
-| `tiers_data` | — | `jsonb` | — | — | ANALYSIS OUTPUT — per-depth breakdown of the graph, as jsonb. |
-| `computed_from_hash` | — | `text` | — | — | WP 4.3 · the `analysis_runs.input_hash` of the run that wrote this row's computed columns — the world the number came from. NULL means "written before WP 4.3, provenance unknown", which is a reportable state and not a silent default (`declared-fallback`, I6). This is the column invariant `input-hash` (I5) is about. |
-| `computed_at` | — | `timestamp with time zone` | — | — | WP 4.3 · when the run that wrote the computed columns finished. It is provenance, not staleness: staleness is `computed_from_hash <> current_graph_hash()`, which is WP 4.4's one rule, and a timestamp comparison is the thing that rule replaces (§4 D12). |
+| `id` 🔑 | — | `uuid` | — | — | The row's internal number. It means nothing outside the system. |
+| `project_id` | — | `uuid` | — | — | The project this row belongs to. |
+| `plant_name` | — | `text` | — | — | The name of the project's plant. |
+| `organization` | — | `text` | — | — | The name of the organization the project belongs to. It is only shown. |
+| `created_by` | — | `uuid` | — | — | The account that wrote the row. |
+| `uploaded_by` | — | `uuid` | — | — | The account that wrote the row. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the row was written. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When the row last changed. |
+| `nodes_count` | — | `integer` | — | — | How many companies the network holds. |
+| `edges_count` | — | `integer` | — | — | How many links the network holds. |
+| `tiers_data` | — | `jsonb` | — | — | How many companies there are at each depth. |
+| `computed_from_hash` | — | `text` | — | — | The fingerprint of the project data the numbers were counted from. |
+| `computed_at` | — | `timestamp with time zone` | — | — | When the numbers were counted. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate row identifier. Carries no meaning: what identifies a row here is the natural key, not this.
+The row's internal number. It means nothing outside the system.
 
 | | |
 |---|---|
@@ -102,7 +102,7 @@ Surrogate row identifier. Carries no meaning: what identifies a row here is the 
 
 ### `project_id`
 
-The project this row belongs to. Referenced by uuid and never by a displayable name (`uuid-identity`, G1); cascades on project delete.
+The project this row belongs to.
 
 | | |
 |---|---|
@@ -118,7 +118,7 @@ The project this row belongs to. Referenced by uuid and never by a displayable n
 
 ### `plant_name`
 
-The plant label the row was uploaded under. NOT a project scope — a plant name is not unique across projects, which is the ambiguity `analysis_mark_critical_nodes` had to work around by deriving the project from the rows it was given.
+The name of the project's plant.
 
 | | |
 |---|---|
@@ -134,7 +134,7 @@ The plant label the row was uploaded under. NOT a project scope — a plant name
 
 ### `organization`
 
-Legacy organization display string, defaulted to `default_org`. A DISPLAY name and never a join key (`uuid-identity`, G1): the live predicate is `org_is_current_user_org`, uuid-only since WP 3.0 (D29).
+The name of the organization the project belongs to. It is only shown.
 
 | | |
 |---|---|
@@ -150,7 +150,7 @@ Legacy organization display string, defaulted to `default_org`. A DISPLAY name a
 
 ### `created_by`
 
-The user who created the row, as the uploader asserted it. This application authenticates against `approved_users` rather than Supabase Auth, so the id is CLIENT-ASSERTED — a real constraint, not proof of identity (D28).
+The account that wrote the row.
 
 | | |
 |---|---|
@@ -166,7 +166,7 @@ The user who created the row, as the uploader asserted it. This application auth
 
 ### `uploaded_by`
 
-The user the upload named. Same client-asserted caveat as `created_by` (D28).
+The account that wrote the row.
 
 | | |
 |---|---|
@@ -182,7 +182,7 @@ The user the upload named. Same client-asserted caveat as `created_by` (D28).
 
 ### `created_at`
 
-Row insert time, maintained by the database.
+When the row was written.
 
 | | |
 |---|---|
@@ -198,7 +198,7 @@ Row insert time, maintained by the database.
 
 ### `updated_at`
 
-Row update time, maintained by the database. When a row was TOUCHED is not what it SAYS, which is why `input-hash` (I5) is anchored on `computed_from_hash` and not on this (§4 D12).
+When the row last changed.
 
 | | |
 |---|---|
@@ -214,7 +214,7 @@ Row update time, maintained by the database. When a row was TOUCHED is not what 
 
 ### `nodes_count`
 
-ANALYSIS OUTPUT — the node count of the project's graph.
+How many companies the network holds.
 
 | | |
 |---|---|
@@ -230,7 +230,7 @@ ANALYSIS OUTPUT — the node count of the project's graph.
 
 ### `edges_count`
 
-ANALYSIS OUTPUT — the edge count of the project's graph.
+How many links the network holds.
 
 | | |
 |---|---|
@@ -246,7 +246,7 @@ ANALYSIS OUTPUT — the edge count of the project's graph.
 
 ### `tiers_data`
 
-ANALYSIS OUTPUT — per-depth breakdown of the graph, as jsonb.
+How many companies there are at each depth.
 
 | | |
 |---|---|
@@ -262,7 +262,7 @@ ANALYSIS OUTPUT — per-depth breakdown of the graph, as jsonb.
 
 ### `computed_from_hash`
 
-WP 4.3 · the `analysis_runs.input_hash` of the run that wrote this row's computed columns — the world the number came from. NULL means "written before WP 4.3, provenance unknown", which is a reportable state and not a silent default (`declared-fallback`, I6). This is the column invariant `input-hash` (I5) is about.
+The fingerprint of the project data the numbers were counted from.
 
 | | |
 |---|---|
@@ -278,7 +278,7 @@ WP 4.3 · the `analysis_runs.input_hash` of the run that wrote this row's comput
 
 ### `computed_at`
 
-WP 4.3 · when the run that wrote the computed columns finished. It is provenance, not staleness: staleness is `computed_from_hash <> current_graph_hash()`, which is WP 4.4's one rule, and a timestamp comparison is the thing that rule replaces (§4 D12).
+When the numbers were counted.
 
 | | |
 |---|---|
@@ -294,6 +294,6 @@ WP 4.3 · when the run that wrote the computed columns finished. It is provenanc
 
 ---
 
-*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
+*Generated from data contract `b0e182bbb897`, engine `0.8.3`,
 sidecar `supabase/contract/network_summary.contract.yaml`, table created by `20250904105527_e00a21a9-0120-48a7-a62d-e2db83fd4cc6.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

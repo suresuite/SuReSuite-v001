@@ -307,6 +307,6 @@ When the row last changed. The system sets it.
 
 ---
 
-*Generated from data contract `10d858d84ecc`, engine `0.8.3`,
+*Generated from data contract `b0e182bbb897`, engine `0.8.3`,
 sidecar `supabase/contract/demand_forecasts.contract.yaml`, table created by `20261003000001_demand_per_row.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

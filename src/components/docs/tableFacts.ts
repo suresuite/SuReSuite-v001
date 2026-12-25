@@ -146,7 +146,7 @@ export function headingUnit(c: RefColumn): string | null {
  *
  * "Enforced" means the declared key is the landed unique index — the only
  * case in which uploading the same rows twice updates them rather than adding
- * them again. Read by `HowItLoads`, by `RowKeyTable` and by a reference page's
+ * them again. Read by `RowKeyTable` and by a reference page's
  * upload card, so they cannot say different things about re-uploading.
  */
 export function rowKey(t: RefTable) {

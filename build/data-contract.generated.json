@@ -5167,7 +5167,7 @@
       "schema_name": "public",
       "tier": "3",
       "tier_name": "derived — a pure function of tier 2",
-      "grain": "One frozen snapshot of a project's tier-2 data, with the hash that identifies it. The trust anchor: a run that names a dataset_version can be reproduced, and one that does not cannot.",
+      "grain": "One frozen copy of a project's data, with the fingerprint that identifies it. A run names the copy it read.",
       "owner": "platform",
       "created_by": "20260703000001_dataset_versions.sql",
       "sidecar": "supabase/contract/dataset_versions.contract.yaml",
@@ -5298,7 +5298,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Surrogate identifier for the version. Referenced by runs.",
+          "meaning": "The number of this copy. Runs and Validated Models refer to it.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -5345,7 +5345,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The project this snapshot is of.",
+          "meaning": "The project the copy belongs to.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -5377,7 +5377,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "A human-chosen name for this version, so a user can say which one they mean.",
+          "meaning": "A name the system writes by itself, for example \"After upload 2026-12-25 06:55\". Only the programming interface can give another one.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -5401,7 +5401,7 @@
             }
           ],
           "resolution": null,
-          "note": "Display only. Not read by the engine and deliberately not part of the hash — renaming a version must not change its identity.",
+          "note": "Set by the caller of `snapshot_dataset`: the promotion trigger, the wizard after a deep-tier upload, `combine`, or \"Dataset <date>\". Not part of the hash: renaming a version must not change its identity.",
           "engine_requirement": null
         },
         {
@@ -5417,7 +5417,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The frozen tier-2 rows themselves, as JSON. What the run actually ran against, not a pointer to rows that may since have changed.",
+          "meaning": "The copy itself: every row of your input files as they were at that moment. Names and places are left out, because no calculation reads them.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -5457,7 +5457,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The fingerprint of the snapshot. Two runs with the same graph_hash saw the same world; two with different hashes did not.",
+          "meaning": "The fingerprint of the whole copy. The same data always has the same fingerprint, and any change of a value gives another one.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -5497,7 +5497,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Who froze this version.",
+          "meaning": "The account whose action made the copy.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -5529,7 +5529,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The author's email, denormalized so the version survives the user record.",
+          "meaning": "The email address of that account, kept so that the copy still names its author after the account is gone.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -5561,7 +5561,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "When the version was frozen. Server-set.",
+          "meaning": "When the copy was made.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -5601,7 +5601,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "SHA-256 over the `inputs` domain of the snapshot — the tier-2 tables a SIMULATION reads. When this moves, a run stamped with the old composite cannot be reproduced.",
+          "meaning": "The fingerprint of the part a simulation reads. Two copies with the same value here are the same data for a run.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -5625,7 +5625,7 @@
             }
           ],
           "resolution": null,
-          "note": "NULL on every version frozen before WP 4.1 and NOT BACKFILLABLE: a v1 snapshot has no `inputs` key and the rows it was built from have moved on. A NULL here means \"this version predates the split\", never \"this version has no inputs\", and a reader that treats the two as the same is reporting an absence as a fact.",
+          "note": "SHA-256 over the `inputs` domain. NULL on every version frozen before WP 4.1 and NOT BACKFILLABLE: a v1 snapshot has no `inputs` key. A NULL means \"this version predates the split\", never \"no inputs\". When it moves, a NEW version row exists; the old row keeps its content and its runs.",
           "engine_requirement": null
         },
         {
@@ -5641,7 +5641,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "SHA-256 over the `network` domain — `tier2_suppliers`, `tier3_suppliers`, `multi_tier_supply_chain`, and since `schema_version` 3 the deep-tier topology itself: the six columns the two prominence RPCs return from `network_nodes` and `network_edges`. When this moves a multi-tier or deep-tier ANALYSIS is stale; no simulation changes.",
+          "meaning": "The fingerprint of the part only the network analyses read: the deep-tier network and the older tier-2 and tier-3 supplier tables. A change here changes no simulation.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -5665,7 +5665,7 @@
             }
           ],
           "resolution": null,
-          "note": "THIS TEXT SAID THREE TABLES UNTIL WP 5.2f, AND `20260917000009` HAD ADDED TWO MORE. WP 5.3 folded the deep-tier topology in to close §4 D75 — a re-uploaded network was being served the previous graph's centralities as a cache hit, because the anchor could not see the tables the two centrality analyzers read. The sidecar was not updated with the migration, and the manual renders this sentence, so the drift would have been published. The original three source tables hold ZERO rows in production (§15); the two deep-tier tables do not, so the domain is no longer the digest of an empty set on every project. NULL before WP 4.1, and not backfillable, for the same reason as `hash_inputs`.",
+          "note": "SHA-256 over the `network` domain: `tier2_suppliers`, `tier3_suppliers`, `multi_tier_supply_chain`, and since `schema_version` 3 five columns of the deep-tier topology: `network_nodes` (uid, revenue) and `network_edges` (src_uid, dst_uid, relative_revenue), which closed §4 D75. NULL before WP 4.1 and not backfillable.",
           "engine_requirement": null
         },
         {
@@ -5681,7 +5681,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "SHA-256 over the PRODUCT level (WP 10.1, §4 D235): suppliers, materials, products, customers, the single-level BOM and the inbound / outbound lanes — every column the `inputs` domain hashes except the multi-level BOM. A projection of facts already hashed; the composite does not include it, so adding it moved no `graph_hash`. NULL never — computed for every snapshot that has `inputs`.",
+          "meaning": "The fingerprint of the data behind the Product-Level view: suppliers, materials, products, customers, the single-level BOM, and the inbound and outbound files.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -5697,7 +5697,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The PRODUCT level (WP 10.1, §4 D235): the `inputs` domain without `bom_multi_level` and `demand_forecasts`. A projection of facts already hashed; the composite does not include it. Computed for every snapshot that has `inputs`.",
           "engine_requirement": null
         },
         {
@@ -5713,7 +5713,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "SHA-256 over the PROCESS level (WP 10.1): `bom_multi_level` and `multi_tier_supply_chain` whole, plus the endpoints and quantities — not the prices — of the single-level BOM and the lanes, and the product ids. Exactly what `rebuild_supply_chain_lanes` builds the two lane graphs from, so the derived lane tables never enter an identity. NULL on a pre-v2 snapshot, which has no `network` domain.",
+          "meaning": "The fingerprint of the data behind the Process-Level view: both BOM files, the product codes, and the codes and amounts of the inbound and outbound files. Prices and lead times are left out.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -5729,7 +5729,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The PROCESS level (WP 10.1): exactly what `rebuild_supply_chain_lanes` builds the two lane graphs from, plus `multi_tier_supply_chain`. NULL on a pre-v2 snapshot, which has no `network` domain.",
           "engine_requirement": null
         },
         {
@@ -5745,7 +5745,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "SHA-256 over the FIRM level (WP 10.1): the deep-tier topology (`network_nodes(uid, revenue)`, `network_edges(src_uid, dst_uid, relative_revenue)`) and the tier-2 / tier-3 supplier tables. NULL on a snapshot older than `schema_version` 3, which did not hash the deep tier — a level computed from it would hash an absence, which is not a fact.",
+          "meaning": "The fingerprint of the data behind the Firm-Level view: the deep-tier network and the older tier-2 and tier-3 supplier tables.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -5761,7 +5761,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The FIRM level (WP 10.1). NULL on a snapshot older than `schema_version` 3, which did not hash the deep tier: a level computed from it would hash an absence.",
           "engine_requirement": null
         },
         {
@@ -5777,7 +5777,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "\"Graph v7\" — one number per CONTENT (`graph_hash`) per project, in order of first appearance, assigned by a BEFORE INSERT trigger (WP 10.1, §4 D234). Since WP 10.1 `snapshot_dataset` returns the OLDEST version of a content, so a reverted edit is the earlier number again; rows that predate that and share a hash share the number.",
+          "meaning": "The number of this content, counted from 1 in each project. If you change a value and change it back, you get the earlier number again.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -5793,7 +5793,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "One number per CONTENT (`graph_hash`), assigned by a BEFORE INSERT trigger (WP 10.1, §4 D234); `snapshot_dataset` returns the OLDEST version of a content. Rows that predate that and share a hash share the number.",
           "engine_requirement": null
         },
         {
@@ -5816,7 +5816,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "This snapshot's PRODUCT level version — the `graph_level_versions` row whose content is this row's `hash_product` (\"Product graph v3\"). With its two siblings it is the snapshot's TUPLE: a snapshot IS its level versions (WP 11.1, §4 D258). Written by the registration trigger the moment the row is frozen.",
+          "meaning": "Which version of the Product-Level data this copy holds.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -5855,7 +5855,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "This snapshot's PROCESS level version — the `graph_level_versions` row whose content is this row's `hash_process` (\"Process graph v3\"). With its two siblings it is the snapshot's TUPLE: a snapshot IS its level versions (WP 11.1, §4 D258). Written by the registration trigger the moment the row is frozen.",
+          "meaning": "Which version of the Process-Level data this copy holds.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -5894,7 +5894,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "This snapshot's FIRM level version — the `graph_level_versions` row whose content is this row's `hash_firm` (\"Firm graph v3\"). With its two siblings it is the snapshot's TUPLE: a snapshot IS its level versions (WP 11.1, §4 D258). Written by the registration trigger the moment the row is frozen.",
+          "meaning": "Which version of the Firm-Level data this copy holds.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -5933,7 +5933,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "This snapshot's SIMULATION scope version — the `graph_level_versions` row whose content is this row's `hash_inputs`, the tables the engine reads (WP 11.2, §4 D259, D264). The fourth element of the tuple; what a Validated Model and RunKey v2 bind. NULL where `hash_inputs` is (a snapshot frozen before WP 4.1).",
+          "meaning": "Which version of the simulation's data this copy holds. A Validated Model is tied to it.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -5949,7 +5949,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The `graph_level_versions` row whose content is this row's `hash_inputs` (WP 11.2, §4 D259, D264); what a Validated Model and RunKey v2 bind. NULL where `hash_inputs` is.",
           "engine_requirement": null
         }
       ],
@@ -20910,7 +20910,7 @@
       "schema_name": "public",
       "tier": "3",
       "tier_name": "derived — a pure function of tier 2",
-      "grain": "One rolled-up description of one project's deep-tier graph: node and edge counts and a per-depth breakdown. Every value column is derived.",
+      "grain": "Meant to hold one row per project with the size of its deep-tier network. Nothing fills it today.",
       "owner": "analysis",
       "created_by": "20250904105527_e00a21a9-0120-48a7-a62d-e2db83fd4cc6.sql",
       "sidecar": "supabase/contract/network_summary.contract.yaml",
@@ -21031,7 +21031,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Surrogate row identifier. Carries no meaning: what identifies a row here is the natural key, not this.",
+          "meaning": "The row's internal number. It means nothing outside the system.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -21063,7 +21063,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The project this row belongs to. Referenced by uuid and never by a displayable name (`uuid-identity`, G1); cascades on project delete.",
+          "meaning": "The project this row belongs to.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -21095,7 +21095,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The plant label the row was uploaded under. NOT a project scope — a plant name is not unique across projects, which is the ambiguity `analysis_mark_critical_nodes` had to work around by deriving the project from the rows it was given.",
+          "meaning": "The name of the project's plant.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -21127,7 +21127,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Legacy organization display string, defaulted to `default_org`. A DISPLAY name and never a join key (`uuid-identity`, G1): the live predicate is `org_is_current_user_org`, uuid-only since WP 3.0 (D29).",
+          "meaning": "The name of the organization the project belongs to. It is only shown.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -21159,7 +21159,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The user who created the row, as the uploader asserted it. This application authenticates against `approved_users` rather than Supabase Auth, so the id is CLIENT-ASSERTED — a real constraint, not proof of identity (D28).",
+          "meaning": "The account that wrote the row.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -21191,7 +21191,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The user the upload named. Same client-asserted caveat as `created_by` (D28).",
+          "meaning": "The account that wrote the row.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -21223,7 +21223,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Row insert time, maintained by the database.",
+          "meaning": "When the row was written.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -21255,7 +21255,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Row update time, maintained by the database. When a row was TOUCHED is not what it SAYS, which is why `input-hash` (I5) is anchored on `computed_from_hash` and not on this (§4 D12).",
+          "meaning": "When the row last changed.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -21287,7 +21287,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "ANALYSIS OUTPUT — the node count of the project's graph.",
+          "meaning": "How many companies the network holds.",
           "grain": "level",
           "computed_by": "bulk_insert_network_summary",
           "engine": {
@@ -21319,7 +21319,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "ANALYSIS OUTPUT — the edge count of the project's graph.",
+          "meaning": "How many links the network holds.",
           "grain": "level",
           "computed_by": "bulk_insert_network_summary",
           "engine": {
@@ -21351,7 +21351,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "ANALYSIS OUTPUT — per-depth breakdown of the graph, as jsonb.",
+          "meaning": "How many companies there are at each depth.",
           "grain": "level",
           "computed_by": "bulk_insert_network_summary",
           "engine": {
@@ -21383,7 +21383,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "WP 4.3 · the `analysis_runs.input_hash` of the run that wrote this row's computed columns — the world the number came from. NULL means \"written before WP 4.3, provenance unknown\", which is a reportable state and not a silent default (`declared-fallback`, I6). This is the column invariant `input-hash` (I5) is about.",
+          "meaning": "The fingerprint of the project data the numbers were counted from.",
           "grain": "metadata",
           "computed_by": "bulk_insert_network_summary",
           "engine": {
@@ -21415,7 +21415,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "WP 4.3 · when the run that wrote the computed columns finished. It is provenance, not staleness: staleness is `computed_from_hash <> current_graph_hash()`, which is WP 4.4's one rule, and a timestamp comparison is the thing that rule replaces (§4 D12).",
+          "meaning": "When the numbers were counted.",
           "grain": "metadata",
           "computed_by": "bulk_insert_network_summary",
           "engine": {
@@ -42504,7 +42504,7 @@
       "schema_name": "public",
       "tier": "3",
       "tier_name": "derived — a pure function of tier 2",
-      "grain": "One edge of the project's PRODUCT-LEVEL supply graph — four echelons with the BILL OF MATERIALS COLLAPSED: supplier → purchased material → finished product → customer. A bom edge here runs from a material the plant BUYS to the product it ends up in, however many assemblies lie between them; `supply_chain_data_multi_tier` is the same network with the tree intact. Derived from the four lane tables by `rebuild_supply_chain_lanes` and always safe to drop and rebuild — which since WP 8.2 it IS, on every change to any of those four tables (§4 D142).",
+      "grain": "One link of your supply chain, with the bill of materials folded into one step: supplier to material, material to finished product, or finished product to customer. The system builds the list from your files and builds it again after every change.",
       "owner": "etl",
       "created_by": "20250815235125_cfc18b38-6bb4-4fc3-9c2a-5247afb7f311.sql",
       "sidecar": "supabase/contract/supply_chain_data.contract.yaml",
@@ -42779,7 +42779,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Surrogate row identifier. Carries no meaning.",
+          "meaning": "The row's internal number. It means nothing outside the system.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -42811,7 +42811,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The upstream end of the edge — a supplier, a PURCHASED material, or a finished product, depending on which lane produced it. THIS SENTENCE IS WHY §4 D127 EXISTS: the column carries no role, so every consumer infers one at render time and eight of them disagree. The role is authored once now, on `node_list.echelon`, and read rather than inferred.",
+          "meaning": "Where the goods come from: a supplier, a purchased material or a finished product.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -42827,7 +42827,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "The column carries no role; the role is authored once, on `node_list.echelon` (§4 D127, WP 8.1).",
           "engine_requirement": null
         },
         {
@@ -42843,7 +42843,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The downstream end of the edge — a customer, a FINISHED PRODUCT, or a purchased material, by lane. On the bom lane it is always a finished product, never an intermediate assembly: this lane is the collapsed graph.",
+          "meaning": "Where the goods go: a purchased material, a finished product or a customer. On a bill-of-materials link it is always the finished product, never a sub-assembly.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -42875,7 +42875,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The focal plant this edge belongs to, by NAME — the join key G1 forbids. Renamed from `plant` by 20250822025432, which is also when its incorrect UNIQUE constraint stopped meaning one-row-per-plant.",
+          "meaning": "The name of the project's plant.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -42891,7 +42891,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "A name, and the join key G1 forbids. Renamed from `plant` by 20250822025432.",
           "engine_requirement": null
         },
         {
@@ -42907,7 +42907,7 @@
           "unit_source": "fixed",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The volume on this edge after unit normalization — always per WEEK, whatever period the uploaded row quoted. This is where D2's fix lands: before it, a supplier quoting 52 000 a year and one quoting 1 000 a week were summed as 52 000 and 1 000.",
+          "meaning": "What flows on this link per week. Customer's link: the volume from your outbound file. Bill-of-materials link: what the plant needs of the material for this product. Supplier's link: what the plant needs of the material, times this supplier's share.",
           "grain": "rate",
           "computed_by": null,
           "engine": {
@@ -42939,7 +42939,7 @@
           "unit_source": "derived",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "How much of the upstream item one unit of the downstream item consumes. On a bom edge that is the EFFECTIVE rate through the collapsed tree — the sum over every path of the product of the rates along it, which on a single-level BOM is exactly the uploaded `consumption_rate`. Before WP 8.2 the multi-level path wrote a literal 0 here while the single-level path wrote the real number, so one column meant two things depending on the project's shape (§4 D136).",
+          "meaning": "On a bill-of-materials link: how much of the material one finished product needs, multiplied through all levels. On a supplier's or a customer's link: the volume from your file, per week.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -42955,7 +42955,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Two meanings by lane, as `rebuild_supply_chain_lanes` writes it. On a bom link the EFFECTIVE rate, the sum over every path of the product of the rates along it (§4 D136); until WP 8.2 the multi-level path wrote a literal 0.",
           "engine_requirement": null
         },
         {
@@ -42971,7 +42971,7 @@
           "unit_source": "derived",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "This edge's share of everything flowing into its destination. A share, so the D2 unit error did not cancel: it decides which supplier the platform calls primary.",
+          "meaning": "A share between 0 and 1. On a supplier's link: this supplier's part of the volume that all suppliers offer for the material. On a customer's link: this customer's part of all sales of the product. On a bill-of-materials link it is always 1.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -42987,7 +42987,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`volumeShare` over WEEKLY volumes: `i.wk / inb_total.wk` and `o.wk / demand.wk` in `rebuild_supply_chain_lanes` (§4 D140, D148, D150).",
           "engine_requirement": null
         },
         {
@@ -43003,7 +43003,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "When the edge was first computed. Server-set.",
+          "meaning": "When the row was written. Every rebuild writes all rows again.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -43035,7 +43035,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "When the edge was last recomputed. Server-set.",
+          "meaning": "When the row was written. Every rebuild writes all rows again.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -43067,7 +43067,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "DEPRECATED (§4 D307). Whether the old lane-row scorer flagged this edge's source node as critical. The live answer is `node_list.is_critical_node`, one per node, which a lane rebuild does not delete.",
+          "meaning": "Not filled in any more. The present result of the critical-node analysis is on the node list.",
           "grain": "metadata",
           "computed_by": "analysis_mark_critical_nodes",
           "engine": {
@@ -43083,7 +43083,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "NOT an engine input. It is analyzer output written onto a tier-3 entity row with no identity, no version and no input hash (D19). WP 4.2 moves it to `analysis_results`; WP 5.3 drops the column. Recorded here so the move has a starting inventory.",
+          "note": "DEPRECATED (§4 D307): the live destination is `node_list`, one row per node. Analyzer output on a tier-3 entity row (D19); nothing in the repository writes this lane-row column.",
           "engine_requirement": null
         },
         {
@@ -43099,7 +43099,7 @@
           "unit_source": "fixed",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The score behind `is_critical_node`. DEPRECATED (§4 D307): the live destination is `node_list`, one row per node; nothing in the repository writes this lane-row column, and only the published pre-D307 build of `predict-critical-nodes` does until it redeploys.",
+          "meaning": "Not filled in any more. The present result of the critical-node analysis is on the node list.",
           "grain": "level",
           "computed_by": "analysis_mark_critical_nodes",
           "engine": {
@@ -43115,7 +43115,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "Analyzer output smeared onto the entity row (D19). See is_critical_node.",
+          "note": "DEPRECATED (§4 D307): the live destination is `node_list`, one row per node. Analyzer output on a tier-3 entity row (D19); nothing in the repository writes this lane-row column.",
           "engine_requirement": null
         },
         {
@@ -43131,7 +43131,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "When the criticality prediction was made. The closest thing this table has to a version stamp, and it names no model and no input hash. DEPRECATED (§4 D307): the live destination is `node_list`, one row per node; nothing in the repository writes this lane-row column, and only the published pre-D307 build of `predict-critical-nodes` does until it redeploys.",
+          "meaning": "Not filled in any more. The present result of the critical-node analysis is on the node list.",
           "grain": "metadata",
           "computed_by": "analysis_mark_critical_nodes",
           "engine": {
@@ -43147,7 +43147,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "Analyzer output smeared onto the entity row (D19). See is_critical_node.",
+          "note": "DEPRECATED (§4 D307): the live destination is `node_list`, one row per node. Analyzer output on a tier-3 entity row (D19); nothing in the repository writes this lane-row column.",
           "engine_requirement": null
         },
         {
@@ -43163,7 +43163,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The user whose upload produced this edge. Referenced by the RLS policies. NULL once that account is deleted (`ON DELETE SET NULL` since `20260930000007`; before it the key had no ON DELETE rule and refused the delete — §4 D213).",
+          "meaning": "The account whose change led to the last rebuild. Blank after that account was deleted.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -43179,7 +43179,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "Governance, not a parameter. Read by this table's RLS policies, which grant on `uploaded_by = get_current_user_id() AND organization = get_current_user_org()`.",
+          "note": "Governance, not a parameter. Read by this table's RLS policies. `ON DELETE SET NULL` since `20260930000007` (§4 D213).",
           "engine_requirement": null
         },
         {
@@ -43195,7 +43195,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The owning organization, as a NAME with a `default_org` default. A displayable string used as an authorization key — the second half of G1, and the identity D13 says is compared by string.",
+          "meaning": "The name of the organization the project belongs to. It is only shown.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -43211,7 +43211,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "Governance, not a parameter. WP 2.1 replaces it with an org uuid.",
+          "note": "A display name and never a join key (`uuid-identity`, G1); the live predicate is `org_is_current_user_org`, uuid-only since WP 3.0 (D29).",
           "engine_requirement": null
         },
         {
@@ -43227,7 +43227,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The project this edge belongs to. NULLABLE here, unlike every lane table — a row with no project is reachable only through the organization/uploader policies.",
+          "meaning": "The project this link belongs to.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -43243,7 +43243,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "NULLABLE here, unlike every lane table; `rebuild_supply_chain_lanes` always writes it.",
           "engine_requirement": null
         },
         {
@@ -43259,7 +43259,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Which lane produced this edge — inbound, outbound or BOM.",
+          "meaning": "Which of your files the link comes from: `inbound`, `outbound` or `bom`.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -43291,7 +43291,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Whether this edge was hidden for carrying no flow in either direction.",
+          "meaning": "Not used any more. An earlier version marked links here on which nothing flows.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -43307,7 +43307,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Written by no function and read by no page since the edge function's lane build was removed (WP 8.2).",
           "engine_requirement": null
         },
         {
@@ -43323,7 +43323,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "When the zero-flow filter last ran over this edge.",
+          "meaning": "Not used any more. See `is_zero_flow_filtered`.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -43355,7 +43355,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Why the edge was filtered. One value is used today: zero_incoming_outgoing_flow.",
+          "meaning": "Not used any more. See `is_zero_flow_filtered`.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -43387,7 +43387,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "WP 4.3 · the `analysis_runs.input_hash` of the run that last wrote `is_critical_node` and `critical_node_score` on this row. It describes THOSE TWO COLUMNS ONLY — the rest of the row is `combine-project`'s ETL output, whose own run is recorded under `analysis_kind = 'combine_etl'`. NULL means the prediction predates WP 4.3 or was made through the deprecated two-argument `analysis_mark_critical_nodes`, which cannot name its run; NULL is the honest record and not a silent default (`declared-fallback`, I6). This is the column invariant `input-hash` (I5) is about. DEPRECATED (§4 D307): the live destination is `node_list`, one row per node; nothing in the repository writes this lane-row column, and only the published pre-D307 build of `predict-critical-nodes` does until it redeploys.",
+          "meaning": "Not filled in any more. The present result of the critical-node analysis is on the node list.",
           "grain": "metadata",
           "computed_by": "analysis_mark_critical_nodes",
           "engine": {
@@ -43403,7 +43403,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "DEPRECATED (§4 D307): the live destination is `node_list`, one row per node. Analyzer output on a tier-3 entity row (D19); nothing in the repository writes this lane-row column. It described the two criticality columns only, never the rest of the row.",
           "engine_requirement": null
         },
         {
@@ -43419,7 +43419,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "WP 4.3 · when the run that wrote the criticality columns finished. It is provenance, not staleness: staleness is `computed_from_hash <> current_graph_hash()`, WP 4.4's one rule, and a timestamp comparison is precisely what that rule replaces (§4 D12). DEPRECATED (§4 D307): the live destination is `node_list`, one row per node; nothing in the repository writes this lane-row column, and only the published pre-D307 build of `predict-critical-nodes` does until it redeploys.",
+          "meaning": "Not filled in any more. The present result of the critical-node analysis is on the node list.",
           "grain": "metadata",
           "computed_by": "analysis_mark_critical_nodes",
           "engine": {
@@ -43435,7 +43435,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "DEPRECATED (§4 D307): the live destination is `node_list`, one row per node. Analyzer output on a tier-3 entity row (D19); nothing in the repository writes this lane-row column.",
           "engine_requirement": null
         }
       ],
@@ -43447,7 +43447,7 @@
       "schema_name": "public",
       "tier": "3",
       "tier_name": "derived — a pure function of tier 2",
-      "grain": "One edge of the REAL BOM TREE, at the BOM's own depth — where `supply_chain_data` is the same network with the BOM COLLAPSED to purchased-material → finished-product. A bom edge appears once per root product, so `(from_location, to_location, path_root)` is its grain and not `(from_location, to_location)`. Read by the network pages, and NOT propagated into the simulation: the engine models a single focal plant with three echelons (blueprint §2.4). WP 8.2 REWROTE THIS LINE. It said \"tier-2 and tier-3 suppliers behind the direct ones\", which is `tier2_suppliers` / `tier3_suppliers` and a different node universe — and it is where `level`'s \"tiers upstream\" claim came from (§4 D140). Nothing has ever written a tier-2 supplier into this table.",
+      "grain": "One link of your supply chain with every level of the bill of materials, so with the sub-assemblies. A part that goes into two finished products has one row for each. The system builds the list from your files and builds it again after every change.",
       "owner": "etl",
       "created_by": "20250908191450_810873d6-5329-4d67-80f4-e96bbe46c340.sql",
       "sidecar": "supabase/contract/supply_chain_data_multi_tier.contract.yaml",
@@ -43650,7 +43650,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Surrogate row identifier. Carries no meaning.",
+          "meaning": "The row's internal number. It means nothing outside the system.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -43690,7 +43690,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The project this edge belongs to. NOT NULL here, unlike supply_chain_data.",
+          "meaning": "The project this link belongs to.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -43722,7 +43722,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The focal plant this edge hangs off, by NAME — the join key G1 forbids.",
+          "meaning": "The name of the project's plant.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -43754,7 +43754,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Which deep-tier upload produced this edge.",
+          "meaning": "Which of your files the link comes from: `inbound`, `outbound` or `bom`.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -43794,7 +43794,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The upstream end of the edge: the finished product on the outbound lane, the component on a bom edge, the supplier on an inbound one. It said \"a tier-2 or tier-3 supplier\" until WP 8.2 and no writer has ever put one here (see the table's `grain`).",
+          "meaning": "Where the goods come from: a supplier, a material, a sub-assembly or a finished product.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -43826,7 +43826,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The downstream end of the edge: the customer on the outbound lane, the parent assembly on a bom edge, the material on an inbound one. Where a `bom_multi_level` row names NO parent, this is the FINISHED PRODUCT — never blank and never `ROOT` (§4 D129, D141).",
+          "meaning": "Where the goods go: a material, a sub-assembly, a finished product or a customer. A part without a parent in your file is placed under every product the plant ships.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -43842,7 +43842,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "A `bom_multi_level` row that names NO parent gets the finished product, never blank and never `ROOT` (§4 D129, D141). The engine's mapper drops such a row instead.",
           "engine_requirement": null
         },
         {
@@ -43858,7 +43858,7 @@
           "unit_source": "derived",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "How much of the upstream item one unit of the downstream item consumes — this BOM row's own `consumption_rate`. On the outbound and inbound lanes it is the row's WEEKLY volume instead, which is the convention both writers have always had and is stated here rather than left to be inferred.",
+          "meaning": "On a bill-of-materials link: how much of this part one unit of the part above it needs, as in your file. On a supplier's or a customer's link: the volume from your file, per week.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -43890,7 +43890,7 @@
           "unit_source": "derived",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "This edge's share of everything flowing into its destination. Its denominator is the eighth raw-volume read D2 missed — a share computed over unnormalized volumes until WP 0.2 in the edge function and until WP 8.2 in the SQL writer that was actually deployed (§4 D148). 1.0 on a bom edge: a BOM row is the whole of what its parent takes from that component.",
+          "meaning": "A share between 0 and 1. On a supplier's link: this supplier's part of the volume that all suppliers offer for the material. On a customer's link: this customer's part of all sales of the product. On a bill-of-materials link it is always 1.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -43906,7 +43906,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "`volumeShare` over WEEKLY volumes: `i.wk / inb_total.wk` and `o.wk / demand.wk` in `rebuild_supply_chain_lanes` (§4 D140, D148, D150).",
           "engine_requirement": null
         },
         {
@@ -43922,7 +43922,7 @@
           "unit_source": "fixed",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The weekly flow along this edge: on a bom edge, the parent's demand for this edge's `path_root` times this row's consumption rate — so the edge carries ITS OWN contribution and not the child's whole requirement, which double-counted a material used by two assemblies. Unconstrained `numeric` here, unlike supply_chain_data's numeric(16,6) — so the normalization carries no overflow risk.",
+          "meaning": "What flows on this link per week. Bill-of-materials link: what the finished product in `path_root` needs over this link. Supplier's link: what the plant needs of the material, times this supplier's share.",
           "grain": "rate",
           "computed_by": null,
           "engine": {
@@ -43938,7 +43938,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "On a bom edge the parent's demand for this edge's `path_root` times this row's rate, so the edge carries ITS OWN contribution and a material used by two assemblies is not counted twice. Unconstrained `numeric`, unlike supply_chain_data.",
           "engine_requirement": null
         },
         {
@@ -43954,7 +43954,7 @@
           "unit_source": "fixed",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "DEPRECATED since WP 8.2 — a deprecated ALIAS of `bom_depth`, written with the same value (NULLs included) for one release while the network pages move to the honest name. Read `bom_depth`. This column named FOUR different measurements across two live writers (§4 D140) — 0 on outbound, a literal 1 on the single-level bom lane, a literal 2 on the multi-level one whatever the BOM's real depth, and `max_level + 1` on inbound — while this sidecar claimed a fifth (\"tiers upstream of the plant; 2 is a supplier's supplier\"), which is `supply_tier` and lives on `node_list`.",
+          "meaning": "The same number as `bom_depth`, under its old name.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -43978,7 +43978,7 @@
             }
           ],
           "resolution": null,
-          "note": null,
+          "note": "DEPRECATED ALIAS of `bom_depth` since WP 8.2, written with the same value, NULLs included. Before that it named four different measurements across two writers (§4 D140).",
           "engine_requirement": null
         },
         {
@@ -43994,7 +43994,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The node at the DOWNSTREAM end of the path this edge belongs to. On the outbound and bom lanes that is the FINISHED PRODUCT whose demand flows along the edge — a bom edge appears once per root product, so one BOM row feeding two products is two rows with two roots. On the inbound lane it is the material the supplier delivers. NULL on a bom edge that no finished product reaches: the structure is real and no demand flows through it, and that is a thing to say rather than a row to drop. CORRECTED IN WP 8.2. This field previously read \"the direct (tier-1) supplier this deep chain hangs off\", which NEITHER writer has ever written — the RPC wrote the product, the product, the parent component and the material on its four lanes, and the edge function wrote the root product. A sidecar describing a fifth thing is §5 T1 in the contract itself.",
+          "meaning": "The finished product this link belongs to. On a supplier's link it is the material the supplier delivers. Blank for a part that ends up in no product with a customer.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -44010,7 +44010,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "Until WP 8.2 this field claimed a direct supplier, which no writer has ever written.",
           "engine_requirement": null
         },
         {
@@ -44026,7 +44026,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The user whose upload produced this edge. Referenced by RLS.",
+          "meaning": "The account whose change led to the last rebuild. Blank after that account was deleted.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -44058,7 +44058,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The owning organization, as a NAME with a `default_org` default (G1, D13).",
+          "meaning": "The name of the organization the project belongs to. It is only shown.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -44074,7 +44074,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": "Governance, not a parameter. WP 2.1 replaces it with an org uuid.",
+          "note": "A display name and never a join key (`uuid-identity`, G1); the live predicate is `org_is_current_user_org`, uuid-only since WP 3.0 (D29).",
           "engine_requirement": null
         },
         {
@@ -44090,7 +44090,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "When the edge was first computed. Server-set.",
+          "meaning": "When the row was written. Every rebuild writes all rows again.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -44122,7 +44122,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "When the edge was last recomputed. Server-set.",
+          "meaning": "When the row was written. Every rebuild writes all rows again.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -44154,7 +44154,7 @@
           "unit_source": "fixed",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "How deep in the BILL OF MATERIALS this edge's UPSTREAM end sits — 0 a finished product, 1 a material directly under one, N the Nth level of `bom_multi_level`. A bom edge takes it from `bom_multi_level.level`, the table that OWNS the measurement; an inbound edge takes the depth of the material it feeds PLUS ONE, from `node_bom_depth`, which is the one rule `node_list.bom_depth` also reads. NULL means UNKNOWN — a supplier of a material that is in no BOM has no depth, and reporting 0 for it is §4 D134: the ladder calls 0 a PRODUCT, so an unknown arrives as a confident wrong answer and the page's own `unknown` case can never be reached.",
+          "meaning": "How many levels below the finished product the start of this link lies: 0 for the product itself, 1 for a part that goes straight into it, and so on. A supplier has the depth of its material plus one. Blank when the material is in no bill of materials.",
           "grain": "level",
           "computed_by": null,
           "engine": {
@@ -44170,7 +44170,7 @@
           },
           "surfaces": [],
           "resolution": null,
-          "note": null,
+          "note": "From `bom_multi_level.level` on a bom edge; from `node_bom_depth` plus one on an inbound edge. NULL means UNKNOWN and never 0 (§4 D134).",
           "engine_requirement": null
         }
       ],
@@ -46106,5 +46106,5 @@
   },
   "orphans": [],
   "phantom_tables": [],
-  "contract_version": "10d858d84ecc"
+  "contract_version": "b0e182bbb897"
 }

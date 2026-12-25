@@ -1,262 +1,211 @@
-// §6.3 section 11 — per-item time series. Deepened in WP 5.2j; the inventory
-// explorer (G17 / §9.5.1: ranked tables, multi-select charts, the workbook, and
-// per-product finished-goods stock from the engine) added in place.
+// §6.3 section 11 — one material or finished good, week by week: the Inventory explorer.
 //
-// ── WHAT THE PAGE OMITTED, AND WHAT IT GOT WRONG ──────────────────────────
+// WHERE THE NUMBERS COME FROM. The first table is the inspection run of the example
+// project with 0 and with 28 days of safety stock (seed 42, 65 weeks, results from week 8).
+// The second is the disruption run of the tutorial, the same item values week by week.
+// Both were reproduced with the engine; the screen shows the same.
 //
-// The explorer draws eight named measures and the page named none of them —
-// `run_item_series` was deferred in the contract, so there was no generated fact
-// to render, which is exactly the correlation WP 5.2i's gap check predicted. WP
-// 10.4 describes the table; the measure vocabulary stays the engine's.
-// They are declared in two places and `deriveItemSeries` joins them: the engine
-// says which item kind each belongs to, the explorer's legend says what the
-// reader sees.
-//
-// It also said series are "kept per replication … so a week that looks
-// catastrophic can be checked against the other seeds". That is not true and it
-// is the kind of untrue that costs a reader an afternoon: the engine writes item
-// series ONLY when the run has exactly one replication, so there are no other
-// seeds to check against. Corrected here, and the correction is the reason the
-// page now says where the toggle is — a claim about a feature nobody had opened.
+// WHICH lines a run records, and what the charts call them, is generated from the engine and
+// the explorer (`ITEM_SERIES`). `itemText.ts` explains them and is tested against that list.
 
-import { PageTitle, Section, P, Key, Callout, Steps, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
+import {
+  AppLink,
+  Bullets,
+  Callout,
+  Defs,
+  DocLink,
+  DocPageTitle,
+  DocTable,
+  InShort,
+  P,
+  QA,
+  RelatedCards,
+  Section,
+  Steps,
+} from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
-import { UNDESCRIBED } from "@/components/docs/generated/dataModel.generated";
 import { ITEM_SERIES } from "@/components/docs/generated/policy.generated";
+import { ITEM_LINE_GROUPS, ITEM_LINE_TEXT } from "@/components/docs/itemText";
+
+const labelOf = new Map(ITEM_SERIES.map((s) => [s.key, s.label]));
 
 export default function PerItemTimeSeries() {
-  const owing = UNDESCRIBED.find((g) => g.tables.some((t) => t.table === "run_item_series"));
-  const materials = ITEM_SERIES.filter((s) => s.kind === "material");
-  const products = ITEM_SERIES.filter((s) => s.kind === "product");
-
   return (
     <>
-      <PageTitle lead="Every material's and every finished good's stock, week by week, ranked by risk and downloadable to Excel — and the switch you have to throw before the run to get it.">
-        Per-item time series
-      </PageTitle>
+      <DocPageTitle slug="per-item-time-series" />
 
-      <Callout tone="limit" title="You have to ask for this before the run, and only a single-replication run can give it">
-        <p>
-          Per-item series are <strong>off by default</strong> and cannot be produced afterwards. A
-          run that did not keep them has to be run again to get them — which costs time and nothing
-          else, because the same seed reproduces the same world exactly.
-        </p>
-        <p>
-          The switch is <strong>Inspection mode</strong>, on{" "}
-          <AppLink to="/policies">Policies</AppLink> → Run &amp; validate → the{" "}
-          <strong>Single</strong> tab. It is not in Simulation Lab, and it is not on the multi-run
-          tab, because <strong>the engine only writes item series for a run with exactly one
-          replication</strong>. Ask for it on a run with more and the request is dropped with a
-          warning rather than honoured. Simulation Lab shows the explorer for such a run and,
-          for any other, links to where one is started: a Lab scenario carries its own
-          replication count, so the Lab cannot start one without writing a scenario.
-        </p>
-      </Callout>
+      <InShort
+        items={[
+          <>
+            The results screen adds up the whole chain. The <strong>Inventory explorer</strong> shows every material
+            and every finished good on its own, the riskiest first.
+          </>,
+          <>
+            It needs an inspection run: one repeat, without a disruption, started in <strong>Policies</strong>.
+          </>,
+          <>
+            Look at <strong>Min cover (wk)</strong> first. It says for how many weeks production can go on when a
+            material stops arriving.
+          </>,
+        ]}
+      />
 
-      <Section id="why" title="Why the weekly view is usually the finding">
-        <Key>
-          An average tells you the level. A series tells you the shape, and the shape is what a
-          decision is made about.
-        </Key>
+      <Section id="the-explorer" title="Open it">
+        <Steps
+          steps={[
+            {
+              title: "Check the data",
+              where: "Policies › D Run & validate › 1 Verification",
+              body: (
+                <>
+                  Choose <strong>Run checks</strong>. Without it the run does not start.
+                </>
+              ),
+            },
+            {
+              title: "Start an inspection run",
+              where: "2 Run simulation › Single run",
+              body: (
+                <>
+                  Enter the seed and the weeks of your model, in the tutorial 42 and 65. Switch on{" "}
+                  <strong>Inspection mode</strong> and choose <strong>Run single</strong>.
+                </>
+              ),
+              check: (
+                <>
+                  The tutorial shows “fill 100.0% ±0.0 · €312,000 · 1 replication”, and below it{" "}
+                  <strong>Inventory explorer (inspection run)</strong>.
+                </>
+              ),
+            },
+            {
+              title: "Choose what you want to see",
+              body: (
+                <>
+                  Switch between <strong>Materials</strong> and <strong>Finished goods</strong>. Click the rows that
+                  interest you. Each gets its own chart, up to twelve at once.
+                </>
+              ),
+            },
+            {
+              title: "Take it along",
+              body: (
+                <>
+                  <strong>Download Excel</strong> gives you both tables, one sheet for each chosen row, and every value
+                  week by week. You need the right to export in this project.
+                </>
+              ),
+            },
+          ]}
+        />
         <P>
-          A 94% fill rate can be 94% every week, or perfect for forty weeks and 40% for ten. The
-          first is a chain running slightly short; the second is a chain that failed and recovered.
-          They need different responses and the aggregate cannot distinguish them.
+          Later you find the same view in the <AppLink to="/simulation-lab">Simulation Lab</AppLink>: select{" "}
+          <strong>Policy validation (auto)</strong>, open <strong>4 Results</strong> and scroll to the end.
+        </P>
+      </Section>
+
+      <Section id="the-tables" title="Read the table">
+        <P>
+          This is the tutorial, first without safety stock and then with 28 days. Production uses 100 boards and 200
+          housings a week.
+        </P>
+        <DocTable
+          head={["Material", "Min on hand", "Min cover (wk)"]}
+          rows={[
+            ["Control board", "100", "1"],
+            ["Housing", "200", "1"],
+            ["Control board, 28 days", "500", "5"],
+            ["Housing, 28 days", "1,000", "5"],
+          ]}
+        />
+        <P>
+          Without safety stock, some weeks end with boards for only one more week. The disruption of the tutorial takes
+          four weeks, so the boards run short. With 28 days, even the worst week leaves boards for five weeks, and the
+          same disruption costs no order.
+        </P>
+        <Defs
+          items={[
+            {
+              term: "Avg on hand, Min on hand",
+              def: "The average and the lowest stock at the end of a week.",
+            },
+            {
+              term: "Weeks at zero, First stockout",
+              def: (
+                <>
+                  How many weeks ended without any stock, and the first of them. A 0 here does not mean that there was
+                  always enough: the stock is counted after the week's arrivals (
+                  <DocLink to="per-item-time-series#with-a-disruption">example</DocLink>).
+                </>
+              ),
+            },
+            {
+              term: "Avg in transit",
+              def: "What suppliers had shipped and what had not arrived yet. With a lead time of one week it is always 0.",
+            },
+            {
+              term: "Avg use / wk (derived)",
+              def: "What production took from stock. It is calculated from the units started and the bill of materials.",
+            },
+            { term: "Min cover (wk)", def: "The lowest stock divided by the average use." },
+            { term: "Ordered", def: "Everything ordered in the weeks that count." },
+            {
+              term: "Finished goods",
+              def: (
+                <>
+                  Stock, stock target and cover appear for products that are made to stock. A product made to order shows
+                  “not stocked (make-to-order)”. <strong>Fill rate</strong> here also counts orders that were delivered
+                  late, so it can be higher than the fill rate in the results.
+                </>
+              ),
+            },
+          ]}
+        />
+        <P>
+          The riskiest row is on top: for materials the one with the most weeks at zero, then the lowest cover; for
+          finished goods the one that is missing the most units.
+        </P>
+      </Section>
+
+      <Section id="why" title="Why week by week">
+        <P>
+          An average hides the bad weeks. The disruption in the tutorial ends with a fill rate of 96%. That is not a
+          chain that is always a little short. It is a chain that delivers everything in 49 weeks and almost nothing in
+          three.
         </P>
         <DocFigure id="series-vs-mean" />
       </Section>
 
-      <Section id="the-measures" title={`The ${ITEM_SERIES.length} measures, and what each one is a count of`}>
-        <P>
-          Every value is <strong>one week's worth</strong>, in the item's own units — pieces,
-          kilograms, whatever the quantities in your files are in. Nothing here is a rate or a
-          percentage, so a number is directly comparable with the volumes you uploaded.
-        </P>
-        <P>
-          A material and a product carry different measures, because they are different halves of
-          the chain: a material is something you hold and replenish, a product is something you
-          promise and deliver.
-        </P>
-
-        <div className="space-y-4">
-          <div>
-            <h4 className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
-              A material — {materials.length} lines
-            </h4>
-            <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-              {materials.map((s) => (
-                <div key={s.key} className="p-3">
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="text-[13px] font-semibold text-foreground">{s.label}</span>
-                    <span className="font-mono text-[11px] text-muted-foreground">{s.key}</span>
-                  </div>
-                  <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                    {s.key === "on_hand" &&
-                      "How much you were holding at the end of that week. The line that hits zero is the stockout, and it is the last event rather than the first."}
-                    {s.key === "in_transit" &&
-                      "How much was ordered and not yet arrived. Read beside on hand: inventory falling while this stays flat means replenishment stopped, and inventory falling while this rises means it did not stop, it is just too slow."}
-                    {s.key === "orders" &&
-                      "How much you ordered that week. This is the policy speaking — it is the only one of the three that is a decision rather than a consequence, so it is where a policy change shows up first."}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <h4 className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
-              A product — {products.length} lines
-            </h4>
-            <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-              {products.map((s) => (
-                <div key={s.key} className="p-3">
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="text-[13px] font-semibold text-foreground">{s.label}</span>
-                    <span className="font-mono text-[11px] text-muted-foreground">{s.key}</span>
-                  </div>
-                  <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                    {s.key === "demand" &&
-                      "How much was asked for that week. This is the draw the rest of the chain is answering, and on a stochastic demand model it is different on every seed."}
-                    {s.key === "production" &&
-                      "How much you made. Below demand and flat is a capacity ceiling; below demand and ragged is a material you could not get."}
-                    {s.key === "fulfillment" &&
-                      "How much you actually delivered. The gap between this and demand is the whole of the service story, and every service KPI is a summary of it."}
-                    {s.key === "backlog" &&
-                      "What was owed and not yet delivered, carried forward. A backlog that grows week on week is a chain that is not catching up — the level matters less than whether the line is climbing."}
-                    {s.key === "fg_on_hand" &&
-                      "Finished goods you were holding at the end of that week, after the week's completions — the engine's own stock, summed across products it is the finished-goods inventory on the run's inventory chart. A make-to-order product holds none by design and reads 0."}
-                    {s.key === "fg_target" &&
-                      "The finished-goods stock the plan aimed for next week (S): a base-stock or min–max S you typed, days of cover times projected demand, or this week's forecast, plus any FG safety stock. 0 for a make-to-order product."}
-                    {s.key === "make_to_stock" &&
-                      "Not a count: 1 when the engine ran this product make-to-stock, 0 when make-to-order, the same every week. It is the mode the engine resolved — the Plant row, else the product, else the project — so the explorer shows it rather than re-deciding it."}
-                    {s.key === "projected_demand" &&
-                      "The demand the plan projected for that week, before the week's draw — the plan never reads the realized future."}
-                    {s.key === "requirement" &&
-                      "What the plan required production to cover that week: projected demand, the finished-goods gap and the backlog."}
-                    {s.key === "planned" &&
-                      "The production the plan asked the line for that week. Production is what was actually started."}
-                    {s.key.startsWith("mrp_") &&
-                      "The MRP record for a material planned by MRP: need over the lead time, stock after production, what is on the way, and the net. Present only for a run with MRP materials."}
-                    {s.key === "lost_units" && (
-                      <>
-                        Demand that went away rather than waiting. Read it first: a backlog is a
-                        delay, this is a sale you did not make. <strong>Which of the two an unmet
-                        order becomes is a policy, not a consequence</strong> — it is set by{" "}
-                        <Term>unmet_demand_handling</Term>, whose default is lost sales, so a
-                        project nobody has configured produces this line and an empty backlog.
-                        Under a backorder rule the same shortfall appears in Backlog instead, and
-                        moves here only once it has waited longer than the backorder horizon.
-                      </>
-                    )}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </Section>
-
-      <Section id="the-tables" title="The two tables, and how they are ranked">
-        <P>
-          The explorer opens on <strong>Materials</strong>; the switch beside it shows{" "}
-          <strong>Finished goods</strong>. Each table has every item of the run, riskiest first, and
-          leaves out the weeks before the warm-up ends.
-        </P>
-        <P>
-          <strong>Materials</strong>: suppliers, average and minimum on hand, weeks at zero, the
-          first week it ran out, average in transit, average use per week, minimum cover in weeks
-          (minimum on hand over average use) and the total ordered. Ranked by weeks at zero, then by
-          the thinnest cover — the order notebook 04 uses.
-        </P>
-        <P>
-          <strong>Finished goods</strong>: fulfillment mode, average and minimum finished-goods
-          stock, average target, weeks with no stock while demand was waiting, the first such week,
-          weeks of cover, fill rate (everything delivered over everything demanded, so backlog
-          served late counts), average backlog and lost units. Ranked by the largest shortfall —
-          lost units plus average backlog — then by weeks out of stock, then by the lowest fill
-          rate. That puts make-to-stock and make-to-order products on one scale.
-        </P>
-        <Callout tone="limit" title="What the tables cannot say">
-          <p>
-            <strong>Use is derived, not measured.</strong> It is each product&apos;s production
-            (units started) times its bill of materials, flattened through sub-assemblies. The
-            engine consumes materials at production start, so it is the consumption it booked —
-            but it is computed for this view, and so is minimum cover.
-          </p>
-          <p>
-            <strong>A sub-assembly has no row.</strong> The engine holds stock per leaf material
-            and per finished good; an intermediate component is flattened into the materials
-            beneath it.
-          </p>
-          <p>
-            <strong>A make-to-order product says &ldquo;not stocked&rdquo;, never 0.</strong> It
-            holds no finished-goods stock by design; its service is its backlog and its lost units.
-          </p>
-          <p>
-            <strong>A run recorded before finished-goods stock was kept per product</strong> shows
-            the products table without its stock columns and says so: run a new inspection.
-          </p>
-        </Callout>
-      </Section>
-
-      <Section id="the-explorer" title="Using the explorer">
-        <Steps
-          steps={[
+      <Section id="reading-one" title="Find the cause in the charts">
+        <Defs
+          items={[
             {
-              title: "Run with Inspection mode on",
-              where: "/policies → Run & validate → Single",
-              body: (
+              term: "The stock falls, and nothing is ordered",
+              def: (
                 <>
-                  Set the seed you want — the series you get are that seed's world, and writing the
-                  number down is how you come back to the same one. The panel appears under the run
-                  once it finishes.
+                  The policy waits too long. Raise the safety stock or choose another type:{" "}
+                  <DocLink to="supplier-stage#inventory">Inventory</DocLink>.
                 </>
               ),
             },
             {
-              title: "Choose materials or finished goods",
-              body: (
-                <>
-                  Two buttons, and two different tables. The header tells you how many of each this
-                  run has. The search box filters by id or name.
-                </>
-              ),
+              term: "Something is ordered, but the stock does not rise",
+              def: "The supplier cannot ship that much. An order that waits at the supplier is in none of the lines, not even in In transit.",
             },
             {
-              title: "Tick the items you want to see",
-              body: (
-                <>
-                  Each ticked row draws its own chart below the table, in the order you ticked them,
-                  up to twelve at once. A material shows on hand and in transit with a marker on
-                  every week it ran out, and below it orders placed as bars with use as a line (and
-                  the MRP record, when it has one). A finished good shows its stock against its
-                  target with stockout markers, and below it demand, production and fulfillment
-                  with the backlog as an area, plus the plan&apos;s projected demand and planned
-                  production.
-                </>
-              ),
+              term: "One material piles up while another is at its lowest",
+              def: "The plant is waiting for the other one. More of the first does not help.",
             },
             {
-              title: "Download Excel",
-              body: (
-                <>
-                  For the selected items, or for all of them. The workbook opens with the run&apos;s
-                  reproducibility <strong>record</strong> — the dataset, policy, scenario, seed and
-                  engine that produced these numbers, and their limits — then the{" "}
-                  <strong>materials</strong> and <strong>products</strong> tables, one weekly sheet
-                  per selected item, and a long <strong>weekly</strong> sheet (week, kind, item,
-                  measure, value) for every item in the download. It needs the Export right on the
-                  project.
-                </>
-              ),
+              term: "Production is lower than Planned production",
+              def: "A material was missing.",
             },
             {
-              title: "Read the chart against the warm-up line",
-              body: (
+              term: "Planned production is lower than Demand",
+              def: (
                 <>
-                  The dashed vertical line is the end of warm-up. Everything left of it is the model
-                  filling its pipes from an empty start and is <strong>not</strong> evidence about
-                  your chain. A dramatic first ten weeks is almost always this.
+                  The plant has too little capacity, or finished stock covers the rest:{" "}
+                  <DocLink to="plant-stage#how-much-is-built">How much is built</DocLink>.
                 </>
               ),
             },
@@ -264,70 +213,104 @@ export default function PerItemTimeSeries() {
         />
       </Section>
 
-      <Section id="reading-one" title="Reading one">
+      <Section id="with-a-disruption" title="With a disruption">
         <P>
-          Start at the week the aggregate went wrong and read backwards. A stockout is the last
-          event in a sequence — on-hand falling, in-transit not arriving, demand unchanged — and the
-          useful question is which of those moved first.
+          The application has no screen for this, because its inspection runs never contain a disruption. The notebook{" "}
+          <strong>04 · Component inventory</strong> does it: open <AppLink to="/developer">Developer API</AppLink>, tab{" "}
+          <strong>Notebook</strong>. It follows the materials you choose with and without a failing supplier. This is
+          what happens in the tutorial, where the board supplier can ship only 30 instead of 150 a week from week 16 to
+          19:
         </P>
-        <P>
-          A material&apos;s two charts share their weeks on purpose. If on-hand is falling while
-          orders placed are flat, the policy is not reacting; if orders are rising and in-transit is
-          not, the supply is not answering. Those are different problems with different fixes, and
-          the charts distinguish them at a glance in a way the KPIs never can. A material the
-          disruption did not touch, used less: production stopped for want of another one.
-        </P>
+        <DocTable
+          head={["Week", "Boards", "Housings", "Built"]}
+          rows={[
+            ["16", "100", "200", "100"],
+            ["17", "30", "300", "100"],
+            ["18", "30", "540", "30"],
+            ["19", "30", "480", "30"],
+            ["20", "150", "420", "30"],
+            ["21", "110", "220", "100"],
+          ]}
+          caption="Stock at the end of the week, and control units built"
+        />
+        <Bullets
+          items={[
+            <>
+              The customer notices nothing for two weeks, because the stock of boards is used up first.
+            </>,
+            <>
+              In weeks 18 to 20 the plant builds only as many units as boards arrive. The housings pile up.
+            </>,
+            <>
+              The boards never show 0, although they are what is missing. Each week the 30 that arrive are still there at
+              the end of the week, and are used up in the next.
+            </>,
+          ]}
+        />
       </Section>
 
-      <Callout tone="limit" title="One seed, one world — there is nothing here to average">
-        <p>
-          An inspection run is <strong>one replication</strong>. The chart is one possible world,
-          not the expected one, and a spike in it may be that seed rather than your chain. You
-          cannot check it against the other seeds on this screen, because this run has none.
-        </p>
-        <p>
-          The way to tell them apart is to change the seed and run inspection again. If the spike
-          moves, it was the seed; if it stays in the same week, it is structural.{" "}
-          <DocLink to="seeds-replications-confidence">Seeds, replications &amp; confidence</DocLink>{" "}
-          is why one run is never the answer on its own.
-        </p>
-      </Callout>
+      <Section id="the-measures" title="Every line explained">
+        <P>
+          All values are quantities in the unit of your files, one per week. Stocks, goods in transit and open orders are
+          counted at the end of the week, so never add them up over several weeks. The workbook holds all of these
+          lines, the charts most of them.
+        </P>
+        {ITEM_LINE_GROUPS.map((g) => (
+          <div key={g.title} className="space-y-2">
+            <h3 className="text-[14px] font-semibold text-foreground">{g.title}</h3>
+            <Defs items={g.keys.map((k) => ({ term: labelOf.get(k) ?? k, def: ITEM_LINE_TEXT[k] }))} />
+          </div>
+        ))}
+      </Section>
 
-      <Callout title="An inspection run that could not store its series fails rather than reporting green">
-        <p>
-          The series are the entire point of asking for one, so a run whose item rows fail to
-          persist is marked <strong>failed</strong> — not completed with the panel quietly absent.
-          If you asked for inspection and the run says done, the evidence is there.
-        </p>
-      </Callout>
-
-      {owing && (
-        <Callout tone="limit" title="This table is not yet described in the contract">
+      <Section id="what-goes-wrong" title="What goes wrong">
+        <Callout tone="note" title="An inspection run becomes the last result of your model">
           <p>
-            <Term>run_item_series</Term> has no per-column description and is deferred to WP{" "}
-            {owing.wp}. The measures above are read from the engine that writes them and the legend
-            that names them, joined — which is a weaker source than a sidecar, and it is what
-            exists. There is no column reference to link you to, and this page will not write one by
-            hand.
+            Afterwards <strong>Policy validation (auto)</strong> is missing as a baseline in{" "}
+            <strong>5 Compare</strong>. How to get a baseline back:{" "}
+            <DocLink to="experiments-and-comparison#the-four-conditions">Experiments and comparison</DocLink>.
           </p>
         </Callout>
-      )}
-
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="reading-your-results">Reading your results</DocLink> is the layer above this
-          one · <DocLink to="kpis-and-resilience-index">KPIs &amp; the Resilience Index</DocLink> is
-          what these series are summarised into ·{" "}
-          <DocLink to="seeds-replications-confidence">Seeds, replications &amp; confidence</DocLink>{" "}
-          is why one seed is not an answer ·{" "}
-          <DocLink to="verifiable-exports">Verifiable exports</DocLink> ships the series as a
-          weeks-by-seeds sheet ·{" "}
-          <DocLink to="model-validation">Model validation</DocLink> is how the warm-up line got
-          where it is.
-        </P>
+        <QA
+          items={[
+            {
+              q: <>“this run has none. Every material's and finished good's stock week by week comes from an inspection run …”</>,
+              a: "The run you are looking at was not an inspection run. The values cannot be added afterwards. Start an inspection run as described above.",
+            },
+            {
+              q: "The averages in Policies and in the Simulation Lab are not the same",
+              a: (
+                <>
+                  Both leave out the first weeks, but not the same number: Policies uses the{" "}
+                  <DocLink to="seeds-replications-confidence#warmup">warm-up</DocLink> of your model, the Lab the one that
+                  this run found by itself. In the tutorial these are 8 weeks and 0 weeks. The run is the same.
+                </>
+              ),
+            },
+            {
+              q: "A sub-assembly is missing",
+              a: "It has no stock of its own in the simulation. Its materials are in the list.",
+            },
+            {
+              q: "The view is empty, although it was filled some months ago",
+              a: (
+                <>
+                  Weekly values are kept for 90 days. The averages stay. To keep the weeks as well, choose{" "}
+                  <strong>Keep series</strong> above the results in the Simulation Lab in time, or download the workbook.
+                </>
+              ),
+            },
+            {
+              q: <>“per-item series failed to persist …”</>,
+              a: "The weekly values could not be stored, so the run counts as failed. Start it again. If the message comes back, tell your administrator.",
+            },
+          ]}
+        />
       </Section>
 
-      <Provenance from="scsim/scsim/core/engine.py's item_series dict for which measures each item kind carries, joined to ItemSeriesExplorer's own legend for the names — the table itself is described by the contract since WP 10.4, which deliberately does not restate this vocabulary" />
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["supplier-stage", "disruptions"]} />
+      </Section>
     </>
   );
 }

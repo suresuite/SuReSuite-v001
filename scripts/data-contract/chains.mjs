@@ -1073,7 +1073,8 @@ export function deriveRecoveryLevers(root) {
  *     position and the unlock conditions its tooltip states verbatim;
  *   · the nine specialist AGENTS the server's router selects from
  *     (`supabase/functions/project-ai-chat/router.ts`), each with the mission
- *     sentence the classifier prompt itself uses.
+ *     sentence the classifier prompt itself uses, and whether the deployment
+ *     has it switched on (`AGENT_ENABLED_IDS` in the deploy workflow).
  *
  * The third is the one no page could have guessed at: the picker's five names
  * map onto NONE of the nine, and the router chooses from what you asked rather
@@ -1144,6 +1145,20 @@ export function deriveAssistant(root) {
   for (const a of agents) {
     if (!a.mission) throw new Error(`chains: specialist agent "${a.slug}" parsed with no mission`);
   }
+
+  // WHICH of them the deployment has switched on. The deploy workflow calls itself the
+  // single source of truth for this flag, and the chat function's own suites read it the
+  // same way (project-ai-chat/eval/harness/production_flags.ts). A page that sends a
+  // reader to a specialist who is switched off sends them to a dead end.
+  const deploySrc = readFileSync(join(root, ".github", "workflows", "supabase-functions.yml"), "utf8");
+  const flag = /^\s*AGENT_ENABLED_IDS=([\w,-]*)/m.exec(deploySrc);
+  if (!flag) throw new Error("chains: AGENT_ENABLED_IDS not found in .github/workflows/supabase-functions.yml");
+  const on = new Set(flag[1].split(",").filter(Boolean));
+  for (const slug of on) {
+    if (!agents.some((a) => a.slug === slug)) throw new Error(`chains: AGENT_ENABLED_IDS names "${slug}", which the roster does not`);
+  }
+  for (const a of agents) a.on = on.has(a.slug);
+
   return { personas, modes, autoTooltip, defaultMode, agents };
 }
 
