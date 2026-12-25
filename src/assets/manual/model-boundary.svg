@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 434" aria-hidden="true" focusable="false" font-family="inherit">
+  <!-- What a simulation run contains and what it leaves out (checked in scsim: Network, engine.py, project_map.py). -->
+  <rect x="60" y="4" width="200" height="30" rx="6" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="160" y="23" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">companies behind the suppliers</text>
+  <path d="M160.0 34 V61" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <rect x="60" y="62" width="200" height="44" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--foreground))" stroke-width="1.5"/>
+  <text x="160" y="80" font-size="12" font-weight="700" text-anchor="middle" fill="hsl(var(--foreground))">Suppliers</text>
+  <text x="160" y="96" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">weekly capacity</text>
+  <path d="M160.0 106 V145" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M155.5 139 L160 145 L164.5 139" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <text x="170" y="130" font-size="12" fill="hsl(var(--foreground))">time in whole weeks</text>
+  <rect x="60" y="146" width="200" height="30" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--foreground))" stroke-width="1.5"/>
+  <text x="160" y="165" font-size="12" font-weight="700" text-anchor="middle" fill="hsl(var(--foreground))">Stock of materials</text>
+  <path d="M160.0 176 V203" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M155.5 197 L160 203 L164.5 197" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <rect x="60" y="204" width="200" height="104" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--foreground))" stroke-width="1.5"/>
+  <text x="160" y="222" font-size="12" font-weight="700" text-anchor="middle" fill="hsl(var(--foreground))">The plant: one step</text>
+  <text x="160" y="238" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">weekly capacity per product</text>
+  <rect x="72" y="248" width="176" height="22" rx="6" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="160" y="263" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">sub-assemblies</text>
+  <rect x="72" y="278" width="176" height="22" rx="6" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="160" y="293" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">shared machines</text>
+  <path d="M160.0 308 V351" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M155.5 345 L160 351 L164.5 345" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <text x="170" y="334" font-size="12" fill="hsl(var(--foreground))">no transport time</text>
+  <rect x="60" y="352" width="200" height="44" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--foreground))" stroke-width="1.5"/>
+  <text x="160" y="370" font-size="12" font-weight="700" text-anchor="middle" fill="hsl(var(--foreground))">Customers</text>
+  <text x="160" y="386" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">demand and priority</text>
+  <path d="M60 420 H84" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <text x="92" y="424" font-size="12" fill="hsl(var(--foreground))">simulated</text>
+  <path d="M170 420 H194" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="202" y="424" font-size="12" fill="hsl(var(--foreground))">left out</text>
+</svg>

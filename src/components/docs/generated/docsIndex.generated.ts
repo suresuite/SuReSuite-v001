@@ -38,7 +38,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "how-suresuite-is-designed": {
-    "minutes": 5,
+    "minutes": 3,
     "sections": [
       {
         "id": "the-journey",
@@ -46,7 +46,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "laws",
-        "title": "The three laws, and why they matter"
+        "title": "The three laws, and where they are not kept yet"
       },
       {
         "id": "one-source",
@@ -54,28 +54,28 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "components",
-        "title": "Where those stages run"
+        "title": "Where all this runs"
       },
       {
         "id": "limits",
-        "title": "The limits to read before adopting the tool"
-      },
-      {
-        "id": "next",
-        "title": "Choose your next page"
+        "title": "What the design does not give you"
       },
       {
         "id": "engineer",
-        "title": "For engineers: developer setup"
+        "title": "For developers"
+      },
+      {
+        "id": "next",
+        "title": "Next"
       }
     ]
   },
   "how-your-data-flows": {
-    "minutes": 4,
+    "minutes": 3,
     "sections": [
       {
         "id": "the-shape",
-        "title": "Follow one bill-of-materials row"
+        "title": "Follow one row"
       },
       {
         "id": "upload",
@@ -107,7 +107,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "next",
-        "title": "Where to go next"
+        "title": "Next"
       }
     ]
   },
@@ -115,8 +115,12 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     "minutes": 3,
     "sections": [
       {
+        "id": "ownership",
+        "title": "Where it is, who sees it, how it goes"
+      },
+      {
         "id": "why-this-page",
-        "title": "What makes a number worth using"
+        "title": "Five promises about every number"
       },
       {
         "id": "t1",
@@ -139,12 +143,8 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
         "title": "5. Transparency survives handover"
       },
       {
-        "id": "ownership",
-        "title": "Your data, access and removal"
-      },
-      {
         "id": "next",
-        "title": "Where to go next"
+        "title": "Next"
       }
     ]
   },
@@ -157,28 +157,32 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "the-layers",
-        "title": "The four components"
+        "title": "The parts"
       },
       {
         "id": "what-crosses",
-        "title": "What moves between them"
-      },
-      {
-        "id": "the-honest-parts",
-        "title": "Access and temporary copies"
+        "title": "What passes between them"
       },
       {
         "id": "what-never-leaves",
-        "title": "Optional processing, exports and deletion"
+        "title": "Other services, and when they are used"
+      },
+      {
+        "id": "the-honest-parts",
+        "title": "Weak points to know before you decide"
       },
       {
         "id": "verifying",
-        "title": "What to check next"
+        "title": "Questions for the operator"
+      },
+      {
+        "id": "related",
+        "title": "Next"
       }
     ]
   },
   "known-limits": {
-    "minutes": 4,
+    "minutes": 5,
     "sections": [
       {
         "id": "why-at-the-front",
@@ -186,27 +190,35 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       },
       {
         "id": "model-limits",
-        "title": "Model fidelity"
+        "title": "What a run leaves out"
+      },
+      {
+        "id": "size",
+        "title": "How large and how long"
       },
       {
         "id": "data-limits",
-        "title": "Data and mapping"
+        "title": "What your files cannot tell a run"
       },
       {
         "id": "policies",
-        "title": "Policy support and results"
+        "title": "What a result does not say"
       },
       {
         "id": "security",
-        "title": "Access-control and deployment limits"
+        "title": "Who can reach your data"
       },
       {
         "id": "documentation-limits",
-        "title": "What the manual can establish"
+        "title": "What this manual cannot tell you"
       },
       {
         "id": "how-to-use",
-        "title": "What to report with a decision"
+        "title": "What to write next to a result"
+      },
+      {
+        "id": "related",
+        "title": "Next"
       }
     ]
   },
@@ -218,44 +230,48 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
         "title": "How to read this page"
       },
       {
+        "id": "files",
+        "title": "Which file fills which table"
+      },
+      {
         "id": "tier-0",
-        "title": "Tier 0"
+        "title": "Tier 0: the files you sent"
       },
       {
         "id": "tier-1",
-        "title": "Tier 1"
+        "title": "Tier 1: rows waiting for approval"
       },
       {
         "id": "tier-2",
-        "title": "Tier 2"
+        "title": "Tier 2: the data of your project"
       },
       {
         "id": "tier-3",
-        "title": "Tier 3"
+        "title": "Tier 3: what the application calculates"
       },
       {
         "id": "tier-4",
-        "title": "Tier 4"
+        "title": "Tier 4: your decisions"
       },
       {
         "id": "tier-5",
-        "title": "Tier 5"
+        "title": "Tier 5: results"
       },
       {
         "id": "tier-g",
-        "title": "Tier G"
+        "title": "Tier G: people, rights and records"
       },
       {
         "id": "tier-reference",
-        "title": "Tier reference"
+        "title": "Reference lists"
       },
       {
         "id": "not-yet-described",
-        "title": "Not yet described"
+        "title": "Tables without a description"
       },
       {
         "id": "the-detailed-index",
-        "title": "Looking for a specific column?"
+        "title": "Next"
       }
     ]
   },

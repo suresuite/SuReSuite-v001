@@ -51,10 +51,10 @@ export const FIGURE_SLOTS: FigureSlot[] = [
   // ── 1 · Overview & architecture ─────────────────────────────────────────
   {
     id: "tiers", page: "how-suresuite-is-designed", file: "tiers.svg",
-    title: "Six numbered data tiers",
-    alt: "Tier 0 Landing keeps the file; tier 1 Staging checks rows; tier 2 Canonical holds accepted inputs; tier 3 Derived computes views; tier 4 Decisions saves policies and scenarios; tier 5 Results records outcomes and versions.",
-    caption: "Six data responsibilities, numbered 0–5. Standard CSV uploads follow this path; node-list and deep-tier bulk uploads are exceptions. Historical records may lack source or version information.",
-    shows: "Six separate numbered stages, 0 landing, 1 staging, 2 accepted canonical inputs, 3 derived views, 4 decisions, 5 results. Read top to bottom at phone width. These numbers are data tiers, not supplier tiers.",
+    title: "Six tiers, and where you see them",
+    alt: "Six boxes from top to bottom. 0 Landing: your file, as you sent it, on no screen. 1 Staging: its rows, checked, waiting for you, in the review. You choose Promote. 2 Accepted inputs: the data of your project, under View data. The application calculates. 3 Computed: links, drawings and scores, on the network pages. 4 Decisions: policies, scenarios and models, on Policies and in the Lab. You choose Run. 5 Results: figures and what they rest on, in the Simulation Lab.",
+    caption: "Two steps need you: Promote and Run. The Node List and the deep-tier files skip the review.",
+    shows: "Six numbered boxes from top to bottom, each with what it holds and the screen that shows it. The arrow after 1 says that the reader chooses Promote, the one after 4 that the reader chooses Run. The numbers are data tiers, not supplier tiers.",
   },
   {
     id: "flow", page: "how-your-data-flows", file: "flow.svg",
@@ -68,9 +68,9 @@ export const FIGURE_SLOTS: FigureSlot[] = [
     page: "system-boundary",
     file: "boundary.svg",
     title: "What runs where",
-    alt: "Four stacked components: browser interface and optional browser execution; Supabase database and file storage; Fly.io simulation worker; Python engine. Requests carry uploads and edits, queued jobs name versions, and prepared inputs enter the engine. Some worker paths cache data in memory for ten idle minutes.",
-    caption: "The server-run path. Browser execution is also available. Hosted storage includes database rows and files; some worker paths keep temporary copies in memory. Access checks and optional AI processing need separate review.",
-    shows: "Browser, Supabase, worker and engine, with requests, queued version references and prepared inputs between them. Name browser execution and database plus file storage; do not imply that every request authenticates the caller or that the database is the only location for stored results.",
+    alt: "Four boxes from top to bottom. The browser shows the screens, sends files, changes and requests to Supabase, and gets rows and results back. Supabase, with database, files and functions, stores everything and puts one job per run, with scenario and policies, into the queue at Upstash. The simulation server at Fly.io takes the job, runs the engine and keeps data for ten minutes. A second arrow joins it with Supabase: the data of the run one way, the results the other way. Two dashed boxes at the side: map pictures, videos and engine files for the browser, AI models for Supabase.",
+    caption: "Everything lasting is at Supabase. The dashed services take part only for some functions.",
+    shows: "Browser, Supabase, queue and simulation server as solid boxes with the direction and the content of every transfer, Supabase marked as the place where everything is stored. Dashed at the side: the outside services of the browser and the AI provider.",
   },
 
   // ── 3 · Input tables ────────────────────────────────────────────────────
@@ -392,13 +392,6 @@ export const FIGURE_SLOTS: FigureSlot[] = [
     shows: "Three tables side by side with the same three lines: before, the file, after. The file holds a changed S-BOARD and a new S-SPARE and does not mention S-CASE; the last table has all three. Bold marks what came from the file.",
   },
   {
-    id: "system-components", page: "how-suresuite-is-designed", file: "system-components.svg",
-    title: "Execution and control boundaries",
-    alt: "Illustration: React interface: Project Manager · Policies · Simulation Lab Browser controls guide the workflow.. Supabase control plane: Edge requests · RPCs · stored versions Authorization must hold at each boundary.. Worker or local execution: Frozen data + policies + scenario Shared mapping into scsim. scsim → result records: Weekly simulation and replication KPIs Version bindings and notes support review.",
-    caption: "Illustration. The local verifier exercises the mapping and engine, not hosted authorization.",
-    shows: "Illustration: React interface: Project Manager · Policies · Simulation Lab Browser controls guide the workflow.. Supabase control plane: Edge requests · RPCs · stored versions Authorization must hold at each boundary.. Worker or local execution: Frozen data + policies + scenario Shared mapping into scsim. scsim → result records: Weekly simulation and replication KPIs Version bindings and notes support review.",
-  },
-  {
     id: "api-request", page: "getting-an-api-key", file: "api-request.svg",
     title: "One request, three normal answers",
     alt: "A flow from top to bottom. You start the run. Three answers are possible: 422, the data has warnings, with an arrow back to the start; 409, the result exists already; 202, the run was accepted. 409 and 202 give a run_id. With it you ask for the run until it is done, and read a fill rate of 0.9596.",
@@ -406,11 +399,11 @@ export const FIGURE_SLOTS: FigureSlot[] = [
     shows: "Three boxes side by side under the first request, one for each answer: 422 warnings, 409 exists already, 202 accepted. A thick arrow leads from 422 back to the start. The other two lead to the box that asks for the run, and from there to the result.",
   },
   {
-    id: "trust-boundaries", page: "known-limits", file: "trust-boundaries.svg",
-    title: "Three checks before a recommendation",
-    alt: "Illustration: Coverage: Do the inputs represent the dependency? Missing edges are not proof of independence.. Mechanism: Does the engine simulate the response? A stored control can still be unsupported.. Evidence: Was the run completed and comparable? Precision does not establish validity.",
-    caption: "Illustration. If a missing assumption can reverse the decision, test or investigate it.",
-    shows: "Illustration: Coverage: Do the inputs represent the dependency? Missing edges are not proof of independence.. Mechanism: Does the engine simulate the response? A stored control can still be unsupported.. Evidence: Was the run completed and comparable? Precision does not establish validity.",
+    id: "model-boundary", page: "known-limits", file: "model-boundary.svg",
+    title: "What a run simulates, and what it leaves out",
+    alt: "The chain from top to bottom. Simulated, with solid frames: the suppliers with their weekly capacity, the delivery time in whole weeks, the stock of materials, the plant as one step with a weekly capacity per product, and the customers with demand and priority. Left out, with dashed frames: the companies behind the suppliers, and inside the plant the sub-assemblies and shared machines. The way from the plant to the customers takes no time.",
+    caption: "Solid frames are simulated, dashed ones are left out.",
+    shows: "Suppliers, stock of materials, plant and customers as solid boxes joined by arrows. Dashed: the companies behind the suppliers above the first box, sub-assemblies and shared machines inside the plant. Labels at the arrows: whole weeks before the plant, no transport time after it.",
   }
 ];
 

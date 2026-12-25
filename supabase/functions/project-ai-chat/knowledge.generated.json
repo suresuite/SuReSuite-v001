@@ -13,7 +13,7 @@
    "source": "docs",
    "title": "What SuReSuite is — The problem it solves",
    "ref": "/docs/what-suresuite-is#the-problem",
-   "text": "If a supplier loses capacity for four weeks, how much demand could you miss? Would more stock or a backup source reduce that loss enough to justify its cost? SuReSuite lets you compare those choices on the same modeled chain. Build a supply-chain model from suppliers, materials, products, demand and a bill of materials (BOM): the quantities of materials needed for one product. A policy is a rule for operating the chain, such as when to reorder. A scenario is the situation you test, including any disruption. SuReSuite builds a working model of your chain from the data you already have, then lets you break it on purpose and measure what happens. The three lenses on one network. Each layer has its own view in the app. Lens View What it answers Firm level Firm-Level Network Who supplies whom — suppliers, customers, the focal firm Product level Product-Level Network Which materials feed which products, and where a material has one source Process level Process-Level Network The steps that make each product, and where capacity and lead time bind"
+   "text": "If a supplier loses capacity for four weeks, how much demand could you miss? Would more stock or a backup source reduce that loss enough to justify its cost? SuReSuite lets you compare those choices on the same modeled chain. Build a supply-chain model from suppliers, materials, products, demand and a bill of materials (BOM): the quantities of materials needed for one product. A policy is a rule for operating the chain, such as when to reorder. A scenario is the situation you test, including any disruption. SuReSuite builds a working model of your chain from the data you already have, then lets you break it on purpose and measure what happens. The three lenses on one network. Each layer has its own view in the app. Lens View What it answers Firm level Firm-Level Network Which companies stand behind your suppliers. It needs two extra files Product level Product-Level Network Which materials feed which products, and where a material has one source Process level Process-Level Network How deep a product is built: every sub-assembly and part in its place"
   },
   {
    "id": "docs/what-suresuite-is#what-it-produces",
@@ -55,378 +55,406 @@
    "source": "docs",
    "title": "How SuReSuite is designed",
    "ref": "/docs/how-suresuite-is-designed",
-   "text": "How SuReSuite is designed The six tiers as the journey your data takes, and the three laws that govern it. In short Your upload, accepted inputs, decisions and results have separate places in the system. This separation lets you review changes and compare runs made from saved versions. Follow the six tiers (stages in your data's life) below, then read one row's journey ."
+   "text": "How SuReSuite is designed Your data passes through six stages, called tiers. Three laws protect it on the way. In short A file you send changes nothing until you accept it. What you upload, what the application calculates, what you decide and what a run finds are kept apart. So you can always say which data and which rules stand behind a result."
   },
   {
    "id": "docs/how-suresuite-is-designed#the-journey",
    "source": "docs",
    "title": "How SuReSuite is designed — Six tiers: from your file to your result",
    "ref": "/docs/how-suresuite-is-designed#the-journey",
-   "text": "A tier is a stage in the life of your data. These numbers describe data responsibilities, not supplier tiers or separate servers. A bill of materials (BOM) lists the material quantities needed for one product. A lane connects a supplier to a material, or a product to a customer. Six numbered data tiers Six data responsibilities, numbered 0–5. Standard CSV uploads follow this path; node-list and deep-tier bulk uploads are exceptions. Historical records may lack source or version information. Tier 0 · Landing Keep the file as received. You can distinguish an original cell from the value later accepted by the model. Tier 1 · Staging Prepare rows for review. Staged means checked but not yet accepted: an upload can have valid rows and held rows without changing your model. Tier 2 · Accepted inputs (canonical) Canonical means the accepted working data, with consistent units and identifiers. Promotion is the step that applies reviewed rows here. This is where you correct the facts of your chain. Tier 3 · Computed views (derived) Build lanes, graphs and network measurements from inputs. Derived means calculated rather than supplied. After editing inputs, refresh or rerun the affected calculation. Tier 4 · Decisions Save policies and scenarios. A policy is an operating rule, such as how much to reorder. A scenario describes the conditions to test, including a disruption. Saved versions…"
+   "text": "A tier is a stage in the life of your data. It has nothing to do with the tiers of a supplier network. Six tiers, and where you see them Two steps need you: Promote and Run. The Node List and the deep-tier files skip the review. 0 · Landing Your file, exactly as you sent it. It is kept as evidence. No screen shows it again. 1 · Staging The rows of the file, checked but not yet part of your project. You see them in the review after the upload, marked “staged — nothing has been written yet”. 2 · Accepted inputs (canonical) The data your project works with. A row gets here when you choose Promote . Amounts are now stored per week and times in weeks. You see it under View data , and this is the place to correct a wrong number . 3 · Computed (derived) What the application calculates from tier 2: the links of your chain, the drawings on the network pages, the scores. If something is wrong here, correct tier 2. 4 · Decisions What you decide: policies , scenarios and Validated Models. You see them on Policies and in the Simulation Lab . 5 · Results What a run found, together with the data, the policies and the engine it used. You see it in the Simulation Lab."
   },
   {
    "id": "docs/how-suresuite-is-designed#laws",
    "source": "docs",
-   "title": "How SuReSuite is designed — The three laws, and why they matter",
+   "title": "How SuReSuite is designed — The three laws, and where they are not kept yet",
    "ref": "/docs/how-suresuite-is-designed#laws",
-   "text": "External data never lands below staging. Review an import before it becomes accepted input. Standard CSV uploads (spreadsheet-style text files) follow this path; node-list and deep-tier bulk uploads remain exceptions. Computed data is always rebuildable. A graph or measurement should be calculated again from its inputs, rather than repaired by typing a new output. Historical measurements can lack the saved inputs needed to reproduce them. Every decision remembers the data it was made on. A saved run uses identified input and policy versions. Check whether a saved validation still applies after editing the project. Older records can have incomplete version information. These are the design rules. Known limits explains where current or historical paths fall short; the diagram alone is not proof that every path follows them."
+   "text": "External data never lands below staging Nothing from outside enters your project before you have seen and accepted it. Two uploads are exceptions: the Node List and the deep-tier files are stored at once, without a review. Computed data is always rebuildable What is calculated can be calculated again from your inputs, so nobody repairs a result by hand. An old network score may not say from which data it came. The Data Trust Report counts such rows as “Unknown”. Every decision remembers the data it was made on A run works on its own copy of the data and the policies. If you change them tomorrow, today’s result stays what it was, and a Validated Model is marked stale . Very old runs can lack such a copy."
   },
   {
    "id": "docs/how-suresuite-is-designed#one-source",
    "source": "docs",
    "title": "How SuReSuite is designed — We never change your numbers silently",
    "ref": "/docs/how-suresuite-is-designed#one-source",
-   "text": "That is the rule you should be able to check. Review the proposed changes before accepting an upload. On supported columns, rates and durations are converted to consistent units during promotion; keep the original units visible when checking the accepted value. A number may come from your data, a calculation, or a default. A default is a stated value used when an input is missing. A substitution should be marked where you read it. Inspect where a number came from and the run's conversion notes before relying on it. One written data description supplies the generated field references and upload rules. Automated checks catch some disagreements; explanatory pages still need review. A version identifies the inputs used, not whether your assumptions describe the real chain."
+   "text": "This is the promise behind the laws. You can check it in three places: Before you accept a file: the review counts what it would add and change. On Policies: a dot in the cell says whether a value is yours, calculated or a standard value. After a run: the Engine mapping report in the Simulation Lab lists what was replaced or left out. The promise is not kept everywhere yet. Where the screen and the run differ names the places we know."
   },
   {
    "id": "docs/how-suresuite-is-designed#components",
    "source": "docs",
-   "title": "How SuReSuite is designed — Where those stages run",
+   "title": "How SuReSuite is designed — Where all this runs",
    "ref": "/docs/how-suresuite-is-designed#components",
-   "text": "The browser is your workspace for uploading and reviewing data. Supabase is the hosted storage and request service. A simulation worker runs jobs on a server. The Python engine, scsim, calculates the outcomes. The app also has a browser execution path; System boundary explains what crosses between these components. Execution and control boundaries Illustration. The local verifier exercises the mapping and engine, not hosted authorization."
+   "text": "In your browser, in a hosted database and on a simulation server. System boundary shows them, what passes between them, and which outside services take part."
   },
   {
    "id": "docs/how-suresuite-is-designed#limits",
    "source": "docs",
-   "title": "How SuReSuite is designed — The limits to read before adopting the tool",
+   "title": "How SuReSuite is designed — What the design does not give you",
    "ref": "/docs/how-suresuite-is-designed#limits",
-   "text": "A stored version does not prove model validity or deployment parity. Not all ingestion paths use staging, and historical records can have incomplete provenance (the record of where a value came from). Known browser simulation authorization gap Source review identified incomplete caller authorization on the browser simulation endpoint. This path does not establish the caller's project role before dispatch. Interface restrictions must not be treated as a complete security boundary. The documentation changes do not fix this issue, and no production bypass test was run. See roles and capabilities ."
-  },
-  {
-   "id": "docs/how-suresuite-is-designed#next",
-   "source": "docs",
-   "title": "How SuReSuite is designed — Choose your next page",
-   "ref": "/docs/how-suresuite-is-designed#next",
-   "text": "New to the tool? Read How your data flows . Ready to try it? Follow Your first project . Reviewing a decision? Start with Reading your results . Looking for a table? Use the data model reference ."
+   "text": "Right data. A run knows which data it used, not whether the data was right. A complete model. Known limits lists what a run leaves out. A check of who starts a run. The server does not check whether the caller may use the project. In technical terms: incomplete caller authorization on the browser simulation endpoint. See What the roles do not protect ."
   },
   {
    "id": "docs/how-suresuite-is-designed#engineer",
    "source": "docs",
-   "title": "How SuReSuite is designed — For engineers: developer setup",
+   "title": "How SuReSuite is designed — For developers",
    "ref": "/docs/how-suresuite-is-designed#engineer",
-   "text": "Read the repository's README and CLAUDE.md. Install the lockfile dependencies with npm ci and start Vite with npm run dev . This serves the frontend; it does not create a local Supabase database or a Fly worker. The current Supabase client has project configuration in its source. Do not assume an arbitrary .env file redirects the application into an isolated backend. Arrange a dedicated backend before exercising writes from the full app. For an offline simulation check, install the Python dependencies and run python scripts/verify-manual-example.py . This checks the downloadable frozen-input example locally; it does not verify hosted upload promotion or browser-to-worker execution. For documentation changes, run npm test -- src/components/docs , npm run typecheck , npm run check:docs , npm run lint and npm run build . Edit source metadata or generators rather than generated references. Next: review the system boundaries or set up scoped API access ."
+   "text": "The README in the source code explains how to set up a development copy. To use SuReSuite from a program of your own, read Getting an API key ."
+  },
+  {
+   "id": "docs/how-suresuite-is-designed#next",
+   "source": "docs",
+   "title": "How SuReSuite is designed — Next",
+   "ref": "/docs/how-suresuite-is-designed#next",
+   "text": "How your data flows The way of one row, from the file you upload to the result it ends up in. Your first project Load the example data, run it, and find out what one supplier failure costs."
   },
   {
    "id": "docs/how-your-data-flows",
    "source": "docs",
    "title": "How your data flows",
    "ref": "/docs/how-your-data-flows",
-   "text": "How your data flows Upload, check, accept, compute, decide, simulate, stamp — follow one example row. In short Uploading a file does not immediately make it simulation input. Review and accept its rows, compute the views, then save decisions and run a scenario. The result records the versions used so you can inspect or repeat that comparison."
+   "text": "How your data flows The way of one row, from the file you upload to the result it ends up in. In short A file you upload changes nothing until you choose Promote . From the accepted rows the application builds the network pages. Policies and scenarios are your decisions on top. A run works on its own copy of both, and its result says which copy that was."
   },
   {
    "id": "docs/how-your-data-flows#the-shape",
    "source": "docs",
-   "title": "How your data flows — Follow one bill-of-materials row",
+   "title": "How your data flows — Follow one row",
    "ref": "/docs/how-your-data-flows#the-shape",
-   "text": "A bill of materials (BOM) states how much material a product consumes. In the tutorial, P-CONTROL → M-CASE with consumption 2 means one control unit needs two housings. Follow that same row through the seven steps below. From upload to a stamped result The standard CSV journey, using two housings per control unit. Node-list and deep-tier bulk uploads follow separate paths."
+   "text": "The example project says in its BOM file that one control unit ( P-CONTROL ) needs two housings ( M-CASE ). The line reads P-CONTROL,M-CASE,2 . Here is what happens to it. From upload to a stamped result The standard CSV journey, using two housings per control unit. Node-list and deep-tier bulk uploads follow separate paths."
   },
   {
    "id": "docs/how-your-data-flows#upload",
    "source": "docs",
    "title": "How your data flows — 1. Upload: keep the original file",
    "ref": "/docs/how-your-data-flows#upload",
-   "text": "For standard CSV uploads, SuReSuite records the file as received. CSV is a spreadsheet-style text file with one record per line. The original cells remain distinct from the values prepared for your model."
+   "text": "You choose the file in Project Manager › Upload and send it. The application keeps it exactly as it is, beside everything that is made from it later."
   },
   {
    "id": "docs/how-your-data-flows#check",
    "source": "docs",
    "title": "How your data flows — 2. Check: prepare rows for review",
    "ref": "/docs/how-your-data-flows#check",
-   "text": "Rows are staged: parsed and checked, but not yet accepted into the working model. The review shows new, changed, unchanged and held rows. A non-numeric consumption value can hold the BOM row while other valid rows remain eligible. File findings use error, warn and info. The simulation-readiness check uses block, warn and info. A file that can be read is not necessarily a model that can run: the product and material identifiers must also exist. See Uploading data ."
+   "text": "Each line is checked by itself: is every required cell filled, is the amount a number? If you had typed two instead of 2, you would see the line and the column in a red box and could not send the file. Then the review compares the rows with your project and counts them as New , Changed or Unchanged . They are now staged : checked, but not accepted. See Read the review ."
   },
   {
    "id": "docs/how-your-data-flows#promote",
    "source": "docs",
    "title": "How your data flows — 3. Accept: apply the reviewed changes",
    "ref": "/docs/how-your-data-flows#promote",
-   "text": "Promotion means accepting eligible staged rows into the canonical data: the project's accepted working inputs. A natural key is the combination of identifiers that distinguishes one record. Here, the product/material pair identifies the BOM line. Uploading P-CONTROL → M-CASE again with consumption 3 proposes a change from two to three housings, rather than a second independent requirement. Inspect the change preview before choosing Promote. The system checks the changes again against current inputs when accepting them. Rates and durations on supported columns convert to consistent units here. Some readers still convert older data, so check the accepted value and keep units explicit."
+   "text": "With Promote the row becomes part of your project. Product and material together are its key . Send P-CONTROL,M-CASE again with a 3, and the review says Changed. The old row gets the new number; no second row appears. You need no particular order. If M-CASE is not in your materials list yet, the application adds a blank row for it. Units are converted here too: 433 units per month are stored as 99.58 per week."
   },
   {
    "id": "docs/how-your-data-flows#compute",
    "source": "docs",
    "title": "How your data flows — 4. Compute: build views from the inputs",
    "ref": "/docs/how-your-data-flows#compute",
-   "text": "The accepted BOM line helps build supply-chain lanes and graphs. Derived means calculated from inputs. With demand of 100 control units per week, consumption 2 implies a requirement of 200 housings per week. This arithmetic is a requirement, not proof that the supplier can deliver it. Refresh affected views or rerun analyses after an input change. Check freshness and provenance, meaning the record of where a value came from. Older derived measurements can lack that record. Some uploads follow another path Node-list and deep-tier bulk uploads do not share all the staging and original-file behavior above. A firm relationship drawn on a graph is supplied data, not a relationship proved by the drawing."
+   "text": "The row now appears as a line on the network pages. With 100 control units a week and two housings in each, the line from the supplier to the housings shows 200. This is what you need, not a promise that the supplier can deliver it. Two uploads take a shorter way The Node List and the deep-tier files are stored at once, without steps 2 and 3."
   },
   {
    "id": "docs/how-your-data-flows#decide",
    "source": "docs",
    "title": "How your data flows — 5. Decide: save how the chain will operate",
    "ref": "/docs/how-your-data-flows#decide",
-   "text": "A policy is a rule for operating the chain, such as when to reorder or which supplier to use. Save your choices as a policy version. A scenario describes the conditions to test, such as a supplier losing capacity for four weeks. A dataset version is a saved copy of relevant model inputs. Frozen means that saved copy is fixed for a run; later edits to the project do not silently replace it. Keep the same input and policy versions when comparing a baseline with a disruption."
+   "text": "The file says that you need housings. On Policies you say when to order them and how many to keep. In a scenario you say what goes wrong, for example that the housing supplier delivers nothing for four weeks."
   },
   {
    "id": "docs/how-your-data-flows#freeze",
    "source": "docs",
    "title": "How your data flows — 6. Simulate: run the saved combination",
    "ref": "/docs/how-your-data-flows#freeze",
-   "text": "The run binds the dataset and policy versions to the scenario and engine build. The engine is the calculation software. The current worker reads the frozen input and policy copies; an earlier run remains evidence about its earlier inputs. Validation checks model behavior under chosen settings; it does not certify a forecast. If inputs change, check whether the saved validation is stale, meaning it no longer covers the current model. Wait for a completed run before using its results."
+   "text": "When you choose Run , the run gets its own copy of the data and the policies. The copy is frozen : if you change the 2 into a 3 tomorrow, today’s result still belongs to the 2. See Dataset Versions ."
   },
   {
    "id": "docs/how-your-data-flows#stamp",
    "source": "docs",
    "title": "How your data flows — 7. Stamp: keep the evidence with the result",
    "ref": "/docs/how-your-data-flows#stamp",
-   "text": "The run record identifies the data, decisions, scenario and engine used. Replications are repeats with different random draws. Check the completed count, measurement period and conversion notes when reading an outcome. A hash is a content fingerprint used to identify a version. It cannot supply missing historical data or prove which build a live deployment ran. For handover, retain the input and policy exports, scenario, random seeds (the settings used to repeat draws), engine build and completed count."
+   "text": "The result keeps a note of what it rests on: the version of the data, the policies, the scenario, the random numbers and the engine. You find this list in the last sheet of the downloaded results. The Reproducibility record explains it line by line."
   },
   {
    "id": "docs/how-your-data-flows#next",
    "source": "docs",
-   "title": "How your data flows — Where to go next",
+   "title": "How your data flows — Next",
    "ref": "/docs/how-your-data-flows#next",
-   "text": "Try the worked tutorial , learn about dataset versions and policy versions , or prepare verifiable exports ."
+   "text": "Uploading data How a CSV gets into your project, how the file must look, and what each refusal means. Your first project Load the example data, run it, and find out what one supplier failure costs."
   },
   {
    "id": "docs/what-happens-to-your-data",
    "source": "docs",
    "title": "What happens to your data",
    "ref": "/docs/what-happens-to-your-data",
-   "text": "What happens to your data Five transparency commitments: sources, substitutions, limits, repeatable results and checked definitions. In short You should be able to tell whether a number came from your data, a calculation or a default. Saved versions make results checkable; published limits explain what those results cannot establish. Before sharing a result, check its sources and versions. Known limits records the gaps."
+   "text": "What happens to your data Where your data is, who sees it, how to delete it, and five promises about every number. In short Your data is stored on servers and belongs to your organization. Every member of it sees your projects. You can download it and delete it. Only the CSV files you sent stay until the operator removes them. Five promises tell you what to expect of every number, and this page says where they are not kept yet."
+  },
+  {
+   "id": "docs/what-happens-to-your-data#ownership",
+   "source": "docs",
+   "title": "What happens to your data — Where it is, who sees it, how it goes",
+   "ref": "/docs/what-happens-to-your-data#ownership",
+   "text": "Where it is In a hosted database and a file store. System boundary names the services. Who sees it On the screens, the members of your organization and the super admins. Behind the screens, part of it can be read without signing in. Read Who can see your data before you upload anything confidential. What is changed Amounts are converted to units per week and times to weeks when you accept a file ( an example ). An empty cell stays empty; a run uses another value for it. What leaves SuReSuite Questions to the assistant, with the data needed for the answer, and place names for the map. What leaves the installation has the details. How to take it out Every table as a CSV file and every run as an Excel file: Take your data out . How to delete it Deleting a project removes its data, policies, scenarios and results at once. Some copies stay , above all the CSV files you sent."
   },
   {
    "id": "docs/what-happens-to-your-data#why-this-page",
    "source": "docs",
-   "title": "What happens to your data — What makes a number worth using",
+   "title": "What happens to your data — Five promises about every number",
    "ref": "/docs/what-happens-to-your-data#why-this-page",
-   "text": "A simulation result is useful when you can explain its inputs and assumptions. These five commitments describe the standard SuReSuite aims to meet, and what you can check before making a decision."
+   "text": "A result is worth something only if you can say where it comes from. That is why SuReSuite makes five promises. For each one you see how to check it, and where it is not kept yet."
   },
   {
    "id": "docs/what-happens-to-your-data#t1",
    "source": "docs",
    "title": "What happens to your data — 1. No number without a source",
    "ref": "/docs/what-happens-to-your-data#t1",
-   "text": "A value should resolve to supplied data, a named calculation or an explicit default. For example, a material requirement can come from demand multiplied by its bill-of-materials quantity. A default is a stated value used when an input is missing. Follow the value's source marker and read the run's conversion notes; do not present an assumed value as a measurement. See Where a number came from . Historical derived records can have incomplete provenance, meaning the record of their source."
+   "text": "Every value comes from your data, from a calculation, or is a stated standard value. There is no fourth kind. Check it yourself On Policies , a dot in the cell says which of them it is. See Where a number came from . Not kept yet An old network score may not say from which data it was calculated. The Data Trust Report counts it as “Unknown”."
   },
   {
    "id": "docs/what-happens-to-your-data#t2",
    "source": "docs",
    "title": "What happens to your data — 2. Substitution is always visible",
    "ref": "/docs/what-happens-to-your-data#t2",
-   "text": "If a missing input is replaced, the replacement should be marked where you read it. The data contract is the shared written description of field meanings, units and allowed substitutions. Generated references use it, and automated checks reject undeclared fallback rules in the paths they cover. Read When a value is missing before accepting an assumption."
+   "text": "When something is missing and another value takes its place, you are told. Check it yourself Open the Engine mapping report after a run, in the Simulation Lab under 3 Run . It lists what was replaced or left out. Not kept yet In a few places the grid on Policies shows another value than the run uses: Where the screen and the run differ ."
   },
   {
    "id": "docs/what-happens-to-your-data#t3",
    "source": "docs",
    "title": "What happens to your data — 3. We publish our own blind spots",
    "ref": "/docs/what-happens-to-your-data#t3",
-   "text": "A report should state the limits of its own computation. Read Known limits alongside the result. A company graph does not mean every upstream dependency is simulated. Missing measurements should be reported as unavailable, rather than as zero."
+   "text": "Every report says what it cannot know. Check it yourself Known limits covers the model and the application. The Data Trust Report has a list of its own for your project. Not kept yet The upload history in the Data Trust Report is often empty, although files were uploaded."
   },
   {
    "id": "docs/what-happens-to-your-data#t4",
    "source": "docs",
    "title": "What happens to your data — 4. Reproducible or not published",
    "ref": "/docs/what-happens-to-your-data#t4",
-   "text": "A shared figure should name the data, policy, scenario and engine versions that produced it. A policy is an operating rule; a scenario is the situation tested; the engine is the calculation software. Their saved versions let another reader repeat a calculation on the same inputs. Keep the random seeds (settings for repeating random draws) and run settings too. Use the Reproducibility record and verifiable exports . Older records can lack these bindings; if you cannot recover the inputs, say the figure cannot be fully reproduced."
+   "text": "A figure that leaves the application names the data, the policies, the scenario and the engine behind it. Check it yourself Download the results of a run and open the last sheet, reproducibility . See Reproducibility record . Not kept yet Two faults: every record calls itself “NOT reproducible” , and the sheet run_meta shows a scenario as it is today, also when you changed it after the run ."
   },
   {
    "id": "docs/what-happens-to-your-data#t5",
    "source": "docs",
    "title": "What happens to your data — 5. Transparency survives handover",
    "ref": "/docs/what-happens-to-your-data#t5",
-   "text": "Field definitions and automated checks should keep agreeing after the team changes. Table references are generated from the data contract; engine references come from the engine's own definitions. Build checks detect drift in those generated views. Explanatory prose and live deployment behavior still need review: passing a build is not proof that every promise holds in production."
-  },
-  {
-   "id": "docs/what-happens-to-your-data#ownership",
-   "source": "docs",
-   "title": "What happens to your data — Your data, access and removal",
-   "ref": "/docs/what-happens-to-your-data#ownership",
-   "text": "Projects belong to an organization, and access depends on your account and project rights. These rights differ by operation. Roles and capabilities documents the known browser simulation authorization gap; do not assume the organization label alone guarantees isolation. Hosted storage and simulation services handle your data. When you use the AI assistant, project context can be sent to the configured model provider. Review System boundary before uploading sensitive information. Exports cover model inputs, decisions and results, rather than every record the system holds. Deleting a project also has retention exceptions. See Exporting and deleting your data for the practical scope. What you can check today The Audit log records administrative, data-change and access events, with coverage limits and the identity presented by the request. An audit row is useful evidence of a change; it does not by itself prove the caller's identity."
+   "text": "The descriptions stay true when the people who wrote them have moved on. Check it yourself Lists of columns, addresses and engine versions in this manual are generated from the software, and every change of the software is compared with them automatically. The last line of such a page says so. Not kept yet The explanations around these lists are written by people. If a page and your screen disagree, trust the screen."
   },
   {
    "id": "docs/what-happens-to-your-data#next",
    "source": "docs",
-   "title": "What happens to your data — Where to go next",
+   "title": "What happens to your data — Next",
    "ref": "/docs/what-happens-to-your-data#next",
-   "text": "Review what runs where , read the limits , or follow Your first project ."
+   "text": "Who can see your data On the screens, only your organization. Behind the screens, part of the data is not protected. Exporting and deleting your data Download your data, delete a project or one table, and know what stays after a deletion."
   },
   {
    "id": "docs/system-boundary",
    "source": "docs",
    "title": "System boundary",
    "ref": "/docs/system-boundary",
-   "text": "System boundary What runs where — browser, Supabase, simulation worker, engine — and what crosses each line. In short You review data in the browser; hosted services store the model and execute server runs. The simulation engine, the software that calculates outcomes, receives prepared inputs rather than database access keys. Check access gaps and optional AI processing before uploading sensitive data. Then read Roles and capabilities ."
+   "text": "System boundary What runs where, which outside services take part, and what each of them receives. In short You work in the browser. Supabase stores the data, and a server at Fly.io calculates the runs. The assistant, the maps and the videos use further services. This page says what each of them receives. Part of the stored data can be read without signing in. Read Who can see your data before you approve the tool."
   },
   {
    "id": "docs/system-boundary#who-this-is-for",
    "source": "docs",
    "title": "System boundary — Before you approve the tool",
    "ref": "/docs/system-boundary#who-this-is-for",
-   "text": "This page explains where data is stored and which services handle it. The six data tiers describe stages in its life; the components below describe where work happens. A deployment is the running version of the application; it must be checked separately from a source-code description."
+   "text": "This page describes what the software does. It cannot know everything about your installation, for example in which country the database is. Questions for the operator lists what you have to ask."
   },
   {
    "id": "docs/system-boundary#the-layers",
    "source": "docs",
-   "title": "System boundary — The four components",
+   "title": "System boundary — The parts",
    "ref": "/docs/system-boundary#the-layers",
-   "text": "What runs where The server-run path. Browser execution is also available. Hosted storage includes database rows and files; some worker paths keep temporary copies in memory. Access checks and optional AI processing need separate review. Your browser Displays the app, prepares edits and sends requests. Unsaved edits can be lost on refresh. The app also supports running the Python engine in the browser for validation and local execution; do not assume all computation happens on a server. Supabase The hosted database, file storage and server functions. Accepted inputs, saved policies, versions and run records live here. Database rules and request handlers govern access, with gaps noted below. Simulation worker A server process hosted on Fly.io. It receives a queued job, loads the run's saved input and policy versions, calculates outcomes and saves results. Some worker paths retain project data in memory between requests. scsim engine The Python library that calculates a weekly supply-chain simulation. It receives prepared model inputs. It does not need database credentials to perform that calculation."
+   "text": "What runs where Everything lasting is at Supabase. The dashed services take part only for some functions. Your browser Shows the application, reads your CSV file and sends it. Changes you have not saved exist only here. If you choose so, it also calculates a run itself. Supabase The hosted database, the file store and the server functions that answer the browser. Everything that lasts is here: your data, the files you sent, policies, results and accounts. Queue (Upstash) A run waits here until the simulation server takes it. The same service counts the requests of API keys. Simulation server (Fly.io) Takes a run from the queue, loads its data from Supabase, calculates and writes the result back. It keeps data in memory for ten minutes after the last use, and switches itself off after 15 minutes without work. It is set up to run in Ashburn, Virginia (USA). The engine The program that calculates the weeks ( scsim ). It works inside the simulation server or the browser and has no access to the database."
   },
   {
    "id": "docs/system-boundary#what-crosses",
    "source": "docs",
-   "title": "System boundary — What moves between them",
+   "title": "System boundary — What passes between them",
    "ref": "/docs/system-boundary#what-crosses",
-   "text": "Browser → Supabase Uploaded files, saved edits and requests to read or run a project. Some paths carry an application-asserted identity rather than an authenticated Supabase user; access must be checked for the operation, not inferred from a sign-in screen. Request service → queue A job naming the project, scenario and saved versions. A queue holds work until a worker picks it up; it is not the permanent record of your model. Queue → worker → engine The worker loads saved versions and translates them into engine inputs. The engine returns calculated outcomes to the worker. Worker → storage → browser Saved result records and progress messages. The browser reads the result. Detailed series may use separate result-file storage, so storage is not limited to database rows."
-  },
-  {
-   "id": "docs/system-boundary#the-honest-parts",
-   "source": "docs",
-   "title": "System boundary — Access and temporary copies",
-   "ref": "/docs/system-boundary#the-honest-parts",
-   "text": "The worker has elevated database access The worker uses a service credential that bypasses per-user database rules. Its request and execution code therefore matters to isolation. Hiding an action in the interface is not proof that the server refuses it. Some worker paths keep data in memory The worker's graph cache can retain project graphs and effective policies between uses. Its idle timer drops cached data after ten minutes by default. A current version-bound experiment reads frozen copies (saved for that run), rather than using later edits to the live project. Source review identified incomplete caller authorization on the browser simulation endpoint. This path does not establish the caller's project role before dispatch. The documentation changes do not fix the issue, and no production bypass test was run. Read the full access finding before treating the interface as a security boundary. The Audit log describes administrative, data-change and access events, including coverage and identity limits. A recorded identity is not always independently verified."
+   "text": "Browser → Supabase Your files, every saved change, and requests to read or run. Each request names the user, and the server believes it without proof. Supabase → queue → simulation server One job per run: the scenario, the policies, and the numbers of the project and of its data version. Codes such as S-BOARD are in the policies. The rows of your files are not in the job. Supabase → simulation server The data of the run: a copy that was fixed when the run was started, not the project as it is now. Simulation server → Supabase The progress, the figures and the weekly values. Supabase → browser The rows and results a screen shows."
   },
   {
    "id": "docs/system-boundary#what-never-leaves",
    "source": "docs",
-   "title": "System boundary — Optional processing, exports and deletion",
+   "title": "System boundary — Other services, and when they are used",
    "ref": "/docs/system-boundary#what-never-leaves",
-   "text": "Hosted storage and execution involve the configured service providers. If you use the AI assistant, prompts and relevant project context can also be sent to the configured model provider. Review The AI assistant and your deployment's provider arrangements; this page does not establish those providers' retention or training terms. Exports leave the system when you download or share them. Project deletion removes project data through the supported deletion path, with exceptions for some files and account records. Read Exporting and deleting your data before assuming every copy disappears."
+   "text": "A provider of AI models Only when somebody asks the assistant a question that needs a model. It receives the question, the chat before it, the project memory and the data looked up for the answer. OpenAI unless the operator has changed it; Google, DeepSeek or a model on a server of your own are possible too. See What leaves SuReSuite . Mapbox Draws the maps on the network pages, and learns which area somebody looks at. It receives the place names of your suppliers and customers only when somebody chooses Enhance Locations . jsDelivr Delivers the files a browser needs to calculate a run itself, from cdn.jsdelivr.net . No project data is sent. Many company networks block the address; runs on the simulation server work without it. YouTube Plays the videos on the public start page and on Getting Started . The player and its preview pictures load as soon as one of these pages is opened. No project data is sent. Google Colab Only when somebody opens one of the notebooks there. The notebook then reads project data with an API key. The software contains no analytics and no advertising service, and it sends no e-mails. It can also look up company names in GLEIF, a public register of companies, but that function is switched off."
+  },
+  {
+   "id": "docs/system-boundary#the-honest-parts",
+   "source": "docs",
+   "title": "System boundary — Weak points to know before you decide",
+   "ref": "/docs/system-boundary#the-honest-parts",
+   "text": "Open data. The rows of your files, policies and results can be read without an account. Which data is open has the list. Runs without a check. The server does not check who starts or stops a run or fetches its detailed result. See What the roles do not protect . One key opens everything. The server functions and the simulation server use a key that may read and change every row of the database. Whoever holds it has full access. Copies that stay. Uploaded files and jobs in the queue are not removed when a project is deleted. See What a deletion does not reach . No record of reading. The audit log says who changed data, not who looked at it."
   },
   {
    "id": "docs/system-boundary#verifying",
    "source": "docs",
-   "title": "System boundary — What to check next",
+   "title": "System boundary — Questions for the operator",
    "ref": "/docs/system-boundary#verifying",
-   "text": "For an IT review, check the deployed services and credentials alongside Roles and capabilities . For a modeling decision, read Known limits . For the data path, return to How your data flows ."
+   "text": "In which country are the database and the uploaded files stored? Who holds the key that opens the whole database? How long are backups kept, and are deleted projects still in them? Which AI provider is used, and may it keep our questions or train with them? Are there contracts for data processing with Supabase, Upstash, Fly.io, Mapbox and the AI provider? Has the open access described above been closed in our installation?"
+  },
+  {
+   "id": "docs/system-boundary#related",
+   "source": "docs",
+   "title": "System boundary — Next",
+   "ref": "/docs/system-boundary#related",
+   "text": "Who can see your data On the screens, only your organization. Behind the screens, part of the data is not protected. Exporting and deleting your data Download your data, delete a project or one table, and know what stays after a deletion."
   },
   {
    "id": "docs/known-limits",
    "source": "docs",
    "title": "Known limits",
    "ref": "/docs/known-limits",
-   "text": "Known limits The model, data and access limits to check before using a result for a decision. In short A result is evidence about the modeled chain and its assumptions, not a forecast of everything that can happen. Check the five limits below before recommending a response. If a missing mechanism could reverse your decision, test assumptions or gather more evidence. Then use Reading your results ."
+   "text": "Known limits What a run leaves out, and what to write next to a result before you use it for a decision. In short A result describes a model of your chain, not the future. The model works in whole weeks and ends at your direct suppliers. If something it leaves out could turn your decision around, find that out before you decide."
   },
   {
    "id": "docs/known-limits#why-at-the-front",
    "source": "docs",
    "title": "Known limits — Five limits to check first",
    "ref": "/docs/known-limits#why-at-the-front",
-   "text": "The engine works in weekly steps around one focal production stage. A detailed process graph does not mean every intermediate stage is simulated. Company relationships show the network you supplied; they do not automatically become simulated upstream dependencies. Some upload paths and historical records have less review or provenance (the record of where a value came from). Missing information is not zero. A saved policy (an operating rule) may not affect the calculation. Ordinary app runs do not report the Resilience Index, a combined stress-test measure. Source review identified incomplete caller authorization on the browser simulation endpoint. The documentation changes do not fix it."
+   "text": "One plant, one production step, whole weeks. What a run leaves out has the full list. Direct suppliers only. The companies behind them are drawn, but not simulated. A gap in your files does not stop a run. It uses another value instead, and that value may flatter your chain. The cost in a result is not your total cost. Cost of resilience says what is in it. Part of your data can be read without signing in. See Who can see your data ."
   },
   {
    "id": "docs/known-limits#model-limits",
    "source": "docs",
-   "title": "Known limits — Model fidelity",
+   "title": "Known limits — What a run leaves out",
    "ref": "/docs/known-limits#model-limits",
-   "text": "The engine uses weekly steps and aggregate quantities rather than tracking each individual item. It represents suppliers, materials, one focal production stage and customers. A bill of materials (BOM) lists component quantities; multi-level BOMs are flattened into total root-to-leaf material requirements for simulation. The engine can represent a product's production delay and work-in-progress (items started but not yet finished). It does not independently model intermediate inventories or subassembly capacities just because the process graph displays them. Timing within a week is outside this model. Company relationships in the deep-tier graph do not automatically become simulated upstream dependencies. Network centrality measures a node's structural position in the supplied graph; it is not measured loss or proof of how a disruption will spread. Three checks before a recommendation Illustration. If a missing assumption can reverse the decision, test or investigate it."
+   "text": "What a run simulates, and what it leaves out Solid frames are simulated, dashed ones are left out. Days A run counts in whole weeks. A delivery time of 10 days becomes 1 week, and a failure shorter than a week becomes a week. Production steps The plant makes a product in one step. Sub-assemblies are only counted through to the parts you buy; they have no stock, no capacity and no building time of their own. Shared machines Each product has a capacity of its own. If two products need the same machine, both may use all of it. Divide the real capacity between them yourself. Companies behind your suppliers To test a failure there, disrupt the direct supplier that depends on it. The Firm-Level page helps you find it. Transport Trucks, ways of transport and freight per km have no effect. A finished product reaches the customer in the week it is shipped. Reactions Prices and costs stay the same for the whole run. Customers who got nothing order as much as before in the next week. Quality Every part that arrives can be used. The reliability of a supplier has no effect. Whole pieces Amounts are not rounded, so half a unit is possible."
+  },
+  {
+   "id": "docs/known-limits#size",
+   "source": "docs",
+   "title": "Known limits — How large and how long",
+   "ref": "/docs/known-limits#size",
+   "text": "A project may have up to 500 suppliers, 5,000 materials, 500 products and 10,000 customers for a run. Nothing warns you before; see How large a project may be . A run lasts 52 to 520 weeks. At most 52 of them count , however long it is. A run can be repeated 1 to 200 times. Weekly values are deleted after 90 days, unless you choose Keep series . The averages stay."
   },
   {
    "id": "docs/known-limits#data-limits",
    "source": "docs",
-   "title": "Known limits — Data and mapping",
+   "title": "Known limits — What your files cannot tell a run",
    "ref": "/docs/known-limits#data-limits",
-   "text": "Standard CSV uploads have staging (checked rows waiting for acceptance) and promotion (applying reviewed changes). Node-list and deep-tier bulk uploads are exceptions. Missing optional values can use defaults, and computed values can differ from original cells. Inspect the change preview and run conversion notes. Changing accepted inputs can make analyses and validation stale: they describe older data. Current execution reads saved input versions, but older runs and derived records may not carry complete versions."
+   "text": "Files are not compared with each other. A code spelled in two ways is accepted twice. The gap shows up later on Policies . Of two BOMs, only one counts. As soon as a project holds one multi-level row, a run ignores the single-level file . Two uploads have no review. The Node List and the deep-tier files are stored at once. Nobody checks currencies. Use one for all prices. The screens print € whatever you use."
   },
   {
    "id": "docs/known-limits#policies",
    "source": "docs",
-   "title": "Known limits — Policy support and results",
+   "title": "Known limits — What a result does not say",
    "ref": "/docs/known-limits#policies",
-   "text": "A policy is a rule for running the chain. Some controls are stored or reserved without affecting the current engine. Use the field's stage reference and engine status rather than inferring support from its presence. Finished-goods inventory controls apply to make-to-stock products, which build ahead of orders. Make-to-order products start from orders and do not use that finished-goods stock policy. The Resilience Index is a combined stress-test measure in the engine library; ordinary application runs do not emit it. Unavailable fill rate (the share of demand served), recovery time or a time series is not zero. Check the measurement period and whether recovery was still incomplete when observation ended."
+   "text": "Some settings change nothing. Cells marked not simulated are stored, but no run reads them . A network score is not a loss. It says how central a company is in the drawing , not what its failure costs. Only a run tells you that. “Not measured” is not zero. The note beside it says why, for example because the chain never recovered before the run ended. There is no single score. A Resilience Index exists only in the Python library."
   },
   {
    "id": "docs/known-limits#security",
    "source": "docs",
-   "title": "Known limits — Access-control and deployment limits",
+   "title": "Known limits — Who can reach your data",
    "ref": "/docs/known-limits#security",
-   "text": "Known browser simulation authorization gap Source review identified incomplete caller authorization on the browser simulation endpoint. Roles and capabilities distinguishes this from the scoped public API gateway. The documentation changes do not fix this issue, and no production bypass test was run. The reviewed source and a live deployment can differ. The tutorial's CSV validation and engine execution are local; hosted upload promotion and browser-to-worker execution remain unverified for the sample."
+   "text": "Every member of your organization sees every project of it. A single project cannot be hidden . The rows of your files, your policies and your results can be read without an account , by somebody with technical knowledge. The server does not check who starts or stops a run. In technical terms: incomplete caller authorization on the browser simulation endpoint. See What the roles do not protect . You stay signed in until you log out , even after the browser was closed."
   },
   {
    "id": "docs/known-limits#documentation-limits",
    "source": "docs",
-   "title": "Known limits — What the manual can establish",
+   "title": "Known limits — What this manual cannot tell you",
    "ref": "/docs/known-limits#documentation-limits",
-   "text": "Generated field references are checked against their source descriptions. Narrative guides still need review when behavior changes. A source check, a local example and a hosted run are different kinds of evidence; a page should say which it has."
+   "text": "It describes the software, not your installation. Where your data is stored and how long backups are kept, only the operator can say. Lists of columns, addresses and engine versions are generated from the software. The explanations are written by people: if a page and your screen disagree, trust the screen."
   },
   {
    "id": "docs/known-limits#how-to-use",
    "source": "docs",
-   "title": "Known limits — What to report with a decision",
+   "title": "Known limits — What to write next to a result",
    "ref": "/docs/known-limits#how-to-use",
-   "text": "State the model boundary, data coverage, important assumed values, completed replication count, measured period and the factor you changed. A replication is one repeat of the model with its own random draws. A confidence interval describes uncertainty in an estimated result across those repeats. It measures simulation precision conditional on the model's assumptions; it does not certify real-world validity. When a limitation can reverse the decision, collect the missing evidence or test alternative assumptions before recommending action. Next: Reading your results and Experiments & comparison ."
+   "text": "A figure without its assumptions is misunderstood. Name five things: the data it rests on, with its version or date; the one thing you changed; the number of repeats and the ± of the figure ; the values you assumed; what the model leaves out that matters here. An example, with the figures of the tutorial “If our board supplier loses 80% of its capacity for four weeks, we deliver 95.96% of the orders and lose sales of €12,600 (data version 7, 3 repeats, ± 0). Assumed: demand is always 100 units a week, and no other supplier can step in. Not in the model: customers who leave us after the shortage.”"
+  },
+  {
+   "id": "docs/known-limits#related",
+   "source": "docs",
+   "title": "Known limits — Next",
+   "ref": "/docs/known-limits#related",
+   "text": "Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is. When a value is missing An empty cell does not stop a run. The run uses another value, and this page says which one."
   },
   {
    "id": "docs/data-model",
    "source": "docs",
    "title": "The data model at a glance",
    "ref": "/docs/data-model",
-   "text": "The data model at a glance Reference: every table in the system, grouped by the six numbered data tiers. In short This is a reference map of tables: stored lists of records with named fields. Use the six tier numbers (stages in your data's life) to distinguish inputs, computed views, decisions and results. New to the tool? Read the architecture overview first. Return here when you need a field reference."
+   "text": "The data model at a glance Every table of the database, in the order your data passes through them. In short You do not need this page to work with SuReSuite. It is for researchers, administrators and developers. It lists all 96 tables, sorted by the six tiers your data passes through. Looking for one column? Field index finds it by its name."
   },
   {
    "id": "docs/data-model#how-to-read-this",
    "source": "docs",
    "title": "The data model at a glance — How to read this page",
    "ref": "/docs/data-model#how-to-read-this",
-   "text": "Tiers are the stages data passes through, described on How SuReSuite is designed . A table's tier tells you what it is for and who writes it: tier 2 holds accepted input facts, tier 3 holds computed views, tier 4 holds decisions, and tier 5 holds version-bound results. The overview explains the rules and their current exceptions. 96 tables, of which 79 are described by the data contract (the shared definitions of fields and units) today — 1037 columns in all. Why the other tables are listed rather than hidden A page called “the data model” that showed only the 79 described tables would be making a false claim by omission. The remaining 17 are listed at the bottom of this page while their field descriptions are pending. You can see what exists, what is explained, and what is not yet — which is the whole of commitment T3 on What happens to your data ."
+   "text": "The tier It tells you who fills a table. To correct a number, change tier 2 or tier 4; the application calculates tiers 3 and 5. The table name The name inside the database, for example bom_single_level . The screens do not use it. The sentence beside it It says what one row of the table stands for. Read it before you add up rows. The link It leads to the page about the table. Where there is no such page, it leads to the list of its columns. 79 tables are described column by column, 1,037 columns in all. The other 17 are named at the end , so that nothing is hidden."
+  },
+  {
+   "id": "docs/data-model#files",
+   "source": "docs",
+   "title": "The data model at a glance — Which file fills which table",
+   "ref": "/docs/data-model#files",
+   "text": "The tabs of the upload panel, and the tables they fill. Tab in the upload panel Table, and the page about it BOM bom_single_level BOM — single level BOM bom_multi_level BOM — multi level Inbound inbound_logistics Inbound Logistics Outbound outbound_logistics Outbound Logistics Item Master › Materials materials Materials Item Master › Products products Products Item Master › Suppliers suppliers Suppliers Item Master › Customers customers Customers Node List node_list Node List Deep Tier Network › CSV Files network_nodes Deep-Tier Nodes Deep Tier Network › CSV Files network_edges Deep-Tier Edges"
   },
   {
    "id": "docs/data-model#tier-0",
    "source": "docs",
-   "title": "The data model at a glance — Tier 0",
+   "title": "The data model at a glance — Tier 0: the files you sent",
    "ref": "/docs/data-model#tier-0",
-   "text": "landing — raw bytes as received 1 table Tables in tier 0 Table One row is Reference ingest_files 11 columns One file as received, in one run: the manifest for bytes held in storage — where they are, how many there were, and the SHA-256 of exactly the sequence received. —"
+   "text": "The upload writes it. Nobody edits it. ingest_files 11 columns One file as received, in one run: the manifest for bytes held in storage — where they are, how many there were, and the SHA-256 of exactly the sequence received. Its columns"
   },
   {
    "id": "docs/data-model#tier-1",
    "source": "docs",
-   "title": "The data model at a glance — Tier 1",
+   "title": "The data model at a glance — Tier 1: rows waiting for approval",
    "ref": "/docs/data-model#tier-1",
-   "text": "staging — parsed, diffed, unpromoted 5 tables Tables in tier 1 Table One row is Reference ingest_runs 23 columns One ingestion attempt, from any source — a connector sync, a CSV upload or an API push — with the counts and the mapping report it produced. — ingest_staged_bom_lines 13 columns One component line of one staged BOM version, as the source sent it: this much of that component goes into one unit of the parent. — ingest_staged_bom_versions 12 columns One BOM header as one source sent it, inside one run — a named version of a product's bill of materials, whose lines are staged in ingest_staged_bom_lines . — ingest_staged_products 19 columns One item-master row as one source sent it, inside one run. — ingest_staged_rows 11 columns One row of one uploaded file, in one run: the cells as received beside what validation made of them, and the findings that explain the difference. —"
+   "text": "The upload writes it. Promote moves the rows on. ingest_runs 23 columns One ingestion attempt, from any source — a connector sync, a CSV upload or an API push — with the counts and the mapping report it produced. Its columns ingest_staged_bom_lines 13 columns One component line of one staged BOM version, as the source sent it: this much of that component goes into one unit of the parent. Its columns ingest_staged_bom_versions 12 columns One BOM header as one source sent it, inside one run — a named version of a product's bill of materials, whose lines are staged in ingest_staged_bom_lines . Its columns ingest_staged_products 19 columns One item-master row as one source sent it, inside one run. Its columns ingest_staged_rows 11 columns One row of one uploaded file, in one run: the cells as received beside what validation made of them, and the findings that explain the difference. Its columns"
   },
   {
    "id": "docs/data-model#tier-2",
    "source": "docs",
-   "title": "The data model at a glance — Tier 2",
+   "title": "The data model at a glance — Tier 2: the data of your project",
    "ref": "/docs/data-model#tier-2",
-   "text": "canonical — the only tier humans edit 12 tables Tables in tier 2 Table One row is Reference bom_multi_level 11 columns One part and its parent: this part goes into this parent, in this quantity. BOM — multi level bom_single_level 10 columns One product and one material: making one unit of the product uses this much of the material. BOM — single level customers 10 columns One customer: its group, its priority, and the service you promised it. Customers demand_forecasts 13 columns One customer, one product and one period: from period_start , for one week or one calendar month, this customer is expected to take quantity of this product. Demand Forecast inbound_logistics 19 columns One supplier and one material: this supplier can deliver this material to the plant, at this price, lead time and volume. Inbound Logistics materials 16 columns One material: what it costs, what it costs to store, and how much of it is in stock. Materials multi_tier_supply_chain 9 columns One directed firm-to-firm relationship in a project's multi-tier network: who supplies whom, at what depth, and in what capacity. Multi-Tier Suppliers outbound_logistics 18 columns One customer and one product: how much of this product the customer takes, and at what price. Outbound Logistics products 30 columns One finished product: its price, its capacity, its demand, and how it is fulfilled. Products suppliers 12 co…"
+   "text": "You fill it, by uploading files or typing values. bom_multi_level 11 columns One part and its parent: this part goes into this parent, in this quantity. BOM — multi level bom_single_level 10 columns One product and one material: making one unit of the product uses this much of the material. BOM — single level customers 10 columns One customer: its group, its priority, and the service you promised it. Customers demand_forecasts 13 columns One customer, one product and one period: from period_start , for one week or one calendar month, this customer is expected to take quantity of this product. Demand Forecast inbound_logistics 19 columns One supplier and one material: this supplier can deliver this material to the plant, at this price, lead time and volume. Inbound Logistics materials 16 columns One material: what it costs, what it costs to store, and how much of it is in stock. Materials multi_tier_supply_chain 9 columns One directed firm-to-firm relationship in a project's multi-tier network: who supplies whom, at what depth, and in what capacity. Multi-Tier Suppliers outbound_logistics 18 columns One customer and one product: how much of this product the customer takes, and at what price. Outbound Logistics products 30 columns One finished product: its price, its capacity, its demand, and how it is fulfilled. Products suppliers 12 columns One supplier: its name, how much it …"
   },
   {
    "id": "docs/data-model#tier-3",
    "source": "docs",
-   "title": "The data model at a glance — Tier 3",
+   "title": "The data model at a glance — Tier 3: what the application calculates",
    "ref": "/docs/data-model#tier-3",
-   "text": "derived — a pure function of tier 2 11 tables Tables in tier 3 Table One row is Reference analysis_results 6 columns One entity's metrics from one run. — analysis_runs 19 columns One execution of one analysis for one project, identified by the world it ran against ( input_hash ), the parameters it ran with ( params_hash ) and the code that ran ( code_version ). — dataset_versions 18 columns One frozen copy of a project's data, with the fingerprint that identifies it. Dataset Versions graph_level_versions 10 columns One row per (project, level, content): the FIRST time a project's product, process, firm or simulation level had that hash. — network_edges 15 columns One connection between two companies of the deep-tier network, from src_uid to dst_uid . Deep-Tier Edges network_nodes 30 columns One company in the deep-tier network, identified by uid . Deep-Tier Nodes network_summary 13 columns Meant to hold one row per project with the size of its deep-tier network. Network Summary node_list 22 columns One node of your supply chain: a customer, a finished product, a sub-assembly, a material or a supplier. Node List project_graph_state 13 columns One row per project: every hash of the project's LIVE data — the composite graph_hash , its two domains and the three levels — stored, so a page that asks \"has this project's graph changed?\" reads a row instead of rebuilding a snapshot of …"
+   "text": "The application fills it from tier 2. The Node List and the two deep-tier files are stored here too. analysis_results 6 columns One entity's metrics from one run. Its columns analysis_runs 19 columns One execution of one analysis for one project, identified by the world it ran against ( input_hash ), the parameters it ran with ( params_hash ) and the code that ran ( code_version ). Its columns dataset_versions 18 columns One frozen copy of a project's data, with the fingerprint that identifies it. Dataset Versions graph_level_versions 10 columns One row per (project, level, content): the FIRST time a project's product, process, firm or simulation level had that hash. Its columns network_edges 15 columns One connection between two companies of the deep-tier network, from src_uid to dst_uid . Deep-Tier Edges network_nodes 30 columns One company in the deep-tier network, identified by uid . Deep-Tier Nodes network_summary 13 columns Meant to hold one row per project with the size of its deep-tier network. Network Summary node_list 22 columns One node of your supply chain: a customer, a finished product, a sub-assembly, a material or a supplier. Node List project_graph_state 13 columns One row per project: every hash of the project's LIVE data — the composite graph_hash , its two domains and the three levels — stored, so a page that asks \"has this project's graph changed?\" reads a…"
   },
   {
    "id": "docs/data-model#tier-4",
    "source": "docs",
-   "title": "The data model at a glance — Tier 4",
+   "title": "The data model at a glance — Tier 4: your decisions",
    "ref": "/docs/data-model#tier-4",
-   "text": "decisions — policies, overrides, scenarios 16 tables Tables in tier 4 Table One row is Reference disruption_scenario_effects 9 columns One effect for one profile: WHAT the disruption does to whatever it hits. — disruption_scenario_profiles 13 columns One disruption profile for one project — the HEADER of the normalised disruption model. — disruption_scenario_settings 8 columns One simulation setting for one profile, as a key and a JSONB value. — disruption_scenario_targets 10 columns One target set for one profile: WHAT the disruption hits. — disruption_scenarios 14 columns One disruption applied to one node of one project: a capacity cut, a delay, or both. — external_evidence 9 columns One retrieved external claim about a supply chain, as a subject–predicate–object triple with the source it came from, the confidence attached to it and the hash of the content it was read from. — model_validation_evidence 10 columns The evidence one Validated Model rests on, kept beside it rather than summarised into it: per-KPI warm-up series and detector outputs, the replication analysis, the per-KPI tests, the face-validation statement and the evidence runs. — model_validations 38 columns One VALIDATED MODEL: a decision about how a project's model may be used, bound to the exact policy content, graph version and scenario world it was established on and stating the run protocol every decision…"
+   "text": "You and your colleagues fill most of it on Policies and in the Simulation Lab. disruption_scenario_effects 9 columns One effect for one profile: WHAT the disruption does to whatever it hits. Its columns disruption_scenario_profiles 13 columns One disruption profile for one project — the HEADER of the normalised disruption model. Its columns disruption_scenario_settings 8 columns One simulation setting for one profile, as a key and a JSONB value. Its columns disruption_scenario_targets 10 columns One target set for one profile: WHAT the disruption hits. Its columns disruption_scenarios 14 columns One disruption applied to one node of one project: a capacity cut, a delay, or both. Its columns external_evidence 9 columns One retrieved external claim about a supply chain, as a subject–predicate–object triple with the source it came from, the confidence attached to it and the hash of the content it was read from. Its columns model_validation_evidence 10 columns The evidence one Validated Model rests on, kept beside it rather than summarised into it: per-KPI warm-up series and detector outputs, the replication analysis, the per-KPI tests, the face-validation statement and the evidence runs. Its columns model_validations 38 columns One VALIDATED MODEL: a decision about how a project's model may be used, bound to the exact policy content, graph version and scenario world it was establ…"
   },
   {
    "id": "docs/data-model#tier-5",
    "source": "docs",
-   "title": "The data model at a glance — Tier 5",
+   "title": "The data model at a glance — Tier 5: results",
    "ref": "/docs/data-model#tier-5",
-   "text": "results — pinned to dataset + policy + engine version 12 tables Tables in tier 5 Table One row is Reference experiments 10 columns One designed experiment over a project: a name, a design (full factorial or Latin hypercube), the factors and levels it varies, and the scenarios it cloned — one per design row — to run. — run_decision_traces 7 columns One week of one INSPECTION run's decision trace: every policy decision the engine recorded that week, in the order it recorded them — among them each message the coordinating agents (P-X.2) sent, recorded as msg_<performative> . — run_item_series 7 columns One item's weekly series from one INSPECTION run: a material or a product of the project, and a map of named weekly arrays for it (on-hand, in-transit and orders for a material; demand, production, fulfillment, backlog and lost units for a product). — run_replications 12 columns One replication of one simulation run: the seed it used, the KPI row the engine computed for it, and its weekly series. — run_series_orphans 4 columns One series object in the run-results bucket whose run no longer exists, waiting to be removed. — run_usage 9 columns One capacity event of one run: its reservation when it was dispatched ( dispatch ), what it actually used when it finished ( complete ), or the release of its series storage when the sweep expired them ( expire ). — simulation_cache 13 columns …"
+   "text": "A run fills it. Nobody edits it. experiments 10 columns One designed experiment over a project: a name, a design (full factorial or Latin hypercube), the factors and levels it varies, and the scenarios it cloned — one per design row — to run. Its columns run_decision_traces 7 columns One week of one INSPECTION run's decision trace: every policy decision the engine recorded that week, in the order it recorded them — among them each message the coordinating agents (P-X.2) sent, recorded as msg_<performative> . Its columns run_item_series 7 columns One item's weekly series from one INSPECTION run: a material or a product of the project, and a map of named weekly arrays for it (on-hand, in-transit and orders for a material; demand, production, fulfillment, backlog and lost units for a product). Its columns run_replications 12 columns One replication of one simulation run: the seed it used, the KPI row the engine computed for it, and its weekly series. Its columns run_series_orphans 4 columns One series object in the run-results bucket whose run no longer exists, waiting to be removed. Its columns run_usage 9 columns One capacity event of one run: its reservation when it was dispatched ( dispatch ), what it actually used when it finished ( complete ), or the release of its series storage when the sweep expired them ( expire ). Its columns simulation_cache 13 columns One cached payl…"
   },
   {
    "id": "docs/data-model#tier-g",
    "source": "docs",
-   "title": "The data model at a glance — Tier G",
+   "title": "The data model at a glance — Tier G: people, rights and records",
    "ref": "/docs/data-model#tier-g",
-   "text": "governance — identity, capability, delegation, audit 18 tables Tables in tier G Table One row is Reference approved_users 19 columns One person who may sign in. — audit_logs 14 columns One entry of the audit log: something an administrator did ( admin ), a change of stored data ( data ), or a sign-in or an export ( access ). — capabilities 7 columns One thing a user may or may not be permitted to do — a page they may open or a feature they may use. — delegation_grants 9 columns One temporary, subtractive grant of project access from one person to another. — docs_faq 11 columns One question and its prepared answer, shown on the manual's Questions & answers page. — docs_section_releases 4 columns One section of the /docs manual and who may read it. — org_capabilities 5 columns One grant or denial, for one org_id and one capability. — organization_members 6 columns One person in one organization, and their role there. — organizations 18 columns One organization: the group of people who share projects. Organizations and members password_reset_requests 6 columns One \"Forgot password?\" request for one account, from the moment the person asks until a super admin resets the password or dismisses the request . — project_erp_links 15 columns One connection between one project and one company in another system. — project_members 8 columns One person's standing on one project. — project_r…"
+   "text": "Administrators fill it on the Admin pages, and the application itself. approved_users 19 columns One person who may sign in. Its columns audit_logs 14 columns One entry of the audit log: something an administrator did ( admin ), a change of stored data ( data ), or a sign-in or an export ( access ). Its columns capabilities 7 columns One thing a user may or may not be permitted to do — a page they may open or a feature they may use. Its columns delegation_grants 9 columns One temporary, subtractive grant of project access from one person to another. Its columns docs_faq 11 columns One question and its prepared answer, shown on the manual's Questions & answers page. Its columns docs_section_releases 4 columns One section of the /docs manual and who may read it. Its columns org_capabilities 5 columns One grant or denial, for one org_id and one capability. Its columns organization_members 6 columns One person in one organization, and their role there. Its columns organizations 18 columns One organization: the group of people who share projects. Organizations and members password_reset_requests 6 columns One \"Forgot password?\" request for one account, from the moment the person asks until a super admin resets the password or dismisses the request. Its columns project_erp_links 15 columns One connection between one project and one company in another system. Its columns project_memb…"
   },
   {
    "id": "docs/data-model#tier-reference",
    "source": "docs",
-   "title": "The data model at a glance — Tier reference",
+   "title": "The data model at a glance — Reference lists",
    "ref": "/docs/data-model#tier-reference",
-   "text": "project-independent, versioned by vintage rather than by project 4 tables Tables in tier reference Table One row is Reference analysis_kinds 6 columns One row per analysis kind: which LEVEL of the graph it reads. — risk_data 9 columns One country's current risk class, as one named publisher graded it in one named edition. — sim_engine_builds 13 columns One row per engine build that produced a result or was reported running, keyed by (engine, code_version). — sim_engines 9 columns One row per simulation engine the platform knows: whether dispatch may use it ( status ) and which build the worker last reported running. —"
+   "text": "They are the same for every project. The operator and the application fill them. analysis_kinds 6 columns One row per analysis kind: which LEVEL of the graph it reads. Its columns risk_data 9 columns One country's current risk class, as one named publisher graded it in one named edition. Its columns sim_engine_builds 13 columns One row per engine build that produced a result or was reported running, keyed by (engine, code_version). Its columns sim_engines 9 columns One row per simulation engine the platform knows: whether dispatch may use it ( status ) and which build the worker last reported running. Its columns"
   },
   {
    "id": "docs/data-model#not-yet-described",
    "source": "docs",
-   "title": "The data model at a glance — Not yet described",
+   "title": "The data model at a glance — Tables without a description",
    "ref": "/docs/data-model#not-yet-described",
-   "text": "These 17 tables exist in the schema and carry real data. What they do not yet have is a written description of every column — the thing the rest of this manual is generated from. Both lists are checked against the actual database, so a table cannot silently disappear from this map. Field descriptions pending 17 tables ai_budgets ai_chat_events ai_model_capabilities ai_models ai_providers ai_usage_logs api_idempotency api_keys api_rate_limits api_request_logs chat_folders chat_messages chat_plans chat_threads project_memory proposals user_files"
+   "text": "These 17 tables exist, but nobody has described their columns yet. Most of them belong to the assistant and to the programming interface. 17 tables ai_budgets ai_chat_events ai_model_capabilities ai_models ai_providers ai_usage_logs api_idempotency api_keys api_rate_limits api_request_logs chat_folders chat_messages chat_plans chat_threads project_memory proposals user_files"
   },
   {
    "id": "docs/data-model#the-detailed-index",
    "source": "docs",
-   "title": "The data model at a glance — Looking for a specific column?",
+   "title": "The data model at a glance — Next",
    "ref": "/docs/data-model#the-detailed-index",
-   "text": "This page is the map. The detailed index — every column of every described table, with its type, unit and constraints — is All tables , and Field index lists every field alphabetically. Start there for a field definition, unit or constraint. Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "All tables The detailed index — every column of every described table, and the package that owes the rest. Field index Every field, A to Z, linking to the table it belongs to. Reference data: contract d5c3db6e1d62 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/your-first-project",
@@ -2477,7 +2505,7 @@
    "source": "docs",
    "title": "Data Trust Report — Next",
    "ref": "/docs/data-trust-report#related",
-   "text": "Known limits The model, data and access limits to check before using a result for a decision. Dataset Versions The application keeps a frozen, numbered copy of your data. Every run reads such a copy, so later uploads never change an old result."
+   "text": "Known limits What a run leaves out, and what to write next to a result before you use it for a decision. Dataset Versions The application keeps a frozen, numbered copy of your data. Every run reads such a copy, so later uploads never change an old result."
   },
   {
    "id": "docs/model-validation",
@@ -4157,7 +4185,7 @@
    "source": "docs",
    "title": "Exporting and deleting your data — What a deletion does not reach",
    "ref": "/docs/exporting-and-deleting#what-stays",
-   "text": "The CSV files you uploaded The original files stay in the storage of the platform. No screen shows or removes them. Only the operator of the platform can. Your conversations with the assistant They belong to you and stay in Project Intelligence. Delete them there, one by one, with Delete in the menu of the conversation. Your report files They stay under My files until they expire. Usage records Who used the assistant and the programming interface, and when. The audit log Who changed which table, when, and how many rows. Not the values. See Audit log . Files somebody has downloaded They are outside the application. If data must be removed completely Delete the project on its card and your conversations in Project Intelligence. Then ask the operator to remove the uploaded files, and ask how long backups are kept. This manual cannot tell you that."
+   "text": "The CSV files you uploaded The original files stay in the storage of the platform. No screen shows or removes them. Only the operator of the platform can. Jobs of earlier runs The queue in front of the simulation server keeps about the last 1,000 jobs of a project, each with the scenario and the policies of its run. Only the operator can remove them. See What passes between the parts . Your conversations with the assistant They belong to you and stay in Project Intelligence. Delete them there, one by one, with Delete in the menu of the conversation. Your report files They stay under My files until they expire. Usage records Who used the assistant and the programming interface, and when. The audit log Who changed which table, when, and how many rows. Not the values. See Audit log . Files somebody has downloaded They are outside the application. If data must be removed completely Delete the project on its card and your conversations in Project Intelligence. Then ask the operator to remove the uploaded files and the old jobs, and ask how long backups are kept. This manual cannot tell you that."
   },
   {
    "id": "docs/exporting-and-deleting#what-goes-wrong",
@@ -4171,7 +4199,7 @@
    "source": "docs",
    "title": "Exporting and deleting your data — Next",
    "ref": "/docs/exporting-and-deleting#related",
-   "text": "Projects are deleted in Project Manager . What happens to your data Five transparency commitments: sources, substitutions, limits, repeatable results and checked definitions. Who can see your data On the screens, only your organization. Behind the screens, part of the data is not protected."
+   "text": "Projects are deleted in Project Manager . What happens to your data Where your data is, who sees it, how to delete it, and five promises about every number. Who can see your data On the screens, only your organization. Behind the screens, part of the data is not protected."
   },
   {
    "id": "docs/organizations-and-members",
@@ -4423,7 +4451,7 @@
    "source": "docs",
    "title": "Who can see your data — Next",
    "ref": "/docs/who-can-see-your-data#related",
-   "text": "What happens to your data Five transparency commitments: sources, substitutions, limits, repeatable results and checked definitions. Roles and capabilities Three roles decide what you may do. On a project, your role on that project counts first. For technical readers 76 of the 79 described tables have row-level security switched on. That alone says little, because a rule can permit every row: 29 of the 79 tables can be read with the public key that every visitor's browser receives. Both numbers come from the rules and privileges in the migration files, not from a reading of the running database."
+   "text": "What happens to your data Where your data is, who sees it, how to delete it, and five promises about every number. Roles and capabilities Three roles decide what you may do. On a project, your role on that project counts first. For technical readers 76 of the 79 described tables have row-level security switched on. That alone says little, because a rule can permit every row: 29 of the 79 tables can be read with the public key that every visitor's browser receives. Both numbers come from the rules and privileges in the migration files, not from a reading of the running database."
   },
   {
    "id": "docs/audit-log",

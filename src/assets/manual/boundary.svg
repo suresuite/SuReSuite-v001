@@ -1,62 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 458" aria-hidden="true" focusable="false" font-family="inherit">
-  <!-- What runs where, and what crosses each line. The four zones and their
-       runtimes follow SystemBoundaryFigure, which this supersedes; what is
-       added is the brief's own ask — where your data is AT REST and where it
-       is only IN FLIGHT — and a layout that reads at phone width. -->
-
-  <text x="4" y="14" font-size="12" fill="hsl(var(--foreground))">Four processes. What crosses each line is</text>
-  <text x="4" y="28" font-size="12" fill="hsl(var(--foreground))">the part worth knowing.</text>
-
-  <!-- ══ browser ══ -->
-  <rect x="4" y="40" width="312" height="42" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.2"/>
-  <text x="12" y="58" font-size="12" fill="hsl(var(--foreground))">Your browser</text>
-  <text x="12" y="72" font-size="12" fill="hsl(var(--muted-foreground))">interface + optional browser execution</text>
-  <text x="308" y="58" text-anchor="end" font-size="12" fill="hsl(var(--muted-foreground))">React</text>
-  <circle cx="300" cy="70" r="4" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.2" stroke-dasharray="1.5 1.5"/>
-
-  <line x1="160" y1="86" x2="160" y2="98" stroke="hsl(var(--muted-foreground))" stroke-width="1.2" stroke-dasharray="3 2"/>
-  <text x="12" y="98" font-size="12" fill="hsl(var(--muted-foreground))">requests, uploaded files and edits —</text>
-  <text x="12" y="110" font-size="12" fill="hsl(var(--muted-foreground))">caller checks vary by operation</text>
-
-  <!-- ══ supabase ══ -->
-  <rect x="4" y="118" width="312" height="56" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.6"/>
-  <text x="12" y="136" font-size="12" fill="hsl(var(--foreground))">Supabase</text>
-  <text x="12" y="150" font-size="12" fill="hsl(var(--muted-foreground))">your data, your policies, your results, and</text>
-  <text x="12" y="162" font-size="12" fill="hsl(var(--muted-foreground))">the rules about who may read them</text>
-  <text x="308" y="136" text-anchor="end" font-size="12" fill="hsl(var(--muted-foreground))">Postgres</text>
-  <circle cx="300" cy="152" r="4" fill="hsl(var(--foreground))"/>
-
-  <line x1="160" y1="178" x2="160" y2="190" stroke="hsl(var(--muted-foreground))" stroke-width="1.2" stroke-dasharray="3 2"/>
-  <text x="12" y="190" font-size="12" fill="hsl(var(--muted-foreground))">a queued job naming the versions</text>
-  <text x="12" y="202" font-size="12" fill="hsl(var(--muted-foreground))">the worker loads for this run</text>
-
-  <!-- ══ worker ══ -->
-  <rect x="4" y="210" width="312" height="42" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.2"/>
-  <text x="12" y="228" font-size="12" fill="hsl(var(--foreground))">Simulation worker</text>
-  <text x="12" y="242" font-size="12" fill="hsl(var(--muted-foreground))">takes a job, runs it, writes the result back</text>
-  <text x="308" y="228" text-anchor="end" font-size="12" fill="hsl(var(--muted-foreground))">Fly.io</text>
-  <circle cx="300" cy="240" r="4" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.2" stroke-dasharray="1.5 1.5"/>
-
-  <line x1="160" y1="256" x2="160" y2="268" stroke="hsl(var(--muted-foreground))" stroke-width="1.2" stroke-dasharray="3 2"/>
-  <text x="12" y="268" font-size="12" fill="hsl(var(--muted-foreground))">parameters in, a result out</text>
-
-  <!-- ══ engine ══ -->
-  <rect x="4" y="276" width="312" height="42" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.2"/>
-  <text x="12" y="294" font-size="12" fill="hsl(var(--foreground))">Engine</text>
-  <text x="12" y="308" font-size="12" fill="hsl(var(--muted-foreground))">the model — no database access of its own</text>
-  <text x="308" y="294" text-anchor="end" font-size="12" fill="hsl(var(--muted-foreground))">Python</text>
-  <circle cx="300" cy="306" r="4" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.2" stroke-dasharray="1.5 1.5"/>
-
-  <!-- ══ at rest vs in flight ═════════════════════════════════════════ -->
-  <line x1="4" y1="336" x2="316" y2="336" stroke="hsl(var(--border))" stroke-width="1"/>
-  <circle cx="10" cy="354" r="4" fill="hsl(var(--foreground))"/>
-  <text x="24" y="358" font-size="12" fill="hsl(var(--foreground))">your data is AT REST here</text>
-  <text x="24" y="372" font-size="12" fill="hsl(var(--muted-foreground))">Database and file/result storage.</text>
-
-  <circle cx="10" cy="394" r="4" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.2" stroke-dasharray="1.5 1.5"/>
-  <text x="24" y="398" font-size="12" fill="hsl(var(--foreground))">temporary working copies</text>
-  <text x="24" y="412" font-size="12" fill="hsl(var(--muted-foreground))">Some paths cache data in memory.</text>
-  <text x="24" y="424" font-size="12" fill="hsl(var(--muted-foreground))">your graph in memory after a run — so the</text>
-  <text x="24" y="436" font-size="12" fill="hsl(var(--muted-foreground))">next one need not refetch it — until an idle</text>
-  <text x="24" y="448" font-size="12" fill="hsl(var(--muted-foreground))">timer drops it. Ten minutes by default.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 376" aria-hidden="true" focusable="false" font-family="inherit">
+  <!-- What runs where, and which services take part (checked in the source: fly.toml, dispatch.ts, MapView.tsx, engine.worker.ts, providers.ts). -->
+  <rect x="2" y="4" width="196" height="44" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="12" y="22" font-size="12" font-weight="700" fill="hsl(var(--foreground))">Your browser</text>
+  <text x="12" y="38" font-size="12" fill="hsl(var(--muted-foreground))">shows the screens</text>
+  <rect x="2" y="94" width="196" height="60" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--foreground))" stroke-width="1.5"/>
+  <text x="12" y="112" font-size="12" font-weight="700" fill="hsl(var(--foreground))">Supabase</text>
+  <text x="12" y="128" font-size="12" fill="hsl(var(--muted-foreground))">database, files, functions</text>
+  <text x="12" y="144" font-size="12" fill="hsl(var(--muted-foreground))">everything is stored here</text>
+  <rect x="2" y="198" width="196" height="44" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="12" y="216" font-size="12" font-weight="700" fill="hsl(var(--foreground))">Queue (Upstash)</text>
+  <text x="12" y="232" font-size="12" fill="hsl(var(--muted-foreground))">one job per run</text>
+  <rect x="2" y="286" width="196" height="60" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="12" y="304" font-size="12" font-weight="700" fill="hsl(var(--foreground))">Simulation server (Fly.io)</text>
+  <text x="12" y="320" font-size="12" fill="hsl(var(--muted-foreground))">runs the engine,</text>
+  <text x="12" y="336" font-size="12" fill="hsl(var(--muted-foreground))">keeps data for ten minutes</text>
+  <path d="M60 48 V93" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M55.5 87 L60 93 L64.5 87" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <text x="70" y="66" font-size="12" fill="hsl(var(--foreground))">files, changes, requests</text>
+  <text x="70" y="82" font-size="12" fill="hsl(var(--muted-foreground))">back: rows and results</text>
+  <path d="M60 154 V197" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M55.5 191 L60 197 L64.5 191" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <text x="70" y="180" font-size="12" fill="hsl(var(--foreground))">scenario, policies</text>
+  <path d="M60 242 V285" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M55.5 279 L60 285 L64.5 279" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <text x="70" y="268" font-size="12" fill="hsl(var(--foreground))">the same job</text>
+  <path d="M198 316 H212 V139 H200" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M205 134.5 L199 139 L205 143.5" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M205 311.5 L199 316 L205 320.5" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <text x="220" y="212" font-size="12" fill="hsl(var(--foreground))">data of</text>
+  <text x="220" y="227" font-size="12" fill="hsl(var(--foreground))">the run,</text>
+  <text x="220" y="242" font-size="12" fill="hsl(var(--foreground))">results</text>
+  <rect x="226" y="4" width="92" height="58" rx="6" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="272" y="22" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">map pictures</text>
+  <text x="272" y="37" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">videos</text>
+  <text x="272" y="52" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">engine files</text>
+  <rect x="226" y="94" width="92" height="28" rx="6" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="272" y="112" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">AI models</text>
+  <path d="M198 26 H226" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <path d="M198 108 H226" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <path d="M2 364 H26" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <text x="34" y="368" font-size="12" fill="hsl(var(--foreground))">always</text>
+  <path d="M100 364 H124" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="132" y="368" font-size="12" fill="hsl(var(--foreground))">only for some functions</text>
 </svg>

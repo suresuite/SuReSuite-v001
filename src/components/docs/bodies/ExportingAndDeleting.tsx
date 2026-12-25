@@ -163,6 +163,16 @@ export default function ExportingAndDeleting() {
               def: "The original files stay in the storage of the platform. No screen shows or removes them. Only the operator of the platform can.",
             },
             {
+              term: "Jobs of earlier runs",
+              def: (
+                <>
+                  The queue in front of the simulation server keeps about the last 1,000 jobs of a project, each with the
+                  scenario and the policies of its run. Only the operator can remove them. See{" "}
+                  <DocLink to="system-boundary#what-crosses">What passes between the parts</DocLink>.
+                </>
+              ),
+            },
+            {
               term: "Your conversations with the assistant",
               def: (
                 <>
@@ -201,7 +211,7 @@ export default function ExportingAndDeleting() {
         <Callout tone="limit" title="If data must be removed completely">
           <p>
             Delete the project on its card and your conversations in Project Intelligence. Then ask the operator to
-            remove the uploaded files, and ask how long backups are kept. This manual cannot tell you that.
+            remove the uploaded files and the old jobs, and ask how long backups are kept. This manual cannot tell you that.
           </p>
         </Callout>
       </Section>

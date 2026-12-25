@@ -31,9 +31,9 @@ export default function WhatSureSuiteIs() {
           caption="The three lenses on one network. Each layer has its own view in the app."
           head={["Lens", "View", "What it answers"]}
           rows={[
-            ["Firm level", <DocLink to="firm-level-network">Firm-Level Network</DocLink>, "Who supplies whom — suppliers, customers, the focal firm"],
+            ["Firm level", <DocLink to="firm-level-network">Firm-Level Network</DocLink>, "Which companies stand behind your suppliers. It needs two extra files"],
             ["Product level", <DocLink to="product-level-network">Product-Level Network</DocLink>, "Which materials feed which products, and where a material has one source"],
-            ["Process level", <DocLink to="process-level-network">Process-Level Network</DocLink>, "The steps that make each product, and where capacity and lead time bind"],
+            ["Process level", <DocLink to="process-level-network">Process-Level Network</DocLink>, "How deep a product is built: every sub-assembly and part in its place"],
           ]}
         />
       </Section>

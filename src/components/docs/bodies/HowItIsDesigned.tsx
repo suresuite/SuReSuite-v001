@@ -1,56 +1,176 @@
-import { DocPageTitle, InShort, Section, P, Callout, Defs, Bullets, DocLink, Term } from "@/components/docs/prose";
+// Section 1 — How SuReSuite is designed (docs/PLAN.md §6.5).
+//
+// The six tiers as the journey of a reader's data, each with the screen that
+// shows it, and the three laws with the places where they are not kept yet.
+// Which server does what belongs to "System boundary".
+//
+// Checked: the review text and the Promote button in the upload panel; the two
+// uploads without a review (node list, deep-tier network) in UploadWizard.tsx;
+// the computed links rebuilt by a trigger on the four input tables; the badge
+// "stale" of a Validated Model; and the missing caller check in
+// supabase/functions/sim-command/index.ts.
+
+import { Bullets, Defs, DocLink, DocPageTitle, InShort, P, RelatedCards, Section } from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
 
-export default function Guide() { return <>
-<DocPageTitle slug="how-suresuite-is-designed" />
-<InShort items={[
-  "Your upload, accepted inputs, decisions and results have separate places in the system.",
-  "This separation lets you review changes and compare runs made from saved versions.",
-  <>Follow the six tiers (stages in your data's life) below, then read <DocLink to="how-your-data-flows">one row's journey</DocLink>.</>,
-]} />
-<Section id="the-journey" title="Six tiers: from your file to your result">
-  <P>A tier is a stage in the life of your data. These numbers describe data responsibilities, not supplier tiers or separate servers. A bill of materials (BOM) lists the material quantities needed for one product. A lane connects a supplier to a material, or a product to a customer.</P>
-  <DocFigure id="tiers" />
-  <Defs items={[
-    {term:"Tier 0 · Landing",def:"Keep the file as received. You can distinguish an original cell from the value later accepted by the model."},
-    {term:"Tier 1 · Staging",def:"Prepare rows for review. Staged means checked but not yet accepted: an upload can have valid rows and held rows without changing your model."},
-    {term:"Tier 2 · Accepted inputs (canonical)",def:"Canonical means the accepted working data, with consistent units and identifiers. Promotion is the step that applies reviewed rows here. This is where you correct the facts of your chain."},
-    {term:"Tier 3 · Computed views (derived)",def:"Build lanes, graphs and network measurements from inputs. Derived means calculated rather than supplied. After editing inputs, refresh or rerun the affected calculation."},
-    {term:"Tier 4 · Decisions",def:"Save policies and scenarios. A policy is an operating rule, such as how much to reorder. A scenario describes the conditions to test, including a disruption. Saved versions record the choices for a run."},
-    {term:"Tier 5 · Results",def:"Keep the outcome with the versions it used. Frozen means saved for that run, so later project edits do not silently change its inputs. Read the versions and completed run status before comparing outcomes."},
-  ]} />
-</Section>
-<Section id="laws" title="The three laws, and why they matter">
-  <Bullets items={[
-    <><strong>External data never lands below staging.</strong> Review an import before it becomes accepted input. Standard CSV uploads (spreadsheet-style text files) follow this path; node-list and deep-tier bulk uploads remain exceptions.</>,
-    <><strong>Computed data is always rebuildable.</strong> A graph or measurement should be calculated again from its inputs, rather than repaired by typing a new output. Historical measurements can lack the saved inputs needed to reproduce them.</>,
-    <><strong>Every decision remembers the data it was made on.</strong> A saved run uses identified input and policy versions. Check whether a saved validation still applies after editing the project. Older records can have incomplete version information.</>,
-  ]} />
-  <P>These are the design rules. <DocLink to="known-limits">Known limits</DocLink> explains where current or historical paths fall short; the diagram alone is not proof that every path follows them.</P>
-</Section>
-<Section id="one-source" title="We never change your numbers silently">
-  <P>That is the rule you should be able to check. Review the proposed changes before accepting an upload. On supported columns, rates and durations are converted to consistent units during promotion; keep the original units visible when checking the accepted value.</P>
-  <P>A number may come from your data, a calculation, or a default. A default is a stated value used when an input is missing. A substitution should be marked where you read it. Inspect <DocLink to="where-a-number-came-from">where a number came from</DocLink> and the run's conversion notes before relying on it.</P>
-  <P>One written data description supplies the generated field references and upload rules. Automated checks catch some disagreements; explanatory pages still need review. A version identifies the inputs used, not whether your assumptions describe the real chain.</P>
-</Section>
-<Section id="components" title="Where those stages run">
-  <P>The browser is your workspace for uploading and reviewing data. Supabase is the hosted storage and request service. A simulation worker runs jobs on a server. The Python engine, scsim, calculates the outcomes. The app also has a browser execution path; <DocLink to="system-boundary">System boundary</DocLink> explains what crosses between these components.</P>
-  <DocFigure id="system-components" />
-</Section>
-<Section id="limits" title="The limits to read before adopting the tool">
-  <P>A stored version does not prove model validity or deployment parity. Not all ingestion paths use staging, and historical records can have incomplete provenance (the record of where a value came from).</P>
-  <Callout tone="limit" title="Known browser simulation authorization gap">
-    <p>Source review identified incomplete caller authorization on the browser simulation endpoint. This path does not establish the caller's project role before dispatch. Interface restrictions must not be treated as a complete security boundary. The documentation changes do not fix this issue, and no production bypass test was run. See <DocLink to="roles-and-capabilities">roles and capabilities</DocLink>.</p>
-  </Callout>
-</Section>
-<Section id="next" title="Choose your next page">
-  <P>New to the tool? Read <DocLink to="how-your-data-flows">How your data flows</DocLink>. Ready to try it? Follow <DocLink to="your-first-project">Your first project</DocLink>. Reviewing a decision? Start with <DocLink to="reading-your-results">Reading your results</DocLink>. Looking for a table? Use the <DocLink to="data-model">data model reference</DocLink>.</P>
-</Section>
-<Section id="engineer" title="For engineers: developer setup">
-  <P>Read the repository's README and CLAUDE.md. Install the lockfile dependencies with <Term>npm ci</Term> and start Vite with <Term>npm run dev</Term>. This serves the frontend; it does not create a local Supabase database or a Fly worker.</P>
-  <P>The current Supabase client has project configuration in its source. Do not assume an arbitrary .env file redirects the application into an isolated backend. Arrange a dedicated backend before exercising writes from the full app.</P>
-  <P>For an offline simulation check, install the Python dependencies and run <Term>python scripts/verify-manual-example.py</Term>. This checks the downloadable frozen-input example locally; it does not verify hosted upload promotion or browser-to-worker execution.</P>
-  <P>For documentation changes, run <Term>npm test -- src/components/docs</Term>, <Term>npm run typecheck</Term>, <Term>npm run check:docs</Term>, <Term>npm run lint</Term> and <Term>npm run build</Term>. Edit source metadata or generators rather than generated references.</P>
-  <P>Next: <DocLink to="system-boundary">review the system boundaries</DocLink> or <DocLink to="getting-an-api-key">set up scoped API access</DocLink>.</P>
-</Section>
-</>; }
+export default function HowItIsDesigned() {
+  return (
+    <>
+      <DocPageTitle slug="how-suresuite-is-designed" />
+      <InShort
+        items={[
+          "A file you send changes nothing until you accept it.",
+          "What you upload, what the application calculates, what you decide and what a run finds are kept apart.",
+          "So you can always say which data and which rules stand behind a result.",
+        ]}
+      />
+
+      <Section id="the-journey" title="Six tiers: from your file to your result">
+        <P>
+          A <DocLink to="glossary#tier">tier</DocLink> is a stage in the life of your data. It has nothing to do with the
+          tiers of a supplier network.
+        </P>
+        <DocFigure id="tiers" />
+        <Defs
+          items={[
+            {
+              term: "0 · Landing",
+              def: "Your file, exactly as you sent it. It is kept as evidence. No screen shows it again.",
+            },
+            {
+              term: "1 · Staging",
+              def: "The rows of the file, checked but not yet part of your project. You see them in the review after the upload, marked “staged — nothing has been written yet”.",
+            },
+            {
+              term: "2 · Accepted inputs (canonical)",
+              def: (
+                <>
+                  The data your project works with. A row gets here when you choose <strong>Promote</strong>. Amounts are now
+                  stored per week and times in weeks. You see it under <strong>View data</strong>, and this is the place to{" "}
+                  <DocLink to="correcting-data">correct a wrong number</DocLink>.
+                </>
+              ),
+            },
+            {
+              term: "3 · Computed (derived)",
+              def: "What the application calculates from tier 2: the links of your chain, the drawings on the network pages, the scores. If something is wrong here, correct tier 2.",
+            },
+            {
+              term: "4 · Decisions",
+              def: (
+                <>
+                  What you decide: <DocLink to="how-policies-work">policies</DocLink>,{" "}
+                  <DocLink to="scenarios">scenarios</DocLink> and Validated Models. You see them on <strong>Policies</strong>{" "}
+                  and in the <strong>Simulation Lab</strong>.
+                </>
+              ),
+            },
+            {
+              term: "5 · Results",
+              def: "What a run found, together with the data, the policies and the engine it used. You see it in the Simulation Lab.",
+            },
+          ]}
+        />
+      </Section>
+
+      <Section id="laws" title="The three laws, and where they are not kept yet">
+        <Defs
+          items={[
+            {
+              term: "External data never lands below staging",
+              def: (
+                <>
+                  Nothing from outside enters your project before you have seen and accepted it. Two uploads are exceptions:
+                  the <DocLink to="node-list">Node List</DocLink> and the{" "}
+                  <DocLink to="deep-tier-nodes">deep-tier files</DocLink> are stored at once, without a review.
+                </>
+              ),
+            },
+            {
+              term: "Computed data is always rebuildable",
+              def: (
+                <>
+                  What is calculated can be calculated again from your inputs, so nobody repairs a result by hand. An old
+                  network score may not say from which data it came. The{" "}
+                  <DocLink to="data-trust-report">Data Trust Report</DocLink> counts such rows as “Unknown”.
+                </>
+              ),
+            },
+            {
+              term: "Every decision remembers the data it was made on",
+              def: (
+                <>
+                  A run works on its own copy of the data and the policies. If you change them tomorrow, today’s result stays
+                  what it was, and a <DocLink to="model-validation#the-badge">Validated Model</DocLink> is marked{" "}
+                  <strong>stale</strong>. Very old runs can lack such a copy.
+                </>
+              ),
+            },
+          ]}
+        />
+      </Section>
+
+      <Section id="one-source" title="We never change your numbers silently">
+        <P>This is the promise behind the laws. You can check it in three places:</P>
+        <Bullets
+          items={[
+            <>
+              <strong>Before you accept a file:</strong> the <DocLink to="uploading-data#review">review</DocLink> counts what it
+              would add and change.
+            </>,
+            <>
+              <strong>On Policies:</strong> a <DocLink to="where-a-number-came-from">dot in the cell</DocLink> says whether a
+              value is yours, calculated or a standard value.
+            </>,
+            <>
+              <strong>After a run:</strong> the <strong>Engine mapping report</strong> in the Simulation Lab lists what was
+              replaced or left out.
+            </>,
+          ]}
+        />
+        <P>
+          The promise is not kept everywhere yet.{" "}
+          <DocLink to="where-a-number-came-from#what-a-mark-misses">Where the screen and the run differ</DocLink> names the
+          places we know.
+        </P>
+      </Section>
+
+      <Section id="components" title="Where all this runs">
+        <P>
+          In your browser, in a hosted database and on a simulation server.{" "}
+          <DocLink to="system-boundary">System boundary</DocLink> shows them, what passes between them, and which outside
+          services take part.
+        </P>
+      </Section>
+
+      <Section id="limits" title="What the design does not give you">
+        <Bullets
+          items={[
+            <>
+              <strong>Right data.</strong> A run knows which data it used, not whether the data was right.
+            </>,
+            <>
+              <strong>A complete model.</strong> <DocLink to="known-limits">Known limits</DocLink> lists what a run leaves out.
+            </>,
+            <>
+              <strong>A check of who starts a run.</strong> The server does not check whether the caller may use the project.
+              In technical terms: incomplete caller authorization on the browser simulation endpoint. See{" "}
+              <DocLink to="roles-and-capabilities#enforcement">What the roles do not protect</DocLink>.
+            </>,
+          ]}
+        />
+      </Section>
+
+      <Section id="engineer" title="For developers">
+        <P>
+          The README in the source code explains how to set up a development copy. To use SuReSuite from a program of your own,
+          read <DocLink to="getting-an-api-key">Getting an API key</DocLink>.
+        </P>
+      </Section>
+
+      <Section id="next" title="Next">
+        <RelatedCards slugs={["how-your-data-flows", "your-first-project"]} />
+      </Section>
+    </>
+  );
+}
