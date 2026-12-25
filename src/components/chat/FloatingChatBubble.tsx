@@ -569,7 +569,7 @@ export function ChatBubblePanel({
       <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-background px-4 py-4">
         {intro}
         {messages.map((m) => (
-          <MessageBubble key={m.id} message={m} onSend={onSend} liveParts={liveParts} foldedPlanIds={foldedPlanIds} />
+          <MessageBubble key={m.id} message={m} onSend={onSend} liveParts={liveParts} foldedPlanIds={foldedPlanIds} latest={m === messages[messages.length - 1] && !loading && !error} />
         ))}
         {/* §30.6: one honest line while a turn is in flight. */}
         {loading && <InFlightLine />}

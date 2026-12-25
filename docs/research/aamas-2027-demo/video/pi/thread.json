@@ -2,14 +2,43 @@
  {
   "id": "m0",
   "role": "user",
-  "content": "What if Kestrel Microsystems is disrupted for 16 weeks from week 30, and what should we do? Include the planning agents, as exploratory.",
-  "createdAt": 1798162174569
+  "content": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
+  "createdAt": 1798163816226
  },
  {
   "id": "m1",
   "role": "assistant",
+  "content": "This project has no Validated Model yet, so a run now would be an unvalidated number, not a result. Validate your baseline first: Policies → Run & Validate (or ask me \"what does it take to validate my model?\"). If you want a rough look anyway, say \"run it anyway as exploratory\" — it will be labelled exploratory.",
+  "createdAt": 1798163816226,
+  "parts": [
+   {
+    "kind": "short",
+    "data": {
+     "version": 1,
+     "text": "This project has no validated model yet. I can still take a rough look.",
+     "actions": [
+      {
+       "id": "explore",
+       "label": "Take a rough look",
+       "kind": "send",
+       "message": "Run it anyway as exploratory"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "m2",
+  "role": "user",
+  "content": "Run it anyway as exploratory",
+  "createdAt": 1798163816226
+ },
+ {
+  "id": "m3",
+  "role": "assistant",
   "content": "The Experiment Designer drafted ONE study card for supplier S-MCU outage (lead-time delay), weeks 30–45 (16 wk), because a run is filed only as a card you approve: Baseline (no disruption), No recovery, Planning agents — 3 runs × 5 replications on the same random numbers. Nothing runs until you approve it; once the runs finish I'll state the impact against the baseline, rank the strategies with paired 95% intervals on fill rate and recommend the cheapest that measurably helps. EXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given).",
-  "createdAt": 1798162174569,
+  "createdAt": 1798163816226,
   "parts": [
    {
     "kind": "proposal",
@@ -20,6 +49,14 @@
      "artifact_type": "experiment_spec",
      "summary": "EXPLORATORY (follows no Validated Model) · comparison of 3 arms (Baseline (no disruption) / No recovery / Planning agents) · 15 replications in all · scenario \"Decision: supplier S-MCU outage (lead-time delay), weeks 30–45\" (new) · policy version Control tower demo (ph-run) · 5 replications · gate pre-check: pass",
      "provenance": "llm_drafted"
+    }
+   },
+   {
+    "kind": "short",
+    "data": {
+     "version": 1,
+     "text": "I will simulate 3 options for the disruption of Kestrel Microsystems.",
+     "note": "I assumed a full outage."
     }
    },
    {
@@ -46,7 +83,7 @@
        "id": "answer",
        "label": "Compare the strategies and recommend",
        "status": "pending",
-       "note": "skill:decide|What if Kestrel Microsystems is disrupted for 16 weeks from week 30, and what should we do? Include the planning agents, as exploratory."
+       "note": "skill:decide|Kestrel is disrupted for 16 weeks from week 30. What should we do? — Run it anyway as exploratory"
       }
      ]
     }
@@ -54,10 +91,10 @@
   ]
  },
  {
-  "id": "m2",
+  "id": "m4",
   "role": "assistant",
   "content": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.8043 with no response (run a02c0de2): -0.1955 ± 0.0202 (paired over 5 replications, 95%). I compared the planning agents against supplier S-MCU outage (lead-time delay), weeks 30–45 (16 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.1957 ± 0.0205 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default).",
-  "createdAt": 1798162174569,
+  "createdAt": 1798163816226,
   "parts": [
    {
     "kind": "brief",
@@ -332,6 +369,29 @@
     }
    },
    {
+    "kind": "short",
+    "data": {
+     "version": 1,
+     "text": "Let the planning agents respond.",
+     "bars": {
+      "title": "Demand delivered",
+      "rows": [
+       {
+        "label": "No response",
+        "text": "80%",
+        "fill": 0.8042882
+       },
+       {
+        "label": "With the planning agents",
+        "text": "100%",
+        "fill": 1
+       }
+      ]
+     },
+     "note": "Exploratory, not a validated result"
+    }
+   },
+   {
     "kind": "plan",
     "data": {
      "plan_id": "00000000-0000-4000-8000-000000000002",
@@ -356,7 +416,7 @@
        "id": "answer",
        "label": "Compare the strategies and recommend",
        "status": "done",
-       "note": "skill:decide|What if Kestrel Microsystems is disrupted for 16 weeks from week 30, and what should we do? Include the planning agents, as exploratory."
+       "note": "skill:decide|Kestrel is disrupted for 16 weeks from week 30. What should we do? — Run it anyway as exploratory"
       }
      ]
     }
@@ -364,16 +424,16 @@
   ]
  },
  {
-  "id": "m3",
+  "id": "m5",
   "role": "user",
-  "content": "What did the planning agents do?",
-  "createdAt": 1798162174569
+  "content": "What did the agents do?",
+  "createdAt": 1798163816226
  },
  {
-  "id": "m4",
+  "id": "m6",
   "role": "assistant",
   "content": "The planning agents exchanged 721 messages. These are the 6 steps that matter. This is run b7c0de01, one replication; the agents follow fixed rules.",
-  "createdAt": 1798162174569,
+  "createdAt": 1798163816226,
   "parts": [
    {
     "kind": "table",
@@ -423,20 +483,33 @@
       ]
      ]
     }
+   },
+   {
+    "kind": "short",
+    "data": {
+     "version": 1,
+     "text": "In short:",
+     "steps": [
+      "Saw that Kestrel Microsystems is disrupted",
+      "Asked Orrin Semiconductor to help",
+      "Approved the extra cost"
+     ],
+     "note": "One simulated run, 721 messages"
+    }
    }
   ]
  },
  {
-  "id": "m5",
+  "id": "m7",
   "role": "user",
-  "content": "Why did financial control refuse more microcontrollers in week 32?",
-  "createdAt": 1798162174569
+  "content": "Why did they refuse more?",
+  "createdAt": 1798163816226
  },
  {
-  "id": "m6",
+  "id": "m8",
   "role": "assistant",
-  "content": "In week 32 Financial control refused extra from another supplier, for Microcontroller (M-MCU) [w32#15] to [w32#29]. The recorded reason is \"over budget\": approving it would have taken the spend above the weekly limit. The agents asked in 3 rounds and got the same answer. This is run b7c0de01; the agents follow fixed rules, and the run records the reason, not the amount.",
-  "createdAt": 1798162174569,
+  "content": "In week 41 Financial control refused extra from another supplier, for Microcontroller (M-MCU) [w41#14] to [w41#28]. The recorded reason is \"over budget\": approving it would have taken the spend above the weekly limit. The agents asked in 3 rounds and got the same answer. This is run b7c0de01; the agents follow fixed rules, and the run records the reason, not the amount.",
+  "createdAt": 1798163816226,
   "parts": [
    {
     "kind": "table",
@@ -449,24 +522,32 @@
      ],
      "rows": [
       [
-       "w32#15",
+       "w41#14",
        1,
        "extra from another supplier",
        "over budget"
       ],
       [
-       "w32#22",
+       "w41#21",
        2,
        "extra from another supplier",
        "over budget"
       ],
       [
-       "w32#29",
+       "w41#28",
        3,
        "extra from another supplier",
        "over budget"
       ]
      ]
+    }
+   },
+   {
+    "kind": "short",
+    "data": {
+     "version": 1,
+     "text": "It was over budget.",
+     "note": "Financial control, week 41, one simulated run"
     }
    }
   ]

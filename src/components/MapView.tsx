@@ -778,7 +778,7 @@ const createMarkerElement = useCallback((node: Node<NodeData>, isSelected: boole
                     className="rounded-full border-2 border-background shadow-sm inline-flex items-center justify-center"
                     style={{ backgroundColor: FIRM_TIER_COLORS[key], width: Math.max(12, FIRM_TIER_SIZE[key] - 2), height: Math.max(12, FIRM_TIER_SIZE[key] - 2) }}
                   >
-                    {key === 'Plant' && <Factory className="h-3 w-3 text-white" aria-hidden="true" />}
+                    {key === 'Plant' && <Factory className="h-3 w-3 text-background" aria-hidden="true" />}
                   </span>
                   <span className="text-xs font-medium text-foreground">{label}</span>
                   <span className="text-xs text-muted-foreground ml-auto pl-3">{count.toLocaleString('en-US')}</span>

@@ -1,11 +1,9 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { lazyChunk } from '@/lib/lazyChunk';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { signInErrors, type SignInErrors, type SignInFields } from '@/lib/auth/signInFields';
 import { useAuth } from '@/hooks/useAuth';
 import { useCapabilities } from '@/hooks/useCapabilities';
 import { useToast } from '@/hooks/use-toast';
@@ -18,12 +16,9 @@ const ForgotPasswordPanel = lazyChunk(() => import('@/pages/AuthForgotPassword')
 // (scripts/audit-bundle-size.mjs).
 const AuthHeroStrip = lazyChunk(() => import('@/components/AuthHeroStrip'));
 
-const loginSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
-  password: z.string().min(1, 'Password is required'),
-});
-
-type LoginFormData = z.infer<typeof loginSchema>;
+/** What is wrong with one field, under it. */
+const FieldError = ({ id, text }: { id: string; text?: string }) =>
+  text ? <p id={id} className="text-[12px] font-medium text-destructive">{text}</p> : null;
 
 const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -53,12 +48,28 @@ const Auth = () => {
     }
   }, [user, demo, ready, navigate, redirectTo]);
 
-  const form = useForm<LoginFormData>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
-  });
+  // Checked on submit; after the first submit a field is checked as it changes.
+  const [fields, setFields] = useState<SignInFields>({ email: '', password: '' });
+  const [errors, setErrors] = useState<SignInErrors>({});
+  const [submitted, setSubmitted] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const change = (key: keyof SignInFields, value: string) => {
+    const next = { ...fields, [key]: value };
+    setFields(next);
+    if (submitted) setErrors((e) => ({ ...e, [key]: signInErrors(next)[key] }));
+  };
 
-  const onSubmit = async (data: LoginFormData) => {
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const data = fields;
+    const wrong = signInErrors(data);
+    setSubmitted(true);
+    setErrors(wrong);
+    if (wrong.email || wrong.password) {
+      (wrong.email ? emailRef : passwordRef).current?.focus();
+      return;
+    }
     setIsLoading(true);
     setFormError(null);
 
@@ -100,7 +111,7 @@ const Auth = () => {
         <div className="my-auto flex w-full max-w-[400px] flex-col gap-[22px] py-7">
           {forgot ? (
             <Suspense fallback={null}>
-              <ForgotPasswordPanel initialEmail={form.getValues('email')} onBack={() => setForgot(false)} />
+              <ForgotPasswordPanel initialEmail={fields.email} onBack={() => setForgot(false)} />
             </Suspense>
           ) : (
           <>
@@ -131,115 +142,109 @@ const Auth = () => {
             </div>
           )}
 
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-[18px]">
-              <FormField
-                control={form.control}
+          <form onSubmit={onSubmit} className="flex flex-col gap-[18px]">
+            <div className="flex flex-col gap-[7px]">
+              <Label htmlFor="auth-email" className="text-[12.5px] font-medium tracking-[-0.005em] text-[#171717]">
+                Email address
+              </Label>
+              <Input
+                id="auth-email"
                 name="email"
-                render={({ field }) => (
-                  <FormItem className="flex flex-col gap-[7px] space-y-0">
-                    <FormLabel className="text-[12.5px] font-medium tracking-[-0.005em] text-[#171717]">
-                      Email address
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        type="email"
-                        autoComplete="username"
-                        placeholder="you@organisation.com"
-                        disabled={isBusy}
-                        className="h-[46px] rounded-[6px] border-[#d4d4d4] px-[14px] text-[14.5px] md:rounded md:border-[#e0e0e0] transition-[border-color,box-shadow] duration-150 hover:border-[#c4c4c4] focus-visible:border-[#171717] focus-visible:ring-[3px] focus-visible:ring-[#171717]/[0.09] focus-visible:ring-offset-0"
-                      />
-                    </FormControl>
-                    <FormMessage className="text-[12px]" />
-                  </FormItem>
-                )}
+                ref={emailRef}
+                value={fields.email}
+                onChange={(e) => change('email', e.target.value)}
+                aria-invalid={!!errors.email}
+                aria-describedby={errors.email ? 'auth-email-error' : undefined}
+                type="email"
+                autoComplete="username"
+                placeholder="you@organisation.com"
+                disabled={isBusy}
+                className="h-[46px] rounded-[6px] border-[#d4d4d4] px-[14px] text-[14.5px] md:rounded md:border-[#e0e0e0] transition-[border-color,box-shadow] duration-150 hover:border-[#c4c4c4] focus-visible:border-[#171717] focus-visible:ring-[3px] focus-visible:ring-[#171717]/[0.09] focus-visible:ring-offset-0"
               />
+              <FieldError id="auth-email-error" text={errors.email} />
+            </div>
 
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem className="flex flex-col gap-[7px] space-y-0">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <FormLabel className="text-[12.5px] font-medium tracking-[-0.005em] text-[#171717]">
-                        Password
-                      </FormLabel>
-                      <button
-                        type="button"
-                        onClick={() => { setFormError(null); setForgot(true); }}
-                        disabled={isBusy}
-                        className="text-[12px] text-[#525252] no-underline hover:text-[#171717] md:text-[#737373]"
-                      >
-                        Forgot password?
-                      </button>
-                    </div>
-                    <FormControl>
-                      <div className="relative flex items-center">
-                        <Input
-                          {...field}
-                          type={showPassword ? 'text' : 'password'}
-                          autoComplete="current-password"
-                          placeholder="Enter your password"
-                          disabled={isBusy}
-                          className="h-[46px] rounded-[6px] border-[#d4d4d4] pl-[14px] pr-[74px] text-[14.5px] md:rounded md:border-[#e0e0e0] transition-[border-color,box-shadow] duration-150 hover:border-[#c4c4c4] focus-visible:border-[#171717] focus-visible:ring-[3px] focus-visible:ring-[#171717]/[0.09] focus-visible:ring-offset-0"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword((v) => !v)}
-                          disabled={isBusy}
-                          className="absolute right-[6px] inline-flex h-[34px] items-center rounded-sm px-[10px] font-mono text-[10px] uppercase tracking-[0.14em] text-[#737373] hover:bg-[#f5f5f5] hover:text-[#171717]"
-                        >
-                          {showPassword ? 'Hide' : 'Show'}
-                        </button>
-                      </div>
-                    </FormControl>
-                    <FormMessage className="text-[12px]" />
-                  </FormItem>
-                )}
-              />
-
-              {/* NOTE: presentational until session persistence is wired in useAuth —
-                  pass rememberMe into login() (or set the supabase session
-                  persistence flag) before shipping this as a real promise. */}
-              <label className="-mt-0.5 flex cursor-pointer select-none items-center gap-[9px]">
+            <div className="flex flex-col gap-[7px]">
+              <div className="flex items-baseline justify-between gap-3">
+                <Label htmlFor="auth-password" className="text-[12.5px] font-medium tracking-[-0.005em] text-[#171717]">
+                  Password
+                </Label>
                 <button
                   type="button"
-                  role="checkbox"
-                  aria-checked={rememberMe}
-                  onClick={() => setRememberMe((v) => !v)}
-                  className="relative size-4 shrink-0 rounded-sm border border-[#d0d0d0] bg-white"
+                  onClick={() => { setFormError(null); setForgot(true); }}
+                  disabled={isBusy}
+                  className="text-[12px] text-[#525252] no-underline hover:text-[#171717] md:text-[#737373]"
                 >
-                  {rememberMe && (
-                    <span className="absolute -inset-px grid place-items-center rounded-sm bg-[#171717]">
-                      <Check className="size-[10px] text-white" strokeWidth={3} />
-                    </span>
-                  )}
+                  Forgot password?
                 </button>
-                <span className="text-[13px] text-[#525252]">Keep me signed in on this device</span>
-              </label>
+              </div>
+              <div className="relative flex items-center">
+                <Input
+                  id="auth-password"
+                  name="password"
+                  ref={passwordRef}
+                  value={fields.password}
+                  onChange={(e) => change('password', e.target.value)}
+                  aria-invalid={!!errors.password}
+                  aria-describedby={errors.password ? 'auth-password-error' : undefined}
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  disabled={isBusy}
+                  className="h-[46px] rounded-[6px] border-[#d4d4d4] pl-[14px] pr-[74px] text-[14.5px] md:rounded md:border-[#e0e0e0] transition-[border-color,box-shadow] duration-150 hover:border-[#c4c4c4] focus-visible:border-[#171717] focus-visible:ring-[3px] focus-visible:ring-[#171717]/[0.09] focus-visible:ring-offset-0"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  disabled={isBusy}
+                  className="absolute right-[6px] inline-flex h-[34px] items-center rounded-sm px-[10px] font-mono text-[10px] uppercase tracking-[0.14em] text-[#737373] hover:bg-[#f5f5f5] hover:text-[#171717]"
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
+              <FieldError id="auth-password-error" text={errors.password} />
+            </div>
 
+            {/* NOTE: presentational until session persistence is wired in useAuth —
+                pass rememberMe into login() (or set the supabase session
+                persistence flag) before shipping this as a real promise. */}
+            <label className="-mt-0.5 flex cursor-pointer select-none items-center gap-[9px]">
               <button
-                type="submit"
-                disabled={isBusy}
-                // §7/§12 below `md`: 6px, and no shadow — a shadow is never
-                // what separates two things in this skin. `active:translate-y-px`
-                // stays: a 1px nudge is exactly the press the spec allows.
-                className="mt-1 inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-[6px] bg-[#18181b] text-[13.5px] font-semibold tracking-[-0.008em] text-white transition-[background-color,transform] duration-150 hover:bg-black active:translate-y-px disabled:opacity-100 md:rounded md:bg-[#171717] md:text-[14.5px] md:font-medium md:shadow-sm"
+                type="button"
+                role="checkbox"
+                aria-checked={rememberMe}
+                onClick={() => setRememberMe((v) => !v)}
+                className="relative size-4 shrink-0 rounded-sm border border-[#d0d0d0] bg-white"
               >
-                {isBusy ? (
-                  <span className="inline-flex items-center gap-[9px] opacity-85">
-                    <span className="size-[6px] animate-pulse rounded-full bg-white" />
-                    Signing in…
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-2">
-                    Sign in <span className="text-[15px] leading-none">→</span>
+                {rememberMe && (
+                  <span className="absolute -inset-px grid place-items-center rounded-sm bg-[#171717]">
+                    <Check className="size-[10px] text-white" strokeWidth={3} />
                   </span>
                 )}
               </button>
-            </form>
-          </Form>
+              <span className="text-[13px] text-[#525252]">Keep me signed in on this device</span>
+            </label>
+
+            <button
+              type="submit"
+              disabled={isBusy}
+              // §7/§12 below `md`: 6px, and no shadow — a shadow is never
+              // what separates two things in this skin. `active:translate-y-px`
+              // stays: a 1px nudge is exactly the press the spec allows.
+              className="mt-1 inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-[6px] bg-[#18181b] text-[13.5px] font-semibold tracking-[-0.008em] text-white transition-[background-color,transform] duration-150 hover:bg-black active:translate-y-px disabled:opacity-100 md:rounded md:bg-[#171717] md:text-[14.5px] md:font-medium md:shadow-sm"
+            >
+              {isBusy ? (
+                <span className="inline-flex items-center gap-[9px] opacity-85">
+                  <span className="size-[6px] animate-pulse rounded-full bg-white" />
+                  Signing in…
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-2">
+                  Sign in <span className="text-[15px] leading-none">→</span>
+                </span>
+              )}
+            </button>
+          </form>
           </>
           )}
 

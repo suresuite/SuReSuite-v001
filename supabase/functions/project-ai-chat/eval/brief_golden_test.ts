@@ -120,7 +120,7 @@ async function produce(c: Case): Promise<{ brief: DecisionBriefData; tables: Tab
   const { skill, turn } = await ask(h, c.utterance, ASKER);
   assertEquals(skill, c.skill, `${c.name}: answered by another skill`);
   assertEquals(h.tables.proposals.length, 0, `${c.name}: the answer filed a card`);
-  assertEquals(turn.parts.map((p) => p.kind), ["brief"], `${c.name}: the message is the brief and only the brief`);
+  assertEquals(turn.parts.map((p) => p.kind), ["brief", "short"], `${c.name}: the message is the brief and its short form, and nothing else`);
   return { brief: turn.parts[0].data as DecisionBriefData, tables: h.tables, reply: turn.reply };
 }
 

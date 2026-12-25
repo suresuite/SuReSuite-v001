@@ -57,7 +57,7 @@ export interface ChatPart {
   // carries an AnswerCardData (supabase/functions/_shared/answerCard.ts) and
   // is the answer in the same way, for every other answer with figures;
   // older clients ignore unknown kinds.
-  kind: "table" | "kpi" | "bullets" | "text" | "proposal" | "memory_offer" | "memory_saved" | "mode_notice" | "evidence" | "plan" | "brief" | "answer";
+  kind: "table" | "kpi" | "bullets" | "text" | "proposal" | "memory_offer" | "memory_saved" | "mode_notice" | "evidence" | "plan" | "brief" | "answer" | "short";
   data: unknown;
 }
 

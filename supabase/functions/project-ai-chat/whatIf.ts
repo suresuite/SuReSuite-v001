@@ -549,7 +549,7 @@ export function describeEvents(events: ResolvedEvent[]): string {
   }).join("; ");
 }
 
-async function loadSuppliers(db: Db, projectId: string): Promise<Array<{ id: string; name: string }>> {
+export async function loadSuppliers(db: Db, projectId: string): Promise<Array<{ id: string; name: string }>> {
   try {
     const { data } = await db.from("suppliers").select("supplier_id,name").eq("project_id", projectId).limit(5000);
     return ((data ?? []) as Array<Record<string, unknown>>)
@@ -562,7 +562,7 @@ async function loadSuppliers(db: Db, projectId: string): Promise<Array<{ id: str
 
 /** One written target → one engine target, by exact id, exact name, then a
  * unique fragment. Ambiguity is returned, never guessed (§19.5). */
-function resolveTarget(
+export function resolveTarget(
   raw: string,
   suppliers: Array<{ id: string; name: string }>,
 ): { ok: true; target: string; label: string } | { ok: false; candidates: string[] } | null {

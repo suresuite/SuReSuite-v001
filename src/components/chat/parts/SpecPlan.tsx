@@ -1,12 +1,40 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { AlertTriangle, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SpecSummary } from "@/lib/chat/experimentSpecCard";
 
+const NAMES: Record<string, string> = { "Baseline (no disruption)": "No disruption", "No recovery": "No response" };
+const plainArm = (label: string) => NAMES[label] ?? label;
+
+/**
+ * What the approval asks, in two lines (section 37): what will be simulated
+ * and what kind of result it gives. An exploratory spec and a deviation from
+ * the model's protocol are said here, never only in the details.
+ */
+export function SpecFace({ spec, title, provenance, status }: { spec: SpecSummary; title: string; provenance: string; status?: ReactNode }) {
+  const names = spec.armList.map((a) => plainArm(a.label));
+  const when = spec.events.map((e) => [e.what, e.when].filter(Boolean).join(", ")).join("; ");
+  return (
+    <div data-spec-face="">
+      <div className="flex flex-wrap items-baseline gap-x-3 text-[14.5px] font-semibold leading-[1.4] text-foreground">
+        <span className="min-w-0 [text-wrap:pretty]">{names.length > 0 ? names.join(" \u00b7 ") : title}</span>
+        {status}
+      </div>
+      {when && <p className="m-0 mt-0.5 text-[13px] leading-[1.45] text-foreground [text-wrap:pretty]">{when}</p>}
+      <p className="m-0 mt-0.5 text-[12.5px] leading-[1.45] text-muted-foreground [text-wrap:pretty]">
+        {spec.basis.kind === "exploratory" ? "Exploratory, not a validated result" : spec.basis.text}
+        {spec.deviations > 0 && ` \u00b7 ${spec.deviations} protocol ${spec.deviations === 1 ? "deviation" : "deviations"}`}
+        {/* Words a model wrote are to be checked before approving (4.6). */}
+        {provenance.startsWith("AI") && ` \u00b7 ${provenance}`}
+      </p>
+    </div>
+  );
+}
+
 /**
  * What a run card will run (ai-agents.md §30.6; owner design 2026-12-05):
- * the face of the approval card, on the page, in the bubble and on the
- * phone's proposal screen. ONE renderer, so the three cannot drift.
+ * the first of the approval card's details, on the page, in the bubble and on
+ * the phone's proposal screen. ONE renderer, so the three cannot drift.
  *
  *   MODEL       Follows Validated Model "2026Q4 baseline" · 1 protocol deviation
  *   DISRUPTION  supplier S1, outage (lead-time delay) · weeks 22–25

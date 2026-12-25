@@ -17,6 +17,7 @@
 //   - WHAT decides: the rule, on the KPI the question asked about - never the
 //     persona, which only supplies a default when the question names none.
 
+import { isShortAnswer } from "../../_shared/shortAnswer.ts";
 import { assert, assertEquals, assertStringIncludes } from "./harness/asserts.ts";
 import {
   ask,
@@ -170,7 +171,7 @@ Deno.test("DF hit: every arm finished - the answer, with zero cards, zero new ru
   assertEquals(turn.result.interpretation ?? null, null, "the decision asks a model for prose");
 
   // The message is the brief, and only the brief (section 30.6).
-  assertEquals(turn.parts.map((p) => p.kind), ["brief"]);
+  assertEquals(turn.parts.map((p) => p.kind), ["brief", "short"]);
   const b = briefOf(turn);
   assertEquals(briefViolations(b), []);
   assertEquals([b.skill, b.outcome, b.headline], ["decide", "recommend", "Recommend: Activate Backup Supplier"]);
@@ -642,7 +643,9 @@ Deno.test("DF guardrails: no model, drift, horizon and warm-up answer exactly as
     const h = await decisionHarness({ patch, graphHash: s.graphHash });
     const d = await ask(h, `what happens to fill rate if S1 is down ${s.timing}, and what should we do?`);
     assertEquals([d.skill, d.turn.result.outcome], ["decide", s.outcome], s.name);
-    assertEquals([h.tables.proposals.length, d.turn.parts.length], [0, 0], s.name);
+    assertEquals(h.tables.proposals.length, 0, s.name);
+    // Section 37: only the missing model has a short form, with its one button.
+    assertEquals(d.turn.parts.map((p) => p.kind), s.outcome === "no_model" ? ["short"] : [], s.name);
     // The same disruption asked as a plain what-if, in the same project state.
     const w = await decisionHarness({ patch, graphHash: s.graphHash });
     const plain = await ask(w, `what if S1 is down ${s.timing}?`);
@@ -797,7 +800,8 @@ Deno.test("DF wire: the brief part survives the message store's JSON round trip 
   // JSON.parse of what went in.
   const stored = JSON.parse(JSON.stringify(turn.parts));
   assertEquals(stored, turn.parts);
-  assertEquals(stored.length, 1);
+  assertEquals(stored.length, 2);
+  assert(stored[1].kind === "short" && isShortAnswer(stored[1].data), "the stored part is not a short answer");
   assert(stored[0].kind === "brief" && isDecisionBrief(stored[0].data), "the stored part is not a decision brief");
   assertEquals(briefViolations(stored[0].data), []);
 }));

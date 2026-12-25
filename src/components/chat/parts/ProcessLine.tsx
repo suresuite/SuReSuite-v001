@@ -135,13 +135,17 @@ function StepList({ plan, runs, stepRuns, proposals, applyErrors, now }: Process
  * as a second process row beside the line ("Step 2 of 3" a few pixels above
  * "Analyzed project data · 2 steps" read as two counts of one thing; §30.6:
  * the line replaces the activity row).
+ *
+ * `quiet`: nothing is drawn while the plan waits for an approval (section 37).
  */
-export function ProcessLine({ toolActivity, ...props }: ProcessLineProps & { toolActivity?: ReactNode }) {
+export function ProcessLine({ toolActivity, quiet = false, ...props }: ProcessLineProps & { toolActivity?: ReactNode; quiet?: boolean }) {
   const { plan } = props;
   const [open, setOpen] = useState(false);
   const panelId = useId() + "-steps";
   const summary = summarizeProcess(props);
   const mark = STEP_MARKS[summary.kind] ?? STEP_MARKS.pending;
+  // The approval card beside it already says what is waited for.
+  if (quiet && summary.kind === "awaiting_approval") return null;
   const stalled = summary.details.some((d) => d.alert) && summary.kind === "awaiting_run";
 
   return (

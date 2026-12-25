@@ -6,6 +6,7 @@
 import type { ConversationRow } from "../traceTools.ts";
 import { dbOf, callTool, type Db, type Skill, type SkillInput, type SkillResult } from "./common.ts";
 import { list, nameOf, runWithMessages, NO_MESSAGES } from "./refusal.ts";
+import { shortPart } from "./short.ts";
 
 /** What they DID. "What did they say to each other?" wants the messages
  * themselves and stays with get_agent_conversation. */
@@ -13,18 +14,26 @@ const ASK = /\b(?:what|how)\s+(?:did|have|has)\s+(?:(?:the|our|my|these|those)\s
 const MAX_WEEKS = 8;
 
 interface Match { week: number | null; ref: string | null }
-interface Step { week: number; weeks?: string; who: string; did: string; ref: string }
+interface Step {
+  week: number;
+  who: string;
+  did: string;
+  ref: string;
+  /** The step in a few words, when it belongs in the short answer. */
+  short?: { kind: "saw" | "asked" | "approved"; text: string; supplier?: string };
+}
 
-const num = (v: unknown) => Number.isFinite(Number(v)) ? Number(v) : 0;
+export const num = (v: unknown) => Number.isFinite(Number(v)) ? Number(v) : 0;
 const uniq = <T>(xs: T[]) => [...new Set(xs)];
-const units = (n: number) => `${Math.round(n).toLocaleString("en-US")} units`;
+export const units = (n: number) => `${Math.round(n).toLocaleString("en-US")} units`;
 const weekList = (ws: number[]) => {
   const w = uniq(ws).sort((a, b) => a - b).map(String);
   return w.length === 1 ? `week ${w[0]}` : w.length <= MAX_WEEKS ? `weeks ${list(w)}` : `${w.length} weeks`;
 };
-const supplierOf = (node: string) => node.startsWith("supplier:") ? node.slice(9) : null;
+export const supplierOf = (node: string) => node.startsWith("supplier:") ? node.slice(9) : null;
 
-async function names(db: Db, projectId: string): Promise<(id: unknown) => string> {
+/** Supplier and material ids as names; the id where there is none. */
+export async function names(db: Db, projectId: string): Promise<(id: unknown) => string> {
   const by = new Map<string, string>();
   for (const [table, key] of [["suppliers", "supplier_id"], ["materials", "material_id"]]) {
     try {
@@ -38,7 +47,7 @@ async function names(db: Db, projectId: string): Promise<(id: unknown) => string
 /** The run's messages as steps, in the order they first happened. */
 export function agentSteps(rows: ConversationRow[], name: (id: unknown) => string): Step[] {
   const steps: Step[] = [];
-  const add = (r: ConversationRow, who: string, did: string) => steps.push({ week: r.week, who, did, ref: r.ref });
+  const add = (r: ConversationRow, who: string, did: string, short?: Step["short"]) => steps.push({ week: r.week, who, did, ref: r.ref, short });
   const of = (what: string) => rows.filter((r) => r.what === what);
 
   const prep = of("accept: prep");
@@ -59,7 +68,8 @@ export function agentSteps(rows: ConversationRow[], name: (id: unknown) => strin
     const s = String(r.decision.supplier), alert = r.decision.status === "alerted";
     if (seen.has(`${s}|${alert}`) || (alert && seen.has(`${s}|false`))) continue;
     seen.add(`${s}|${alert}`);
-    add(r, nameOf(r.from), alert ? `Passed on a disruption signal for ${name(s)}` : `Reported that ${name(s)} is disrupted`);
+    add(r, nameOf(r.from), alert ? `Passed on a disruption signal for ${name(s)}` : `Reported that ${name(s)} is disrupted`,
+      alert ? undefined : { kind: "saw", text: `Saw that ${name(s)} is disrupted` });
   }
   const hit = new Set(reports.map((r) => String(r.decision.supplier)));
 
@@ -71,14 +81,15 @@ export function agentSteps(rows: ConversationRow[], name: (id: unknown) => strin
     asked.add(key);
     const offer = rows.find((o) => o.what === "propose: spare_capacity" && o.from === r.to && o.week === r.week);
     add(r, nameOf(r.from), `Asked ${name(s)} for ${name(r.decision.material)}: ${units(num(r.decision.units))}` +
-      (offer ? `. ${name(s)} offered ${units(num(offer.decision.spare_units))}` : ""));
+      (offer ? `. ${name(s)} offered ${units(num(offer.decision.spare_units))}` : ""),
+      { kind: "asked", text: `Asked ${name(s)} to help`, supplier: r.to });
   }
 
   // Money counts from the first report: before it, approvals are routine.
   const from = Math.min(...reports.map((r) => r.week), Infinity);
   const later = (r: ConversationRow) => from === Infinity || r.week >= from;
   const yes = of("accept: approval").filter((r) => later(r) && num(r.decision.approved) > 0);
-  if (yes.length) add(yes[0], nameOf(yes[0].from), `Approved the extra cost in ${weekList(yes.map((r) => r.week))}`);
+  if (yes.length) add(yes[0], nameOf(yes[0].from), `Approved the extra cost in ${weekList(yes.map((r) => r.week))}`, { kind: "approved", text: "Approved the extra cost" });
 
   const no = of("reject: approval").filter(later);
   if (no.length) {
@@ -95,6 +106,16 @@ export function agentSteps(rows: ConversationRow[], name: (id: unknown) => strin
     }
   }
   return steps.sort((a, b) => a.week - b.week);
+}
+
+/** The answer in at most three short steps: what they saw, whom they asked (a
+ * supplier that then delivered, when one did) and what was approved. */
+export function shortSteps(steps: Step[], rows: ConversationRow[]): string[] {
+  const helped = new Set(rows.filter((r) => r.what === "confirm: order" && r.decision.kind === "alt").map((r) => r.from));
+  const of = (kind: string) => steps.filter((s) => s.short?.kind === kind);
+  const asked = of("asked");
+  return [of("saw")[0], asked.find((s) => helped.has(s.short!.supplier!)) ?? asked[0], of("approved")[0]]
+    .filter((s) => s !== undefined).map((s) => s.short!.text);
 }
 
 export const agentsSkill: Skill = {
@@ -124,13 +145,14 @@ export const agentsSkill: Skill = {
     const when = m.week === null ? "" : ` in week ${m.week}`;
     const source = `This is run ${run.id.slice(0, 8)}, one replication; the agents follow fixed rules.`;
     if (!steps.length) return say(`The planning agents exchanged ${messages} messages${when}, and none of them prepared for or responded to a disruption. ${source}`, "nothing_to_tell");
+    const brief = shortSteps(steps, here);
     await callTool(calls, ctx, "get_agent_conversation", { run_id: run.id, ...(m.week !== null ? { week: m.week } : {}) });
     return {
       reply: `The planning agents exchanged ${messages} messages${when}. ${steps.length === 1 ? "This is the step that matters" : `These are the ${steps.length} steps that matter`}. ${source}`,
       parts: [{
         kind: "table",
         data: { columns: ["Week", "Agent", "What it did", "Message"], rows: steps.map((s) => [s.week, s.who, s.did, s.ref]) },
-      }],
+      }, ...(brief.length ? shortPart({ text: "In short:", steps: brief, note: `One simulated run${when}, ${messages} messages` }) : [])],
       calls,
       outcome: "answered",
     };
