@@ -67,6 +67,7 @@ a disruption**, light bands for layers, uppercase small-caps headers, blue badge
 - **Fig. 1, the platform** shows the four components of the System Architecture section, under
   the same names: data and governance; simulation engine (with the digital shadow);
   multi-agent system (seven planning agents); LLM advisors (with the simulation check).
+  The multi-agent system is the core: its band alone has an amber tint and outline.
   The user and the LLM assistant stand above the platform. Blue marks a test in the
   digital shadow; a purple AI badge marks the two agents (risk sensor, planning lead) that
   consult an LLM advisor. The risk advisor's estimate goes to the risk sensor directly;

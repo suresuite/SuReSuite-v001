@@ -3,6 +3,9 @@
 % an ink border is deterministic code, black is a person, blue is a test in the digital
 % shadow, red is a rejection. The purple AI badge marks the two agents that consult an
 % LLM advisor in the agentic AI option; without it the team is rule-based.
+% The multi-agent system is the core of the paper: its band alone has a warm tint and an outline.
+\definecolor{ssTeam}{HTML}{C98A00}
+\definecolor{ssTeamFill}{HTML}{FFF4D6}
 \definecolor{ssAgentic}{HTML}{7C3AED}
 \providecommand{\aibadge}[1]{%
   \node[circle,fill=ssAgentic,text=white,inner sep=0pt,minimum size=0.28cm,
@@ -51,7 +54,7 @@
   \end{scope}
 
   % ================= multi-agent system
-  \fill[band] (0.1,5.1) rectangle (10.8,7.3);
+  \draw[band,fill=ssTeamFill,draw=ssTeam,line width=1.2pt] (0.1,5.1) rectangle (10.8,7.3);
   \node[head,text=ssInk] at (2.7,7.18) {\sshead{Multi-agent system}};
   \ssbox{code}{risk}{0.3}{6.15}{2.2}{0.65}{\sst{Risk sensor}}
   \ssbox{code}{net}{2.7}{6.15}{2.2}{0.65}{\sst{Network analyst}}
