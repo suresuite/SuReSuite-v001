@@ -60,7 +60,7 @@ on Autonomous Agents and Multiagent Systems (AAMAS 2027)}{3--7 May 2027}{Hanoi, 
 \email{dmitry.ivanov@hwr-berlin.de}
 
 \begin{abstract}
-Supply chain disruptions force manufacturers to replan quickly. Traditional planning reacts late, follows a fixed planning cycle, and allocates resilience investments poorly. We demonstrate \emph{SuReSuite} (Supply Chain Resilience Suite), a web-based co-simulation platform on which users (e.g., supply chain planners and managers) apply a multi-agent system (MAS) to their own supply chain. Seven planning agents work with supplier and customer agents before, during, and after a disruption. They identify nexus materials, trace disruption signals from tier-2 suppliers, negotiate, and test alternative plans in a digital shadow. In the agentic AI option, LLM advisors propose planning parameters, and an LLM assistant explains the agents' decisions from their decision trace. In the illustrative case, a supplier disruption combined with a demand surge, the agents improve the fill rate significantly compared with traditional planning.%
+Supply chain disruptions force manufacturers to replan quickly. Traditional planning reacts late, follows a fixed planning cycle, and allocates resilience investments poorly. We demonstrate \emph{SuReSuite} (Supply Chain Resilience Suite), a web-based co-simulation platform on which users (e.g., supply chain planners and managers) apply a multi-agent system (MAS) to their own supply chain. Seven planning agents work with supplier and customer agents before, during, and after a disruption. They identify nexus materials, trace disruption signals from suppliers, negotiate, and test alternative plans in a digital shadow. In the agentic AI option, LLM advisors propose planning parameters, and an LLM assistant explains the agents' decisions from their decision trace. In the illustrative case, a supplier disruption combined with a demand surge, the agents improve the fill rate significantly compared with traditional planning.%
 \ifx\videolink\empty\else\ \textbf{Video:} \url{\videolink}.\fi
 \end{abstract}
 
@@ -69,15 +69,22 @@ Supply chain disruptions force manufacturers to replan quickly. Traditional plan
 \maketitle
 
 \section{Introduction}
-Supply chains face frequent and often unexpected disruptions~\cite{ivanov2020viability,dolgui2018ripple}. When a supplier is disrupted, a manufacturer must replan its material flows before customer orders are lost. In practice, this is a labor-intensive task that requires close coordination. Disruption signals from deep-tier suppliers arrive weeks late, plans are fixed for the planning cycle, and departments make many critical decisions separately. Moreover, firms often allocate resilience investments by spend~\cite{simchilevi2015}. Nexus supplier, nexus material, and ripple effect theory suggest instead that these investments should follow the structural position of a node in the supply chain network~\cite{yan2015nexus,nguyen2026nexus,dolgui2018ripple}.
+Supply chains face frequent and often unexpected disruptions~\cite{ivanov2020viability,dolgui2018ripple}. When a supplier is disrupted, a manufacturer must replan its material flows before customer orders are lost. In practice, this is a labor-intensive task that requires close coordination. Disruption signals from deep-tier suppliers arrive weeks late, plans are fixed for the planning cycle, and departments make many critical decisions separately. Moreover, firms often allocate resilience investments by spend~\cite{simchilevi2015}. Nexus supplier, nexus material, and ripple effect theory suggest instead that these investments should follow the structural position of a node in the supply chain network~\cite{yan2015nexus,nguyen2026nexus,dolgui2018ripple,simchilevi2015}.
 
 MAS have long been proposed for supply chain planning, and recent work revisits agent-based supply chain automation~\cite{xu2021bots}. Agents negotiate supply and procurement in SCML and in recent demonstrations~\cite{mohammad2019scml,mohammad2026procurement}. Digital twins let planners test decisions in simulation before execution~\cite{ivanov2021twin}. To our knowledge, however, no platform lets planners apply such agents to their own supply chain. Planners also need a clear problem-solving path under pressure, a trusted data baseline, and strong data governance, because supply chain data are sensitive.
 
 SuReSuite closes this gap with three contributions. First, it provides a MAS in which seven planning agents work with supplier and customer agents before, during, and after a disruption. Planners can explore emergent behavior, save time on repetitive tasks, and collaborate across departments. Second, it combines weekly planning with a digital shadow: the planning lead tests alternative plans in simulation and executes the best one. Third, it controls the use of LLMs~\cite{park2023generative,yao2023react,wang2024survey,guo2024llmmas}. Planning parameters proposed by an LLM take effect only after a simulation check, and the LLM assistant explains results only from the agents' records. Every LLM contribution can be traced and audited, and planners stay in control.
 
-\section{Use Cases}
-SuReSuite implements three use cases (Table~\ref{tab:cases}). Planners work with them in two views. The Control Tower page is the structured view: it guides planners through each use case and shows the agents' messages and results. The Project Intelligence page is the unstructured view: a chat with the LLM assistant for planners' own questions and new scenarios.
+\section{System Architecture}
+\begin{figure}[t]
+  \centering
+  \resizebox{\columnwidth}{!}{\input{figures/fig-architecture}}
+  \caption{Architecture of SuReSuite. The planning agents are rule-based. In the agentic AI
+  option, the two agents marked AI consult LLM advisors.}
+  \label{fig:arch}
+\end{figure}
 
+% Table 1 belongs to Section 4. It stands here so that LaTeX prints it on page 2.
 \begin{table*}[t]
   \caption{The three use cases of SuReSuite: the planning problem, what the agents do, traditional planning, and the result compared with it.}
   \label{tab:cases}
@@ -116,16 +123,6 @@ SuReSuite implements three use cases (Table~\ref{tab:cases}). Planners work with
   \end{tabular}
 \end{table*}
 
-
-\section{System Architecture}
-\begin{figure}[t]
-  \centering
-  \resizebox{\columnwidth}{!}{\input{figures/fig-architecture}}
-  \caption{Architecture of SuReSuite. The planning agents are rule-based. In the agentic AI
-  option, the two agents marked AI consult LLM advisors.}
-  \label{fig:arch}
-\end{figure}
-
 SuReSuite is a collaborative web platform with four layers (Fig.~\ref{fig:arch}): data and governance, simulation engine, multi-agent system, and LLM advisors.
 
 \paragraph{Data and governance.} This layer stores versioned supply chain data, uploaded by users or, for product data, imported from an ERP system. Role-based access control (user, data owner, modeler) governs who reads and changes which data. An audit log records the changes.
@@ -144,12 +141,15 @@ The agents replan every week. When a disruption signal arrives, a supplier is di
 
 The planning agents are rule-based by default. In the agentic AI option, two of them also consult LLM advisors. When a disruption signal arrives, the risk advisor estimates its severity, start, and duration for the risk sensor. The planning advisor proposes planning parameters to the planning lead, such as safety stock, overtime, and bid limits. It may not set quantities, prices, or orders. The simulation check tests each proposal in the digital shadow and accepts it only if it improves the rule-based plan. The LLM assistant answers planners' why and what-if questions. It reads the decision trace through tools, cites its records, and sets up what-if scenarios for the simulation engine. All results come from the simulation, not from an LLM.
 
+\section{Use Cases}
+SuReSuite implements three use cases (Table~\ref{tab:cases}). Planners work with them in two views. The Control Tower page is the structured view: it guides planners through each use case and shows the agents' messages and results. The Project Intelligence page is the unstructured view: a chat with the LLM assistant for planners' own questions and new scenarios.
+
 \section{Results and Conclusion}
 The illustrative case is a fictional manufacturer with its suppliers and customers. We compare the agents with traditional planning in paired simulation replications. In the first use case, weekly replanning by the agents already improves the fill rate significantly, similar to weekly central planning. Overtime and negotiation with customers improve it further, and net revenue rises significantly.
 
 The case also shows limits. Allocating the resilience budget to nexus materials or by spend leads to the same fill rate, because the budget covers every material. If a disruption signal does not materialize, the advance stock costs more than it protects. The simulation check rarely accepts the LLM proposal, so the LLM advisors do not improve the result in this case.
 
-Planners can thus use MAS to prepare for, respond to, and recover from disruptions. Next, we apply SuReSuite to industrial supply chains.
+Planners can thus use MAS to prepare for, respond to, and recover from disruptions. Next, we continue to develop SuReSuite to meet the needs and requirements of industrial supply chains.
 
 \balance
 
@@ -164,19 +164,11 @@ This work is part of euroFMX, funded by the European Union under grant agreement
 \appendix
 \section*{Demonstration Setup}
 
-\textbf{\textit{Requirements.}} We need two things:
-\begin{enumerate}
-  \item \textbf{A large display screen} with HDMI or USB-C input.
-  \item \textbf{Internet access}, because visitors use the live platform and the LLM assistant.
-\end{enumerate}
-Optionally, we need one power outlet near the screen. Our laptop has only USB-C ports, so we bring a USB-C-to-HDMI adapter and a USB-C power supply.
-
-\textbf{\textit{Demonstration plan.}} We first introduce SuReSuite briefly. Visitors then try the platform themselves, live at \demourl, and explore how the agents work and interact. They use two user interfaces:
+\textbf{\textit{Demonstration plan.}} We plan to introduce SuReSuite and perform the live demonstration during the event. Visitors are able to try the platform themselves, live at \demourl, and explore how the agents work and interact. They can use two user interfaces:
 \begin{enumerate}
   \item The \textbf{Control Tower page} (Fig.~\ref{fig:ct}) is the structured view. Visitors select a use case (Table~\ref{tab:cases}) and define the scenario. They can open any agent to see its rules and settings, and change the settings to explore how the agents' decisions change.
   \item The \textbf{Project Intelligence page} (Fig.~\ref{fig:pi}) is the unstructured view. Visitors question the LLM assistant about a run in their own words. They ask why the agents acted and what would happen in another scenario. The LLM assistant answers from the decision trace and cites the records it used. For a what-if question, it proposes a new simulation run, and visitors compare both results.
 \end{enumerate}
-Visitors continue at their own pace while we answer their questions. If the internet connection fails, visitors continue on our laptop, where our offline application replays recorded runs.
 
 \begin{figure}[H]
   \centering
@@ -191,6 +183,15 @@ Visitors continue at their own pace while we answer their questions. If the inte
   \caption{The Project Intelligence page: the LLM assistant answers a question about a run.}
   \label{fig:pi}
 \end{figure}
+
+Visitors continue at their own pace while we answer their questions. If the internet connection fails, visitors continue on our laptop, where our offline application replays recorded runs.
+
+\textbf{\textit{Requirements.}} We need two things:
+\begin{enumerate}
+  \item \textbf{A large display screen} with HDMI or USB-C input.
+  \item \textbf{Internet access}, because visitors use the live platform and the LLM assistant.
+\end{enumerate}
+Optionally, we need one power outlet near the screen.
 
 % Student submission only: the supervisor's note, appended and not counted.
 % Comment this line out if the paper is not submitted as a student paper.
