@@ -77,38 +77,26 @@ SuReSuite closes this gap with three contributions. First, it provides a MAS in 
 
 % Table 1 stands here so that LaTeX prints it on page 2.
 \begin{table*}[t]
-  \caption{The three use cases of SuReSuite: the planning problem, what the agents do, traditional planning, and the result compared with it.}
+  \caption{The three use cases of SuReSuite: what the agents do and the result compared with traditional planning.}
   \label{tab:cases}
   \footnotesize
-  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.10\textwidth}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}@{}}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.10\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.46\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}@{}}
     \toprule
-    Use case & Planning problem & What the agents do & Traditional planning & Result \\
+    Use case & Planning problem & What the agents do & Result \\
     \midrule
     Supplier disruption &
-      The main supplier of a key material is disrupted for several months, while the
-      demand of a key customer surges. &
-      Before: the network analyst identifies nexus materials, and financial control
-      allocates the resilience budget to them first. During: procurement bids for spare
-      capacity at the alternative supplier, production requests overtime, and fulfillment
-      asks customers to push out orders. &
-      Keeps its plan during the disruption. &
+      The main supplier of a key material is disrupted for several months, while the demand of a key customer surges. &
+      Before: the network analyst identifies nexus materials, and financial control allocates the resilience budget to them first. During: procurement bids for spare capacity at the alternative supplier, production requests overtime, and fulfillment asks customers to push out orders. &
       The agents improve the fill rate significantly. \\
     \addlinespace
     Disruption signal &
-      A tier-2 supplier reports a problem that may disrupt a tier-1 supplier
-      weeks later. &
-      The network analyst traces the signal to the affected tier-1 supplier. The risk
-      sensor updates its estimate every week. Procurement orders extra stock and spare
-      capacity early, and financial control approves or refuses the extra cost. &
-      Learns of the disruption from late deliveries. &
+      A tier-2 supplier reports a problem that may disrupt a tier-1 supplier weeks later. &
+      The network analyst traces the signal to the affected tier-1 supplier. The risk sensor updates its estimate every week. Procurement orders extra stock and spare capacity early, and financial control approves or refuses the extra cost. &
       The agents reduce lost sales when the signal arrives early enough. \\
     \addlinespace
     Business as usual &
       No supplier is disrupted, but the demand of a key customer surges. &
-      The agents replan every week. The planning lead tests alternative plans in the
-      digital shadow, production requests overtime, and fulfillment asks customers to push
-      out orders. &
-      Keeps its plan. &
+      The agents replan every week. The planning lead tests alternative plans in the digital shadow, production requests overtime, and fulfillment asks customers to push out orders. &
       The agents improve the fill rate significantly. \\
     \bottomrule
   \end{tabular}
@@ -143,7 +131,7 @@ The planning agents are rule-based by default. In the agentic AI option, two of 
 \section{Results and Conclusion}
 SuReSuite implements three use cases (Table~\ref{tab:cases}). Planners work with them in two views. The Control Tower page is the structured view: it guides planners through each use case and shows the agents' messages and results. The Project Intelligence page is the unstructured view: a chat with the LLM assistant for planners' own questions and new scenarios.
 
-The illustrative case is a fictional manufacturer with its suppliers and customers. We compare the agents with traditional planning in paired simulation replications. In the first use case, weekly replanning by the agents already improves the fill rate significantly, similar to weekly central planning. Overtime and negotiation with customers improve it further, and net revenue rises significantly.
+The illustrative case is a fictional manufacturer with its suppliers and customers. We compare the agents with traditional planning, which keeps its plan, in paired simulation replications. In the first use case, weekly replanning by the agents already improves the fill rate significantly, similar to weekly central planning. Overtime and negotiation with customers improve it further, and net revenue rises significantly.
 
 The case also shows limits. Allocating the resilience budget to nexus materials or by spend leads to the same fill rate, because the budget covers every material. If a disruption signal does not materialize, the advance stock costs more than it protects. The simulation check rarely accepts the LLM proposal, so the LLM advisors do not improve the result in this case.
 
