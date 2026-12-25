@@ -12,7 +12,7 @@
 | `figures/screen-overview.png` | No longer in the paper (the teaser was replaced by Table 1, the three use cases); kept for the video and poster. |
 | `figures/fig-architecture.tex` | Fig. 1, the platform, in TikZ. It holds no data. |
 | `figures/fig-storm.tex` | The storm chart, no longer in the paper (the use cases replaced it); shows the study's first network and is out of date: redraw it before any use. |
-| `make_figures.py` | Writes `numbers.tex` (used by the paper) and `table-ladder.tex` from the files the Control Tower page reads: `docs/research/control-tower.json`, its decision trace, and `planning-systems-demo.json` (the value of a disruption signal). **No number in the paper or its figures is typed by hand.** |
+| `make_figures.py` | Writes `numbers.tex` (the record behind the wording of the paper, which prints no result figures) and `table-ladder.tex` from the files the Control Tower page reads: `docs/research/control-tower.json`, its decision trace, and `planning-systems-demo.json` (the value of a disruption signal). **No number in the paper or its figures is typed by hand.** |
 | `numbers.tex`, `table-ladder.tex` | Generated. Re-run the script when the study changes, then read the text again: the wording depends on the results. |
 | `reference-demos.md` | What 23 accepted AAMAS 2026 demos do, and what this paper took from them. |
 | `vocabulary.md` | The authors' vocabulary, from their own papers; every text for this paper uses it. |
@@ -36,7 +36,7 @@ Dates (AoE): submission **27 Dec 2026**, notification 27 Jan 2027, camera-ready
   kit's `AAMAS_2027_sample.tex` exactly except the track (`Demonstration Track`) and
   the OpenReview ID. Do not edit the kit files; the call forbids layout changes.
 - **OpenReview ID.** `\acmSubmissionID` is a placeholder until the paper is registered.
-- **Video link.** `\videourl` in `main.tex` is a placeholder. `\demourl` is the live
+- **Video link.** `\videolink` in `main.tex` is empty; the abstract prints the link once it is set. `\demourl` is the live
   platform, https://www.suresuite.de/control-tower; check it loads before submitting.
   The video (at most 5 minutes) should show: the concept and its users, the main
   features, the agent-based methods, and the system in action.
