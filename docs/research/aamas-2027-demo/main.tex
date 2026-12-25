@@ -168,9 +168,8 @@ scenarios.
   \caption{Architecture of SuReSuite. The planning agents are rule-based. In the agentic AI
   option, the two agents marked AI consult LLM advisors (grey). Plans and LLM proposals are
   tested in the digital shadow (blue).}
-  \Description{The five components of the SuReSuite platform, with the user and the LLM assistant
-  above it. From the bottom: data and governance, and the network analysis built on the
-  data; the simulation engine with supplier agents, focal plant, customer agents, the
+  \Description{The four components of the SuReSuite platform, with the user and the LLM assistant
+  above it. From the bottom: data and governance; the simulation engine with supplier agents, focal plant, customer agents, the
   physical and information flows between them, planning policies, and the digital shadow; the
   multi-agent system with the planning lead and six other planning agents; and the LLM
   advisors with the simulation check. A weekly planning cycle joins the agents and the
@@ -178,15 +177,15 @@ scenarios.
   \label{fig:arch}
 \end{figure}
 
-SuReSuite is a collaborative web platform with five components (Fig.~\ref{fig:arch}).
+SuReSuite is a collaborative web platform with four components (Fig.~\ref{fig:arch}).
 \emph{Data and governance.} Users upload their supply chain data or import product data
 from a linked ERP system. Role-based access control with the roles user, data owner, and
-modeler governs who reads and changes which data. Every result refers to the data version
-that produced it. \emph{Network analysis.} The platform builds the supply chain network
-from these data and identifies nexus materials and nexus suppliers. \emph{Simulation engine.} Modelers set
+modeler governs who reads and changes which data, and an audit log records the changes. Every result refers to the data version
+that produced it. \emph{Simulation engine.} Modelers set
 up a discrete-event model of suppliers, the focal plant, and customers, with sourcing,
 production, inventory control, and demand management policies. Physical flows run from
-suppliers to customers, and information flows run back. Predefined playbooks add
+suppliers to customers, and information flows run back (dashed). Stress tests identify nexus
+materials and nexus suppliers. Predefined playbooks add
 resilience strategies, such as alternative suppliers and risk mitigation inventory. The
 platform verifies the model, determines the number of replications, and detects the warm-up
 period. Each engine version is archived for reproducibility. \emph{Multi-agent system}

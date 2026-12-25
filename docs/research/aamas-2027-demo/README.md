@@ -64,8 +64,8 @@ a disruption**, light bands for layers, uppercase small-caps headers, blue badge
 - **Table 1** describes the three use cases: the planning problem, what the agents do,
   traditional planning, and the result. Every step of the study stays in
   `table-ladder.tex`.
-- **Fig. 1, the platform** shows the five components of the System Architecture section, under
-  the same names: data and governance; network analysis; simulation engine (with the digital shadow);
+- **Fig. 1, the platform** shows the four components of the System Architecture section, under
+  the same names: data and governance; simulation engine (with the digital shadow);
   multi-agent system (seven planning agents); LLM advisors (with the simulation check).
   The user and the LLM assistant stand above the platform. Blue marks a test in the
   digital shadow; a purple AI badge marks the two agents (risk sensor, planning lead) that

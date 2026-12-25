@@ -1,4 +1,4 @@
-% Fig. 1, the SuReSuite platform: five components, named as in the System
+% Fig. 1, the SuReSuite platform: four components, named as in the System
 % Architecture section. House style of the INCOM paper: a grey card is an AI model, a white card with
 % an ink border is deterministic code, black is a person, blue is a test in the digital
 % shadow, red is a rejection. The purple AI badge marks the two agents that consult an
@@ -12,15 +12,12 @@
   \draw[frame] (0.0,0.3) rectangle (10.9,9.55);
 
   \begin{scope}[shift={(0,0.3)}]
-  % ================= data and governance, and the network analysis built on the data
-  \fill[band] (0.1,0.3) rectangle (6.95,1.65);
+  % ================= data and governance
+  \fill[band] (0.1,0.3) rectangle (10.8,1.65);
   \node[head,text=ssInk] at (0.3,1.53) {\sshead{Data and governance}};
-  \ssbox{code}{dat}{0.3}{0.42}{2.8}{0.8}{\sst{Supply chain data}\\ \sss{versioned}}
-  \ssbox{code}{gov}{3.3}{0.42}{3.45}{0.8}{\sst{Role-based access}\\ \sss{user, data owner, modeler}}
-  \fill[band] (7.55,0.3) rectangle (10.8,1.65);
-  \node[head,text=ssInk] at (7.75,1.53) {\sshead{Network analysis}};
-  \ssbox{code}{ana}{7.75}{0.42}{2.85}{0.8}{\sst{Nexus materials}\\ \sss{and nexus suppliers}}
-  \draw[flow] (6.95,0.82) -- (7.55,0.82);
+  \ssbox{code}{dat}{0.3}{0.42}{3.0}{0.8}{\sst{Supply chain data}\\ \sss{versioned}}
+  \ssbox{code}{gov}{3.6}{0.42}{3.7}{0.8}{\sst{Role-based access}\\ \sss{user, data owner, modeler}}
+  \ssbox{code}{aud}{7.6}{0.42}{3.0}{0.8}{\sst{Audit log}\\ \sss{records data changes}}
 
   % ================= simulation engine
   \fill[band] (0.1,1.8) rectangle (10.8,4.15);
@@ -28,14 +25,13 @@
   \ssbox{world}{sup}{0.3}{2.9}{2.0}{0.8}{\sst{Suppliers}\\ \sss{agents}}
   \ssbox{world}{plant}{2.8}{2.9}{2.0}{0.8}{\sst{Focal plant}}
   \ssbox{world}{cus}{5.3}{2.9}{2.0}{0.8}{\sst{Customers}\\ \sss{agents}}
-  % physical flow downstream (solid), information flow back upstream (dashed)
+  % physical flow downstream (solid), information flow back upstream (dashed): quiet
+  \tikzset{quiet/.style={-{Stealth[length=3pt,width=2.4pt]},line width=0.35pt,draw=ssGrey,
+    shorten >=1.5pt,shorten <=1.5pt}}
   \foreach \a/\b in {sup/plant, plant/cus} {
-    \draw[flow] ([yshift=4.5pt]\a.east) -- ([yshift=4.5pt]\b.west);
-    \draw[flow,planned] ([yshift=-4.5pt]\b.west) -- ([yshift=-4.5pt]\a.east);
+    \draw[quiet] ([yshift=3.5pt]\a.east) -- ([yshift=3.5pt]\b.west);
+    \draw[quiet,dash pattern=on 1.6pt off 1.2pt] ([yshift=-3.5pt]\b.west) -- ([yshift=-3.5pt]\a.east);
   }
-  \draw[flow] (3.05,3.93) -- (3.6,3.93) node[lab,anchor=west] {physical flow};
-  \draw[flow,planned] (5.75,3.93) -- (5.2,3.93);
-  \node[lab,anchor=west] at (5.75,3.93) {information flow};
   % the planning policies the engine applies, quiet
   \foreach \t [count=\i from 0] in {{sourcing\\policies}, {production\\policies},
       {inventory\\control policies}, {demand mgmt.\\policies}}
