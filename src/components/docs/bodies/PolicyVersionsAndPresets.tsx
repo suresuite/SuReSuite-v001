@@ -1,186 +1,186 @@
-// §6.3 section 5 — policy versions and presets.
+// Policies: versions. The slug keeps its old name so that links go on working; presets
+// no longer exist in the application.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
-import { UNDESCRIBED } from "@/components/docs/generated/dataModel.generated";
-import { POLICY_PRESETS } from "@/components/docs/generated/policy.generated";
-import { Badge } from "@/components/ui/badge";
-
-/** What each measured project fact is, keyed by the name the derivations read.
- *  The LIST of facts is never written here — it is derived per preset. */
-const CTX: Record<string, string> = {
-  demand_mean_per_day: "your average daily demand",
-  demand_cv: "how variable that demand is",
-  supplier_lt_mean_days: "your suppliers' average lead time",
-  supplier_lt_cv: "how variable those lead times are",
-  top_supplier: "your highest-volume supplier, by name",
-  supply_chain_model: "whether the project is modelled make-to-stock or make-to-order",
-};
+import {
+  DocPageTitle, Section, P, Bullets, Callout, Steps, DocTable, QA, DocLink, AppLink, RelatedCards, Term,
+} from "@/components/docs/prose";
 
 export default function PolicyVersionsAndPresets() {
-  // `policy_versions` and `policy_presets` are deferred rather than described.
-  // Which package owes them is a fact the contract holds; naming it here would
-  // be a second authoring that goes stale the moment the deferral moves.
-  const owing = UNDESCRIBED.filter((g) =>
-    g.tables.some((t) => t.table === "policy_versions" || t.table === "policy_presets"),
-  );
-
-  const facts = [...new Set(POLICY_PRESETS.flatMap((p) => p.derivesFrom))].sort();
-
   return (
     <>
-      <PageTitle lead="Saving a set of decisions, reusing it, comparing two — and why a preset is not a set of numbers.">
-        Policy versions &amp; presets
-      </PageTitle>
+      <DocPageTitle slug="policy-versions-and-presets" />
 
-      <Section id="why-version" title="Why a policy set is versioned at all">
+      <Section id="why-version" title="What a version is">
         <P>
-          A result is only meaningful with the decisions that produced it. If the policies can
-          change after a run, then a chart from last week is a chart of something nobody can
-          reconstruct. So a saved policy set is a <em>version</em>: a fixed thing a run can point at.
-        </P>
-        <Key>
-          The version is what makes “rerun exactly this” a question with an answer.
-        </Key>
-      </Section>
-
-      <Section id="versions" title="Versions">
-        <P>
-          Saving the grid writes a version: every override, as it stood, with a fingerprint over the
-          contents. Two versions with the same fingerprint are the same decisions, whatever they are
-          called and whenever they were saved.
+          A version is a copy of all your policies at one moment: the three stages and the standard values behind
+          them. It never changes. A run keeps the version it used, so you can always see which decisions belong
+          to a result.
         </P>
         <P>
-          Comparing two runs starts with comparing their versions. If the fingerprints match, the
-          policies are not what changed — which is usually the first thing worth ruling out.
+          A version does not contain your files. They have versions of their own; see{" "}
+          <DocLink to="dataset-versions">Dataset versions</DocLink>.
         </P>
       </Section>
 
-      <Section id="what-a-version-holds" title="What a version records beyond the values">
+      <Section id="versions" title="Save a version">
+        <Steps
+          steps={[
+            {
+              title: "Save what you typed",
+              where: "Policies",
+              body: (
+                <>
+                  Open <AppLink to="/policies">Policies</AppLink> and choose <strong>Save changes</strong>. If the
+                  button is grey, everything is saved.
+                </>
+              ),
+            },
+            {
+              title: "Save the version",
+              where: "A Model version",
+              body: (
+                <>
+                  Choose <strong>Save model version</strong>. Type a name under <strong>Label</strong>, and under{" "}
+                  <strong>Notes</strong> why you made it. Choose <strong>Save</strong>.
+                </>
+              ),
+              check: (
+                <>
+                  “Simulation model version saved”. The box shows the name with the mark <Term>Snapshot</Term>.
+                </>
+              ),
+            },
+          ]}
+        />
         <P>
-          A version carries a <strong>label</strong> and free-text <strong>notes</strong>, the
-          person who saved it by name and email, and a pointer to the version it was saved
-          <em> from</em>. So a project's versions form a chain rather than a pile, and “what did
-          this change” is answerable against its parent rather than against whichever version
-          happens to be next to it in a list.
-        </P>
-        <P>
-          It also stores the previous snapshot beside the new one. That is what makes the
-          difference between two versions readable without re-deriving it, and it is what an
-          automatic restore uses when an applied change has to be undone.
-        </P>
-        <P>
-          Write the notes. The label tells you which version; the notes tell you why there is one,
-          and six weeks later that is the whole value of the record.
+          A run and a validation save a version by themselves when there is none for your current policies. Those
+          have names such as <Term>Policy 20261225</Term> or <Term>Run: Board disruption</Term>.
         </P>
       </Section>
 
-      <Section id="presets" title={`Presets — ${POLICY_PRESETS.length}, and none of them is a set of numbers`}>
-        <Key>
-          A preset is a recipe, not a saved configuration. It computes its values from your
-          project's own measurements every time you open it.
-        </Key>
-        <P>
-          Two projects applying <Term>{POLICY_PRESETS[POLICY_PRESETS.length - 1]?.name ?? "the same preset"}</Term>{" "}
-          get different numbers, because the preset reads what their chains actually look like
-          first. Between them the {POLICY_PRESETS.length} presets read {facts.length} measured
-          facts:
-        </P>
-        <div className="flex flex-wrap gap-1.5">
-          {facts.map((f) => (
-            <span
-              key={f}
-              className="rounded-sm border border-border bg-muted/50 px-1.5 py-0.5 text-[11px] text-muted-foreground"
-            >
-              {CTX[f] ?? f}
-            </span>
-          ))}
-        </div>
-        <P>
-          <strong>Which means a preset applied to an empty project is not the preset.</strong> With
-          no data loaded there is nothing to measure, and the dialog says so — it tells you the
-          values shown are schema defaults rather than derived ones. Upload first, then apply.
-        </P>
-        <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-          {POLICY_PRESETS.map((p) => (
-            <div key={p.slug} id={p.slug} className="scroll-mt-20 p-4">
-              <div className="flex flex-wrap items-baseline gap-2">
-                <span className="text-[13px] font-semibold text-foreground">{p.name}</span>
-                {p.isSystem && (
-                  <Badge variant="secondary" className="text-[10px]">supplied with the product</Badge>
-                )}
-              </div>
-              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                {p.description}
-              </p>
-              <p className="mt-1 text-[12px] text-muted-foreground">
-                Sets {p.families.length} policy families. Derived from{" "}
-                {p.derivesFrom.map((f) => CTX[f] ?? f).join(", ")}.
-              </p>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section id="applying" title="Applying one is a review, not a button">
-        <P>
-          The dialog shows a <strong>diff</strong> before anything is written: every field the
-          preset would change, its current value struck through beside the proposed one, grouped by
-          policy family with a count on each.
-        </P>
-        <P>
-          <strong>You choose which families to take.</strong> Each group has its own checkbox and
-          the apply button counts what you selected — so taking a preset's inventory posture without
-          its sourcing strategy is one click rather than an edit afterwards. A family already
-          matching the preset does not appear at all.
-        </P>
-        <P>
-          Every proposed value carries a reason, on the information icon beside it. That is where a
-          derived number explains itself — “max(14, 2 × lead-time variability × lead time)” rather
-          than “14 days” — and it is the only place the reasoning exists. It is not written to your
-          project.
-        </P>
-        <Callout tone="limit" title="The reasoning does not survive the apply">
+      <Section id="going-back" title="Go back to an older version">
+        <Steps
+          steps={[
+            {
+              title: "Keep what you have",
+              where: "A Model version",
+              body: <>Save the current policies as a version first. Loading another one replaces them.</>,
+            },
+            {
+              title: "Clear unsaved cells",
+              where: "above the grid",
+              body: (
+                <>
+                  If the button <strong>Revert</strong> is there, choose it. Otherwise cells you typed and did not
+                  save stay in the grid, on top of the version you load.
+                </>
+              ),
+            },
+            {
+              title: "Load the version",
+              where: "History",
+              body: (
+                <>
+                  Choose <strong>History</strong>, find the version and choose <strong>Load</strong>.
+                </>
+              ),
+              check: <>“Model version loaded”, and the name of the version in the box.</>,
+            },
+          ]}
+        />
+        <Callout tone="warning" title="Load does not ask">
           <p>
-            Applying writes overrides exactly as if you had typed them. Nothing downstream can tell
-            a preset's value from one you chose, which is deliberate — a preset is not a third kind
-            of provenance.
-          </p>
-          <p>
-            But it means the <em>why</em> is gone the moment you click. If a derived value matters,
-            put it in the version's notes before you save, because that is the only field on this
-            page that keeps a sentence.
+            One click replaces all policies of the project, for everyone who works in it. There is no undo. Only a
+            version you saved before brings the old state back.
           </p>
         </Callout>
       </Section>
 
-      <Callout tone="limit" title="These two tables are not yet described in the contract">
-        <p>
-          Everything else in this manual's reference sections is generated from a per-table
-          description — every column, unit, constraint and substitution. <Term>policy_versions</Term>{" "}
-          and <Term>policy_presets</Term> do not have one yet
-          {owing.length > 0 ? `, and are deferred to WP ${owing.map((g) => g.wp).join(", ")}` : ""}.
-        </p>
-        <p>
-          So this page describes the behaviour and not the columns, and there is no per-column
-          reference to link you to. That is a gap in the documentation rather than in the feature:
-          versions and presets work. We would rather say which half is missing than write a column
-          list by hand, which is the failure the previous manual was.
-        </p>
-      </Callout>
+      <Section id="what-a-version-holds" title="What you can do in the history">
+        <DocTable
+          head={["On screen", "What it does"]}
+          rows={[
+            [<strong key="1">Load</strong>, "Makes this version the current policies of the project"],
+            [
+              <strong key="2">Export</strong>,
+              "Writes a workbook with exactly what the simulation receives for this version",
+            ],
+            [<strong key="3">+ notes</strong>, "Adds or changes the note. The policies stay as they are"],
+            [<strong key="4">Delete</strong>, "Removes the version. The page asks first"],
+            [<strong key="5">Select multiple</strong>, "Deletes several versions at once"],
+            [
+              <Term key="6">used by 2 runs · 1 model</Term>,
+              "How many runs and Validated Models use this version. Such a version cannot be deleted",
+            ],
+            [
+              <Term key="7">same policies saved 2×</Term>,
+              "The same policies were saved under several names",
+            ],
+          ]}
+        />
+      </Section>
 
-      <Section id="related" title="Related">
+      <Section id="compare" title="Compare two versions">
         <P>
-          <DocLink to="how-policies-work">How policies work</DocLink> ·{" "}
-          <DocLink to="reproducibility-record">Reproducibility record</DocLink> ·{" "}
-          <DocLink to="experiments-and-comparison">Experiments &amp; comparison</DocLink> ·{" "}
-          <DocLink to="all-tables">All tables</DocLink>
+          There is no list of differences between two versions. Two things help:
         </P>
+        <Bullets
+          items={[
+            <>
+              Compare what they <em>do</em>. Run the same scenario with each version and open{" "}
+              <strong>5 Compare</strong> in the Simulation Lab; see{" "}
+              <DocLink to="experiments-and-comparison">Experiments &amp; comparison</DocLink>.
+            </>,
+            <>
+              Compare what they <em>contain</em>. <strong>Export</strong> both and put the workbooks side by side.
+            </>,
+          ]}
+        />
+      </Section>
+
+      <Section id="what-goes-wrong" title="What goes wrong">
+        <QA
+          items={[
+            {
+              q: <>The mark <Term>unsaved changes</Term> stays after Save changes</>,
+              a: (
+                <>
+                  It means that no version matches your current policies. Choose <strong>Save model version</strong>.
+                </>
+              ),
+            },
+            {
+              q: <Term>These policies are already saved as … — no new version.</Term>,
+              a: "Nothing has changed since that version, so none is needed. Use the one it names.",
+            },
+            {
+              q: <Term>Can&apos;t delete — referenced by 2 run(s) and 1 model card(s)</Term>,
+              a: "A run or a Validated Model needs this version as its record, so it stays.",
+            },
+            {
+              q: <Term>You may not change policies on this project.</Term>,
+              a: (
+                <>
+                  Your account does not have the right <strong>Edit Policies</strong>. An administrator can give it
+                  to you; see <DocLink to="roles-and-capabilities">Roles and capabilities</DocLink>.
+                </>
+              ),
+            },
+          ]}
+        />
+      </Section>
+
+      <Section id="presets" title="There are no presets">
         <P>
-          Saved from the policy grid at <AppLink to="/policies">/policies</AppLink>.
+          The tab <strong>Guide</strong> on the Policies page still mentions ready-made presets. They have been
+          removed. Start from the standard values and change what matters;{" "}
+          <DocLink to="how-policies-work#which-settings-matter">How policies work</DocLink> says where to begin.
         </P>
       </Section>
 
-      <Provenance from="the preset modules' own derivations for what each one reads from your project, the apply dialog for the review it offers, and the policy_versions columns in the introspected schema for what a version records — the contract describes neither table" />
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["model-validation", "dataset-versions"]} />
+      </Section>
     </>
   );
 }

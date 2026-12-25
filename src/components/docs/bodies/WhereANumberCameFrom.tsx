@@ -1,130 +1,141 @@
-// §6.3 section 5 — the provenance dots. Written once; the dots themselves are
-// imported from the grid's own PROVENANCE map, so the legend on this page and
-// the legend under the grid cannot disagree.
-//
-// This page is §5.3 T2 made readable: "substitution is always visible, at the
-// point of display, not in a log". A user who cannot decode the dot is a user
-// for whom T2 is not met.
+// Policies: the marks in the grid. The list and the words come from the grid's own
+// PROVENANCE map, so a mark added there fails to compile here until it is explained.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
+import {
+  DocPageTitle, Section, P, Bullets, DocTable, DocLink, AppLink, RelatedCards, Term,
+} from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
-import { PROVENANCE, type Provenance as ProvenanceKind } from "@/components/policies/policyGridUi";
+import { PROVENANCE, type Provenance as Mark } from "@/components/policies/policyGridUi";
 
-/** Reader-facing order: what came from you, then what we worked out, then what we assumed. */
-const ORDER: ProvenanceKind[] = [
-  "edited",
-  "override",
-  "data",
-  "master",
-  "suggested",
-  "derived",
-  "imputed",
-  "contract" as ProvenanceKind,
-  "default",
-];
-
-const MEANING: Partial<Record<string, string>> = {
-  edited: "You have just changed this and not saved yet. Nothing else has seen it.",
-  override: "You changed this and saved it. It stays until you remove it, and a re-upload does not touch it.",
-  data: "It came from a file you uploaded, unchanged.",
-  master: "It came from one of your item master files — materials, products or suppliers.",
-  suggested:
-    "We ranked your uploaded volumes and put the leader here. It is a starting point, not something you told us — confirm it.",
-  derived:
-    "We worked it out from your other uploads, because the field it belongs to was empty. The number is real; the choice to use it was ours.",
-  imputed: "An average across your project stood in for a value nothing supplied. Verify these.",
-  contract:
-    "The cell is empty, and empty MEANS something here. The token shown is the declared meaning, not a number we invented.",
-  default: "Nothing in your data resolved it, so the policy bundle's default applies.",
+/** What each mark means, and what to do about it. */
+const MEANING: Record<Mark, { means: string; action: string }> = {
+  data: {
+    means: "It comes from one of your uploaded files.",
+    action: "Nothing. If it is wrong, correct the file and upload it again, or type the right value here.",
+  },
+  master: {
+    means: "It comes from one of your four lists: materials, products, suppliers or customers.",
+    action: "Nothing. If it is wrong, correct the file and upload it again, or type the right value here.",
+  },
+  edited: {
+    means: "You have typed it, but not saved it. Only you can see it.",
+    action: "Choose Save changes.",
+  },
+  override: {
+    means: "Somebody typed it here and saved it. It counts more than the file, and a new upload does not remove it.",
+    action: "Nothing. To use the file again, reset the cell (see below).",
+  },
+  derived: {
+    means: "Your cell is empty. The number is worked out from your other files, for example a cost from the prices you pay.",
+    action: "Look at it once. If it is wrong, type the right number.",
+  },
+  suggested: {
+    means: "The system proposes a choice, for example the cheapest supplier as the main one.",
+    action: "Check it, and switch on another row if you buy elsewhere.",
+  },
+  contract: {
+    means: "The cell is empty, and empty has a meaning of its own. An empty supplier capacity shows ∞: no limit.",
+    action: "Nothing, if that is what you mean. Otherwise type a number.",
+  },
+  imputed: {
+    means: "Nothing you uploaded gives this value, so the grid shows the average of other rows. Only the column Price can have it.",
+    action: "Fill in the price in your inbound file. A run does not use the average; it uses 1.0.",
+  },
+  default: {
+    means: "Nobody has set it. The run uses the standard value.",
+    action: "Keep it, or type your own.",
+  },
 };
 
-export default function WhereANumberCameFrom() {
-  const dots = ORDER.filter((k) => PROVENANCE[k]);
+/** Reader-facing order: your files, your changes, then what the system filled in. */
+const ORDER = Object.keys(MEANING) as Mark[];
 
+/** The part of the hover text that names the mark. */
+const words = (mark: Mark) =>
+  mark === "default" ? "Standard value" : PROVENANCE[mark].title.split(/ — | \(≈\)| by ranking/)[0];
+
+export default function WhereANumberCameFrom() {
   return (
     <>
-      <PageTitle lead="Every number in the grid carries a mark saying where it came from. This is how to read them.">
-        Where a number came from
-      </PageTitle>
+      <DocPageTitle slug="where-a-number-came-from" />
 
-      <Section id="the-promise" title="The promise this keeps">
-        <Key>
-          No number without a source. Every value you see resolves to your data, a named rule, or an
-          explicit default — there is no fourth possibility, and the mark tells you which.
-        </Key>
+      <Section id="the-promise" title="A small dot in the corner of the cell">
+        <DocFigure id="provenance-dots" />
         <P>
-          The mark is on the cell, not in a log. That is deliberate: a substitution you would have
-          to go looking for is a substitution most people never find, and a model built on numbers
-          nobody checked is the failure this product is designed around.
-        </P>
-              <DocFigure id="provenance-dots" />
-      </Section>
-
-      <Section id="the-dots" title="The marks">
-        <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-          {dots.map((k) => {
-            const { color, title } = PROVENANCE[k];
-            return (
-              <div key={k} className="grid grid-cols-1 gap-1 p-4 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-4">
-                <dt className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <span
-                    aria-hidden
-                    className="inline-block h-2 w-2 flex-none rounded-full border border-border"
-                    style={color ? { background: color } : undefined}
-                  />
-                  {title}
-                  {!color && <span className="text-[11px] text-muted-foreground">(no dot)</span>}
-                </dt>
-                <dd className="min-w-0 text-sm leading-relaxed text-muted-foreground">
-                  {MEANING[k] ?? title}
-                </dd>
-              </div>
-            );
-          })}
-        </div>
-      </Section>
-
-      <Callout tone="limit" title="One of them has no dot, and that is a real gap">
-        <p>
-          A bundle default renders with no mark at all. So a cell showing a number nothing in your
-          data produced looks exactly like a cell showing a number you supplied — unless you know
-          that an unmarked cell is the default case.
-        </p>
-        <p>
-          It is the most common state in a new project, which is the argument for not colouring it,
-          and it is the state a careful reader most needs to see, which is the argument against. We
-          are naming it here rather than letting the legend imply every substitution is visible.
-        </p>
-      </Callout>
-
-      <Section id="empty-means-something" title="When empty is an answer">
-        <P>
-          A few columns mean something specific when they are blank. A supplier with no{" "}
-          <Term>capacity_per_week</Term> is an <em>unlimited</em> supplier, not one that can ship
-          nothing. Those cells render the declared token with its own mark rather than a made-up
-          number — because rendering <Term>0</Term> there tells the reader the exact inverse of what
-          the model believes.
-        </P>
-        <P>
-          <DocLink to="suppliers">Suppliers</DocLink> has the full story of that one, including
-          where the grid still gets it wrong.
+          Every cell on <AppLink to="/policies">Policies</AppLink> has a value, whether you filled it in or not.
+          The dot says who did. Hold the mouse over it to read the same in words. The line above the grid
+          repeats the colours.
         </P>
       </Section>
 
-      <Section id="related" title="Related">
+      <Section id="the-dots" title="What each colour means">
+        <DocTable
+          head={["Mark", "It means", "What to do"]}
+          rows={ORDER.map((mark) => [
+            <span key={mark} className="inline-flex items-baseline gap-2">
+              <span
+                aria-hidden
+                className="inline-block h-2 w-2 flex-none rounded-full"
+                style={{ background: PROVENANCE[mark].color ?? "#d4d4d4" }}
+              />
+              {words(mark)}
+            </span>,
+            MEANING[mark].means,
+            MEANING[mark].action,
+          ])}
+        />
         <P>
-          <DocLink to="when-a-value-is-missing">When a value is missing</DocLink> — every
-          substitution the system will make ·{" "}
-          <DocLink to="how-policies-work">How policies work</DocLink> ·{" "}
-          <DocLink to="what-happens-to-your-data">What happens to your data</DocLink>
-        </P>
-        <P>
-          The legend also sits under the grid itself at <AppLink to="/policies">/policies</AppLink>,
-          and it is the same list — this page reads it rather than copying it.
+          Some cells have no dot: a choice at its standard value, such as Policy type, and the numbers under{" "}
+          <strong>Replenishment</strong> on the Supplier stage. There, a grey number is worked out by the run, and
+          a black one is typed.
         </P>
       </Section>
 
-      <Provenance from="the policy grid's own provenance map" />
+      <Section id="go-back" title="Go back to the value from the file">
+        <Bullets
+          items={[
+            <>
+              One cell: click the small arrow <strong>{"\u21BA"}</strong> at the left of the cell, then{" "}
+              <strong>Save changes</strong>.
+            </>,
+            <>
+              One row: click the arrow <strong>{"\u21BA"}</strong> next to the first name in the row. This
+              removes all saved changes of the row at once. The message is “Reverted to project data”.
+            </>,
+            <>
+              The whole stage: choose <strong>Reset overrides</strong> above the grid. The page asks first. Your
+              uploaded files are not touched.
+            </>,
+          ]}
+        />
+      </Section>
+
+      <Section id="what-a-mark-misses" title="Where the screen and the run differ">
+        <P>In four places the grid does not show what a run uses. The run is right, the display is not.</P>
+        <DocTable
+          head={["You see", "The run uses"]}
+          rows={[
+            ["An empty Price with a red dot and an average", "1.0. Fill in the price in the inbound file"],
+            [
+              "A dash in Lead time, or in Prod. lead time",
+              "2 weeks for a delivery, 0 weeks for production",
+            ],
+            [
+              "Two rows of the same material with a different Safety stock or Policy type",
+              "One of the two values, for both suppliers. Type the same in every row of a material",
+            ],
+            ["Line capacity 142.86", "1,000 units a day, and only if Prod. capacity is empty"],
+          ]}
+        />
+        <P>
+          After a run, the <strong>Engine mapping report</strong> lists what was replaced or left out. It is in
+          the <DocLink to="simulation-lab">Simulation Lab</DocLink>, stage <Term>3 Run</Term>.
+        </P>
+      </Section>
+
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["when-a-value-is-missing", "how-policies-work"]} />
+      </Section>
     </>
   );
 }

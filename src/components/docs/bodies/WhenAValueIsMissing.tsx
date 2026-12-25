@@ -1,125 +1,120 @@
-// §6.3 section 5 — every substitution. Marked G: generated from the contract.
+// Policies: what a run uses for an empty cell.
 //
-// The complete list of "we put something else there", read from the sidecars.
-// A hand-written list of substitutions is a promise that decays: the whole
-// point of `declared-fallback` (I6) is that a fallback absent from the contract
-// may not exist in code, and the corollary is that this page can be complete by
-// construction rather than by diligence.
+// The list per file is generated from the data contract's `substitutions` blocks, the
+// same declarations the reference pages print. The two short tables at the top are the
+// ones a planner meets; the policy numbers in them are read from the policy schema.
 
-import { PageTitle, Section, P, Key, Callout, Prose, Term, DocLink, Provenance } from "@/components/docs/prose";
-import { Badge } from "@/components/ui/badge";
+import {
+  DocPageTitle, Section, P, Callout, Defs, Prose, DocTable, DocLink, RelatedCards, Term,
+} from "@/components/docs/prose";
 import { REFERENCE_TABLES } from "@/components/docs/generated/reference.generated";
+import { ALL_PAGES } from "@/components/docs/registry";
+import { typed } from "@/components/docs/tableFacts";
+import { DEFAULT_BUNDLE } from "@/lib/policies/schemas";
 
-type Row = {
-  table: string;
-  name: string;
-  when: string;
-  value: string;
-  provenance: string | null;
-  visibleAs: string | null;
-};
-
-function substitutions(): Row[] {
-  const out: Row[] = [];
-  for (const t of REFERENCE_TABLES) {
-    for (const c of t.columns) {
-      for (const s of c.substitutions) {
-        out.push({
-          table: t.table,
-          name: c.csvHeader ?? c.name,
-          when: s.when,
-          value: s.value,
-          provenance: s.provenance,
-          visibleAs: s.visibleAs,
-        });
-      }
-    }
-  }
-  return out;
+/** Every file with an empty-cell rule, in the manual's order of the files. */
+function files() {
+  return ALL_PAGES.filter((p) => p.section === 3 && p.table)
+    .map((page) => {
+      const table = REFERENCE_TABLES.find((t) => t.table === page.table);
+      return { page, columns: table ? typed(table).filter((c) => c.substitutions.length > 0) : [] };
+    })
+    .filter((f) => f.columns.length > 0);
 }
 
+/** A contract clause as the end of a sentence. */
+const stop = (text: string) => (/[.!?]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
+
 export default function WhenAValueIsMissing() {
-  const rows = substitutions();
-  const byProvenance = [...new Set(rows.map((r) => r.provenance ?? "unmarked"))].sort();
-  const invisible = rows.filter((r) => !r.visibleAs);
+  const { inventory, fulfillment, production } = DEFAULT_BUNDLE;
+  const line = (production.capacity_units_per_day * 7 * production.utilization_cap_pct) / 100;
 
   return (
     <>
-      <PageTitle lead="Every substitution the system will make, what it puts there, and where you can see it happen.">
-        When a value is missing
-      </PageTitle>
+      <DocPageTitle slug="when-a-value-is-missing" />
 
-      <Section id="the-rule" title="The rule behind this list">
-        <Key>
-          A substitution that is not on this page does not exist in the software. The list is
-          generated from the same declarations the code reads, so it cannot be incomplete by
-          oversight.
-        </Key>
-        <P>
-          {rows.length} substitutions across {new Set(rows.map((r) => r.table)).size} tables. Each
-          says what triggers it, what goes in, and how it is marked when you look at the value.
-        </P>
-        <P>
-          A substitution is not an error. Most of them are the answer you would have given: the
-          price you actually pay across your own inbound lanes, the demand your own outbound lanes
-          imply. What matters is
-          that you can tell one from a number you supplied — which is what{" "}
-          <DocLink to="where-a-number-came-from">the provenance marks</DocLink> are for.
-        </P>
-      </Section>
-
-      {invisible.length > 0 && (
-        <Callout tone="limit" title={`${invisible.length} of them do not say where you would see them`}>
+      <Section id="the-rule" title="The ones you will meet most">
+        <DocTable
+          caption="An empty cell in a file."
+          head={["Empty", "The run uses"]}
+          rows={[
+            [<Term key="a">capacity_per_week</Term>, "No limit: this supplier can always send everything"],
+            [<Term key="b">production_capacity</Term>, `${line.toLocaleString("en-US")} units a week, the capacity of a standard line`],
+            [<Term key="c">cost</Term>, "The average price you pay in the inbound file"],
+            [<Term key="d">unit_price, inbound</Term>, "1.0, so this supplier looks almost free"],
+            [<Term key="e">sell_price</Term>, "The average price in the outbound file"],
+            [<Term key="f">demand_mean</Term>, "The volumes in the outbound file, added up per week"],
+            [<Term key="g">demand_cv</Term>, "0.3: the demand varies by about 30%. The check before a run warns you"],
+            [<Term key="h">initial_on_hand</Term>, "A comfortable stock, as if the plant had been running for a while"],
+            [<Term key="i">moq</Term>, "No minimum order"],
+          ]}
+        />
+        <DocTable
+          caption="A policy nobody has set."
+          head={["Policy", "The run uses"]}
+          rows={[
+            ["Policy type", "Min-max"],
+            ["Coverage \u03BA", `${inventory.coverage_weeks} weeks`],
+            ["Safety stock", `${inventory.safety_stock_days} days`],
+            ["Holding cost", `${inventory.holding_cost_pct * 100}% of the material's cost per year`],
+            [
+              "Backorder",
+              `${fulfillment.backorder_allowed ? "On" : "Off"}: customers wait up to ${fulfillment.max_backorder_days} days, at a cost of ${fulfillment.backorder_cost_per_day.toFixed(2)} per unit and day`,
+            ],
+            ["Priority of a customer", "1 for everyone"],
+            ["Prod. lead time", "0 weeks: finished in the week it starts"],
+          ]}
+        />
+        <Callout tone="warning" title="Two of them make a chain look stronger than it is">
           <p>
-            The contract records what these substitutions do and not where the substitution becomes
-            visible. In practice most are marked in the grid like any other; what is missing is the
-            declaration, so this page cannot promise it for them. They are the rows below with no
-            “you see it here” line.
+            An empty supplier capacity and an empty production capacity are generous. If you do not know the real
+            number, type a careful estimate. Otherwise a run finds no shortage that has to do with capacity.
           </p>
         </Callout>
-      )}
+      </Section>
 
-      {byProvenance.map((p) => {
-        const group = rows.filter((r) => (r.provenance ?? "unmarked") === p);
-        return (
-          <Section key={p} id={`marked-${p}`} title={`Marked ${p} — ${group.length}`}>
-            <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-              {group.map((r, i) => (
-                <div key={i} id={`${r.table}.${r.name}.${i}`} className="scroll-mt-20 p-4">
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="font-mono text-[13px] font-semibold text-foreground">{r.name}</span>
-                    <Badge variant="outline" className="font-mono text-[10px]">
-                      {r.table}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                    <span className="text-foreground">When</span> <Prose text={r.when} /> →{" "}
-                    <Prose text={r.value} />
-                  </p>
-                  {r.visibleAs && (
-                    <p className="mt-0.5 text-[12px] text-muted-foreground">
-                      <span className="text-foreground">You see it here:</span>{" "}
-                      <Prose text={r.visibleAs} />
-                    </p>
-                  )}
-                </div>
-              ))}
-            </div>
-          </Section>
-        );
-      })}
-
-      <Section id="related" title="Related">
+      <Section id="where-you-see-it" title="Where you see that a value was filled in">
         <P>
-          <DocLink to="where-a-number-came-from">Where a number came from</DocLink> ·{" "}
-          <DocLink to="verify-your-inputs">Verify your inputs</DocLink> ·{" "}
-          <DocLink to="all-tables">All tables</DocLink>, where each substitution sits beside its
-          column ·{" "}
-          <DocLink to="known-limits">Known limits</DocLink>
+          In the grid, by a coloured dot: <DocLink to="where-a-number-came-from">Where a number came from</DocLink>.
+          Before a run, in the list of findings: <DocLink to="verify-your-inputs">Verify your inputs</DocLink>.
+          After a run, in the <strong>Engine mapping report</strong> of the{" "}
+          <DocLink to="simulation-lab">Simulation Lab</DocLink>.
+        </P>
+        <P>
+          Below is the full list, file by file. It is made from the same declarations the software checks itself
+          against.
         </P>
       </Section>
 
-      <Provenance from="every substitutions block in the data contract" />
+      {files().map(({ page, columns }) => (
+        <Section key={page.slug} id={`file-${page.table}`} title={page.title}>
+          <Defs
+            items={columns.map((c) => ({
+              term: <Term>{c.csvHeader ?? c.name}</Term>,
+              def: c.substitutions.map((rule, i) => (
+                <p key={i} id={`${page.table}.${c.name}.${i}`} className="scroll-mt-20 [&+&]:mt-2">
+                  <span className="text-foreground">
+                    {rule.when === "blank" ? "Empty" : <>When <Prose text={rule.when} /></>}:
+                  </span>{" "}
+                  <Prose text={stop(rule.value)} />
+                  {rule.visibleAs && (
+                    <>
+                      {" "}You see it in <Prose text={stop(rule.visibleAs)} />
+                    </>
+                  )}
+                </p>
+              )),
+            }))}
+          />
+          <P>
+            All columns of this file: <DocLink to={page.slug}>{page.title}</DocLink>.
+          </P>
+        </Section>
+      ))}
+
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["verify-your-inputs", "where-a-number-came-from"]} />
+      </Section>
     </>
   );
 }

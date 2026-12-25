@@ -1,54 +1,39 @@
-// §6.3 section 5 — the policy catalog. Marked G*.
-//
-// The whole catalog is read from the engine registry. §6.6 is explicit that the
-// policy catalogue must NOT be mined from the archived manual — "already in
-// registry.generated.json and rendered by gen_docs.py, which is precisely why
-// the hand copy drifted". This page renders the export.
+// Policies: the catalog. Which policies exist and whether they are implemented is the
+// engine's registry export; what each one does in plain words, and where it is on screen,
+// is `policyText.tsx`, which a test holds complete.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, Provenance } from "@/components/docs/prose";
+import {
+  DocPageTitle, Section, P, Details, DocTable, RelatedCards, Term, DocLink,
+} from "@/components/docs/prose";
 import { Badge } from "@/components/ui/badge";
+import { CATALOG_TEXT } from "@/components/docs/policyText";
 import { policyCatalog, engineVersion, type RegistryPolicy } from "@/lib/policies/registryAccess";
 
-/** §4.2's prefixes, as the catalog references themselves spell them. */
 const STAGE_TITLE: Record<string, string> = {
-  supplier: "Supplier",
-  plant: "Plant",
+  supplier: "Suppliers",
+  plant: "Materials and production",
   transport: "Transport",
-  customer: "Customer",
-  cross: "Cross-cutting",
+  customer: "Customers",
+  cross: "Several stages at once",
 };
 
+const isLive = (p: RegistryPolicy) => p.status === "implemented";
+
 function PolicyCard({ p }: { p: RegistryPolicy }) {
-  const params = Object.keys(p.params_schema?.properties ?? {});
+  const text = CATALOG_TEXT[p.id];
   return (
-    <div id={p.id} className="scroll-mt-20 rounded-sm border border-border bg-card p-4 shadow-xs">
+    <div id={p.id} className="scroll-mt-20 rounded-lg border border-border px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        {p.catalog_ref && (
-          <span className="font-mono text-[11px] font-semibold text-foreground">{p.catalog_ref}</span>
-        )}
-        <span className="text-sm font-semibold text-foreground">
-          {p.id.replace(/_/g, " ")}
-        </span>
-        <Badge variant={p.status === "implemented" ? "secondary" : "outline"} className="text-[10px]">
+        <h3 className="text-[14px] font-semibold text-foreground">{text?.title ?? p.id.replace(/_/g, " ")}</h3>
+        <Badge variant={isLive(p) ? "secondary" : "outline"} className="text-[10px]">
           {p.status}
         </Badge>
       </div>
-      {p.summary && (
-        <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">{p.summary}</p>
-      )}
-      {params.length > 0 && (
-        <p className="mt-1.5 text-[12px] text-muted-foreground">
-          {params.length} parameter{params.length === 1 ? "" : "s"}:{" "}
-          {params.map((f, i) => (
-            <span key={f}>
-              {i > 0 && ", "}
-              <Term>{f}</Term>
-            </span>
-          ))}
+      <p className="mt-1 max-w-[68ch] text-[13.5px] leading-[1.6] text-gray-600">{text?.what ?? p.summary}</p>
+      {text?.where && (
+        <p className="mt-1 max-w-[68ch] text-[13.5px] leading-[1.6] text-gray-600">
+          <span className="font-medium text-foreground">Where you set it:</span> {text.where}
         </p>
-      )}
-      {p.milestone && (
-        <p className="mt-1.5 text-[12px] text-muted-foreground">Milestone: {p.milestone}</p>
       )}
     </div>
   );
@@ -56,58 +41,60 @@ function PolicyCard({ p }: { p: RegistryPolicy }) {
 
 export default function PolicyCatalog() {
   const all = policyCatalog();
-  const stages = [...new Set(all.map((p) => p.stage))];
-  const implemented = all.filter((p) => p.status === "implemented").length;
+  const stages = [...new Set(all.map((p) => p.stage))].sort(
+    (a, b) => Object.keys(STAGE_TITLE).indexOf(a) - Object.keys(STAGE_TITLE).indexOf(b),
+  );
+  const live = all.filter(isLive);
+  const onScreen = live.filter((p) => !CATALOG_TEXT[p.id]?.noControl).length;
 
   return (
     <>
-      <PageTitle lead="Every policy the engine knows about, whether or not it is built yet.">
-        The policy catalog
-      </PageTitle>
+      <DocPageTitle slug="policy-catalog" />
 
       <Section id="how-to-read-this" title="How to read this page">
-        <Key>
-          {all.length} policies, of which {implemented} are implemented and {all.length - implemented}{" "}
-          are planned. Engine <Term>{engineVersion()}</Term>.
-        </Key>
         <P>
-          A <em>planned</em> policy is in the catalog and not in the engine. It is listed rather than
-          hidden so that the answer to “does this tool model X” is a fact you can read rather than a
-          silence you have to interpret. Nothing on this page is a roadmap commitment; it is the
-          state of the engine's own declaration.
+          The catalog has {all.length} policies. {live.length} are <strong>implemented</strong>: the simulation can
+          do them, and you can set {onScreen} of them on a screen. The card says where. The other{" "}
+          {all.length - live.length} are <strong>planned</strong>: a run cannot do them yet. They are listed so that
+          you can see what a result does not cover. There is no date for them.
         </P>
-        <Callout title="This page is generated, and that is the point">
-          <p>
-            The archived manual carried a hand-copied policy catalogue, and it drifted from the
-            engine within a quarter. This one is read from the engine's export, so a policy that is
-            added, implemented or renamed changes here with no one editing a page.
-          </p>
-        </Callout>
+        <P>
+          Several policies are responses to a disruption, and you switch them on in the Simulation Lab.{" "}
+          <DocLink to="recovery-playbooks">Recovery playbooks</DocLink> explains each one.
+        </P>
       </Section>
 
-      {stages.map((s) => {
-        const rows = all.filter((p) => p.stage === s);
-        return (
-          <Section key={s} id={`stage-${s}`} title={`${STAGE_TITLE[s] ?? s} — ${rows.length}`}>
-            <div className="space-y-3">
-              {rows.map((p) => (
+      {stages.map((s) => (
+        <Section key={s} id={`stage-${s}`} title={STAGE_TITLE[s] ?? s}>
+          <div className="space-y-3">
+            {all
+              .filter((p) => p.stage === s)
+              .sort((a, b) => Number(isLive(b)) - Number(isLive(a)))
+              .map((p) => (
                 <PolicyCard key={p.id} p={p} />
               ))}
-            </div>
-          </Section>
-        );
-      })}
+          </div>
+        </Section>
+      ))}
 
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="policy-types">Policy types</DocLink> ·{" "}
-          <DocLink to="how-policies-work">How policies work</DocLink> ·{" "}
-          <DocLink to="disruptions">Disruptions</DocLink> ·{" "}
-          <DocLink to="recovery-playbooks">Recovery playbooks</DocLink>
-        </P>
+      <Section id="stored-names" title="For technical readers">
+        <Details title="The catalog numbers and stored names">
+          <DocTable
+            caption={`Engine ${engineVersion()}. The number is the one used in the design documents and in papers.`}
+            head={["Number", "Policy", "Stored as", "Parameters"]}
+            rows={all.map((p) => [
+              p.catalog_ref,
+              CATALOG_TEXT[p.id]?.title ?? p.id,
+              <Term key={p.id}>{p.id}</Term>,
+              Object.keys(p.params_schema?.properties ?? {}).join(", ") || "\u2014",
+            ])}
+          />
+        </Details>
       </Section>
 
-      <Provenance from="the engine registry export (registry.generated.json)" />
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["policy-types", "recovery-playbooks"]} />
+      </Section>
     </>
   );
 }

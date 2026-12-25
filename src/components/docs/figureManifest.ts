@@ -120,35 +120,34 @@ export const FIGURE_SLOTS: FigureSlot[] = [
 
   // ── 5 · Policies ────────────────────────────────────────────────────────
   {
-    id: "resolution-order", page: "how-policies-work", file: "resolution-order.svg",
-    title: "Two fields, different resolution paths",
-    alt: "Illustration: Material cost · M-BOARD: Saved override 25 replaces master 20 Removing it returns to the next source.. MTS finished-goods target: Explicit S is used as the target Missing S can trigger a derived target.. Check before running: A draft cell is not a saved run input Inspect the field chain and conversion notes.",
-    caption: "Illustration. These examples are not a universal precedence ladder.",
-    shows: "Illustration: Material cost · M-BOARD: Saved override 25 replaces master 20 Removing it returns to the next source.. MTS finished-goods target: Explicit S is used as the target Missing S can trigger a derived target.. Check before running: A draft cell is not a saved run input Inspect the field chain and conversion notes.",
+    id: "resolution-order",
+    page: "how-policies-work",
+    file: "resolution-order.svg",
+    title: "The first value from the top counts",
+    alt:
+      "The cost of a control board in two cases, with four places it can come from, in order: typed on " +
+      "this page, your file, worked out from other files, standard value. When you typed 25, the run " +
+      "uses 25 and the 20 in the file stays as it is. When you typed nothing, the run uses the 20 " +
+      "from the file.",
+    caption: "Two cases for the same cell. The values further down stay where they are; the run just does not use them.",
+    shows:
+      "The order in which a cell finds its value, on one real cell: the cost of M-BOARD, with 25 typed and " +
+      "with nothing typed. The order is the one the engine's mapping uses for a material's cost.",
   },
   {
     id: "provenance-dots",
     page: "where-a-number-came-from",
     file: "provenance-dots.svg",
-    title: "The marks, on a real grid",
+    title: "Seven cells and their dots",
     alt:
-      "A DRAWN close-up of six policy-grid cells, each carrying a different provenance mark, " +
-      "with the meaning of each written beside it. Two dots stand for more than one state — " +
-      "teal for both project data and item master, amber for all three of derived, suggested " +
-      "and the declared meaning of empty — and the sixth cell, a bundle default, carries no " +
-      "mark at all.",
-    caption:
-      "The dot colours are the grid's own. Five marks cover eight states, and the ninth — a " +
-      "bundle default — has no mark and no legend entry, so it looks exactly like a plain cell.",
+      "Seven grid cells, each with a dot in the upper right corner. Teal: from your file. Black: you " +
+      "typed it, not saved yet. Purple: you typed it and saved it. Amber on a number: worked out from " +
+      "your other files. Amber on the sign for infinity: empty, and empty means no limit. Red: an " +
+      "average of other rows, check it. Light grey: nobody set it, the standard value.",
+    caption: "Drawn larger than on screen. There, the dot is as small as a full stop.",
     shows:
-      "A value from data, a derived fallback, a saved override, an imputed average, the " +
-      "declared meaning of an empty cell, and an UNMARKED bundle default — the last is the gap " +
-      "this page has to make visible. **It is a SCHEMATIC and says so (F5): this package could " +
-      "not produce a capture of a real project, and a drawn grid presented as a screenshot is " +
-      "a fabricated record.** Supersede it with a real capture when one exists. Take the dot " +
-      "COLOURS from PROVENANCE in policyGridUi.tsx — they are fixed product hexes rather than " +
-      "theme tokens, because there the colour IS the mark — and take the shares from the " +
-      "grid's own ProvenanceLegend, which already declares them.",
+      "Where the dot sits in a cell and what each colour looks like beside a number. The colours come from " +
+      "PROVENANCE in policyGridUi.tsx; they are fixed values, because here the colour is the information.",
   },
 
   // ── 7 · Experiments & scenarios ─────────────────────────────────────────
@@ -239,21 +238,18 @@ export const FIGURE_SLOTS: FigureSlot[] = [
     id: "inventory-policies",
     page: "policy-types",
     file: "inventory-policies.svg",
-    title: "Four rules, one demand",
+    title: "The same boards under five rules",
     alt:
-      "Four small inventory-over-time charts on the same demand and the same axis — min-max, " +
-      "base stock, (R, Q) and periodic review — each labelled with the parameters that type " +
-      "uses. Four of the six parameters are marked as stored but never read by the engine.",
+      "Five small bar charts of the control boards in stock at the end of twelve weeks, one per rule. " +
+      "Min-max orders 300 every third week and has 150 in stock on average. Base stock orders 100 " +
+      "every week and has 300. (R, Q) orders 350 every third or fourth week and has 177. Periodic " +
+      "review orders 300 every third week and has 149. MRP orders 100 every week and has 100.",
     caption:
-      "The shapes are what you are choosing between. The marks are which of the numbers you " +
-      "type actually reach the simulation — and on three of the four types, none of the " +
-      "sizing parameters do.",
+      "Run weeks 12 to 23 of the example project, without a disruption. An order of 300 arrives in two " +
+      "halves, because the supplier can send 150 a week.",
     shows:
-      "The four types side by side on ONE demand sequence so the shapes compare, each marked " +
-      "with the parameters that type uses — read from INVENTORY_TYPES, which is the grid's " +
-      "own library. And the half the page's prose already carries: which of those parameters " +
-      "the strategic engine consults, read from CHAINS rather than restated here — s, S, Q, " +
-      "κ and T all reach it per material from a Supplier-stage row.",
+      "One engine run per rule on identical data, weekly stock as bars and the orders as numbers, so that " +
+      "the difference between the rules can be seen. The values are the run's own series.",
   },
 
   // ── 7 · Experiments & scenarios (WP 5.2k) ───────────────────────────────

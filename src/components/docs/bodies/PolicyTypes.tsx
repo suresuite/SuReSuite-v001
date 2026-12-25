@@ -1,165 +1,125 @@
-// §6.3 section 5 — Policy types. Marked G* : generated from the engine registry.
-//
-// Every type, every parameter, every unit, range, default and enum below comes
-// from `registryPolicyTypes.ts`, which reads `registry.generated.json` — the
-// engine's own export. §3 and blueprint §6.2 make that the single source of
-// truth for policy schemas, and hand-writing a parallel one is exactly what the
-// archived manual did (§6.1 (b)).
+// Policies: the ordering rules. Which rules exist and what they are called comes from the
+// engine's registry; the sentences are in `policyText.tsx`, which a test holds complete.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, Provenance } from "@/components/docs/prose";
-import { Badge } from "@/components/ui/badge";
-import { policyCategories, type RegistryParam } from "@/lib/policies/registryPolicyTypes";
-import { chainFor } from "@/components/docs/stageFacts";
+import {
+  DocPageTitle, Section, P, Bullets, Callout, Defs, DocTable, DocLink, AppLink, RelatedCards, Details,
+} from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
-
-function Param({ p }: { p: RegistryParam }) {
-  return (
-    <div className="border-t border-border py-2 first:border-t-0">
-      <div className="flex flex-wrap items-baseline gap-2">
-        <span className="text-[13px] font-medium text-foreground">{p.label}</span>
-        <span className="font-mono text-[11px] text-muted-foreground">{p.field}</span>
-        {p.unit && p.unit !== "-" && (
-          <span className="text-[11px] text-muted-foreground">in {p.unit}</span>
-        )}
-      </div>
-      <p className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">
-        {p.notes ?? (p.enum ? `One of: ${p.enum.join(", ")}.` : `A ${p.type}.`)}
-      </p>
-      <p className="mt-0.5 text-[12px] text-muted-foreground">
-        <span className="text-foreground">If you leave it blank:</span>{" "}
-        {p.default === undefined ? (
-          <span className="text-destructive">not declared in the registry.</span>
-        ) : (
-          <>
-            <Term>{String(p.default)}</Term>, the registry's declared default
-          </>
-        )}
-        {(p.min !== undefined || p.max !== undefined) && (
-          <>
-            {" "}
-            · accepted range {p.min ?? "−∞"} to {p.max ?? "∞"}
-          </>
-        )}
-      </p>
-    </div>
-  );
-}
+import { POLICY_TYPE_TEXT } from "@/components/docs/policyText";
+import { policyCategories } from "@/lib/policies/registryPolicyTypes";
 
 export default function PolicyTypes() {
-  const categories = policyCategories();
-  // The two fields whose chains break in the inventory family. Named by the
-  // derivation, not by this page — if either is ever wired, the warning below
-  // disappears on its own.
-  const rop = chainFor("plant", "reorder_point");
-  const oup = chainFor("plant", "order_up_to");
+  const types = policyCategories()
+    .flatMap((c) => c.types)
+    .filter((t) => POLICY_TYPE_TEXT[t.value]);
 
   return (
     <>
-      <PageTitle lead="Min-max, base stock, (R, Q), periodic review and MRP — and which parameters each one actually uses.">
-        Policy types
-      </PageTitle>
+      <DocPageTitle slug="policy-types" />
 
-      <Section id="what-a-type-is" title="What a policy type is">
+      <Section id="what-a-type-is" title="Which rule to choose">
         <P>
-          A replenishment policy answers two questions: <em>when do we order</em>, and{" "}
-          <em>how much</em>. Different types answer them differently, and each one needs a different
-          set of numbers from you. Choosing the type is what decides which parameters appear.
+          You choose the rule for each material on <AppLink to="/policies">Policies</AppLink> ›{" "}
+          <strong>1 Supplier</strong>, in the column <strong>Policy type</strong>. Every new project starts with
+          Min-max, and that is a good choice for most materials. Change it only where you really order in
+          another way.
         </P>
-        <Key>
-          The types, their parameters and every default below are read from the engine's own export.
-          If the engine gains a parameter, it appears here without anyone editing this page.
-        </Key>
+        <DocTable
+          head={["How you order", "Policy type"]}
+          rows={types.map((t) => [
+            POLICY_TYPE_TEXT[t.value].chooseWhen,
+            <DocLink key={t.value} to={`policy-types#type-${t.value}`}>{t.label}</DocLink>,
+          ])}
+        />
+      </Section>
+
+      <Section id="inventory" title="What all rules have in common">
+        <Bullets
+          items={[
+            <>
+              The order goes to the material&apos;s main supplier, the one with <strong>Primary</strong> switched
+              on.
+            </>,
+            <>
+              An order is at least the <strong>MOQ</strong>. If 40 are missing and the MOQ is 250, the run orders
+              250.
+            </>,
+            <>
+              Goods on the way count as if they were in stock. So the run does not order the same need twice.
+            </>,
+            <>
+              The supplier&apos;s <strong>Capacity</strong> limits what leaves each week. An order of 300 from a
+              supplier who can send 150 a week arrives in two halves.
+            </>,
+          ]}
+        />
+      </Section>
+
+      {types.map((t) => {
+        const text = POLICY_TYPE_TEXT[t.value];
+        return (
+          <Section key={t.value} id={`type-${t.value}`} title={t.label}>
+            <Defs
+              items={[
+                { term: "When and how much", def: text.orders },
+                { term: "What you type", def: text.type },
+                { term: "Be careful", def: text.careful },
+              ]}
+            />
+          </Section>
+        );
+      })}
+
+      <Section id="side-by-side" title="The five rules side by side">
+        <P>
+          The boards of the example project under each rule. Nothing else differs: 100 boards a week, one week of
+          lead time, κ 2 and no safety stock.
+        </P>
         <DocFigure id="inventory-policies" />
-      </Section>
-
-      {categories.map((cat) => (
-        <Section key={cat.key} id={cat.key} title={cat.label}>
-          {cat.types[0]?.summary && <P>{cat.types[0].summary}</P>}
-          <div className="space-y-4">
-            {cat.types.map((t) => (
-              <div key={t.value} id={`type-${t.value}`} className="scroll-mt-20 rounded-sm border border-border bg-card p-4 shadow-xs">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-foreground">{t.label}</span>
-                  <Badge variant={t.status === "implemented" ? "secondary" : "outline"} className="text-[10px]">
-                    {t.status}
-                  </Badge>
-                  <span className="font-mono text-[11px] text-muted-foreground">
-                    {cat.discriminator} = {t.value}
-                  </span>
-                </div>
-                <div className="mt-3">
-                  <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                    Parameters this type uses
-                  </div>
-                  {[...t.headline, ...t.rest].map((p) => (
-                    <Param key={p.field} p={p} />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </Section>
-      ))}
-
-      <Section id="mrp" title="MRP — ordering from the plan">
-        <P>
-          The four reorder-point types order from <em>consumption</em>: when stock runs down, refill
-          it. <Term>MRP</Term> orders from the <em>plan</em>. Each week it looks at what the plant
-          will build over the material's lead time — planned production, which comes from your
-          customer demand — multiplies it out through the BOM, and orders the difference between that
-          need and what is already on hand or on the way:
-        </P>
-        <P>
-          order = need over the next lead time + safety stock − on hand − on the way, rounded up to
-          the MOQ when it is positive, sent to the material's primary supplier.
-        </P>
-        <P>
-          It has no level of its own to type. Its buffer is the row's safety-stock days, counted
-          once. A demand step that is in your forecast is ordered for before it arrives; one that
-          nobody forecast is caught only by what is on hand — the plan never reads demand that has
-          not happened. MRP and reorder-point materials can sit in one project, and an inspection run
-          shows each MRP material's record week by week: need, on hand, on the way, net and order.
-        </P>
-      </Section>
-
-      {(rop?.breaks.length || oup?.breaks.length) && (
-        <Callout tone="limit" title="Two of these parameters do not change a run">
+        <DocTable
+          caption="Delivered on time, in normal times and in the disruption of the tutorial."
+          head={["Policy type", "Boards in stock, average", "Normal times", "Disruption"]}
+          rows={[
+            ["Min-max", "150", "100%", "95.96%"],
+            ["Base stock", "300", "100%", "98.46%"],
+            ["(R, Q), Q 350", "177", "100%", "94.62%"],
+            ["Periodic review, T 3", "149", "100%", "95.58%"],
+            ["MRP", "100", "100%", "94.62%"],
+          ]}
+        />
+        <Callout tone="note" title="The stock protects you, not the name of the rule">
           <p>
-            The grid accepts them, stores them, versions them and hashes them into the policy
-            fingerprint. The simulation does not consult them.
-          </p>
-          {rop?.breaks.length ? (
-            <p>
-              <Term>reorder_point</Term> — the engine computes the reorder point itself from the
-              average lead time, the average demand and the safety stock. Whatever you type here is
-              replaced before the run starts.
-            </p>
-          ) : null}
-          {oup?.breaks.length ? (
-            <p>
-              <Term>order_up_to</Term> — read only by the older simulation engine, which is frozen.
-              The strategic engine replaces it with a coverage-based target.
-            </p>
-          ) : null}
-          <p>
-            Both stay on screen rather than being hidden, because a parameter that silently
-            disappears is harder to reason about than one that is labelled. Their full path, with a
-            file and line, is on{" "}
-            <DocLink to="plant-stage">Plant stage</DocLink> and{" "}
-            <DocLink to="supplier-stage">Supplier stage</DocLink>.
+            Base stock comes out best here because it holds twice as many boards. Small differences depend on
+            luck: if the same disruption starts one week later, Min-max delivers 94.62% instead of 95.96%. To
+            compare two rules fairly, give both about the same average stock.
           </p>
         </Callout>
-      )}
-
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="policy-catalog">The policy catalog</DocLink> ·{" "}
-          <DocLink to="how-policies-work">How policies work</DocLink> ·{" "}
-          <DocLink to="plant-stage">Plant stage</DocLink>
-        </P>
       </Section>
 
-      <Provenance from="the engine registry export (registry.generated.json) and the frontend schemas for the fields it does not declare" />
+      <Section id="mrp" title="More about MRP">
+        <P>
+          MRP reads the production plan, and the plan reads your forecast or your average demand. So it orders
+          for a peak before the peak arrives, if the peak is in your forecast. It never sees the random demand of
+          later weeks. <DocLink to="how-planning-works#worked-example">How planning works</DocLink> goes through
+          one order step by step.
+        </P>
+        <P>
+          You can mix: some materials on MRP and the others on a stock level. An inspection run shows what MRP
+          saw every week; <DocLink to="per-item-time-series">Per-item time series</DocLink> explains how to open
+          it.
+        </P>
+        <Details title="The formula">
+          <p>
+            Order = need until a new order can arrive + safety stock − in stock − on the way. If the result is
+            above zero, it is raised to the MOQ. The need is the planned production of those weeks times the
+            quantity in the BOM.
+          </p>
+        </Details>
+      </Section>
+
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["supplier-stage", "how-planning-works"]} />
+      </Section>
     </>
   );
 }

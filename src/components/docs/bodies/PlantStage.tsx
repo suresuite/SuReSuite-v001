@@ -1,101 +1,140 @@
-// §6.3 section 5 — the plant stage.
+// Policies: the Focal plant stage. The columns come from the grid itself (`stageRef.tsx`), the
+// sentences from `stageText.tsx`; this file holds what is true of the stage as a whole.
 
-import { PageTitle, Section, P, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
-import { StageColumns, StageSummary } from "@/components/docs/stageRef";
-import { getStage } from "@/lib/policies/stages";
+import {
+  DocPageTitle, Section, P, Callout, DocTable, QA, DocLink, AppLink, RelatedCards, Term,
+} from "@/components/docs/prose";
+import { StageColumnSections, StageNames } from "@/components/docs/stageRef";
 
 export default function PlantStage() {
-  const stage = getStage("plant");
-
   return (
     <>
-      <PageTitle lead={stage.role}>Plant stage</PageTitle>
+      <DocPageTitle slug="plant-stage" />
 
-      <Section id="the-grain" title="One row per product">
+      <Section id="the-grain" title="What you see">
         <P>
-          What the plant can make, what it costs to make it, and — where the product is made to
-          stock — how much finished inventory to keep. The rows come from your{" "}
-          <DocLink to="products">Products</DocLink> master and the{" "}
-          <DocLink to="outbound-logistics">outbound lanes</DocLink> that name a product.
+          On <AppLink to="/policies">Policies</AppLink>, click <strong>2 Focal plant</strong>. Each row is one
+          finished product. The example project has one: <Term>P-CONTROL</Term>, made at the plant{" "}
+          <Term>Assembly</Term>. A project has exactly one plant, the one you named when you created it.
         </P>
         <P>
-          Each row's <Term>FG inventory</Term> switch — the product's <Term>fulfillment_mode</Term> —
-          decides how much of this stage applies to it. A make-to-order product holds no finished
-          goods, so its row shows no FG policy at all. For a make-to-stock product the FG inventory
-          band reads like the Supplier stage's inventory band: the FG policy is the policy type, and
-          one <Term>Replenishment parameters</Term> cell holds only the levels that policy reads —
-          S for base-stock, s and S for min-max, D for days of cover — then the opening stock. They
-          decide how much to build: planned
-          production is the policy's requirement plus any backlog, capped at capacity. How much
-          finished stock to keep is said once, on the row: an empty S is one week of the projected
-          demand, and a typed S is used as typed. Demand is not set here: it is set per row on the{" "}
-          <DocLink to="customer-stage">Customer stage</DocLink>, and a row with no demand of its own
-          inherits the product's mean from the item master, then the outbound volume.
+          The cell to check first is <strong>Prod. capacity</strong>. If it is empty, the run uses a number
+          so high that the plant never holds anything back, and your results look better than your plant.
         </P>
-        <StageSummary stage="plant" />
+        <Callout tone="note" title="Sub-assemblies are not planned">
+          <p>
+            The simulation plans one production step. If one of your products is also a part of another
+            product, the run leaves it out as a product of its own and says so in the Engine mapping report.
+            More on this in <DocLink to="known-limits#model-limits">Known limits</DocLink>.
+          </p>
+        </Callout>
       </Section>
 
-      <Section id="columns" title="Every column">
-        <StageColumns
-          stage="plant"
-          notes={{
-            prod_lead_time_weeks: (
-              <>
-                How many weeks a product takes to make: what the plant starts in a week is finished
-                that many weeks later. Materials are used when production starts, the plan starts
-                each batch that many weeks ahead of the demand it serves, and the units in between
-                are work in progress (shown in inspection runs, charged no holding cost). Empty is 0
-                — finished in the week it starts. Choose a shape beside it to make it vary, exactly
-                as on the Supplier stage; a triangular or uniform product plans on the mean of its
-                bounds.
-              </>
-            ),
-            fulfillment_mode: (
-              <>
-                MTS holds finished-goods inventory and shows the FG columns; MTO builds to order and
-                shows none. Empty follows the product's own value, then the project's model, then
-                MTO — the order the run reads them in.
-              </>
-            ),
-            fg_policy: (
-              <>
-                Make-to-stock products only. <Term>base_stock</Term> builds up to S each week,{" "}
-                <Term>min_max</Term> builds up to S only when the stock left after the week's demand
-                is below s, <Term>days_of_cover</Term> targets D days of the projected demand.
-                Empty is base-stock with the derived target.
-              </>
-            ),
-            fg_base_stock: (
-              <>
-                S, in units. A typed S is the target — the finished-goods safety stock is never added
-                on top of it.
-              </>
-            ),
-            fg_reorder_point: <>s, in units — read by min-max only, and must be below S.</>,
-            fg_cover_days: <>D, in days — read by days of cover only; the target moves with the forecast.</>,
-            fg_initial_on_hand: (
-              <>
-                The finished-goods stock the run starts with; empty starts at the policy target. See{" "}
-                <DocLink to="products">Products</DocLink> for the whole policy.
-              </>
-            ),
-          }}
+      <StageColumnSections
+        stage="plant"
+        intros={{
+          columns: (
+            <P>
+              In the small line under a heading, <strong>master</strong> means that the value starts from
+              your <DocLink to="products">products file</DocLink>.
+            </P>
+          ),
+          "varying-lead-time": (
+            <P>
+              <strong>LT</strong> is short for lead time. Only the numbers the chosen shape needs are on
+              screen. Leave all of this alone if production always takes the same time.
+            </P>
+          ),
+          "finished-goods": (
+            <P>
+              While every product is made to order, only the first column is on screen. The others appear as
+              soon as one product holds stock. A product that is still made to order then shows{" "}
+              <Term>made to order · no FG inventory</Term> in their place.
+            </P>
+          ),
+        }}
+      />
+
+      <Section id="how-much-is-built" title="How much the plant builds">
+        <P>
+          Each week the run works out what is required and builds that, up to Prod. capacity.
+        </P>
+        <DocTable
+          caption="What is required in a week."
+          head={["FG inventory", "Required"]}
+          rows={[
+            ["MTO", "The demand of the week in which the product will be ready, plus orders that still wait"],
+            [
+              <>MTS with <Term>base_stock</Term></>,
+              "What is missing on the shelf up to S, plus orders that still wait",
+            ],
+            [
+              <>MTS with <Term>min_max</Term></>,
+              "The same, but only in a week in which the shelf falls below s",
+            ],
+            [
+              <>MTS with <Term>days_of_cover</Term></>,
+              "What is missing up to D days of expected demand, plus orders that still wait",
+            ],
+          ]}
+        />
+        <P>
+          For the current week the plant knows the real demand. For every later week it plans with your
+          forecast or your average, never with the random demand the run draws later.{" "}
+          <DocLink to="how-planning-works">How planning works</DocLink> follows this from the customer to the
+          supplier.
+        </P>
+      </Section>
+
+      <Section id="what-goes-wrong" title="What goes wrong">
+        <QA
+          items={[
+            {
+              q: <>The page says <Term>1 line use estimated values</Term></>,
+              a: (
+                <>
+                  On this stage you can ignore the red line. It counts a value that has no column here and
+                  that no run reads. Trust the marks in the cells: only a cell with a red mark holds an
+                  estimate.
+                </>
+              ),
+            },
+            {
+              q: "Line capacity is struck through",
+              a: (
+                <>
+                  Prod. capacity holds a number, and that number counts. The two struck-through cells would
+                  only be used if it were empty.
+                </>
+              ),
+            },
+            {
+              q: "Line capacity shows 142.86",
+              a: (
+                <>
+                  This is a fault in the display. The value is 1,000 units a day, and a run uses 1,000. With
+                  an empty Prod. capacity that gives 1,000 × 7 × 85% = 5,950 units a week.
+                </>
+              ),
+            },
+            {
+              q: "The plant never delivers everything",
+              a: (
+                <>
+                  Compare Prod. capacity with the demand per week. A plant that can make less than customers
+                  want falls behind for good, with or without a disruption.
+                </>
+              ),
+            },
+          ]}
         />
       </Section>
 
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="how-policies-work">How policies work</DocLink> ·{" "}
-          <DocLink to="products">Products</DocLink> ·{" "}
-          <DocLink to="materials">Materials</DocLink> ·{" "}
-          <DocLink to="policy-types">Policy types</DocLink>
-        </P>
-        <P>
-          Edited at <AppLink to="/policies">/policies</AppLink>, under <Term>{stage.title}</Term>.
-        </P>
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["customer-stage", "how-planning-works"]} />
       </Section>
 
-      <Provenance from="the grid's own column spec, joined to the derived resolution chains" />
+      <StageNames stage="plant" />
     </>
   );
 }

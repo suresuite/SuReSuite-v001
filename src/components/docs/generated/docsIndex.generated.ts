@@ -982,128 +982,236 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "how-policies-work": {
-    "minutes": 5,
+    "minutes": 6,
     "sections": [
       {
         "id": "what-a-policy-is",
-        "title": "What a policy changes"
+        "title": "What policies decide"
       },
       {
         "id": "precedence",
-        "title": "Where a value comes from"
+        "title": "Which value counts"
+      },
+      {
+        "id": "which-settings-matter",
+        "title": "Which settings to look at first"
       },
       {
         "id": "replenishment",
-        "title": "Replenishment types, briefly"
+        "title": "How materials are ordered"
       },
       {
         "id": "worked-response",
-        "title": "Try it: test a stock buffer"
+        "title": "Try it: does more stock help?"
       },
       {
         "id": "save",
-        "title": "Drafts, versions and Validated Models"
+        "title": "Save your changes, then keep a version"
+      },
+      {
+        "id": "many-rows",
+        "title": "Change many rows at once"
       },
       {
         "id": "what-reaches-the-engine",
-        "title": "Saved isn't the same as simulated"
+        "title": "What a run does not read"
+      },
+      {
+        "id": "next",
+        "title": "Next"
       }
     ]
   },
   "how-planning-works": {
-    "minutes": 3,
+    "minutes": 4,
     "sections": [
       {
         "id": "the-flow",
-        "title": "The flow, end to end"
+        "title": "Four steps, every week"
+      },
+      {
+        "id": "worked-example",
+        "title": "One MRP order, step by step"
+      },
+      {
+        "id": "peak",
+        "title": "What a peak in the forecast does"
       },
       {
         "id": "one-rule",
-        "title": "One rule for the plan and for fulfillment"
+        "title": "Waiting orders and lost orders"
       },
       {
         "id": "where-to-set-it",
-        "title": "Where each setting lives"
+        "title": "Where to set each part"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "supplier-stage": {
-    "minutes": 12,
+    "minutes": 11,
     "sections": [
       {
         "id": "the-grain",
-        "title": "One row per supplier and material"
+        "title": "What you see"
+      },
+      {
+        "id": "what-one-cell-covers",
+        "title": "What one cell covers"
       },
       {
         "id": "columns",
-        "title": "Every column"
+        "title": "Sourcing: who delivers, at what price, how fast"
+      },
+      {
+        "id": "varying-lead-time",
+        "title": "Sourcing: a lead time that varies"
+      },
+      {
+        "id": "inventory",
+        "title": "Inventory: when to order and how much to keep"
+      },
+      {
+        "id": "transport",
+        "title": "Transport: not simulated yet"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "Rows that need you"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
+      },
+      {
+        "id": "stored-names",
+        "title": "For technical readers"
       }
     ]
   },
   "plant-stage": {
-    "minutes": 10,
+    "minutes": 8,
     "sections": [
       {
         "id": "the-grain",
-        "title": "One row per product"
+        "title": "What you see"
       },
       {
         "id": "columns",
-        "title": "Every column"
+        "title": "Production: price, capacity and time"
+      },
+      {
+        "id": "varying-lead-time",
+        "title": "Production: a lead time that varies"
+      },
+      {
+        "id": "finished-goods",
+        "title": "FG inventory: finished goods on the shelf"
+      },
+      {
+        "id": "how-much-is-built",
+        "title": "How much the plant builds"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
+      },
+      {
+        "id": "stored-names",
+        "title": "For technical readers"
       }
     ]
   },
   "customer-stage": {
-    "minutes": 13,
+    "minutes": 9,
     "sections": [
       {
         "id": "the-grain",
-        "title": "One row per customer and product"
+        "title": "What you see"
       },
       {
         "id": "columns",
-        "title": "Every column"
+        "title": "Demand: how much this customer wants"
+      },
+      {
+        "id": "backorders",
+        "title": "Fulfillment: what happens to demand you cannot meet"
+      },
+      {
+        "id": "allocation",
+        "title": "Fulfillment: who is served first"
+      },
+      {
+        "id": "not-simulated",
+        "title": "Fulfillment: two columns a run does not read"
       },
       {
         "id": "where-the-decisions-are",
-        "title": "What is per row, and what is per project"
+        "title": "An example with two customers"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
+      },
+      {
+        "id": "stored-names",
+        "title": "For technical readers"
       }
     ]
   },
   "policy-types": {
-    "minutes": 4,
+    "minutes": 5,
     "sections": [
       {
         "id": "what-a-type-is",
-        "title": "What a policy type is"
+        "title": "Which rule to choose"
       },
       {
         "id": "inventory",
-        "title": "Inventory / replenishment"
+        "title": "What all rules have in common"
+      },
+      {
+        "id": "type-min_max",
+        "title": "Min-max (s, S)"
+      },
+      {
+        "id": "type-base_stock",
+        "title": "Base stock (S)"
+      },
+      {
+        "id": "type-rop",
+        "title": "(R, Q)"
+      },
+      {
+        "id": "type-periodic_review",
+        "title": "Periodic review (T, S)"
+      },
+      {
+        "id": "type-mrp",
+        "title": "MRP (from the plan)"
+      },
+      {
+        "id": "side-by-side",
+        "title": "The five rules side by side"
       },
       {
         "id": "mrp",
-        "title": "MRP — ordering from the plan"
+        "title": "More about MRP"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
@@ -1115,28 +1223,32 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
         "title": "How to read this page"
       },
       {
-        "id": "stage-customer",
-        "title": "Customer — 4"
+        "id": "stage-supplier",
+        "title": "Suppliers"
       },
       {
         "id": "stage-plant",
-        "title": "Plant — 10"
-      },
-      {
-        "id": "stage-supplier",
-        "title": "Supplier — 4"
+        "title": "Materials and production"
       },
       {
         "id": "stage-transport",
-        "title": "Transport — 4"
+        "title": "Transport"
+      },
+      {
+        "id": "stage-customer",
+        "title": "Customers"
       },
       {
         "id": "stage-cross",
-        "title": "Cross-cutting — 2"
+        "title": "Several stages at once"
+      },
+      {
+        "id": "stored-names",
+        "title": "For technical readers"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
@@ -1145,73 +1257,125 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     "sections": [
       {
         "id": "the-promise",
-        "title": "The promise this keeps"
+        "title": "A small dot in the corner of the cell"
       },
       {
         "id": "the-dots",
-        "title": "The marks"
+        "title": "What each colour means"
       },
       {
-        "id": "empty-means-something",
-        "title": "When empty is an answer"
+        "id": "go-back",
+        "title": "Go back to the value from the file"
+      },
+      {
+        "id": "what-a-mark-misses",
+        "title": "Where the screen and the run differ"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "when-a-value-is-missing": {
-    "minutes": 16,
+    "minutes": 12,
     "sections": [
       {
         "id": "the-rule",
-        "title": "The rule behind this list"
+        "title": "The ones you will meet most"
       },
       {
-        "id": "marked-contract",
-        "title": "Marked contract — 2"
+        "id": "where-you-see-it",
+        "title": "Where you see that a value was filled in"
       },
       {
-        "id": "marked-default",
-        "title": "Marked default — 83"
+        "id": "file-inbound_logistics",
+        "title": "Inbound Logistics"
       },
       {
-        "id": "marked-derived",
-        "title": "Marked derived — 19"
+        "id": "file-outbound_logistics",
+        "title": "Outbound Logistics"
+      },
+      {
+        "id": "file-demand_forecasts",
+        "title": "Demand Forecast"
+      },
+      {
+        "id": "file-bom_single_level",
+        "title": "BOM — single level"
+      },
+      {
+        "id": "file-bom_multi_level",
+        "title": "BOM — multi level"
+      },
+      {
+        "id": "file-materials",
+        "title": "Materials"
+      },
+      {
+        "id": "file-products",
+        "title": "Products"
+      },
+      {
+        "id": "file-suppliers",
+        "title": "Suppliers"
+      },
+      {
+        "id": "file-customers",
+        "title": "Customers"
+      },
+      {
+        "id": "file-node_list",
+        "title": "Node List"
+      },
+      {
+        "id": "file-network_nodes",
+        "title": "Deep-Tier Nodes"
+      },
+      {
+        "id": "file-network_edges",
+        "title": "Deep-Tier Edges"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "policy-versions-and-presets": {
-    "minutes": 6,
+    "minutes": 3,
     "sections": [
       {
         "id": "why-version",
-        "title": "Why a policy set is versioned at all"
+        "title": "What a version is"
       },
       {
         "id": "versions",
-        "title": "Versions"
+        "title": "Save a version"
+      },
+      {
+        "id": "going-back",
+        "title": "Go back to an older version"
       },
       {
         "id": "what-a-version-holds",
-        "title": "What a version records beyond the values"
+        "title": "What you can do in the history"
+      },
+      {
+        "id": "compare",
+        "title": "Compare two versions"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "presets",
-        "title": "Presets — 8, and none of them is a set of numbers"
-      },
-      {
-        "id": "applying",
-        "title": "Applying one is a review, not a button"
+        "title": "There are no presets"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },

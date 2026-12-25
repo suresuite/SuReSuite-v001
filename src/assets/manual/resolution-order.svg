@@ -1,17 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 255" aria-hidden="true">
-<text x="12" y="18" font-size="13" fill="hsl(var(--foreground))">Two fields, different resolution paths</text>
-<rect x="8" y="32" width="304" height="54" rx="5" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/>
-<text x="18" y="47" font-size="12" fill="hsl(var(--foreground))">Material cost · M-BOARD</text>
-<text x="18" y="62" font-size="11" fill="hsl(var(--foreground))">Saved override 25 replaces master 20</text>
-<text x="18" y="77" font-size="11" fill="hsl(var(--foreground))">Removing it returns to the next source.</text>
-<path d="M160 84v14m-4-4 4 4 4-4" fill="none" stroke="hsl(var(--muted-foreground))"/>
-<rect x="8" y="101" width="304" height="54" rx="5" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/>
-<text x="18" y="116" font-size="12" fill="hsl(var(--foreground))">MTS finished-goods target</text>
-<text x="18" y="131" font-size="11" fill="hsl(var(--foreground))">Explicit S is used as the target</text>
-<text x="18" y="146" font-size="11" fill="hsl(var(--foreground))">Missing S can trigger a derived target.</text>
-<path d="M160 153v14m-4-4 4 4 4-4" fill="none" stroke="hsl(var(--muted-foreground))"/>
-<rect x="8" y="170" width="304" height="54" rx="5" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/>
-<text x="18" y="185" font-size="12" fill="hsl(var(--foreground))">Check before running</text>
-<text x="18" y="200" font-size="11" fill="hsl(var(--foreground))">A draft cell is not a saved run input</text>
-<text x="18" y="215" font-size="11" fill="hsl(var(--foreground))">Inspect the field chain and conversion notes.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 208" aria-hidden="true" focusable="false" font-family="inherit">
+  <!-- The cost of M-BOARD in the example project. The order is the one the engine's
+       mapping uses for a material's cost: value typed on /policies, materials file, prices of
+       the inbound lanes, 1.0. The filled box in a column is the value a run uses. -->
+  <text x="6" y="14" font-size="12" font-weight="700" fill="hsl(var(--foreground))">Cost of a control board</text>
+  <g font-size="12" fill="hsl(var(--muted-foreground))" text-anchor="middle"><text x="216" y="14">You typed</text><text x="216" y="28">25</text><text x="286" y="14">You typed</text><text x="286" y="28">nothing</text></g>
+  <line x1="6" y1="38" x2="314" y2="38" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="6" y="60" font-size="12" font-weight="700" fill="hsl(var(--foreground))">1</text>
+  <text x="22" y="60" font-size="12" fill="hsl(var(--foreground))">Typed on this page</text>
+  <rect x="191" y="44" width="50" height="24" rx="3" fill="hsl(var(--foreground))"/>
+  <text x="216" y="60.5" font-size="13" font-weight="700" text-anchor="middle" fill="hsl(var(--card))">25</text>
+  <text x="286" y="60" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">empty</text>
+  <line x1="6" y1="74" x2="314" y2="74" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="6" y="96" font-size="12" font-weight="700" fill="hsl(var(--foreground))">2</text>
+  <text x="22" y="96" font-size="12" fill="hsl(var(--foreground))">Your file</text>
+  <text x="216" y="96" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">20</text>
+  <rect x="261" y="80" width="50" height="24" rx="3" fill="hsl(var(--foreground))"/>
+  <text x="286" y="96.5" font-size="13" font-weight="700" text-anchor="middle" fill="hsl(var(--card))">20</text>
+  <line x1="6" y1="110" x2="314" y2="110" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="6" y="132" font-size="12" font-weight="700" fill="hsl(var(--foreground))">3</text>
+  <text x="22" y="132" font-size="12" fill="hsl(var(--foreground))">Worked out from other files</text>
+  <text x="216" y="132" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">20</text>
+  <text x="286" y="132" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">20</text>
+  <line x1="6" y1="146" x2="314" y2="146" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="6" y="168" font-size="12" font-weight="700" fill="hsl(var(--foreground))">4</text>
+  <text x="22" y="168" font-size="12" fill="hsl(var(--foreground))">Standard value</text>
+  <text x="216" y="168" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">1</text>
+  <text x="286" y="168" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">1</text>
+  <line x1="6" y1="182" x2="314" y2="182" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="6" y="200" font-size="12" fill="hsl(var(--muted-foreground))">Filled: the value the run uses.</text>
 </svg>

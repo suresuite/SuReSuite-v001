@@ -888,7 +888,7 @@
    "source": "docs",
    "title": "Demand Forecast — Next",
    "ref": "/docs/demand-forecasts#related",
-   "text": "Customer stage Every column of the customer policy grid. Outbound Logistics Who buys what from you: one row per customer and product, with the amount, the price and how demand varies."
+   "text": "Customer stage How much each customer wants, and what happens when you cannot deliver it all. One row per customer and product. Outbound Logistics Who buys what from you: one row per customer and product, with the amount, the price and how demand varies."
   },
   {
    "id": "docs/demand-forecasts#database-rules",
@@ -1063,7 +1063,7 @@
    "source": "docs",
    "title": "Materials — Next",
    "ref": "/docs/materials#related",
-   "text": "Products The price, the weekly capacity and the demand of each finished product. When a value is missing Every substitution the system will make, and how it is marked."
+   "text": "Products The price, the weekly capacity and the demand of each finished product. When a value is missing An empty cell does not stop a run. The run uses another value, and this page says which one."
   },
   {
    "id": "docs/materials#database-rules",
@@ -1133,7 +1133,7 @@
    "source": "docs",
    "title": "Products — Next",
    "ref": "/docs/products#related",
-   "text": "Suppliers How much each supplier can deliver per week. Without this number, no capacity cut can be tested. Plant stage Every column of the plant policy grid."
+   "text": "Suppliers How much each supplier can deliver per week. Without this number, no capacity cut can be tested. Focal plant stage What the plant can make, how long it takes, and whether finished goods wait on the shelf. One row per product."
   },
   {
    "id": "docs/products#database-rules",
@@ -1203,7 +1203,7 @@
    "source": "docs",
    "title": "Suppliers — Next",
    "ref": "/docs/suppliers#related",
-   "text": "Customers Who is served first when there is not enough for everybody. Supplier stage Every column of the supplier policy grid."
+   "text": "Customers Who is served first when there is not enough for everybody. Supplier stage Where each material comes from, when it is ordered and how much stock you keep. One row per supplier and material."
   },
   {
    "id": "docs/suppliers#database-rules",
@@ -1266,7 +1266,7 @@
    "source": "docs",
    "title": "Customers — Next",
    "ref": "/docs/customers#related",
-   "text": "Customer stage Every column of the customer policy grid. Your first project Load the example data, run it, and find out what one supplier failure costs."
+   "text": "Customer stage How much each customer wants, and what happens when you cannot deliver it all. One row per customer and product. Your first project Load the example data, run it, and find out what one supplier failure costs."
   },
   {
    "id": "docs/customers#database-rules",
@@ -1658,392 +1658,679 @@
    "source": "docs",
    "title": "How policies work",
    "ref": "/docs/how-policies-work",
-   "text": "How policies work A policy is a rule for running the chain — when to reorder, where to source, how to treat demand you can't meet. In short Your data describes the chain. Policies decide how it behaves. Same data, different policies, different results. Each field resolves on its own: your override, then the uploaded value, then a stated default. There's no single ladder. A value only matters if the simulation reads it — check the stage reference for each field."
+   "text": "How policies work Your files describe the supply chain. Policies decide how it behaves: when you order, how much stock you keep, and who waits when something is short. In short You set policies on the page Policies , in three stages: Supplier, Focal plant and Customer. For every cell the run takes the first value it finds: what you typed there, then your file, then a standard value. Start with the few settings that change the result most: the two capacities, safety stock and Backorder."
   },
   {
    "id": "docs/how-policies-work#what-a-policy-is",
    "source": "docs",
-   "title": "How policies work — What a policy changes",
+   "title": "How policies work — What policies decide",
    "ref": "/docs/how-policies-work#what-a-policy-is",
-   "text": "Inputs describe demand, the BOM, lanes and capacities. Policies decide replenishment, sourcing, production and what happens to demand you can't meet. On Policies , work through the Supplier, Plant and Customer stages, then Run & Validate . The three stages, with fields used in the tutorial. Stage Decides Example fields Supplier Where materials come from and how they are replenished Primary source · replenishment type · coverage · safety stock · lead-time override Plant What is made and whether finished goods are stocked Finished-goods stock (make-to-stock / make-to-order) · capacity Customer Demand and how it is served Demand · fulfilment source · backordering Each cell shows where its value came from: an unsaved draft, a saved override, a project default, or your upload. Those are different states. Two fields, different resolution paths Illustration. These examples are not a universal precedence ladder."
+   "text": "The files say what your supply chain is: who delivers what, and how much customers buy. Policies say what you do with it. Stage Decides Example 1 Supplier Who delivers each material, when you order, how much stock you keep Keep 28 days of safety stock of control boards 2 Focal plant How much the plant can make, and whether finished goods wait on the shelf The plant makes at most 150 units a week 3 Customer How much each customer wants, and what happens when you cannot deliver Customers do not wait: a late order is a lost sale A fourth step, 4 Run & validate , checks everything and runs the model. It has its own page, Verify your inputs ."
   },
   {
    "id": "docs/how-policies-work#precedence",
    "source": "docs",
-   "title": "How policies work — Where a value comes from",
+   "title": "How policies work — Which value counts",
    "ref": "/docs/how-policies-work#precedence",
-   "text": "1 Saved override on the policy row ↓ → 2 Uploaded value item master or lane ↓ → 3 Derived value e.g. from lanes ↓ → 4 Stated default marked as such A master-backed field, such as material cost, resolves left to right. Other fields have their own chains. Look at each field on its own. For a cost read from the item master, a saved override replaces the uploaded value; with neither, a value derived from lanes or an explicit default applies. Demand, lead time and finished-goods fields follow their own chains, listed on the stage references. An example M-BOARD costs 20 in the tutorial master. An override of 25 changes the simulated valuation and leaves the master at 20. Removing the override restores 20; re-uploading the master doesn't remove it. Blank isn't zero A blank can mean no override, derive a value, or use a default. Zero opening stock starts empty; zero safety-stock days asks for no fixed buffer. Check the field's limits before you type 0. Lead time The Supplier-stage cell can override a lane without changing the lane. An override wins; otherwise the lane, or a two-week default if the lane has none. The exception is a lane whose lead-time shape is triangular or uniform: the run plans on the mean of its bounds, the cell shows that mean as a derived value, and a lead time typed on the row is not read. How this works: lead time and finished-goods targets Lead-time entry uses…"
+   "text": "The first value from the top counts Two cases for the same cell. The values further down stay where they are; the run just does not use them. An example. Your materials file says a control board costs 20. You type 25 in the column Cost and save. Runs now use 25. The file still says 20, and a new upload does not remove your 25. To go back, click the small arrow ↺ in the cell and save again. Empty is not zero An empty cell means: use my file, or the standard value. A typed 0 means zero. For safety stock, 0 days is a decision to keep none; an empty cell gives you the standard of 7 days. The coloured marks in the grid show where each value came from. Where a number came from explains them, and When a value is missing lists the standard values."
+  },
+  {
+   "id": "docs/how-policies-work#which-settings-matter",
+   "source": "docs",
+   "title": "How policies work — Which settings to look at first",
+   "ref": "/docs/how-policies-work#which-settings-matter",
+   "text": "The grid has many columns, and most can stay as they are. This is the disruption of the tutorial , run again with one change at a time: One change each. The chain needs 100 boards a week. Change Delivered on time Lost sales Nothing, as in the tutorial 95.96% 12,600 Prod. capacity 80 instead of 150 78.27% 67,800 Board supplier: Capacity 90 instead of 150 84.46% 48,480 Boards: Safety stock 28 days instead of 0 100% 0 Backorder on instead of off 89.62% 0, customers wait Boards: κ 8 weeks instead of 2 99.42% 1,800 Boards: Policy type Base stock 98.46% 4,800 Boards: Lead time 4 weeks instead of 1 95.96%, but 8 weeks to recover, not 5 12,600 MOQ 500, Cost 25, Holding 0.4 or Reliability 0.2 95.96% 12,600 So check in this order: Capacity of the plant and of each supplier. It must be above the weekly need, or nothing else matters. Safety stock and κ . They decide how long you last when a supplier fails. Backorder . It decides whether a shortage costs you sales or makes customers wait. Lead time . The longer it is, the longer the chain needs to recover."
   },
   {
    "id": "docs/how-policies-work#replenishment",
    "source": "docs",
-   "title": "How policies work — Replenishment types, briefly",
+   "title": "How policies work — How materials are ordered",
    "ref": "/docs/how-policies-work#replenishment",
-   "text": "A reorder point or target you type is an absolute level — nothing is added on top. Leave it empty to use the formula and its buffer. MRP takes replenishment from the plan. Notation: s, S, T and (R,Q) A typed material reorder point s or target S is an absolute level; the engine does not add safety stock to it. Periodic replenishment reads its review period T. An (R,Q) row needs a positive lot Q, on the row or inherited from the project; it has no coverage κ control. A parameter stored for a previous type is dropped by the conversion, with a warning."
+   "text": "Every material starts with the rule Min-max: when the stock falls below the level s , the run orders up to the level S . You do not have to type either number. The run works them out from the weekly need, the lead time, the weeks of coverage κ and the safety stock. There are four other rules; Policy types says when to use which."
   },
   {
    "id": "docs/how-policies-work#worked-response",
    "source": "docs",
-   "title": "How policies work — Try it: test a stock buffer",
+   "title": "How policies work — Try it: does more stock help?",
    "ref": "/docs/how-policies-work#worked-response",
-   "text": "1 Start from the tutorial baseline /policies Min-max replenishment, 2 weeks of coverage, 0 days of safety stock, explicit opening quantities. At 100 products a week the BOM needs 100 boards and 200 housings a week. 2 Change one thing Supplier stage Set Safety stock to 28 days on the material rows. Don't touch demand, opening stock or the disruption. 3 Save a new version and rerun Run & Validate Keep the baseline version, rerun the same supplier disruption, and compare service and holding cost together. You should see two policy versions you can compare side by side. The 28-day figure is illustrative. A buffer can improve service and still cost more than it saves."
+   "text": "Testing a policy always works the same way: change one thing, run it against the same trouble, and compare. In the tutorial, the last part does this with a safety stock of 28 days. The same disruption, before and after. Without safety stock With 28 days Delivered on time 95.96% 100% Lost sales 12,600 0 Money tied up in stock, on average 4,425 15,940 Cost of holding the extra stock 0 2,400 The extra stock costs 2,400 a year and saves 12,600 in this one disruption. Whether it is worth it depends on how often you expect such a disruption. The steps are in Your first project ."
   },
   {
    "id": "docs/how-policies-work#save",
    "source": "docs",
-   "title": "How policies work — Drafts, versions and Validated Models",
+   "title": "How policies work — Save your changes, then keep a version",
    "ref": "/docs/how-policies-work#save",
-   "text": "Draft An edited cell that isn't saved yet. Save, and check that no unsaved marker remains. Policy version A saved set of policies, captured for a run. Preset A reusable starting point — not evidence that it suits your chain. Validated Model Binds policy and dataset versions to validation evidence and adopted simulation settings. It can go stale when inputs or policies change. When the run button offers Save version and run , it's asking to bind your edits to a version. Read the credibility message; an old validation may not cover a new scenario."
+   "text": "1 Type Policies A cell you changed gets a black mark. It is only on your screen so far. 2 Save changes above the grid Choose Save changes . The project now uses the new values, for everyone who works in it. You should see a message such as “Saved 1 line(s)”, and a purple mark in the cell. 3 Save model version A Model version Choose Save model version and give it a name you will recognise. This keeps a copy you can come back to. A run also makes one by itself. You should see “Simulation model version saved”. Policy versions explains how to go back to an older version. A Validated Model is one step further: it fixes a version together with the data and the checks you did; see Model validation ."
+  },
+  {
+   "id": "docs/how-policies-work#many-rows",
+   "source": "docs",
+   "title": "How policies work — Change many rows at once",
+   "ref": "/docs/how-policies-work#many-rows",
+   "text": "The menu Excel above the grid writes the policies of all three stages into one workbook ( Export ) and reads it back ( Import ). Each sheet has a line default , the standard value for every row, and one line for each row you changed. Importing deletes some of what you typed The workbook does not contain every column. An import deletes the values you typed in the missing ones, even if you did not touch the file: Cost, MOQ, Capacity, Reliability, Lead time and Initial stock on the Supplier stage, everything on the Focal plant stage, Priority and Service target on the Customer stage. Save a model version first. There is a safe use. To change a standard value for all rows, for example κ, delete all lines except default , change that line and import the file. Your other values then stay as they are."
   },
   {
    "id": "docs/how-policies-work#what-reaches-the-engine",
    "source": "docs",
-   "title": "How policies work — Saved isn't the same as simulated",
+   "title": "How policies work — What a run does not read",
    "ref": "/docs/how-policies-work#what-reaches-the-engine",
-   "text": "The simulation doesn't use every field Transport-family settings and routing flags can be saved and shown without being simulated. Disabled milestone controls describe planned support. The Supplier , Plant and Customer references mark each field. The engine models one focal production stage; a multi-level BOM display doesn't add sub-assembly capacity or work in progress. After a significant change, read the conversion notes and effective values. Version history › Export maps a saved policy through the same path as a run. Its Read me sheet says whether it used the latest run's dataset and scenario or the current project data — check that before treating it as evidence for a particular run. Next: versions and presets , then model validation ."
+   "text": "Cells marked not simulated or pending : Mode and Cost / km on the Supplier stage, Primary and Sourcing firm on the Customer stage. Reliability . A run receives it, but no rule uses it. The cost of ordinary stock. Holding is charged on the safety stock only. The stock you order for κ costs nothing in the results, although it fills your store. Production steps inside the plant. A run has one plant with one production step; Known limits has the details."
+  },
+  {
+   "id": "docs/how-policies-work#next",
+   "source": "docs",
+   "title": "How policies work — Next",
+   "ref": "/docs/how-policies-work#next",
+   "text": "Supplier stage Where each material comes from, when it is ordered and how much stock you keep. One row per supplier and material. Verify your inputs Block, warn and info findings — and how to clear each one."
   },
   {
    "id": "docs/how-planning-works",
    "source": "docs",
    "title": "How planning works",
    "ref": "/docs/how-planning-works",
-   "text": "How planning works From the demand your customers state, to what the plant builds, to what it buys, to who gets served."
+   "text": "How planning works Demand decides what the plant builds, and that decides what it buys. The plan uses your forecast, never demand that has not happened yet."
   },
   {
    "id": "docs/how-planning-works#the-flow",
    "source": "docs",
-   "title": "How planning works — The flow, end to end",
+   "title": "How planning works — Four steps, every week",
    "ref": "/docs/how-planning-works#the-flow",
-   "text": "The plan always starts from future finished-good demand — and it never reads demand that has not happened. 1 · Demand per customer row. Each customer × product row states its demand: a forecast series (uploaded as a Demand Forecast ) or a mean, a variation and a distribution. A row that states neither takes its product's demand split by volume. The plan uses the forecast or the mean; the run draws actual demand around it. See Customer stage . 2 · Planned production = min(requirement, capacity). For a make-to-order product the requirement is the projected demand plus any backlog; for make-to-stock it is what the finished-goods policy asks for — base-stock, min-max or days of cover — plus any backlog. The plan looks ahead as far as the longest material lead time planned by MRP. See Plant stage and Products . 3 · Materials. A material on MRP is ordered from the plan: the BOM times planned production over its lead time, net of stock and what is on the way, rounded up to the MOQ. A material on a reorder-point type is ordered from consumption, as before. Both can sit in one project. See Policy types . 4 · Fulfillment per row. When supply is short, the project's one allocation rule splits each product's units across its rows — by priority, fair share, price or service target. Each row decides for itself whether what it does not get waits (backorder, within its window, at its cost) or…"
+   "text": "1 Demand what customers want ↓ → 2 Production what the plant builds ↓ → 3 Orders what you buy ↓ → 4 Delivery who gets what A run repeats these four steps for every week. Demand. Each customer row has a forecast, a delivery schedule or an average. A row with none of them takes its part of the product's demand. Production. The plant builds what is required, but never more than its capacity. Made to order, that is this week's orders and those that still wait. Made to stock, it is what is missing on the shelf. Orders. A material on MRP is ordered for the production that is planned. All other materials are ordered by what is left in stock. Delivery. If there is not enough for everyone, the allocation rule decides who is served. The rest waits or is lost. The plan knows your forecast, not the future A run draws the real demand at random around your numbers. The plan sees the demand of the current week. For later weeks it sees only what you wrote down. So a peak in your forecast is prepared for, and a peak nobody expected is met from stock or not at all."
+  },
+  {
+   "id": "docs/how-planning-works#worked-example",
+   "source": "docs",
+   "title": "How planning works — One MRP order, step by step",
+   "ref": "/docs/how-planning-works#worked-example",
+   "text": "Say every product needs 2 housings. The supplier needs 2 weeks and sells at least 250 at a time. You start with 400 housings in stock and 200 on the way. The plant plans to build 100, 100, 120, 180, 160 and 140 products in the next six weeks. What the run orders at the end of each week. Week Needed in the next two weeks In stock On the way Missing Order 1 2 × (100 + 120) = 440 200 200 40 250 2 2 × (120 + 180) = 600 200 250 150 250 3 2 × (180 + 160) = 680 210 250 220 250 In week 1 the plant uses 200 of the 400 housings. The other 200 and the 200 on the way cover 400 of the 440 needed. 40 are missing, but the supplier sells no fewer than 250. That order arrives in week 3."
+  },
+  {
+   "id": "docs/how-planning-works#peak",
+   "source": "docs",
+   "title": "How planning works — What a peak in the forecast does",
+   "ref": "/docs/how-planning-works#peak",
+   "text": "The example project once more, this time with a forecast: 100 a week, but 140 in weeks 20 to 23. Both rules deliver everything on time. Min-max MRP Boards ordered in weeks 17 to 23 0, 0, 300, 0, 280, 0, 280 100, 100, 140, 140, 140, 140, 100 Stock on average, all materials 476 units, worth 4,756 309 units, worth 3,092 MRP orders more in week 19, one lead time before the peak. Min-max does not know about the peak. It gets through because it keeps more in stock. In a longer test, both rules held the same average stock, and demand rose by 80% for six weeks. The rise was in the forecast. Min-max lost 155 units and MRP 9. In a second test the supplier stopped for eight weeks without warning. There the rules did equally well: 93.7% and 93.8% delivered. How that test was made One make-to-order product with a capacity of 220 a week, two materials with lead times of 2 and 4 weeks, demand of 100 a week with a CV of 0.2, unmet demand lost, 104 weeks, 20 replications. Both rules saw the same demand in every replication. In the peak, 98.2% ± 0.4 was delivered with Min-max and 99.9% ± 0.1 with MRP. The result holds for this chain. It is not a general ranking."
   },
   {
    "id": "docs/how-planning-works#one-rule",
    "source": "docs",
-   "title": "How planning works — One rule for the plan and for fulfillment",
+   "title": "How planning works — Waiting orders and lost orders",
    "ref": "/docs/how-planning-works#one-rule",
-   "text": "When the plan sees a week it cannot build in full, it splits the shortfall with the same allocation rule fulfillment uses, and carries forward only the share of rows that allow backorder. A lost-sales row's shortfall leaves the plan the week it leaves the order book, so the plant never builds — and MRP never buys — for an order a customer has already cancelled. What the plan cannot know The plan reads the forecast, not the future. A change that is in your forecast is planned for before it arrives; a change nobody forecast is met only by what is on hand and your safety stock. The validation study measures both, with the same demand and disruption on both sides: docs/research/mrp-vs-reorder-point.md ."
+   "text": "When the plant cannot build everything, the plan carries over only the orders of customers who wait. A lost order is gone: the plant does not build it later, and nobody buys parts for it. That is why Backorder changes not only the sales, but also production and purchasing."
   },
   {
    "id": "docs/how-planning-works#where-to-set-it",
    "source": "docs",
-   "title": "How planning works — Where each setting lives",
+   "title": "How planning works — Where to set each part",
    "ref": "/docs/how-planning-works#where-to-set-it",
-   "text": "Demand and fulfillment per row: the Customer stage. The FG policy and opening stock per product: the Plant stage. MRP per material: the Supplier stage's policy type. The allocation rule and the backorder defaults: the Customer rules line above the Customer grid; the FG safety buffer: the line above the Plant grid. All on /policies ; the uploads are the base each cell overrides."
+   "text": "You want to change Go to Column How much a customer wants 3 Customer Demand mode, Mean / mode, Delivery schedule Make to order or to stock 2 Focal plant FG inventory, FG policy How much the plant can build 2 Focal plant Prod. capacity How a material is ordered 1 Supplier Policy type, Safety stock Whether customers wait 3 Customer Backorder Who is served first 3 Customer the line Allocation, with two or more customers How far the plan looks ahead As far as the longest lead time of a material on MRP , plus the current week. Without MRP materials the plan covers the current week only. If a product has a production lead time, each week plans for the demand of the week in which the product will be ready."
   },
   {
    "id": "docs/how-planning-works#related",
    "source": "docs",
-   "title": "How planning works — Related",
+   "title": "How planning works — Next",
    "ref": "/docs/how-planning-works#related",
-   "text": "How policies work · Customer stage · Plant stage · Policy types · Demand Forecast Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Policy types Five rules decide when a material is ordered and how much. Min-max is the standard and fits most materials. Customer stage How much each customer wants, and what happens when you cannot deliver it all. One row per customer and product."
   },
   {
    "id": "docs/supplier-stage",
    "source": "docs",
    "title": "Supplier stage",
    "ref": "/docs/supplier-stage",
-   "text": "Supplier stage Per supplier × material: sourcing strategy & safety stock. Transport comes from network edge data."
+   "text": "Supplier stage Where each material comes from, when it is ordered and how much stock you keep. One row per supplier and material."
   },
   {
    "id": "docs/supplier-stage#the-grain",
    "source": "docs",
-   "title": "Supplier stage — One row per supplier and material",
+   "title": "Supplier stage — What you see",
    "ref": "/docs/supplier-stage#the-grain",
-   "text": "A supplier who delivers three materials has three rows here, and they can carry different decisions. That is the point of the grain: the choice to dual-source is usually about a material, not about a firm. The rows come from your Inbound Logistics upload. If a supplier-and-material pair is not on this screen, there is no lane for it. 25 columns, across 3 policy families — sourcing , inventory , transport . Every column on this stage reaches the simulation."
+   "text": "Open Policies . The Supplier stage opens first. Each row is one material from one supplier, so each row of your inbound file has a row here. The example project has two: M-BOARD from S-BOARD , and M-CASE from S-CASE . The first columns only identify the row. Qty / assy is how much of the material one product needs, from your bill of materials. Hold the pointer over the number to see it per product. Start with four columns. They move results the most: Capacity , Lead time , Policy type and Safety stock . Which settings matter shows what each one did in the example."
+  },
+  {
+   "id": "docs/supplier-stage#what-one-cell-covers",
+   "source": "docs",
+   "title": "Supplier stage — What one cell covers",
+   "ref": "/docs/supplier-stage#what-one-cell-covers",
+   "text": "A material you buy from two suppliers has two rows, but it has only one stock. So some columns count for the row, and some for the whole material or the whole supplier. How far a value reaches. It counts for Columns This row only Primary, Price, Lead time, LT shape and its numbers The material, on all its rows Cost, MOQ, Policy type, Replenishment, Initial stock, Safety stock, Holding The supplier, on all its rows Capacity, Reliability Give both rows of a material the same stock rule If two rows of one material disagree, for example on Safety stock, the run keeps one value and ignores the other. The grid shows both as if both counted. Only the run's Engine mapping report tells you: conflicting per-supplier values for one material — kept 7, ignored 28 (from S-BOARD) ."
   },
   {
    "id": "docs/supplier-stage#columns",
    "source": "docs",
-   "title": "Supplier stage — Every column",
+   "title": "Supplier stage — Sourcing: who delivers, at what price, how fast",
    "ref": "/docs/supplier-stage#columns",
-   "text": "Each block is headed by the label on the grid, with the stored field name beside it. “Where this value travels” opens the full path from the screen to the engine, with a file and line for each claim. Primary primary_source sourcing reaches the engine Which supplier this material is bought from. A choice saved here is the one the simulation orders from; with nothing saved, the run uses the cheapest supplier, and that is the one this column suggests. Where this value travels hook rendered by the supplier grid as primary_source (family sourcing ) (src/lib/policies/columnSpecs.ts) db policy_overrides.patch → policy_defaults.bundle (the effective bundle) rpc bulk_upsert_policy_overrides (stamps seeded_from_hash when the value was seeded, WP 4.4) engine declared policy-bundle key ( POLICY_BUNDLE_KEYS ) → SupplierLink.primary — an ENTITY field, not a policy parameter. Transform: true on a Supplier-stage row makes that supplier the material's primary link (where P-P.1 orders go). Nothing saved -> the engine's rule: cheapest, then shortest lead time, then id. Two saved for one material -> neither applied, warned (§4 D188) Supply share (P-S.2) supply_share sourcing reaches the engine If you leave it blank: the cell shows 0 — a declared default, not a value from your data. Where this value travels hook rendered by the supplier grid as supply_share (family sourcing ) (src/lib/policies/col…"
+   "text": "The small line under a heading gives the unit. master means the value starts from your item files, lane that it starts from your inbound file. Primary one per mat. The supplier this material is bought from. Switch it on for one supplier per material; the others switch off by themselves. If you leave it blank: the run buys from the supplier with the lowest price in the inbound file, and at the same price from the one with the shorter lead time. The grid suggests the same supplier. Share 0–1 This supplier's part of the material, from 0 to 1, when you buy from several suppliers at once: 0.6 means 60%. If you leave it blank: no share of its own. On screen: only when the project's stored policy already splits a material between suppliers. No control on this page switches the split on. Price € / unit · inbound file read-only What this supplier charges per unit, from your inbound file . The cell is grey: change the price in the file and upload it again. If you leave it blank: the run counts the price as 1. The cell shows an average of your other rows instead, with a red mark. Do not rely on that number; fill in the file. Cost € / unit · master What one unit of the material is worth. The run values your stock and its holding cost with it. It does not change what is ordered. If you leave it blank: the average of the material's inbound prices, weighted by volume, or the lowest price whe…"
+  },
+  {
+   "id": "docs/supplier-stage#varying-lead-time",
+   "source": "docs",
+   "title": "Supplier stage — Sourcing: a lead time that varies",
+   "ref": "/docs/supplier-stage#varying-lead-time",
+   "text": "LT is short for lead time. Only the numbers the chosen shape needs are on screen. Leave all of this alone if deliveries always take the same time. LT shape shape · per lane Whether the delivery time varies. deterministic is always the same. normal , lognormal and gamma vary around the Lead time and need LT CV. triangular runs between a shortest and a longest time with a most likely one in between. uniform makes every time between the two equally likely. If you leave it blank: the shape in your inbound file, then the one in your materials file. With neither, the delivery time is always the same. LT CV CV · normal, lognormal, gamma How much the delivery time varies, as a share of its average ( CV ). 0.5 on a lead time of 4 weeks is a typical spread of 2 weeks. If you leave it blank: the delivery time does not vary, and the Engine mapping report says so. On screen: with the shapes normal, lognormal and gamma. LT min weeks · triangular, uniform The shortest delivery time, in weeks. If you leave it blank: with a limit missing, the delivery time does not vary, and the Engine mapping report says so. On screen: with the shapes triangular and uniform. LT mode weeks · triangular The most likely delivery time, in weeks. It must lie between LT min and LT max. If you leave it blank: the delivery time does not vary, and the Engine mapping report says so. On screen: with the shape triangular…"
+  },
+  {
+   "id": "docs/supplier-stage#inventory",
+   "source": "docs",
+   "title": "Supplier stage — Inventory: when to order and how much to keep",
+   "ref": "/docs/supplier-stage#inventory",
+   "text": "The Replenishment cell holds the numbers of the rule you picked under Policy type, each behind its letter. A grey number is what the run works out for you. Policy type s,S · S · R,Q · T,S The rule that decides when to order this material and how much. Policy types compares the five rules and says when to use which. If you leave it blank: Min-max (s, S). Replenishment: s or R The stock level that triggers an order, in units ( reorder point ). Goods on their way count as stock. If you leave it blank: weekly need × lead time + safety stock. The cell shows the result in grey. A number you type is used exactly as typed; the safety stock is not added to it. On screen: for Min-max as s, for (R, Q) as R. Replenishment: S The level an order fills up to, in units ( order-up-to level ). If you leave it blank: weekly need × (lead time + κ) + safety stock. The cell shows the result in grey. A number you type is used exactly as typed, and then κ is hidden because nothing reads it. S must be larger than s; if it is not, the run drops S and uses the formula. On screen: for Min-max, Base stock and Periodic review. Replenishment: Q How much every order is, in units. If you leave it blank: a red ! and \"(R,Q) needs a lot size Q\". The row counts as open until you type one. A run started anyway fills up to S instead and says so. On screen: for (R, Q). Replenishment: κ κ, the coverage : for how many…"
+  },
+  {
+   "id": "docs/supplier-stage#transport",
+   "source": "docs",
+   "title": "Supplier stage — Transport: not simulated yet",
+   "ref": "/docs/supplier-stage#transport",
+   "text": "Mode pending not simulated How the goods travel. The value is a placeholder: the simulation has no transport rule yet. Cost / km pending not simulated What a kilometre costs. The value is a placeholder: the simulation has no transport rule yet."
+  },
+  {
+   "id": "docs/supplier-stage#what-goes-wrong",
+   "source": "docs",
+   "title": "Supplier stage — Rows that need you",
+   "ref": "/docs/supplier-stage#what-goes-wrong",
+   "text": "A row says needs supplier The bill of materials uses this material, but no inbound row delivers it. Click assign supplier and pick or type one. This adds a row to your inbound data. Then give it a price and a lead time through the inbound file. A row says pick primary The material has several suppliers and none is the main one. Switch on Primary at exactly one of them. A row says not in BOM The project knows a material that no product uses and no supplier delivers, often an old or misspelled code. The check before a run stops because of it. No screen deletes such a code, but you can make it harmless : click assign supplier and choose any supplier. No product needs the material, so no run orders it. A row says made in-house Another item is built from this one, and it has parts of its own. You buy the parts, not the item, so there is nothing to set. The next step says LOCKED and 1 line blocking One row is still open: it needs a supplier, a primary, or a lot size Q for the rule (R, Q). The word is a warning. You can still open the step. I changed Safety stock and nothing happened Look at the Replenishment cell. If s or S holds a number you typed, the run uses exactly that number and does not add the safety stock. Clear the cell to go back to the calculated level."
   },
   {
    "id": "docs/supplier-stage#related",
    "source": "docs",
-   "title": "Supplier stage — Related",
+   "title": "Supplier stage — Next",
    "ref": "/docs/supplier-stage#related",
-   "text": "How policies work · Suppliers · Inbound Logistics · Policy types Edited at /policies , under Supplier . Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Policy types Five rules decide when a material is ordered and how much. Min-max is the standard and fits most materials. Focal plant stage What the plant can make, how long it takes, and whether finished goods wait on the shelf. One row per product."
+  },
+  {
+   "id": "docs/supplier-stage#stored-names",
+   "source": "docs",
+   "title": "Supplier stage — For technical readers",
+   "ref": "/docs/supplier-stage#stored-names",
+   "text": "You do not need this part to use the page. It gives the names you meet in an Excel export, in the API and in the Engine mapping report. What each column is called when it is stored On screen Stored as Starts from the upload Read by a run Primary sourcing.primary_source — Yes Share sourcing.supply_share — Yes Price sourcing.material_price inbound_logistics.unit_price Yes Cost sourcing.material_cost materials.cost Yes MOQ sourcing.material_moq materials.moq Yes Capacity sourcing.capacity_per_week suppliers.capacity_per_week Yes Reliability sourcing.reliability_score suppliers.reliability_score Yes Lead time sourcing.lead_time_weeks inbound_logistics.lead_time Yes LT shape sourcing.lane_lead_time_dist inbound_logistics.lead_time_dist Yes LT CV sourcing.lane_lead_time_cv inbound_logistics.lead_time_cv Yes LT min sourcing.lane_lead_time_min_weeks inbound_logistics.lead_time_min Yes LT mode sourcing.lane_lead_time_mode_weeks inbound_logistics.lead_time_mode Yes LT max sourcing.lane_lead_time_max_weeks inbound_logistics.lead_time_max Yes Policy type inventory.type — Yes Policy Basis inventory.basis — No Replenishment: s or R inventory.reorder_point — Yes Replenishment: S inventory.order_up_to — Yes Replenishment: Q inventory.rop_q_quantity — Yes Replenishment: κ inventory.coverage_weeks — Yes Replenishment: T inventory.review_period_days — Yes Initial stock inventory.initial_on_hand …"
   },
   {
    "id": "docs/plant-stage",
    "source": "docs",
-   "title": "Plant stage",
+   "title": "Focal plant stage",
    "ref": "/docs/plant-stage",
-   "text": "Plant stage Per product: capacity, production cost, lead time (inventory if MTS)."
+   "text": "Focal plant stage What the plant can make, how long it takes, and whether finished goods wait on the shelf. One row per product."
   },
   {
    "id": "docs/plant-stage#the-grain",
    "source": "docs",
-   "title": "Plant stage — One row per product",
+   "title": "Focal plant stage — What you see",
    "ref": "/docs/plant-stage#the-grain",
-   "text": "What the plant can make, what it costs to make it, and — where the product is made to stock — how much finished inventory to keep. The rows come from your Products master and the outbound lanes that name a product. Each row's FG inventory switch — the product's fulfillment_mode — decides how much of this stage applies to it. A make-to-order product holds no finished goods, so its row shows no FG policy at all. For a make-to-stock product the FG inventory band reads like the Supplier stage's inventory band: the FG policy is the policy type, and one Replenishment parameters cell holds only the levels that policy reads — S for base-stock, s and S for min-max, D for days of cover — then the opening stock. They decide how much to build: planned production is the policy's requirement plus any backlog, capped at capacity. How much finished stock to keep is said once, on the row: an empty S is one week of the projected demand, and a typed S is used as typed. Demand is not set here: it is set per row on the Customer stage , and a row with no demand of its own inherits the product's mean from the item master, then the outbound volume. 17 columns, across 1 policy family — production . Every column on this stage reaches the simulation."
+   "text": "On Policies , click 2 Focal plant . Each row is one finished product. The example project has one: P-CONTROL , made at the plant Assembly . A project has exactly one plant, the one you named when you created it. The cell to check first is Prod. capacity . If it is empty, the run uses a number so high that the plant never holds anything back, and your results look better than your plant. Sub-assemblies are not planned The simulation plans one production step. If one of your products is also a part of another product, the run leaves it out as a product of its own and says so in the Engine mapping report. More on this in Known limits ."
   },
   {
    "id": "docs/plant-stage#columns",
    "source": "docs",
-   "title": "Plant stage — Every column",
+   "title": "Focal plant stage — Production: price, capacity and time",
    "ref": "/docs/plant-stage#columns",
-   "text": "Sell price sell_price production waiting on P-P.2 · M8 Backed by the item master: the value lives in products , and editing the cell writes there rather than saving a policy override. Where this value travels hook rendered by the plant grid as sell_price (family production ) (src/lib/policies/columnSpecs.ts) db products.sell_price (item master, keyed from product_id ) unit currency per unit of product , fixed by fixed engine project_map.py::from_project_data -> Product.unit_price rpc item-master upsert (NOT a policy override) — bulk_upsert_materials / _products / _suppliers Capacity (units/wk) production_capacity production waiting on P-P.2 · M8 Backed by the item master: the value lives in products , and editing the cell writes there rather than saving a policy override. Where this value travels hook rendered by the plant grid as production_capacity (family production ) (src/lib/policies/columnSpecs.ts) db products.production_capacity (item master, keyed from product_id ) unit units per week , fixed by fixed engine project_map.py::from_project_data -> Product.production_capacity rpc item-master upsert (NOT a policy override) — bulk_upsert_materials / _products / _suppliers Capacity (units/day) capacity_units_per_day production reaches the engine read-only If you leave it blank: the cell shows 1000 — a declared default, not a value from your data. Where this value travels hook…"
+   "text": "In the small line under a heading, master means that the value starts from your products file . Sell price € / unit · master What one unit of the product sells for. Revenue and lost sales are counted at this price. If you leave it blank: the average of the product's outbound prices, weighted by demand. With no price anywhere the run uses 1 and warns. Prod. capacity units / wk · master The most units of this product the plant can make in a week. It must be larger than the weekly demand, or the plant falls behind for good. In the example project a capacity of 80 for a demand of 100 delivers only 80%. If you leave it blank: Line capacity × 7 × Utilization cap. With the standard values that is 5,950 a week, which is usually too high to hold anything back. Line capacity units / day read-only The standard line of the project, 1,000 units a day. It counts only when Prod. capacity is empty; otherwise the number is struck through. Accepts: nothing: the cell is grey. It shows 142.86 instead of 1,000, because the page divides the daily number by 7. The run uses 1,000. Utilization cap % of line capacity read-only How much of the line capacity can be used, 85% as standard. It counts only when Prod. capacity is empty; otherwise the number is struck through. Accepts: nothing: the cell is grey. Prod. lead time weeks · start → finished · 0–26 How many weeks the plant needs to make the product.…"
+  },
+  {
+   "id": "docs/plant-stage#varying-lead-time",
+   "source": "docs",
+   "title": "Focal plant stage — Production: a lead time that varies",
+   "ref": "/docs/plant-stage#varying-lead-time",
+   "text": "LT is short for lead time. Only the numbers the chosen shape needs are on screen. Leave all of this alone if production always takes the same time. Prod. LT shape shape · per product Whether the production time varies. The shapes are the same as for a delivery time . If you leave it blank: the shape in your products file. Without one, the production time is always the same. Prod. LT CV CV · normal, lognormal, gamma How much the production time varies, as a share of its average. If you leave it blank: the production time does not vary, and the Engine mapping report says so. On screen: with the shapes normal, lognormal and gamma. Prod. LT min weeks · triangular, uniform The shortest production time, in weeks. If you leave it blank: with a limit missing, the production time does not vary, and the Engine mapping report says so. On screen: with the shapes triangular and uniform. Prod. LT mode weeks · triangular The most likely production time, in weeks. If you leave it blank: the production time does not vary, and the Engine mapping report says so. On screen: with the shape triangular. Prod. LT max weeks · triangular, uniform The longest production time, in weeks. If you leave it blank: with a limit missing, the production time does not vary, and the Engine mapping report says so. On screen: with the shapes triangular and uniform."
+  },
+  {
+   "id": "docs/plant-stage#finished-goods",
+   "source": "docs",
+   "title": "Focal plant stage — FG inventory: finished goods on the shelf",
+   "ref": "/docs/plant-stage#finished-goods",
+   "text": "While every product is made to order, only the first column is on screen. The others appear as soon as one product holds stock. A product that is still made to order then shows made to order · no FG inventory in their place. FG inventory mts holds stock · mto MTO ( make to order ) starts a product when a customer wants it and keeps none in stock. MTS (make to stock) fills a shelf of finished goods and delivers from it. MTS opens the other columns of this band. If you leave it blank: the value of your products file, then the project's setting, then MTO. FG policy base · min-max · cover How the shelf is refilled. base_stock fills up to S every week. min_max fills up to S only when the stock falls below s. days_of_cover keeps enough for D days of expected demand, so the target moves with the forecast. If you leave it blank: base_stock On screen: for MTS products. Replenishment: S S: the level the shelf is filled up to, in units. If you leave it blank: one week of expected demand; the cell shows \"≈ 1 wk demand\". A number you type is used exactly as typed. On screen: for base_stock and min_max . Replenishment: s s: production starts when the shelf falls below this level, in units. It must be below S. If you leave it blank: the run falls back to base_stock and warns. On screen: for min_max . Replenishment: D D: for how many days of expected demand the shelf should last. If you leave…"
+  },
+  {
+   "id": "docs/plant-stage#how-much-is-built",
+   "source": "docs",
+   "title": "Focal plant stage — How much the plant builds",
+   "ref": "/docs/plant-stage#how-much-is-built",
+   "text": "Each week the run works out what is required and builds that, up to Prod. capacity. What is required in a week. FG inventory Required MTO The demand of the week in which the product will be ready, plus orders that still wait MTS with base_stock What is missing on the shelf up to S, plus orders that still wait MTS with min_max The same, but only in a week in which the shelf falls below s MTS with days_of_cover What is missing up to D days of expected demand, plus orders that still wait For the current week the plant knows the real demand. For every later week it plans with your forecast or your average, never with the random demand the run draws later. How planning works follows this from the customer to the supplier."
+  },
+  {
+   "id": "docs/plant-stage#what-goes-wrong",
+   "source": "docs",
+   "title": "Focal plant stage — What goes wrong",
+   "ref": "/docs/plant-stage#what-goes-wrong",
+   "text": "The page says 1 line use estimated values On this stage you can ignore the red line. It counts a value that has no column here and that no run reads. Trust the marks in the cells: only a cell with a red mark holds an estimate. Line capacity is struck through Prod. capacity holds a number, and that number counts. The two struck-through cells would only be used if it were empty. Line capacity shows 142.86 This is a fault in the display. The value is 1,000 units a day, and a run uses 1,000. With an empty Prod. capacity that gives 1,000 × 7 × 85% = 5,950 units a week. The plant never delivers everything Compare Prod. capacity with the demand per week. A plant that can make less than customers want falls behind for good, with or without a disruption."
   },
   {
    "id": "docs/plant-stage#related",
    "source": "docs",
-   "title": "Plant stage — Related",
+   "title": "Focal plant stage — Next",
    "ref": "/docs/plant-stage#related",
-   "text": "How policies work · Products · Materials · Policy types Edited at /policies , under Focal plant . Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Customer stage How much each customer wants, and what happens when you cannot deliver it all. One row per customer and product. How planning works Demand decides what the plant builds, and that decides what it buys. The plan uses your forecast, never demand that has not happened yet."
+  },
+  {
+   "id": "docs/plant-stage#stored-names",
+   "source": "docs",
+   "title": "Focal plant stage — For technical readers",
+   "ref": "/docs/plant-stage#stored-names",
+   "text": "You do not need this part to use the page. It gives the names you meet in an Excel export, in the API and in the Engine mapping report. What each column is called when it is stored On screen Stored as Starts from the upload Read by a run Sell price production.sell_price products.sell_price Yes Prod. capacity production.production_capacity products.production_capacity Yes Line capacity production.capacity_units_per_day — Yes Utilization cap production.utilization_cap_pct — Yes Prod. lead time production.prod_lead_time_weeks products.production_lead_time Yes Prod. LT shape production.prod_lead_time_dist products.production_lead_time_dist Yes Prod. LT CV production.prod_lead_time_cv products.production_lead_time_cv Yes Prod. LT min production.prod_lead_time_min_weeks products.production_lead_time_min Yes Prod. LT mode production.prod_lead_time_mode_weeks products.production_lead_time_mode Yes Prod. LT max production.prod_lead_time_max_weeks products.production_lead_time_max Yes Allocation wt. production.allocation_priority_weight — Yes FG inventory production.fulfillment_mode products.fulfillment_mode Yes FG policy production.fg_policy products.fg_policy Yes Replenishment: s production.fg_reorder_point products.fg_reorder_point Yes Replenishment: S production.fg_base_stock products.fg_base_stock Yes Replenishment: D production.fg_cover_days products.fg_cover_days Yes Opening FG p…"
   },
   {
    "id": "docs/customer-stage",
    "source": "docs",
    "title": "Customer stage",
    "ref": "/docs/customer-stage",
-   "text": "Customer stage Per customer × product: sourcing firm, price, backorder handling. Demand comes from product data. Demand and fulfilment are set here, row by row Each customer and product row carries its own demand — mode (forecast or model), distribution, mean, variation and, for a triangular row, its bounds, with the uploaded forecast beside them — and its own fulfilment: whether it backorders, for how long and at what cost, and the priority, price or service target the project's allocation rule reads. The supplier stage has 25 columns and the plant stage 17; this one has 16."
+   "text": "Customer stage How much each customer wants, and what happens when you cannot deliver it all. One row per customer and product."
   },
   {
    "id": "docs/customer-stage#the-grain",
    "source": "docs",
-   "title": "Customer stage — One row per customer and product",
+   "title": "Customer stage — What you see",
    "ref": "/docs/customer-stage#the-grain",
-   "text": "What happens at the demand end: which firm serves this customer, what they pay, and what the model does with an order it cannot fill. The rows come from your Outbound Logistics upload. A row's demand comes from its own spec when it has one — uploaded on the outbound file or as a Demand Forecast , and overridable in the cells here — and otherwise from its product's demand, split by volume. Products covers the product-level shape. 16 columns, across 2 policy families — fulfillment , demand . 2 of them do not reach the simulation Each is marked below with what is actually happening to it. They are not broken settings you should avoid — they are settings that are stored, versioned and shown back to you while the run ignores them, which is a different and more misleading thing. We would rather say so here than let you discover it by changing one and seeing no difference."
+   "text": "On Policies , click 3 Customer . Each row is one customer who buys one product: one row of your outbound file . The example project has one, C-ASSEMBLY buying P-CONTROL . Decide one thing first: Backorder . It is on for every new project, so customers wait for what you cannot ship. If your customers buy elsewhere instead, switch it off. The two settings give very different results for the same shortage. The disruption of the tutorial, with the same stock and the same shortage. Backorder Delivered on time Lost sales Weeks until service is back to normal Off 95.96% 12,600 5 On 89.62% 0 9 With Backorder on, no sale is lost. But the waiting orders must be made as well, so more later orders are late too."
   },
   {
    "id": "docs/customer-stage#columns",
    "source": "docs",
-   "title": "Customer stage — Every column",
+   "title": "Customer stage — Demand: how much this customer wants",
    "ref": "/docs/customer-stage#columns",
-   "text": "Primary primary_source fulfillment stored only Which firm serves this customer. An application routing decision — the note below says exactly what that means and why it is not a defect. Nothing reads this value at all is read by NO consumer anywhere — not scsim, not the frozen legacy engine, and by nothing in the product beyond the grid that renders it. Editable, stored, versioned and hashed into policy_hash , and the only thing that ever happens to the value is that it is shown back. This is §4 D18's exact shape. Where this value travels hook rendered by the customer grid as primary_source (family fulfillment ) (src/lib/policies/columnSpecs.ts) db policy_overrides.patch → policy_defaults.bundle (the effective bundle) rpc bulk_upsert_policy_overrides (stamps seeded_from_hash when the value was seeded, WP 4.4) Sourcing firm sourcing_firm fulfillment stored only The same kind of decision, recorded per row. This steers the app, not the simulation is an APPLICATION routing decision, not an engine parameter: project_map.py excludes it deliberately and the product reads it to decide a lane. The chain is unwritable only because nothing DECLARES that, so a reader cannot tell it apart from a field the engine forgot. Evidence: src/hooks/useStageRows.tsx:785, src/hooks/useStageRows.tsx:800. Where this value travels hook rendered by the customer grid as sourcing_firm (family fulfillment )…"
+   "text": "With nothing typed here, a row takes its part of the product's demand, split by the volumes in your outbound file. That is enough for a first model. Only the columns your choice needs are on screen. Demand mode forecast · model · schedule Where the demand of this row comes from. forecast follows the series you uploaded, week by week. model is the same average every week, with the spread of the distribution. schedule is a list of quantities you type, one per week, and the run uses it exactly. Accepts: forecast only on a row that has an uploaded demand forecast . If you leave it blank: a typed schedule if there is one, then an uploaded forecast, then model. Delivery schedule units / wk · requested The quantities this customer has asked for, one per week. Click enter schedule… . In the window you type the weeks, fill them all with one number, or paste a column from a spreadsheet. Then click Use schedule and Save changes . The first cell, W0, is the week the project starts. If you leave it blank: the check before a run stops. A week after the end of the list has no demand. On screen: with Demand mode schedule. Forecast uploaded series read-only A summary of the uploaded forecast: how many periods, when it starts and its first weekly values. To change it, upload the forecast file again. On screen: on a row that has a forecast. Distribution per row The shape of the weekly demand ( d…"
+  },
+  {
+   "id": "docs/customer-stage#backorders",
+   "source": "docs",
+   "title": "Customer stage — Fulfillment: what happens to demand you cannot meet",
+   "ref": "/docs/customer-stage#backorders",
+   "text": "Backorder this row waits On: what you cannot ship this week waits and is delivered later ( backorder ). Off: it is lost ( lost sales ). In the tutorial's disruption the same shortage loses sales of 12,600 with the switch off, and with it on loses none but lets customers wait. If you leave it blank: on. Max backorder days → whole wk How long an order may wait before it is lost. A run works in whole weeks: 3 days become 0 weeks, 4 to 10 days 1 week, 11 to 17 days 2 weeks. If you leave it blank: 14 days, which is 2 weeks. On screen: when Backorder is on. Backorder cost € / unit / day What a waiting unit costs you per day, for example a penalty. If you leave it blank: 2.00. On screen: when Backorder is on."
+  },
+  {
+   "id": "docs/customer-stage#allocation",
+   "source": "docs",
+   "title": "Customer stage — Fulfillment: who is served first",
+   "ref": "/docs/customer-stage#allocation",
+   "text": "When there is not enough for everyone, one rule decides for the whole project. You find it above the grid, in the line Allocation . The line has its own Save button. It is on screen only when the grid has at least two customers. The five rules, and the column each one reads. Rule Who is served first Reads priority (row weights) The customer with the highest priority, then the next Priority fair share Nobody: everyone gets the same percentage of what they want — proportional to demand The same result as fair share — revenue max (row price) The customer who pays most Price SLA tier (row targets) Everyone gets their target first; the rest goes by priority Service target, Priority Priority weight · priority, sla_tier The customer with the higher number is served first. Customers with the same number are served one after the other in the order of their codes, not equally. Use the rule fair share when nobody should come first. If you leave it blank: the weight in your customers file, then 1. On screen: with the rules priority and SLA tier. Price € / unit · revenue_max What this customer pays per unit. The customer who pays most is served first. If you leave it blank: the price in your outbound file. On screen: with the rule revenue max. Service target % · sla_tier The part of this customer's demand that is served before anyone gets more, in percent: 90 means 90%. If you leave it bla…"
+  },
+  {
+   "id": "docs/customer-stage#not-simulated",
+   "source": "docs",
+   "title": "Customer stage — Fulfillment: two columns a run does not read",
+   "ref": "/docs/customer-stage#not-simulated",
+   "text": "The grid marks both cells not simulated . They are kept for projects with several plants, which the simulation cannot run yet. Primary one per mat. not simulated Which plant serves this customer. There is only one plant, so a run has nothing to choose. The check before a run still wants exactly one switched on per customer and product. Sourcing firm serving node not simulated The name of that plant."
   },
   {
    "id": "docs/customer-stage#where-the-decisions-are",
    "source": "docs",
-   "title": "Customer stage — What is per row, and what is per project",
+   "title": "Customer stage — An example with two customers",
    "ref": "/docs/customer-stage#where-the-decisions-are",
-   "text": "One allocation rule per project; everything that rule reads, and every backorder setting, per row. The allocation rule — priority, fair share, proportional, revenue maximising or SLA tiers — is set once, on the Allocation line above the grid — shown only when two or more customers want the same product, because only then is there anything to share — at /policies . Allocating between customers is a rule the chain applies across rows, so a per-row version would be several rules competing to be the rule; the engine reads one. What that rule reads is per row: a row's priority , its price and its service target . Each column appears only under the rule that reads it. So is backorder : one row can wait for supply while another of the same product loses what cannot be shipped, each with its own backlog, window and cost. When supply falls short, each product's units are split across its rows by the project's rule, a row's oldest backlog first. A project that sets none of this per row runs exactly as before, with that line's settings for every row. The base under these cells is your data: the Outbound Logistics row (demand, price) and the customer's own row in the customers upload (priority weight, segment, contracted floor). An edit here is an override on the row; the upload is never changed."
+   "text": "Say the example project sells to two customers, one with 60% of the volume and one with 40%. In the tutorial's disruption the plant can deliver the same total under every rule. The rule only decides who feels the shortage. Delivered on time, per customer. The total is 95.96% in every row. Rule Large customer Small customer fair share 95.96% 95.96% priority, large customer 2, small customer 1 97.12% 94.23% priority, large customer 1, small customer 2 94.23% 98.56% priority, both empty 97.12% 94.23% Equal priorities do not mean equal treatment The standard rule is priority . With no priorities typed, customers are served one after the other in the order of their codes, as the last row shows. If nobody should come first, choose fair share ."
+  },
+  {
+   "id": "docs/customer-stage#what-goes-wrong",
+   "source": "docs",
+   "title": "Customer stage — What goes wrong",
+   "ref": "/docs/customer-stage#what-goes-wrong",
+   "text": "The check before a run reads every row. The first four messages stop the run until the row is complete. states demand parameters but no distribution The row has an average or a limit, but no shape. Choose one under Distribution , for example deterministic . is normal with no variation (its CV) Type how much the demand varies under Variation , for example 0.2. The same goes for triangular_av . is triangular without its min, mean (mode) and max Fill in all three. Min must not be larger than Mean / mode, and Mean / mode not larger than Max. has no primary sourcing firm — select one Switch on Primary in this row. No run reads it, but the check asks for it. The demand is zero in the last weeks A typed schedule ends before the run does. The check warns about it. Open the schedule and type or fill the missing weeks. A forecast that ends early is different: after it, the run goes on with the row's average, or with the last forecast value if the row has none. I cannot switch Demand mode to forecast This row has no uploaded series. No tab of the upload panel takes a forecast yet; Demand forecasts says what you can do instead."
   },
   {
    "id": "docs/customer-stage#related",
    "source": "docs",
-   "title": "Customer stage — Related",
+   "title": "Customer stage — Next",
    "ref": "/docs/customer-stage#related",
-   "text": "How policies work · Outbound Logistics · The policy catalog · Supplier stage · Where a number came from Edited at /policies , under Customer . Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Policy types Five rules decide when a material is ordered and how much. Min-max is the standard and fits most materials. Verify your inputs Block, warn and info findings — and how to clear each one."
+  },
+  {
+   "id": "docs/customer-stage#stored-names",
+   "source": "docs",
+   "title": "Customer stage — For technical readers",
+   "ref": "/docs/customer-stage#stored-names",
+   "text": "You do not need this part to use the page. It gives the names you meet in an Excel export, in the API and in the Engine mapping report. What each column is called when it is stored On screen Stored as Starts from the upload Read by a run Primary fulfillment.primary_source — No Sourcing firm fulfillment.sourcing_firm — No Demand mode demand.row_demand_mode — Yes Delivery schedule demand.row_demand_schedule — Yes Forecast demand.row_forecast — Yes Distribution demand.row_demand_distribution outbound_logistics.demand_distribution Yes Mean / mode demand.row_demand_mean outbound_logistics.demand_mean Yes Variation demand.row_demand_variation outbound_logistics.demand_variation Yes Min demand.row_demand_min outbound_logistics.demand_min Yes Max demand.row_demand_max outbound_logistics.demand_max Yes Backorder fulfillment.backorder_allowed — Yes Max backorder fulfillment.max_backorder_days — Yes Backorder cost fulfillment.backorder_cost_per_day — Yes Priority fulfillment.row_priority customers.priority_weight Yes Price fulfillment.price outbound_logistics.unit_price Yes Service target fulfillment.sla_fill_floor_pct customers.sla_fill_floor_pct Yes A value you type is stored on the row, as part of the project's policy. Your uploaded files are never changed by this page."
   },
   {
    "id": "docs/policy-types",
    "source": "docs",
    "title": "Policy types",
    "ref": "/docs/policy-types",
-   "text": "Policy types Min-max, base stock, (R, Q), periodic review and MRP — and which parameters each one actually uses."
+   "text": "Policy types Five rules decide when a material is ordered and how much. Min-max is the standard and fits most materials."
   },
   {
    "id": "docs/policy-types#what-a-type-is",
    "source": "docs",
-   "title": "Policy types — What a policy type is",
+   "title": "Policy types — Which rule to choose",
    "ref": "/docs/policy-types#what-a-type-is",
-   "text": "A replenishment policy answers two questions: when do we order , and how much . Different types answer them differently, and each one needs a different set of numbers from you. Choosing the type is what decides which parameters appear. The types, their parameters and every default below are read from the engine's own export. If the engine gains a parameter, it appears here without anyone editing this page. Four rules, one demand The shapes are what you are choosing between. The marks are which of the numbers you type actually reach the simulation — and on three of the four types, none of the sizing parameters do."
+   "text": "You choose the rule for each material on Policies › 1 Supplier , in the column Policy type . Every new project starts with Min-max, and that is a good choice for most materials. Change it only where you really order in another way. How you order Policy type You look at the stock regularly and order when it gets low Min-max (s, S) You order every week and replace what you used Base stock (S) You always buy the same amount, such as a full pallet or container (R, Q) You order on fixed dates, for example every second week Periodic review (T, S) You buy for a production plan, or you know about peaks in advance MRP (from the plan)"
   },
   {
    "id": "docs/policy-types#inventory",
    "source": "docs",
-   "title": "Policy types — Inventory / replenishment",
+   "title": "Policy types — What all rules have in common",
    "ref": "/docs/policy-types#inventory",
-   "text": "Everyday replenishment rule (min-max / base-stock / (R,Q) / periodic). The baseline shock absorber every chain already has; quantifying it prevents over-buying dedicated resilience. Min-max (s, S) implemented type = min_max Parameters this type uses Reorder point (s) reorder_point A number. If you leave it blank: 50 , the registry's declared default · accepted range 0 to ∞ Order-up-to (S) order_up_to A number. If you leave it blank: 200 , the registry's declared default · accepted range 0 to ∞ Coverage κ (weeks) coverage_weeks A number. If you leave it blank: 8 , the registry's declared default · accepted range 0 to ∞ Basis basis in enum Policy Basis (§II.4): days_of_supply sizes levels from the stationary mean (s = E[D_m]·T_s); forward_visible sums the committed forward order book over the coverage window (WSC-2026 MTO) — requires the P-C.6 forward_visibility customer policy. If you leave it blank: days_of_supply , the registry's declared default Base stock (S) implemented type = base_stock Parameters this type uses Order-up-to (S) order_up_to A number. If you leave it blank: 200 , the registry's declared default · accepted range 0 to ∞ Coverage κ (weeks) coverage_weeks A number. If you leave it blank: 8 , the registry's declared default · accepted range 0 to ∞ Basis basis in enum Policy Basis (§II.4): days_of_supply sizes levels from the stationary mean (s = E[D_m]·T_s); for…"
+   "text": "The order goes to the material's main supplier, the one with Primary switched on. An order is at least the MOQ . If 40 are missing and the MOQ is 250, the run orders 250. Goods on the way count as if they were in stock. So the run does not order the same need twice. The supplier's Capacity limits what leaves each week. An order of 300 from a supplier who can send 150 a week arrives in two halves."
+  },
+  {
+   "id": "docs/policy-types#type-min_max",
+   "source": "docs",
+   "title": "Policy types — Min-max (s, S)",
+   "ref": "/docs/policy-types#type-min_max",
+   "text": "When and how much Each week the run adds up what is in stock and what is on the way. If the sum is below s , it orders enough to get back to S . What you type Nothing, to begin with. While both cells are empty, the run works them out: s covers the lead time, S covers the lead time plus κ weeks, and the safety stock is added to both. For the boards that is s 100 and S 300. With 28 days of safety stock, which is 400 boards, it is s 500 and S 700. Be careful A level you type is used exactly as typed. The safety stock is then not added to it. S must be larger than s, otherwise the run ignores the S you typed."
+  },
+  {
+   "id": "docs/policy-types#type-base_stock",
+   "source": "docs",
+   "title": "Policy types — Base stock (S)",
+   "ref": "/docs/policy-types#type-base_stock",
+   "text": "When and how much Every week the run orders what is missing up to S , however little it is. What you type Nothing, to begin with. An empty S is worked out in the same way as for Min-max. Be careful With the same S it keeps more in stock than Min-max, because it never lets the stock run down first: 300 boards on average in the example, instead of 150."
+  },
+  {
+   "id": "docs/policy-types#type-rop",
+   "source": "docs",
+   "title": "Policy types — (R, Q)",
+   "ref": "/docs/policy-types#type-rop",
+   "text": "When and how much When stock plus what is on the way falls below R , the run orders exactly Q . What you type Q , the size of one order. A red ! stays in the cell until you type it. R may stay empty: it is worked out like s. Be careful The run sends at most one order a week. If Q is smaller than the weekly need, the material runs short for good, and no message says so: with Q 80 and a need of 100, the example delivers 80% on time without any disruption."
+  },
+  {
+   "id": "docs/policy-types#type-periodic_review",
+   "source": "docs",
+   "title": "Policy types — Periodic review (T, S)",
+   "ref": "/docs/policy-types#type-periodic_review",
+   "text": "When and how much Every T weeks the run orders what is missing up to S . In between it orders nothing. What you type T , from 1 to 13 weeks. It starts at 1, which is the same as Base stock. S may stay empty. Be careful κ has to cover the time between two orders, so keep κ at least as large as T. With T 4 and κ 2 the example delivers 75% on time without any disruption, and no message says so."
+  },
+  {
+   "id": "docs/policy-types#type-mrp",
+   "source": "docs",
+   "title": "Policy types — MRP (from the plan)",
+   "ref": "/docs/policy-types#type-mrp",
+   "text": "When and how much Every week the run looks at what the plant will build until a new order can arrive, and orders what the stock and the orders on the way do not cover. What you type Nothing. The cell says from the plan . Its only buffer is the column Safety stock . Be careful It keeps the least stock of the five. A supplier that fails without warning hurts sooner, unless you type a safety stock."
+  },
+  {
+   "id": "docs/policy-types#side-by-side",
+   "source": "docs",
+   "title": "Policy types — The five rules side by side",
+   "ref": "/docs/policy-types#side-by-side",
+   "text": "The boards of the example project under each rule. Nothing else differs: 100 boards a week, one week of lead time, κ 2 and no safety stock. The same boards under five rules Run weeks 12 to 23 of the example project, without a disruption. An order of 300 arrives in two halves, because the supplier can send 150 a week. Delivered on time, in normal times and in the disruption of the tutorial. Policy type Boards in stock, average Normal times Disruption Min-max 150 100% 95.96% Base stock 300 100% 98.46% (R, Q), Q 350 177 100% 94.62% Periodic review, T 3 149 100% 95.58% MRP 100 100% 94.62% The stock protects you, not the name of the rule Base stock comes out best here because it holds twice as many boards. Small differences depend on luck: if the same disruption starts one week later, Min-max delivers 94.62% instead of 95.96%. To compare two rules fairly, give both about the same average stock."
   },
   {
    "id": "docs/policy-types#mrp",
    "source": "docs",
-   "title": "Policy types — MRP — ordering from the plan",
+   "title": "Policy types — More about MRP",
    "ref": "/docs/policy-types#mrp",
-   "text": "The four reorder-point types order from consumption : when stock runs down, refill it. MRP orders from the plan . Each week it looks at what the plant will build over the material's lead time — planned production, which comes from your customer demand — multiplies it out through the BOM, and orders the difference between that need and what is already on hand or on the way: order = need over the next lead time + safety stock − on hand − on the way, rounded up to the MOQ when it is positive, sent to the material's primary supplier. It has no level of its own to type. Its buffer is the row's safety-stock days, counted once. A demand step that is in your forecast is ordered for before it arrives; one that nobody forecast is caught only by what is on hand — the plan never reads demand that has not happened. MRP and reorder-point materials can sit in one project, and an inspection run shows each MRP material's record week by week: need, on hand, on the way, net and order."
+   "text": "MRP reads the production plan, and the plan reads your forecast or your average demand. So it orders for a peak before the peak arrives, if the peak is in your forecast. It never sees the random demand of later weeks. How planning works goes through one order step by step. You can mix: some materials on MRP and the others on a stock level. An inspection run shows what MRP saw every week; Per-item time series explains how to open it. The formula Order = need until a new order can arrive + safety stock − in stock − on the way. If the result is above zero, it is raised to the MOQ. The need is the planned production of those weeks times the quantity in the BOM."
   },
   {
    "id": "docs/policy-types#related",
    "source": "docs",
-   "title": "Policy types — Related",
+   "title": "Policy types — Next",
    "ref": "/docs/policy-types#related",
-   "text": "The policy catalog · How policies work · Plant stage Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Supplier stage Where each material comes from, when it is ordered and how much stock you keep. One row per supplier and material. How planning works Demand decides what the plant builds, and that decides what it buys. The plan uses your forecast, never demand that has not happened yet."
   },
   {
    "id": "docs/policy-catalog",
    "source": "docs",
    "title": "The policy catalog",
    "ref": "/docs/policy-catalog",
-   "text": "The policy catalog Every policy the engine knows about, whether or not it is built yet."
+   "text": "The policy catalog Everything the simulation can do today against shortages and delays, where you set it, and what is only planned."
   },
   {
    "id": "docs/policy-catalog#how-to-read-this",
    "source": "docs",
    "title": "The policy catalog — How to read this page",
    "ref": "/docs/policy-catalog#how-to-read-this",
-   "text": "24 policies, of which 13 are implemented and 11 are planned. Engine 0.8.3 . A planned policy is in the catalog and not in the engine. It is listed rather than hidden so that the answer to “does this tool model X” is a fact you can read rather than a silence you have to interpret. Nothing on this page is a roadmap commitment; it is the state of the engine's own declaration. This page is generated, and that is the point The archived manual carried a hand-copied policy catalogue, and it drifted from the engine within a quarter. This one is read from the engine's export, so a policy that is added, implemented or renamed changes here with no one editing a page."
-  },
-  {
-   "id": "docs/policy-catalog#stage-customer",
-   "source": "docs",
-   "title": "The policy catalog — Customer — 4",
-   "ref": "/docs/policy-catalog#stage-customer",
-   "text": "P-C.1 unmet demand handling implemented What happens to an unservable order: it dies (lost_sales — competitive markets), waits (backorder — contractual B2B), or splits (partial_backorder). Backorders convert lost revenue into delay cost, changing the economics of every strategy. 5 parameters: backorder_horizon , backorder_penalty , partial_accept_prob , row_overrides , rule P-C.2 customer allocation implemented Under scarcity, 'who do we disappoint first' is deliberate — protect strategic accounts / SLA tiers / spread pain. Inert for single-customer MTO. Hook: PH-60. 6 parameters: priority_weights , row_floor_pct , row_price , row_priority , rule , sla_tiers P-C.3 demand shaping planned Move demand instead of fighting supply — substitution offers, delay incentives; cheap when customers accept. Hook: PH-60. 5 parameters: delay_accept_prob , delay_incentive , substitution_accept_prob , substitution_discount , substitution_offer Milestone: M8 P-C.6 forward visibility implemented Customer commits future orders over a visibility horizon τ* (§III-D.6), so the plant can size coverage against the forward order book instead of a stationary mean — the customer-side half of the Forward-visible basis (§II.4). Hook: PH-10. 1 parameter: visibility_horizon"
-  },
-  {
-   "id": "docs/policy-catalog#stage-plant",
-   "source": "docs",
-   "title": "The policy catalog — Plant — 10",
-   "ref": "/docs/policy-catalog#stage-plant",
-   "text": "P-P.1 inventory control implemented Everyday replenishment rule (min-max / base-stock / (R,Q) / periodic). The baseline shock absorber every chain already has; quantifying it prevents over-buying dedicated resilience. 7 parameters: basis , coverage_weeks , material_overrides , periodic_review_weeks , policy_type , review_cadence_weeks , rop_q_quantity P-P.10 repurposing planned Convert lines to new capability mid-crisis (Intel substrate) — high cost, delay, true bounce-forward. Hook: PH-40. 4 parameters: conversion_cost , conversion_map , conversion_time_weeks , reversion_time_weeks Milestone: M8 P-P.2 lot sizing planned Batching exists for setup economics but can amplify shocks (bullwhip) — test whether your lots worsen propagation. Hook: PH-80. 3 parameters: epq_setup_cost , fixed_qty , rule Milestone: M8 P-P.3 safety stock materials implemented ABC-XYZ-differentiated material safety stock (Eqs. 20–21). Dominates short disruptions; depletes — beyond ~7–9 weeks expediting wins (run the crossover sweep). 8 parameters: abc_breakpoints , classification , fixed_days_by_material , fixed_days_cover , uniform_service_level , windows , xyz_cv_breakpoints , z_matrix P-P.4 fg safety stock implemented The only buffer DOWNSTREAM of production (MTS only): keeps serving customers while production is blocked, and is the only feasible buffer when suppliers are single-sourced. Costs full COGS…"
+   "text": "The catalog has 24 policies. 13 are implemented : the simulation can do them, and you can set 10 of them on a screen. The card says where. The other 11 are planned : a run cannot do them yet. They are listed so that you can see what a result does not cover. There is no date for them. Several policies are responses to a disruption, and you switch them on in the Simulation Lab. Recovery playbooks explains each one."
   },
   {
    "id": "docs/policy-catalog#stage-supplier",
    "source": "docs",
-   "title": "The policy catalog — Supplier — 4",
+   "title": "The policy catalog — Suppliers",
    "ref": "/docs/policy-catalog#stage-supplier",
-   "text": "P-S.1 backup supplier implemented Contingent rerouting to a qualified backup source — premium paid only on rerouted orders. Slower than warm dual-sourcing, and useless when a BoM peer is single-sourced: one missing material still blocks the product. 6 parameters: activation_trigger , backup_lead_time_weeks , cooldown_weeks , coverage_threshold_weeks , enabled_materials , selection_rule P-S.2 proactive multi sourcing implemented Split orders across warm sources in NORMAL operations — no activation delay, permanent premium; the structural answer to capacity-cut events. Pay-always vs P-S.1's pay-on-activation; each slice carries its own source's lead time, so a disruption hits only its slice. 4 parameters: min_share_pct , rebalance_trigger , secondary_premium , weights P-S.3 capacity reservation planned Real-options contract (semiconductor-style): standing fee for callable capacity; reserved units bypass capacity cuts. Cheaper than stock for slow, expensive materials. Hook: PH-80. 3 parameters: call_leadtime_weeks , reservation_fee , reserved_capacity Milestone: M8 P-S.4 early warning failover implemented Visibility investments compress disruption-start → firm-knows. Makes 'what is a week of warning worth?' a first-class experiment. Hook: PH-20. 2 parameters: detection_lag_weeks , monitoring_cost"
+   "text": "Backup supplier implemented When a supplier fails, buy from another one for a while. You pay the higher price only for the orders that move. It does not help if another part of the same product has only one supplier and fails too. Where you set it: Simulation Lab › 2 Recovery playbook › Response strategies › Backup supplier Several suppliers all the time implemented Split the orders for a material between suppliers in normal times. Nothing has to be switched on when one of them fails. The higher price is paid all the time. Where you set it: Policies › 1 Supplier › Share . The column is on screen only in projects that already use this. Early warning implemented Learn about a supplier's trouble some weeks earlier, and switch to another source sooner. Where you set it: On no screen. The engine can do it, but the application does not offer it. Reserved supplier capacity planned Pay a standing fee for supplier capacity that you can call on in a crisis."
+  },
+  {
+   "id": "docs/policy-catalog#stage-plant",
+   "source": "docs",
+   "title": "The policy catalog — Materials and production",
+   "ref": "/docs/policy-catalog#stage-plant",
+   "text": "Ordering rule for materials implemented When a material is ordered and how much. Every material has one of the five rules. Where you set it: Policies › 1 Supplier › Policy type and Replenishment . See Policy types . Safety stock for materials implemented Keep some days of extra material for surprises. Where you set it: Policies › 1 Supplier › Safety stock . For a limited time only: Simulation Lab › 2 Recovery playbook › Response strategies › Safety stock . Extra buffer of finished goods implemented An extra stock of finished products on top of the FG policy. New projects do not have it; set the stock under FG policy instead. Where you set it: No control. If an old policy version still holds it, Policies › 2 Focal plant shows a notice with Remove buffer . Overtime implemented The plant works longer for a while and pays extra for it. It helps only when the plant itself is the limit, not when parts are missing. Where you set it: Simulation Lab › 2 Recovery playbook › Response strategies › Overtime production Material reallocation implemented When several products need the same scarce part, give it to the products that earn the most. Where you set it: Simulation Lab › 2 Recovery playbook › Response strategies › Material reallocation Converting a line planned Convert a production line to another product in the middle of a crisis. Production in batches planned Build several weeks' w…"
   },
   {
    "id": "docs/policy-catalog#stage-transport",
    "source": "docs",
-   "title": "The policy catalog — Transport — 4",
+   "title": "The policy catalog — Transport",
    "ref": "/docs/policy-catalog#stage-transport",
-   "text": "P-T.1 multimodal lane portfolio planned Qualified alternative lanes/modes per supplier — edge-risk redundancy; prerequisite for P-T.3 mode_shift. Hook: PH-90. 2 parameters: lanes , mode_split_pct Milestone: M7 (edge split) P-T.2 expedited shipments implemented Premium freight pulls existing in-transit forward (Eqs. 18–19) — repeatable every week, hence the strongest long-disruption strategy. Cannot conjure units a capacity cut never shipped (supplier queue is out of reach). 3 parameters: decision , premium_pct_of_cost , scope P-T.3 mode shift planned Switch NEW orders to a faster lane (sea→air) — composable with P-T.2, which moves the EXISTING flow. Hooks: PH-80/PH-90. 4 parameters: decision , lt_saving_weeks , upgrade_cost , upgrade_lane Milestone: M7 (needs P-T.1) P-T.4 leadtime hedging planned Order earlier than policy dictates for long-lead/critical materials — a time buffer instead of a unit buffer. Hook: PH-70. 3 parameters: applies_to , hedge_weeks , long_lt_threshold_weeks Milestone: M8"
+   "text": "Expedite shipments implemented Pay more to speed up goods that are already on the way. It cannot bring what the supplier never sent. Where you set it: Simulation Lab › 2 Recovery playbook › Response strategies › Expedite shipments Several routes planned Keep a second route or means of transport ready for each supplier. Faster transport for new orders planned Send new orders by a faster route, for example by air instead of by sea. Ordering earlier than needed planned Order critical materials some weeks earlier than the rule asks for."
+  },
+  {
+   "id": "docs/policy-catalog#stage-customer",
+   "source": "docs",
+   "title": "The policy catalog — Customers",
+   "ref": "/docs/policy-catalog#stage-customer",
+   "text": "Backorders and lost sales implemented What happens to an order you cannot deliver in its week: the customer waits, or the sale is lost. Where you set it: Policies › 3 Customer › Backorder , Max backorder and Backorder cost Sharing what is short implemented Which customer is served first when there is not enough for everyone. Where you set it: Policies › 3 Customer › the line Allocation above the grid, with the columns Priority , Price and Service target . The line needs at least two customers. Orders that customers commit in advance implemented Size the stock for orders that customers have already placed for the coming weeks. Where you set it: On no screen. The engine can do it, but the application does not offer it. Moving demand planned Offer customers a replacement product or a later date while supply is short."
   },
   {
    "id": "docs/policy-catalog#stage-cross",
    "source": "docs",
-   "title": "The policy catalog — Cross-cutting — 2",
+   "title": "The policy catalog — Several stages at once",
    "ref": "/docs/policy-catalog#stage-cross",
-   "text": "P-X.1 recovery playbook planned Firms execute SEQUENCED responses — detect → expedite → backup → overtime — gated by triggers and budget. Composes enabled policies; replaces flat recovery lists. Hook: PH-20 (evaluation) + delegated. 3 parameters: cost_cap , evaluation_cadence_weeks , steps Milestone: M8 P-X.2 coordinated planning implemented Multi-agent coordinated planning: orchestrator, risk, mapping, supply, fulfillment and finance agents replan every cycle, negotiate spare capacity with supplier agents against competing buyers, calibrate optimistic supplier ETAs and act on deep-tier risk signals. mode=central runs the same levers as one planner on public data (the IBP baseline). 51 parameters: alert_threshold , competing_buyers , confirmation_fee_pct , confirmation_horizon_weeks , customer_flex_sd , customer_pullin_flex_mean , customer_pushout_flex_mean , cycle_weeks , demand_signals , early_confirmation , eta_calibration , eta_prior_inflation , expedite_lead_time_weeks , expedite_premium_pct , expediting , exposure_map , first_plan_week , key_customers , kit_allocation , managers , max_bid_pct , max_rounds , mode , negotiation , nexus_scores , overtime , overtime_factor , overtime_premium_pct , plan_latency_weeks , prep_budget , prep_buffer_weeks , prep_ranking , prep_reserve_share , prep_week , pullin , pullin_discount_pct , pullin_weeks , pushout , pushout_discount_pct …"
+   "text": "Coordinating agents implemented Several planning agents plan again at fixed intervals and share what they know: about risks, supply, customers and costs. Where you set it: Simulation Lab › 2 Recovery playbook › Coordinating agents Responses in sequence planned Start one response after another, each when its condition is met and while the budget lasts. The Recovery playbook of the Simulation Lab is something simpler: a set of responses you switch on together."
+  },
+  {
+   "id": "docs/policy-catalog#stored-names",
+   "source": "docs",
+   "title": "The policy catalog — For technical readers",
+   "ref": "/docs/policy-catalog#stored-names",
+   "text": "The catalog numbers and stored names Engine 0.8.3. The number is the one used in the design documents and in papers. Number Policy Stored as Parameters P-C.1 Backorders and lost sales unmet_demand_handling backorder_horizon, backorder_penalty, partial_accept_prob, row_overrides, rule P-C.2 Sharing what is short customer_allocation priority_weights, row_floor_pct, row_price, row_priority, rule, sla_tiers P-C.3 Moving demand demand_shaping delay_accept_prob, delay_incentive, substitution_accept_prob, substitution_discount, substitution_offer P-C.6 Orders that customers commit in advance forward_visibility visibility_horizon P-P.1 Ordering rule for materials inventory_control basis, coverage_weeks, material_overrides, periodic_review_weeks, policy_type, review_cadence_weeks, rop_q_quantity P-P.10 Converting a line repurposing conversion_cost, conversion_map, conversion_time_weeks, reversion_time_weeks P-P.2 Production in batches lot_sizing epq_setup_cost, fixed_qty, rule P-P.3 Safety stock for materials safety_stock_materials abc_breakpoints, classification, fixed_days_by_material, fixed_days_cover, uniform_service_level, windows, xyz_cv_breakpoints, z_matrix P-P.4 Extra buffer of finished goods fg_safety_stock fixed_days_cover, fixed_units, holding_cost_rate, segmentation, service_level_pct, sizing P-P.5 Overtime short_term_capacity activation, max_overtime_factor, overtime_prem…"
   },
   {
    "id": "docs/policy-catalog#related",
    "source": "docs",
-   "title": "The policy catalog — Related",
+   "title": "The policy catalog — Next",
    "ref": "/docs/policy-catalog#related",
-   "text": "Policy types · How policies work · Disruptions · Recovery playbooks Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Policy types Five rules decide when a material is ordered and how much. Min-max is the standard and fits most materials. Recovery playbooks What the chain does once something has gone wrong."
   },
   {
    "id": "docs/where-a-number-came-from",
    "source": "docs",
    "title": "Where a number came from",
    "ref": "/docs/where-a-number-came-from",
-   "text": "Where a number came from Every number in the grid carries a mark saying where it came from. This is how to read them."
+   "text": "Where a number came from Every value in the grid is yours, worked out from your files, or a standard value. A coloured dot in the cell tells you which."
   },
   {
    "id": "docs/where-a-number-came-from#the-promise",
    "source": "docs",
-   "title": "Where a number came from — The promise this keeps",
+   "title": "Where a number came from — A small dot in the corner of the cell",
    "ref": "/docs/where-a-number-came-from#the-promise",
-   "text": "No number without a source. Every value you see resolves to your data, a named rule, or an explicit default — there is no fourth possibility, and the mark tells you which. The mark is on the cell, not in a log. That is deliberate: a substitution you would have to go looking for is a substitution most people never find, and a model built on numbers nobody checked is the failure this product is designed around. The marks, on a real grid The dot colours are the grid's own. Five marks cover eight states, and the ninth — a bundle default — has no mark and no legend entry, so it looks exactly like a plain cell."
+   "text": "Seven cells and their dots Drawn larger than on screen. There, the dot is as small as a full stop. Every cell on Policies has a value, whether you filled it in or not. The dot says who did. Hold the mouse over it to read the same in words. The line above the grid repeats the colours."
   },
   {
    "id": "docs/where-a-number-came-from#the-dots",
    "source": "docs",
-   "title": "Where a number came from — The marks",
+   "title": "Where a number came from — What each colour means",
    "ref": "/docs/where-a-number-came-from#the-dots",
-   "text": "Edited You have just changed this and not saved yet. Nothing else has seen it. Saved override You changed this and saved it. It stays until you remove it, and a re-upload does not touch it. From project data It came from a file you uploaded, unchanged. From item master It came from one of your item master files — materials, products or suppliers. Suggested by ranking your uploaded volumes — not an uploaded value; confirm it We ranked your uploaded volumes and put the leader here. It is a starting point, not something you told us — confirm it. Derived fallback (≈) — the engine computes this from your inbound/outbound uploads We worked it out from your other uploads, because the field it belongs to was empty. The number is real; the choice to use it was ours. Imputed project average — verify An average across your project stood in for a value nothing supplied. Verify these. Empty — the schema declares what that means The cell is empty, and empty MEANS something here. The token shown is the declared meaning, not a number we invented. Bundle default (no dot) Nothing in your data resolved it, so the policy bundle's default applies. One of them has no dot, and that is a real gap A bundle default renders with no mark at all. So a cell showing a number nothing in your data produced looks exactly like a cell showing a number you supplied — unless you know that an unmarked cell is the d…"
+   "text": "Mark It means What to do From project data It comes from one of your uploaded files. Nothing. If it is wrong, correct the file and upload it again, or type the right value here. From item master It comes from one of your four lists: materials, products, suppliers or customers. Nothing. If it is wrong, correct the file and upload it again, or type the right value here. Edited You have typed it, but not saved it. Only you can see it. Choose Save changes. Saved override Somebody typed it here and saved it. It counts more than the file, and a new upload does not remove it. Nothing. To use the file again, reset the cell (see below). Derived fallback Your cell is empty. The number is worked out from your other files, for example a cost from the prices you pay. Look at it once. If it is wrong, type the right number. Suggested The system proposes a choice, for example the cheapest supplier as the main one. Check it, and switch on another row if you buy elsewhere. Empty The cell is empty, and empty has a meaning of its own. An empty supplier capacity shows ∞: no limit. Nothing, if that is what you mean. Otherwise type a number. Imputed project average Nothing you uploaded gives this value, so the grid shows the average of other rows. Only the column Price can have it. Fill in the price in your inbound file. A run does not use the average; it uses 1.0. Standard value Nobody has set it. …"
   },
   {
-   "id": "docs/where-a-number-came-from#empty-means-something",
+   "id": "docs/where-a-number-came-from#go-back",
    "source": "docs",
-   "title": "Where a number came from — When empty is an answer",
-   "ref": "/docs/where-a-number-came-from#empty-means-something",
-   "text": "A few columns mean something specific when they are blank. A supplier with no capacity_per_week is an unlimited supplier, not one that can ship nothing. Those cells render the declared token with its own mark rather than a made-up number — because rendering 0 there tells the reader the exact inverse of what the model believes. Suppliers has the full story of that one, including where the grid still gets it wrong."
+   "title": "Where a number came from — Go back to the value from the file",
+   "ref": "/docs/where-a-number-came-from#go-back",
+   "text": "One cell: click the small arrow ↺ at the left of the cell, then Save changes . One row: click the arrow ↺ next to the first name in the row. This removes all saved changes of the row at once. The message is “Reverted to project data”. The whole stage: choose Reset overrides above the grid. The page asks first. Your uploaded files are not touched."
+  },
+  {
+   "id": "docs/where-a-number-came-from#what-a-mark-misses",
+   "source": "docs",
+   "title": "Where a number came from — Where the screen and the run differ",
+   "ref": "/docs/where-a-number-came-from#what-a-mark-misses",
+   "text": "In four places the grid does not show what a run uses. The run is right, the display is not. You see The run uses An empty Price with a red dot and an average 1.0. Fill in the price in the inbound file A dash in Lead time, or in Prod. lead time 2 weeks for a delivery, 0 weeks for production Two rows of the same material with a different Safety stock or Policy type One of the two values, for both suppliers. Type the same in every row of a material Line capacity 142.86 1,000 units a day, and only if Prod. capacity is empty After a run, the Engine mapping report lists what was replaced or left out. It is in the Simulation Lab , stage 3 Run ."
   },
   {
    "id": "docs/where-a-number-came-from#related",
    "source": "docs",
-   "title": "Where a number came from — Related",
+   "title": "Where a number came from — Next",
    "ref": "/docs/where-a-number-came-from#related",
-   "text": "When a value is missing — every substitution the system will make · How policies work · What happens to your data The legend also sits under the grid itself at /policies , and it is the same list — this page reads it rather than copying it. Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "When a value is missing An empty cell does not stop a run. The run uses another value, and this page says which one. How policies work Your files describe the supply chain. Policies decide how it behaves: when you order, how much stock you keep, and who waits when something is short."
   },
   {
    "id": "docs/when-a-value-is-missing",
    "source": "docs",
    "title": "When a value is missing",
    "ref": "/docs/when-a-value-is-missing",
-   "text": "When a value is missing Every substitution the system will make, what it puts there, and where you can see it happen."
+   "text": "When a value is missing An empty cell does not stop a run. The run uses another value, and this page says which one."
   },
   {
    "id": "docs/when-a-value-is-missing#the-rule",
    "source": "docs",
-   "title": "When a value is missing — The rule behind this list",
+   "title": "When a value is missing — The ones you will meet most",
    "ref": "/docs/when-a-value-is-missing#the-rule",
-   "text": "A substitution that is not on this page does not exist in the software. The list is generated from the same declarations the code reads, so it cannot be incomplete by oversight. 104 substitutions across 25 tables. Each says what triggers it, what goes in, and how it is marked when you look at the value. A substitution is not an error. Most of them are the answer you would have given: the price you actually pay across your own inbound lanes, the demand your own outbound lanes imply. What matters is that you can tell one from a number you supplied — which is what the provenance marks are for. 33 of them do not say where you would see them The contract records what these substitutions do and not where the substitution becomes visible. In practice most are marked in the grid like any other; what is missing is the declaration, so this page cannot promise it for them. They are the rows below with no “you see it here” line."
+   "text": "An empty cell in a file. Empty The run uses capacity_per_week No limit: this supplier can always send everything production_capacity 5,950 units a week, the capacity of a standard line cost The average price you pay in the inbound file unit_price, inbound 1.0, so this supplier looks almost free sell_price The average price in the outbound file demand_mean The volumes in the outbound file, added up per week demand_cv 0.3: the demand varies by about 30%. The check before a run warns you initial_on_hand A comfortable stock, as if the plant had been running for a while moq No minimum order A policy nobody has set. Policy The run uses Policy type Min-max Coverage κ 8 weeks Safety stock 7 days Holding cost 20% of the material's cost per year Backorder On: customers wait up to 14 days, at a cost of 2.00 per unit and day Priority of a customer 1 for everyone Prod. lead time 0 weeks: finished in the week it starts Two of them make a chain look stronger than it is An empty supplier capacity and an empty production capacity are generous. If you do not know the real number, type a careful estimate. Otherwise a run finds no shortage that has to do with capacity."
   },
   {
-   "id": "docs/when-a-value-is-missing#marked-contract",
+   "id": "docs/when-a-value-is-missing#where-you-see-it",
    "source": "docs",
-   "title": "When a value is missing — Marked contract — 2",
-   "ref": "/docs/when-a-value-is-missing#marked-contract",
-   "text": "lead_time_unit inbound_logistics When blank → weeks production_lead_time_unit products When blank → week"
+   "title": "When a value is missing — Where you see that a value was filled in",
+   "ref": "/docs/when-a-value-is-missing#where-you-see-it",
+   "text": "In the grid, by a coloured dot: Where a number came from . Before a run, in the list of findings: Verify your inputs . After a run, in the Engine mapping report of the Simulation Lab . Below is the full list, file by file. It is made from the same declarations the software checks itself against."
   },
   {
-   "id": "docs/when-a-value-is-missing#marked-default",
+   "id": "docs/when-a-value-is-missing#file-inbound_logistics",
    "source": "docs",
-   "title": "When a value is missing — Marked default — 83",
-   "ref": "/docs/when-a-value-is-missing#marked-default",
-   "text": "role approved_users When an account is created without a role → 'user' — the least of the four You see it here: the column default; the admin user list renders the resulting role verbatim organization approved_users When an account is created without an organization → 'default_org' You see it here: nowhere — and that is the defect. The string is a real tenant name to every comparison that reads it, so accounts that fall to the default share one tenant with each other without any surface saying so. password_expires_at approved_users When no expiry is supplied → password_max_age() (90 days) after the row is written You see it here: the column default; the account pages render the resulting date avatar_color approved_users When the user has not chosen a colour (NULL) → the theme's primary colour You see it here: the \"Default\" swatch, selected, on /profile first_name approved_users When always — the column is derived, never authored → the first word of name ( split_person_name ) You see it here: the read-only First name field on /profile last_name approved_users When always — the column is derived, never authored → everything in name after its first word ( split_person_name ) You see it here: the read-only Last name field on /profile plane audit_logs When a row is written without naming a plane → 'admin' You see it here: the column default, which is also what makes the admin_audit…"
+   "title": "When a value is missing — Inbound Logistics",
+   "ref": "/docs/when-a-value-is-missing#file-inbound_logistics",
+   "text": "volume Empty: no volume. A run can still order from this supplier. The network views give the lane no share of the material, and its price does not count when the material's cost is worked out from its lanes. time_unit Empty: week . lead_time When it is blank or 0 in a row stored before the upload required it: 2 weeks. You see it in the run's Engine mapping report. unit_price Empty: 1.0. You see it in the run's Engine mapping report. When it is 0: 1.0. You see it in the run's Engine mapping report. When the material has no cost in the materials file : this price counts towards the material's cost: the average of its lanes, weighted by volume, or the cheapest lane when none states a volume. You see it in the cost cell of the Supplier stage, on the Policies page. lead_time_unit Empty: weeks. lead_time_dist Empty: the material's own shape, from lead_time_dist in the materials file. If that is blank too, the delivery time never varies. You see it in the lead-time distribution cell of the Supplier stage, on the Policies page. When the shape lacks a value it needs: deterministic : the delivery time never varies. You see it in the run's Engine mapping report. lead_time_cv Empty: the material's lead_time_cv . If that is blank too, the delivery time never varies, whatever the shape. You see it in the run's Engine mapping report, when this lane names a shape that needs it. lead_time_min…"
   },
   {
-   "id": "docs/when-a-value-is-missing#marked-derived",
+   "id": "docs/when-a-value-is-missing#file-outbound_logistics",
    "source": "docs",
-   "title": "When a value is missing — Marked derived — 19",
-   "ref": "/docs/when-a-value-is-missing#marked-derived",
-   "text": "plant_name bom_multi_level When always → the plant name in the project's settings plant_name bom_single_level When always → the plant name in the project's settings plant_name inbound_logistics When always → the plant name in the project's settings unit_price inbound_logistics When the material has no cost in the materials file → this price counts towards the material's cost: the average of its lanes, weighted by volume, or the cheapest lane when none states a volume You see it here: the cost cell of the Supplier stage, on the Policies page lead_time_dist inbound_logistics When blank → the material's own shape, from lead_time_dist in the materials file. If that is blank too, the delivery time never varies You see it here: the lead-time distribution cell of the Supplier stage, on the Policies page lead_time_cv inbound_logistics When blank → the material's lead_time_cv . If that is blank too, the delivery time never varies, whatever the shape You see it here: the run's Engine mapping report, when this lane names a shape that needs it cost materials When blank → the average of the material's inbound prices, weighted by volume You see it here: the cost cell of the Supplier stage, on the Policies page cost materials When it is blank and no inbound lane states a volume → the cheapest inbound price of the material You see it here: the cost cell of the Supplier stage, on the Policies …"
+   "title": "When a value is missing — Outbound Logistics",
+   "ref": "/docs/when-a-value-is-missing#file-outbound_logistics",
+   "text": "time_unit Empty: week . unit_price When the product has no sell_price in the products file : the average of this product's outbound prices, weighted by demand. You see it in the sell-price cell of the Focal plant stage, on the Policies page. demand_distribution Empty: the product's own shape, from demand_distribution in the products file, scaled by this row's share of the product's volume. You see it in the demand distribution cell of the Customer stage, on the Policies page. demand_mean Empty: nothing, as long as demand_distribution is blank too: the demand then comes from the volumes. With a shape named, the check before a run stops without it. A demand forecast for this row can take its place, except for triangular . You see it in the checks before a run. demand_variation Empty: nothing, unless the shape is normal or triangular_av . Those need it. The check before a run stops without it. You see it in the checks before a run. demand_min Empty: nothing, unless the shape is triangular . That shape needs its lowest, most likely and highest demand. The check before a run stops without it. You see it in the checks before a run. demand_max Empty: nothing, unless the shape is triangular . That shape needs its lowest, most likely and highest demand. The check before a run stops without it. You see it in the checks before a run. All columns of this file: Outbound Logistics ."
+  },
+  {
+   "id": "docs/when-a-value-is-missing#file-demand_forecasts",
+   "source": "docs",
+   "title": "When a value is missing — Demand Forecast",
+   "ref": "/docs/when-a-value-is-missing#file-demand_forecasts",
+   "text": "time_unit Empty: week . All columns of this file: Demand Forecast ."
+  },
+  {
+   "id": "docs/when-a-value-is-missing#file-bom_single_level",
+   "source": "docs",
+   "title": "When a value is missing — BOM — single level",
+   "ref": "/docs/when-a-value-is-missing#file-bom_single_level",
+   "text": "consumption_rate When it is blank or 0 in a row stored before the upload refused that: 1.0. All columns of this file: BOM — single level ."
+  },
+  {
+   "id": "docs/when-a-value-is-missing#file-bom_multi_level",
+   "source": "docs",
+   "title": "When a value is missing — BOM — multi level",
+   "ref": "/docs/when-a-value-is-missing#file-bom_multi_level",
+   "text": "higher_level_component_id Empty: the line is accepted, but a simulation run leaves it out, because it has no parent. The network views place the part under every finished product in the outbound file. consumption_rate When it is blank or 0 in a row stored before the upload refused that: 1.0. All columns of this file: BOM — multi level ."
+  },
+  {
+   "id": "docs/when-a-value-is-missing#file-materials",
+   "source": "docs",
+   "title": "When a value is missing — Materials",
+   "ref": "/docs/when-a-value-is-missing#file-materials",
+   "text": "name Empty: the material's code. cost Empty: the average of the material's inbound prices, weighted by volume. You see it in the cost cell of the Supplier stage, on the Policies page. When it is blank and no inbound lane states a volume: the cheapest inbound price of the material. You see it in the cost cell of the Supplier stage, on the Policies page. holding_cost_pct Empty: 0.2, the standard rate of the project's inventory policy. You see it in the holding-cost cell of the Supplier stage, on the Policies page. When it is below 0.05 or above 0.5: 0.05 or 0.5, whichever is nearer. You see it in the run's Engine mapping report. moq Empty: 0: there is no minimum. initial_on_hand Empty: enough for the coverage weeks of expected demand, plus the safety stock. The orders that cover the delivery time are already on their way. lead_time_dist Empty: deterministic : the delivery time never varies. You see it in the lead-time distribution cell of the Supplier stage, on the Policies page. lead_time_cv Empty: 0: the delivery time never varies, whatever the shape. When it is above 1 in a row stored before the upload refused that: 1. You see it in the run's Engine mapping report. All columns of this file: Materials ."
+  },
+  {
+   "id": "docs/when-a-value-is-missing#file-products",
+   "source": "docs",
+   "title": "When a value is missing — Products",
+   "ref": "/docs/when-a-value-is-missing#file-products",
+   "text": "name Empty: the product's code. sell_price Empty: the average of this product's prices in the outbound file, weighted by demand. You see it in the sell-price cell of the Focal plant stage, on the Policies page. production_capacity Empty: 5950 units per week: the standard line of 1000 units a day, used to 85%. You see it in the capacity cell of the Focal plant stage on the Policies page, and the run's Engine mapping report. When it is blank and the policy states no line capacity either: twice the weekly demand, but at least 1000 units. You see it in the run's Engine mapping report. fulfillment_mode Empty: the project's supply chain model, which is Make-To-Order unless you chose another one. You see it in the fulfilment cell of the Focal plant stage, on the Policies page. demand_distribution Empty: the demand shape of the scenario, which is poisson in every scenario you create in the application. demand_mean Empty: the volumes of this product in the outbound file, per week, added up. demand_cv Empty: 0.3. You see it in a warning you accept before the run starts. demand_min Empty: demand_mean × (1 − demand_cv ). When it is above demand_mean : demand_mean . You see it in the run's Engine mapping report. demand_max Empty: demand_mean × (1 + demand_cv ). When it is below demand_mean : demand_mean . You see it in the run's Engine mapping report. fg_policy Empty: base_stock . You see …"
+  },
+  {
+   "id": "docs/when-a-value-is-missing#file-suppliers",
+   "source": "docs",
+   "title": "When a value is missing — Suppliers",
+   "ref": "/docs/when-a-value-is-missing#file-suppliers",
+   "text": "name Empty: the supplier's code. capacity_per_week Empty: no limit. You see it in the capacity cell of the Supplier stage on the Policies page, which shows ∞. reliability_score Empty: 1: a supplier that always delivers as promised. All columns of this file: Suppliers ."
+  },
+  {
+   "id": "docs/when-a-value-is-missing#file-customers",
+   "source": "docs",
+   "title": "When a value is missing — Customers",
+   "ref": "/docs/when-a-value-is-missing#file-customers",
+   "text": "name Empty: the customer's code. segment Empty: default : all customers without a group share this one. priority_weight Empty: 1. Customers with the same number are served one after the other, not equally. Give them different numbers, or choose the allocation rule fair share . You see it in the priority cell of the Customer stage, on the Policies page. sla_fill_floor_pct Empty: no promise. That is not the same as 0. All columns of this file: Customers ."
+  },
+  {
+   "id": "docs/when-a-value-is-missing#file-node_list",
+   "source": "docs",
+   "title": "When a value is missing — Node List",
+   "ref": "/docs/when-a-value-is-missing#file-node_list",
+   "text": "location_text When it is blank for a supplier or a customer, and somebody presses Enhance Locations : an invented town, picked from a fixed list of world cities by the number in the node's code. It is stored here like a place you typed. All columns of this file: Node List ."
+  },
+  {
+   "id": "docs/when-a-value-is-missing#file-network_nodes",
+   "source": "docs",
+   "title": "When a value is missing — Deep-Tier Nodes",
+   "ref": "/docs/when-a-value-is-missing#file-network_nodes",
+   "text": "depth Empty: the firm-level page draws the company as the plant, so fill it in. You see it in the firm-level page. name Empty: the page shows the uid instead. You see it in the firm-level page. country Empty: the page shows \"Unknown\". You see it in the firm-level page. industry Empty: the page shows \"Unknown\". You see it in the firm-level page. revenue Empty: it counts as 0 in the prominence score. You see it in the firm-level page, as N/A. lat Empty: the company is left off the map; it stays in the network. You see it in the line under the map's legend that counts the located firms. long Empty: the company is left off the map; it stays in the network. You see it in the line under the map's legend that counts the located firms. is_seed Empty: false . All columns of this file: Deep-Tier Nodes ."
+  },
+  {
+   "id": "docs/when-a-value-is-missing#file-network_edges",
+   "source": "docs",
+   "title": "When a value is missing — Deep-Tier Edges",
+   "ref": "/docs/when-a-value-is-missing#file-network_edges",
+   "text": "relative_revenue Empty: it counts as 1, so the connection is as strong as any other without an amount. All columns of this file: Deep-Tier Edges ."
   },
   {
    "id": "docs/when-a-value-is-missing#related",
    "source": "docs",
-   "title": "When a value is missing — Related",
+   "title": "When a value is missing — Next",
    "ref": "/docs/when-a-value-is-missing#related",
-   "text": "Where a number came from · Verify your inputs · All tables , where each substitution sits beside its column · Known limits Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Verify your inputs Block, warn and info findings — and how to clear each one. Where a number came from Every value in the grid is yours, worked out from your files, or a standard value. A coloured dot in the cell tells you which."
   },
   {
    "id": "docs/policy-versions-and-presets",
    "source": "docs",
-   "title": "Policy versions & presets",
+   "title": "Policy versions",
    "ref": "/docs/policy-versions-and-presets",
-   "text": "Policy versions & presets Saving a set of decisions, reusing it, comparing two — and why a preset is not a set of numbers."
+   "text": "Policy versions A version is a saved copy of all your policies. Save one before you change something, and you can always go back."
   },
   {
    "id": "docs/policy-versions-and-presets#why-version",
    "source": "docs",
-   "title": "Policy versions & presets — Why a policy set is versioned at all",
+   "title": "Policy versions — What a version is",
    "ref": "/docs/policy-versions-and-presets#why-version",
-   "text": "A result is only meaningful with the decisions that produced it. If the policies can change after a run, then a chart from last week is a chart of something nobody can reconstruct. So a saved policy set is a version : a fixed thing a run can point at. The version is what makes “rerun exactly this” a question with an answer."
+   "text": "A version is a copy of all your policies at one moment: the three stages and the standard values behind them. It never changes. A run keeps the version it used, so you can always see which decisions belong to a result. A version does not contain your files. They have versions of their own; see Dataset versions ."
   },
   {
    "id": "docs/policy-versions-and-presets#versions",
    "source": "docs",
-   "title": "Policy versions & presets — Versions",
+   "title": "Policy versions — Save a version",
    "ref": "/docs/policy-versions-and-presets#versions",
-   "text": "Saving the grid writes a version: every override, as it stood, with a fingerprint over the contents. Two versions with the same fingerprint are the same decisions, whatever they are called and whenever they were saved. Comparing two runs starts with comparing their versions. If the fingerprints match, the policies are not what changed — which is usually the first thing worth ruling out."
+   "text": "1 Save what you typed Policies Open Policies and choose Save changes . If the button is grey, everything is saved. 2 Save the version A Model version Choose Save model version . Type a name under Label , and under Notes why you made it. Choose Save . You should see “Simulation model version saved”. The box shows the name with the mark Snapshot . A run and a validation save a version by themselves when there is none for your current policies. Those have names such as Policy 20261225 or Run: Board disruption ."
+  },
+  {
+   "id": "docs/policy-versions-and-presets#going-back",
+   "source": "docs",
+   "title": "Policy versions — Go back to an older version",
+   "ref": "/docs/policy-versions-and-presets#going-back",
+   "text": "1 Keep what you have A Model version Save the current policies as a version first. Loading another one replaces them. 2 Clear unsaved cells above the grid If the button Revert is there, choose it. Otherwise cells you typed and did not save stay in the grid, on top of the version you load. 3 Load the version History Choose History , find the version and choose Load . You should see “Model version loaded”, and the name of the version in the box. Load does not ask One click replaces all policies of the project, for everyone who works in it. There is no undo. Only a version you saved before brings the old state back."
   },
   {
    "id": "docs/policy-versions-and-presets#what-a-version-holds",
    "source": "docs",
-   "title": "Policy versions & presets — What a version records beyond the values",
+   "title": "Policy versions — What you can do in the history",
    "ref": "/docs/policy-versions-and-presets#what-a-version-holds",
-   "text": "A version carries a label and free-text notes , the person who saved it by name and email, and a pointer to the version it was saved from . So a project's versions form a chain rather than a pile, and “what did this change” is answerable against its parent rather than against whichever version happens to be next to it in a list. It also stores the previous snapshot beside the new one. That is what makes the difference between two versions readable without re-deriving it, and it is what an automatic restore uses when an applied change has to be undone. Write the notes. The label tells you which version; the notes tell you why there is one, and six weeks later that is the whole value of the record."
+   "text": "On screen What it does Load Makes this version the current policies of the project Export Writes a workbook with exactly what the simulation receives for this version + notes Adds or changes the note. The policies stay as they are Delete Removes the version. The page asks first Select multiple Deletes several versions at once used by 2 runs · 1 model How many runs and Validated Models use this version. Such a version cannot be deleted same policies saved 2× The same policies were saved under several names"
+  },
+  {
+   "id": "docs/policy-versions-and-presets#compare",
+   "source": "docs",
+   "title": "Policy versions — Compare two versions",
+   "ref": "/docs/policy-versions-and-presets#compare",
+   "text": "There is no list of differences between two versions. Two things help: Compare what they do . Run the same scenario with each version and open 5 Compare in the Simulation Lab; see Experiments & comparison . Compare what they contain . Export both and put the workbooks side by side."
+  },
+  {
+   "id": "docs/policy-versions-and-presets#what-goes-wrong",
+   "source": "docs",
+   "title": "Policy versions — What goes wrong",
+   "ref": "/docs/policy-versions-and-presets#what-goes-wrong",
+   "text": "The mark unsaved changes stays after Save changes It means that no version matches your current policies. Choose Save model version . These policies are already saved as … — no new version. Nothing has changed since that version, so none is needed. Use the one it names. Can't delete — referenced by 2 run(s) and 1 model card(s) A run or a Validated Model needs this version as its record, so it stays. You may not change policies on this project. Your account does not have the right Edit Policies . An administrator can give it to you; see Roles and capabilities ."
   },
   {
    "id": "docs/policy-versions-and-presets#presets",
    "source": "docs",
-   "title": "Policy versions & presets — Presets — 8, and none of them is a set of numbers",
+   "title": "Policy versions — There are no presets",
    "ref": "/docs/policy-versions-and-presets#presets",
-   "text": "A preset is a recipe, not a saved configuration. It computes its values from your project's own measurements every time you open it. Two projects applying Sustainable get different numbers, because the preset reads what their chains actually look like first. Between them the 8 presets read 6 measured facts: how variable that demand is your average daily demand how variable those lead times are your suppliers' average lead time whether the project is modelled make-to-stock or make-to-order your highest-volume supplier, by name Which means a preset applied to an empty project is not the preset. With no data loaded there is nothing to measure, and the dialog says so — it tells you the values shown are schema defaults rather than derived ones. Upload first, then apply. Make-to-Stock supplied with the product Produce ahead of demand, hold FG inventory, ship from stock. Sets 7 policy families. Derived from how variable that demand is, your average daily demand, your highest-volume supplier, by name. Make-to-Order supplied with the product Zero FG stock, lot-for-lot production, long backorder window. Sets 7 policy families. Derived from how variable that demand is, your average daily demand, your highest-volume supplier, by name. Lean / JIT supplied with the product Minimal inventory, daily review, single-source, FTL — fast & cheap when stable. Sets 7 policy families. Derived from ho…"
-  },
-  {
-   "id": "docs/policy-versions-and-presets#applying",
-   "source": "docs",
-   "title": "Policy versions & presets — Applying one is a review, not a button",
-   "ref": "/docs/policy-versions-and-presets#applying",
-   "text": "The dialog shows a diff before anything is written: every field the preset would change, its current value struck through beside the proposed one, grouped by policy family with a count on each. You choose which families to take. Each group has its own checkbox and the apply button counts what you selected — so taking a preset's inventory posture without its sourcing strategy is one click rather than an edit afterwards. A family already matching the preset does not appear at all. Every proposed value carries a reason, on the information icon beside it. That is where a derived number explains itself — “max(14, 2 × lead-time variability × lead time)” rather than “14 days” — and it is the only place the reasoning exists. It is not written to your project. The reasoning does not survive the apply Applying writes overrides exactly as if you had typed them. Nothing downstream can tell a preset's value from one you chose, which is deliberate — a preset is not a third kind of provenance. But it means the why is gone the moment you click. If a derived value matters, put it in the version's notes before you save, because that is the only field on this page that keeps a sentence. These two tables are not yet described in the contract Everything else in this manual's reference sections is generated from a per-table description — every column, unit, constraint and substitution. policy_versi…"
+   "text": "The tab Guide on the Policies page still mentions ready-made presets. They have been removed. Start from the standard values and change what matters; How policies work says where to begin."
   },
   {
    "id": "docs/policy-versions-and-presets#related",
    "source": "docs",
-   "title": "Policy versions & presets — Related",
+   "title": "Policy versions — Next",
    "ref": "/docs/policy-versions-and-presets#related",
-   "text": "How policies work · Reproducibility record · Experiments & comparison · All tables Saved from the policy grid at /policies . Reference data: contract 10d858d84ecc , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Model validation Checking the model against what actually happened. Dataset Versions The graph hash, the snapshot, and why a version changes."
   },
   {
    "id": "docs/verify-your-inputs",

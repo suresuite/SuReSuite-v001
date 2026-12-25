@@ -1,87 +1,140 @@
-// §6.3 section 5 — How planning works (PLAN.md §24, Phase 14). The flow the
-// owner decided on 2026-10-02 (ADR 0002): future finished-good demand → planned
-// production → material orders → fulfillment, one rule from end to end. Every
-// setting it names is a cell documented on its own stage page.
+// Policies: how a week is planned, from the customer's demand back to the supplier.
+// The worked order is the engine's own reference example (`plan-from-demand`); the
+// peak example is the control unit with a forecast of 140 a week in weeks 20 to 23.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
+import {
+  DocPageTitle, Section, P, Bullets, Callout, Details, DocTable, Flow, DocLink, RelatedCards, Term,
+} from "@/components/docs/prose";
 
 export default function HowPlanningWorks() {
   return (
     <>
-      <PageTitle lead="From the demand your customers state, to what the plant builds, to what it buys, to who gets served.">
-        How planning works
-      </PageTitle>
+      <DocPageTitle slug="how-planning-works" />
 
-      <Section id="the-flow" title="The flow, end to end">
-        <Key>The plan always starts from future finished-good demand — and it never reads demand that has not happened.</Key>
+      <Section id="the-flow" title="Four steps, every week">
+        <Flow
+          caption="A run repeats these four steps for every week."
+          items={[
+            { kicker: "1", title: "Demand", detail: "what customers want" },
+            { kicker: "2", title: "Production", detail: "what the plant builds" },
+            { kicker: "3", title: "Orders", detail: "what you buy" },
+            { kicker: "4", title: "Delivery", detail: "who gets what" },
+          ]}
+        />
+        <Bullets
+          items={[
+            <>
+              <strong>Demand.</strong> Each customer row has a forecast, a delivery schedule or an average. A row
+              with none of them takes its part of the product&apos;s demand.
+            </>,
+            <>
+              <strong>Production.</strong> The plant builds what is required, but never more than its capacity.
+              Made to order, that is this week&apos;s orders and those that still wait. Made to stock, it is what
+              is missing on the shelf.
+            </>,
+            <>
+              <strong>Orders.</strong> A material on MRP is ordered for the production that is planned. All other
+              materials are ordered by what is left in stock.
+            </>,
+            <>
+              <strong>Delivery.</strong> If there is not enough for everyone, the allocation rule decides who is
+              served. The rest waits or is lost.
+            </>,
+          ]}
+        />
+        <Callout tone="note" title="The plan knows your forecast, not the future">
+          <p>
+            A run draws the real demand at random around your numbers. The plan sees the demand of the current
+            week. For later weeks it sees only what you wrote down. So a peak in your forecast is prepared for,
+            and a peak nobody expected is met from stock or not at all.
+          </p>
+        </Callout>
+      </Section>
+
+      <Section id="worked-example" title="One MRP order, step by step">
         <P>
-          <strong>1 · Demand per customer row.</strong> Each customer × product row states its
-          demand: a forecast series (uploaded as a <DocLink to="demand-forecasts">Demand Forecast</DocLink>)
-          or a mean, a variation and a distribution. A row that states neither takes its product's
-          demand split by volume. The plan uses the forecast or the mean; the run draws actual
-          demand around it. See <DocLink to="customer-stage">Customer stage</DocLink>.
+          Say every product needs 2 housings. The supplier needs 2 weeks and sells at least 250 at a time. You
+          start with 400 housings in stock and 200 on the way. The plant plans to build 100, 100, 120, 180, 160
+          and 140 products in the next six weeks.
         </P>
+        <DocTable
+          caption="What the run orders at the end of each week."
+          head={["Week", "Needed in the next two weeks", "In stock", "On the way", "Missing", "Order"]}
+          rows={[
+            ["1", "2 × (100 + 120) = 440", "200", "200", "40", "250"],
+            ["2", "2 × (120 + 180) = 600", "200", "250", "150", "250"],
+            ["3", "2 × (180 + 160) = 680", "210", "250", "220", "250"],
+          ]}
+        />
         <P>
-          <strong>2 · Planned production = min(requirement, capacity).</strong> For a make-to-order
-          product the requirement is the projected demand plus any backlog; for make-to-stock it is
-          what the finished-goods policy asks for — base-stock, min-max or days of cover — plus any
-          backlog. The plan looks ahead as far as the longest material lead time planned by MRP.
-          See <DocLink to="plant-stage">Plant stage</DocLink> and{" "}
-          <DocLink to="products">Products</DocLink>.
-        </P>
-        <P>
-          <strong>3 · Materials.</strong> A material on <Term>MRP</Term> is ordered from the plan:
-          the BOM times planned production over its lead time, net of stock and what is on the way,
-          rounded up to the MOQ. A material on a reorder-point type is ordered from consumption, as
-          before. Both can sit in one project. See <DocLink to="policy-types">Policy types</DocLink>.
-        </P>
-        <P>
-          <strong>4 · Fulfillment per row.</strong> When supply is short, the project's one
-          allocation rule splits each product's units across its rows — by priority, fair share,
-          price or service target. Each row decides for itself whether what it does not get waits
-          (backorder, within its window, at its cost) or is lost.
+          In week 1 the plant uses 200 of the 400 housings. The other 200 and the 200 on the way cover 400 of the
+          440 needed. 40 are missing, but the supplier sells no fewer than 250. That order arrives in week 3.
         </P>
       </Section>
 
-      <Section id="one-rule" title="One rule for the plan and for fulfillment">
+      <Section id="peak" title="What a peak in the forecast does">
         <P>
-          When the plan sees a week it cannot build in full, it splits the shortfall with the same
-          allocation rule fulfillment uses, and carries forward only the share of rows that allow
-          backorder. A lost-sales row's shortfall leaves the plan the week it leaves the order book,
-          so the plant never builds — and MRP never buys — for an order a customer has already
-          cancelled.
+          The example project once more, this time with a forecast: 100 a week, but 140 in weeks 20 to 23.
+        </P>
+        <DocTable
+          caption="Both rules deliver everything on time."
+          head={["", "Min-max", "MRP"]}
+          rows={[
+            ["Boards ordered in weeks 17 to 23", "0, 0, 300, 0, 280, 0, 280", "100, 100, 140, 140, 140, 140, 100"],
+            ["Stock on average, all materials", "476 units, worth 4,756", "309 units, worth 3,092"],
+          ]}
+        />
+        <P>
+          MRP orders more in week 19, one lead time before the peak. Min-max does not know about the peak. It
+          gets through because it keeps more in stock.
+        </P>
+        <P>
+          In a longer test, both rules held the same average stock, and demand rose by 80% for six weeks. The
+          rise was in the forecast. Min-max lost 155 units and MRP 9. In a second test the supplier stopped for
+          eight weeks without warning. There the rules did equally well: 93.7% and 93.8% delivered.
+        </P>
+        <Details title="How that test was made">
+          <p>
+            One make-to-order product with a capacity of 220 a week, two materials with lead times of 2 and 4
+            weeks, demand of 100 a week with a CV of 0.2, unmet demand lost, 104 weeks, 20 replications. Both
+            rules saw the same demand in every replication. In the peak, 98.2% ± 0.4 was delivered with Min-max
+            and 99.9% ± 0.1 with MRP. The result holds for this chain. It is not a general ranking.
+          </p>
+        </Details>
+      </Section>
+
+      <Section id="one-rule" title="Waiting orders and lost orders">
+        <P>
+          When the plant cannot build everything, the plan carries over only the orders of customers who wait. A
+          lost order is gone: the plant does not build it later, and nobody buys parts for it. That is why{" "}
+          <strong>Backorder</strong> changes not only the sales, but also production and purchasing.
         </P>
       </Section>
 
-      <Callout tone="note" title="What the plan cannot know">
-        <p>
-          The plan reads the forecast, not the future. A change that is in your forecast is planned
-          for before it arrives; a change nobody forecast is met only by what is on hand and your
-          safety stock. The validation study measures both, with the same demand and disruption on
-          both sides: <Term>docs/research/mrp-vs-reorder-point.md</Term>.
-        </p>
-      </Callout>
-
-      <Section id="where-to-set-it" title="Where each setting lives">
-        <P>
-          Demand and fulfillment per row: the Customer stage. The FG policy and opening stock per
-          product: the Plant stage. MRP per material: the Supplier stage's policy type. The
-          allocation rule and the backorder defaults: the Customer rules line above the Customer grid; the FG safety buffer: the line above the Plant grid. All on{" "}
-          <AppLink to="/policies">/policies</AppLink>; the uploads are the base each cell overrides.
-        </P>
+      <Section id="where-to-set-it" title="Where to set each part">
+        <DocTable
+          head={["You want to change", "Go to", "Column"]}
+          rows={[
+            ["How much a customer wants", <DocLink key="c" to="customer-stage">3 Customer</DocLink>, "Demand mode, Mean / mode, Delivery schedule"],
+            ["Make to order or to stock", <DocLink key="p" to="plant-stage#finished-goods">2 Focal plant</DocLink>, "FG inventory, FG policy"],
+            ["How much the plant can build", <DocLink key="p2" to="plant-stage">2 Focal plant</DocLink>, "Prod. capacity"],
+            ["How a material is ordered", <DocLink key="s" to="supplier-stage#inventory">1 Supplier</DocLink>, "Policy type, Safety stock"],
+            ["Whether customers wait", <DocLink key="c2" to="customer-stage#backorders">3 Customer</DocLink>, "Backorder"],
+            ["Who is served first", <DocLink key="c3" to="customer-stage#allocation">3 Customer</DocLink>, "the line Allocation, with two or more customers"],
+          ]}
+        />
+        <Details title="How far the plan looks ahead">
+          <p>
+            As far as the longest lead time of a material on <Term>MRP</Term>, plus the current week. Without MRP
+            materials the plan covers the current week only. If a product has a production lead time, each week
+            plans for the demand of the week in which the product will be ready.
+          </p>
+        </Details>
       </Section>
 
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="how-policies-work">How policies work</DocLink> ·{" "}
-          <DocLink to="customer-stage">Customer stage</DocLink> ·{" "}
-          <DocLink to="plant-stage">Plant stage</DocLink> ·{" "}
-          <DocLink to="policy-types">Policy types</DocLink> ·{" "}
-          <DocLink to="demand-forecasts">Demand Forecast</DocLink>
-        </P>
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["policy-types", "customer-stage"]} />
       </Section>
-
-      <Provenance from="ADR 0002 and the design doc docs/design/mrp-multi-stage-planning.md" />
     </>
   );
 }
