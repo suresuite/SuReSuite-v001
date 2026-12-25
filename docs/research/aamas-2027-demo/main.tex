@@ -268,42 +268,57 @@ reviewed all output and are responsible for the content.
 \clearpage
 \appendix
 \section*{Demonstration Setup}
+
 \paragraph{Requirements.} We need two things:
 \begin{enumerate}
-  \item \textbf{A large display screen} (55 inches or larger preferred) with HDMI or
-        USB-C input, so that several visitors can follow the agents and the LLM
-        assistant at the same time.
-  \item \textbf{Internet access}, preferably wired, otherwise reliable Wi-Fi. Internet
-        access is required: visitors use the live platform and the LLM assistant.
+  \item \textbf{A large display screen} with HDMI or USB-C input.
+  \item \textbf{Internet access}, because visitors use the live platform and the LLM
+        assistant.
 \end{enumerate}
-Optionally, we need one power outlet near the screen. Our laptop has only USB-C ports,
-so we bring a USB-C-to-HDMI adapter and a USB-C power supply. We do not need a table
-or a poster stand.
+Optionally, we need one power outlet near the screen. Our laptop has only USB-C ports, so
+we bring a USB-C-to-HDMI adapter and a USB-C power supply.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/screen-control-tower}
+  \caption{The Control Tower page during a supplier disruption: procurement books spare
+  capacity at the alternative supplier (Orrin), and financial control approves the extra
+  cost.}
+  \Description{Screenshot of the Control Tower page in week 37. Five parties stand side by
+  side: the disrupted supplier Kestrel, the alternative supplier Orrin, procurement,
+  financial control, and the planning lead. Numbered arrows show three messages: Orrin
+  offers 300 units while other buyers bid 40 percent more, procurement books 70 units, and
+  financial control approves 21 euros.}
+  \label{fig:ct}
+\end{figure}
 
 \paragraph{Demonstration plan.} We first introduce SuReSuite briefly. Visitors then try
 the platform themselves, live at \demourl, and explore how the agents work and interact.
-They use two pages:
+They use two user interfaces:
 \begin{enumerate}
-  \item The \textbf{Control Tower page} (Table~\ref{tab:cases}). Visitors select a use
-        case and define a supplier disruption: which supplier is disrupted, when, for how
-        long, and the resilience budget. Week by week, the page shows the agents'
-        messages next to the result of traditional planning. Procurement requests spare
-        capacity from the supplier agents and bids for it, financial control approves or
-        refuses the extra cost, and fulfillment asks the customer agents to push out
-        orders. Visitors can open any agent or message to see its rule, inputs, and reason.
-  \item The \textbf{Project Intelligence page} (Fig.~\ref{fig:pi}). Visitors question the
-        LLM assistant about the same run. They ask why the agents acted (``Why did
-        financial control refuse the extra microcontrollers in week 24?'') and what would
-        happen in another scenario (``What if the disruption at Kestrel Microsystems
-        started two weeks earlier?''). The LLM assistant answers from the decision trace
-        and cites the records it used. For a what-if question, it proposes a new
-        simulation run, and visitors compare both runs.
+  \item The \textbf{Control Tower page} (Fig.~\ref{fig:ct}) is the structured view.
+        Visitors select a use case (Table~\ref{tab:cases}) and define the scenario. For a
+        supplier disruption, they choose the disrupted supplier, the start and duration
+        of the disruption, and the resilience budget. Week by week, the page shows the
+        agents' messages, and it compares the result with traditional planning.
+        Procurement requests spare capacity from the supplier agents and bids for it,
+        financial control approves or refuses the extra cost, and fulfillment asks the
+        customer agents to push out orders. Visitors can open any agent to see its rules
+        and settings.
+  \item The \textbf{Project Intelligence page} (Fig.~\ref{fig:pi}) is the unstructured
+        view. Visitors question the LLM assistant about a run in their own words. They ask
+        why the agents acted (``Why did financial control refuse the extra
+        microcontrollers in week 24?'') and what would happen in another scenario (``What
+        if the disruption at Kestrel Microsystems started two weeks earlier?''). The LLM
+        assistant answers from the decision trace and cites the records it used. For a
+        what-if question, it proposes a new simulation run, and visitors compare both
+        results.
 \end{enumerate}
 Visitors continue at their own pace while we answer their questions. If the internet
-connection fails, the Control Tower page replays recorded runs offline; the Project
-Intelligence page requires the connection.
+connection fails, visitors continue on our laptop, where the Control Tower page replays
+recorded runs.
 
-\begin{figure}[h]
+\begin{figure}[H]
   \centering
   % TODO: replace with a real screenshot of Project Intelligence answering a question
   % about the agents' run (save as figures/screen-intelligence.png, then use
