@@ -15,16 +15,16 @@ const MAX_WEEKS = 8;
 interface Match { week: number | null; ref: string | null }
 interface Step { week: number; weeks?: string; who: string; did: string; ref: string }
 
-const num = (v: unknown) => Number.isFinite(Number(v)) ? Number(v) : 0;
-const uniq = <T>(xs: T[]) => [...new Set(xs)];
-const units = (n: number) => `${Math.round(n).toLocaleString("en-US")} units`;
-const weekList = (ws: number[]) => {
+export const num = (v: unknown) => Number.isFinite(Number(v)) ? Number(v) : 0;
+export const uniq = <T>(xs: T[]) => [...new Set(xs)];
+export const units = (n: number) => `${Math.round(n).toLocaleString("en-US")} units`;
+export const weekList = (ws: number[]) => {
   const w = uniq(ws).sort((a, b) => a - b).map(String);
   return w.length === 1 ? `week ${w[0]}` : w.length <= MAX_WEEKS ? `weeks ${list(w)}` : `${w.length} weeks`;
 };
-const supplierOf = (node: string) => node.startsWith("supplier:") ? node.slice(9) : null;
+export const supplierOf = (node: string) => node.startsWith("supplier:") ? node.slice(9) : null;
 
-async function names(db: Db, projectId: string): Promise<(id: unknown) => string> {
+export async function names(db: Db, projectId: string): Promise<(id: unknown) => string> {
   const by = new Map<string, string>();
   for (const [table, key] of [["suppliers", "supplier_id"], ["materials", "material_id"]]) {
     try {

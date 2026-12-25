@@ -215,6 +215,119 @@ Deno.test("who claims what: a past act of the agents only", () => {
   for (const u of ["what do the planning agents do?", "what if the agents had more budget?", "why did financial control refuse it?"]) assert(skill(u) !== "agents", u);
 });
 
+// ── "why did procurement order from Orrin?" (section 37) ────────────────────
+
+const orrin = (patch: (t: Tables) => void = () => {}) => project((t) => {
+  Object.assign(t.simulation_runs.find((r) => r.id === OUTAGE_RUN)!, { rep_count_target: 1, rep_count_done: 1 });
+  const s = (supplier_id: string, name: string) => ({ project_id: PROJECT, supplier_id, name });
+  t.materials = [{ project_id: PROJECT, material_id: "M-MCU", name: "Microcontroller" }];
+  t.suppliers = [s("S-MCU", "Kestrel Microsystems"), s("S-MCU2", "Orrin Semiconductor"), s("S-PCB", "Lumora Circuit Works"), s("S-X", "Lumora Labs")];
+  t.inbound_logistics = [["S-MCU", "M-MCU"], ["S-MCU2", "M-MCU"]].map(([supplier_id, material_id]) => ({ project_id: PROJECT, supplier_id, material_id }));
+  patch(t);
+});
+const stepsOf = (r: { parts: Array<{ kind: string; data: unknown }> }) => (r.parts.find((p) => p.kind === "table")!.data as { rows: [number, string, string, string][] }).rows;
+const WHY = "Why did procurement order from Orrin?";
+
+Deno.test("why another supplier: at most four steps, each in the recorded messages", async () => {
+  const t = await orrin();
+  const r = await ask(WHY, t, TRACE);
+  assertEquals([r.skill, r.outcome], ["order", "answered"], r.reply);
+  assertStringIncludes(r.reply,
+    "In week 22 procurement ordered 300 units of Microcontroller from Orrin Semiconductor because there was a disruption signal for " +
+      "Kestrel Microsystems, the usual supplier, which had none to offer, and Orrin Semiconductor could deliver them.");
+  assertStringIncludes(r.reply, "The supplier confirmed the order in week 23 [w23#");
+  assertStringIncludes(r.reply, `This is run ${OUTAGE_RUN.slice(0, 8)}, one replication`);
+  const steps = stepsOf(r), all = conversationRows(normalizeTrace(TRACE));
+  assertEquals(steps.length, 4);
+  for (const [week, , did, refs] of steps) for (const ref of refs.split(", ")) {
+    const src = all.find((x) => x.ref === ref);
+    assert(src && src.week === week, `${did}: ${ref}`);
+  }
+  assert(!/S-MCU/.test(r.reply + JSON.stringify(steps)), "an id is shown where a name is known");
+  // The short name, the full name, the id and "another supplier" are one question.
+  for (const u of ["Why did procurement order from Orrin Semiconductor?", "why did the planning agents choose S-MCU2?", "Why did procurement order from another supplier?"]) {
+    assertEquals((await ask(u, t, TRACE)).reply, r.reply, u);
+  }
+});
+
+Deno.test("why another supplier, in a week: less than needed, a refused cost, a week without an order", async () => {
+  const t = await orrin();
+  const some = await ask("Why did procurement order more microcontrollers from Orrin in week 23?", t, TRACE);
+  assertStringIncludes(some.reply, "In week 23 procurement ordered 300 units");
+  assertStringIncludes(some.reply, "which offered only 377 units, and Orrin");
+  const no = await ask("why did procurement choose Orrin in week 24?", t, TRACE);
+  // Week 24's own request was refused; the units confirmed that week were decided in week 23.
+  assertStringIncludes(no.reply, "In week 23 procurement ordered");
+  const none = await ask("why did procurement order from Orrin in week 15?", t, TRACE);
+  assertEquals(none.outcome, "none_that_week");
+  assertStringIncludes(none.reply, "In week 15 procurement did not order from Orrin Semiconductor.");
+});
+
+/** Week 30 of a run in which the usual supplier has already stopped. */
+const stopped = (approval: Row) => {
+  const rec = (node: string, act: string, receiver: string, subject: string, decision: Row, round = 1) =>
+    ({ week: 30, policy: "coordinated_planning", catalog_ref: "P-X.2", node_kind: "agent", node, rationale: `msg_${act}`, inputs: { receiver, subject, round }, decision });
+  const records = [
+    rec("risk", "inform", "orchestrator", "assessment", { supplier: "S-MCU", status: "disrupted", remaining_weeks: 11 }, 0),
+    rec("procurement", "cfp", "supplier:S-MCU2", "spare_capacity", { material: "M-MCU", units: 674.648 }),
+    rec("supplier:S-MCU2", "propose", "procurement", "spare_capacity", { spare_units: 300 }),
+    rec("procurement", "accept", "supplier:S-MCU2", "spare_capacity", { material: "M-MCU", units: 300 }),
+    rec("finance", approval.reason ? "reject" : "accept", "orchestrator", "approval", approval),
+  ];
+  return { weeks: [{ week: 30, records }], record_count: records.length };
+};
+
+Deno.test("why another supplier when the usual one has stopped, and when the money was refused", async () => {
+  const t = await orrin();
+  const yes = await ask(WHY, t, stopped({ approved: 1, rejected: 0, spend: 202.39 }));
+  assertStringIncludes(yes.reply, "because Kestrel Microsystems, the usual supplier, was disrupted and Orrin Semiconductor could deliver them.");
+  assertEquals(stepsOf(yes).length, 3);
+  const no = await ask(WHY, t, stopped({ action: "alt", material: 1, reason: "over budget" }));
+  assertEquals(no.outcome, "refused");
+  assertStringIncludes(no.reply, "procurement wanted to order 300 units");
+  assertStringIncludes(no.reply, "Financial control refused the cost (over budget)");
+  // Without the lane that says Kestrel sells this part, Kestrel is not named as the usual supplier.
+  const blind = await ask(WHY, await orrin((x) => { x.inbound_logistics = []; }), stopped({ approved: 1 }));
+  assert(!blind.reply.includes("Kestrel"), blind.reply);
+});
+
+Deno.test("why another supplier: nothing recorded, never asked, no such supplier, two that fit", async () => {
+  const t = await orrin();
+  const empty = await ask(WHY, t);
+  assertEquals(empty.outcome, "no_messages");
+  assertStringIncludes(empty.reply, "Run one replication with the full trace");
+  const never = await ask("why did procurement order from Lumora Labs?", t, TRACE);
+  assertEquals(never.outcome, "not_in_run");
+  assertStringIncludes(never.reply, "did not ask Lumora Labs for extra units in this run");
+  const unknown = await ask("why did procurement order from Acme?", t, TRACE);
+  assertEquals(unknown.outcome, "unknown_supplier");
+  assertStringIncludes(unknown.reply, `no supplier called "Acme"`);
+  assertStringIncludes(unknown.reply, "Orrin Semiconductor");
+  assertEquals((await ask("why did procurement order from Lumora?", t, TRACE)).outcome, "ambiguous");
+});
+
+Deno.test("who claims what: an order of the agents from a supplier only", () => {
+  const skill = (u: string) => matchSkill({ utterance: u, history: [] })?.skill.id ?? null;
+  for (const u of [WHY, "why did they switch to Orrin Semiconductor in week 22?", "Why did procurement ask Orrin instead of Kestrel?", "why did the agents buy 300 microcontrollers from Orrin during the last run?"]) assertEquals(skill(u), "order", u);
+  for (const u of [
+    "why did the agents choose this plan?", "why did procurement ask for more units?", "why did procurement ask financial control for money?",
+    "why did financial control refuse the order from Orrin?", "why did fill rate drop?", "why did I order from Orrin?", "what if Orrin is disrupted for 4 weeks?",
+  ]) assert(skill(u) !== "order", u);
+});
+
+Deno.test("the four questions of the demo, in one thread, each reach a fixed skill", () => {
+  const history: Array<{ role: string; content: string }> = [];
+  for (const [u, id] of [
+    ["Describe my supply chain network.", "describe"],
+    ["What if Kestrel is disrupted for 16 weeks from week 30, and what should we do? Include the planning agents.", "decide"],
+    [WHY, "order"],
+    ["I have €5,000 for resilience. Where should I invest?", "invest"],
+  ]) {
+    assertEquals(matchSkill({ utterance: u, history })?.skill.id, id, u);
+    history.push({ role: "user", content: u }, { role: "assistant", content: "An answer." });
+  }
+});
+
 Deno.test("mirror: the agents' names are the Control Tower's", async () => {
   const src = await Deno.readTextFile(new URL("src/lib/sim/towerAgents.ts", REPO));
   const body = /TOWER_NAMES: Record<string, string> = \{([\s\S]*?)\n\};/.exec(src);

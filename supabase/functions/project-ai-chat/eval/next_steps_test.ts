@@ -27,3 +27,9 @@ Deno.test("next steps: at most two, in the order read, no repeats, failed reads 
   assertEquals(two.map((s) => s.send), ["Which supplier is most critical?", "What did the stress test show?"]);
   for (const s of Object.values(NEXT_AFTER).flat()) assert(s.label.length <= 24, `"${s.label}" is too long for a button`);
 });
+
+Deno.test("next steps: after the agents' messages, why another supplier; not again under that answer", () => {
+  const after = (agent?: string) => nextStepsAfter([{ name: "get_agent_conversation", ok: true, args: { run_id: "r", ...(agent ? { agent } : {}) } }]).map((s) => s.label);
+  assertEquals(after(), ["Why another supplier?", "Where to invest"]);
+  assertEquals(after("procurement"), ["Where to invest"]);
+});
