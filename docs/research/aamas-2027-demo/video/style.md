@@ -8,7 +8,7 @@ No logo in the header. The use case is named in the header all the time, with th
 
 The video has eight parts: title page with introduction and content, platform and agents, demo supply chain, three use cases, LLM user interface, last page. The last page holds the key takeaways, the contact and the acknowledgement.
 
-**Picture quality.** Film in 4K (3840 x 2160). The browser films at 1280 x 720 unless it starts with `--force-device-scale-factor=3`; `deviceScaleFactor` alone gives a blurry video. A 4K picture takes time, so `film-short.mjs` runs everything four times slower (`SLOW`) and plays it at normal speed. Do not slow the animations through the browser (`Animation.setPlaybackRate`): the film then stands still for seconds.
+**Picture quality.** Film in 4K (3840 x 2160). The browser films at 1280 x 720 unless it starts with `--force-device-scale-factor=3`; `deviceScaleFactor` alone gives a blurry video. A 4K picture takes time, so `film-short.mjs` runs everything eight times slower (`SLOW`) and plays it at normal speed. Do not slow the animations through the browser (`Animation.setPlaybackRate`): the film then stands still for seconds.
 
 **LLM user interface.** The video shows the real page. Its two answers come from the chat code of the platform (`chat-answers.ts`), over the demo project and a real stress test of the study (`stress-test.py`). The rules of the chat give these answers, without a call to an LLM. So the part is named "in development", and nobody says that an LLM wrote them.
 

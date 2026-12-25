@@ -15,7 +15,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const out = process.argv[2], CLIP = process.argv[3] ?? "uc1", voice = JSON.parse(readFileSync(join(out, "voice.json"), "utf8")), L = voice.lines;
-const BASE = process.env.DEMO_URL ?? "http://127.0.0.1:5199", W = 1280, H = 720, DSF = 3, SLOW = Number(process.env.SLOW ?? 4), HERE = dirname(fileURLToPath(import.meta.url));
+const BASE = process.env.DEMO_URL ?? "http://127.0.0.1:5199", W = 1280, H = 720, DSF = 3, SLOW = Number(process.env.SLOW ?? 8), HERE = dirname(fileURLToPath(import.meta.url));
 const STEPS = [...new Set(L.map((l) => l.name))];
 
 const SETUP = ({ steps, SLOW }) => {

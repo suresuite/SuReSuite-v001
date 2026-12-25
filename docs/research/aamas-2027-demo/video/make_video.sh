@@ -2,7 +2,7 @@
 # The whole demonstration video in one command. Run it from anywhere:
 #   make_video.sh            film the three clips, then build script, PowerPoint and preview (about 4 minutes)
 #   make_video.sh uc2        film only this clip again, then build the rest
-# The published video has eight parts, all in 4K and with a voice. Film them in this order (each 2 to 4 minutes), then join:
+# The published video has eight parts, all in 4K and with a voice. Film them in this order (each 3 to 8 minutes), then join:
 #   make_video.sh platform   users, architecture (Fig. 1 of the paper) and agentic AI, from short-platform.md
 #   make_video.sh intro      the demo supply chain and the three use cases, from short-intro.md
 #   make_video.sh short      use case 1, from short-uc1.md; short2: use case 2; short3: use case 3, with a live run
