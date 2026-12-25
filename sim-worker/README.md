@@ -1,203 +1,112 @@
-# sim-worker (Fly.io)
+# sim-worker
 
-Long-running Python worker that turns scenario commands into KPI deltas in
-real time. This is the "Sim Worker" box of the Phase 1 architecture — see
-`docs/simulation-data-lifecycle.md` for how it sits between Redis and Postgres.
+The program that calculates simulation runs on the server. It waits for a run in a queue,
+calculates it with the engine in [`../scsim`](../scsim/README.md), and writes the result to
+the database.
 
-## Responsibilities
+## What happens to a run
 
-1. Subscribe to the per-project Upstash Redis Stream `sim.cmd.{project_id}`.
-2. Lazily load the project's supply chain graph from Supabase Postgres on first
-   command and keep it warm in memory (LRU eviction after `IDLE_TTL`).
-3. Apply the command as a delta, run incremental Discrete Event Simulation on
-   the dirty sub-graph (target ≤80 ms p95 for medium graphs of 500-5k nodes).
-4. Diff the new KPI vector against the previous and broadcast `kpi.delta`
-   events over Supabase Realtime on channel `sim:{project_id}`.
-5. On `simulation.stable` (debounced 500 ms idle), persist a snapshot row to
-   `simulation_results`.
+1. The function `supabase/functions/sim-command` writes the run to the queue: the Redis
+   stream `sim.cmd.<project id>`. If the worker is stopped, the function starts it.
+2. The worker takes the run. It reads the frozen data (`dataset_versions`) and the frozen
+   policies (`policy_versions`) that belong to it. It does not read the live tables of the
+   project. A run without frozen data is refused.
+3. `run_from_snapshots` in `sim_worker/local.py` calculates it. The browser engine and the
+   Python library call the same function, so all three give the same numbers.
+4. The worker writes the result: the totals to `simulation_runs`, one row per replication to
+   `run_replications`, and the weekly numbers as one file to the storage bucket
+   `run-results`. A run with the full record also fills `run_item_series` and
+   `run_decision_traces`.
 
-The current edge function (`supabase/functions/sim-command`) also publishes
-*stub* KPI deltas so the UI loop works before this worker is deployed. Once
-the worker is online and broadcasting real deltas, drop `STUB_KPI_ENABLED` in
-the edge function (or filter `source==='stub'` client-side).
+If something goes wrong, the run gets the status `failed` and the reason. It is never
+calculated in another way instead.
 
-## Tech
+One project's runs are calculated one after the other. [Data lifecycle](../docs/data/lifecycle.md)
+describes where each kind of data is kept.
 
-- Python 3.12
-- `redis[hiredis]` — Upstash Redis (uses native protocol, not REST)
-- `httpx` — Supabase Realtime broadcast + REST reads
-- `networkx` + `simpy` — graph + DES (reuse logic from the existing `ml-service`)
-- `pydantic` — shared command/event schemas
+## Settings
 
-## SCSIM engine (the deployed default)
+| Variable | Needed | What it is |
+|---|---|---|
+| `UPSTASH_REDIS_URL` | yes | The native address of the queue. It begins with `rediss://` and ends with `:6379`. The `https://` address belongs to the server functions and is refused here. |
+| `SUPABASE_URL` | yes | `https://<ref>.supabase.co` |
+| `SUPABASE_SERVICE_ROLE_KEY` | yes | The service role key. It bypasses all access rules, so keep it out of the repository. |
+| `SCSIM_ENGINE` | yes | Set it to `1`. Without it the worker starts with the retired engine and refuses every run. |
+| `IDLE_SHUTDOWN_SECONDS` | no | The worker ends after this time without a run. `900` on the server, `0` (never) if it is not set. |
+| `IDLE_TTL_SECONDS` | no | How long a project's network stays in memory. `600` if it is not set. |
+| `LOG_LEVEL` | no | `INFO` if it is not set. |
 
-`experiment.run` workloads execute on the phase-pipeline engine in
-[`../scsim`](../scsim/README.md). The Docker image bundles scsim (the build
-context is the repo root so `COPY scsim` works) and `fly.toml` sets
-`SCSIM_ENGINE=1`, so the deployed worker always runs the canonical scsim
-path: project data + saved policy snapshot → `scsim.io.from_project_data` →
-`run_scenario` → the worker persists `simulation_runs` aggregates and
-per-replication `run_replications` rows as the sole authoritative writer.
+## Run it on your computer
 
-For a local checkout the engine is installed from the sibling directory:
-
-```bash
-pip install -e ../scsim        # alongside requirements.txt
-SCSIM_ENGINE=1 python -m sim_worker
-```
-
-Unsetting `SCSIM_ENGINE` falls back to the frozen legacy analytical engine
-(`code_version "worker-legacy"`; aggregates only, no per-replication rows).
-The worker logs its engine mode at startup — check `fly logs` for
-`engine mode: scsim <version>`.
-
-`sim_worker/scsim_bridge.py` converts the project graph + effective policy
-dict via `scsim.io.legacy_graph.from_legacy_graph` (a structural mapping —
-every approximation is listed in the returned `scsim_notes`) and reshapes
-the results into the existing `mean_*/ci_*` broadcast format, adding
-`engine_version`, replication badges, and portfolio feasibility warnings.
-Any bridge failure falls back to the legacy engine, so the flag is safe to
-flip per deployment.
-
-## Local run
+You need Python 3.11 or later; the server uses 3.12.
 
 ```bash
 cd sim-worker
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -e ../scsim
-cp .env.example .env  # fill in values
+cp .env.example .env
+```
+
+Fill in the three values in `.env`, then start the worker:
+
+```bash
 python -m sim_worker
 ```
 
-## Deploy to Fly.io
+You should see `engine mode: scsim`, the version and the build.
 
-Deploy from the **repo root** (the Docker build context must contain both
-`sim-worker/` and `scsim/`):
+**With the values of the live system, your worker takes part in the live system.** It takes
+runs of real users from the queue and writes their results. Use a Redis and a Supabase
+project of your own.
+
+The tests need neither:
 
 ```bash
-fly launch --no-deploy --copy-config --name <your-app> --path sim-worker
-fly secrets set --app <your-app> \
-  UPSTASH_REDIS_URL=rediss://...:6379 \
-  SUPABASE_URL=https://<ref>.supabase.co \
-  SUPABASE_SERVICE_ROLE_KEY=eyJ...
-cd <repo-root>
-fly deploy . --config sim-worker/fly.toml --dockerfile sim-worker/Dockerfile
-fly scale count 1 --region <closest-to-supabase>
+pip install pytest openpyxl
+python -m pytest tests -q
 ```
 
-Use the native Redis URL (`rediss://`) from Upstash, **not** the REST URL
-that the edge function uses. The native protocol gives you `XREAD BLOCK`
-which is essential for sub-50 ms command pickup.
+## Deploy
 
-### Automated deploy (CI)
-
-`.github/workflows/deploy-sim-worker.yml` deploys this worker to Fly on every
-push that touches `sim-worker/**` or `scsim/**` (and on manual
-`workflow_dispatch`). It creates the app if missing, syncs the Fly secrets,
-and runs `flyctl deploy . --remote-only --config sim-worker/fly.toml
---dockerfile sim-worker/Dockerfile` from the repo root so the image can bundle
-the scsim engine. Configure once in **GitHub repo → Settings →
-Secrets and variables → Actions**:
+A push to `main` that changes `sim-worker/` or `scsim/` deploys the worker, with
+[`deploy-sim-worker.yml`](../.github/workflows/deploy-sim-worker.yml). The workflow needs two
+entries in **GitHub › Settings › Secrets and variables › Actions**:
 
 | Kind | Name | Value |
 |---|---|---|
-| Variable | `FLY_APP_NAME` | globally-unique Fly app name (must match `fly.toml`'s `app`) |
-| Secret | `FLY_API_TOKEN` | output of `flyctl auth token` |
-| Secret | `UPSTASH_REDIS_URL` | native `rediss://default:<token>@<host>:6379` (same DB as the edge function's REST URL) |
-| Secret | `SUPABASE_URL` | `https://<ref>.supabase.co` |
-| Secret | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service-role key |
+| Secret | `FLY_API_TOKEN` | the output of `fly tokens create deploy -a <name of the app>` |
+| Variable | `FLY_APP_NAME` | the name of the Fly app, the same as `app` in `fly.toml` |
 
-Once it's live, a scenario **Run** in the app flips from the yellow
-"preliminary (stub)" badge to a green "worker engine" badge with real KPIs —
-that flip confirms the engine is actually running.
+The three secrets of the worker itself are set once on the Fly app. The workflow only checks
+that they exist, and stops if one is missing. To set them, copy `scripts/deploy.env.example`
+to `scripts/deploy.env` and fill it in. `scripts/preflight_check.sh` tests the values, and
+`scripts/setup_secrets.sh` saves them on the Fly app, on GitHub and for the server functions.
 
-## Idle command budget (Upstash free tier)
+At the end the workflow looks for `engine mode: scsim` in the log and fails if it does not
+appear. In the application, a finished run names its engine and build above the results.
 
-Two loops poll Redis on a fixed timer while the worker is running, independent of
-load:
+To deploy by hand, start from the root of the repository, because the image needs both
+folders:
 
-- `_discover_loop` — a `SCAN` for new `sim.cmd.*` streams every
-  `DEFAULT_PROJECTS_REFRESH` seconds.
-- `_consume` — an `XREADGROUP … BLOCK XREAD_BLOCK_MS` per stream; an idle poll
-  returns empty and re-issues.
+```bash
+flyctl deploy . --config sim-worker/fly.toml --dockerfile sim-worker/Dockerfile
+```
 
-Every poll is a billed Upstash command. At the original 5 s cadence an always-on
-worker issued on the order of **1M idle reads/month** from these two loops alone —
-enough to blow the 500k-commands/month free tier with essentially no real work
-(one `XADD` per run is the only write). The cadence is now **30 s**
-(`sim_worker/worker.py`), a ~6× cut that drops the always-on idle floor to roughly
-**95k reads/month**.
+## The worker stops when it is idle
 
-Widening the `XREADGROUP` block adds **no** job-pickup latency — a blocking read
-returns the instant a command is `XADD`'d, so the longer block only removes empty
-polls. A longer discovery interval only delays picking up a *brand-new* project's
-first-ever stream (≤ 30 s); streams persist, so repeat runs are unaffected.
+An idle worker costs money twice: for the machine, and for asking the queue again and again.
+Two loops ask every 30 seconds. That is about 173,000 requests a month with one project, and
+86,000 more for each further project. So the worker ends itself after 15 minutes without a
+run, and the next run starts it again. This needs two things:
 
-To drive idle reads to ~0 (and idle Fly cost with them), also enable scale-to-zero
-below — the worker then stops entirely when unused instead of polling.
+- **The worker may stop.** `fly.toml` sets `IDLE_SHUTDOWN_SECONDS = "900"` and the restart
+  policy `on-failure`. A run that is still being calculated never counts as idle.
+- **The function can start it.** `sim-command` needs the secrets `FLY_API_TOKEN` and
+  `FLY_APP_NAME`. `scripts/setup_secrets.sh` and the workflow `supabase-functions.yml` set
+  them. Without them a stopped worker stays stopped, and runs stay `queued`.
 
-## Scale to zero (idle cost → ~$0)
+The first run after a pause waits until the machine has started. To keep the worker running
+all the time, set `IDLE_SHUTDOWN_SECONDS = "0"` and the restart policy `always`.
 
-Scale-to-zero lets an idle worker **stop itself** and be **woken on the next
-run**. It is **enabled by default** in `fly.toml` (`IDLE_SHUTDOWN_SECONDS="900"`,
-`[[restart]] policy = "on-failure"`) because an always-on worker polls the Redis
-stream 24/7 — which bills the Fly machine *and* burns ~95k Upstash reads/month
-even at the tuned 30 s cadence (see "Idle command budget" above). Stopping the
-worker drops both to ~0: you pay only while a run is actually executing, plus
-Fly's tiny stopped-machine rootfs charge.
-
-Two halves, both required. Half 1 ships enabled in `fly.toml`; the one thing to
-verify before deploying is half 2 (the wake secrets) — without it a stopped
-worker never restarts and runs sit "queued" forever.
-
-1. **Stop when idle** (the worker) — `sim-worker/fly.toml`, already set:
-   - `IDLE_SHUTDOWN_SECONDS="900"` (15 min) — the worker exits cleanly after
-     that long with no command in flight (a running `experiment.run` never
-     counts as idle).
-   - `[[restart]] policy = "on-failure"` — a clean `exit(0)` **stops** the
-     machine while genuine crashes still restart. (To turn scale-to-zero OFF,
-     set `IDLE_SHUTDOWN_SECONDS="0"` and restore `policy = "always"`: an idle
-     exit is then restarted immediately — no savings, but never a stranded run.)
-   - Deploy: `flyctl deploy . --config sim-worker/fly.toml --dockerfile
-     sim-worker/Dockerfile` (from the repo root). Confirm in `fly logs`:
-     `scale-to-zero armed: will exit after 900s idle`.
-
-2. **Wake on demand** (the edge function) — the `sim-command` function starts a
-   stopped worker via the Fly Machines API the moment a command is enqueued
-   (`supabase/functions/_shared/wakeWorker.ts`). It needs two secrets:
-
-   ```bash
-   supabase secrets set --project-ref <ref> \
-     FLY_API_TOKEN="$(flyctl auth token)" \
-     FLY_APP_NAME="suresuite-sim-worker"
-   ```
-
-   `scripts/setup_secrets.sh` and the `Deploy Supabase Functions` workflow now
-   set these automatically from the same `FLY_API_TOKEN` / `FLY_APP_NAME` you
-   already use to deploy the worker, so in most setups this step is done for you
-   on the next functions deploy. Without these secrets the wake is a logged
-   no-op — safe, but a stopped worker won't come back, so **verify half 2 is
-   configured before deploying** the scale-to-zero worker config.
-
-**Tradeoff:** the first run after the worker has slept pays a cold start
-(machine boot + scsim import + graph load, typically ~10–30 s) before it begins;
-subsequent runs within the idle window are immediate. Interactive
-scenario/policy deltas still feel instant because `sim-command` returns stub
-KPIs synchronously — the real worker delta just follows a little later on a cold
-machine. Tune `IDLE_SHUTDOWN_SECONDS` to trade idle savings against how often
-you eat a cold start.
-
-**Other Fly cost levers** (independent of scale-to-zero):
-- `fly scale count 1` — make sure you're not paying for an HA pair of machines
-  you don't need for a single-project workload.
-- `memory_mb` in `fly.toml` — 1024 MB is sized for heavier runs; drop it only if
-  your runs fit (an OOM kill fails runs), e.g. `512`.
-
-## Latency budget (target)
-
-| Stage | Budget |
-|---|---|
-| Redis XREAD blocking pickup | 5 ms |
-| Apply delta + incremental DES | 80 ms |
-| KPI diff + Realtime broadcast | 15 ms |
-| **Worker contribution to e2e** | **~100 ms** |
+The memory of 1,024 MB in `fly.toml` is meant for larger projects. If it is too small, a run
+is killed and fails.

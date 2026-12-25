@@ -115,16 +115,13 @@ export default function QuestionsAndAnswers() {
 
   return (
     <>
-      <PageTitle lead="Common questions, answered briefly — each answer points to the page that goes deeper.">
+      <PageTitle lead="Common questions, answered briefly. Each answer links to the page that explains more.">
         Questions &amp; answers
       </PageTitle>
 
       <P>
-        These are the questions people ask most often, with answers prepared in advance. An answer is
-        deliberately short: where a question touches a fact the manual documents in full — a column,
-        a unit, a rule — the answer links to the page that owns that fact rather than repeating it,
-        so the two cannot drift apart. Which answers you see depends on which sections of the manual
-        are open to you.
+        Click a question to read its answer. You see the answers about the sections of the manual that are
+        open to you.
       </P>
 
       <div className="relative max-w-md">
