@@ -9,7 +9,7 @@
 
 **Tier G** — governance — identity, capability, delegation, audit · owned by `platform` · `public.site_settings`
 
-**One row is** One piece of formal text the app shell prints, as a super admin has set it. A setting with no row is the default built into the app, so an empty table means every text is the built-in one.
+**One row is** One setting for how the app shell presents itself, as a super admin has set it. A setting with no row is the default built into the app, so an empty table means every setting is the built-in one.
 
 ## Uniqueness
 
@@ -24,8 +24,9 @@ partially or get corrected — the write fails.
 
 | Constraint | Rule | Added by |
 |---|---|---|
-| `site_settings_known_key` | `CHECK (setting_key IN ('footer_credit'))` | `20261225000001_site_settings.sql` |
 | `site_settings_value_length` | `CHECK (btrim(value) <> '' AND char_length(value) <= 300)` | `20261225000001_site_settings.sql` |
+| `site_settings_known_key` | `CHECK (setting_key IN ('footer_credit', 'logo_package'))` | `20261226000001_site_logo_package.sql` |
+| `site_settings_logo_package_shape` | `CHECK (setting_key <> 'logo_package' OR value ~ '^[a-z][a-z0-9-]*$')` | `20261226000001_site_logo_package.sql` |
 
 ## Governance
 
@@ -38,7 +39,7 @@ partially or get corrected — the write fails.
 | Row-level security | enabled |
 | Policies on the table | 1 — **1 with no predicate** |
 
-`setting_key` and `value` are readable by anon and authenticated, because the text is printed on pages a visitor can open; `updated_at` and `updated_by` are granted to neither. There is no write policy; the one writer is `admin_set_site_setting`, which asserts an active super admin and writes an `admin_audit_logs` row with the text before and after. `audited: false` means no data-plane trigger, which this tier-G table does not carry.
+`setting_key` and `value` are readable by anon and authenticated, because the values shape pages a visitor can open; `updated_at` and `updated_by` are granted to neither. There is no write policy; the one writer is `admin_set_site_setting`, which asserts an active super admin and writes an `admin_audit_logs` row with the value before and after. `audited: false` means no data-plane trigger, which this tier-G table does not carry.
 
 > **What the database actually permits is wider than the row above.**
 > 1 policy here grants access with
@@ -66,16 +67,16 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `setting_key` 🔑 | — | `text` | — | — | Which text this is. CHECK-constrained to the known settings; today only `footer_credit`, the sentence in the bar at the bottom of every page on a desktop screen. |
-| `value` | — | `text` | — | — | The text, trimmed, 1 to 300 characters. Plain text in which `**two asterisks**` mark bold; nothing else is interpreted. |
-| `updated_at` | — | `timestamp with time zone` | — | — | When the text last changed. Server-stamped by the writer. |
+| `setting_key` | — | `text` | — | — | Which setting this is. CHECK-constrained to the known settings; `footer_credit`, the sentence in the bar at the bottom of every page on a desktop screen, and `logo_package`, which logo and browser icon the app wears. |
+| `value` | — | `text` | — | — | The value, trimmed, 1 to 300 characters. For `footer_credit`, plain text in which `**two asterisks**` mark bold. For `logo_package`, the key of a package in `src/lib/site/logoPackages.ts`, CHECK-constrained to a lowercase slug shape; the client reads a key it does not have as the default package. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When the setting last changed. Server-stamped by the writer. |
 | `updated_by` | — | `uuid` | — | — | The super admin who last changed it. NULL after that account is deleted. |
 
 ## Each column in full
 
 ### `setting_key`
 
-Which text this is. CHECK-constrained to the known settings; today only `footer_credit`, the sentence in the bar at the bottom of every page on a desktop screen.
+Which setting this is. CHECK-constrained to the known settings; `footer_credit`, the sentence in the bar at the bottom of every page on a desktop screen, and `logo_package`, which logo and browser icon the app wears.
 
 | | |
 |---|---|
@@ -89,7 +90,7 @@ Which text this is. CHECK-constrained to the known settings; today only `footer_
 
 ### `value`
 
-The text, trimmed, 1 to 300 characters. Plain text in which `**two asterisks**` mark bold; nothing else is interpreted.
+The value, trimmed, 1 to 300 characters. For `footer_credit`, plain text in which `**two asterisks**` mark bold. For `logo_package`, the key of a package in `src/lib/site/logoPackages.ts`, CHECK-constrained to a lowercase slug shape; the client reads a key it does not have as the default package.
 
 | | |
 |---|---|
@@ -103,7 +104,7 @@ The text, trimmed, 1 to 300 characters. Plain text in which `**two asterisks**` 
 
 ### `updated_at`
 
-When the text last changed. Server-stamped by the writer.
+When the setting last changed. Server-stamped by the writer.
 
 | | |
 |---|---|
@@ -132,6 +133,6 @@ The super admin who last changed it. NULL after that account is deleted.
 
 ---
 
-*Generated from data contract `a48565afec2c`, engine `0.8.3`,
+*Generated from data contract `943918c2831c`, engine `0.8.3`,
 sidecar `supabase/contract/site_settings.contract.yaml`, table created by `20261225000001_site_settings.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

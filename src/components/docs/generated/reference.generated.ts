@@ -27169,19 +27169,23 @@ export const REFERENCE_TABLES: RefTable[] = [
     "tier": "G",
     "tierName": "governance — identity, capability, delegation, audit",
     "owner": "platform",
-    "grain": "One piece of formal text the app shell prints, as a super admin has set it. A setting with no row is the default built into the app, so an empty table means every text is the built-in one.",
+    "grain": "One setting for how the app shell presents itself, as a super admin has set it. A setting with no row is the default built into the app, so an empty table means every setting is the built-in one.",
     "naturalKey": [
       "setting_key"
     ],
     "naturalKeyIntended": null,
     "checks": [
       {
-        "name": "site_settings_known_key",
-        "definition": "CHECK (setting_key IN ('footer_credit'))"
-      },
-      {
         "name": "site_settings_value_length",
         "definition": "CHECK (btrim(value) <> '' AND char_length(value) <= 300)"
+      },
+      {
+        "name": "site_settings_known_key",
+        "definition": "CHECK (setting_key IN ('footer_credit', 'logo_package'))"
+      },
+      {
+        "name": "site_settings_logo_package_shape",
+        "definition": "CHECK (setting_key <> 'logo_package' OR value ~ '^[a-z][a-z0-9-]*$')"
       }
     ],
     "ingestDataset": null,
@@ -27208,8 +27212,8 @@ export const REFERENCE_TABLES: RefTable[] = [
         "csvHeader": null,
         "required": false,
         "validate": "a known setting",
-        "meaning": "Which text this is. CHECK-constrained to the known settings; today only `footer_credit`, the sentence in the bar at the bottom of every page on a desktop screen.",
-        "primaryKey": true,
+        "meaning": "Which setting this is. CHECK-constrained to the known settings; `footer_credit`, the sentence in the bar at the bottom of every page on a desktop screen, and `logo_package`, which logo and browser icon the app wears.",
+        "primaryKey": false,
         "unique": false,
         "references": null,
         "substitutions": [],
@@ -27232,7 +27236,7 @@ export const REFERENCE_TABLES: RefTable[] = [
         "csvHeader": null,
         "required": false,
         "validate": "1 to 300 characters",
-        "meaning": "The text, trimmed, 1 to 300 characters. Plain text in which `**two asterisks**` mark bold; nothing else is interpreted.",
+        "meaning": "The value, trimmed, 1 to 300 characters. For `footer_credit`, plain text in which `**two asterisks**` mark bold. For `logo_package`, the key of a package in `src/lib/site/logoPackages.ts`, CHECK-constrained to a lowercase slug shape; the client reads a key it does not have as the default package.",
         "primaryKey": false,
         "unique": false,
         "references": null,
@@ -27256,7 +27260,7 @@ export const REFERENCE_TABLES: RefTable[] = [
         "csvHeader": null,
         "required": false,
         "validate": null,
-        "meaning": "When the text last changed. Server-stamped by the writer.",
+        "meaning": "When the setting last changed. Server-stamped by the writer.",
         "primaryKey": false,
         "unique": false,
         "references": null,

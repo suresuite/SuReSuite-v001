@@ -5,9 +5,9 @@
   "sources": {
     "introspected": {
       "generator": "scripts/data-contract/introspect.mjs",
-      "migrations_found": 419,
-      "migrations_applied": 411,
-      "last_migration": "20261225000001_site_settings.sql"
+      "migrations_found": 420,
+      "migrations_applied": 412,
+      "last_migration": "20261226000001_site_logo_package.sql"
     },
     "sidecars": 79,
     "registry": {
@@ -19,7 +19,7 @@
     "tables_in_schema": 96,
     "tables_covered": 79,
     "columns_covered": 1037,
-    "check_constraints": 113,
+    "check_constraints": 114,
     "engine_requirements": 7,
     "orphans": 0,
     "phantom_tables": 0
@@ -41477,7 +41477,7 @@
       "schema_name": "public",
       "tier": "G",
       "tier_name": "governance — identity, capability, delegation, audit",
-      "grain": "One piece of formal text the app shell prints, as a super admin has set it. A setting with no row is the default built into the app, so an empty table means every text is the built-in one.",
+      "grain": "One setting for how the app shell presents itself, as a super admin has set it. A setting with no row is the default built into the app, so an empty table means every setting is the built-in one.",
       "owner": "platform",
       "created_by": "20261225000001_site_settings.sql",
       "sidecar": "supabase/contract/site_settings.contract.yaml",
@@ -41499,7 +41499,7 @@
         "min_project_role": "viewer",
         "audited": false,
         "rls_enabled": true,
-        "note": "`setting_key` and `value` are readable by anon and authenticated, because the text is printed on pages a visitor can open; `updated_at` and `updated_by` are granted to neither. There is no write policy; the one writer is `admin_set_site_setting`, which asserts an active super admin and writes an `admin_audit_logs` row with the text before and after. `audited: false` means no data-plane trigger, which this tier-G table does not carry."
+        "note": "`setting_key` and `value` are readable by anon and authenticated, because the values shape pages a visitor can open; `updated_at` and `updated_by` are granted to neither. There is no write policy; the one writer is `admin_set_site_setting`, which asserts an active super admin and writes an `admin_audit_logs` row with the value before and after. `audited: false` means no data-plane trigger, which this tier-G table does not carry."
       },
       "rls": {
         "enabled": true,
@@ -41531,16 +41531,6 @@
           "added_by": "20261225000001_site_settings.sql"
         },
         {
-          "name": "site_settings_known_key",
-          "kind": "CHECK",
-          "columns": [
-            "setting_key"
-          ],
-          "definition": "CHECK (setting_key IN ('footer_credit'))",
-          "implicit": true,
-          "added_by": "20261225000001_site_settings.sql"
-        },
-        {
           "name": "site_settings_value_length",
           "kind": "CHECK",
           "columns": [
@@ -41549,6 +41539,20 @@
           "definition": "CHECK (btrim(value) <> '' AND char_length(value) <= 300)",
           "implicit": true,
           "added_by": "20261225000001_site_settings.sql"
+        },
+        {
+          "name": "site_settings_known_key",
+          "kind": "CHECK",
+          "columns": [],
+          "definition": "CHECK (setting_key IN ('footer_credit', 'logo_package'))",
+          "added_by": "20261226000001_site_logo_package.sql"
+        },
+        {
+          "name": "site_settings_logo_package_shape",
+          "kind": "CHECK",
+          "columns": [],
+          "definition": "CHECK (setting_key <> 'logo_package' OR value ~ '^[a-z][a-z0-9-]*$')",
+          "added_by": "20261226000001_site_logo_package.sql"
         }
       ],
       "indexes": [],
@@ -41558,7 +41562,7 @@
           "type": "text",
           "nullable": false,
           "default": null,
-          "primary_key": true,
+          "primary_key": false,
           "unique": false,
           "references": null,
           "added_by": "20261225000001_site_settings.sql",
@@ -41566,7 +41570,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "Which text this is. CHECK-constrained to the known settings; today only `footer_credit`, the sentence in the bar at the bottom of every page on a desktop screen.",
+          "meaning": "Which setting this is. CHECK-constrained to the known settings; `footer_credit`, the sentence in the bar at the bottom of every page on a desktop screen, and `logo_package`, which logo and browser icon the app wears.",
           "grain": "identifier",
           "computed_by": null,
           "engine": {
@@ -41598,7 +41602,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "The text, trimmed, 1 to 300 characters. Plain text in which `**two asterisks**` mark bold; nothing else is interpreted.",
+          "meaning": "The value, trimmed, 1 to 300 characters. For `footer_credit`, plain text in which `**two asterisks**` mark bold. For `logo_package`, the key of a package in `src/lib/site/logoPackages.ts`, CHECK-constrained to a lowercase slug shape; the client reads a key it does not have as the default package.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -41630,7 +41634,7 @@
           "unit_source": "none",
           "unit_column": null,
           "normalize_at_promotion": null,
-          "meaning": "When the text last changed. Server-stamped by the writer.",
+          "meaning": "When the setting last changed. Server-stamped by the writer.",
           "grain": "metadata",
           "computed_by": null,
           "engine": {
@@ -45847,5 +45851,5 @@
   },
   "orphans": [],
   "phantom_tables": [],
-  "contract_version": "a48565afec2c"
+  "contract_version": "943918c2831c"
 }
