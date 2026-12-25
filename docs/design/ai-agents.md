@@ -5200,3 +5200,37 @@ replay shows a conversation that took place, and says so.
   arrow or Page Up: back. Escape: leave.
 
 Desktop only. `src/components/chat/__tests__/chatReplay.test.tsx` holds these rules.
+
+## 35. Two questions of the demo paper (WP CT39)
+
+Both are printed as examples in the paper, and both were answered wrongly.
+
+**"What if the disruption at X started two weeks earlier?"** was read as a
+two-week disruption. `shift.ts` now reads earlier / later / sooner / longer /
+shorter as a MOVE of a disruption that has already been run:
+
+- The original is the newest finished run that disrupts X. A run that is itself
+  the moved copy of an older one is passed over, so the question asked again,
+  or resumed when its run finishes, still means the same original.
+- Only that disruption moves. Its size, the other disruptions, the policy
+  version, the response and the agents' settings stay the original's; a warning
+  the agents get about it moves by the same weeks, so their notice is unchanged.
+- The result is measured against the original run, not against "no disruption",
+  and the answer says so. It is paired only when both runs share the seed and
+  the policy version.
+- With no such run the answer says so and asks for the weeks.
+
+**"Why did financial control refuse the extra microcontrollers in week 24?"**
+matched no skill. The `refusal` skill reads the refusals of that week from the
+run's recorded messages and gives the recorded reason with its refs. The agents'
+names are those of the Control Tower (`TOWER_NAMES`, mirrored and tested).
+
+- A refusal records the engine's row number of the material, not its id
+  (`FinanceAgent.review`). The skill names the material only when the
+  supply agent's messages of the same week name exactly one; otherwise it says
+  the records do not name it. Writing the id in the engine is the clean cure
+  and needs an engine version.
+- The trace holds the reason and not the refused amount, so no amount is stated.
+
+Tests: `eval/paper_questions_test.ts`, the second question over the recorded run
+`docs/research/control-tower-trace.json`.
