@@ -20,8 +20,8 @@ preview of the whole video. They are not in the repository.
 | The 50-second clip with a voice: text, title, subtitle | `short-uc1.md` | `make_video.sh short` |
 | Its screens: which part of the real UI, where the camera looks, what is clicked | `film-short.mjs` | `make_video.sh short` |
 | Its voice | `VOICE=am_michael make_video.sh short` | – |
-| The 30-second Project Intelligence clip: text, title, subtitle | `pi.md` | `make_video.sh pi` |
-| Its screens: when a key is pressed, what is framed | `film-pi.mjs` | `make_video.sh pi` |
+| The Project Intelligence clip (30 to 40 seconds): the spoken text, also shown on the left | `pi.md` | `make_video.sh pi` |
+| Its screens, and the three questions on the left | `film-pi.mjs` | `make_video.sh pi` |
 | Look of a slide | `make_deck.cjs` | `make_video.sh deck` |
 | Speed of the waiting time in the live run | `SPEED=25 make_video.sh uc3` | – |
 
@@ -51,7 +51,8 @@ Plan about 2.4 spoken words a second.
 - **Project Intelligence.** The presenter can record it on the live project with Replay. `make_video.sh pi` needs no sign-in: it films the
   same Replay over `pi/thread.json`. The chat's own server code wrote these answers on 25 December 2026 (no AI model was called), from
   runs of the real engine (0.8.3) on a local copy of the demo project. That copy has no Validated Model, so the screen says "Exploratory".
-  Never edit an answer in this file. `pi/card.json` is the card's row; the film shows it as proposed, then as applied.
+  Never edit an answer in this file.
+  `pi/messages.json` holds the agents' real messages of weeks 28 to 36 of the same one-replication run, for the first seconds. `pi/card.json` is the card's row; the film shows it as proposed, then as applied.
 
 ## Check before you send
 

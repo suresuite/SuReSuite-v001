@@ -186,6 +186,35 @@ Deno.test("who claims what: refusals of agents only", () => {
   }
 });
 
+// ── "what did the planning agents do?" (section 36) ─────────────────────────
+
+Deno.test("what the agents did is told as steps, each with the message that says so", async () => {
+  const t = await inspected();
+  const r = await ask("What did the planning agents do?", t, TRACE);
+  assertEquals([r.skill, r.outcome], ["agents", "answered"], r.reply);
+  const all = conversationRows(normalizeTrace(TRACE));
+  assertStringIncludes(r.reply, `exchanged ${all.filter((x) => x.kind === "message").length} messages`);
+  const rows = (r.parts.find((p) => p.kind === "table")!.data as { rows: unknown[][] }).rows;
+  for (const [week, , did, ref] of rows) {
+    const src = all.find((x) => x.ref === ref);
+    assert(src && src.week === week, `${did}: ${ref}`);
+  }
+  const refused = [...new Set(all.filter((x) => x.what === "reject: approval").map((x) => String(x.week)))];
+  const no = rows.find((x) => String(x[2]).startsWith("Refused"));
+  assert(no && refused.every((w) => String(no[2]).includes(w)) && String(no[2]).includes("over budget"), JSON.stringify(rows));
+
+  const one = await ask("what did the agents do in week 24?", t, TRACE);
+  assertStringIncludes(one.reply, "in week 24");
+  for (const x of (one.parts[0].data as { rows: unknown[][] }).rows) assertEquals(x[0], 24);
+  assertEquals((await ask("What did the planning agents do?", t)).outcome, "no_messages");
+});
+
+Deno.test("who claims what: a past act of the agents only", () => {
+  const skill = (u: string) => matchSkill({ utterance: u, history: [] })?.skill.id ?? null;
+  for (const u of ["How did the agents respond?", "what did our agents decide in week 30?", "How did the planning agents solve it?"]) assertEquals(skill(u), "agents", u);
+  for (const u of ["what do the planning agents do?", "what if the agents had more budget?", "why did financial control refuse it?"]) assert(skill(u) !== "agents", u);
+});
+
 Deno.test("mirror: the agents' names are the Control Tower's", async () => {
   const src = await Deno.readTextFile(new URL("src/lib/sim/towerAgents.ts", REPO));
   const body = /TOWER_NAMES: Record<string, string> = \{([\s\S]*?)\n\};/.exec(src);

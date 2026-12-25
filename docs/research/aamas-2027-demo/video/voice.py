@@ -16,13 +16,14 @@ audio, lines = [silence(0.6)], []
 at = lambda: sum(map(len, audio)) / rate
 for i, (name, texts) in enumerate(steps):
     for t in texts:
+        wait = re.search(r"\(pause ([\d.]+)\)$", t); t = t[:wait.start()].strip() if wait else t  # "(pause 1.5)" at the end: seconds of silence after the line
         slow = t.endswith("(slow)"); t = t.removesuffix("(slow)").strip(); spoken = t
         for name_, sound in SAY.items(): spoken = spoken.replace(name_, sound)
         x, _ = tts.create(spoken, voice=voice, speed=speed * (SLOW if slow else 1), lang="en-us")
         loud = np.flatnonzero(np.abs(x) > 0.01)
         x = x[max(0, loud[0] - 1200): loud[-1] + 2400]
         start = at(); audio.append(x.astype(np.float32)); lines.append(dict(step=i, name=name.split("|")[0].strip(), title=name.split("|")[-1].strip(), text=t, start=round(start, 2), end=round(at(), 2)))
-        audio.append(silence(0.18 + (HOLD if slow else 0)))
+        audio.append(silence(0.18 + (HOLD if slow else 0) + (float(wait[1]) if wait else 0)))
     audio.append(silence(0.2))
 audio.append(silence(0.8))
 sf.write(out / "voice.wav", np.concatenate(audio) * 0.95, rate)

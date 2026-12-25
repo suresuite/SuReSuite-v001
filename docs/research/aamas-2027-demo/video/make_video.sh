@@ -3,7 +3,7 @@
 #   make_video.sh            film the three clips, then build script, PowerPoint and preview (about 4 minutes)
 #   make_video.sh uc2        film only this clip again, then build the rest
 #   make_video.sh short      the 50-second clip of use case 1 with a voice, from short-uc1.md (about 2 minutes)
-#   make_video.sh pi         the 30-second clip of Project Intelligence with a voice, from pi.md (about 1 minute)
+#   make_video.sh pi         the clip of Project Intelligence (30 to 40 seconds) with a voice, from pi.md (about 1 minute)
 #   make_video.sh deck       film nothing; build script, PowerPoint and preview from the clips you have
 # Everything goes to $WORK (default /tmp/suresuite-video); send/ holds the files for the presenter.
 set -euo pipefail

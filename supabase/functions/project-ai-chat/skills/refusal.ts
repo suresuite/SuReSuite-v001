@@ -6,6 +6,7 @@
 // inferred, and what the records do not name is said to be not named.
 
 import { AGENT_LABELS, readConversation, type ConversationRow } from "../traceTools.ts";
+import type { ToolContext } from "../tools.ts";
 import { callTool, dbOf, loadRecentRuns, loadRun, type Db, type RunRow, type Skill, type SkillInput, type SkillResult } from "./common.ts";
 
 /** The names on the Control Tower. A mirror of TOWER_NAMES in
@@ -49,9 +50,9 @@ const RULE: Record<string, string> = {
   "over budget": "approving it would have taken the spend above the weekly limit",
   "cost exceeds protected margin": "it would have cost more than the margin it protects",
 };
-const nameOf = (id: string) => TOWER_NAMES[id] ?? AGENT_LABELS[id] ?? id;
+export const nameOf = (id: string) => TOWER_NAMES[id] ?? AGENT_LABELS[id] ?? id;
 const isRefusal = (r: ConversationRow) => r.what.startsWith("reject:");
-const list = (xs: string[]) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+export const list = (xs: string[]) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 
 /** The material of a week's refused orders. The refusal holds the engine's
  * own row number, not an id; the supply agent's messages of the same week
@@ -77,6 +78,34 @@ async function materialName(db: Db, projectId: string, id: string): Promise<stri
   }
 }
 
+export const NO_MESSAGES = "They are kept for a one-replication server run with the planning agents on.";
+
+/** The run whose recorded messages answer the question: the named one, else
+ * the newest that holds a wanted message, else the newest with messages. */
+export async function runWithMessages(
+  ctx: ToolContext, ref: string | null, wanted: (r: ConversationRow) => boolean = () => true,
+): Promise<{ run: RunRow; rows: ConversationRow[] } | "no_run" | null> {
+  const db = dbOf(ctx);
+  const recent = (await loadRecentRuns(db, ctx.projectId, 40)).filter((r) => r.status === "done");
+  let tries: RunRow[];
+  if (ref) {
+    const one = recent.find((r) => r.id.startsWith(ref)) ?? (ref.length === 36 ? await loadRun(db, ctx.projectId, ref) : null);
+    if (!one || one.status !== "done") return "no_run";
+    tries = [one];
+  } else {
+    // Only a one-replication run keeps the agents' messages.
+    tries = recent.filter((r) => r.rep_count_target <= 1).slice(0, 8);
+  }
+  let found: { run: RunRow; rows: ConversationRow[] } | null = null;
+  for (const run of tries) {
+    const rows = await readConversation(ctx, run.id);
+    if (rows.length === 0) continue;
+    if (rows.some(wanted)) return { run, rows };
+    found ??= { run, rows };
+  }
+  return found;
+}
+
 export const refusalSkill: Skill = {
   id: "refusal",
   drafts: false,
@@ -96,30 +125,13 @@ export const refusalSkill: Skill = {
     const calls: SkillResult["calls"] = [];
     const db = dbOf(ctx);
     const say = (reply: string, outcome: string): SkillResult => ({ reply, parts: [], calls, outcome });
-    const recent = (await loadRecentRuns(db, ctx.projectId, 40)).filter((r) => r.status === "done");
-    let tries: RunRow[];
-    if (m.ref) {
-      const one = recent.find((r) => r.id.startsWith(m.ref!)) ?? (m.ref.length === 36 ? await loadRun(db, ctx.projectId, m.ref) : null);
-      if (!one || one.status !== "done") return say(`Run ${m.ref} is not a finished run of this project, so there is nothing of it to read.`, "no_runs");
-      tries = [one];
-    } else {
-      // Only a one-replication run keeps the agents' messages.
-      tries = recent.filter((r) => r.rep_count_target <= 1).slice(0, 8);
-    }
     const byAgent = (r: ConversationRow) => m.agents.length === 0 || m.agents.includes(r.from);
     const inWeek = (r: ConversationRow) => m.week === null || r.week === m.week;
-    let found: { run: RunRow; rows: ConversationRow[] } | null = null;
-    for (const run of tries) {
-      const rows = await readConversation(ctx, run.id);
-      if (rows.length === 0) continue;
-      found ??= { run, rows };
-      // The newest run holding what was asked about; else the newest with messages.
-      if (rows.some((r) => isRefusal(r) && byAgent(r) && inWeek(r))) { found = { run, rows }; break; }
-    }
+    const found = await runWithMessages(ctx, m.ref, (r) => isRefusal(r) && byAgent(r) && inWeek(r));
+    if (found === "no_run") return say(`Run ${m.ref} is not a finished run of this project, so there is nothing of it to read.`, "no_runs");
     if (!found) {
       return say(
-        `${m.ref ? `Run ${m.ref.slice(0, 8)} has` : "No recent finished run of this project has"} recorded messages of the planning agents, so I can't say why one refused. ` +
-          "They are kept for a one-replication server run with the planning agents on.",
+        `${m.ref ? `Run ${m.ref.slice(0, 8)} has` : "No recent finished run of this project has"} recorded messages of the planning agents, so I can't say why one refused. ${NO_MESSAGES}`,
         "no_messages",
       );
     }
