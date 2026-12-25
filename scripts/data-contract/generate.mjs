@@ -729,24 +729,11 @@ export function renderDataModelModule(contract, introspected) {
   const { byTable, packages } = readCoverage();
   const columnsOf = new Map(introspected.tables.map((t) => [t.name, t.columns.length]));
 
-  const byTier = new Map();
-  for (const t of Object.values(contract.tables)) {
-    if (!byTier.has(t.tier)) byTier.set(t.tier, []);
-    byTier.get(t.tier).push({
-      table: t.table,
-      grain: String(t.grain ?? "").replace(/\s+/g, " ").trim(),
-      columns: t.columns.length,
-      owner: t.owner,
-    });
-  }
-  // Tier order is TIER_NAMES' order — the journey, not the alphabet.
-  const tiers = [...Object.keys(TIER_NAMES)]
-    .filter((k) => byTier.has(k))
-    .map((tier) => ({
-      tier,
-      name: TIER_NAMES[tier],
-      tables: byTier.get(tier).sort((a, b) => a.table.localeCompare(b.table)),
-    }));
+  // Tier order is TIER_NAMES' order — the journey, not the alphabet. The tables
+  // themselves are not written a second time: the module takes them from
+  // `reference.generated.ts`, which describes every one of them already.
+  const used = new Set(Object.values(contract.tables).map((t) => t.tier));
+  const tiers = Object.entries(TIER_NAMES).filter(([tier]) => used.has(tier));
 
   const described = new Set(Object.keys(contract.tables));
   const undescribed = packages
@@ -779,11 +766,12 @@ export function renderDataModelModule(contract, introspected) {
     "// PLAN.md §6.3 marks \"The data model at a glance\" G — generated. A hand-written",
     "// table list is the defect Phase 5 exists to end (D21, D22).",
     "",
+    "import { REFERENCE_TABLES } from \"@/components/docs/generated/reference.generated\";",
+    "",
     "export type GlanceTable = {",
     "  table: string;",
     "  grain: string;",
     "  columns: number;",
-    "  owner: string;",
     "};",
     "",
     "export type GlanceTier = {",
@@ -810,8 +798,17 @@ export function renderDataModelModule(contract, introspected) {
       tablesUndescribed: contract.counts.tables_in_schema - contract.counts.tables_covered,
     })} as const;`,
     "",
+    "/** The tiers that hold a described table, in the order data passes through them. */",
+    `const TIER_NAMES: [tier: string, name: string][] = ${json(tiers)};`,
+    "",
     "/** Described tables, grouped by the tier their data sits in. */",
-    `export const TIERS: GlanceTier[] = ${json(tiers)};`,
+    "export const TIERS: GlanceTier[] = TIER_NAMES.map(([tier, name]) => ({",
+    "  tier,",
+    "  name,",
+    "  tables: REFERENCE_TABLES.filter((t) => t.tier === tier)",
+    "    .map((t) => ({ table: t.table, grain: t.grain, columns: t.columns.length }))",
+    "    .sort((a, b) => a.table.localeCompare(b.table)),",
+    "}));",
     "",
     "/** The rest of the schema, under the work package that owes each one. */",
     `export const UNDESCRIBED: UndescribedGroup[] = ${json(undescribed)};`,
@@ -822,40 +819,31 @@ export function renderDataModelModule(contract, introspected) {
 
 // ──────────────────────────────────────── the manual's reference section (5.2h)
 
+// THE MODULE IS PART OF WHAT EVERY READER DOWNLOADS. It therefore stores what a
+// page shows and nothing else: a fact no page reads is not emitted, and an empty
+// one is not written. `audit-bundle-size.mjs` is the gate that notices when that
+// is forgotten. Nothing is lost by it: the whole contract is in
+// `build/data-contract.generated.json`, and `docs/data/tables/*.md` is its
+// readable form, with the lineage, the policies and the engine's own names.
+
 /** Trim a contract column to what the reference pages actually render. */
 function refColumn(c) {
   return {
     name: c.name,
     type: c.type,
     nullable: c.nullable,
+    meaning: String(c.meaning ?? "").replace(/\s+/g, " ").trim(),
     unit: c.unit ?? null,
     csvHeader: c.ingest?.csv_header ?? null,
     required: Boolean(c.ingest?.required),
     validate: c.ingest?.validate ?? null,
-    meaning: String(c.meaning ?? "").replace(/\s+/g, " ").trim(),
     primaryKey: Boolean(c.primary_key),
-    unique: Boolean(c.unique),
     // Re-keyed rather than passed through: the introspector's `on_delete` is
     // snake_case like the SQL it read, and every other field on this type is
     // camelCase like the TypeScript that reads it. One shape, stated once.
     references: c.references
-      ? {
-          schema: c.references.schema,
-          table: c.references.table,
-          columns: c.references.columns,
-          onDelete: c.references.on_delete ?? null,
-        }
+      ? { table: c.references.table, onDelete: c.references.on_delete ?? null }
       : null,
-    substitutions: (c.substitutions ?? []).map((x) => ({
-      when: String(x.when ?? "").replace(/\s+/g, " ").trim(),
-      value: String(x.value ?? "").replace(/\s+/g, " ").trim(),
-      provenance: x.provenance ?? null,
-      visibleAs: x.visible_as ?? null,
-    })),
-    // The engine's own fallback chain, rendered by the generator that reads the
-    // registry (I6). Never paraphrased here.
-    engineChain: c.engine_requirement?.chain ?? null,
-    engineLevel: c.engine_requirement?.level ?? null,
 
     // ── WP 5.2b's additions ────────────────────────────────────────────────
     //
@@ -863,16 +851,20 @@ function refColumn(c) {
     // line, and PLAN.md §5.3 T1 says every such line resolves to data, a named
     // rule or an explicit default — there is no fourth option. That answer was
     // in the contract already and not in this module, so the pages could not
-    // reach it without typing it, which is D21. Four ordered sources, each
+    // reach it without typing it, which is D21. Three ordered sources, each
     // labelled at the point of display so the reader knows WHICH answered:
     //
     //   1. `blank: "reject"`     the row does not land at all
-    //   2. `substitutions[]`     a named substitution, with its provenance
+    //   2. `substitutions[]`     a named substitution
     //   3. `engineMissingDefault` the engine's declared fallback (I6)
-    //   4. `engineTransform`     what the engine does with a NULL it is given
     //
-    // A column none of the four answers is a BLIND SPOT, and the page says so
+    // A column none of the three answers is a BLIND SPOT, and the page says so
     // (T3) rather than guessing.
+    substitutions: (c.substitutions ?? []).map((x) => ({
+      when: String(x.when ?? "").replace(/\s+/g, " ").trim(),
+      value: String(x.value ?? "").replace(/\s+/g, " ").trim(),
+      visibleAs: x.visible_as ?? null,
+    })),
     /** What the parser does with an empty cell: "reject" or "null". */
     blank: c.ingest?.rule?.kind ? (c.ingest.rule.blank ?? null) : null,
     /** The engine field this reaches, e.g. `project_map.py::… -> Material.cost`. */
@@ -883,15 +875,6 @@ function refColumn(c) {
     engineTransform: c.engine?.transform ?? null,
     /** The sibling column that names this one's unit, where there is one (I3). */
     unitColumn: c.unit_column ?? null,
-    /** How the promotion canonicalises it, where it does (I3). */
-    normalizeAtPromotion: c.normalize_at_promotion
-      ? {
-          conversion: c.normalize_at_promotion.conversion,
-          canonical: c.normalize_at_promotion.canonical,
-        }
-      : null,
-    /** identifier · level · rate · metadata — what KIND of quantity this is. */
-    quantityGrain: c.grain ?? null,
     /**
      * The analyzer that WROTE this column, where it is an analysis output.
      *
@@ -904,70 +887,45 @@ function refColumn(c) {
   };
 }
 
+/** What a column has when the contract says nothing: these are not written, and put back on reading. */
+const NO_FACTS = {
+  unit: null, csvHeader: null, required: false, validate: null, primaryKey: false,
+  references: null, substitutions: [], blank: null, engineField: null,
+  engineMissingDefault: null, engineTransform: null, unitColumn: null, computedBy: null,
+};
+
+/** A column as the module stores it: a short row. Its description is stored beside the others. */
+function packColumn({ name, type, nullable, meaning: _description, ...facts }) {
+  const filled = Object.fromEntries(
+    Object.entries(facts).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(NO_FACTS[k])),
+  );
+  return [name, type, nullable ? 1 : 0, ...(Object.keys(filled).length ? [filled] : [])];
+}
+
 /** The per-table reference the "All tables" and "Field index" pages render. */
 export function renderReferenceModule(contract) {
   const tables = Object.values(contract.tables).map((t) => ({
     table: t.table,
     tier: t.tier,
-    tierName: t.tier_name,
-    owner: t.owner,
     grain: String(t.grain ?? "").replace(/\s+/g, " ").trim(),
     naturalKey: (t.natural_key_unique ?? []).flatMap((k) => k.columns),
     naturalKeyIntended: t.natural_key_intended ?? null,
-    checks: t.constraints
-      .filter((c) => c.kind === "CHECK")
-      .map((c) => ({ name: c.name, definition: c.definition })),
+    checks: t.constraints.filter((c) => c.kind === "CHECK").map((c) => c.definition),
     // WP 5.2b: whether the table has a CSV origin at all, and under which
     // wizard. Four of §6.3 section 3's eleven tables have NONE — they reach
     // their tables through bulk RPCs rather than `ingest_land_file` (§4 D56) —
     // and a page that did not know the difference would invent an upload path.
     ingestDataset: t.ingest_dataset
-      ? {
-          wizardId: t.ingest_dataset.wizard_id,
-          factClass: t.ingest_dataset.fact_class,
-          serverSet: t.ingest_dataset.server_set ?? [],
-        }
+      ? { wizardId: t.ingest_dataset.wizard_id, serverSet: t.ingest_dataset.server_set ?? [] }
       : null,
-    // WP 5.2e — WP 5.1's lineage, at TABLE grain only.
-    //
-    // THE THREE GRADES ARE NEVER BLURRED and only one of them is carried here.
-    // `table` means "this page reads this table by this path"; `column` is a
-    // stronger claim about one column; `shell` is auth/session plumbing that
-    // ≥80% of pages import and is EXPLICITLY NOT LINEAGE. D82 is what happens
-    // when the two are mixed — a 404 page reported as a surface for user data.
-    // The manual renders `table` entries, and it renders them as "this screen
-    // reads this table", which is exactly the claim the grade supports.
-    surfaces: (t.surfaces ?? [])
-      .filter((x) => x.grain === "table" && x.confirmed)
-      .map((x) => ({ page: x.page, via: x.via, evidence: x.evidence })),
     governance: t.governance
-      ? {
-          read: t.governance.read ?? null,
-          write: t.governance.write ?? null,
-          minProjectRole: t.governance.min_project_role ?? null,
-          audited: Boolean(t.governance.audited),
-          rlsEnabled: Boolean(t.governance.rls_enabled),
-        }
+      ? { minProjectRole: t.governance.min_project_role ?? null, audited: Boolean(t.governance.audited) }
       : null,
-    // WP 5.2g — what row-level security actually IS on this table, in three
-    // states rather than two.
-    //
-    // "RLS: enabled" reads as an assurance it does not give. WP 2.4 executed
-    // the migration against a real PostgreSQL and found the inherited claim
-    // wrong in BOTH directions: RLS is enabled on all three item masters, AND
-    // both policies on each are `USING (true)`, so enabling it buys nothing.
-    // `determinate: false` is the third state — the static replay could not
-    // settle the question, which is a different answer from "off" and the
-    // manual renders it as one.
-    rls: {
-      enabled: Boolean(t.rls?.enabled),
-      determinate: Boolean(t.rls?.determinate),
-      policies: (t.rls?.policies ?? []).length,
-      // A policy whose USING clause is the literal `true` restricts nothing.
-      // Counted rather than judged, so a page can say "two of two" instead of
-      // "permissive", which is a word a reader has to take on trust.
-      unrestricted: (t.rls?.policies ?? []).filter((p) => String(p.using ?? "").trim() === "true").length,
-    },
+    // "RLS: enabled" reads as an assurance it does not give: a policy whose
+    // USING clause is the literal `true` restricts nothing. What the rules let
+    // through is `OPEN_TABLES`' question (`chains.mjs`), which reads the grants
+    // as well; this only says that there are rules.
+    rls: { enabled: Boolean(t.rls?.enabled) },
     columns: t.columns.map(refColumn),
   }));
 
@@ -979,6 +937,10 @@ export function renderReferenceModule(contract) {
     );
   }
 
+  /** One list per table, under the table's name, one entry per line. */
+  const perTable = (entries) =>
+    tables.flatMap((t) => [`  // ${t.table}`, "  [", ...entries(t).map((x) => `    ${JSON.stringify(x)},`), "  ],"]);
+
   return [
     "// GENERATED by scripts/data-contract/generate.mjs from the data contract.",
     "// Do not edit by hand: `npm run contract:check` fails on drift.",
@@ -986,97 +948,80 @@ export function renderReferenceModule(contract) {
     "// PLAN.md §6.3 section 15 marks \"All tables\" and \"Field index\" G. Every column",
     "// name, type, unit, CSV header, constraint and substitution below is authored in",
     "// supabase/contract/*.yaml and read from there — never typed into a page.",
+    "//",
+    "// Stored short, because every reader of the manual downloads it: only what a page",
+    "// shows, and no empty facts. `REFERENCE_TABLES` at the end is the full form.",
+    "// `referenceData.test.ts` compares it with the contract, value by value.",
     "",
-    "/**",
-    " * A foreign key, as the introspector reports it (D57).",
-    " *",
-    " * It was declared `string | null` here while `refColumn()` emitted this",
-    " * object — the generator and its own type disagreed from the day WP 5.2h",
-    " * wrote them, and sixty-one TS2322 errors went unseen because nothing in",
-    " * this repository typechecked. The OBJECT is kept and the type corrected,",
-    " * not the reverse: a reference page wants to say WHICH table a column",
-    " * points at, and a stringified key cannot be linked to.",
-    " */",
-    "export type RefReference = {",
-    "  schema: string;",
-    "  table: string;",
-    "  columns: string[];",
-    "  onDelete: string | null;",
-    "};",
+    "/** A foreign key: the table a column points at, and what happens when that row is deleted. */",
+    "export type RefReference = { table: string; onDelete: string | null };",
     "",
-    "export type RefSubstitution = {",
-    "  when: string;",
-    "  value: string;",
-    "  provenance: string | null;",
-    "  visibleAs: string | null;",
-    "};",
+    "export type RefSubstitution = { when: string; value: string; visibleAs: string | null };",
     "",
-    "export type RefColumn = {",
-    "  name: string;",
-    "  type: string;",
-    "  nullable: boolean;",
+    "/** What the contract may say about a column beyond its name, type and description. */",
+    "export type RefFacts = {",
     "  unit: string | null;",
     "  /** The header the user types in the CSV — the name that leads (D21). */",
     "  csvHeader: string | null;",
     "  required: boolean;",
     "  validate: string | null;",
-    "  meaning: string;",
     "  primaryKey: boolean;",
-    "  unique: boolean;",
     "  references: RefReference | null;",
     "  substitutions: RefSubstitution[];",
-    "  engineChain: string | null;",
-    "  engineLevel: string | null;",
     "  /** What an empty cell does: \"reject\" the row, or store `null`. */",
     "  blank: \"reject\" | \"null\" | null;",
     "  engineField: string | null;",
     "  engineMissingDefault: string | null;",
     "  engineTransform: string | null;",
     "  unitColumn: string | null;",
-    "  normalizeAtPromotion: { conversion: string; canonical: string } | null;",
-    "  quantityGrain: string | null;",
     "  /** The analyzer that wrote it. `null` means a person supplied it. */",
     "  computedBy: string | null;",
     "};",
     "",
-    "export type RefTable = {",
+    "export type RefColumn = { name: string; type: string; nullable: boolean; meaning: string } & RefFacts;",
+    "",
+    "type TableFacts = {",
     "  table: string;",
     "  tier: string;",
-    "  tierName: string;",
-    "  owner: string;",
     "  grain: string;",
     "  naturalKey: string[];",
     "  naturalKeyIntended: string[] | null;",
-    "  checks: { name: string; definition: string }[];",
-    "  /**",
-    "   * Which screens read this table, at TABLE grain, human-confirmed (WP 5.1).",
-    "   *",
-    "   * `column`-grain and `shell`-grain entries are deliberately NOT here:",
-    "   * a shell entry is auth plumbing that almost every page imports and is",
-    "   * not lineage at all, and presenting one as a data surface is §4 D82.",
-    "   */",
-    "  surfaces: { page: string; via: string; evidence: string }[];",
+    "  /** The database's CHECK rules, as SQL. */",
+    "  checks: string[];",
     "  /** The CSV origin, where the table has one. `null` means it has none. */",
-    "  ingestDataset: { wizardId: string; factClass: string; serverSet: string[] } | null;",
-    "  /**",
-    "   * Row-level security, in THREE states. `determinate: false` means the",
-    "   * static replay could not settle it — which is not the same answer as",
-    "   * `enabled: false`, and WP 2.4 is why the difference is carried.",
-    "   */",
-    "  rls: { enabled: boolean; determinate: boolean; policies: number; unrestricted: number };",
-    "  governance: {",
-    "    read: string | null;",
-    "    write: string | null;",
-    "    minProjectRole: string | null;",
-    "    audited: boolean;",
-    "    rlsEnabled: boolean;",
-    "  } | null;",
-    "  columns: RefColumn[];",
+    "  ingestDataset: { wizardId: string; serverSet: string[] } | null;",
+    "  governance: { minProjectRole: string | null; audited: boolean } | null;",
+    "  /** Whether row-level security is on. It does not say that the rules restrict anything. */",
+    "  rls: { enabled: boolean };",
     "};",
+    "",
+    "export type RefTable = TableFacts & { columns: RefColumn[] };",
     "",
     `export const REFERENCE_COLUMN_COUNT = ${columnCount};`,
     "",
-    `export const REFERENCE_TABLES: RefTable[] = ${JSON.stringify(tables, null, 2)};`,
+    "/** What a column has when the contract says nothing. */",
+    `const NO_FACTS: RefFacts = ${JSON.stringify(NO_FACTS)};`,
+    "",
+    "const TABLES: TableFacts[] = [",
+    ...tables.map(({ columns: _columns, ...t }) => `  ${JSON.stringify(t)},`),
+    "];",
+    "",
+    "/** Per table, one row per column: name, type, 1 if it may be empty, and the facts it has. */",
+    "const COLUMNS: [name: string, type: string, nullable: number, facts?: Partial<RefFacts>][][] = [",
+    ...perTable((t) => t.columns.map(packColumn)),
+    "];",
+    "",
+    "/** Per table, what each column holds, in the same order. */",
+    "const MEANINGS: string[][] = [",
+    ...perTable((t) => t.columns.map((c) => c.meaning)),
+    "];",
+    "",
+    "export const REFERENCE_TABLES: RefTable[] = TABLES.map((table, t) => ({",
+    "  ...table,",
+    "  columns: COLUMNS[t].map(([name, type, nullable, facts], c) => ({",
+    "    name, type, nullable: nullable === 1, meaning: MEANINGS[t][c], ...NO_FACTS, ...facts,",
+    "  })),",
+    "}));",
     "",
   ].join("\n");
 }
@@ -1265,10 +1210,8 @@ export function renderAnalysisKinds(contract) {
         computedBy: k.computed_by,
         codeVersion: k.code_version ?? null,
         entityType: k.entity_type,
-        note: String(k.note ?? "").replace(/\s+/g, " ").trim() || null,
         params: Object.entries(k.params ?? {}).map(([name, p]) => ({
           name,
-          type: p.type,
           default: p.default ?? null,
           meaning: String(p.meaning ?? "").replace(/\s+/g, " ").trim(),
         })),
@@ -1351,8 +1294,7 @@ export function renderPolicyModule(contract, registry) {
     "  computedBy: string;",
     "  codeVersion: string | null;",
     "  entityType: string;",
-    "  note: string | null;",
-    "  params: { name: string; type: string; default: unknown; meaning: string }[];",
+    "  params: { name: string; default: unknown; meaning: string }[];",
     "};",
     "",
     `export const ANALYSIS_KINDS: AnalysisKind[] = ${JSON.stringify(renderAnalysisKinds(contract), null, 2)};`,

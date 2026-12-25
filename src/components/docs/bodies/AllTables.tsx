@@ -160,8 +160,8 @@ function TableSection({ t }: { t: RefTable }) {
               // A CHECK on an enum is a long quoted list with no spaces after
               // its commas: one unbreakable token that spills off a phone and
               // takes the whole page's width with it. `break-words` breaks it.
-              <li key={c.name} className="break-words font-mono text-[11px] leading-relaxed text-muted-foreground">
-                {c.definition}
+              <li key={c} className="break-words font-mono text-[11px] leading-relaxed text-muted-foreground">
+                {c}
               </li>
             ))}
           </ul>

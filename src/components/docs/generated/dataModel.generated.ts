@@ -5,11 +5,12 @@
 // PLAN.md §6.3 marks "The data model at a glance" G — generated. A hand-written
 // table list is the defect Phase 5 exists to end (D21, D22).
 
+import { REFERENCE_TABLES } from "@/components/docs/generated/reference.generated";
+
 export type GlanceTable = {
   table: string;
   grain: string;
   columns: number;
-  owner: string;
 };
 
 export type GlanceTier = {
@@ -36,531 +37,50 @@ export const COUNTS = {
   "tablesUndescribed": 17
 } as const;
 
-/** Described tables, grouped by the tier their data sits in. */
-export const TIERS: GlanceTier[] = [
-  {
-    "tier": "0",
-    "name": "landing — raw bytes as received",
-    "tables": [
-      {
-        "table": "ingest_files",
-        "grain": "One file as received, in one run: the manifest for bytes held in storage — where they are, how many there were, and the SHA-256 of exactly the sequence received. Write-once: the row records an event that has already happened and cannot be edited into a different one.",
-        "columns": 11,
-        "owner": "data-ingestion"
-      }
-    ]
-  },
-  {
-    "tier": "1",
-    "name": "staging — parsed, diffed, unpromoted",
-    "tables": [
-      {
-        "table": "ingest_runs",
-        "grain": "One ingestion attempt, from any source — a connector sync, a CSV upload or an API push — with the counts and the mapping report it produced. The unit a person reviews and approves: staged rows belong to a run, and promotion is a decision about a run rather than about a row.",
-        "columns": 23,
-        "owner": "data-ingestion"
-      },
-      {
-        "table": "ingest_staged_bom_lines",
-        "grain": "One component line of one staged BOM version, as the source sent it: this much of that component goes into one unit of the parent.",
-        "columns": 13,
-        "owner": "data-ingestion"
-      },
-      {
-        "table": "ingest_staged_bom_versions",
-        "grain": "One BOM header as one source sent it, inside one run — a named version of a product's bill of materials, whose lines are staged in `ingest_staged_bom_lines`.",
-        "columns": 12,
-        "owner": "data-ingestion"
-      },
-      {
-        "table": "ingest_staged_products",
-        "grain": "One item-master row as one source sent it, inside one run. The source's own shape plus provenance — not the project's shape, which it takes on at promotion.",
-        "columns": 19,
-        "owner": "data-ingestion"
-      },
-      {
-        "table": "ingest_staged_rows",
-        "grain": "One row of one uploaded file, in one run: the cells as received beside what validation made of them, and the findings that explain the difference. The unit a reviewer reads when a number looks wrong — and the only place in the system where the left-hand side of a parse survives.",
-        "columns": 11,
-        "owner": "data-ingestion"
-      }
-    ]
-  },
-  {
-    "tier": "2",
-    "name": "canonical — the only tier humans edit",
-    "tables": [
-      {
-        "table": "bom_multi_level",
-        "grain": "One part and its parent: this part goes into this parent, in this quantity.",
-        "columns": 11,
-        "owner": "data-ingestion"
-      },
-      {
-        "table": "bom_single_level",
-        "grain": "One product and one material: making one unit of the product uses this much of the material.",
-        "columns": 10,
-        "owner": "data-ingestion"
-      },
-      {
-        "table": "customers",
-        "grain": "One customer: its group, its priority, and the service you promised it.",
-        "columns": 10,
-        "owner": "data-ingestion"
-      },
-      {
-        "table": "demand_forecasts",
-        "grain": "One customer, one product and one period: from `period_start`, for one week or one calendar month, this customer is expected to take `quantity` of this product.",
-        "columns": 13,
-        "owner": "data-ingestion"
-      },
-      {
-        "table": "inbound_logistics",
-        "grain": "One supplier and one material: this supplier can deliver this material to the plant, at this price, lead time and volume.",
-        "columns": 19,
-        "owner": "data-ingestion"
-      },
-      {
-        "table": "materials",
-        "grain": "One material: what it costs, what it costs to store, and how much of it is in stock.",
-        "columns": 16,
-        "owner": "data-ingestion"
-      },
-      {
-        "table": "multi_tier_supply_chain",
-        "grain": "One directed firm-to-firm relationship in a project's multi-tier network: who supplies whom, at what depth, and in what capacity. An EDGE between two firm identifiers — not a party, and not a material flow: nothing here says what moves along it or how much.",
-        "columns": 9,
-        "owner": "data-ingestion"
-      },
-      {
-        "table": "outbound_logistics",
-        "grain": "One customer and one product: how much of this product the customer takes, and at what price.",
-        "columns": 18,
-        "owner": "data-ingestion"
-      },
-      {
-        "table": "products",
-        "grain": "One finished product: its price, its capacity, its demand, and how it is fulfilled.",
-        "columns": 30,
-        "owner": "data-ingestion"
-      },
-      {
-        "table": "suppliers",
-        "grain": "One supplier: its name, how much it can ship, and how reliable it is.",
-        "columns": 12,
-        "owner": "data-ingestion"
-      },
-      {
-        "table": "tier2_suppliers",
-        "grain": "One supplier behind another: a direct supplier of your plant, the supplier it buys from, and the material that flows between them.",
-        "columns": 15,
-        "owner": "data-ingestion"
-      },
-      {
-        "table": "tier3_suppliers",
-        "grain": "One supplier behind another: a tier 2 supplier, the supplier it buys from, and the material that flows between them.",
-        "columns": 15,
-        "owner": "data-ingestion"
-      }
-    ]
-  },
-  {
-    "tier": "3",
-    "name": "derived — a pure function of tier 2",
-    "tables": [
-      {
-        "table": "analysis_results",
-        "grain": "One entity's metrics from one run. `metrics` is JSON rather than one column per measure, so an analysis can add a measure without a change of the table.",
-        "columns": 6,
-        "owner": "analysis"
-      },
-      {
-        "table": "analysis_runs",
-        "grain": "One execution of one analysis for one project, identified by the world it ran against (`input_hash`), the parameters it ran with (`params_hash`) and the code that ran (`code_version`). Two runs carrying the same five-part key ARE the same run by definition, which is what makes serving a stored answer sound rather than a bet on how recently a timestamp moved.",
-        "columns": 19,
-        "owner": "analysis"
-      },
-      {
-        "table": "dataset_versions",
-        "grain": "One frozen copy of a project's data, with the fingerprint that identifies it. A run names the copy it read.",
-        "columns": 18,
-        "owner": "platform"
-      },
-      {
-        "table": "graph_level_versions",
-        "grain": "One row per (project, level, content): the FIRST time a project's product, process, firm or simulation level had that hash. Numbered per project PER LEVEL, so \"Product graph v3\" and \"Firm graph v5\" are both sentences the system can say, and a change to one level moves that level's number and no other. A snapshot (`dataset_versions`) names its level versions — its tuple.",
-        "columns": 10,
-        "owner": "platform"
-      },
-      {
-        "table": "network_edges",
-        "grain": "One connection between two companies of the deep-tier network, from `src_uid` to `dst_uid`.",
-        "columns": 15,
-        "owner": "analysis"
-      },
-      {
-        "table": "network_nodes",
-        "grain": "One company in the deep-tier network, identified by `uid`.",
-        "columns": 30,
-        "owner": "analysis"
-      },
-      {
-        "table": "network_summary",
-        "grain": "Meant to hold one row per project with the size of its deep-tier network. Nothing fills it today.",
-        "columns": 13,
-        "owner": "analysis"
-      },
-      {
-        "table": "node_list",
-        "grain": "One node of your supply chain: a customer, a finished product, a sub-assembly, a material or a supplier. The system builds this list from your files; the upload adds a description and a place to each node.",
-        "columns": 22,
-        "owner": "analysis"
-      },
-      {
-        "table": "project_graph_state",
-        "grain": "One row per project: every hash of the project's LIVE data — the composite `graph_hash`, its two domains and the three levels — stored, so a page that asks \"has this project's graph changed?\" reads a row instead of rebuilding a snapshot of thirteen tables. A CACHE of a pure function of tier 2, safe to drop: the next read rebuilds it.",
-        "columns": 13,
-        "owner": "analysis"
-      },
-      {
-        "table": "supply_chain_data",
-        "grain": "One link of your supply chain, with the bill of materials folded into one step: supplier to material, material to finished product, or finished product to customer. The system builds the list from your files and builds it again after every change.",
-        "columns": 21,
-        "owner": "etl"
-      },
-      {
-        "table": "supply_chain_data_multi_tier",
-        "grain": "One link of your supply chain with every level of the bill of materials, so with the sub-assemblies. A part that goes into two finished products has one row for each. The system builds the list from your files and builds it again after every change.",
-        "columns": 16,
-        "owner": "etl"
-      }
-    ]
-  },
-  {
-    "tier": "4",
-    "name": "decisions — policies, overrides, scenarios",
-    "tables": [
-      {
-        "table": "disruption_scenario_effects",
-        "grain": "One effect for one profile: WHAT the disruption does to whatever it hits. A capacity reduction or a time delay, with a magnitude and the unit that magnitude is in.",
-        "columns": 9,
-        "owner": "policy-ui"
-      },
-      {
-        "table": "disruption_scenario_profiles",
-        "grain": "One disruption profile for one project — the HEADER of the normalised disruption model. What it hits lives in `_targets`, what it does in `_effects`, and how it is simulated in `_settings`; all three cascade from this row.",
-        "columns": 13,
-        "owner": "policy-ui"
-      },
-      {
-        "table": "disruption_scenario_settings",
-        "grain": "One simulation setting for one profile, as a key and a JSONB value. HOW the disruption is simulated, as against what it hits (`_targets`) and what it does (`_effects`).",
-        "columns": 8,
-        "owner": "policy-ui"
-      },
-      {
-        "table": "disruption_scenario_targets",
-        "grain": "One target set for one profile: WHAT the disruption hits. Either a list of nodes or a list of edges, decided by `target_type`.",
-        "columns": 10,
-        "owner": "policy-ui"
-      },
-      {
-        "table": "disruption_scenarios",
-        "grain": "One disruption applied to one node of one project: a capacity cut, a delay, or both. The ORIGINAL disruption shape, superseded in design by the `disruption_scenario_*` profile/target/effect/setting split but never migrated — both are live and neither reads the other.",
-        "columns": 14,
-        "owner": "policy-ui"
-      },
-      {
-        "table": "external_evidence",
-        "grain": "One retrieved external claim about a supply chain, as a subject–predicate–object triple with the source it came from, the confidence attached to it and the hash of the content it was read from. The network cartographer's evidence store: what an agent FOUND, kept apart from what a person entered.",
-        "columns": 9,
-        "owner": "platform"
-      },
-      {
-        "table": "model_validation_evidence",
-        "grain": "The evidence one Validated Model rests on, kept beside it rather than summarised into it: the warm-up series and detector outputs of each measure, the replication analysis, the tests of each measure, the face-validation statement and the evidence runs. One row per model, written with it, never edited.",
-        "columns": 10,
-        "owner": "policy-ui"
-      },
-      {
-        "table": "model_validations",
-        "grain": "One VALIDATED MODEL: a decision about how a project's model may be used, bound to the exact content of the policies, the data and the scenario it was established on. It states how every run for a decision must be made: how many replications, from which week the figures count, how long the run is, the confidence level and the stopping rule, with who validated it and when. Only its status can change later. A run finds its model by content, never by id.",
-        "columns": 38,
-        "owner": "policy-ui"
-      },
-      {
-        "table": "plan_role_allowances",
-        "grain": "One project role's share of an organization's capacity pool: the percentage of the month's compute and of the series storage a member holding that role may use, and how many runs that member may have in flight. A row with no organization is the platform default; a row naming one overrides it for that organization alone.",
-        "columns": 8,
-        "owner": "platform"
-      },
-      {
-        "table": "policy_defaults",
-        "grain": "One row per project: the policy each family runs with unless a specific node overrides it. The bundle, in other words — and the thing a policy_override is a patch against.",
-        "columns": 15,
-        "owner": "policy-ui"
-      },
-      {
-        "table": "policy_overrides",
-        "grain": "One patch against the project bundle, for one target: this supplier, this material, this customer/product pair. The only tier-4 table with a real natural key — (project, scope, target, family) is UNIQUE, so a target cannot hold two conflicting patches for the same family.",
-        "columns": 10,
-        "owner": "policy-ui"
-      },
-      {
-        "table": "policy_presets",
-        "grain": "One named policy bundle a user can apply to a project — the DECISION plane's catalog of starting points. A system preset (`is_system`) ships with the product; a user preset belongs to its `owner_id`.",
-        "columns": 9,
-        "owner": "policy-ui"
-      },
-      {
-        "table": "policy_versions",
-        "grain": "One saved snapshot of a project's whole policy bundle, with the bundle it replaced and the hash of both. The audit trail of the /policies grid: what the policies WERE at a moment somebody chose to record, which is what makes a simulation result reproducible from the policy side.",
-        "columns": 15,
-        "owner": "policy-ui"
-      },
-      {
-        "table": "recovery_playbooks",
-        "grain": "One named recovery strategy a scenario can apply after a disruption — the levers, their order and their parameters. A system playbook (`is_system`, `project_id` NULL) ships with the product; a project playbook belongs to one project.",
-        "columns": 9,
-        "owner": "engine"
-      },
-      {
-        "table": "scenario_templates",
-        "grain": "One shipped starting point for a scenario: a named disruption shape with its schedule, its suggested playbook and the run settings that go with it. A template is not a scenario — applying one WRITES a scenario, and the two diverge from that moment.",
-        "columns": 15,
-        "owner": "engine"
-      },
-      {
-        "table": "scenarios",
-        "grain": "One what-if a person set up and can run: the horizon, the warm-up, the replications, the seed, the demand model, the disruption schedule and the recovery overrides.",
-        "columns": 23,
-        "owner": "engine"
-      }
-    ]
-  },
-  {
-    "tier": "5",
-    "name": "results — pinned to dataset + policy + engine version",
-    "tables": [
-      {
-        "table": "experiments",
-        "grain": "One designed experiment over a project: a name, a design (full factorial or Latin hypercube), the factors and levels it varies, and the `scenarios` it cloned, one per design row, to run. No screen reaches it today: the designer that writes it exists in the source code, but no page opens it.",
-        "columns": 10,
-        "owner": "engine"
-      },
-      {
-        "table": "run_decision_traces",
-        "grain": "One week of one INSPECTION run: every decision the engine recorded that week, in the order it recorded them, with each message the coordinating agents sent. Written ONLY for an inspection run (exactly one replication, the engine's full record switched on), because the engine keeps no such record otherwise; every other run has no rows here. A row is replaced by running again, never edited.",
-        "columns": 7,
-        "owner": "engine"
-      },
-      {
-        "table": "run_item_series",
-        "grain": "One item's weekly series from one INSPECTION run: a material or a product of the project, and a map of named weekly arrays for it (on-hand, in-transit and orders for a material; demand, production, fulfillment, backlog and lost units for a product). Written ONLY for an inspection run — exactly one replication, user-chosen seed, engine trace raised to full debug — because per-item evidence at multi-replication scale is deliberately not exposed; every other run has no rows here. Tier 5 — a RESULT of one run, input to nothing; a row is superseded by re-running, never edited.",
-        "columns": 7,
-        "owner": "engine"
-      },
-      {
-        "table": "run_replications",
-        "grain": "One replication of one simulation run: the seed it used, the KPI row the engine computed for it, and its weekly series. A run has as many rows here as it has replications, and `rep_index` orders them. Tier 5 — a RESULT, derived from a tier-2 dataset by a named engine version, never an input to anything. Nothing downstream reads it except the result surfaces; a row is superseded by re-running, never edited.",
-        "columns": 12,
-        "owner": "engine"
-      },
-      {
-        "table": "run_series_orphans",
-        "grain": "One series object in the `run-results` bucket whose run no longer exists, waiting to be removed. A deleted run queues its object here instead of deleting a storage row with SQL — which would orphan the stored file, and which hosted Supabase refuses — and the next series sweep hands the path to the worker, which removes it through the Storage API.",
-        "columns": 4,
-        "owner": "engine"
-      },
-      {
-        "table": "run_usage",
-        "grain": "One capacity event of one run: its reservation when it was dispatched (`dispatch`), what it actually used when it finished (`complete`), or the release of its series storage when the sweep expired them (`expire`). The ledger a month's compute is read from.",
-        "columns": 9,
-        "owner": "engine"
-      },
-      {
-        "table": "simulation_cache",
-        "grain": "One cached payload of the RETIRED batch pipeline, per project and cache key: baseline data, scenario data, network analysis or risk factors that the legacy `simulation-cache-manager` stored with a time-to-live so the next legacy run could skip recomputing it. Tier 5 — derived, disposable, input to nothing that still runs. DORMANT IN THE REPOSITORY: no code in `src/`, `supabase/functions/`, `sim-worker/` or `scsim/` reads or writes it. The current product's cache is a different mechanism entirely — `analysis_get_or_start` keyed on the graph hash, and the run reuse that `simulation_runs` performs.",
-        "columns": 13,
-        "owner": "engine"
-      },
-      {
-        "table": "simulation_job_magnitudes",
-        "grain": "One disruption effect as one legacy job actually applied it: the job, the legacy disruption profile, the effect type, and the magnitude and unit used — with whether that magnitude came from the stored profile or from a slider the user had moved. It was the legacy pipeline's record of \"what was this run told\", written beside each `simulation_jobs` row. Tier 5 — run bookkeeping, input to nothing. DORMANT IN THE REPOSITORY: no code in `src/`, `supabase/functions/`, `sim-worker/` or `scsim/` reads or writes it.",
-        "columns": 13,
-        "owner": "engine"
-      },
-      {
-        "table": "simulation_jobs",
-        "grain": "One queued run of the RETIRED batch pipeline: a project, the legacy disruption profiles it applied, a priority, a status and progress, and a pointer to the `simulation_results` row it produced. It was the queue between `simulation-runner` and `external-simulation-processor` / the Render-hosted `ml-service`. Tier 5 — run bookkeeping for a result, input to nothing. DORMANT IN THE REPOSITORY: no code in `src/`, `supabase/functions/`, `sim-worker/` or `scsim/` reads or writes it. The current product's run queue is `simulation_runs`, driven by `sim-command` and the Fly worker, and it never touches this table.",
-        "columns": 25,
-        "owner": "engine"
-      },
-      {
-        "table": "simulation_performance_metrics",
-        "grain": "One telemetry record for one legacy job: how long the RETIRED `ml-service` took, what memory and CPU it used, how many iterations it needed and how many service calls and database queries it made. Operational measurements of a run, not results of the simulated supply chain. Tier 5 — input to nothing. DORMANT IN THE REPOSITORY: no code in `src/`, `supabase/functions/`, `sim-worker/` or `scsim/` reads or writes it; its only writer was the `ml-service`, whose source left this repository with the legacy stack.",
-        "columns": 14,
-        "owner": "engine"
-      },
-      {
-        "table": "simulation_results",
-        "grain": "One result of one run of the RETIRED batch pipeline (the \"Legacy Sim\" path: `simulation-runner` → `external-simulation-processor` → the Render-hosted `ml-service`), for one project, one plant and a set of legacy disruption profiles: a status and a `metrics` blob. Tier 5 — a result, input to nothing. DORMANT IN THE REPOSITORY: no code in `src/`, `supabase/functions/`, `sim-worker/` or `scsim/` reads or inserts it. The current product's results are `simulation_runs` + `run_replications`, which this table predates and which never write here.",
-        "columns": 13,
-        "owner": "engine"
-      },
-      {
-        "table": "simulation_runs",
-        "grain": "One simulation run: what it was bound to (engine, data, policies, scenario, Validated Model, deviations), its status, and the figures of the whole run. Its replications are in `run_replications`. A recent run names all of this on its own row (`run_spec`, `run_key`, `engine_id`, `model_validation_id`, `protocol_overrides`, `exploratory`). An older run carries only the three content hashes, the seed and the schedule, and its record says so.",
-        "columns": 40,
-        "owner": "engine"
-      }
-    ]
-  },
-  {
-    "tier": "G",
-    "name": "governance — identity, capability, delegation, audit",
-    "tables": [
-      {
-        "table": "approved_users",
-        "grain": "One person who may sign in. This is the authentication table: the product does not use Supabase Auth for its own users, so a row here IS an account — credential, role, tenant and profile in one.",
-        "columns": 19,
-        "owner": "platform"
-      },
-      {
-        "table": "audit_logs",
-        "grain": "One entry of the audit log: something a super admin did (`admin`), a change of stored data (`data`), or a sign-in or an export (`access`).",
-        "columns": 14,
-        "owner": "platform"
-      },
-      {
-        "table": "capabilities",
-        "grain": "One thing a user may or may not be permitted to do — a page they may open or a feature they may use. The CATALOG: it says what rights exist, never who holds them. The four grant tables answer that.",
-        "columns": 7,
-        "owner": "platform"
-      },
-      {
-        "table": "delegation_grants",
-        "grain": "One temporary, subtractive grant of project access from one person to another. A grant may never exceed what the person who gives it holds, and it always ends.",
-        "columns": 9,
-        "owner": "platform"
-      },
-      {
-        "table": "docs_faq",
-        "grain": "One question and its prepared answer, shown on the manual's Questions & answers page. Authored by super admins from /admin/docs; readers only read.",
-        "columns": 11,
-        "owner": "platform"
-      },
-      {
-        "table": "docs_section_releases",
-        "grain": "One section of the /docs manual and who may read it. A row per registry section KEY; a section with no row is read as confidential by the database and the client alike, so a section added later is closed until a super admin opens it.",
-        "columns": 4,
-        "owner": "platform"
-      },
-      {
-        "table": "org_capabilities",
-        "grain": "One grant or denial, for one org_id and one capability. The org layer: a tenant-wide override of the role default.",
-        "columns": 5,
-        "owner": "platform"
-      },
-      {
-        "table": "organization_members",
-        "grain": "One person in one organization, and their role there. A person can be in several.",
-        "columns": 6,
-        "owner": "platform"
-      },
-      {
-        "table": "organizations",
-        "grain": "One organization: the group of people who share projects.",
-        "columns": 18,
-        "owner": "platform"
-      },
-      {
-        "table": "password_reset_requests",
-        "grain": "One “Forgot password?” request for one account, from the moment the person asks until a super admin resets the password or dismisses the request.",
-        "columns": 6,
-        "owner": "platform"
-      },
-      {
-        "table": "project_erp_links",
-        "grain": "One connection between one project and one company in another system. The connector that writes it is not deployed, so the table is empty. The person who connects proves membership of the company by signing in there. One connection is one stored access and one project, never shared.",
-        "columns": 15,
-        "owner": "data-ingestion"
-      },
-      {
-        "table": "project_members",
-        "grain": "One person's standing on one project. It lies between belonging to the organization (sees every project) and not belonging to it (sees none).",
-        "columns": 8,
-        "owner": "platform"
-      },
-      {
-        "table": "project_role_capabilities",
-        "grain": "What one project role may do — one row per (project_role, capability). The project layer of the four-layer resolver, shaped exactly like `role_capabilities` so all four layers read the same way.",
-        "columns": 5,
-        "owner": "platform"
-      },
-      {
-        "table": "projects",
-        "grain": "One modelling project: a named supply chain, owned by one modeller, belonging to one organization. It is the scope every other project-scoped table hangs off `project_id`, and it is the row almost every RLS policy in the schema reaches through to decide whether the caller may see anything at all.",
-        "columns": 19,
-        "owner": "platform"
-      },
-      {
-        "table": "role_capabilities",
-        "grain": "One grant or denial, for one role and one capability. The OUTERMOST layer: what a role gets before any org, project or user says otherwise.",
-        "columns": 5,
-        "owner": "platform"
-      },
-      {
-        "table": "site_settings",
-        "grain": "One setting for how the app shell presents itself, as a super admin has set it. A setting with no row is the default built into the app, so an empty table means every setting is the built-in one.",
-        "columns": 4,
-        "owner": "platform"
-      },
-      {
-        "table": "user_ai_permissions",
-        "grain": "The AI models one user may choose. One row per user, or none. The other columns are stored, but the assistant does not read them.",
-        "columns": 8,
-        "owner": "platform"
-      },
-      {
-        "table": "user_capabilities",
-        "grain": "One grant or denial, for one user_id and one capability. The INNERMOST layer: an explicit per-person answer that beats every other.",
-        "columns": 5,
-        "owner": "platform"
-      }
-    ]
-  },
-  {
-    "tier": "reference",
-    "name": "project-independent, versioned by vintage rather than by project",
-    "tables": [
-      {
-        "table": "analysis_kinds",
-        "grain": "One row per analysis: which LEVEL of the project's data it reads. A run is identified by the hash of that level, so an edited price does not invalidate a centrality.",
-        "columns": 6,
-        "owner": "analysis"
-      },
-      {
-        "table": "risk_data",
-        "grain": "One country's current risk class, as one named publisher graded it in one named edition. NOT project-scoped: two projects sourcing from the same country see the same row, which is the point — a per-project copy drifts.",
-        "columns": 9,
-        "owner": "reference-data"
-      },
-      {
-        "table": "sim_engine_builds",
-        "grain": "One row per engine build that produced a result or was reported running, keyed by (engine, code_version). Append-only: `last_seen_at` moves forward, a part the row did not know is filled once, and a build found wrong is WITHDRAWN with a reason, never deleted. The CURRENT build is not stored here — it is `sim_engines.code_version`, which the worker's boot report authors.",
-        "columns": 13,
-        "owner": "engine"
-      },
-      {
-        "table": "sim_engines",
-        "grain": "One row per simulation engine the platform knows: whether runs may use it (`status`) and which build the simulation server last reported. `scsim` is the one active engine; the former engine is registered as retired and is never offered. A run names its engine (`simulation_runs.engine_id`), and the build is part of the run's identity.",
-        "columns": 9,
-        "owner": "engine"
-      }
-    ]
-  }
+/** The tiers that hold a described table, in the order data passes through them. */
+const TIER_NAMES: [tier: string, name: string][] = [
+  [
+    "0",
+    "landing — raw bytes as received"
+  ],
+  [
+    "1",
+    "staging — parsed, diffed, unpromoted"
+  ],
+  [
+    "2",
+    "canonical — the only tier humans edit"
+  ],
+  [
+    "3",
+    "derived — a pure function of tier 2"
+  ],
+  [
+    "4",
+    "decisions — policies, overrides, scenarios"
+  ],
+  [
+    "5",
+    "results — pinned to dataset + policy + engine version"
+  ],
+  [
+    "G",
+    "governance — identity, capability, delegation, audit"
+  ],
+  [
+    "reference",
+    "project-independent, versioned by vintage rather than by project"
+  ]
 ];
+
+/** Described tables, grouped by the tier their data sits in. */
+export const TIERS: GlanceTier[] = TIER_NAMES.map(([tier, name]) => ({
+  tier,
+  name,
+  tables: REFERENCE_TABLES.filter((t) => t.tier === tier)
+    .map((t) => ({ table: t.table, grain: t.grain, columns: t.columns.length }))
+    .sort((a, b) => a.table.localeCompare(b.table)),
+}));
 
 /** The rest of the schema, under the work package that owes each one. */
 export const UNDESCRIBED: UndescribedGroup[] = [

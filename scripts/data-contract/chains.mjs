@@ -1733,9 +1733,9 @@ export function deriveAdminScreens(root) {
  * number, so the manual's most consequential page reported 3 where a reader's
  * question answers 12.
  *
- * `reference.generated.ts` counts policies and cannot carry this: it records how
- * many policies have no predicate, not which COMMAND they are for or which role
- * holds them. Both are in the introspected schema.
+ * `reference.generated.ts` cannot carry this: it records only that a table has row
+ * rules, not which COMMAND a policy is for or which role holds it. Both are in the
+ * introspected schema.
  *
  * AND A POLICY IS ONLY HALF THE ANSWER (WP 5.2l). A role that has lost its SELECT
  * privilege is refused before any policy is asked. This function read the policies

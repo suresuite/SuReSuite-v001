@@ -473,22 +473,6 @@ export function Flow({
   );
 }
 
-/** A handful of headline numbers — what a guide's example is made of. */
-export function Stats({ items }: { items: [string, string][] }) {
-  return (
-    // Flex, not grid: a wrapped last row stretches to the edge instead of
-    // leaving an empty cell showing the hairline colour behind it.
-    <dl className="flex flex-wrap gap-px overflow-hidden rounded-lg border border-border bg-border">
-      {items.map(([k, v]) => (
-        <div key={k} className="min-w-[110px] flex-1 bg-background px-3.5 py-3">
-          <dt className="docs-kicker">{k}</dt>
-          <dd className="mt-1 text-[16px] font-semibold tabular-nums text-foreground">{v}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 /** A code sample. Scrolls sideways rather than wrapping a command. */
 export function Code({ children }: { children: string }) {
   return (

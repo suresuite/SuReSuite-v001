@@ -2035,8 +2035,7 @@ export type AnalysisKind = {
   computedBy: string;
   codeVersion: string | null;
   entityType: string;
-  note: string | null;
-  params: { name: string; type: string; default: unknown; meaning: string }[];
+  params: { name: string; default: unknown; meaning: string }[];
 };
 
 export const ANALYSIS_KINDS: AnalysisKind[] = [
@@ -2045,7 +2044,6 @@ export const ANALYSIS_KINDS: AnalysisKind[] = [
     "computedBy": "combine-project",
     "codeVersion": "combine_etl@wp43.1",
     "entityType": "project",
-    "note": "REGISTERED BUT NEVER SKIPPED. `combine_etl`'s output is rows in `supply_chain_data`, not entries in `analysis_results`, so \"already computed\" means \"those rows are still there\" — which the store cannot see, and a row deleted by hand would make a hit skip an ETL the project needs. WP 4.3 records the run for its identity; WP 4.4 owns staleness and is the package that may turn a hit into a skip.",
     "params": []
   },
   {
@@ -2053,17 +2051,14 @@ export const ANALYSIS_KINDS: AnalysisKind[] = [
     "computedBy": "predict-critical-nodes",
     "codeVersion": "critical_nodes@d307.1",
     "entityType": "node",
-    "note": "One score per NODE since §4 D307, mirrored onto `node_list` by `analysis_apply_critical_nodes`; before that it was one per lane row, which every rebuild deletes. This entry kept the older version, its row type and a `plant_name` parameter until WP 5.2l: the function accepts `plant_name` and ignores it. Both parameters are part of the key, because two thresholds are two answers. Keyed on the PROCESS level: the lane graph it reads is rebuilt from it.",
     "params": [
       {
         "name": "method",
-        "type": "string",
         "default": "demand_at_risk",
         "meaning": "What the score is: the share of the finished-goods demand that cannot be served if this node alone fails and nothing replaces it."
       },
       {
         "name": "threshold",
-        "type": "number",
         "default": 0.5,
         "meaning": "From which share on a node counts as critical. A value that is not above 0 and at most 1 falls back to the default."
       }
@@ -2074,11 +2069,9 @@ export const ANALYSIS_KINDS: AnalysisKind[] = [
     "computedBy": "public.surrogate_feature_spec (SQL)",
     "codeVersion": "feature_spec-1",
     "entityType": "graph",
-    "note": "The structural features a surrogate reads per Graph Version (blueprint §11.3): over `inbound_logistics`, out-degree and weekly-volume-weighted out-degree per supplier (`entity_type` supplier), suppliers per material (`material`), and one `graph`/`summary` row with the counts, means, the single-sourced count and the multi-source rate. Keyed on the PRODUCT level hash, so it is computed once per sourcing network and a revert is the first run again (`rehearsal/620`). No model is trained.",
     "params": [
       {
         "name": "feature_spec_version",
-        "type": "integer",
         "default": 1,
         "meaning": "Which feature definition the run computed. Part of the key, so a changed definition is a new run over the same graph rather than a stale hit."
       }
@@ -2089,11 +2082,9 @@ export const ANALYSIS_KINDS: AnalysisKind[] = [
     "computedBy": "calculate-network-science-metrics",
     "codeVersion": "network_metrics@d313.1",
     "entityType": "node",
-    "note": null,
     "params": [
       {
         "name": "weighted",
-        "type": "boolean",
         "default": true,
         "meaning": "Weight edges by `relative_revenue` rather than treating the graph as unweighted."
       }
@@ -2104,35 +2095,29 @@ export const ANALYSIS_KINDS: AnalysisKind[] = [
     "computedBy": "scripts/nexus/nexus_job.py via .github/workflows/nexus-stress.yml",
     "codeVersion": "the engine build, scsim-<ENGINE_VERSION>+<digest> (sim_worker.build.code_version)",
     "entityType": "material | supplier",
-    "note": "The nexus battery (§4 D310): every supplier and supplied material disrupted alone; one result row per target with its lost sales in € per duration and the Average it ranks by. Keyed on the SIMULATION scope (`hash_inputs`) of the data version it ran on, opened only on an active Validated Model, published whole (`analysis_publish_nexus_stress`), read by `get_nexus_stress_results` (`rehearsal/900`).",
     "params": [
       {
         "name": "scenario",
-        "type": "object",
         "default": null,
         "meaning": "The shared scenario, `scsim.stress.nexus.NEXUS_SCENARIO` as the engine exported it (start week, durations, effect, measure). Part of the key."
       },
       {
         "name": "scenario_hash",
-        "type": "string",
         "default": null,
         "meaning": "sha256 of `scenario`; the publish refuses rows computed under another."
       },
       {
         "name": "replications",
-        "type": "integer",
         "default": 10,
         "meaning": "Replications per cell, each paired with the undisrupted run on the same seeds."
       },
       {
         "name": "run_settings",
-        "type": "object",
         "default": null,
         "meaning": "The horizon, seed, CRN, confidence level and adopted warm-up, read from the Validated Model's protocol by the job."
       },
       {
         "name": "model_validation_id",
-        "type": "uuid",
         "default": null,
         "meaning": "Written by `analysis_start_nexus_stress`, with `model_hash`, `policy_version_id`, `policy_hash`, `dataset_version_id`, `graph_hash` and `hash_inputs` — the server's binding, over anything the caller sent."
       }
@@ -2143,7 +2128,6 @@ export const ANALYSIS_KINDS: AnalysisKind[] = [
     "computedBy": "public.process_structure (SQL)",
     "codeVersion": "process_structure@wp101.1",
     "entityType": "node",
-    "note": "For every level-1 node of the process network, the nodes it reaches downstream and upstream, transitively, over `supply_chain_data_multi_tier`. Computed where the data is; the process page reads it instead of walking the graph in the browser on every selection (§4 D239).",
     "params": []
   },
   {
@@ -2151,23 +2135,19 @@ export const ANALYSIS_KINDS: AnalysisKind[] = [
     "computedBy": "calculate-network-science-metrics",
     "codeVersion": "product_metrics@d313.1",
     "entityType": "supplier | material | product | customer",
-    "note": "Keyed on the PROCESS level, not the product level: `supply_chain_data` is rebuilt from `bom_multi_level`, which the product-level hash does not cover. Store only — no entity mirror. Read by `get_product_level_metrics`.",
     "params": [
       {
         "name": "graph",
-        "type": "string",
         "default": "product_level",
         "meaning": "The graph measured: the Product-level view's four echelons, built by `_shared/productGraph.ts` from `supply_chain_data`'s flat lanes — the function the page draws with, so a node in the table is a node on the canvas."
       },
       {
         "name": "weighted",
-        "type": "string",
         "default": "flow",
         "meaning": "Edge weight for the weighted measures: the lane's weekly flow, normalised to the largest edge."
       },
       {
         "name": "exact",
-        "type": "boolean",
         "default": true,
         "meaning": "Betweenness from every source and a shifted eigenvector iteration, rather than `network_metrics`' 50-source sample and plain power iteration, which does not converge on this layered (bipartite) graph."
       }
@@ -2178,11 +2158,9 @@ export const ANALYSIS_KINDS: AnalysisKind[] = [
     "computedBy": "calculate-node-prominence",
     "codeVersion": "prominence@wp43.1",
     "entityType": "node",
-    "note": null,
     "params": [
       {
         "name": "config",
-        "type": "object",
         "default": null,
         "meaning": "The caller's `ProminenceConfig` — the four weights and the two caps. It is part of the key because two configs produce two different scores over one graph. `null` means the analyzer's `defaultConfig`, which the function fills in before the digest is taken, so a stored run always records the config it actually used rather than the word \"default\"."
       }

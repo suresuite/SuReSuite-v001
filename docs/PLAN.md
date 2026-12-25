@@ -25320,6 +25320,12 @@ What changed:
   repeating the routes), `README.md`, the engine and worker documents, the notebooks' texts, the texts and sample code on
   /developer, and the account-role descriptions the role picker shares with the manual. The authored pages in `scsim/docs/` were
   edited by hand: only its `reference/`, `changelog.md` and `releases/` have a generator.
+- **What a reader downloads.** The longer pages had pushed the application's JavaScript over the limit of the bundle audit: 2,406.8 kB
+  where 2,385.3 is allowed and `main` has 2,377.4. The limit stays. `reference.generated.ts` now stores only what a page shows, each
+  fact once and no empty ones, and `dataModel.generated.ts` takes its tables from there: 2,380.3 kB, with the manual's own chunk
+  smaller than on `main`. `referenceData.test.ts` compares every value with the contract, because one line too few would put the
+  descriptions after it under the wrong columns. `lineage.tsx` and `lineageFacts.ts` are gone with the source paths that two pages
+  used to print; `docs/data/tables/*.md` still carries them.
 - **This plan**: §6.3's site map lists the 88 live pages (it said 80), §6.4 holds the owner's rules for a page.
 
 Verification:
@@ -25347,11 +25353,14 @@ list with the evidence; the ones a next package should know:
 - The engine library's intervals treat replications that share a seed as independent when a start week or duration is drawn. Runs from
   the application use fixed ones and are not affected.
 - Confirmed as still open: D28, D154, D168, D193, D194, D267–D272, D283, D285, and the named remainders of D205, D208 and D253.
+- **CI's `bundle size audit` was red on this branch from `4780969` to `54ab26c`, and only the last look at the branch's checks found
+  it.** It is not part of `npm run lint`, and CLAUDE.md's list of commands does not name it; `npm run build && npm run audit:bundle` is
+  the local form. WP 6.3's red `ui-audit` was the same shape.
 - **No gate reads a sentence.** The new tests hold names, counts, fields and labels, not claims. A package that changes a screen has
   to open its page; the comment at the top of each page file says what was checked and where.
 
-**Gate results.** `npm test` 274 files, 3,401 tests (`main`: 261 and 3,201) · `contract:check` holds with the two warnings `main` has
-(R10, R13) · `check:docs`, `typecheck` (15 of 15 held), `audit:ui`, the notebooks and `vite build` pass · **`npm run lint` fails, and
+**Gate results.** `npm test` 275 files, 3,482 tests (`main`: 261 and 3,201) · `contract:check` holds with the two warnings `main` has
+(R10, R13) · `check:docs`, `typecheck` (15 of 15 held), `audit:ui`, `audit:bundle`, the notebooks and `vite build` pass · **`npm run lint` fails, and
 it fails on `main` too**: eslint reports the same 410 problems in the same 142 files on both, none of them in the manual ·
 `gen_docs.py --check` and `gen_frontend_registry.py --check` in sync, `engine_changelog.py check --base 34e20f4` holds, nothing under
 `scsim/scsim/` or `sim-worker/sim_worker/` changed. No §15 run was taken: nothing in this package reads production.

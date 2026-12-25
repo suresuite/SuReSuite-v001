@@ -283,8 +283,8 @@ function CheckList({ table }: { table: RefTable }) {
   return (
     <ul className="space-y-1.5">
       {table.checks.map((c) => (
-        <li key={c.name} className="break-words font-mono text-[11px] leading-relaxed text-gray-600">
-          {c.definition}
+        <li key={c} className="break-words font-mono text-[11px] leading-relaxed text-gray-600">
+          {c}
         </li>
       ))}
     </ul>
@@ -479,17 +479,6 @@ export function SuppliedAndComputed({ table }: { table: RefTable }) {
           </div>
         </>
       )}
-    </div>
-  );
-}
-
-/** The columns of a table that an analysis writes, for a page that lists the file's own columns first. */
-export function ComputedColumns({ table }: { table: RefTable }) {
-  return (
-    <div className="rounded-sm border border-border bg-card px-4">
-      {computedColumns(table).map((c) => (
-        <PlainColumn key={c.name} c={c} />
-      ))}
     </div>
   );
 }
