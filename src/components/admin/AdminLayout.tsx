@@ -12,6 +12,7 @@ import {
   Cpu,
   Activity,
   ScrollText,
+  Settings2,
   ShieldCheck,
   RotateCw,
   BookText,
@@ -57,6 +58,7 @@ const ADMIN_NAV = [
   { to: '/admin/models', label: 'AI Models', icon: Cpu },
   { to: '/admin/usage', label: 'AI Usage', icon: Activity },
   { to: '/admin/docs', label: 'Documentation', icon: BookText },
+  { to: '/admin/settings', label: 'Site Settings', icon: Settings2 },
   { to: '/admin/audit', label: 'Audit Log', icon: ScrollText },
 ];
 
@@ -199,7 +201,7 @@ export function AdminLayout({
           className="mb-5 flex h-auto max-w-full items-stretch gap-0.5 overflow-x-auto rounded-sm
                      border border-[--hair-border] bg-white p-[3px]
                      [scrollbar-width:none] [&::-webkit-scrollbar]:hidden
-                     md:inline-flex md:overflow-visible"
+                     md:inline-flex md:flex-wrap md:overflow-visible"
         >
           {ADMIN_NAV.map((item) => {
             const Icon = item.icon;

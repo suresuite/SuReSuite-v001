@@ -47,7 +47,7 @@ surfaces:
   - page: "FirmLevelNetwork.tsx"
     via: "rpc get_node_list"
     grain: table
-    evidence: "src/components/MapView.tsx:355"
+    evidence: "src/components/MapView.tsx:416"
     confirmed: true
   - page: "ProductLevelNetwork.tsx"
     via: "rpc project_freshness (GraphVersionChip → FreshnessBadge, WP 10.1)"

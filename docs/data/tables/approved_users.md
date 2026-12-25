@@ -447,6 +447,6 @@ for one you did.
 
 ---
 
-*Generated from data contract `45e60a47f532`, engine `0.8.3`,
+*Generated from data contract `a48565afec2c`, engine `0.8.3`,
 sidecar `supabase/contract/approved_users.contract.yaml`, table created by `20250815000000_approved_users_base.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

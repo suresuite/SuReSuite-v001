@@ -73,6 +73,7 @@ const AdminProjects = lazyChunk(() => import('./pages/admin/AdminProjects'));
 const AdminModels = lazyChunk(() => import('./pages/admin/AdminModels'));
 const AdminUsage = lazyChunk(() => import('./pages/admin/AdminUsage'));
 const AdminAudit = lazyChunk(() => import('./pages/admin/AdminAudit'));
+const AdminSettings = lazyChunk(() => import('./pages/admin/AdminSettings'));
 const AdminDocs = lazyChunk(() => import('./pages/admin/AdminDocs'));
 
 /** Shown while a route chunk arrives. Deliberately the same spinner
@@ -302,6 +303,7 @@ function App() {
                 <Route path="/admin/models" element={<ProtectedRoute><RoleGuard><AdminModels isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} /></RoleGuard></ProtectedRoute>} />
                 <Route path="/admin/usage" element={<ProtectedRoute><RoleGuard><AdminUsage isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} /></RoleGuard></ProtectedRoute>} />
                 <Route path="/admin/docs" element={<ProtectedRoute><RoleGuard><AdminDocs isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} /></RoleGuard></ProtectedRoute>} />
+                <Route path="/admin/settings" element={<ProtectedRoute><RoleGuard><AdminSettings isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} /></RoleGuard></ProtectedRoute>} />
                 <Route path="/admin/audit" element={<ProtectedRoute><RoleGuard><AdminAudit isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} /></RoleGuard></ProtectedRoute>} />
 
                 {/* Unknown URL — the host rewrites every path to index.html so the
