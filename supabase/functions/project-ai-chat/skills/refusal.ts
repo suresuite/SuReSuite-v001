@@ -18,14 +18,14 @@ export const TOWER_NAMES: Record<string, string> = {
 };
 
 const REFUSED = /\b(?:refus\w*|reject\w*|declin\w*|den(?:y|ied|ies)|turn(?:s|ed)?\b[^?.!]{0,60}\bdown|say(?:s)?\s+no|said\s+no|block(?:s|ed)?|not\s+(?:approve|fund|allow|accept)\w*|didn'?t\s+(?:approve|fund|allow|accept))\b/i;
-const WHY = /\bwhy\b|\bfor\s+what\s+reason\b|\bwhat\s+(?:was|is)\s+the\s+reason\b/i;
+export const WHY = /\bwhy\b|\bfor\s+what\s+reason\b|\bwhat\s+(?:was|is)\s+the\s+reason\b/i;
 /** "Why did they refuse more?" right after an answer about the agents. */
 const THEY = /\bwhy\s+(?:did|have|do)\s+they\b/i;
 /** Things a person or the platform refuses: not an agent's decision. */
 const OTHER_THINGS = /\b(?:runs?|cards?|uploads?|files?|drafts?|models?|scenarios?|policy|policies|csv)\b/i;
 
 /** Every name an agent goes by -> its ids in the trace, longest first. */
-const NAMES: ReadonlyArray<{ re: RegExp; ids: string[] }> = (() => {
+export const NAMES: ReadonlyArray<{ re: RegExp; ids: string[] }> = (() => {
   const ids = new Map<string, Set<string>>();
   const add = (name: string, id: string) => {
     const k = name.toLowerCase();
@@ -89,9 +89,11 @@ async function materialName(db: Db, projectId: string, id: string): Promise<stri
 export const NO_MESSAGES = "They are kept for a one-replication server run with the planning agents on.";
 
 /** The run whose recorded messages answer the question: the named one, else
- * the newest that holds a wanted message, else the newest with messages. */
+ * the newest that holds a wanted message, else the newest with messages.
+ * `among` limits the search (the order skill: runs of the thread's disruption). */
 export async function runWithMessages(
   ctx: ToolContext, ref: string | null, wanted: (r: ConversationRow) => boolean = () => true,
+  among: (r: RunRow) => boolean = () => true,
 ): Promise<{ run: RunRow; rows: ConversationRow[] } | "no_run" | null> {
   const db = dbOf(ctx);
   const recent = (await loadRecentRuns(db, ctx.projectId, 40)).filter((r) => r.status === "done");
@@ -102,7 +104,7 @@ export async function runWithMessages(
     tries = [one];
   } else {
     // Only a one-replication run keeps the agents' messages.
-    tries = recent.filter((r) => r.rep_count_target <= 1).slice(0, 8);
+    tries = recent.filter((r) => r.rep_count_target <= 1 && among(r)).slice(0, 8);
   }
   let found: { run: RunRow; rows: ConversationRow[] } | null = null;
   for (const run of tries) {

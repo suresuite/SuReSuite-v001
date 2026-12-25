@@ -54,7 +54,7 @@ function bars(brief: DecisionBriefData): ShortAnswerData["bars"] {
 export function shortOfBrief(brief: DecisionBriefData): ShortPart[] {
   const pick = brief.outcome === "recommend" ? brief.arms.find((a) => a.recommended) : undefined;
   const n = brief.trust.deviations.length;
-  const actions = brief.next_steps.filter((s) => s.id === "retry" || s.id === "resolve");
+  const actions = brief.next_steps.filter((s) => s.id === "retry" || s.id === "resolve" || s.id === "order");
   return shortPart({
     text: !pick
       ? [brief.headline.replace(/[.\s]+$/, "") + ".", brief.outcome === "impact_only" ? "" : brief.reason].filter(Boolean).join(" ")

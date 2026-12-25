@@ -5292,3 +5292,50 @@ impact alone (DF-21). "Why did they refuse more?" is read as a question about th
 agents only right after an answer about them.
 
 Tests: `eval/short_answer_test.ts`, `src/components/chat/__tests__/shortAnswer.test.tsx`.
+
+## 38. "Why did procurement order from Orrin?", and four questions in one thread (WP CT44)
+
+The question matched no skill. The `order` skill (`skills/order.ts`) claims "why
+did *agent* order from / choose / ask *supplier*?" and answers from the recorded
+messages of a run, as sections 35 and 36 do. No model call is made.
+
+**The answer.** One sentence, then at most four steps, each with its week and its
+message refs: the disruption signal or the reported disruption at the usual
+supplier; the request to that supplier and its offer; the request to the supplier
+in the question and its offer; the order, its approval and its confirmation. A
+step that is not in the records is left out. When the week names no signal and no
+disruption, the answer says that it states no reason. The other weeks with such an
+order are listed under "Show your work".
+
+**The supplier.** The same rule as a what-if question: the exact id or name, else
+one clear part of the name ("Orrin", "Kestrel"). "The other supplier" is the one
+that had no signal itself. An unknown name is said to be unknown; a known supplier
+that got no request is said to have no order to explain.
+
+**The week.** Without a week, the first order. "Order from X in week N" is the
+order of week N, else the one that arrived in week N, and the answer says so. "Ask
+X in week N" is the request of week N, also when no order followed.
+
+**The run.** The run the user names; else the one-replication run whose only
+disruption is the one the thread asked about (supplier, start and duration); else
+the newest with messages. When that is another disruption, the answer says that it
+is another run and which one. The run is always named in the source line. With no
+messages at all, the answer says so and names the next step.
+
+**The next question.** "Describe my supply chain network" leads to the what-if of
+the newest scenario that disrupts one supplier. The Decision Brief leads to "why
+did procurement order from …?", only when a run of the same disruption holds such
+an order. That answer leads to the investment question, with the preparation budget
+of the run. A button is shown only when a skill claims its question. The short form
+of the brief (section 37) keeps this button on its face. The `order` answer has no
+short form: its steps and its source are the answer.
+
+**The thread for the film.** `docs/research/aamas-2027-demo/video/pi/four/` holds
+the four questions. `runs.py` makes the runs with the engine on a local copy of the
+demo project, `eval/harness/demo_thread.ts` asks the four questions through the
+skills, and `eval/demo_thread_test.ts` fails when the saved thread is not what the
+skills say. The Validated Model in it is a local row, not a platform record.
+
+Long text in a card's table now wraps, so that no step or ref is off the card.
+
+Tests: `eval/order_skill_test.ts` (the recorded run), `eval/demo_thread_test.ts`.

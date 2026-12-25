@@ -156,6 +156,9 @@ export const DETAIL_TH =
 export const DETAIL_TD =
   "whitespace-nowrap border-b border-[#f0f0f0] px-2.5 py-1.5 font-mono text-[12px] tabular-nums text-foreground dark:border-border";
 
+/** A cell longer than this is a sentence, not a figure: it wraps, so no part of it is off the card. */
+const SENTENCE = 48;
+
 export function DetailTable({ table, titled = true }: { table: BriefTable; titled?: boolean }) {
   const columns = listOf<string>(table.columns);
   const rows = listOf<string[]>(table.rows);
@@ -186,7 +189,7 @@ export function DetailTable({ table, titled = true }: { table: BriefTable; title
                       <span className="block w-[8.5rem] [overflow-wrap:anywhere] [@container_(min-width:720px)]:w-auto">{cell}</span>
                     </th>
                   ) : (
-                    <td key={j} className={DETAIL_TD}>{cell}</td>
+                    <td key={j} className={cn(DETAIL_TD, String(cell).length > SENTENCE && "min-w-[14rem] whitespace-normal font-sans")}>{cell}</td>
                   ),
                 )}
               </tr>

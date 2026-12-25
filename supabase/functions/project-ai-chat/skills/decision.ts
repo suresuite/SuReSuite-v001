@@ -82,6 +82,7 @@ import { replicationsToResolve } from "./evidence.ts";
 import { draftSingleArm, draftStudy, locateArms, progressLine, studyHorizonDays, studyTable, type ArmResult, type ArmState, type StudyArm, waitingCardReply } from "./study.ts";
 import { disruptionSubject } from "./disruptionSubject.ts";
 import { criticalWhatIfSkill } from "./stress.ts";
+import { orderQuestion } from "./order.ts";
 import { AGENTS_WORDS, PLANNING_AGENTS_LABEL, planningAgentsEntry, savedAgentSettings, statedMoney } from "../../_shared/planningAgents.ts";
 import { DECISION_WORDS, kpiByKey, kpiHeading, MITIGATION_WORDS, parseGoal, parseKpi, RESPONSE_COMPARE, targetText, unreadTarget, type KpiHit } from "./vocabulary.ts";
 
@@ -676,7 +677,12 @@ export async function runDecision(
     ].filter(Boolean).join(" "),
   ].filter(Boolean);
 
-  const part = briefPart(buildStudyBrief(facts), req.skill);
+  const brief = buildStudyBrief(facts);
+  // Section 37: a run with the planning agents and this same disruption can
+  // say why they ordered, so the brief offers that question - and only then.
+  const why = rule.outcome === "incomplete" ? null : await orderQuestion(ctx, prep.schedule);
+  if (why) brief.next_steps.push(why);
+  const part = briefPart(brief, req.skill);
   // The plan's run step says which arm failed and why, so the process line
   // reads "an arm failed", never "the comparison failed" (K1).
   const errors = failedLabels.map((l) => {

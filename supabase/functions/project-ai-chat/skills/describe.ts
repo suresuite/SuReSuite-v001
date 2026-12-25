@@ -5,12 +5,13 @@
 // nothing is simulated and nothing is estimated. The 13-week figure is the
 // weekly figure times 13 and is labelled so.
 
-import { callTool, type Skill, type SkillInput, type SkillResult } from "./common.ts";
+import { callTool, dbOf, type Skill, type SkillInput, type SkillResult } from "./common.ts";
 import { ANSWER_CARD_VERSION, type AnswerCardData } from "../../_shared/answerCard.ts";
 import type { BriefAction, BriefStep } from "../../_shared/decisionBrief.ts";
 import type { StoredDemand } from "../networkTools.ts";
 import { answerPart, answerPersona, listed, methodSummary, printedTable } from "./answer.ts";
 import { eur, tableData } from "./stress.ts";
+import { disruptionQuestion } from "./order.ts";
 
 const NET = "(?:supply\\s+chain(?:\\s+network)?|network|project)";
 const DESCRIBE_WORDS = new RegExp(
@@ -78,8 +79,12 @@ export const describeSkill: Skill = {
       ? `${s.single_sourced_materials} of ${plural(s.materials_with_supplier, "purchased part")} ${s.single_sourced_materials === 1 ? "has" : "have"} exactly one supplier.`
       : "";
 
+    // Section 37: the disruption the project has a scenario for leads; without
+    // one the investment question does, as before.
+    const whatIf = await disruptionQuestion(dbOf(ctx), ctx.projectId);
     const steps: BriefAction[] = [
-      { id: "invest", label: "Where should I invest?", kind: "send", primary: true, message: "Where should I invest to make this supply chain more resilient?" },
+      ...(whatIf ? [whatIf] : []),
+      { id: "invest", label: "Where should I invest?", kind: "send", primary: !whatIf, message: "Where should I invest to make this supply chain more resilient?" },
       { id: "map", label: "Open the network", kind: "link", href: "/network/product-level" },
     ];
     const method: BriefStep[] = [

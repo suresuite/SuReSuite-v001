@@ -22,6 +22,7 @@ preview of the whole video. They are not in the repository.
 | Its voice | `VOICE=am_michael make_video.sh short` | – |
 | The Project Intelligence clip (30 to 40 seconds): the spoken text | `pi.md` | `make_video.sh pi` |
 | Its screens | `film-pi.mjs` | `make_video.sh pi` |
+| The four questions in one thread | [see below](#four-questions-in-one-thread) | – |
 | Look of a slide | `make_deck.cjs` | `make_video.sh deck` |
 | Speed of the waiting time in the live run | `SPEED=25 make_video.sh uc3` | – |
 
@@ -54,6 +55,41 @@ Plan about 2.4 spoken words a second.
   Never edit an answer in this file.
   `pi/card.json` is the card's row; the film shows it as proposed, and as applied once Approve is pressed. "What did the agents do?" and
   "Why did they refuse more?" are answered from one separate single run, because only that keeps the agents' messages.
+
+## Four questions in one thread
+
+`pi/four/thread.json` is one conversation: describe the network, what if Kestrel is disrupted, why did
+procurement order from Orrin, where to invest. Never edit an answer in it. Start the page and use the arrow keys:
+
+```bash
+node node_modules/vite/bin/vite.js -c docs/research/aamas-2027-demo/video/pi/vite.config.ts --port 5199
+```
+
+Open `http://localhost:5199/docs/research/aamas-2027-demo/video/pi/four/index.html`. The clip above uses its own page and its own thread.
+
+To make it again (about 20 seconds):
+
+```bash
+python3 docs/research/aamas-2027-demo/video/pi/four/runs.py && (cd supabase/functions/project-ai-chat/eval && deno run -A harness/demo_thread.ts)
+```
+
+**What is real and what is not.** The engine (0.8.3) made every number on a local copy of the demo project, and the chat's own
+skills wrote every answer. The Validated Model "Demo project, local copy" is a row of that copy: its baseline run is real, but
+nobody signed it off on the platform. The run and model ids are also local. In a film, call it a replay of a local copy, or record the live project.
+
+### What the live project needs before a recording
+
+Do these once, before the camera runs. Each run uses the server.
+
+| For | Needed | How a user makes it |
+|---|---|---|
+| Question 2 | A Validated Model on the present data and policies | Policies, *Run & validate*: run the baseline (no disruption) with replications, open *Validation*, give the reason and a name, *Save Validated Model* |
+| Question 2 | The finished study | Ask question 2 once and press *Approve* on the card. When the runs are finished, the same question gets the answer at once. Without a Validated Model, add "as exploratory" to the question |
+| Question 3 | One inspection run with the planning agents, one replication, Kestrel disrupted for 16 weeks from week 30 | Simulation Lab: press *Duplicate scenario* on a "One bad quarter" scenario with the agents on, set 1 replication in *Setup*, run it, then in the results press *Run one replication with the full trace* |
+| Question 4 | A stored stress test on the Validated Model | **There is no button.** An administrator starts the GitHub workflow *Nexus stress battery* with the project's name. It needs the Validated Model first |
+
+Do not change data or policies after this: the model and the stress test are then out of date, and the answers say so.
+The messages of a run are removed when its stored series expire, so make the inspection run shortly before the recording.
 
 ## Check before you send
 

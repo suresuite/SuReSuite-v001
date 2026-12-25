@@ -1,0 +1,905 @@
+[
+ {
+  "id": "m0",
+  "role": "user",
+  "content": "Describe my supply chain network.",
+  "createdAt": 1798156800000
+ },
+ {
+  "id": "m1",
+  "role": "assistant",
+  "content": "Your network: 1 product from 10 purchased parts bought from 11 suppliers for 2 customers. Customers order 130 units a week, worth €8,160 a week (€106,080 over 13 weeks). 9 of 10 purchased parts have exactly one supplier. In all: 24 nodes (11 suppliers, 10 materials, 2 customers and 1 product), deepest BOM level 1. Source: the project's node list, lane graph and customer demand rows.",
+  "createdAt": 1798156801000,
+  "parts": [
+   {
+    "kind": "answer",
+    "data": {
+     "version": 1,
+     "skill": "describe",
+     "label": "Network",
+     "context": "as stored now",
+     "persona": null,
+     "headline": "Your network: 1 product from 10 purchased parts bought from 11 suppliers for 2 customers.",
+     "reason": "Customers order 130 units a week, worth €8,160 a week (€106,080 over 13 weeks). 9 of 10 purchased parts have exactly one supplier.",
+     "interpretation": null,
+     "figures": [
+      {
+       "label": "Suppliers",
+       "text": "11",
+       "sub": "for 10 purchased parts"
+      },
+      {
+       "label": "Single-sourced parts",
+       "text": "9",
+       "sub": "of 10"
+      },
+      {
+       "label": "Demand a week",
+       "text": "€8,160",
+       "sub": "130 units · €106,080 in 13 weeks"
+      }
+     ],
+     "chart": {
+      "form": "bars",
+      "title": "Demand a week, by customer",
+      "bars": [
+       {
+        "label": "C-ASSEMBLY",
+        "text": "€6,000",
+        "raw": 6000,
+        "tone": "pick",
+        "note": "100 units"
+       },
+       {
+        "label": "C-SERVICE",
+        "text": "€2,160",
+        "raw": 2160,
+        "tone": "rest",
+        "note": "30 units"
+       }
+      ],
+      "marker": null,
+      "caption": "Stored demand rate times the stored price, per week."
+     },
+     "table": {
+      "title": "Network",
+      "columns": [
+       "Measure",
+       "Value"
+      ],
+      "rows": [
+       [
+        "Nodes",
+        "24"
+       ],
+       [
+        "  supplier",
+        "11"
+       ],
+       [
+        "  material",
+        "10"
+       ],
+       [
+        "  customer",
+        "2"
+       ],
+       [
+        "  product",
+        "1"
+       ],
+       [
+        "Lanes: bom",
+        "10"
+       ],
+       [
+        "Lanes: inbound",
+        "11"
+       ],
+       [
+        "Lanes: outbound",
+        "2"
+       ],
+       [
+        "Purchased materials with a supplier",
+        "10"
+       ],
+       [
+        "Suppliers per material (average)",
+        "1.1"
+       ],
+       [
+        "Materials with exactly one supplier",
+        "9"
+       ],
+       [
+        "Deepest BOM level",
+        "1"
+       ],
+       [
+        "Customer demand (units a week)",
+        "130"
+       ],
+       [
+        "Customer demand (EUR a week)",
+        "8160"
+       ]
+      ]
+     },
+     "trust": {
+      "state": "analysis",
+      "text": "Source: the project's node list, lane graph and customer demand rows, as stored now. Nothing here is simulated."
+     },
+     "next_steps": [
+      {
+       "id": "whatif",
+       "label": "What if Kestrel Microsystems is disrupted?",
+       "kind": "send",
+       "primary": true,
+       "message": "What if Kestrel Microsystems is disrupted for 16 weeks from week 30, and what should we do?"
+      },
+      {
+       "id": "invest",
+       "label": "Where should I invest?",
+       "kind": "send",
+       "primary": false,
+       "message": "Where should I invest to make this supply chain more resilient?"
+      },
+      {
+       "id": "map",
+       "label": "Open the network",
+       "kind": "link",
+       "href": "/network/product-level"
+      }
+     ],
+     "method": [
+      {
+       "id": "count",
+       "label": "Counted the node list and the lanes",
+       "detail": "24 nodes",
+       "status": "done"
+      },
+      {
+       "id": "demand",
+       "label": "Summed the customers' demand rows per week",
+       "detail": "2 rows",
+       "status": "done"
+      }
+     ],
+     "method_summary": "2 steps",
+     "assumptions": [
+      "The 13-week figure is the weekly figure times 13; it is demand placed, not revenue earned.",
+      "Counts are of stored rows. Density, diameter and clustering are not computed on this platform."
+     ],
+     "runs": []
+    }
+   }
+  ]
+ },
+ {
+  "id": "m2",
+  "role": "user",
+  "content": "What if Kestrel is disrupted for 16 weeks from week 30, and what should we do?",
+  "createdAt": 1798156802000
+ },
+ {
+  "id": "m3",
+  "role": "assistant",
+  "content": "The disruption moves fill rate from 0.9997 (baseline, run ba5e0000) to 0.7998 with no response (run d15a0000): -0.1999 ± 0.0117 (paired over 12 replications, 95%). I compared 4 recovery playbooks against supplier S-MCU outage (lead-time delay), weeks 30–45 (16 wk), each simulated on the same 12 replications (paired, 95% intervals).\n\nRecommend: **Activate Backup Supplier**. It measurably improves fill rate by +0.1035 ± 0.0135 over no response, at the lowest stated cost of the strategies that measurably help (20,000). Not resolved at 12 replications: Capacity Surge.\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEvery arm follows Validated Model \"Demo project, local copy\". I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default).",
+  "createdAt": 1798156803000,
+  "parts": [
+   {
+    "kind": "brief",
+    "data": {
+     "version": 1,
+     "skill": "decide",
+     "persona": null,
+     "trust": {
+      "mode": "model",
+      "text": "follows Validated Model \"Demo project, local copy\"",
+      "model_name": "Demo project, local copy",
+      "replications": 12,
+      "deviations": []
+     },
+     "question": {
+      "disruption": "supplier S-MCU outage (lead-time delay), weeks 30–45 (16 wk)",
+      "kpi": {
+       "key": "fill_rate",
+       "label": "fill rate",
+       "lower_is_better": false
+      },
+      "target": null
+     },
+     "outcome": "recommend",
+     "headline": "Recommend: Activate Backup Supplier",
+     "reason": "It measurably improves fill rate by +0.1035 ± 0.0135 over no response, at the lowest stated cost of the strategies that measurably help (20,000).",
+     "rule": "Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked.",
+     "interpretation": null,
+     "figures": [
+      {
+       "label": "Baseline",
+       "text": "0.9997",
+       "raw": 0.999734,
+       "run_id": "ba5e0000-0000-4000-8000-000000000001"
+      },
+      {
+       "label": "With the disruption",
+       "text": "0.7998",
+       "raw": 0.7998096666666669,
+       "run_id": "d15a0000-0000-4000-8000-000000000001"
+      },
+      {
+       "label": "With Activate Backup Supplier",
+       "text": "0.9033",
+       "raw": 0.9033096666666665,
+       "run_id": "bac40000-0000-4000-8000-000000000001"
+      }
+     ],
+     "arms": [
+      {
+       "label": "Baseline (no disruption)",
+       "role": "baseline",
+       "state": "done",
+       "value": {
+        "text": "0.9997",
+        "raw": 0.999734,
+        "run_id": "ba5e0000-0000-4000-8000-000000000001"
+       },
+       "delta": null,
+       "stated_cost": null,
+       "verdict": "baseline",
+       "verdict_text": "baseline",
+       "meets_target": null,
+       "recommended": false
+      },
+      {
+       "label": "No recovery",
+       "role": "reference",
+       "state": "done",
+       "value": {
+        "text": "0.7998",
+        "raw": 0.7998096666666669,
+        "run_id": "d15a0000-0000-4000-8000-000000000001"
+       },
+       "delta": {
+        "text": "-0.1999 ± 0.0117",
+        "mean": -0.19992433333333337,
+        "ci": 0.011742053223279376,
+        "n": 12,
+        "paired": true,
+        "basis": "paired, 95%"
+       },
+       "stated_cost": null,
+       "verdict": "reference",
+       "verdict_text": "no response",
+       "meets_target": null,
+       "recommended": false
+      },
+      {
+       "label": "Activate Backup Supplier",
+       "role": "strategy",
+       "state": "done",
+       "value": {
+        "text": "0.9033",
+        "raw": 0.9033096666666665,
+        "run_id": "bac40000-0000-4000-8000-000000000001"
+       },
+       "delta": {
+        "text": "+0.1035 ± 0.0135",
+        "mean": 0.10350000000000004,
+        "ci": 0.013514007528740732,
+        "n": 12,
+        "paired": true,
+        "basis": "paired, 95%"
+       },
+       "stated_cost": {
+        "text": "20,000",
+        "raw": 20000,
+        "run_id": null
+       },
+       "verdict": "helps",
+       "verdict_text": "helps",
+       "meets_target": null,
+       "recommended": true
+      },
+      {
+       "label": "Expedite Shipments",
+       "role": "strategy",
+       "state": "done",
+       "value": {
+        "text": "0.9924",
+        "raw": 0.9924209166666667,
+        "run_id": "e8bed000-0000-4000-8000-000000000001"
+       },
+       "delta": {
+        "text": "+0.1926 ± 0.0110",
+        "mean": 0.19261124999999998,
+        "ci": 0.01099670145931432,
+        "n": 12,
+        "paired": true,
+        "basis": "paired, 95%"
+       },
+       "stated_cost": {
+        "text": "50,000",
+        "raw": 50000,
+        "run_id": null
+       },
+       "verdict": "helps",
+       "verdict_text": "helps",
+       "meets_target": null,
+       "recommended": false
+      },
+      {
+       "label": "Full Resilience Response",
+       "role": "strategy",
+       "state": "done",
+       "value": {
+        "text": "0.9936",
+        "raw": 0.9935518333333331,
+        "run_id": "f0110000-0000-4000-8000-000000000001"
+       },
+       "delta": {
+        "text": "+0.1937 ± 0.0113",
+        "mean": 0.1937421666666667,
+        "ci": 0.011329631955719052,
+        "n": 12,
+        "paired": true,
+        "basis": "paired, 95%"
+       },
+       "stated_cost": {
+        "text": "100,000",
+        "raw": 100000,
+        "run_id": null
+       },
+       "verdict": "helps",
+       "verdict_text": "helps",
+       "meets_target": null,
+       "recommended": false
+      },
+      {
+       "label": "Capacity Surge",
+       "role": "strategy",
+       "state": "done",
+       "value": {
+        "text": "0.7984",
+        "raw": 0.7984256666666667,
+        "run_id": "ca9a0000-0000-4000-8000-000000000001"
+       },
+       "delta": {
+        "text": "-0.0014 ± 0.0032",
+        "mean": -0.0013839999999999963,
+        "ci": 0.0032183850975821765,
+        "n": 12,
+        "paired": true,
+        "basis": "paired, 95%"
+       },
+       "stated_cost": {
+        "text": "30,000",
+        "raw": 30000,
+        "run_id": null
+       },
+       "verdict": "not_resolved",
+       "verdict_text": "not resolved",
+       "meets_target": null,
+       "recommended": false
+      }
+     ],
+     "next_steps": [
+      {
+       "id": "lab",
+       "label": "Open in Simulation Lab",
+       "kind": "link",
+       "href": "/simulation-lab?run=bac40000-0000-4000-8000-000000000001",
+       "primary": true
+      },
+      {
+       "id": "explain",
+       "label": "Why did fill rate drop?",
+       "kind": "send",
+       "message": "Why did fill rate drop in run d15a0000-0000-4000-8000-000000000001?"
+      },
+      {
+       "id": "order",
+       "label": "Why order from Orrin Semiconductor?",
+       "kind": "send",
+       "message": "Why did procurement order from Orrin Semiconductor?"
+      }
+     ],
+     "method": [
+      {
+       "id": "understand",
+       "label": "Understood the question",
+       "detail": "supplier S-MCU outage (lead-time delay), weeks 30–45 (16 wk) · KPI: fill rate · goal: the cheapest strategy that measurably helps",
+       "status": "done"
+      },
+      {
+       "id": "model",
+       "label": "Validated Model found",
+       "detail": "follows Validated Model \"Demo project, local copy\"",
+       "status": "done"
+      },
+      {
+       "id": "cache",
+       "label": "Finished runs reused",
+       "detail": "6 of 6 arms — nothing was run for this answer",
+       "status": "done"
+      },
+      {
+       "id": "compare",
+       "label": "Compared on fill rate",
+       "detail": "4 strategies against no response, paired 95% intervals over 12 replications",
+       "status": "done"
+      },
+      {
+       "id": "rule",
+       "label": "Decision rule applied",
+       "detail": "recommend — cheapest",
+       "status": "done"
+      }
+     ],
+     "method_summary": "6 runs · 5 steps",
+     "assumptions": [
+      "Assumed a full outage (no capacity share was given).",
+      "Costs are the playbooks' stated cost caps, not simulated costs.",
+      "The strategies compared are this project's recovery playbooks; no other response was tested.",
+      "The question names no KPI, so fill rate is used (the default)."
+     ],
+     "details": [
+      {
+       "title": "Every headline KPI per arm (difference against no response, paired 95%)",
+       "columns": [
+        "Arm",
+        "Fill rate",
+        "Δ fill rate (95% CI)",
+        "Revenue",
+        "Δ revenue (95% CI)",
+        "Cost of resilience",
+        "Δ cost of resilience (95% CI)",
+        "Lost sales value",
+        "Δ lost sales value (95% CI)",
+        "Stated cost"
+       ],
+       "rows": [
+        [
+         "No recovery",
+         "0.7998",
+         "reference",
+         "324,645",
+         "reference",
+         "81,861",
+         "reference",
+         "81,325",
+         "reference",
+         "—"
+        ],
+        [
+         "Full Resilience Response",
+         "0.9936",
+         "+0.1937 ± 0.0113",
+         "403,341",
+         "+78,696 ± 4,979",
+         "3,977",
+         "-77,884 ± 4,967",
+         "2,629",
+         "-78,696 ± 4,979",
+         "100,000"
+        ],
+        [
+         "Expedite Shipments",
+         "0.9924",
+         "+0.1926 ± 0.0110",
+         "402,877",
+         "+78,232 ± 4,820",
+         "3,795",
+         "-78,067 ± 4,809",
+         "3,093",
+         "-78,232 ± 4,820",
+         "50,000"
+        ],
+        [
+         "Activate Backup Supplier",
+         "0.9033",
+         "+0.1035 ± 0.0135",
+         "366,728",
+         "+42,083 ± 5,715",
+         "40,131",
+         "-41,731 ± 5,667",
+         "39,242",
+         "-42,083 ± 5,715",
+         "20,000"
+        ],
+        [
+         "Capacity Surge",
+         "0.7984",
+         "-0.0014 ± 0.0032 (unresolved)",
+         "324,089",
+         "-556 ± 1,295 (unresolved)",
+         "82,422",
+         "+561 ± 1,294 (unresolved)",
+         "81,881",
+         "+556 ± 1,295 (unresolved)",
+         "30,000"
+        ]
+       ]
+      },
+      {
+       "title": "The disruption against the baseline",
+       "columns": [
+        "KPI",
+        "Baseline",
+        "With the disruption",
+        "Difference"
+       ],
+       "rows": [
+        [
+         "Fill rate",
+         "0.9997",
+         "0.7998",
+         "-0.1999 ± 0.0117"
+        ],
+        [
+         "Revenue",
+         "405,861",
+         "324,645",
+         "-81,216 ± 5,217"
+        ],
+        [
+         "Cost of resilience",
+         "645.2",
+         "81,861",
+         "+81,216 ± 5,217"
+        ],
+        [
+         "Lost sales value",
+         "108.6",
+         "81,325",
+         "+81,216 ± 5,217"
+        ]
+       ]
+      }
+     ],
+     "runs": [
+      {
+       "id": "ba5e0000-0000-4000-8000-000000000001",
+       "label": "Baseline (no disruption)"
+      },
+      {
+       "id": "d15a0000-0000-4000-8000-000000000001",
+       "label": "No recovery"
+      },
+      {
+       "id": "f0110000-0000-4000-8000-000000000001",
+       "label": "Full Resilience Response"
+      },
+      {
+       "id": "e8bed000-0000-4000-8000-000000000001",
+       "label": "Expedite Shipments"
+      },
+      {
+       "id": "bac40000-0000-4000-8000-000000000001",
+       "label": "Activate Backup Supplier"
+      },
+      {
+       "id": "ca9a0000-0000-4000-8000-000000000001",
+       "label": "Capacity Surge"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "short",
+    "data": {
+     "version": 1,
+     "text": "Use \"Activate Backup Supplier\".",
+     "bars": {
+      "title": "Demand delivered",
+      "rows": [
+       {
+        "label": "No response",
+        "text": "80%",
+        "fill": 0.7998096666666669
+       },
+       {
+        "label": "With Activate Backup Supplier",
+        "text": "90%",
+        "fill": 0.9033096666666665
+       }
+      ]
+     },
+     "note": "Follows Validated Model \"Demo project, local copy\"",
+     "actions": [
+      {
+       "id": "order",
+       "label": "Why order from Orrin Semiconductor?",
+       "kind": "send",
+       "message": "Why did procurement order from Orrin Semiconductor?"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "m4",
+  "role": "user",
+  "content": "Why did procurement order from Orrin?",
+  "createdAt": 1798156804000
+ },
+ {
+  "id": "m5",
+  "role": "assistant",
+  "content": "Procurement ordered 300 units of Microcontroller from Orrin Semiconductor in week 22, because Kestrel Microsystems had a disruption signal and offered none of the 2,006 units procurement asked for.\n\n1. Week 22: Risk sensor passed on a disruption signal for Kestrel Microsystems [w22#6].\n2. Week 22: Procurement asked Kestrel Microsystems for 2,006 units of Microcontroller. Kestrel Microsystems offered 0 units [w22#9], [w22#10].\n3. Week 22: Procurement asked Orrin Semiconductor for 2,006 units of Microcontroller. Orrin Semiconductor offered 300 units [w22#11], [w22#12].\n4. Week 22: Procurement accepted 300 units, and Financial control approved the extra cost. Orrin Semiconductor confirmed 300 units in week 23 [w22#13], [w22#15], [w23#21].\n\nSource: the planning agents' recorded messages in run a6e47000 (one replication, Kestrel Microsystems disrupted in weeks 30–45), the disruption you asked about; exploratory — followed no Validated Model.",
+  "createdAt": 1798156805000,
+  "parts": [
+   {
+    "kind": "answer",
+    "data": {
+     "version": 1,
+     "skill": "order",
+     "label": "Why this order",
+     "context": "week 22, run a6e47000",
+     "persona": null,
+     "headline": "Procurement ordered 300 units of Microcontroller from Orrin Semiconductor in week 22, because Kestrel Microsystems had a disruption signal and offered none of the 2,006 units procurement asked for.",
+     "reason": null,
+     "interpretation": null,
+     "figures": [],
+     "chart": null,
+     "table": {
+      "title": "Step by step",
+      "columns": [
+       "Week",
+       "What happened",
+       "Messages"
+      ],
+      "rows": [
+       [
+        "22",
+        "Risk sensor passed on a disruption signal for Kestrel Microsystems",
+        "w22#6"
+       ],
+       [
+        "22",
+        "Procurement asked Kestrel Microsystems for 2,006 units of Microcontroller. Kestrel Microsystems offered 0 units",
+        "w22#9, w22#10"
+       ],
+       [
+        "22",
+        "Procurement asked Orrin Semiconductor for 2,006 units of Microcontroller. Orrin Semiconductor offered 300 units",
+        "w22#11, w22#12"
+       ],
+       [
+        "22",
+        "Procurement accepted 300 units, and Financial control approved the extra cost. Orrin Semiconductor confirmed 300 units in week 23",
+        "w22#13, w22#15, w23#21"
+       ]
+      ]
+     },
+     "trust": {
+      "state": "exploratory",
+      "text": "Source: the planning agents' recorded messages in run a6e47000 (one replication, Kestrel Microsystems disrupted in weeks 30–45), the disruption you asked about; exploratory — followed no Validated Model."
+     },
+     "next_steps": [
+      {
+       "id": "invest",
+       "label": "Where should I invest?",
+       "kind": "send",
+       "primary": true,
+       "message": "I have €5,000 for resilience. Where should I invest?"
+      },
+      {
+       "id": "lab",
+       "label": "Open the run",
+       "kind": "link",
+       "href": "/simulation-lab?run=a6e47000-0000-4000-8000-000000000001"
+      }
+     ],
+     "method": [
+      {
+       "id": "run",
+       "label": "Found the run with the disruption you asked about",
+       "detail": "run a6e47000",
+       "status": "done"
+      },
+      {
+       "id": "read",
+       "label": "Read the messages of week 22",
+       "detail": "15 messages",
+       "status": "done"
+      }
+     ],
+     "method_summary": "2 steps",
+     "assumptions": [
+      "The agents follow fixed rules. Procurement asks for extra units only while the usual supplier of a material has a disruption signal or is disrupted.",
+      "One replication is one possible course of events, not an average.",
+      "The steps are those of week 22. Procurement also ordered from Orrin Semiconductor in weeks 23, 37 and 40."
+     ],
+     "runs": [
+      {
+       "id": "a6e47000-0000-4000-8000-000000000001",
+       "label": "Run with the planning agents"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "m6",
+  "role": "user",
+  "content": "I have €5,000 for resilience. Where should I invest?",
+  "createdAt": 1798156806000
+ },
+ {
+  "id": "m7",
+  "role": "assistant",
+  "content": "Put €5,000 where a stop costs most: S-PRINT (Neckar Label Print) and the part M-LABEL (Product label). By simulation a delay of S-PRINT (Neckar Label Print) loses €16,227 of sales on average, a delay of M-LABEL (Product label) €16,227 (2–9 week delays). Which response to buy is a comparison I can run: the planning agents with €5,000 as their preparation budget (extra stock and backup capacity for the weakest parts) against this project's recovery playbooks. Source: stress test of 2026-12-25, run 57e55000, on Validated Model \"Demo project, local copy\", 10 replications, engine scsim-0.8.3+e04ac1c45198. Say \"How do I mitigate a S-PRINT outage for 9 weeks from week 26 with the planning agents and a budget of €5000?\" and I'll draft that comparison as one card.",
+  "createdAt": 1798156807000,
+  "parts": [
+   {
+    "kind": "answer",
+    "data": {
+     "version": 1,
+     "skill": "invest",
+     "label": "Where to invest",
+     "context": "budget €5,000",
+     "persona": null,
+     "headline": "Put €5,000 where a stop costs most: S-PRINT (Neckar Label Print) and the part M-LABEL (Product label).",
+     "reason": "Next: compare the planning agents (with €5,000 to prepare) against this project's recovery playbooks on S-PRINT.",
+     "interpretation": null,
+     "figures": [
+      {
+       "label": "Budget",
+       "text": "€5,000",
+       "sub": "as you stated it"
+      },
+      {
+       "label": "Costliest supplier stop",
+       "text": "€16,227",
+       "sub": "S-PRINT (Neckar Label Print)"
+      },
+      {
+       "label": "Costliest part delay",
+       "text": "€16,227",
+       "sub": "M-LABEL (Product label)"
+      }
+     ],
+     "chart": {
+      "form": "bars",
+      "title": "Average lost sales when the supplier is delayed",
+      "bars": [
+       {
+        "label": "S-PRINT (Neckar Label Print)",
+        "text": "€16,227",
+        "raw": 16226.79078,
+        "tone": "pick",
+        "note": null
+       },
+       {
+        "label": "S-SEAL (Moravia Rubber Seals)",
+        "text": "€15,970",
+        "raw": 15969.517095,
+        "tone": "rest",
+        "note": null
+       },
+       {
+        "label": "S-PLASTIC (Brannock Polymers)",
+        "text": "€15,647",
+        "raw": 15646.623713,
+        "tone": "rest",
+        "note": null
+       },
+       {
+        "label": "S-FAST (Eisenau Fasteners)",
+        "text": "€15,388",
+        "raw": 15388.459105,
+        "tone": "rest",
+        "note": null
+       },
+       {
+        "label": "S-CONN (Tessaro Connectors)",
+        "text": "€12,464",
+        "raw": 12463.797495,
+        "tone": "rest",
+        "note": null
+       }
+      ],
+      "marker": null,
+      "caption": "Simulated lost sales, averaged over the delay lengths tested (2–9 week), against the run with no delay."
+     },
+     "table": {
+      "title": "Purchased parts by simulated lost sales",
+      "columns": [
+       "Rank",
+       "Material",
+       "Name",
+       "Average lost sales (EUR)"
+      ],
+      "rows": [
+       [
+        "1",
+        "M-LABEL",
+        "Product label",
+        "16226.79078"
+       ],
+       [
+        "3",
+        "M-SEAL",
+        "Gasket",
+        "15969.517095"
+       ],
+       [
+        "5",
+        "M-SHELL",
+        "Plastic shell",
+        "15646.623713"
+       ],
+       [
+        "7",
+        "M-SCREW",
+        "Fastener (each)",
+        "15388.459105"
+       ],
+       [
+        "9",
+        "M-CONNECTOR",
+        "Board connector",
+        "12463.797495"
+       ]
+      ]
+     },
+     "trust": {
+      "state": "model",
+      "text": "Source: stress test of 2026-12-25, run 57e55000, on Validated Model \"Demo project, local copy\", 10 replications, engine scsim-0.8.3+e04ac1c45198."
+     },
+     "next_steps": [
+      {
+       "id": "compare",
+       "label": "Test the responses on S-PRINT",
+       "kind": "send",
+       "primary": true,
+       "message": "How do I mitigate a S-PRINT outage for 9 weeks from week 26 with the planning agents and a budget of €5000?"
+      },
+      {
+       "id": "impact",
+       "label": "See the impact of losing S-PRINT",
+       "kind": "send",
+       "message": "what if S-PRINT is down for 9 weeks from week 26?"
+      },
+      {
+       "id": "tower",
+       "label": "Open the Control Tower",
+       "kind": "link",
+       "href": "/control-tower?case=prepare-react"
+      }
+     ],
+     "method": [
+      {
+       "id": "read",
+       "label": "Read the stored stress test",
+       "detail": "run 57e55000, 2026-12-25",
+       "status": "done"
+      },
+      {
+       "id": "rank",
+       "label": "Ranked 11 suppliers and the purchased parts by average lost sales",
+       "detail": null,
+       "status": "done"
+      },
+      {
+       "id": "plan",
+       "label": "Budget not allocated",
+       "detail": "what it buys is measured by a run, not estimated",
+       "status": "skipped"
+      }
+     ],
+     "method_summary": "3 steps",
+     "assumptions": [
+      "The ranking says where a delay hurts, not what a euro buys: no budget is allocated until a run compares the responses.",
+      "Lost sales are simulated per delay with the project's own stock and policies; a longer or earlier stop can rank differently."
+     ],
+     "runs": []
+    }
+   }
+  ]
+ }
+]
