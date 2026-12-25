@@ -59,17 +59,19 @@
   "visual": {
    "type": "bars",
    "title": "Number of parts",
+   "format": "int",
+   "max": 9,
    "rows": [
     {
      "label": "One supplier",
+     "value": 9,
      "text": "9",
-     "fill": 1,
      "tone": "loss"
     },
     {
      "label": "Two suppliers",
-     "text": "1",
-     "fill": 0.1111111111111111
+     "value": 1,
+     "text": "1"
     }
    ]
   },
@@ -85,22 +87,24 @@
   "visual": {
    "type": "bars",
    "title": "Demand at risk if this supplier is lost",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "Each of the 9 single suppliers",
+     "value": 1,
      "text": "100%",
-     "fill": 1,
      "tone": "loss"
     },
     {
      "label": "Kestrel Microsystems",
-     "text": "70%",
-     "fill": 0.7
+     "value": 0.7,
+     "text": "70%"
     },
     {
      "label": "Orrin Semiconductor",
-     "text": "30%",
-     "fill": 0.3
+     "value": 0.3,
+     "text": "30%"
     }
    ]
   },
@@ -116,17 +120,19 @@
   "visual": {
    "type": "bars",
    "title": "Demand at risk",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "Kestrel Microsystems",
+     "value": 0.7,
      "text": "70%",
-     "fill": 0.7,
      "tone": "loss"
     },
     {
      "label": "Critical from",
-     "text": "50%",
-     "fill": 0.5
+     "value": 0.5,
+     "text": "50%"
     }
    ]
   },
@@ -142,17 +148,19 @@
   "visual": {
    "type": "bars",
    "title": "Demand at risk",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "Orrin Semiconductor",
+     "value": 0.3,
      "text": "30%",
-     "fill": 0.3,
      "tone": "main"
     },
     {
      "label": "Critical from",
-     "text": "50%",
-     "fill": 0.5
+     "value": 0.5,
+     "text": "50%"
     }
    ]
   },
@@ -208,22 +216,24 @@
   "visual": {
    "type": "bars",
    "title": "Number of links",
+   "format": "int",
+   "max": 12,
    "rows": [
     {
      "label": "Control unit",
+     "value": 12,
      "text": "12",
-     "fill": 1,
      "tone": "main"
     },
     {
      "label": "Microcontroller",
-     "text": "3",
-     "fill": 0.25
+     "value": 3,
+     "text": "3"
     },
     {
      "label": "Printed circuit board",
-     "text": "2",
-     "fill": 0.16666666666666666
+     "value": 2,
+     "text": "2"
     }
    ]
   },
@@ -239,22 +249,24 @@
   "visual": {
    "type": "bars",
    "title": "Betweenness",
+   "format": "two",
+   "max": 0.16996047430830039,
    "rows": [
     {
      "label": "Microcontroller",
+     "value": 0.17,
      "text": "0.17",
-     "fill": 1,
      "tone": "main"
     },
     {
      "label": "Printed circuit board",
-     "text": "0.09",
-     "fill": 0.5116279069767442
+     "value": 0.087,
+     "text": "0.09"
     },
     {
      "label": "Capacitor kit",
-     "text": "0.09",
-     "fill": 0.5116279069767442
+     "value": 0.087,
+     "text": "0.09"
     }
    ]
   },
@@ -270,27 +282,29 @@
   "visual": {
    "type": "bars",
    "title": "Lead time",
+   "format": "weeks",
+   "max": 8,
    "rows": [
     {
      "label": "Kestrel Microsystems",
+     "value": 8,
      "text": "8 weeks",
-     "fill": 1,
      "tone": "main"
     },
     {
      "label": "Orrin Semiconductor",
-     "text": "6 weeks",
-     "fill": 0.75
+     "value": 6,
+     "text": "6 weeks"
     },
     {
      "label": "Lumora Circuit Works",
-     "text": "5 weeks",
-     "fill": 0.625
+     "value": 5,
+     "text": "5 weeks"
     },
     {
      "label": "Vantor Passive Components",
-     "text": "4 weeks",
-     "fill": 0.5
+     "value": 4,
+     "text": "4 weeks"
     }
    ]
   },
@@ -305,17 +319,19 @@
   "visual": {
    "type": "bars",
    "title": "Units a week",
+   "format": "int",
+   "max": 91,
    "rows": [
     {
      "label": "Kestrel Microsystems",
+     "value": 91,
      "text": "91",
-     "fill": 0.7,
      "tone": "main"
     },
     {
      "label": "Orrin Semiconductor",
-     "text": "39",
-     "fill": 0.3
+     "value": 39,
+     "text": "39"
     }
    ]
   },
@@ -326,21 +342,23 @@
   "id": 13,
   "topic": "Parts and suppliers",
   "question": "Can Orrin replace Kestrel?",
-  "headline": "Yes, if Orrin has its capacity free for us.",
+  "headline": "Yes, if Orrin has spare capacity for us.",
   "visual": {
    "type": "bars",
    "title": "Microcontrollers a week",
+   "format": "int",
+   "max": 300,
    "rows": [
     {
      "label": "Capacity of Orrin",
+     "value": 300,
      "text": "300",
-     "fill": 1,
      "tone": "main"
     },
     {
      "label": "We need",
-     "text": "130",
-     "fill": 0.43333333333333335
+     "value": 130,
+     "text": "130"
     }
    ]
   },
@@ -355,17 +373,19 @@
   "visual": {
    "type": "bars",
    "title": "Price for each unit",
+   "format": "eur2",
+   "max": 4.5,
    "rows": [
     {
      "label": "Orrin Semiconductor",
+     "value": 4.5,
      "text": "€4.50",
-     "fill": 1,
      "tone": "main"
     },
     {
      "label": "Kestrel Microsystems",
-     "text": "€4.20",
-     "fill": 0.9333333333333333
+     "value": 4.2,
+     "text": "€4.20"
     }
    ]
   },
@@ -380,17 +400,19 @@
   "visual": {
    "type": "bars",
    "title": "Lead time",
+   "format": "weeks",
+   "max": 8,
    "rows": [
     {
      "label": "Orrin Semiconductor",
+     "value": 6,
      "text": "6 weeks",
-     "fill": 0.75,
      "tone": "main"
     },
     {
      "label": "Kestrel Microsystems",
-     "text": "8 weeks",
-     "fill": 1
+     "value": 8,
+     "text": "8 weeks"
     }
    ]
   },
@@ -405,27 +427,29 @@
   "visual": {
    "type": "bars",
    "title": "Reliability, lowest first",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "Halong Cable Systems",
+     "value": 0.92,
      "text": "92%",
-     "fill": 0.92,
      "tone": "loss"
     },
     {
      "label": "Vantor Passive Components",
-     "text": "93%",
-     "fill": 0.93
+     "value": 0.93,
+     "text": "93%"
     },
     {
      "label": "Orrin Semiconductor",
-     "text": "94%",
-     "fill": 0.94
+     "value": 0.94,
+     "text": "94%"
     },
     {
      "label": "Tessaro Connectors",
-     "text": "95%",
-     "fill": 0.95
+     "value": 0.95,
+     "text": "95%"
     }
    ]
   },
@@ -510,27 +534,29 @@
   "visual": {
    "type": "bars",
    "title": "Cost of the parts in one unit",
+   "format": "eur2",
+   "max": 6.5,
    "rows": [
     {
      "label": "Printed circuit board",
+     "value": 6.5,
      "text": "€6.50",
-     "fill": 1,
      "tone": "main"
     },
     {
      "label": "Microcontroller",
-     "text": "€4.20",
-     "fill": 0.6461538461538462
+     "value": 4.2,
+     "text": "€4.20"
     },
     {
      "label": "Wiring harness",
-     "text": "€3.10",
-     "fill": 0.47692307692307695
+     "value": 3.1,
+     "text": "€3.10"
     },
     {
      "label": "Temperature sensor",
-     "text": "€2.40",
-     "fill": 0.3692307692307692
+     "value": 2.4,
+     "text": "€2.40"
     }
    ]
   },
@@ -541,65 +567,69 @@
   "id": 20,
   "topic": "Parts and suppliers",
   "question": "How long does our stock last?",
-  "headline": "Two weeks, for every part.",
+  "headline": "Two weeks at the start, for every part.",
   "visual": {
    "type": "bars",
    "title": "Weeks",
+   "format": "weeks",
+   "max": 8,
    "rows": [
     {
      "label": "Longest lead time",
-     "text": "8 weeks",
-     "fill": 1
+     "value": 8,
+     "text": "8 weeks"
     },
     {
-     "label": "Stock of every part",
+     "label": "Stock of every part at the start",
+     "value": 2,
      "text": "2 weeks",
-     "fill": 0.25,
      "tone": "loss"
     }
    ]
   },
-  "note": "From the project data",
+  "note": "From the project data. In the simulation, an order covers about 8 weeks",
   "live": false
  },
  {
   "id": 21,
   "topic": "Parts and suppliers",
   "question": "For which parts is the lead time longer than the stock?",
-  "headline": "For six of ten parts.",
+  "headline": "At the start, for six of ten parts.",
   "visual": {
    "type": "bars",
-   "title": "Lead time (the stock lasts 2 weeks)",
+   "title": "Lead time (the stock at the start lasts 2 weeks)",
+   "format": "weeks",
+   "max": 6,
    "rows": [
     {
      "label": "Microcontroller",
-     "text": "6 weeks",
-     "fill": 1
+     "value": 6,
+     "text": "6 weeks"
     },
     {
      "label": "Printed circuit board",
-     "text": "5 weeks",
-     "fill": 0.8333333333333334
+     "value": 5,
+     "text": "5 weeks"
     },
     {
      "label": "Capacitor kit",
-     "text": "4 weeks",
-     "fill": 0.6666666666666666
+     "value": 4,
+     "text": "4 weeks"
     },
     {
      "label": "Temperature sensor",
-     "text": "4 weeks",
-     "fill": 0.6666666666666666
+     "value": 4,
+     "text": "4 weeks"
     },
     {
      "label": "Wiring harness",
-     "text": "4 weeks",
-     "fill": 0.6666666666666666
+     "value": 4,
+     "text": "4 weeks"
     },
     {
      "label": "Board connector",
-     "text": "3 weeks",
-     "fill": 0.5
+     "value": 3,
+     "text": "3 weeks"
     }
    ]
   },
@@ -610,7 +640,7 @@
   "id": 22,
   "topic": "Parts and suppliers",
   "question": "How much money is in our stock of parts?",
-  "headline": "€5,366.",
+  "headline": "€5,366 at the start.",
   "visual": {
    "type": "figures",
    "items": [
@@ -635,16 +665,18 @@
   "visual": {
    "type": "bars",
    "title": "Units a week",
+   "format": "int",
+   "max": 150,
    "rows": [
     {
      "label": "Capacity",
-     "text": "150",
-     "fill": 1
+     "value": 150,
+     "text": "150"
     },
     {
      "label": "Demand",
+     "value": 130,
      "text": "130",
-     "fill": 0.8666666666666667,
      "tone": "main"
     }
    ]
@@ -660,17 +692,19 @@
   "visual": {
    "type": "bars",
    "title": "Revenue a week",
+   "format": "eur",
+   "max": 6000,
    "rows": [
     {
      "label": "Assembly customer",
+     "value": 6000,
      "text": "€6,000",
-     "fill": 1,
      "tone": "main"
     },
     {
      "label": "Service customer",
-     "text": "€2,160",
-     "fill": 0.36
+     "value": 2160,
+     "text": "€2,160"
     }
    ]
   },
@@ -685,17 +719,19 @@
   "visual": {
    "type": "bars",
    "title": "Price for each unit",
+   "format": "eur",
+   "max": 72,
    "rows": [
     {
      "label": "Service customer",
+     "value": 72,
      "text": "€72",
-     "fill": 1,
      "tone": "main"
     },
     {
      "label": "Assembly customer",
-     "text": "€60",
-     "fill": 0.8333333333333334
+     "value": 60,
+     "text": "€60"
     }
    ]
   },
@@ -727,35 +763,37 @@
   "id": 27,
   "topic": "Stress test and budget",
   "question": "What did the stress test show?",
-  "headline": "A disruption of Neckar costs the most sales.",
+  "headline": "Neckar costs the most sales, but three others are close.",
   "visual": {
    "type": "bars",
    "title": "Average lost sales, disruptions of 2 to 9 weeks",
+   "format": "eur",
+   "max": 16426.52,
    "rows": [
     {
      "label": "Neckar Label Print",
+     "value": 16426.52,
      "text": "€16,427",
-     "fill": 1,
      "tone": "loss"
     },
     {
      "label": "Brannock Polymers",
-     "text": "€15,866",
-     "fill": 0.9658753040814487
+     "value": 15865.97,
+     "text": "€15,866"
     },
     {
      "label": "Moravia Rubber Seals",
-     "text": "€15,866",
-     "fill": 0.9658753040814487
+     "value": 15865.97,
+     "text": "€15,866"
     },
     {
      "label": "Eisenau Fasteners",
-     "text": "€15,377",
-     "fill": 0.9360996729678593
+     "value": 15376.86,
+     "text": "€15,377"
     }
    ]
   },
-  "note": "Simulated: 4 runs for each case",
+  "note": "Simulated: 4 runs for each case. Every disruption starts in week 26",
   "live": true,
   "reply": "By simulation, the most damaging supplier delay is **S-PRINT (Neckar Label Print)**: €16,427 average lost sales over 2–9 week delays; then S-PLASTIC (Brannock Polymers) (€15,866), S-SEAL (Moravia Rubber Seals) (€15,866). 11 suppliers were tested. Source: stress test of 2026-12-25, run c0de0003, on Validated Model \"Control Tower study, business as usual\", 4 replications, engine scsim-0.8.3."
  },
@@ -763,35 +801,37 @@
   "id": 28,
   "topic": "Stress test and budget",
   "question": "Which material hurts most in the stress test?",
-  "headline": "The product label, one of the cheapest parts.",
+  "headline": "The product label, but three other parts are close.",
   "visual": {
    "type": "bars",
    "title": "Average lost sales, disruptions of 2 to 9 weeks",
+   "format": "eur",
+   "max": 16426.52,
    "rows": [
     {
      "label": "Product label",
+     "value": 16426.52,
      "text": "€16,427",
-     "fill": 1,
      "tone": "loss"
     },
     {
      "label": "Gasket",
-     "text": "€15,866",
-     "fill": 0.9658753040814487
+     "value": 15865.97,
+     "text": "€15,866"
     },
     {
      "label": "Plastic shell",
-     "text": "€15,866",
-     "fill": 0.9658753040814487
+     "value": 15865.97,
+     "text": "€15,866"
     },
     {
      "label": "Fastener (each)",
-     "text": "€15,377",
-     "fill": 0.9360996729678593
+     "value": 15376.86,
+     "text": "€15,377"
     }
    ]
   },
-  "note": "Simulated: 4 runs for each case",
+  "note": "Simulated: 4 runs for each case. Every disruption starts in week 26",
   "live": true,
   "reply": "By simulation, the most damaging material delay is **M-LABEL (Product label)**: €16,427 average lost sales over 2–9 week delays; then M-SEAL (Gasket) (€15,866), M-SHELL (Plastic shell) (€15,866). 10 materials were tested. Source: stress test of 2026-12-25, run c0de0003, on Validated Model \"Control Tower study, business as usual\", 4 replications, engine scsim-0.8.3."
  },
@@ -799,35 +839,37 @@
   "id": 29,
   "topic": "Stress test and budget",
   "question": "What does the stress test say about a 4-week disruption?",
-  "headline": "It costs up to €5,019 of sales.",
+  "headline": "It costs up to about €5,000 of sales.",
   "visual": {
    "type": "bars",
    "title": "Lost sales, 4-week disruption",
+   "format": "eur",
+   "max": 5019.44,
    "rows": [
     {
      "label": "Neckar Label Print",
+     "value": 5019.44,
      "text": "€5,019",
-     "fill": 1,
      "tone": "loss"
     },
     {
      "label": "Eisenau Fasteners",
-     "text": "€5,019",
-     "fill": 1
+     "value": 5019.44,
+     "text": "€5,019"
     },
     {
      "label": "Brannock Polymers",
-     "text": "€4,021",
-     "fill": 0.8009937363530594
+     "value": 4020.54,
+     "text": "€4,021"
     },
     {
      "label": "Moravia Rubber Seals",
-     "text": "€4,021",
-     "fill": 0.8009937363530594
+     "value": 4020.54,
+     "text": "€4,021"
     }
    ]
   },
-  "note": "Simulated: 4 runs for each case",
+  "note": "Simulated: 4 runs for each case. Every disruption starts in week 26",
   "live": true,
   "reply": "By simulation, the most damaging supplier delay is **S-PRINT (Neckar Label Print)**: €16,427 average lost sales over 2–9 week delays (€5,019 for a 4-week delay); then S-PLASTIC (Brannock Polymers) (€15,866), S-SEAL (Moravia Rubber Seals) (€15,866). 11 suppliers were tested. Source: stress test of 2026-12-25, run c0de0003, on Validated Model \"Control Tower study, business as usual\", 4 replications, engine scsim-0.8.3."
  },
@@ -835,35 +877,37 @@
   "id": 30,
   "topic": "Stress test and budget",
   "question": "What does the stress test say about a 9-week disruption?",
-  "headline": "It costs up to €40,196 of sales.",
+  "headline": "It costs up to about €40,000 of sales.",
   "visual": {
    "type": "bars",
    "title": "Lost sales, 9-week disruption",
+   "format": "eur",
+   "max": 40195.87,
    "rows": [
     {
      "label": "Neckar Label Print",
+     "value": 40195.87,
      "text": "€40,196",
-     "fill": 1,
      "tone": "loss"
     },
     {
      "label": "Brannock Polymers",
-     "text": "€39,896",
-     "fill": 0.9925365466651176
+     "value": 39895.87,
+     "text": "€39,896"
     },
     {
      "label": "Moravia Rubber Seals",
-     "text": "€39,896",
-     "fill": 0.9925365466651176
+     "value": 39895.87,
+     "text": "€39,896"
     },
     {
      "label": "Eisenau Fasteners",
-     "text": "€37,696",
-     "fill": 0.9378045555426465
+     "value": 37695.87,
+     "text": "€37,696"
     }
    ]
   },
-  "note": "Simulated: 4 runs for each case",
+  "note": "Simulated: 4 runs for each case. Every disruption starts in week 26",
   "live": true,
   "reply": "By simulation, the most damaging supplier delay is **S-PRINT (Neckar Label Print)**: €16,427 average lost sales over 2–9 week delays (€40,196 for a 9-week delay); then S-PLASTIC (Brannock Polymers) (€15,866), S-SEAL (Moravia Rubber Seals) (€15,866). 11 suppliers were tested. Source: stress test of 2026-12-25, run c0de0003, on Validated Model \"Control Tower study, business as usual\", 4 replications, engine scsim-0.8.3."
  },
@@ -885,11 +929,11 @@
     ],
     [
      "Stress test",
-     "Neckar is worst, with €16,427 lost"
+     "Neckar is first, with €16,427 lost"
     ]
    ]
   },
-  "note": "Simulated: 4 runs for each case",
+  "note": "Simulated: 4 runs for each case. Every disruption starts in week 26",
   "live": true,
   "reply": "Not at the top: the stress test ranks S-PRINT first and the critical-node analysis ranks S-CONN first. Of each list's top 10 suppliers, 10 appear in both (S-PRINT, S-PLASTIC, S-SEAL, S-FAST, S-CONN, S-MCU, S-HARNESS, S-PASSIVE, S-SENS, S-PCB). They measure different things — the stress test is simulated lost sales from a delay, with stock and recovery; the critical-node score is a static share of demand at risk — so some disagreement is expected. I compute no correlation statistic. Source: stress test of 2026-12-25, run c0de0003, on Validated Model \"Control Tower study, business as usual\", 4 replications, engine scsim-0.8.3. Source: critical (nexus) nodes analysis of 2026-12-25, process level, run c0de0001 — current."
  },
@@ -901,31 +945,33 @@
   "visual": {
    "type": "bars",
    "title": "Average lost sales if disrupted",
+   "format": "eur",
+   "max": 16426.52,
    "rows": [
     {
      "label": "Neckar Label Print",
+     "value": 16426.52,
      "text": "€16,427",
-     "fill": 1,
      "tone": "loss"
     },
     {
      "label": "Brannock Polymers",
-     "text": "€15,866",
-     "fill": 0.9658753040814487
+     "value": 15865.97,
+     "text": "€15,866"
     },
     {
      "label": "Moravia Rubber Seals",
-     "text": "€15,866",
-     "fill": 0.9658753040814487
+     "value": 15865.97,
+     "text": "€15,866"
     },
     {
      "label": "Eisenau Fasteners",
-     "text": "€15,377",
-     "fill": 0.9360996729678593
+     "value": 15376.86,
+     "text": "€15,377"
     }
    ]
   },
-  "note": "Simulated: 4 runs for each case",
+  "note": "Simulated: 4 runs for each case. Every disruption starts in week 26",
   "live": true,
   "reply": "Put €5,000 where a stop costs most: S-PRINT (Neckar Label Print) and the part M-LABEL (Product label). By simulation a delay of S-PRINT (Neckar Label Print) loses €16,427 of sales on average, a delay of M-LABEL (Product label) €16,427 (2–9 week delays). Which response to buy is a comparison I can run: the planning agents with €5,000 as their preparation budget (extra stock and backup capacity for the weakest parts) against this project's recovery playbooks. Source: stress test of 2026-12-25, run c0de0003, on Validated Model \"Control Tower study, business as usual\", 4 replications, engine scsim-0.8.3. Say \"How do I mitigate a S-PRINT outage for 9 weeks from week 26 with the planning agents and a budget of €5000?\" and I'll draft that comparison as one card."
  },
@@ -942,7 +988,7 @@
     "Moravia Rubber Seals: €15,866 lost sales"
    ]
   },
-  "note": "Simulated: 4 runs for each case",
+  "note": "Simulated: 4 runs for each case. Every disruption starts in week 26",
   "live": true,
   "reply": "Put the budget where a stop costs most: S-PRINT (Neckar Label Print) and the part M-LABEL (Product label). By simulation a delay of S-PRINT (Neckar Label Print) loses €16,427 of sales on average, a delay of M-LABEL (Product label) €16,427 (2–9 week delays). Which response to buy is a comparison I can run: the planning agents (extra stock and backup capacity for the weakest parts) against this project's recovery playbooks. Source: stress test of 2026-12-25, run c0de0003, on Validated Model \"Control Tower study, business as usual\", 4 replications, engine scsim-0.8.3. Say \"How do I mitigate a S-PRINT outage for 9 weeks from week 26 with the planning agents?\" and I'll draft that comparison as one card."
  },
@@ -950,25 +996,28 @@
   "id": 34,
   "topic": "What if",
   "question": "What if Kestrel is disrupted for 8 weeks from week 30?",
-  "headline": "Without a response, we lose €18,484 of sales.",
+  "headline": "Without a response, we lose about €18,000 of sales.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No disruption",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "Kestrel disrupted, no response",
+     "value": 0.9545,
      "text": "95%",
-     "fill": 0.9545,
      "tone": "loss"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 95.1% ± 0.5 delivered without a response; €20,096 ± 2,270 of sales lost without a response",
   "live": true,
   "reply": "A completed run already answers this: run a02c0de2-0000-4000-8000-000000000046 (scenario \"Decision: supplier S-MCU outage (lead-time delay), weeks  · No recovery\", 5 replications, EXPLORATORY — not a validated result) simulated supplier S-MCU outage (lead-time delay), weeks 30–37 (8 wk). fill_rate came out at 0.9545 against 0.9998 with no disruption (run a01c0de1-0000-4000-8000-000000000044). Differences are descriptive — the two runs are not paired. Why exploratory: this project has no Validated Model. I assumed a full outage (no capacity share was given) — tell me if you meant something else."
  },
@@ -976,25 +1025,28 @@
   "id": 35,
   "topic": "What if",
   "question": "What if Kestrel is disrupted for 12 weeks from week 30?",
-  "headline": "Without a response, we lose €48,087 of sales.",
+  "headline": "Without a response, we lose about €48,000 of sales.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No disruption",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "Kestrel disrupted, no response",
+     "value": 0.8814,
      "text": "88%",
-     "fill": 0.8814,
      "tone": "loss"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 87.4% ± 0.6 delivered without a response; €51,155 ± 2,367 of sales lost without a response",
   "live": true,
   "reply": "A completed run already answers this: run a02c0de2-0000-4000-8000-000000000054 (scenario \"Decision: supplier S-MCU outage (lead-time delay), weeks  · No recovery\", 5 replications, EXPLORATORY — not a validated result) simulated supplier S-MCU outage (lead-time delay), weeks 30–41 (12 wk). fill_rate came out at 0.8814 against 0.9998 with no disruption (run a01c0de1-0000-4000-8000-000000000052). Differences are descriptive — the two runs are not paired. Why exploratory: this project has no Validated Model. I assumed a full outage (no capacity share was given) — tell me if you meant something else."
  },
@@ -1002,25 +1054,28 @@
   "id": 36,
   "topic": "What if",
   "question": "What if Kestrel is disrupted for 16 weeks from week 30?",
-  "headline": "Without a response, we lose €79,343 of sales.",
+  "headline": "Without a response, we lose about €79,000 of sales.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No disruption",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "Kestrel disrupted, no response",
+     "value": 0.8043,
      "text": "80%",
-     "fill": 0.8043,
      "tone": "loss"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 79.8% ± 0.5 delivered without a response; €82,239 ± 2,386 of sales lost without a response",
   "live": true,
   "reply": "A completed run already answers this: run a02c0de2-0000-4000-8000-000000000006 (scenario \"Decision: supplier S-MCU outage (lead-time delay), weeks  · No recovery\", 5 replications, EXPLORATORY — not a validated result) simulated supplier S-MCU outage (lead-time delay), weeks 30–45 (16 wk). fill_rate came out at 0.8043 against 0.9998 with no disruption (run a01c0de1-0000-4000-8000-000000000004). Differences are descriptive — the two runs are not paired. Why exploratory: this project has no Validated Model. I assumed a full outage (no capacity share was given) — tell me if you meant something else."
  },
@@ -1028,25 +1083,28 @@
   "id": 37,
   "topic": "What if",
   "question": "What if Lumora Circuit Works is disrupted for 12 weeks from week 30?",
-  "headline": "Without a response, we lose €49,887 of sales.",
+  "headline": "Without a response, we lose about €50,000 of sales.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No disruption",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "Lumora disrupted, no response",
+     "value": 0.876,
      "text": "88%",
-     "fill": 0.876,
      "tone": "loss"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 85.7% ± 2.0 delivered without a response; €58,036 ± 8,010 of sales lost without a response",
   "live": true,
   "reply": "A completed run already answers this: run a02c0de2-0000-4000-8000-000000000062 (scenario \"Decision: supplier S-PCB outage (lead-time delay), weeks  · No recovery\", 5 replications, EXPLORATORY — not a validated result) simulated supplier S-PCB outage (lead-time delay), weeks 30–41 (12 wk). fill_rate came out at 0.876 against 0.9998 with no disruption (run a01c0de1-0000-4000-8000-000000000060). Differences are descriptive — the two runs are not paired. Why exploratory: this project has no Validated Model. I assumed a full outage (no capacity share was given) — tell me if you meant something else."
  },
@@ -1058,21 +1116,24 @@
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No disruption",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "Orrin disrupted, no response",
+     "value": 0.9998,
      "text": "100%",
-     "fill": 0.9998,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 100.0% ± 0.0 delivered without a response; €181 ± 60 of sales lost without a response",
   "live": true,
   "reply": "A completed run already answers this: run a02c0de2-0000-4000-8000-000000000134 (scenario \"Decision: supplier S-MCU2 outage (lead-time delay), weeks · No recovery\", 5 replications, EXPLORATORY — not a validated result) simulated supplier S-MCU2 outage (lead-time delay), weeks 30–41 (12 wk). fill_rate came out at 0.9998 against 0.9998 with no disruption (run a01c0de1-0000-4000-8000-000000000132). Differences are descriptive — the two runs are not paired. Why exploratory: this project has no Validated Model. I assumed a full outage (no capacity share was given) — tell me if you meant something else."
  },
@@ -1080,25 +1141,28 @@
   "id": 39,
   "topic": "What if",
   "question": "What if Vantor Passive Components is disrupted for 12 weeks from week 30?",
-  "headline": "Without a response, we lose €39,899 of sales.",
+  "headline": "Without a response, we lose about €40,000 of sales.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No disruption",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "Vantor disrupted, no response",
+     "value": 0.9014,
      "text": "90%",
-     "fill": 0.9014,
      "tone": "loss"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 91.7% ± 2.4 delivered without a response; €33,646 ± 9,758 of sales lost without a response",
   "live": true,
   "reply": "A completed run already answers this: run a02c0de2-0000-4000-8000-000000000070 (scenario \"Decision: supplier S-PASSIVE outage (lead-time delay), we · No recovery\", 5 replications, EXPLORATORY — not a validated result) simulated supplier S-PASSIVE outage (lead-time delay), weeks 30–41 (12 wk). fill_rate came out at 0.9014 against 0.9998 with no disruption (run a01c0de1-0000-4000-8000-000000000068). Differences are descriptive — the two runs are not paired. Why exploratory: this project has no Validated Model. I assumed a full outage (no capacity share was given) — tell me if you meant something else."
  },
@@ -1106,25 +1170,28 @@
   "id": 40,
   "topic": "What if",
   "question": "What if Tessaro Connectors is disrupted for 12 weeks from week 30?",
-  "headline": "Without a response, we lose €47,098 of sales.",
+  "headline": "Without a response, we lose about €47,000 of sales.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No disruption",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "Tessaro disrupted, no response",
+     "value": 0.8834,
      "text": "88%",
-     "fill": 0.8834,
      "tone": "loss"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 89.1% ± 1.1 delivered without a response; €44,420 ± 4,581 of sales lost without a response",
   "live": true,
   "reply": "A completed run already answers this: run a02c0de2-0000-4000-8000-000000000078 (scenario \"Decision: supplier S-CONN outage (lead-time delay), weeks · No recovery\", 5 replications, EXPLORATORY — not a validated result) simulated supplier S-CONN outage (lead-time delay), weeks 30–41 (12 wk). fill_rate came out at 0.8834 against 0.9998 with no disruption (run a01c0de1-0000-4000-8000-000000000076). Differences are descriptive — the two runs are not paired. Why exploratory: this project has no Validated Model. I assumed a full outage (no capacity share was given) — tell me if you meant something else."
  },
@@ -1132,25 +1199,28 @@
   "id": 41,
   "topic": "What if",
   "question": "What if Halong Cable Systems is disrupted for 12 weeks from week 30?",
-  "headline": "Without a response, we lose €46,498 of sales.",
+  "headline": "Without a response, we lose about €46,000 of sales.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No disruption",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "Halong disrupted, no response",
+     "value": 0.8846,
      "text": "88%",
-     "fill": 0.8846,
      "tone": "loss"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 88.3% ± 1.8 delivered without a response; €47,420 ± 7,334 of sales lost without a response",
   "live": true,
   "reply": "A completed run already answers this: run a02c0de2-0000-4000-8000-000000000086 (scenario \"Decision: supplier S-HARNESS outage (lead-time delay), we · No recovery\", 5 replications, EXPLORATORY — not a validated result) simulated supplier S-HARNESS outage (lead-time delay), weeks 30–41 (12 wk). fill_rate came out at 0.8846 against 0.9998 with no disruption (run a01c0de1-0000-4000-8000-000000000084). Differences are descriptive — the two runs are not paired. Why exploratory: this project has no Validated Model. I assumed a full outage (no capacity share was given) — tell me if you meant something else."
  },
@@ -1158,25 +1228,28 @@
   "id": 42,
   "topic": "What if",
   "question": "What if Dorado Sensor Tech is disrupted for 12 weeks from week 30?",
-  "headline": "Without a response, we lose €55,287 of sales.",
+  "headline": "Without a response, we lose about €55,000 of sales.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No disruption",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "Dorado disrupted, no response",
+     "value": 0.8631,
      "text": "86%",
-     "fill": 0.8631,
      "tone": "loss"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 86.0% ± 1.3 delivered without a response; €57,036 ± 5,230 of sales lost without a response",
   "live": true,
   "reply": "A completed run already answers this: run a02c0de2-0000-4000-8000-000000000094 (scenario \"Decision: supplier S-SENS outage (lead-time delay), weeks · No recovery\", 5 replications, EXPLORATORY — not a validated result) simulated supplier S-SENS outage (lead-time delay), weeks 30–41 (12 wk). fill_rate came out at 0.8631 against 0.9998 with no disruption (run a01c0de1-0000-4000-8000-000000000092). Differences are descriptive — the two runs are not paired. Why exploratory: this project has no Validated Model. I assumed a full outage (no capacity share was given) — tell me if you meant something else."
  },
@@ -1184,25 +1257,28 @@
   "id": 43,
   "topic": "What if",
   "question": "What if Brannock Polymers is disrupted for 12 weeks from week 30?",
-  "headline": "Without a response, we lose €37,499 of sales.",
+  "headline": "Without a response, we lose about €37,000 of sales.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No disruption",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "Brannock disrupted, no response",
+     "value": 0.9076,
      "text": "91%",
-     "fill": 0.9076,
      "tone": "loss"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 91.6% ± 0.6 delivered without a response; €34,246 ± 2,501 of sales lost without a response",
   "live": true,
   "reply": "A completed run already answers this: run a02c0de2-0000-4000-8000-000000000102 (scenario \"Decision: supplier S-PLASTIC outage (lead-time delay), we · No recovery\", 5 replications, EXPLORATORY — not a validated result) simulated supplier S-PLASTIC outage (lead-time delay), weeks 30–41 (12 wk). fill_rate came out at 0.9076 against 0.9998 with no disruption (run a01c0de1-0000-4000-8000-000000000100). Differences are descriptive — the two runs are not paired. Why exploratory: this project has no Validated Model. I assumed a full outage (no capacity share was given) — tell me if you meant something else."
  },
@@ -1210,25 +1286,28 @@
   "id": 44,
   "topic": "What if",
   "question": "What if Moravia Rubber Seals is disrupted for 12 weeks from week 30?",
-  "headline": "Without a response, we lose €41,099 of sales.",
+  "headline": "Without a response, we lose about €41,000 of sales.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No disruption",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "Moravia disrupted, no response",
+     "value": 0.8986,
      "text": "90%",
-     "fill": 0.8986,
      "tone": "loss"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 90.8% ± 0.7 delivered without a response; €37,246 ± 3,027 of sales lost without a response",
   "live": true,
   "reply": "A completed run already answers this: run a02c0de2-0000-4000-8000-000000000110 (scenario \"Decision: supplier S-SEAL outage (lead-time delay), weeks · No recovery\", 5 replications, EXPLORATORY — not a validated result) simulated supplier S-SEAL outage (lead-time delay), weeks 30–41 (12 wk). fill_rate came out at 0.8986 against 0.9998 with no disruption (run a01c0de1-0000-4000-8000-000000000108). Differences are descriptive — the two runs are not paired. Why exploratory: this project has no Validated Model. I assumed a full outage (no capacity share was given) — tell me if you meant something else."
  },
@@ -1236,25 +1315,28 @@
   "id": 45,
   "topic": "What if",
   "question": "What if Eisenau Fasteners is disrupted for 12 weeks from week 30?",
-  "headline": "Without a response, we lose €35,806 of sales.",
+  "headline": "Without a response, we lose about €36,000 of sales.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No disruption",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "Eisenau disrupted, no response",
+     "value": 0.9118,
      "text": "91%",
-     "fill": 0.9118,
      "tone": "loss"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 90.4% ± 0.7 delivered without a response; €38,972 ± 2,837 of sales lost without a response",
   "live": true,
   "reply": "A completed run already answers this: run a02c0de2-0000-4000-8000-000000000118 (scenario \"Decision: supplier S-FAST outage (lead-time delay), weeks · No recovery\", 5 replications, EXPLORATORY — not a validated result) simulated supplier S-FAST outage (lead-time delay), weeks 30–41 (12 wk). fill_rate came out at 0.9118 against 0.9998 with no disruption (run a01c0de1-0000-4000-8000-000000000116). Differences are descriptive — the two runs are not paired. Why exploratory: this project has no Validated Model. I assumed a full outage (no capacity share was given) — tell me if you meant something else."
  },
@@ -1262,25 +1344,28 @@
   "id": 46,
   "topic": "What if",
   "question": "What if Neckar Label Print is disrupted for 12 weeks from week 30?",
-  "headline": "Without a response, we lose €37,398 of sales.",
+  "headline": "Without a response, we lose about €37,000 of sales.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No disruption",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "Neckar disrupted, no response",
+     "value": 0.9079,
      "text": "91%",
-     "fill": 0.9079,
      "tone": "loss"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 90.4% ± 0.6 delivered without a response; €39,237 ± 2,679 of sales lost without a response",
   "live": true,
   "reply": "A completed run already answers this: run a02c0de2-0000-4000-8000-000000000126 (scenario \"Decision: supplier S-PRINT outage (lead-time delay), week · No recovery\", 5 replications, EXPLORATORY — not a validated result) simulated supplier S-PRINT outage (lead-time delay), weeks 30–41 (12 wk). fill_rate came out at 0.9079 against 0.9998 with no disruption (run a01c0de1-0000-4000-8000-000000000124). Differences are descriptive — the two runs are not paired. Why exploratory: this project has no Validated Model. I assumed a full outage (no capacity share was given) — tell me if you meant something else."
  },
@@ -1288,25 +1373,28 @@
   "id": 47,
   "topic": "What should we do",
   "question": "Kestrel is disrupted for 4 weeks from week 30. What should we do?",
-  "headline": "Nothing. We can deliver without Kestrel for 4 weeks.",
+  "headline": "Nothing. From week 30, we can deliver without Kestrel for 4 weeks.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "With the planning agents",
+     "value": 1,
      "text": "100%",
-     "fill": 1,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 99.9% ± 0.0 delivered without a response, 100.0% ± 0.0 with the agents; €258 ± 160 of sales lost without a response, €0 ± 0 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.9998 with no response (run a02c0de2): +0.0000 ± 0.0000 (paired over 5 replications, 95%). I compared the planning agents against supplier S-MCU outage (lead-time delay), weeks 30–33 (4 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nNo strategy shows a measurable effect at 5 replications. No strategy's paired 95% interval on fill rate against no response excludes zero on the helpful side, so none is named. The closest is Planning agents (+0.0002 ± 0.0004); a difference of that size would take about 20 replications to resolve. Ask again \"with 20 replications\" to separate them.\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1314,26 +1402,29 @@
   "id": 48,
   "topic": "What should we do",
   "question": "Kestrel is disrupted for 8 weeks from week 30. What should we do?",
-  "headline": "Let the planning agents respond.",
+  "headline": "Let the planning agents respond. We deliver 100%, not 95%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
+     "value": 0.9545,
      "text": "95%",
-     "fill": 0.9545,
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
+     "value": 1,
      "text": "100%",
-     "fill": 1,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 95.1% ± 0.5 delivered without a response, 99.9% ± 0.1 with the agents; €20,096 ± 2,270 of sales lost without a response, €356 ± 540 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.9545 with no response (run a02c0de2): -0.0453 ± 0.0247 (paired over 5 replications, 95%). I compared the planning agents against supplier S-MCU outage (lead-time delay), weeks 30–37 (8 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.0455 ± 0.0250 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1341,26 +1432,29 @@
   "id": 49,
   "topic": "What should we do",
   "question": "Kestrel is disrupted for 12 weeks from week 30. What should we do?",
-  "headline": "Let the planning agents respond.",
+  "headline": "Let the planning agents respond. We deliver 100%, not 88%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
+     "value": 0.8814,
      "text": "88%",
-     "fill": 0.8814,
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
+     "value": 1,
      "text": "100%",
-     "fill": 1,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 87.4% ± 0.6 delivered without a response, 99.7% ± 0.2 with the agents; €51,155 ± 2,367 of sales lost without a response, €1,128 ± 984 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.8814 with no response (run a02c0de2): -0.1184 ± 0.0213 (paired over 5 replications, 95%). I compared the planning agents against supplier S-MCU outage (lead-time delay), weeks 30–41 (12 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.1186 ± 0.0216 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1368,26 +1462,29 @@
   "id": 50,
   "topic": "What should we do",
   "question": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
-  "headline": "Let the planning agents respond.",
+  "headline": "Let the planning agents respond. We deliver 100%, not 80%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
+     "value": 0.8043,
      "text": "80%",
-     "fill": 0.8043,
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
+     "value": 1,
      "text": "100%",
-     "fill": 1,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 79.8% ± 0.5 delivered without a response, 99.9% ± 0.2 with the agents; €82,239 ± 2,386 of sales lost without a response, €585 ± 672 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.8043 with no response (run a02c0de2): -0.1955 ± 0.0202 (paired over 5 replications, 95%). I compared the planning agents against supplier S-MCU outage (lead-time delay), weeks 30–45 (16 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.1957 ± 0.0205 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1395,26 +1492,29 @@
   "id": 51,
   "topic": "What should we do",
   "question": "Kestrel is disrupted for 20 weeks from week 30. What should we do?",
-  "headline": "Let the planning agents respond.",
+  "headline": "Let the planning agents respond. We deliver 100%, not 73%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
+     "value": 0.7258,
      "text": "73%",
-     "fill": 0.7258,
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
+     "value": 1,
      "text": "100%",
-     "fill": 1,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 72.0% ± 0.6 delivered without a response, 100.0% ± 0.1 with the agents; €113,783 ± 2,502 of sales lost without a response, €105 ± 200 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.7258 with no response (run a02c0de2): -0.2740 ± 0.0225 (paired over 5 replications, 95%). I compared the planning agents against supplier S-MCU outage (lead-time delay), weeks 30–49 (20 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.2742 ± 0.0228 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1422,26 +1522,29 @@
   "id": 52,
   "topic": "What should we do",
   "question": "Kestrel is disrupted for 26 weeks from week 30. What should we do?",
-  "headline": "Let the planning agents respond.",
+  "headline": "Let the planning agents respond. We deliver 100%, not 61%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
+     "value": 0.608,
      "text": "61%",
-     "fill": 0.608,
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
+     "value": 1,
      "text": "100%",
-     "fill": 1,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 60.4% ± 0.5 delivered without a response, 100.0% ± 0.1 with the agents; €161,166 ± 2,555 of sales lost without a response, €128 ± 237 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.608 with no response (run a02c0de2): -0.3918 ± 0.0217 (paired over 5 replications, 95%). I compared the planning agents against supplier S-MCU outage (lead-time delay), weeks 30–55 (26 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.3920 ± 0.0220 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1449,26 +1552,29 @@
   "id": 53,
   "topic": "What should we do",
   "question": "Lumora Circuit Works is disrupted for 12 weeks from week 30. What should we do?",
-  "headline": "Let the planning agents respond.",
+  "headline": "Let the planning agents respond. We deliver 99%, not 88%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
+     "value": 0.876,
      "text": "88%",
-     "fill": 0.876,
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
+     "value": 0.9909,
      "text": "99%",
-     "fill": 0.9909,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 85.7% ± 2.0 delivered without a response, 98.8% ± 0.4 with the agents; €58,036 ± 8,010 of sales lost without a response, €4,997 ± 1,832 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.876 with no response (run a02c0de2): -0.1238 ± 0.0747 (paired over 5 replications, 95%). I compared the planning agents against supplier S-PCB outage (lead-time delay), weeks 30–41 (12 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.1149 ± 0.0814 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1476,25 +1582,28 @@
   "id": 54,
   "topic": "What should we do",
   "question": "Orrin Semiconductor is disrupted for 12 weeks from week 30. What should we do?",
-  "headline": "Nothing. We can deliver without Orrin for 12 weeks.",
+  "headline": "Nothing. From week 30, we can deliver without Orrin for 12 weeks.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "With the planning agents",
+     "value": 1,
      "text": "100%",
-     "fill": 1,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 100.0% ± 0.0 delivered without a response, 100.0% ± 0.0 with the agents; €181 ± 60 of sales lost without a response, €0 ± 0 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.9998 with no response (run a02c0de2): +0.0000 ± 0.0000 (paired over 5 replications, 95%). I compared the planning agents against supplier S-MCU2 outage (lead-time delay), weeks 30–41 (12 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nNo strategy shows a measurable effect at 5 replications. No strategy's paired 95% interval on fill rate against no response excludes zero on the helpful side, so none is named. The closest is Planning agents (+0.0002 ± 0.0004); a difference of that size would take about 20 replications to resolve. Ask again \"with 20 replications\" to separate them.\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1506,22 +1615,25 @@
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
+     "value": 0.9014,
      "text": "90%",
-     "fill": 0.9014,
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
+     "value": 0.983,
      "text": "98%",
-     "fill": 0.983,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 91.7% ± 2.4 delivered without a response, 98.6% ± 0.4 with the agents; €33,646 ± 9,758 of sales lost without a response, €5,542 ± 1,755 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.9014 with no response (run a02c0de2): -0.0984 ± 0.0939 (paired over 5 replications, 95%). I compared the planning agents against supplier S-PASSIVE outage (lead-time delay), weeks 30–41 (12 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nNo strategy shows a measurable effect at 5 replications. No strategy's paired 95% interval on fill rate against no response excludes zero on the helpful side, so none is named. The closest is Planning agents (+0.0816 ± 0.0902); a difference of that size would take about 8 replications to resolve. Ask again \"with 8 replications\" to separate them.\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1529,26 +1641,29 @@
   "id": 56,
   "topic": "What should we do",
   "question": "Tessaro Connectors is disrupted for 12 weeks from week 30. What should we do?",
-  "headline": "Let the planning agents respond.",
+  "headline": "Let the planning agents respond. We deliver 98%, not 88%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
+     "value": 0.8834,
      "text": "88%",
-     "fill": 0.8834,
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
+     "value": 0.9766,
      "text": "98%",
-     "fill": 0.9766,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 89.1% ± 1.1 delivered without a response, 98.5% ± 0.4 with the agents; €44,420 ± 4,581 of sales lost without a response, €6,010 ± 1,488 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.8834 with no response (run a02c0de2): -0.1164 ± 0.0636 (paired over 5 replications, 95%). I compared the planning agents against supplier S-CONN outage (lead-time delay), weeks 30–41 (12 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.0932 ± 0.0531 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1556,26 +1671,29 @@
   "id": 57,
   "topic": "What should we do",
   "question": "Halong Cable Systems is disrupted for 12 weeks from week 30. What should we do?",
-  "headline": "Let the planning agents respond.",
+  "headline": "Let the planning agents respond. We deliver 98%, not 88%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
+     "value": 0.8846,
      "text": "88%",
-     "fill": 0.8846,
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
+     "value": 0.983,
      "text": "98%",
-     "fill": 0.983,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 88.3% ± 1.8 delivered without a response, 98.5% ± 0.4 with the agents; €47,420 ± 7,334 of sales lost without a response, €6,163 ± 1,644 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.8846 with no response (run a02c0de2): -0.1152 ± 0.0790 (paired over 5 replications, 95%). I compared the planning agents against supplier S-HARNESS outage (lead-time delay), weeks 30–41 (12 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.0983 ± 0.0762 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1583,26 +1701,29 @@
   "id": 58,
   "topic": "What should we do",
   "question": "Dorado Sensor Tech is disrupted for 12 weeks from week 30. What should we do?",
-  "headline": "Let the planning agents respond.",
+  "headline": "Let the planning agents respond. We deliver 98%, not 86%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
+     "value": 0.8631,
      "text": "86%",
-     "fill": 0.8631,
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
+     "value": 0.983,
      "text": "98%",
-     "fill": 0.983,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 86.0% ± 1.3 delivered without a response, 98.5% ± 0.4 with the agents; €57,036 ± 5,230 of sales lost without a response, €6,201 ± 1,613 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.8631 with no response (run a02c0de2): -0.1367 ± 0.0550 (paired over 5 replications, 95%). I compared the planning agents against supplier S-SENS outage (lead-time delay), weeks 30–41 (12 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.1199 ± 0.0539 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1610,26 +1731,29 @@
   "id": 59,
   "topic": "What should we do",
   "question": "Brannock Polymers is disrupted for 12 weeks from week 30. What should we do?",
-  "headline": "Let the planning agents respond.",
+  "headline": "Let the planning agents respond. We deliver 98%, not 91%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
+     "value": 0.9076,
      "text": "91%",
-     "fill": 0.9076,
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
+     "value": 0.9845,
      "text": "98%",
-     "fill": 0.9845,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 91.6% ± 0.6 delivered without a response, 98.8% ± 0.4 with the agents; €34,246 ± 2,501 of sales lost without a response, €5,093 ± 1,496 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.9076 with no response (run a02c0de2): -0.0922 ± 0.0319 (paired over 5 replications, 95%). I compared the planning agents against supplier S-PLASTIC outage (lead-time delay), weeks 30–41 (12 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.0770 ± 0.0348 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1637,26 +1761,29 @@
   "id": 60,
   "topic": "What should we do",
   "question": "Moravia Rubber Seals is disrupted for 12 weeks from week 30. What should we do?",
-  "headline": "Let the planning agents respond.",
+  "headline": "Let the planning agents respond. We deliver 98%, not 90%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
+     "value": 0.8986,
      "text": "90%",
-     "fill": 0.8986,
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
+     "value": 0.9815,
      "text": "98%",
-     "fill": 0.9815,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 90.8% ± 0.7 delivered without a response, 98.5% ± 0.3 with the agents; €37,246 ± 3,027 of sales lost without a response, €5,998 ± 1,335 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.8986 with no response (run a02c0de2): -0.1012 ± 0.0385 (paired over 5 replications, 95%). I compared the planning agents against supplier S-SEAL outage (lead-time delay), weeks 30–41 (12 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.0828 ± 0.0410 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1664,26 +1791,29 @@
   "id": 61,
   "topic": "What should we do",
   "question": "Eisenau Fasteners is disrupted for 12 weeks from week 30. What should we do?",
-  "headline": "Let the planning agents respond.",
+  "headline": "Let the planning agents respond. We deliver 99%, not 91%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
+     "value": 0.9118,
      "text": "91%",
-     "fill": 0.9118,
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
+     "value": 0.9899,
      "text": "99%",
-     "fill": 0.9899,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 90.4% ± 0.7 delivered without a response, 98.6% ± 0.5 with the agents; €38,972 ± 2,837 of sales lost without a response, €5,892 ± 2,059 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.9118 with no response (run a02c0de2): -0.0880 ± 0.0281 (paired over 5 replications, 95%). I compared the planning agents against supplier S-FAST outage (lead-time delay), weeks 30–41 (12 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.0781 ± 0.0338 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1691,26 +1821,29 @@
   "id": 62,
   "topic": "What should we do",
   "question": "Neckar Label Print is disrupted for 12 weeks from week 30. What should we do?",
-  "headline": "Let the planning agents respond.",
+  "headline": "Let the planning agents respond. We deliver 99%, not 91%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
+     "value": 0.9079,
      "text": "91%",
-     "fill": 0.9079,
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
+     "value": 0.9897,
      "text": "99%",
-     "fill": 0.9897,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 90.4% ± 0.6 delivered without a response, 98.5% ± 0.5 with the agents; €39,237 ± 2,679 of sales lost without a response, €6,069 ± 2,015 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.9079 with no response (run a02c0de2): -0.0919 ± 0.0216 (paired over 5 replications, 95%). I compared the planning agents against supplier S-PRINT outage (lead-time delay), weeks 30–41 (12 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.0818 ± 0.0308 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1718,26 +1851,29 @@
   "id": 63,
   "topic": "What should we do",
   "question": "Kestrel is disrupted for 12 weeks from week 50. What should we do?",
-  "headline": "Let the planning agents respond.",
+  "headline": "Let the planning agents respond. We deliver 99.8%, not 83%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct1",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
-     "text": "83%",
-     "fill": 0.8303,
+     "value": 0.8303,
+     "text": "83.0%",
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
+     "value": 0.9984,
      "text": "99.8%",
-     "fill": 0.9984,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 84.0% ± 1.3 delivered without a response, 99.7% ± 0.3 with the agents; €64,895 ± 5,480 of sales lost without a response, €1,381 ± 1,050 with the agents",
   "live": true,
   "reply": "The disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.8303 with no response (run a02c0de2): -0.1695 ± 0.0272 (paired over 5 replications, 95%). I compared the planning agents against supplier S-MCU outage (lead-time delay), weeks 50–61 (12 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.1681 ± 0.0303 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1745,26 +1881,29 @@
   "id": 64,
   "topic": "What should we do",
   "question": "What happens if we lose our most critical supplier for 12 weeks from week 30, and what should we do?",
-  "headline": "Let the planning agents respond.",
+  "headline": "Let the planning agents respond. We deliver 98%, not 88%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
+     "value": 0.8834,
      "text": "88%",
-     "fill": 0.8834,
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
+     "value": 0.9766,
      "text": "98%",
-     "fill": 0.9766,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory. The chat takes Tessaro Connectors, the first of 9 equal suppliers",
+  "check": "With 30 runs: 89.1% ± 1.1 delivered without a response, 98.5% ± 0.4 with the agents; €44,420 ± 4,581 of sales lost without a response, €6,010 ± 1,488 with the agents",
   "live": true,
   "reply": "By the stored analysis, that supplier is S-CONN (Tessaro Connectors). Source: critical (nexus) nodes analysis of 2026-12-25, process level, run c0de0001 — current. That is a static ranking; the simulation measures the actual impact.\n\nThe disruption moves fill rate from 0.9998 (baseline, run a01c0de1) to 0.8834 with no response (run a02c0de2): -0.1164 ± 0.0636 (paired over 5 replications, 95%). I compared the planning agents against supplier S-CONN outage (lead-time delay), weeks 30–41 (12 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.0932 ± 0.0531 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1772,26 +1911,29 @@
   "id": 65,
   "topic": "What should we do",
   "question": "How do I mitigate a Neckar Label Print outage for 9 weeks from week 26 with the planning agents and a budget of €5000?",
-  "headline": "Let the planning agents respond.",
+  "headline": "Let the planning agents respond. We deliver 99.9%, not 91%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct1",
+   "max": 1,
    "rows": [
     {
      "label": "No response",
-     "text": "91%",
-     "fill": 0.9074,
+     "value": 0.9074,
+     "text": "90.7%",
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
-     "text": "99.8%",
-     "fill": 0.9987,
+     "value": 0.9987,
+     "text": "99.9%",
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 89.8% ± 1.2 delivered without a response, 99.7% ± 0.2 with the agents; €41,472 ± 4,706 of sales lost without a response, €1,290 ± 954 with the agents",
   "live": true,
   "reply": "With the disruption and no response (run a01c0de1), fill rate is 0.9074. No baseline run is available, so the impact against no disruption is not stated. I compared the planning agents against supplier S-PRINT outage (lead-time delay), weeks 26–34 (9 wk), each simulated on the same 5 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.0914 ± 0.0364 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEXPLORATORY — not a validated result (this project has no Validated Model). The question names no KPI, so fill rate is used (the default)."
  },
@@ -1799,35 +1941,81 @@
   "id": 66,
   "topic": "What should we do",
   "question": "Which supplier costs us the most in a 12-week disruption?",
-  "headline": "Dorado, with €55,287 of lost sales.",
+  "headline": "Ten suppliers cost nearly the same: €45,000 to €52,000.",
   "visual": {
    "type": "bars",
-   "title": "Lost sales, no response",
+   "title": "Lost sales, no response, average over the start weeks",
+   "format": "eur",
+   "max": 52324,
    "rows": [
     {
      "label": "Dorado",
-     "text": "€55,287",
-     "fill": 1,
+     "value": 52324,
+     "text": "€52,324",
+     "tone": "loss"
+    },
+    {
+     "label": "Tessaro",
+     "value": 51804,
+     "text": "€51,804",
+     "tone": "loss"
+    },
+    {
+     "label": "Moravia",
+     "value": 51285,
+     "text": "€51,285",
+     "tone": "loss"
+    },
+    {
+     "label": "Brannock",
+     "value": 49035,
+     "text": "€49,035",
+     "tone": "loss"
+    },
+    {
+     "label": "Neckar",
+     "value": 48516,
+     "text": "€48,516",
+     "tone": "loss"
+    },
+    {
+     "label": "Halong",
+     "value": 48504,
+     "text": "€48,504",
+     "tone": "loss"
+    },
+    {
+     "label": "Kestrel",
+     "value": 47939,
+     "text": "€47,939",
      "tone": "loss"
     },
     {
      "label": "Lumora",
-     "text": "€49,887",
-     "fill": 0.9023283959023115
+     "value": 46774,
+     "text": "€46,774",
+     "tone": "loss"
     },
     {
-     "label": "Kestrel",
-     "text": "€48,087",
-     "fill": 0.8697711945364154
+     "label": "Eisenau",
+     "value": 46446,
+     "text": "€46,446",
+     "tone": "loss"
     },
     {
-     "label": "Tessaro",
-     "text": "€47,098",
-     "fill": 0.851881779288821
+     "label": "Vantor",
+     "value": 44685,
+     "text": "€44,685",
+     "tone": "loss"
+    },
+    {
+     "label": "Orrin",
+     "value": 92,
+     "text": "€92"
     }
    ]
   },
-  "note": "Simulated: average of 5 runs, exploratory",
+  "note": "Simulated: disruptions that start in each of the weeks 26 to 41, 10 runs each, exploratory",
   "live": false
  },
  {
@@ -1838,68 +2026,56 @@
   "visual": {
    "type": "bars",
    "title": "Lost sales, no response, smallest first",
+   "format": "eur",
+   "max": 46774,
    "rows": [
     {
      "label": "Orrin",
-     "text": "€81",
-     "fill": 0.002163212931793528
+     "value": 92,
+     "text": "€92"
+    },
+    {
+     "label": "Vantor",
+     "value": 44685,
+     "text": "€44,685",
+     "tone": "loss"
     },
     {
      "label": "Eisenau",
-     "text": "€35,806",
-     "fill": 0.9548523099912472,
+     "value": 46446,
+     "text": "€46,446",
      "tone": "loss"
     },
     {
-     "label": "Neckar",
-     "text": "€37,398",
-     "fill": 0.9972974832126732,
-     "tone": "loss"
-    },
-    {
-     "label": "Brannock",
-     "text": "€37,499",
-     "fill": 1,
+     "label": "Lumora",
+     "value": 46774,
+     "text": "€46,774",
      "tone": "loss"
     }
    ]
   },
-  "note": "Simulated: average of 5 runs, exploratory",
+  "note": "Simulated: disruptions that start in each of the weeks 26 to 41, 10 runs each, exploratory",
   "live": false
  },
  {
   "id": 68,
   "topic": "What should we do",
-  "question": "Where do the planning agents help the least?",
-  "headline": "At Tessaro. We still lose €9,488 of sales.",
+  "question": "Do the agents help against every supplier?",
+  "headline": "Yes. Whoever is disrupted, they deliver at least 98%.",
   "visual": {
-   "type": "bars",
-   "title": "Lost sales, with the planning agents",
-   "rows": [
+   "type": "figures",
+   "items": [
     {
-     "label": "Tessaro",
-     "text": "€9,488",
-     "fill": 1,
-     "tone": "loss"
+     "value": "87% to 89%",
+     "label": "delivered without a response"
     },
     {
-     "label": "Moravia",
-     "text": "€7,558",
-     "fill": 0.7965368945858647
-    },
-    {
-     "label": "Vantor",
-     "text": "€6,903",
-     "fill": 0.7274978859391308
-    },
-    {
-     "label": "Halong",
-     "text": "€6,903",
-     "fill": 0.7274978859391308
+     "value": "98% to 100%",
+     "label": "delivered with the planning agents"
     }
    ]
   },
-  "note": "Simulated: average of 5 runs, exploratory",
+  "note": "Simulated: disruptions that start in each of the weeks 26 to 41, 10 runs each, exploratory. The range of the ten suppliers that cost sales, 12 weeks",
   "live": false
  },
  {
@@ -1935,6 +2111,7 @@
    ]
   },
   "note": "From one simulated run, exploratory",
+  "check": "In these weeks, the planning lead had selected the cautious plan, which allows no extra cost",
   "live": true,
   "reply": "In week 41 Financial control refused extra from another supplier, for Microcontroller (M-MCU) [w41#14] to [w41#28]. The recorded reason is \"over budget\": approving it would have taken the spend above the weekly limit. The agents asked in 3 rounds and got the same answer. This is run b7c0de01; the agents follow fixed rules, and the run records the reason, not the amount."
  },
@@ -2012,24 +2189,6 @@
  {
   "id": 75,
   "topic": "Planning agents",
-  "question": "What did the agents do in week 37?",
-  "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
-  "headline": "They asked Orrin for 383 more units.",
-  "visual": {
-   "type": "steps",
-   "items": [
-    "Risk sensor: saw that Kestrel Microsystems is disrupted",
-    "Procurement: asked Orrin Semiconductor for Microcontroller: 383 units",
-    "Financial control: approved the extra cost in week 37"
-   ]
-  },
-  "note": "From one simulated run, exploratory",
-  "live": true,
-  "reply": "The planning agents exchanged 12 messages in week 37. These are the 3 steps that matter. This is run b7c0de01, one replication; the agents follow fixed rules."
- },
- {
-  "id": 76,
-  "topic": "Planning agents",
   "question": "What did the agents do in week 38?",
   "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
   "headline": "Orrin confirmed more units.",
@@ -2047,44 +2206,7 @@
   "reply": "The planning agents exchanged 29 messages in week 38. These are the 4 steps that matter. This is run b7c0de01, one replication; the agents follow fixed rules."
  },
  {
-  "id": 77,
-  "topic": "Planning agents",
-  "question": "What did the agents do in week 40?",
-  "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
-  "headline": "They asked Orrin for 223 more units.",
-  "visual": {
-   "type": "steps",
-   "items": [
-    "Risk sensor: saw that Kestrel Microsystems is disrupted",
-    "Procurement: asked Orrin Semiconductor for Microcontroller: 223 units",
-    "Financial control: approved the extra cost in week 40"
-   ]
-  },
-  "note": "From one simulated run, exploratory",
-  "live": true,
-  "reply": "The planning agents exchanged 13 messages in week 40. These are the 3 steps that matter. This is run b7c0de01, one replication; the agents follow fixed rules."
- },
- {
-  "id": 78,
-  "topic": "Planning agents",
-  "question": "What did the agents do in week 41?",
-  "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
-  "headline": "Orrin confirmed the last units.",
-  "visual": {
-   "type": "steps",
-   "items": [
-    "Risk sensor: saw that Kestrel Microsystems is disrupted",
-    "Procurement: asked Orrin Semiconductor for Microcontroller: 107 units",
-    "Financial control: refused more in week 41: over budget",
-    "Orrin Semiconductor: confirmed 223 units of Microcontroller in week 41"
-   ]
-  },
-  "note": "From one simulated run, exploratory",
-  "live": true,
-  "reply": "The planning agents exchanged 28 messages in week 41. These are the 4 steps that matter. This is run b7c0de01, one replication; the agents follow fixed rules."
- },
- {
-  "id": 79,
+  "id": 76,
   "topic": "Planning agents",
   "question": "Why did financial control refuse in week 31?",
   "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
@@ -2115,11 +2237,12 @@
    ]
   },
   "note": "From one simulated run, exploratory",
+  "check": "The planning lead had tested three plans in this week and selected the cautious one, which allows no extra cost",
   "live": true,
   "reply": "In week 31 Financial control refused extra from another supplier, for Microcontroller (M-MCU) [w31#14] to [w31#28]. The recorded reason is \"over budget\": approving it would have taken the spend above the weekly limit. The agents asked in 3 rounds and got the same answer. This is run b7c0de01; the agents follow fixed rules, and the run records the reason, not the amount."
  },
  {
-  "id": 80,
+  "id": 77,
   "topic": "Planning agents",
   "question": "How did the agents respond to the disruption?",
   "ask_first": "Lumora Circuit Works is disrupted for 12 weeks from week 30. What should we do?",
@@ -2137,65 +2260,71 @@
   "reply": "The planning agents exchanged 575 messages. These are the 3 steps that matter. This is run b7c0de01, one replication; the agents follow fixed rules."
  },
  {
-  "id": 81,
+  "id": 78,
   "topic": "Planning agents",
   "question": "What if the disruption at Kestrel started two weeks earlier?",
   "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
-  "headline": "The agents still deliver everything.",
+  "headline": "Nothing changes. The agents still deliver 100%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "Original run (weeks 30–45)",
-     "text": "100%",
-     "fill": 1
+     "value": 1,
+     "text": "100%"
     },
     {
      "label": "With the change",
+     "value": 1,
      "text": "100%",
-     "fill": 1,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 99.9% ± 0.1 delivered",
   "live": true,
-  "reply": "A completed run already answers this: run a04c0de4-0000-4000-8000-000000000020 (scenario \"What-if: supplier S-MCU outage (lead-time delay), weeks 28–43\", 5 replications, EXPLORATORY — not a validated result) simulated supplier S-MCU outage (lead-time delay), weeks 28–43 (16 wk). fill_rate came out at 1 against 1 in the original run (weeks 30–45) (run b7c0de01-0000-4000-8000-000000001009). Differences are descriptive — the two runs are not paired. Why exploratory: this project has no Validated Model. I assumed the same setup as run b7c0de01, where this disruption ran in weeks 30–45, with the same planning agents — tell me if you meant something else."
+  "reply": "A completed run already answers this: run a04c0de4-0000-4000-8000-000000000020 (scenario \"What-if: supplier S-MCU outage (lead-time delay), weeks 28–43\", 5 replications, EXPLORATORY — not a validated result) simulated supplier S-MCU outage (lead-time delay), weeks 28–43 (16 wk). fill_rate came out at 1 against 1 in the original run (weeks 30–45) (+0.0000 ± 0.0000, paired over 5 replications; baseline run a03c0de3-0000-4000-8000-000000000016). The difference is paired: both runs use the same random numbers, so it is the effect of the change alone. Why exploratory: this project has no Validated Model. I assumed the same setup as run a03c0de3, where this disruption ran in weeks 30–45, with the same planning agents — tell me if you meant something else."
  },
  {
-  "id": 82,
+  "id": 79,
   "topic": "Planning agents",
   "question": "What if the disruption at Kestrel lasted four weeks longer?",
-  "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
-  "headline": "The agents still deliver everything.",
+  "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do? Then ask question 78.",
+  "headline": "Four more weeks change nothing. The agents still deliver 100%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "Original run (weeks 28–43)",
-     "text": "100%",
-     "fill": 1
+     "value": 1,
+     "text": "100%"
     },
     {
      "label": "With the change",
+     "value": 1,
      "text": "100%",
-     "fill": 1,
      "tone": "main"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 100.0% ± 0.1 delivered",
   "live": true,
   "reply": "A completed run already answers this: run a05c0de5-0000-4000-8000-000000000024 (scenario \"What-if: supplier S-MCU outage (lead-time delay), weeks 28–47\", 5 replications, EXPLORATORY — not a validated result) simulated supplier S-MCU outage (lead-time delay), weeks 28–47 (20 wk). fill_rate came out at 1 against 1 in the original run (weeks 28–43) (+0.0000 ± 0.0000, paired over 5 replications; baseline run a04c0de4-0000-4000-8000-000000000020). The difference is paired: both runs use the same random numbers, so it is the effect of the change alone. Why exploratory: this project has no Validated Model. I assumed the same setup as run a04c0de4, where this disruption ran in weeks 28–43, with the same planning agents — tell me if you meant something else."
  },
  {
-  "id": 83,
+  "id": 80,
   "topic": "Planning agents",
   "question": "When would the deliveries stop?",
   "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
-  "headline": "They fall from week 34 and stop from week 38 to 45.",
+  "headline": "Without a response, they fall from week 34 and stop from week 38 to 45.",
   "visual": {
    "type": "line",
    "title": "Demand delivered each week",
@@ -2242,10 +2371,10 @@
       1,
       1,
       1,
-      0.9062000000000001,
-      0.5141560000000001,
+      0.9062,
+      0.5142,
       0.2,
-      0.050904000000000005,
+      0.0509,
       0,
       0,
       0,
@@ -2254,7 +2383,7 @@
       0,
       0,
       0,
-      0.997738,
+      0.9977,
       1,
       1,
       1,
@@ -2266,6 +2395,110 @@
    "band": [
     30,
     45
+   ],
+   "band_label": "Kestrel is disrupted"
+  },
+  "note": "Simulated: average of 5 runs, exploratory",
+  "live": false
+ },
+ {
+  "id": 81,
+  "topic": "Planning agents",
+  "question": "How much do the agents save?",
+  "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
+  "headline": "About €79,000 of sales.",
+  "visual": {
+   "type": "bars",
+   "title": "Lost sales",
+   "format": "eur",
+   "max": 79342.9129,
+   "rows": [
+    {
+     "label": "No response",
+     "value": 79342.9129,
+     "text": "€79,343",
+     "tone": "loss"
+    },
+    {
+     "label": "With the planning agents",
+     "value": 0,
+     "text": "€0",
+     "tone": "main"
+    }
+   ]
+  },
+  "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: 79.8% ± 0.5 delivered without a response, 99.9% ± 0.2 with the agents; €82,239 ± 2,386 of sales lost without a response, €585 ± 672 with the agents",
+  "live": false
+ },
+ {
+  "id": 82,
+  "topic": "Planning agents",
+  "question": "What does the response of the agents cost?",
+  "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
+  "headline": "About €6,500 more. It saves about €79,000 of sales.",
+  "visual": {
+   "type": "bars",
+   "title": "Kestrel disrupted for 16 weeks",
+   "format": "eur",
+   "max": 79342.9129,
+   "rows": [
+    {
+     "label": "Sales saved",
+     "value": 79342.9129,
+     "text": "€79,343",
+     "tone": "main"
+    },
+    {
+     "label": "Extra cost",
+     "value": 6524.2155,
+     "text": "€6,524"
+    }
+   ]
+  },
+  "note": "Simulated: average of 5 runs, exploratory",
+  "check": "With 30 runs: €6,467 ± 114 more, and €81,654 ± 2,646 of sales saved",
+  "live": false
+ },
+ {
+  "id": 83,
+  "topic": "Planning agents",
+  "question": "What do the agents spend the money on?",
+  "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
+  "headline": "Mostly on early order confirmation and extra stock.",
+  "visual": {
+   "type": "bars",
+   "title": "Extra cost of the response",
+   "format": "eur",
+   "max": 3126.010514,
+   "rows": [
+    {
+     "label": "Key customer confirms its orders early",
+     "value": 3126.0105,
+     "text": "€3,126",
+     "tone": "main"
+    },
+    {
+     "label": "Extra stock",
+     "value": 2194.0165,
+     "text": "€2,194",
+     "tone": "main"
+    },
+    {
+     "label": "Capacity reserved at Orrin",
+     "value": 725.4924,
+     "text": "€725"
+    },
+    {
+     "label": "Higher price of Orrin",
+     "value": 302.5118,
+     "text": "€303"
+    },
+    {
+     "label": "Overtime, expediting, and late orders",
+     "value": 176.1843,
+     "text": "€176"
+    }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
@@ -2274,23 +2507,25 @@
  {
   "id": 84,
   "topic": "Planning agents",
-  "question": "How much do the agents save?",
+  "question": "How long does it take to recover?",
   "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
-  "headline": "€79,343 of sales.",
+  "headline": "Without a response, 16 weeks. With the agents, the deliveries never fall.",
   "visual": {
    "type": "bars",
-   "title": "Lost sales",
+   "title": "Weeks from the start of the disruption",
+   "format": "weeks",
+   "max": 16,
    "rows": [
     {
      "label": "No response",
-     "text": "€79,343",
-     "fill": 1,
+     "value": 16,
+     "text": "16 weeks",
      "tone": "loss"
     },
     {
      "label": "With the planning agents",
-     "text": "€0",
-     "fill": 0,
+     "value": 0,
+     "text": "0 weeks",
      "tone": "main"
     }
    ]
@@ -2301,23 +2536,44 @@
  {
   "id": 85,
   "topic": "Planning agents",
-  "question": "What does the response of the agents cost?",
-  "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
-  "headline": "€6,524 more. It saves €79,343 of sales.",
+  "question": "How much more does a longer disruption cost?",
+  "headline": "From nothing for 4 weeks to about €159,000 for 26 weeks.",
   "visual": {
    "type": "bars",
-   "title": "Kestrel disrupted for 16 weeks",
+   "title": "Lost sales, Kestrel disrupted from week 30, no response",
+   "format": "eur",
+   "max": 158874.6784,
    "rows": [
     {
-     "label": "Sales saved",
-     "text": "€79,343",
-     "fill": 1,
-     "tone": "main"
+     "label": "4 weeks",
+     "value": 81.1181,
+     "text": "€81"
     },
     {
-     "label": "Extra cost",
-     "text": "€6,524",
-     "fill": 0.08222808139427411
+     "label": "8 weeks",
+     "value": 18483.6075,
+     "text": "€18,484"
+    },
+    {
+     "label": "12 weeks",
+     "value": 48087.3074,
+     "text": "€48,087"
+    },
+    {
+     "label": "16 weeks",
+     "value": 79342.9129,
+     "text": "€79,343"
+    },
+    {
+     "label": "20 weeks",
+     "value": 111151.1674,
+     "text": "€111,151"
+    },
+    {
+     "label": "26 weeks",
+     "value": 158874.6784,
+     "text": "€158,875",
+     "tone": "loss"
     }
    ]
   },
@@ -2327,154 +2583,86 @@
  {
   "id": 86,
   "topic": "Planning agents",
-  "question": "How long does it take to recover?",
-  "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
-  "headline": "16 weeks without a response, no time with the agents.",
+  "question": "Can the agents handle a longer disruption?",
+  "headline": "Yes. Even for 26 weeks, they deliver more than 99%.",
   "visual": {
    "type": "bars",
-   "title": "Weeks to recover",
+   "title": "Demand delivered, with the planning agents",
+   "format": "pct1",
+   "max": 1,
    "rows": [
     {
-     "label": "No response",
-     "text": "16 weeks",
-     "fill": 1,
-     "tone": "loss"
+     "label": "4 weeks",
+     "value": 1,
+     "text": "100.0%",
+     "tone": "main"
     },
     {
-     "label": "With the planning agents",
-     "text": "0 weeks",
-     "fill": 0,
+     "label": "8 weeks",
+     "value": 0.9991,
+     "text": "99.9%",
+     "tone": "main"
+    },
+    {
+     "label": "12 weeks",
+     "value": 0.9972,
+     "text": "99.7%",
+     "tone": "main"
+    },
+    {
+     "label": "16 weeks",
+     "value": 0.9986,
+     "text": "99.9%",
+     "tone": "main"
+    },
+    {
+     "label": "20 weeks",
+     "value": 0.9997,
+     "text": "100.0%",
+     "tone": "main"
+    },
+    {
+     "label": "26 weeks",
+     "value": 0.9997,
+     "text": "100.0%",
      "tone": "main"
     }
    ]
   },
-  "note": "Simulated: average of 5 runs, exploratory",
+  "note": "Simulated: average of 30 runs, exploratory",
   "live": false
  },
  {
   "id": 87,
-  "topic": "Planning agents",
-  "question": "How much more does a longer disruption cost?",
-  "headline": "From €81 for 4 weeks to €158,875 for 26 weeks.",
-  "visual": {
-   "type": "bars",
-   "title": "Lost sales, Kestrel disrupted, no response",
-   "rows": [
-    {
-     "label": "4 weeks",
-     "text": "€81",
-     "fill": 0.0005105791609898233
-    },
-    {
-     "label": "8 weeks",
-     "text": "€18,484",
-     "fill": 0.11634080198396171
-    },
-    {
-     "label": "12 weeks",
-     "text": "€48,087",
-     "fill": 0.3026744594184494
-    },
-    {
-     "label": "16 weeks",
-     "text": "€79,343",
-     "fill": 0.4994056554452166
-    },
-    {
-     "label": "20 weeks",
-     "text": "€111,151",
-     "fill": 0.6996153730687898
-    },
-    {
-     "label": "26 weeks",
-     "text": "€158,875",
-     "fill": 1,
-     "tone": "loss"
-    }
-   ]
-  },
-  "note": "Simulated: average of 5 runs, exploratory",
-  "live": false
- },
- {
-  "id": 88,
-  "topic": "Planning agents",
-  "question": "Can the agents handle a longer disruption?",
-  "headline": "Yes. They deliver all of the demand, even for 26 weeks.",
-  "visual": {
-   "type": "bars",
-   "title": "Demand delivered, with the planning agents",
-   "rows": [
-    {
-     "label": "4 weeks",
-     "text": "100%",
-     "fill": 1,
-     "tone": "main"
-    },
-    {
-     "label": "8 weeks",
-     "text": "100%",
-     "fill": 1,
-     "tone": "main"
-    },
-    {
-     "label": "12 weeks",
-     "text": "100%",
-     "fill": 1,
-     "tone": "main"
-    },
-    {
-     "label": "16 weeks",
-     "text": "100%",
-     "fill": 1,
-     "tone": "main"
-    },
-    {
-     "label": "20 weeks",
-     "text": "100%",
-     "fill": 1,
-     "tone": "main"
-    },
-    {
-     "label": "26 weeks",
-     "text": "100%",
-     "fill": 1,
-     "tone": "main"
-    }
-   ]
-  },
-  "note": "Simulated: average of 5 runs, exploratory",
-  "live": false
- },
- {
-  "id": 89,
   "topic": "How sensitive, how sure",
   "question": "How sensitive are we to the length of the Kestrel disruption from week 30?",
   "headline": "The loss is clear from 8 weeks on.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered, no response",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "2 weeks",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "4 weeks",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "8 weeks",
+     "value": 0.9545,
      "text": "95%",
-     "fill": 0.9545,
      "tone": "loss"
     },
     {
      "label": "12 weeks",
+     "value": 0.8814,
      "text": "88%",
-     "fill": 0.8814,
      "tone": "loss"
     }
    ]
@@ -2484,33 +2672,35 @@
   "reply": "Sensitivity of fill_rate to the disruption's duration (supplier S-MCU outage (lead-time delay), weeks 30–33 (4 wk); reference 2 wk, paired over 5 replications): 4 wk: +0.0000 ± 0.0000 (unresolved); 8 wk: -0.0453 ± 0.0247; 12 wk: -0.1184 ± 0.0213."
  },
  {
-  "id": 90,
+  "id": 88,
   "topic": "How sensitive, how sure",
   "question": "How sensitive are we to the length of the Neckar Label Print disruption from week 30?",
   "headline": "The loss is clear from 12 weeks on.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered, no response",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "2 weeks",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "4 weeks",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "8 weeks",
-     "text": "98%",
-     "fill": 0.981
+     "value": 0.981,
+     "text": "98%"
     },
     {
      "label": "12 weeks",
+     "value": 0.9079,
      "text": "91%",
-     "fill": 0.9079,
      "tone": "loss"
     }
    ]
@@ -2520,33 +2710,35 @@
   "reply": "Sensitivity of fill_rate to the disruption's duration (supplier S-PRINT outage (lead-time delay), weeks 30–33 (4 wk); reference 2 wk, paired over 5 replications): 4 wk: +0.0000 ± 0.0000 (unresolved); 8 wk: -0.0188 ± 0.0254 (unresolved); 12 wk: -0.0919 ± 0.0216."
  },
  {
-  "id": 91,
+  "id": 89,
   "topic": "How sensitive, how sure",
   "question": "How sensitive are we to the length of the Lumora Circuit Works disruption from week 30?",
   "headline": "The loss is clear from 12 weeks on.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered, no response",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "2 weeks",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "4 weeks",
-     "text": "99%",
-     "fill": 0.9906
+     "value": 0.9906,
+     "text": "99%"
     },
     {
      "label": "8 weeks",
-     "text": "94%",
-     "fill": 0.9448
+     "value": 0.9448,
+     "text": "94%"
     },
     {
      "label": "12 weeks",
+     "value": 0.876,
      "text": "88%",
-     "fill": 0.876,
      "tone": "loss"
     }
    ]
@@ -2556,61 +2748,187 @@
   "reply": "Sensitivity of fill_rate to the disruption's duration (supplier S-PCB outage (lead-time delay), weeks 30–33 (4 wk); reference 2 wk, paired over 5 replications): 4 wk: -0.0092 ± 0.0168 (unresolved); 8 wk: -0.0550 ± 0.0639 (unresolved); 12 wk: -0.1238 ± 0.0747."
  },
  {
-  "id": 92,
+  "id": 90,
   "topic": "How sensitive, how sure",
-  "question": "How sensitive are we to the start of the Kestrel disruption for 12 weeks?",
-  "headline": "A start in week 14 is the worst.",
+  "question": "How sensitive are we to the start of the Kestrel disruption for 12 weeks, at weeks 28, 30 and 32?",
+  "headline": "The start matters. A start in week 32 is clearly worse than in week 28.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered, no response",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
-     "label": "Start in week 6",
-     "text": "92%",
-     "fill": 0.9223
+     "label": "Start in week 28",
+     "value": 0.9135,
+     "text": "91%"
     },
     {
-     "label": "Start in week 10",
-     "text": "92%",
-     "fill": 0.9223
-    },
-    {
-     "label": "Start in week 14",
-     "text": "85%",
-     "fill": 0.8535,
+     "label": "Start in week 30",
+     "value": 0.8814,
+     "text": "88%",
      "tone": "loss"
     },
     {
-     "label": "Start in week 18",
-     "text": "92%",
-     "fill": 0.9169
+     "label": "Start in week 32",
+     "value": 0.8418,
+     "text": "84%",
+     "tone": "loss"
     }
    ]
   },
   "note": "Simulated: average of 5 runs, exploratory",
   "live": true,
-  "reply": "Sensitivity of fill_rate to the disruption's start week (supplier S-MCU outage (lead-time delay), weeks 14–25 (12 wk); reference start wk 6, paired over 5 replications): start wk 10: +0.0000 ± 0.0000 (unresolved); start wk 14: -0.0688 ± 0.0172; start wk 18: -0.0054 ± 0.0381 (unresolved)."
+  "reply": "Sensitivity of fill_rate to the disruption's start week (supplier S-MCU outage (lead-time delay), weeks 28–39 (12 wk); reference start wk 28, paired over 5 replications): start wk 30: -0.0321 ± 0.0121; start wk 32: -0.0717 ± 0.0123."
+ },
+ {
+  "id": 91,
+  "topic": "How sensitive, how sure",
+  "question": "When is the worst time to lose Kestrel?",
+  "headline": "When the stock is low. The loss is then almost twice as high.",
+  "visual": {
+   "type": "columns",
+   "title": "Lost sales by the start week of a 12-week disruption, no response",
+   "format": "eur",
+   "max": 62657,
+   "rows": [
+    {
+     "label": "26",
+     "value": 40465,
+     "text": "€40,465"
+    },
+    {
+     "label": "27",
+     "value": 32984,
+     "text": "€32,984",
+     "tone": "main"
+    },
+    {
+     "label": "28",
+     "value": 35578,
+     "text": "€35,578"
+    },
+    {
+     "label": "29",
+     "value": 42340,
+     "text": "€42,340"
+    },
+    {
+     "label": "30",
+     "value": 50137,
+     "text": "€50,137"
+    },
+    {
+     "label": "31",
+     "value": 57902,
+     "text": "€57,902"
+    },
+    {
+     "label": "32",
+     "value": 62657,
+     "text": "€62,657",
+     "tone": "loss"
+    },
+    {
+     "label": "33",
+     "value": 61380,
+     "text": "€61,380"
+    },
+    {
+     "label": "34",
+     "value": 50636,
+     "text": "€50,636"
+    },
+    {
+     "label": "35",
+     "value": 39787,
+     "text": "€39,787"
+    },
+    {
+     "label": "36",
+     "value": 35869,
+     "text": "€35,869"
+    },
+    {
+     "label": "37",
+     "value": 38831,
+     "text": "€38,831"
+    },
+    {
+     "label": "38",
+     "value": 46100,
+     "text": "€46,100"
+    },
+    {
+     "label": "39",
+     "value": 53719,
+     "text": "€53,719"
+    },
+    {
+     "label": "40",
+     "value": 58394,
+     "text": "€58,394"
+    },
+    {
+     "label": "41",
+     "value": 60241,
+     "text": "€60,241"
+    }
+   ]
+  },
+  "note": "Simulated: disruptions that start in each of the weeks 26 to 41, 10 runs each, exploratory",
+  "live": false
+ },
+ {
+  "id": 92,
+  "topic": "How sensitive, how sure",
+  "question": "How long can we deliver without Kestrel?",
+  "headline": "Four to seven weeks. It depends on the stock in that week.",
+  "visual": {
+   "type": "bars",
+   "title": "Weeks until the deliveries fall, no response",
+   "format": "weeks1",
+   "max": 7.3,
+   "rows": [
+    {
+     "label": "Longest, for a start in week 27",
+     "value": 7.3,
+     "text": "7.3 weeks",
+     "tone": "main"
+    },
+    {
+     "label": "Shortest, for a start in week 32",
+     "value": 3.5,
+     "text": "3.5 weeks",
+     "tone": "loss"
+    }
+   ]
+  },
+  "note": "Simulated: disruptions that start in each of the weeks 26 to 41, 10 runs each, exploratory",
+  "live": false
  },
  {
   "id": 93,
   "topic": "How sensitive, how sure",
   "question": "Compare the last two runs",
   "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
-  "headline": "With the agents, all of the demand is delivered.",
+  "headline": "With the agents, we deliver 100% instead of 80%.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "With the planning agents",
+     "value": 1,
      "text": "100%",
-     "fill": 1,
      "tone": "main"
     },
     {
      "label": "No response",
+     "value": 0.8043,
      "text": "80%",
-     "fill": 0.8042882,
      "tone": "loss"
     }
    ]
@@ -2624,20 +2942,22 @@
   "topic": "How sensitive, how sure",
   "question": "Is the difference real?",
   "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
-  "headline": "There is no real difference to a time without disruption.",
+  "headline": "No. With the agents, we deliver as much as without a disruption.",
   "visual": {
    "type": "bars",
    "title": "Demand delivered",
+   "format": "pct",
+   "max": 1,
    "rows": [
     {
      "label": "No disruption",
-     "text": "100%",
-     "fill": 0.9998
+     "value": 0.9998,
+     "text": "100%"
     },
     {
      "label": "Disruption, with the agents",
+     "value": 1,
      "text": "100%",
-     "fill": 1,
      "tone": "main"
     }
    ]
@@ -2692,7 +3012,8 @@
    "band": [
     30,
     45
-   ]
+   ],
+   "band_label": "Kestrel is disrupted"
   },
   "note": "Simulated: average of 5 runs, exploratory",
   "live": true,
@@ -2703,7 +3024,7 @@
   "topic": "How sensitive, how sure",
   "question": "Which runs were exploratory?",
   "ask_first": "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
-  "headline": "All three. This project has no validated model yet.",
+  "headline": "All four. This project has no validated model yet.",
   "visual": {
    "type": "table",
    "columns": [
@@ -2722,12 +3043,16 @@
     [
      "Planning agents",
      "Exploratory"
+    ],
+    [
+     "Planning agents, one run with all messages",
+     "Exploratory"
     ]
    ]
   },
   "note": "From the record of each run",
   "live": true,
-  "reply": "Of your 3 most recent finished runs, 0 followed a Validated Model and 3 were exploratory. Only a run that followed a model is a validated result. Source: each run's own record."
+  "reply": "Of your 4 most recent finished runs, 0 followed a Validated Model and 4 were exploratory. Only a run that followed a model is a validated result. Source: each run's own record."
  },
  {
   "id": 97,

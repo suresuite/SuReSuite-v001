@@ -65,18 +65,20 @@ async function result(job: Row): Promise<Row | null> {
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canon(job))), key = [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
   jobs.set(key, job); try { return JSON.parse(Deno.readTextFileSync(`${TMP}run-${key}.json`)); } catch { return null; }
 }
+const COSTS = ["ss_holding", "backup_premium", "multi_sourcing_premium", "expediting", "overtime", "backorder_penalty", "monitoring"];
 let clock = 1000;
-/** Approve the card, and give every arm its finished run of the engine. */
-async function finish(f: Flow, t: Record<string, Row[]>, extra: Record<string, unknown>, inspect: boolean) {
+/** Approve the card, and give every arm its finished run of the engine. The messages of the agents come from a run with
+ * one replication. It is older than the study, as when the user prepares it before a demo. */
+async function finish(f: Flow, t: Record<string, Row[]>, extra: Record<string, unknown>) {
   const card = f.cards.at(-1)!.payload as Row, arms: Row[] = card.arms ?? [{ label: null, ...card.new_scenario }], done: [Row, Row][] = []; let missing = false, one: Row | null = null;
   const job = (a: Row, reps: number) => ({ schedule: a.disruption_schedule, recovery: a.recovery_overrides, horizon: card.new_scenario.horizon_days, reps });
   for (const a of arms) { const r = await result(job(a, card.replications)); if (r) done.push([a, r]); else missing = true; }
-  const team = arms.find((a) => a.label === "Planning agents"); if (team && inspect) { one = await result(job(team, 1)); if (!one) missing = true; }
+  const team = arms.find((a) => a.label === "Planning agents"); if (team) { one = await result(job(team, 1)); if (!one) missing = true; }
   if (missing) return null;
   const ap = await f.approve(); if (!ap.ok) throw new Error(`approve: ${ap.error}`); f.startArms();
   for (const [a, r] of done) { const label = a.label ?? [...ap.runs.keys()][0], id = ap.runs.get(label)!; if (t.simulation_runs.find((x) => x.id === id)!.status !== "done") f.completeArm(label, { reps: r.reps.map((x: Row) => x.kpis) as never }); t.simulation_runs.find((x) => x.id === id)!.created_at = ++clock; for (const x of t.run_replications.filter((x) => x.run_id === id)) x.time_series = { fill_rate: r.reps[x.rep_index - 1].fill }; }
-  if (team && inspect) { const src = t.simulation_runs.find((r) => r.id === ap.runs.get("Planning agents"))!; t.simulation_runs.push({ ...src, id: "b7c0de01-0000-4000-8000-" + String(++clock).padStart(12, "0"), rep_count_target: 1, rep_count_done: 1, aggregate_kpis: one!.kpis, created_at: ++clock }); extra.run_decision_trace = one!.trace; }
-  last = Object.fromEntries(done.map(([a, r]) => [a.label ?? "run", { fill_rate: r.kpis.fill_rate, lost_sales: r.kpis.lost_sales_value, extra_cost: r.kpis.cost_of_resilience, recovery_weeks: r.kpis.ttr_weeks, weekly: r.reps[0].fill.map((_: number, w: number) => r.reps.reduce((n: number, x: Row) => n + (x.fill[w] ?? 1), 0) / r.reps.length) }]));
+  if (team) { const src = t.simulation_runs.find((r) => r.id === ap.runs.get("Planning agents"))!; t.simulation_runs.push({ ...src, id: "b7c0de01-0000-4000-8000-" + String(++clock).padStart(12, "0"), rep_count_target: 1, rep_count_done: 1, aggregate_kpis: one!.kpis, created_at: 0 }); extra.run_decision_trace = one!.trace; }
+  last = Object.fromEntries(done.map(([a, r]) => [a.label ?? "run", { fill_rate: r.kpis.fill_rate, lost_sales: r.kpis.lost_sales_value, extra_cost: r.kpis.cost_of_resilience, recovery_weeks: r.kpis.ttr_weeks, costs: Object.fromEntries(COSTS.map((k) => [k, r.reps.reduce((n: number, x: Row) => n + (x.kpis[`cost_${k}`] ?? 0), 0) / r.reps.length])), weekly: r.reps[0].fill.map((_: number, w: number) => r.reps.reduce((n: number, x: Row) => n + (x.fill[w] ?? 1), 0) / r.reps.length) }]));
   return await f.resume();
 }
 /** The runs of the last answer, for the pictures. */
@@ -88,14 +90,14 @@ await withEnv(FLOW_ENV, async () => {
     const { f, t, extra } = await start(`t${i}`);
     for (const q of th.ask) {
       const n = f.cards.length; last = {}; let r = await ask(f, q); const drafted = f.cards.length > n;
-      if (drafted) { const done = await finish(f, t, extra, th.inspect !== false); if (!done) break; r = done; }
-      out.push({ thread: i, topic: th.topic, question: q, skill: r.skill, outcome: r.outcome, simulated: drafted, reply: r.reply, parts: r.parts, arms: last });
+      if (drafted) { const done = await finish(f, t, extra); if (!done) break; r = done; }
+      out.push({ thread: i, topic: th.topic, ...(th.path ? { path: th.path } : {}), question: q, skill: r.skill, outcome: r.outcome, simulated: drafted, reply: r.reply, parts: r.parts, arms: last });
       dump.push(`### [${i}] ${q}\n[${r.skill} / ${r.outcome}${drafted ? " / simulated" : ""}] ${r.reply}\n  parts: ${r.parts.map((p) => p.kind).join(",")}  ${JSON.stringify(r.parts.find((p) => p.kind === "short")?.data ?? "")}`);
     }
     f.close();
   }
   Deno.mkdirSync(TMP, { recursive: true });
   Deno.writeTextFileSync(TMP + "jobs.json", JSON.stringify([...jobs.values()])); Deno.writeTextFileSync(TMP + "asked.json", JSON.stringify(out)); Deno.writeTextFileSync(TMP + "asked.txt", dump.join("\n\n"));
-  if (Deno.args[0] === "write") { const cards = build(out as never, { demo, tower, stress, critical, metrics }); Deno.writeTextFileSync(new URL("answers.json", HERE), JSON.stringify(cards, null, 1) + "\n"); console.log(`${cards.length} cards`); }
+  if (Deno.args[0] === "write") { const cards = build(out as never, { demo, tower, stress, critical, metrics, runs: json("runs.json", HERE), cover: json("scripts/control_tower_project/platform.json").policy.defaults.inventory.coverage_weeks }); Deno.writeTextFileSync(new URL("answers.json", HERE), JSON.stringify(cards, null, 1) + "\n"); console.log(`${cards.length} cards`); }
   console.log(`${out.length} answered, ${jobs.size} runs needed`);
 });

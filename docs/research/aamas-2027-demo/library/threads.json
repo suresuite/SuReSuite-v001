@@ -54,7 +54,6 @@
  },
  {
   "topic": "Evidence",
-  "inspect": false,
   "ask": [
    "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
    "Is the difference real?",
@@ -228,7 +227,46 @@
  {
   "topic": "Sensitivity",
   "ask": [
-   "How sensitive are we to the start of the Kestrel disruption for 12 weeks?"
+   "How sensitive are we to the start of the Kestrel disruption for 12 weeks, at weeks 28, 30 and 32?"
+  ]
+ },
+ {
+  "topic": "Demo path",
+  "path": "Respond to a disruption",
+  "ask": [
+   "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
+   "What did the agents do?",
+   "Why did they refuse more?"
+  ]
+ },
+ {
+  "topic": "Demo path",
+  "path": "Find the risk",
+  "ask": [
+   "Describe my supply chain network.",
+   "How many suppliers per material do we have?",
+   "Which supplier is most critical?",
+   "What did the stress test show?",
+   "I have €5,000 for resilience. Where should I invest?"
+  ]
+ },
+ {
+  "topic": "Demo path",
+  "path": "Test a longer disruption",
+  "ask": [
+   "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
+   "What if the disruption at Kestrel started two weeks earlier?",
+   "What if the disruption at Kestrel lasted four weeks longer?"
+  ]
+ },
+ {
+  "topic": "Demo path",
+  "path": "Show why we can trust it",
+  "ask": [
+   "Kestrel is disrupted for 16 weeks from week 30. What should we do?",
+   "Why did procurement order from Orrin?",
+   "Why did financial control refuse in week 31?",
+   "Is the difference real?"
   ]
  }
 ]
