@@ -73,11 +73,11 @@ Supply chains face frequent and often unexpected disruptions~\cite{ivanov2020via
 
 MAS have long been proposed for supply chain planning, and recent work revisits agent-based supply chain automation~\cite{xu2021bots}. Agents negotiate supply and procurement in SCML and in recent demonstrations~\cite{mohammad2019scml,mohammad2026procurement}. Digital twins let planners test decisions in simulation before execution~\cite{ivanov2021twin}. To our knowledge, however, no platform lets planners apply such agents to their own supply chain. Planners also need a clear problem-solving path under pressure, a trusted data baseline, and strong data governance, because supply chain data are sensitive.
 
-SuReSuite closes this gap with three contributions. First, it provides a MAS in which seven planning agents work with supplier and customer agents before, during, and after a disruption. Planners can explore emergent behavior, save time on repetitive tasks, and collaborate across departments. Second, it combines weekly planning with a digital shadow: the planning lead tests alternative plans in simulation and executes the best one. Third, it controls the use of LLMs~\cite{park2023generative,yao2023react,wang2024survey,guo2024llmmas}. Planning parameters proposed by an LLM take effect only after a simulation check, and the LLM assistant explains results only from the agents' records. Every LLM contribution can be traced and audited, and planners stay in control.
+SuReSuite closes this gap with three contributions. First, it provides a MAS in which seven planning agents work with supplier and customer agents before, during, and after a disruption. Second, it combines weekly planning with a digital shadow: the planning lead tests alternative plans in simulation and executes the best one. Third, it controls the use of LLMs~\cite{park2023generative,yao2023react,wang2024survey,guo2024llmmas}. Planning parameters proposed by an LLM take effect only after a simulation check, and the LLM assistant explains results only from the agents' records. Every LLM contribution can be traced and audited, and planners stay in control.
 
 % Table 1 stands here so that LaTeX prints it on page 2.
 \begin{table*}[t]
-  \caption{The three use cases of SuReSuite and their results compared with traditional planning.}
+  \caption{The three use cases of SuReSuite: the planning problem, what the agents do, traditional planning, and the result compared with it.}
   \label{tab:cases}
   \footnotesize
   \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.10\textwidth}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}@{}}
@@ -114,16 +114,15 @@ SuReSuite closes this gap with three contributions. First, it provides a MAS in 
   \end{tabular}
 \end{table*}
 
+\section{System Architecture}
+SuReSuite is a collaborative web platform with four layers (Fig.~\ref{fig:arch}): data and governance, simulation engine, multi-agent system, and LLM advisors.
+
 \begin{figure}[H]
   \centering
   \resizebox{\columnwidth}{!}{\input{figures/fig-architecture}}
   \caption{Architecture of SuReSuite.}
   \label{fig:arch}
 \end{figure}
-
-\section{System Architecture}
-
-SuReSuite is a collaborative web platform with four layers (Fig.~\ref{fig:arch}): data and governance, simulation engine, multi-agent system, and LLM advisors.
 
 \paragraph{Data and governance.} This layer stores versioned supply chain data, uploaded by users or, for product data, imported from an ERP system. Role-based access control (user, data owner, modeler) governs who reads and changes which data. An audit log records the changes.
 
@@ -163,7 +162,7 @@ This work is part of euroFMX, funded by the European Union under grant agreement
 \appendix
 \section*{Demonstration Setup}
 
-\textbf{\textit{Demonstration plan.}} We plan to introduce SuReSuite and perform the live demonstration during the event. Visitors are able to try the platform themselves, live at \demourl, and explore how the agents work and interact. They can use two user interfaces:
+\textbf{\textit{Demonstration plan.}} We will introduce SuReSuite and demonstrate it live. Visitors can try the platform themselves at \demourl\ and explore how the agents work and interact. They can use two user interfaces:
 \begin{enumerate}
   \item The \textbf{Control Tower page} (Fig.~\ref{fig:ct}) is the structured view. Visitors select a use case (Table~\ref{tab:cases}) and define the scenario. They can open any agent to see its rules and settings, and change the settings to explore how the agents' decisions change.
   \item The \textbf{Project Intelligence page} (Fig.~\ref{fig:pi}) is the unstructured view. Visitors question the LLM assistant about a run in their own words. They ask why the agents acted and what would happen in another scenario. The LLM assistant answers from the decision trace and cites the records it used. For a what-if question, it proposes a new simulation run, and visitors compare both results.
