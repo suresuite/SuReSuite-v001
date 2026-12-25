@@ -201,7 +201,7 @@ export function AdminLayout({
           className="mb-5 flex h-auto max-w-full items-stretch gap-0.5 overflow-x-auto rounded-sm
                      border border-[--hair-border] bg-white p-[3px]
                      [scrollbar-width:none] [&::-webkit-scrollbar]:hidden
-                     md:inline-flex md:overflow-visible"
+                     md:inline-flex md:flex-wrap md:overflow-visible"
         >
           {ADMIN_NAV.map((item) => {
             const Icon = item.icon;
