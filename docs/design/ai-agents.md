@@ -5161,3 +5161,76 @@ chat. Eight changes, all chosen by the owner:
 
 The floating panel and the phone thread share items 1 and 3; items 4 and 7 are on the
 desktop thread only.
+
+### 33.1 Two stops, two answers *(added 2026-12-25)*
+
+The owner's live thread met two stops for one question, how to run (section 27, drift) and
+how long (the horizon), and looped: each answer was joined to the question without the one
+before it, so the other stop came back.
+
+- **Every answer is kept.** `joinAnswers` (`modelContext.ts`) joins the question with all
+  the answers its stops were given, in `resolveRoutedUtterance` and in `matchSkill`. The
+  mode said last is the choice.
+- **An earlier start is an answer.** "Start at week 47" is read as the start week. The stop
+  offers it only when a start fits between the model's warm-up and its last week.
+- **The tool's own default never causes the horizon question** when a start fits: with no
+  week named, a default past the model's end moves to the latest start that ends inside it,
+  and the reply says so.
+- **The choices are buttons** (`offeredChoices`, `_shared/nextSteps.ts`): a message that asks
+  how to run shows its own choices in place of the usual next steps.
+
+`eval/two_stops_test.ts` walks the thread turn by turn.
+
+## 34. Replay of a saved conversation *(added 2026-12-25)*
+
+For a video or a talk the owner wants the same conversation again without waiting and
+without cost. An answer cache was refused: it could show an old answer as a new one. A
+replay shows a conversation that took place, and says so.
+
+- **What plays.** The thread's own stored messages (`src/lib/chat/replay.ts`), as they stood
+  when Replay was pressed. A question types itself, is sent, and its stored answer appears.
+  A failed question is left out.
+- **The label.** "Recorded <date> · waiting time shortened" stands where the composer
+  would be, from the first frame to the last. There is no way to hide it.
+- **Nothing happens.** No model is asked and no run is started. The plan is the snapshot its
+  message carries (`REPLAY_PARTS`): the connected plan card can post a paid resume turn. A
+  proposal card is its row **as it stands now**, read only, so a card approved since shows
+  as applied. A reply button replays the choice made then; any other does nothing.
+- **Keys.** Right arrow, Page Down or Space: next, or finish the current step at once. Left
+  arrow or Page Up: back. Escape: leave.
+
+Desktop only. `src/components/chat/__tests__/chatReplay.test.tsx` holds these rules.
+
+## 35. Two questions of the demo paper (WP CT39)
+
+Both are printed as examples in the paper, and both were answered wrongly.
+
+**"What if the disruption at X started two weeks earlier?"** was read as a
+two-week disruption. `shift.ts` now reads earlier / later / sooner / longer /
+shorter as a MOVE of a disruption that has already been run:
+
+- The original is the newest finished run that disrupts X. A run that is itself
+  the moved copy of an older one is passed over, so the question asked again,
+  or resumed when its run finishes, still means the same original.
+- Only that disruption moves. Its size, the other disruptions, the policy
+  version, the response and the agents' settings stay the original's; a warning
+  the agents get about it moves by the same weeks, so their notice is unchanged.
+- The result is measured against the original run, not against "no disruption",
+  and the answer says so. It is paired only when both runs share the seed and
+  the policy version.
+- With no such run the answer says so and asks for the weeks.
+
+**"Why did financial control refuse the extra microcontrollers in week 24?"**
+matched no skill. The `refusal` skill reads the refusals of that week from the
+run's recorded messages and gives the recorded reason with its refs. The agents'
+names are those of the Control Tower (`TOWER_NAMES`, mirrored and tested).
+
+- A refusal records the engine's row number of the material, not its id
+  (`FinanceAgent.review`). The skill names the material only when the
+  supply agent's messages of the same week name exactly one; otherwise it says
+  the records do not name it. Writing the id in the engine is the clean cure
+  and needs an engine version.
+- The trace holds the reason and not the refused amount, so no amount is stated.
+
+Tests: `eval/paper_questions_test.ts`, the second question over the recorded run
+`docs/research/control-tower-trace.json`.

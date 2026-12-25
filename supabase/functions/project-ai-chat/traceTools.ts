@@ -420,6 +420,18 @@ async function getAgentConversation(args: Record<string, unknown>, ctx: ToolCont
   }
 }
 
+/** A run's coordinating-agent records, in recorded order; [] when it has none
+ * or they cannot be read. The caller has checked that the run is this
+ * project's; the RPC checks the reader. */
+export async function readConversation(ctx: ToolContext, runId: string): Promise<ConversationRow[]> {
+  try {
+    const { data, error } = await (ctx.supabase as unknown as Db).rpc("run_decision_trace", { p_user_id: ctx.userId, p_run_id: runId });
+    return error ? [] : conversationRows(normalizeTrace(data));
+  } catch {
+    return [];
+  }
+}
+
 /** Has this finished run a trace with a coordinating-agent record in the
  * asked week (any week when null)? The explain skill asks before it calls the
  * tool, so it can say the true reason when there is nothing to read. Never

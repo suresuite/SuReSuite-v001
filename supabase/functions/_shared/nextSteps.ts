@@ -56,3 +56,21 @@ export function nextStepsAfter(tools: ReadonlyArray<{ name: string; ok?: boolean
   }
   return out;
 }
+
+/** A choice a stop offers, in the words the server's own stops use. */
+const OFFERED = /"((?:run (?:it )?as (?:validated|exploratory))|extend the horizon|start at week \d{1,3})"/gi;
+
+/**
+ * The choices an assistant message asks the user to make ("run as
+ * validated", "extend the horizon"), as buttons that send exactly those
+ * words. Empty when the message asks for none. eval/next_steps_test.ts holds
+ * that every phrase here is one the answer parser reads.
+ */
+export function offeredChoices(reply: string): NextStep[] {
+  const out: NextStep[] = [];
+  for (const m of String(reply ?? "").matchAll(OFFERED)) {
+    const send = m[1].toLowerCase();
+    if (!out.some((o) => o.send === send)) out.push({ label: send.charAt(0).toUpperCase() + send.slice(1), send });
+  }
+  return out.slice(0, MAX_NEXT_STEPS);
+}

@@ -30,7 +30,7 @@ import {
 } from "../../_shared/decisionBrief.ts";
 import { personaLens, resolveAgent } from "../agents.ts";
 import { REPLICATIONS_MAX } from "../experimentTools.ts";
-import { describeEvents, exploratoryWhy, type KpiRow as WhatIfKpiRow, type WhatIfOutcome } from "../whatIf.ts";
+import { baselineWords, describeEvents, exploratoryWhy, type KpiRow as WhatIfKpiRow, type WhatIfOutcome } from "../whatIf.ts";
 import { fmt, intervalText, LOWER_IS_BETTER, orderKpis, signed } from "./common.ts";
 import type { RuleResult, RuleVerdict } from "./decisionRule.ts";
 import { explainSkill } from "./explain.ts";
@@ -516,9 +516,9 @@ export function whatIfKpi(hit: WhatIfHit, asked: KpiHit | null, personaId?: stri
 
 /** One sentence on a KPI row of a hit - the reply's own lead, for the KPI the
  * question asked about when that is not the run's first one. */
-export function whatIfKpiSentence(label: string, row: WhatIfKpiRow): string {
+export function whatIfKpiSentence(label: string, row: WhatIfKpiRow, hit: { originalWeeks?: string } = {}): string {
   const against = row.baseline !== null
-    ? ` against ${fmt(row.baseline)} with no disruption` +
+    ? ` against ${fmt(row.baseline)} ${baselineWords(hit)}` +
       (row.delta ? ` (${intervalText(row.delta)}, paired over ${row.delta.n} replications)` : ` (${signed(row.value - row.baseline)}, descriptive)`)
     : "";
   return `On ${label}: ${fmt(row.value)}${against}.`;
@@ -537,11 +537,13 @@ export function buildWhatIfBrief(hit: WhatIfHit, asked: KpiHit | null, o: WhatIf
     ? { mean: row.delta.mean, ci: row.delta.ci, n: row.delta.n, paired: true, why: "" }
     : { mean: row.value - row.baseline, ci: 0, n: hit.reps, paired: false, why: "the two runs are not paired" };
   const what = describeEvents(hit.events);
+  // The run a "two weeks earlier" question moved, or a run with no disruption.
+  const baseLabel = hit.originalWeeks ? `Original run (${hit.originalWeeks})` : "Baseline (no disruption)";
 
   const arms: BriefArm[] = [];
   if (row.baseline !== null) {
     arms.push({
-      label: "Baseline (no disruption)", role: "baseline", state: "done", value: figure(row.baseline, hit.baselineRunId),
+      label: baseLabel, role: "baseline", state: "done", value: figure(row.baseline, hit.baselineRunId),
       delta: null, stated_cost: null, verdict: "baseline", verdict_text: VERDICT_TEXT.baseline, meets_target: null, recommended: false,
     });
   }
@@ -551,11 +553,11 @@ export function buildWhatIfBrief(hit: WhatIfHit, asked: KpiHit | null, o: WhatIf
     verdict: "reference", verdict_text: VERDICT_TEXT.reference, meets_target: null, recommended: false,
   });
   const figures: DecisionBriefData["figures"] = [];
-  if (row.baseline !== null) figures.push({ label: "Baseline", ...figure(row.baseline, hit.baselineRunId) });
+  if (row.baseline !== null) figures.push({ label: hit.originalWeeks ? "Original run" : "Baseline", ...figure(row.baseline, hit.baselineRunId) });
   figures.push({ label: "With the disruption", ...figure(row.value, hit.runId) });
 
   const runs = [
-    ...(hit.baselineRunId ? [{ id: hit.baselineRunId, label: "Baseline (no disruption)" }] : []),
+    ...(hit.baselineRunId ? [{ id: hit.baselineRunId, label: baseLabel }] : []),
     { id: hit.runId, label: "With the disruption" },
   ];
   const next: BriefAction[] = [
@@ -575,7 +577,7 @@ export function buildWhatIfBrief(hit: WhatIfHit, asked: KpiHit | null, o: WhatIf
     { id: "model", label: mode === "model" ? "Validated Model found" : "No Validated Model followed", detail: mode === "model" ? trustText : hit.modeWhy ?? null, status: "done" },
     { id: "cache", label: "Finished run reused", detail: `run ${hit.runId.slice(0, 8)}, ${hit.reps} replications — nothing was run`, status: "done" },
     row.baseline !== null
-      ? { id: "compare", label: `Compared on ${choice.label} against the baseline`, detail: impact?.paired ? `paired 95% interval over ${impact.n} replications` : "descriptive — the two runs are not paired", status: "done" }
+      ? { id: "compare", label: `Compared on ${choice.label} against the ${hit.originalWeeks ? "original run" : "baseline"}`, detail: impact?.paired ? `paired 95% interval over ${impact.n} replications` : "descriptive — the two runs are not paired", status: "done" }
       : { id: "compare", label: "No baseline to compare against", detail: null, status: "skipped" },
   ];
   const assumptions = [
@@ -585,7 +587,9 @@ export function buildWhatIfBrief(hit: WhatIfHit, asked: KpiHit | null, o: WhatIf
     ...choice.notes,
     ...(row.baseline === null ? ["No baseline run exists, so the impact against no disruption is not stated."] : []),
     ...(impact && !impact.paired ? ["The difference is descriptive, not paired: the two runs do not share their random numbers."] : []),
-    "No response strategy was compared: this is the impact of the disruption alone.",
+    hit.originalWeeks
+      ? "Only the timing of the disruption was changed; the response is the original run's."
+      : "No response strategy was compared: this is the impact of the disruption alone.",
     ...(o.assumptions ?? []),
   ];
   return {
@@ -603,8 +607,8 @@ export function buildWhatIfBrief(hit: WhatIfHit, asked: KpiHit | null, o: WhatIf
     reason: row.baseline === null
       ? "No baseline run exists to compare against yet, so the impact is not stated."
       : impact?.paired
-      ? `Against ${fmt(row.baseline)} with no disruption: ${intervalText(impact)} (paired over ${impact.n} replications, 95%).`
-      : `Against ${fmt(row.baseline)} with no disruption: ${signed(row.value - row.baseline)}, a descriptive difference — the two runs are not paired.`,
+      ? `Against ${fmt(row.baseline)} ${baselineWords(hit)}: ${intervalText(impact)} (paired over ${impact.n} replications, 95%).`
+      : `Against ${fmt(row.baseline)} ${baselineWords(hit)}: ${signed(row.value - row.baseline)}, a descriptive difference — the two runs are not paired.`,
     rule: "",
     interpretation: null,
     figures,

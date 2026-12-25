@@ -210,7 +210,7 @@ export function whatIfHitAnswer(
   // prose on screen and must not hold a number the prose lacks.
   const lead = whatIfKpi(wi.outcome, asked, args.personaId);
   const extra = lead && lead.choice.key !== wi.outcome.kpis[0]?.kpi
-    ? ` ${whatIfKpiSentence(lead.choice.label, lead.row)}${lead.choice.notes.length ? ` ${lead.choice.notes.join(" ")}` : ""}`
+    ? ` ${whatIfKpiSentence(lead.choice.label, lead.row, wi.outcome)}${lead.choice.notes.length ? ` ${lead.choice.notes.join(" ")}` : ""}`
     : "";
   return { parts: part ? [part] : wi.parts, extra };
 }
