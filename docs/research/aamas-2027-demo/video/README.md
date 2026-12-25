@@ -13,6 +13,7 @@ preview of the whole video. They are not in the repository.
 
 | Change | Edit | Then run |
 |---|---|---|
+| The video with a voice: opening with the architecture, introduction, use cases 1 to 3 | `short-platform.md`, `short-intro.md`, `short-uc1.md` to `short-uc3.md` | `make_video.sh platform`, `intro`, `short`, `short2`, `short3`, then `join` |
 | Words in the introduction, technology, Project Intelligence, closing | `slides.json` | `make_video.sh deck` |
 | Words the presenter says in a use case | `voice` in `storyboard.mjs` | `make_video.sh deck` (no new filming) |
 | Caption, highlight, or order on screen | `cap`, `run` in `storyboard.mjs` | `make_video.sh uc1` (or `uc2`, `uc3`) |
@@ -20,8 +21,8 @@ preview of the whole video. They are not in the repository.
 | The 50-second clip with a voice: text, title, subtitle | `short-uc1.md` | `make_video.sh short` |
 | Its screens: which part of the real UI, where the camera looks, what is clicked | `film-short.mjs` | `make_video.sh short` |
 | Its voice | `VOICE=am_michael make_video.sh short` | – |
-| The Project Intelligence clip (30 to 40 seconds): the spoken text | `pi.md` | `make_video.sh pi` |
-| Its screens | `film-pi.mjs` | `make_video.sh pi` |
+| The Project Intelligence clip (30 to 40 seconds): the spoken text | `short-pi.md` | `make_video.sh pi` |
+| Its screens and answers | `PI` in `film-short.mjs`, `pi/answers.json` | `make_video.sh pi` |
 | The four questions in one thread | [see below](#four-questions-in-one-thread) | – |
 | Look of a slide | `make_deck.cjs` | `make_video.sh deck` |
 | Speed of the waiting time in the live run | `SPEED=25 make_video.sh uc3` | – |
@@ -49,8 +50,8 @@ Plan about 2.4 spoken words a second.
 - **Rules or AI?** In the study, rule-based agents reach 100%, and the simulation accepts the LLM proposal in 1 of 12 runs, without
   further gain. Say that a proposal is used only if it is better. Do not say that AI beats the rule-based agents.
 - **Words** come from `../vocabulary.md`: "disrupted", "business as usual", "alternative supplier".
-- **Project Intelligence.** The presenter can record it on the live project with Replay. `make_video.sh pi` needs no sign-in: it films the
-  platform's own chat over `pi/thread.json`, one question and its answer at a time. The chat's own server code wrote these answers on 25 December 2026 (no AI model was called), from
+- **Project Intelligence.** The presenter can record it on the live project with Replay. `make_video.sh pi` needs no sign-in: it shows the
+  answers of `pi/answers.json` on the real page. `film-pi.mjs` with `pi.md` and `pi/thread.json` is the earlier version of the clip. The chat's own server code wrote these answers on 25 December 2026 (no AI model was called), from
   runs of the real engine (0.8.3) on a local copy of the demo project. That copy has no Validated Model, so the screen says "Exploratory".
   Never edit an answer in this file.
   `pi/card.json` is the card's row; the film shows it as proposed, and as applied once Approve is pressed. "What did the agents do?" and

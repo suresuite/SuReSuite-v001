@@ -1,0 +1,10 @@
+% Fig. 1 of the paper in the font of the author's slides, for the opening of the video.
+% Run from the folder of the paper: pdflatex -output-directory <dir> video/architecture.tex
+\documentclass[border=2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[sfdefault,lf]{carlito}
+\usepackage{pgfplots}\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,calc}
+\input{figures/ss-style}
+\tikzset{lab/.style={font=\sffamily\fontsize{6}{7.5}\selectfont,text=ssMute,inner sep=1.4pt}}
+\begin{document}\input{figures/fig-architecture}\end{document}
