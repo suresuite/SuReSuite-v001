@@ -1560,12 +1560,19 @@ export function deriveAdminScreens(root) {
  * `reference.generated.ts` counts policies and cannot carry this: it records how
  * many policies have no predicate, not which COMMAND they are for or which role
  * holds them. Both are in the introspected schema.
+ *
+ * AND A POLICY IS ONLY HALF THE ANSWER (WP 5.2l). A role that has lost its SELECT
+ * privilege is refused before any policy is asked. This function read the policies
+ * alone, so the manual told every reader that `approved_users`, the list of accounts,
+ * can be read without signing in; its privileges were revoked in 2025. The grants come
+ * from `browserReadPrivileges` below.
  */
 export function deriveReadExposure(root) {
   const j = introspected(root);
   const contract = JSON.parse(readFileSync(join(root, "build", "data-contract.generated.json"), "utf8"));
   const described = Object.keys(contract.tables ?? {});
   if (described.length < 20) throw new Error("chains: the generated contract describes too few tables to trust");
+  const mayRead = browserReadPrivileges(root);
 
   const open = [];
   for (const name of described) {
@@ -1578,10 +1585,11 @@ export function deriveReadExposure(root) {
       if (cmd !== "SELECT" && cmd !== "ALL") continue;
       if (String(p.using ?? "").trim() !== "true") continue;
       unrestrictedRead = true;
-      for (const r of p.roles ?? []) roles.add(r);
-      if ((p.roles ?? []).length === 0) roles.add("public");
+      // A policy without roles, or for PUBLIC, holds for both roles a browser can have.
+      const named = (p.roles ?? []).length === 0 || p.roles.includes("public") ? BROWSER_ROLES : p.roles;
+      for (const r of named) if (!BROWSER_ROLES.includes(r) || mayRead(r, name)) roles.add(r);
     }
-    if (unrestrictedRead) open.push({ table: name, roles: [...roles].sort() });
+    if (unrestrictedRead && roles.size > 0) open.push({ table: name, roles: [...roles].sort() });
   }
   // A scan that found none would let the page print a reassurance. §4 D28
   // measured 27 tables with a predicate-less policy across the whole schema, so
@@ -1592,6 +1600,39 @@ export function deriveReadExposure(root) {
         "as open and unchanged — verify against the migrations before letting the page say so.",
     );
   }
-  const signedOut = open.filter((t) => t.roles.includes("anon") || t.roles.includes("public"));
+  const signedOut = open.filter((t) => t.roles.includes("anon"));
   return { described: described.length, open, signedOut: signedOut.map((t) => t.table) };
+}
+
+/** The two database roles a browser can act under: not signed in, signed in. */
+const BROWSER_ROLES = ["anon", "authenticated"];
+
+/**
+ * Whether a browser role still holds SELECT on a table, from the GRANT and REVOKE
+ * statements of the migrations, in order. The hosted platform grants both roles every
+ * privilege on a new table, so a table no statement names is readable. A grant on single
+ * columns counts as readable: those columns are.
+ */
+function browserReadPrivileges(root) {
+  const migDir = join(root, "supabase", "migrations");
+  const lost = new Set();
+  let revokes = 0;
+  for (const f of readdirSync(migDir).filter((x) => x.endsWith(".sql")).sort()) {
+    const sql = readFileSync(join(migDir, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ");
+    for (const m of sql.matchAll(/\b(GRANT|REVOKE)\s+([\w\s,()]+?)\s+ON\s+(?:TABLE\s+)?((?:public\.\w+\s*,?\s*)+)\b(?:TO|FROM)\s+([\w\s,]+?)\s*(?:CASCADE|WITH GRANT OPTION)?\s*;/gi)) {
+      if (!/\b(ALL|SELECT)\b/i.test(m[2])) continue;
+      const roles = BROWSER_ROLES.filter((r) => new RegExp(`\\b${r}\\b`, "i").test(m[4]));
+      for (const t of m[3].matchAll(/public\.(\w+)/gi)) {
+        for (const r of roles) {
+          const key = `${r}:${t[1]}`;
+          if (m[1].toUpperCase() === "REVOKE") { lost.add(key); revokes += 1; }
+          else lost.delete(key);
+        }
+      }
+    }
+  }
+  // `approved_users` lost its privileges in 2025. A parse that finds no revoke at all
+  // has stopped reading the statements, and every table would count as open again.
+  if (revokes === 0) throw new Error("chains: no REVOKE on a table was read from the migrations");
+  return (role, table) => !lost.has(`${role}:${table}`);
 }

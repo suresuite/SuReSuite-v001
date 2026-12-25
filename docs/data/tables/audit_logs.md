@@ -9,7 +9,7 @@
 
 **Tier G** — governance — identity, capability, delegation, audit · owned by `platform` · `public.audit_logs`
 
-**One row is** One recorded action, on one plane. `admin` is what a super admin did, `data` is a tier transition — a write to tier 2, 3 or 4 — and `access` is a governed decision such as an export being allowed or refused.
+**One row is** One entry of the audit log: something an administrator did (`admin`), a change of stored data (`data`), or a sign-in or an export (`access`).
 
 Coverage on the data plane is by TRIGGER, not by instrumented RPCs, and the difference is the point. WP 2.3's gap check measured 22 live SQL functions writing tier 2/3/4 with none emitting an audit row, plus six more write paths in edge functions running as the service role. Editing the 22 would have been the obvious reading of "emit on every tier transition" and would have missed all six, and would have missed the twenty-third function somebody writes next month. A statement-level trigger on each of the twelve tier 2/3/4 tables catches every writer that exists and every writer added later.
 
@@ -58,26 +58,26 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | The row's identity. Returned by the emit functions so a caller can cite what it wrote. |
-| `actor_user_id` | — | `uuid` | — | — | Who did it. NULLABLE, and the null carries meaning: a service-role write with no session context has no attributable actor. |
-| `action` | — | `text` | — | — | What happened. Admin-plane rows use the existing dotted vocabulary (`org.update`, `api_key.revoke`); data-plane rows use the SQL operation (`insert`, `update`, `delete`); access-plane rows use `export.allowed` / `export.refused`, and since `20260929000001` `auth.sign_in` / `auth.sign_in_failed`, written by `authenticate_approved_user` after the database has checked the password (throttled to one per person per minute; a failed attempt names the ACCOUNT as target and no actor). Three vocabularies in one column, which is a cost of one table and is recorded here rather than discovered by a reader. |
-| `target_type` | — | `text` | — | — | What kind of thing was acted on — a table name on the data plane, an entity name on the others. |
-| `target_id` | — | `text` | — | — | Which one, as text. NULL on data-plane rows: a statement-level trigger records a STATEMENT, and a statement that touched 5,000 rows has no single id. |
-| `before` | — | `jsonb` | — | — | The prior state, where the writer knows it. Admin RPCs capture it; data-plane trigger rows do NOT — a statement-level trigger has the transition tables but writing 5,000 prior rows into one jsonb would make the log unreadable and unbounded. Their row COUNT is in `after` instead. |
-| `after` | — | `jsonb` | — | — | The resulting state, or — on a data-plane row — the shape of the statement: `tier`, `rows_after`, `rows_before`, `actor_known` and (since `20260929000001`) `projects`, the distinct `project_id`s it touched, at most 20. On an access-plane row it carries the decision and what was asked for. |
-| `ip` | — | `inet` | — | — | Caller IP where the writer recorded one. Never set by the triggers, which run inside the database. |
-| `user_agent` | — | `text` | — | — | Caller user agent where the writer recorded one. As with `ip`, absent on trigger-written rows. |
-| `created_at` | — | `timestamp with time zone` | — | — | When it happened. Server-stamped — since `20260929000001` the guard overwrites whatever an INSERT supplies with now(), so a row cannot be back-dated — and the column the plane index orders by. |
-| `plane` | — | `text` | — | — | Which plane the action belongs to — `admin`, `data` or `access`, CHECK-constrained. Added by WP 2.3; every row that predates it is `admin` by construction, because the only writer was `log_admin_action()`, which refuses anyone who is not a super admin. |
-| `seq` | — | `bigint` | — | — | The row's position in the hash chain (§4 D186), 1-based and gapless. NULL until `audit_log_seal()` chains the row, which it does right after the insert unless another transaction is sealing, in which case the next seal picks it up. Unique, so a fork is an error rather than a second chain. |
-| `prev_hash` | — | `text` | — | — | The `row_hash` of the row at `seq - 1` (64 zeros for the first). What makes a deleted or replaced row visible: the next row stops pointing at anything real. |
-| `row_hash` | — | `text` | — | — | sha256, hex, over `prev_hash`, `seq` and every content column (`audit_log_digest`). An edited row no longer matches it. The newest one is the chain HEAD, which is what must be recorded outside the database to detect a rewrite or a cut tail. |
+| `id` 🔑 | — | `uuid` | — | — | The internal number of the entry. |
+| `actor_user_id` | — | `uuid` | — | — | Who did it. Empty when the application does not know: a wrong password, a change made through the API, a change of a scenario. |
+| `action` | — | `text` | — | — | What happened. For administrators a name such as `org.update`, for data `insert`, `update` or `delete`, for access for example `auth.sign_in` or `export.refused`. |
+| `target_type` | — | `text` | — | — | What it was done to: a table for data, otherwise for example an organization or an account. |
+| `target_id` | — | `text` | — | — | Which one, by its internal number. Empty for data, because one entry can stand for thousands of rows. |
+| `before` | — | `jsonb` | — | — | The old values, for changes made by an administrator. Empty for data. |
+| `after` | — | `jsonb` | — | — | The new values, for changes made by an administrator. For data: how many rows were changed and in which projects, not the values. |
+| `ip` | — | `inet` | — | — | The network address of the caller, where it was recorded. Often empty. |
+| `user_agent` | — | `text` | — | — | The browser or program of the caller, where it was recorded. Often empty. |
+| `created_at` | — | `timestamp with time zone` | — | — | When it happened. The server's clock counts, so nobody can write an entry with an earlier date. |
+| `plane` | — | `text` | — | — | The kind of entry: `admin`, `data` or `access`. The filters on the screen use it. |
+| `seq` | — | `bigint` | — | — | The position of the entry in the chain: 1, 2, 3 and so on, without a gap. |
+| `prev_hash` | — | `text` | — | — | The fingerprint of the entry before it. If somebody removes or replaces an entry, the next one no longer fits. |
+| `row_hash` | — | `text` | — | — | The fingerprint of this entry and of the one before it. If somebody edits the entry, it no longer fits. |
 
 ## Each column in full
 
 ### `id`
 
-The row's identity. Returned by the emit functions so a caller can cite what it wrote.
+The internal number of the entry.
 
 | | |
 |---|---|
@@ -91,7 +91,7 @@ The row's identity. Returned by the emit functions so a caller can cite what it 
 
 ### `actor_user_id`
 
-Who did it. NULLABLE, and the null carries meaning: a service-role write with no session context has no attributable actor.
+Who did it. Empty when the application does not know: a wrong password, a change made through the API, a change of a scenario.
 
 | | |
 |---|---|
@@ -107,7 +107,7 @@ Who did it. NULLABLE, and the null carries meaning: a service-role write with no
 
 ### `action`
 
-What happened. Admin-plane rows use the existing dotted vocabulary (`org.update`, `api_key.revoke`); data-plane rows use the SQL operation (`insert`, `update`, `delete`); access-plane rows use `export.allowed` / `export.refused`, and since `20260929000001` `auth.sign_in` / `auth.sign_in_failed`, written by `authenticate_approved_user` after the database has checked the password (throttled to one per person per minute; a failed attempt names the ACCOUNT as target and no actor). Three vocabularies in one column, which is a cost of one table and is recorded here rather than discovered by a reader.
+What happened. For administrators a name such as `org.update`, for data `insert`, `update` or `delete`, for access for example `auth.sign_in` or `export.refused`.
 
 | | |
 |---|---|
@@ -119,9 +119,11 @@ What happened. Admin-plane rows use the existing dotted vocabulary (`org.update`
 | Validated at ingest | non-empty |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Three vocabularies in one column. `auth.sign_in` and `auth.sign_in_failed` are written by `authenticate_approved_user` after the database has checked the password (since `20260929000001`), at most one per person per minute; a failed attempt names the ACCOUNT as target and no actor.
+
 ### `target_type`
 
-What kind of thing was acted on — a table name on the data plane, an entity name on the others.
+What it was done to: a table for data, otherwise for example an organization or an account.
 
 | | |
 |---|---|
@@ -135,7 +137,7 @@ What kind of thing was acted on — a table name on the data plane, an entity na
 
 ### `target_id`
 
-Which one, as text. NULL on data-plane rows: a statement-level trigger records a STATEMENT, and a statement that touched 5,000 rows has no single id.
+Which one, by its internal number. Empty for data, because one entry can stand for thousands of rows.
 
 | | |
 |---|---|
@@ -147,9 +149,11 @@ Which one, as text. NULL on data-plane rows: a statement-level trigger records a
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> A statement-level trigger records a statement, and a statement that touched 5,000 rows has no single id.
+
 ### `before`
 
-The prior state, where the writer knows it. Admin RPCs capture it; data-plane trigger rows do NOT — a statement-level trigger has the transition tables but writing 5,000 prior rows into one jsonb would make the log unreadable and unbounded. Their row COUNT is in `after` instead.
+The old values, for changes made by an administrator. Empty for data.
 
 | | |
 |---|---|
@@ -160,10 +164,12 @@ The prior state, where the writer knows it. Admin RPCs capture it; data-plane tr
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Data-plane rows carry their row count in `after` instead: writing 5,000 prior rows into one value would make the log unreadable and unbounded.
 
 ### `after`
 
-The resulting state, or — on a data-plane row — the shape of the statement: `tier`, `rows_after`, `rows_before`, `actor_known` and (since `20260929000001`) `projects`, the distinct `project_id`s it touched, at most 20. On an access-plane row it carries the decision and what was asked for.
+The new values, for changes made by an administrator. For data: how many rows were changed and in which projects, not the values.
 
 | | |
 |---|---|
@@ -175,9 +181,11 @@ The resulting state, or — on a data-plane row — the shape of the statement: 
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> On a data-plane row: `tier`, `rows_after`, `rows_before`, `actor_known` and (since `20260929000001`) `projects`, the distinct `project_id`s it touched, at most 20. On an access-plane row the decision and what was asked for.
+
 ### `ip`
 
-Caller IP where the writer recorded one. Never set by the triggers, which run inside the database.
+The network address of the caller, where it was recorded. Often empty.
 
 | | |
 |---|---|
@@ -189,9 +197,11 @@ Caller IP where the writer recorded one. Never set by the triggers, which run in
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Never set by the triggers, which run inside the database.
+
 ### `user_agent`
 
-Caller user agent where the writer recorded one. As with `ip`, absent on trigger-written rows.
+The browser or program of the caller, where it was recorded. Often empty.
 
 | | |
 |---|---|
@@ -203,9 +213,11 @@ Caller user agent where the writer recorded one. As with `ip`, absent on trigger
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> As with `ip`, absent on trigger-written rows.
+
 ### `created_at`
 
-When it happened. Server-stamped — since `20260929000001` the guard overwrites whatever an INSERT supplies with now(), so a row cannot be back-dated — and the column the plane index orders by.
+When it happened. The server's clock counts, so nobody can write an entry with an earlier date.
 
 | | |
 |---|---|
@@ -217,9 +229,11 @@ When it happened. Server-stamped — since `20260929000001` the guard overwrites
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Since `20260929000001` the guard overwrites whatever an INSERT supplies with now().
+
 ### `plane`
 
-Which plane the action belongs to — `admin`, `data` or `access`, CHECK-constrained. Added by WP 2.3; every row that predates it is `admin` by construction, because the only writer was `log_admin_action()`, which refuses anyone who is not a super admin.
+The kind of entry: `admin`, `data` or `access`. The filters on the screen use it.
 
 | | |
 |---|---|
@@ -238,9 +252,11 @@ for one you did.
 |---|---|---|---|
 | a row is written without naming a plane | 'admin' | `default` | the column default, which is also what makes the `admin_audit_logs` compatibility view writable for callers that have not moved yet |
 
+> Added by WP 2.3; every row that predates it is `admin` by construction, because the only writer was `log_admin_action()`.
+
 ### `seq`
 
-The row's position in the hash chain (§4 D186), 1-based and gapless. NULL until `audit_log_seal()` chains the row, which it does right after the insert unless another transaction is sealing, in which case the next seal picks it up. Unique, so a fork is an error rather than a second chain.
+The position of the entry in the chain: 1, 2, 3 and so on, without a gap.
 
 | | |
 |---|---|
@@ -252,9 +268,11 @@ The row's position in the hash chain (§4 D186), 1-based and gapless. NULL until
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> §4 D186. NULL until `audit_log_seal()` chains the row, right after the insert unless another transaction is sealing. Unique, so a fork is an error rather than a second chain.
+
 ### `prev_hash`
 
-The `row_hash` of the row at `seq - 1` (64 zeros for the first). What makes a deleted or replaced row visible: the next row stops pointing at anything real.
+The fingerprint of the entry before it. If somebody removes or replaces an entry, the next one no longer fits.
 
 | | |
 |---|---|
@@ -265,10 +283,12 @@ The `row_hash` of the row at `seq - 1` (64 zeros for the first). What makes a de
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> The `row_hash` of the row at `seq - 1`; 64 zeros for the first.
 
 ### `row_hash`
 
-sha256, hex, over `prev_hash`, `seq` and every content column (`audit_log_digest`). An edited row no longer matches it. The newest one is the chain HEAD, which is what must be recorded outside the database to detect a rewrite or a cut tail.
+The fingerprint of this entry and of the one before it. If somebody edits the entry, it no longer fits.
 
 | | |
 |---|---|
@@ -279,6 +299,8 @@ sha256, hex, over `prev_hash`, `seq` and every content column (`audit_log_digest
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> sha256, hex, over `prev_hash`, `seq` and every content column (`audit_log_digest`). The newest one is the chain HEAD, which must be recorded outside the database to detect a rewrite or a cut tail.
 
 ## Indexes
 
@@ -292,6 +314,6 @@ sha256, hex, over `prev_hash`, `seq` and every content column (`audit_log_digest
 
 ---
 
-*Generated from data contract `b0e182bbb897`, engine `0.8.3`,
+*Generated from data contract `7084da1e885a`, engine `0.8.3`,
 sidecar `supabase/contract/audit_logs.contract.yaml`, table created by `20260709000002_super_admin_phase1.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

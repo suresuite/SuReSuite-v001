@@ -2363,144 +2363,208 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "organizations-and-members": {
-    "minutes": 9,
+    "minutes": 8,
     "sections": [
       {
         "id": "the-boundary",
-        "title": "The boundary"
-      },
-      {
-        "id": "columns",
-        "title": "Organizations — every column"
-      },
-      {
-        "id": "several-organizations",
-        "title": "Belonging to more than one organization"
+        "title": "What an organization is"
       },
       {
         "id": "members",
-        "title": "Members — every column"
+        "title": "The roles in an organization"
       },
       {
-        "id": "database-rules",
-        "title": "Rules the database enforces"
+        "id": "several-organizations",
+        "title": "If you belong to several organizations"
+      },
+      {
+        "id": "manage",
+        "title": "Create an organization"
+      },
+      {
+        "id": "change",
+        "title": "Change, suspend or delete an organization"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
       }
     ]
   },
   "roles-and-capabilities": {
-    "minutes": 3,
+    "minutes": 5,
     "sections": [
       {
         "id": "layers",
-        "title": "Three different kinds of role"
-      },
-      {
-        "id": "account-roles",
-        "title": "Account-role defaults"
+        "title": "Which role decides"
       },
       {
         "id": "project-rights",
-        "title": "Default project rights in the current source"
+        "title": "The four rights in a project"
+      },
+      {
+        "id": "account-roles",
+        "title": "What the account role opens"
       },
       {
         "id": "find-rights",
-        "title": "Check and resolve an access problem"
+        "title": "See your own rights"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What the messages mean"
       },
       {
         "id": "enforcement",
-        "title": "What is verified and what remains a gap"
+        "title": "What the roles do not protect"
       },
       {
         "id": "next",
-        "title": "Related access questions"
+        "title": "Next"
       }
     ]
   },
   "project-access": {
-    "minutes": 2,
+    "minutes": 5,
     "sections": [
       {
         "id": "roles",
-        "title": "Start with the project, not the account label"
+        "title": "Before you start"
+      },
+      {
+        "id": "members",
+        "title": "Give a colleague access"
       },
       {
         "id": "check",
-        "title": "Inspect effective access"
+        "title": "What your colleague sees"
+      },
+      {
+        "id": "why-separate",
+        "title": "Hide a project from a colleague"
       },
       {
         "id": "delegation",
-        "title": "Delegation and expiration"
+        "title": "Give a role for a limited time"
+      },
+      {
+        "id": "remove",
+        "title": "Take access away"
       },
       {
         "id": "errors",
-        "title": "When access and controls disagree"
+        "title": "What goes wrong"
+      },
+      {
+        "id": "related",
+        "title": "Next"
       }
     ]
   },
   "who-can-see-your-data": {
-    "minutes": 6,
+    "minutes": 4,
     "sections": [
       {
         "id": "the-short-answer",
         "title": "The short answer"
       },
       {
+        "id": "what-is-open",
+        "title": "Which data is open behind the screens"
+      },
+      {
         "id": "the-three-gates",
-        "title": "Three gates, and only two of them decide"
+        "title": "Why it is open"
+      },
+      {
+        "id": "people",
+        "title": "What others see of you"
+      },
+      {
+        "id": "outside",
+        "title": "What leaves the installation"
       },
       {
         "id": "what-is-recorded",
-        "title": "What is recorded when someone touches your data"
+        "title": "What is recorded"
       },
       {
         "id": "operators",
-        "title": "The people who run this system"
+        "title": "The people who run the system"
+      },
+      {
+        "id": "questions",
+        "title": "Common questions"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "audit-log": {
-    "minutes": 6,
+    "minutes": 5,
     "sections": [
       {
+        "id": "read-it",
+        "title": "Read the log"
+      },
+      {
         "id": "what-is-recorded",
-        "title": "What a row records"
+        "title": "What is recorded"
       },
       {
         "id": "coverage",
-        "title": "What is covered"
+        "title": "What is missing in it"
       },
       {
-        "id": "database-rules",
-        "title": "Rules the database enforces"
+        "id": "proof",
+        "title": "Check that nobody has changed the log"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What the words mean"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
       }
     ]
   },
   "admin-screens": {
-    "minutes": 6,
+    "minutes": 4,
     "sections": [
       {
-        "id": "who-gets-here",
-        "title": "Who reaches these"
+        "id": "tasks",
+        "title": "What you want to do"
       },
       {
         "id": "the-screens",
-        "title": "The 11 screens"
+        "title": "The pages one by one"
+      },
+      {
+        "id": "who-gets-here",
+        "title": "Who can open them"
+      },
+      {
+        "id": "surprises",
+        "title": "What surprises people"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
@@ -2508,20 +2572,40 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     "minutes": 6,
     "sections": [
       {
-        "id": "your-account",
-        "title": "Your account"
+        "id": "first-sign-in",
+        "title": "Sign in for the first time"
+      },
+      {
+        "id": "change-password",
+        "title": "Change your password"
       },
       {
         "id": "forgot-password",
         "title": "If you forget your password"
       },
       {
-        "id": "columns",
-        "title": "What your account record holds"
+        "id": "your-account",
+        "title": "What you find in My Profile"
+      },
+      {
+        "id": "organizations",
+        "title": "Change to another organization"
+      },
+      {
+        "id": "sign-out",
+        "title": "Sign out"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
+      },
+      {
+        "id": "database-rules",
+        "title": "For technical readers"
       }
     ]
   },
@@ -2614,7 +2698,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "all-tables": {
-    "minutes": 208,
+    "minutes": 201,
     "sections": [
       {
         "id": "how-to-read-this",

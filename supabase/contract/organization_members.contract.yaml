@@ -4,12 +4,7 @@
 table: organization_members
 tier: G
 schema_name: public
-grain: >-
-  One user's membership of one organization, and the role they hold IN that
-  organization. An account may hold several — one per organization it belongs to
-  (§4 D210). Org-level only: it says nothing about which projects inside the
-  organization the user may touch, which is what WP 2.2's `project_members` is
-  for.
+grain: "One person in one organization, and their role there. A person can be in several."
 owner: platform
 
 natural_key_unique:
@@ -55,7 +50,7 @@ fields:
     type: uuid
     unit: null
     unit_source: none
-    meaning: Surrogate row identifier. The membership's identity is (org_id, user_id).
+    meaning: "The internal number of the row."
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -66,9 +61,7 @@ fields:
     type: uuid
     unit: null
     unit_source: none
-    meaning: >-
-      The organization joined, by uuid. ON DELETE CASCADE — deleting a tenant
-      removes its memberships rather than orphaning them.
+    meaning: "The organization. Deleting the organization removes its memberships."
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -79,8 +72,7 @@ fields:
     type: uuid
     unit: null
     unit_source: none
-    meaning: >-
-      The approved user who is a member, by uuid. ON DELETE CASCADE.
+    meaning: "The person. Deleting the account removes its memberships."
     grain: identifier
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []
@@ -92,16 +84,9 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      The member's standing in the organization — `owner`, `admin` or `member`,
-      CHECK-constrained. This is an ORG vocabulary and it is not the project
-      vocabulary: `min_project_role` throughout this contract speaks of
-      viewer / analyst / editor / owner, which WP 2.2 creates on
-      `project_members`. The two share the word "owner" and mean different
-      things by it. Since D303 an `owner` or `admin` row of the account's ACTIVE
-      organization lets a `user` account create projects there
-      (`project_creation_right`, read by `capabilities_for_user`), and since D304
-      delete that organization's projects and their data (`project_org_admin`,
-      read by `delete_project` and `delete_project_dataset`).
+      `owner`, `admin` or `member`. Owners and admins may also create projects in the
+      organization, delete its projects and see its API keys. It is not the role on a
+      project, although two words are the same.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions:
@@ -130,18 +115,8 @@ fields:
     unit: null
     unit_source: none
     meaning: >-
-      This membership is the account's DEFAULT organization (§4 D216) — where every
-      sign-in lands (`authenticate_approved_user` makes it the active organization
-      when it is not, and its access period has not ended), and where the account
-      re-points when its active organization goes away. At most one per account, by
-      the partial unique index `organization_members_one_default_per_user`; always one
-      of the account's organizations because it IS a membership row, so removing the
-      membership removes the default with it. Set only by a super admin
-      (`admin_set_default_org`, /admin/users); the account switches freely between
-      sign-ins and cannot change it. `false` on every row of an account with no
-      default, which signs in where it last worked (D210's behaviour). Shown to the
-      account's fellow members by NAME on /profile's My organization tab (§4 D217):
-      `get_my_organization_access` and `project_access_read` return it per person.
+      The organization the person lands in at each sign-in. At most one per person. Only a
+      super admin sets it. Without one, the person lands where they worked last.
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions:
@@ -152,11 +127,16 @@ fields:
     ingest: {csv_header: null, required: false, validate: null}
     surfaces: []
     resolution: null
+    note: >-
+      D216: `authenticate_approved_user` makes it the active organization when its period
+      has not ended, and the account re-points to it when its active organization goes away.
+      At most one, by the partial unique index `organization_members_one_default_per_user`.
+      Set by `admin_set_default_org`; shown to fellow members by name on /profile (D217).
   joined_at:
     type: timestamp with time zone
     unit: null
     unit_source: none
-    meaning: When the membership was created. Server-stamped.
+    meaning: "When the person was added."
     grain: metadata
     engine: {consumed_by: null, transform: null, missing_default: null}
     substitutions: []

@@ -1,22 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 324" aria-hidden="true">
-<text x="12" y="18" font-size="13" fill="hsl(var(--foreground))">Different roles, different questions</text>
-<rect x="8" y="32" width="304" height="54" rx="5" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/>
-<text x="18" y="47" font-size="12" fill="hsl(var(--foreground))">Account and organization</text>
-<text x="18" y="62" font-size="11" fill="hsl(var(--foreground))">Application access and organization context</text>
-<text x="18" y="77" font-size="11" fill="hsl(var(--foreground))">These do not name one project role.</text>
-<path d="M160 84v14m-4-4 4 4 4-4" fill="none" stroke="hsl(var(--muted-foreground))"/>
-<rect x="8" y="101" width="304" height="54" rx="5" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/>
-<text x="18" y="116" font-size="12" fill="hsl(var(--foreground))">Project role</text>
-<text x="18" y="131" font-size="11" fill="hsl(var(--foreground))">Viewer · analyst · editor · owner</text>
-<text x="18" y="146" font-size="11" fill="hsl(var(--foreground))">Check effective rights for this project.</text>
-<path d="M160 153v14m-4-4 4 4 4-4" fill="none" stroke="hsl(var(--muted-foreground))"/>
-<rect x="8" y="170" width="304" height="54" rx="5" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/>
-<text x="18" y="185" font-size="12" fill="hsl(var(--foreground))">Request authorization</text>
-<text x="18" y="200" font-size="11" fill="hsl(var(--foreground))">Browser RPC or API gateway → server</text>
-<text x="18" y="215" font-size="11" fill="hsl(var(--foreground))">UI visibility alone is not enforcement.</text>
-<path d="M160 222v14m-4-4 4 4 4-4" fill="none" stroke="hsl(var(--muted-foreground))"/>
-<rect x="8" y="239" width="304" height="54" rx="5" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/>
-<text x="18" y="254" font-size="12" fill="hsl(var(--foreground))">Known boundary gap</text>
-<text x="18" y="269" font-size="11" fill="hsl(var(--foreground))">Browser simulation dispatch needs review</text>
-<text x="18" y="284" font-size="11" fill="hsl(var(--foreground))">Do not infer complete server enforcement.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 258" aria-hidden="true" focusable="false" font-family="inherit">
+  <!-- The order is `project_right_decide`: super admin, personal override, project role, account role with the settings of the organization. -->
+  <rect x="2" y="4" width="148" height="46" rx="6" fill="hsl(var(--card))" stroke="hsl(var(--muted-foreground))" stroke-width="1"/>
+  <text x="12" y="23" font-size="12" fill="hsl(var(--foreground))">Are you a</text>
+  <text x="12" y="39" font-size="12" fill="hsl(var(--foreground))">super admin?</text>
+  <path d="M150 27 H187 m-5 -4 l5 4 l-5 4" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.25"/>
+  <text x="168.5" y="21.0" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">yes</text>
+  <rect x="190" y="4" width="128" height="46" rx="6" fill="hsl(var(--muted))"/>
+  <text x="200" y="23" font-size="12" fill="hsl(var(--foreground))">Everything</text>
+  <text x="200" y="39" font-size="12" fill="hsl(var(--foreground))">is allowed.</text>
+  <path d="M76 50 V73 m-4 -5 l4 5 l4 -5" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.25"/>
+  <text x="84.0" y="66" font-size="12" fill="hsl(var(--muted-foreground))">no</text>
+  <rect x="2" y="76" width="148" height="46" rx="6" fill="hsl(var(--card))" stroke="hsl(var(--muted-foreground))" stroke-width="1"/>
+  <text x="12" y="95" font-size="12" fill="hsl(var(--foreground))">Is there an exception</text>
+  <text x="12" y="111" font-size="12" fill="hsl(var(--foreground))">for you personally?</text>
+  <path d="M150 99 H187 m-5 -4 l5 4 l-5 4" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.25"/>
+  <text x="168.5" y="93.0" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">yes</text>
+  <rect x="190" y="76" width="128" height="46" rx="6" fill="hsl(var(--muted))"/>
+  <text x="200" y="95" font-size="12" fill="hsl(var(--foreground))">The exception</text>
+  <text x="200" y="111" font-size="12" fill="hsl(var(--foreground))">decides.</text>
+  <path d="M76 122 V145 m-4 -5 l4 5 l4 -5" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.25"/>
+  <text x="84.0" y="138" font-size="12" fill="hsl(var(--muted-foreground))">no</text>
+  <rect x="2" y="148" width="148" height="46" rx="6" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="2"/>
+  <text x="12" y="167" font-size="12" fill="hsl(var(--foreground))">Do you have a role</text>
+  <text x="12" y="183" font-size="12" fill="hsl(var(--foreground))">on this project?</text>
+  <path d="M150 171 H187 m-5 -4 l5 4 l-5 4" fill="none" stroke="hsl(var(--foreground))" stroke-width="2"/>
+  <text x="168.5" y="165.0" font-size="12" font-weight="700" text-anchor="middle" fill="hsl(var(--foreground))">yes</text>
+  <rect x="190" y="148" width="128" height="46" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--foreground))" stroke-width="2"/>
+  <text x="200" y="167" font-size="12" font-weight="700" fill="hsl(var(--foreground))">This role alone</text>
+  <text x="200" y="183" font-size="12" font-weight="700" fill="hsl(var(--foreground))">decides.</text>
+  <path d="M76 194 V217 m-4 -5 l4 5 l4 -5" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.25"/>
+  <text x="84.0" y="210" font-size="12" fill="hsl(var(--muted-foreground))">no</text>
+  <rect x="2" y="220" width="316" height="34" rx="6" fill="hsl(var(--muted))"/>
+  <text x="12" y="241" font-size="12" fill="hsl(var(--foreground))">The role of your account decides.</text>
 </svg>

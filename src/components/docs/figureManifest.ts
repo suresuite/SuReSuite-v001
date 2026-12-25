@@ -305,24 +305,6 @@ export const FIGURE_SLOTS: FigureSlot[] = [
       "held for three weeks.",
   },
 
-  // ── 13 · Access & administration ────────────────────────────────────────
-  {
-    id: "three-gates",
-    page: "who-can-see-your-data",
-    file: "three-gates.svg",
-    title: "Three gates, two decisions",
-    alt:
-      "A write passing three checks — the database's row rules, the capability catalog, and " +
-      "the minimum project role — with the row rules marked as the one that decides and the " +
-      "role check marked as read by a single path.",
-    caption:
-      "They ask different questions, and they can disagree about the same action.",
-    shows:
-      "The three checks in the order a write meets them. The role gate visibly narrow — one " +
-      "live reader — and the row rules visibly the one that refuses people. The disagreement " +
-      "case drawn: an editor who is not the modeler passing one and failing the other.",
-  },
-
   // ── WP 5.2k · B1–B7 — slots this package added ──────────────────────────
   {
     id: "scenario-window",
@@ -372,11 +354,16 @@ export const FIGURE_SLOTS: FigureSlot[] = [
       "drawing rather than in prose beside it.",
   },
   {
-    id: "capability-layers", page: "roles-and-capabilities", file: "capability-layers.svg",
-    title: "Different roles, different questions",
-    alt: "Illustration: Account and organization: Application access and organization context These do not name one project role.. Project role: Viewer · analyst · editor · owner Check effective rights for this project.. Request authorization: Browser RPC or API gateway → server UI visibility alone is not enforcement.. Known boundary gap: Browser simulation dispatch needs review Do not infer complete server enforcement.",
-    caption: "Illustration. The API key gateway and browser simulation path have different checks.",
-    shows: "Illustration: Account and organization: Application access and organization context These do not name one project role.. Project role: Viewer · analyst · editor · owner Check effective rights for this project.. Request authorization: Browser RPC or API gateway → server UI visibility alone is not enforcement.. Known boundary gap: Browser simulation dispatch needs review Do not infer complete server enforcement.",
+    id: "capability-layers",
+    page: "roles-and-capabilities",
+    file: "capability-layers.svg",
+    title: "Which role decides",
+    alt:
+      "Three questions from top to bottom. Are you a super admin? If yes, everything is allowed. Is there an exception for you personally? If yes, the exception decides. Do you have a role on this project? If yes, this role alone decides. If all three answers are no, the role of your account decides.",
+    caption:
+      "The application asks from top to bottom and stops at the first yes. Only a super admin can set an exception.",
+    shows:
+      "The order in which a project right is decided (project_right_decide, printed on Super Admin › Role Defaults): super admin, personal exception, project role, account role. The third step is emphasised, because the project role replaces the account role and can therefore also take a right away.",
   },
   {
     id: "validation-binding",
@@ -447,13 +434,6 @@ export const FIGURE_SLOTS: FigureSlot[] = [
     alt: "Illustration: Client · Bearer API key: GET /projects with read:data Use the deployment gateway base URL.. Gateway: Key → scope → tenancy → limits An organization key may be project-limited.. Response: data array + next_cursor An empty page can be a valid result.. Then submit work: write:runs submits; read:runs retrieves 202 acceptance is not completion.",
     caption: "Illustration. Source-checked request flow; no live authenticated call was made.",
     shows: "Illustration: Client · Bearer API key: GET /projects with read:data Use the deployment gateway base URL.. Gateway: Key → scope → tenancy → limits An organization key may be project-limited.. Response: data array + next_cursor An empty page can be a valid result.. Then submit work: write:runs submits; read:runs retrieves 202 acceptance is not completion.",
-  },
-  {
-    id: "project-access-review", page: "project-access", file: "project-access-review.svg",
-    title: "Resolve access for a particular task",
-    alt: "Illustration: Select the project: Check effective role on your profile Roles can differ across projects.. Name the task: Edit inputs, edit policies, run or export Project settings are a separate action.. Inspect the boundary: Unavailable control or backend denial? Record the exact error for the owner.",
-    caption: "Illustration. The role display guides diagnosis; it does not prove server enforcement.",
-    shows: "Illustration: Select the project: Check effective role on your profile Roles can differ across projects.. Name the task: Edit inputs, edit policies, run or export Project settings are a separate action.. Inspect the boundary: Unavailable control or backend denial? Record the exact error for the owner.",
   },
   {
     id: "trust-boundaries", page: "known-limits", file: "trust-boundaries.svg",

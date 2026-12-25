@@ -1,92 +1,187 @@
-// §6.3 section 13 — account and password.
+// Section 13 — Account & password: the first sign-in, the password, and your own settings.
 //
-// The page where D28 is a user-facing fact rather than an architecture note:
-// sign-in is against this application's own approved-user list, held in the
-// browser. Somebody reading a page about their own password deserves to be told
-// what that means.
+// Walked through as a new person: account created by a super admin, first sign-in with the
+// temporary password, new password set, signed out, "Forgot password?" sent. Rules of the
+// password: `src/lib/auth/passwordPolicy.ts` (8 characters, 90 days, warning 14 days before)
+// and `change_own_password`. The form shows no message in either case, because its messages
+// go to a toaster the app does not mount; the page says how to tell what happened.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
+import {
+  AppLink,
+  Bullets,
+  Callout,
+  Defs,
+  Details,
+  DocLink,
+  DocPageTitle,
+  P,
+  QA,
+  RelatedCards,
+  Section,
+  Steps,
+} from "@/components/docs/prose";
 import { refTable } from "@/components/docs/tableFacts";
-import { SuppliedAndComputed } from "@/components/docs/tableRef";
+import { ForTechnicalReaders } from "@/components/docs/tableRef";
 
 export default function AccountAndPassword() {
-  const users = refTable("approved_users");
-
   return (
     <>
-      <PageTitle lead="Managing your own sign-in.">Account &amp; password</PageTitle>
+      <DocPageTitle slug="account-and-password" />
 
-      <Section id="your-account" title="Your account">
+      <Section id="first-sign-in" title="Sign in for the first time">
         <P>
-          Your account is an entry in this deployment's list of approved users. It carries your
-          identity, your organization and your role, and it is what every access question resolves
-          against.
+          You cannot create an account yourself. The <AppLink to="/auth">sign-in page</AppLink> names the address to write to. You
+          then receive a temporary password.
         </P>
-        <Key>
-          Accounts are approved rather than self-registered: somebody grants access, and access can
-          be removed.
-        </Key>
+        <Steps
+          steps={[
+            {
+              title: "Sign in",
+              where: "Sign-in page",
+              body: (
+                <P>
+                  Type your e-mail address and the temporary password, and choose <strong>Sign in</strong>.
+                </P>
+              ),
+              check: (
+                <>
+                  the page <strong>Change Password</strong> with the line “You must set a new password before continuing.”
+                </>
+              ),
+            },
+            {
+              title: "Choose your own password",
+              where: "Change Password",
+              body: (
+                <P>
+                  Under <strong>Current password</strong>, type the temporary password. Type the new one into the two other fields.
+                  It needs at least 8 characters and must differ from the temporary one. Choose{" "}
+                  <strong>Update password</strong>.
+                </P>
+              ),
+              check: <>the three fields empty. No message appears. From now on, all pages in the menu open.</>,
+            },
+          ]}
+        />
+        <P>
+          Then go on with <DocLink to="your-first-project">Your first project</DocLink>.
+        </P>
+      </Section>
+
+      <Section id="change-password" title="Change your password">
+        <P>
+          Click your initials at the bottom left, then <strong>My Profile</strong> › <strong>Change Password</strong>.
+        </P>
+        <P>
+          A password is valid for 90 days. In the last 14 days, a line at the top of every page tells you when it ends, with the
+          link <strong>Change password</strong>. When the time is over you can still sign in, but nothing except this page opens
+          before you have set a new one.
+        </P>
       </Section>
 
       <Section id="forgot-password" title="If you forget your password">
         <P>
-          Choose <em>Forgot password?</em> on the sign-in page and enter the email you sign in with.
-          That sends a request to the platform's administrator. It does not change your account, and
-          the page shows the same message whether or not the email has an account.
+          On the sign-in page, click <strong>Forgot password?</strong>, type your e-mail address and choose{" "}
+          <strong>Request a password reset</strong>. The application sends no e-mail. A super admin sees your request, checks that
+          it came from you, and gives you a temporary password. Go on as at the first sign-in.
         </P>
         <P>
-          The administrator confirms with you through contact details already on file, then sends you
-          a temporary password. Sign in with it and you are taken to{" "}
-          <AppLink to="/profile">/profile</AppLink> to choose a new password before you can open
-          anything else.
+          The page answers the same for every address, also for one without an account. If you hear nothing, contact your
+          administrator directly.
         </P>
-        <Key>
-          Nobody needs your current password to reset it. If someone asks you for it, do not give it.
-        </Key>
+        <Callout tone="warning" title="Nobody needs your current password">
+          <p>A super admin can set a new one without it. If somebody asks you for it, do not give it.</p>
+        </Callout>
       </Section>
 
-      <Section id="columns" title="What your account record holds">
-        <SuppliedAndComputed table={users} />
+      <Section id="your-account" title="What you find in My Profile">
+        <Defs
+          items={[
+            {
+              term: "Profile",
+              def: "Your name, role and organization, and until when the access of the organization is valid. You can change the user name that others see, the phone number and the colour of your initials. Only a super admin changes your first and last name.",
+            },
+            {
+              term: "My Access",
+              def: "The pages you can open, the features you can use, and your AI models and AI budget.",
+            },
+            {
+              term: "My Organization",
+              def: "Everybody in your organization, and for each project who may do what.",
+            },
+            { term: "Change Password", def: "When you last changed it, and until when it is valid." },
+          ]}
+        />
       </Section>
 
-      <Callout tone="limit" title="Sign-in here is not a managed identity provider">
-        <p>
-          This application checks your credentials against its own approved-user list and keeps the
-          resulting session in your browser. It is not single sign-on, and it does not sit behind a
-          managed identity service.
-        </p>
-        <p>
-          What follows from that, and is worth knowing: the user id sent with each action is
-          asserted by the browser rather than proved by a token a server issued. The database still
-          refuses actions on projects your account cannot reach — that check is real and it is
-          server-side — but an audit entry naming you records the identity the client presented.
-        </p>
-        <p>
-          <DocLink to="who-can-see-your-data">Who can see your data</DocLink> states what that does
-          and does not guarantee, in full.
-        </p>
-      </Callout>
-
-      <Callout title="Practical consequences">
-        <p>
-          Sign out on shared machines, because a session lives in the browser. And treat your
-          password as protecting everything your organization can reach through your account, not
-          just your own projects.
-        </p>
-      </Callout>
-
-      <Section id="related" title="Related">
+      <Section id="organizations" title="Change to another organization">
         <P>
-          <DocLink to="who-can-see-your-data">Who can see your data</DocLink> ·{" "}
-          <DocLink to="roles-and-capabilities">Roles and capabilities</DocLink> ·{" "}
-          <DocLink to="getting-an-api-key">Getting an API key</DocLink>
-        </P>
-        <P>
-          Managed at <AppLink to="/profile">/profile</AppLink>.
+          If you belong to more than one organization, the account menu lists them under your name. Click one, and the application
+          loads again with its projects. Each new sign-in starts in your default organization.
         </P>
       </Section>
 
-      <Provenance from="supabase/contract/approved_users.contract.yaml, joined to the schema" />
+      <Section id="sign-out" title="Sign out">
+        <P>
+          Click your initials, then <strong>Logout</strong>. On a computer that others use, always do this. You stay signed in
+          until you log out, even after the browser was closed and even without the tick at “Keep me signed in on this device”.
+        </P>
+      </Section>
+
+      <Section id="what-goes-wrong" title="What goes wrong">
+        <QA
+          items={[
+            {
+              q: "“Invalid email or password, or the account is suspended or its organization's access period has ended.”",
+              a: "One message for all these cases. Type the password again, slowly. If it still fails, ask your administrator which of the three it is.",
+            },
+            {
+              q: "You clicked Update password, and nothing seems to happen.",
+              a: (
+                <>
+                  Look at the three fields. If they are empty, the password was changed. If your text is still there, it was not,
+                  and the page does not say why. The possible reasons:
+                  <Bullets
+                    items={[
+                      <>The current password is wrong.</>,
+                      <>The new one has fewer than 8 characters.</>,
+                      <>The two new ones differ.</>,
+                      <>The new one is the same as the current one.</>,
+                    ]}
+                  />
+                </>
+              ),
+            },
+            {
+              q: "You were signed out in the middle of your work.",
+              a: "Your account was suspended, or the access of your organization has ended. Ask your administrator.",
+            },
+            {
+              q: "Your projects are gone.",
+              a: "You are probably working in another organization. Look at the account menu, and change to the right one.",
+            },
+          ]}
+        />
+      </Section>
+
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["your-first-project", "roles-and-capabilities"]} />
+      </Section>
+
+      <div id="columns" className="scroll-mt-20 space-y-4">
+        <ForTechnicalReaders table={refTable("approved_users")} />
+        <Details title="How sign-in works">
+          <P>
+            The application keeps its own list of accounts. Passwords are stored as a bcrypt hash, never as text. There is no
+            single sign-on and no second factor, and the application does not limit the number of failed attempts; it records
+            them in the <DocLink to="audit-log">audit log</DocLink>. The sign-in is kept in the storage of the browser.
+          </P>
+          <P>
+            After the sign-in, the browser itself tells the server who is asking.{" "}
+            <DocLink to="who-can-see-your-data#the-three-gates">Who can see your data</DocLink> explains what follows from this.
+          </P>
+        </Details>
+      </div>
     </>
   );
 }

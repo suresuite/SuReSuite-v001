@@ -192,8 +192,9 @@ export default function Projects() {
         <Callout tone="tip" title="A second version of the same supply chain">
           <p>
             To try other rules on the same data you do not need a second project: use a scenario in
-            the Simulation Lab. For other data, ask your administrator to copy the project. The copy
-            has the data and the rules, but no runs and no history.
+            the Simulation Lab. For other data, create a new project and upload its files. Super
+            admins have a command <strong>Copy…</strong> for projects, but at the moment it stops
+            with an error as soon as the project has data.
           </p>
         </Callout>
       </Section>

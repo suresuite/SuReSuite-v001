@@ -405,7 +405,7 @@
    "source": "docs",
    "title": "The data model at a glance — Tier G",
    "ref": "/docs/data-model#tier-g",
-   "text": "governance — identity, capability, delegation, audit 18 tables Tables in tier G Table One row is Reference approved_users 19 columns One person who may sign in. — audit_logs 14 columns One recorded action, on one plane. — capabilities 7 columns One thing a user may or may not be permitted to do — a page they may open or a feature they may use. — delegation_grants 9 columns One temporary, subtractive grant of project access from one person to another. — docs_faq 11 columns One question and its prepared answer, shown on the manual's Questions & answers page. — docs_section_releases 4 columns One section of the /docs manual and who may read it. — org_capabilities 5 columns One grant or denial, for one org_id and one capability. — organization_members 6 columns One user's membership of one organization, and the role they hold IN that organization. — organizations 18 columns One tenant. Organizations and members password_reset_requests 6 columns One \"Forgot password?\" request for one account, from the moment the person asks until a super admin resets the password or dismisses the request . — project_erp_links 15 columns One authorized link between one project and one company in one external system: project ownership proved on this side, company membership proved on that side by the linking user's own OAuth consent. — project_members 8 columns One person's standing on one project. —…"
+   "text": "governance — identity, capability, delegation, audit 18 tables Tables in tier G Table One row is Reference approved_users 19 columns One person who may sign in. — audit_logs 14 columns One entry of the audit log: something an administrator did ( admin ), a change of stored data ( data ), or a sign-in or an export ( access ). — capabilities 7 columns One thing a user may or may not be permitted to do — a page they may open or a feature they may use. — delegation_grants 9 columns One temporary, subtractive grant of project access from one person to another. — docs_faq 11 columns One question and its prepared answer, shown on the manual's Questions & answers page. — docs_section_releases 4 columns One section of the /docs manual and who may read it. — org_capabilities 5 columns One grant or denial, for one org_id and one capability. — organization_members 6 columns One person in one organization, and their role there. — organizations 18 columns One organization: the group of people who share projects. Organizations and members password_reset_requests 6 columns One \"Forgot password?\" request for one account, from the moment the person asks until a super admin resets the password or dismisses the request . — project_erp_links 15 columns One authorized link between one project and one company in one external system: project ownership proved on this side, company membership proved on…"
   },
   {
    "id": "docs/data-model#tier-reference",
@@ -426,7 +426,7 @@
    "source": "docs",
    "title": "The data model at a glance — Looking for a specific column?",
    "ref": "/docs/data-model#the-detailed-index",
-   "text": "This page is the map. The detailed index — every column of every described table, with its type, unit and constraints — is All tables , and Field index lists every field alphabetically. Start there for a field definition, unit or constraint. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "This page is the map. The detailed index — every column of every described table, with its type, unit and constraints — is All tables , and Field index lists every field alphabetically. Start there for a field definition, unit or constraint. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/your-first-project",
@@ -573,7 +573,7 @@
    "source": "docs",
    "title": "Projects — Practice data",
    "ref": "/docs/projects#demonstration-projects",
-   "text": "Nothing in the app marks a project as practice. If you load made-up data, say so in the project name, for example “Control-unit tutorial”, so that nobody reads its results as real. A second version of the same supply chain To try other rules on the same data you do not need a second project: use a scenario in the Simulation Lab. For other data, ask your administrator to copy the project. The copy has the data and the rules, but no runs and no history."
+   "text": "Nothing in the app marks a project as practice. If you load made-up data, say so in the project name, for example “Control-unit tutorial”, so that nobody reads its results as real. A second version of the same supply chain To try other rules on the same data you do not need a second project: use a scenario in the Simulation Lab. For other data, create a new project and upload its files. Super admins have a command Copy… for projects, but at the moment it stops with an error as soon as the project has data."
   },
   {
    "id": "docs/projects#what-goes-wrong",
@@ -951,7 +951,7 @@
    "source": "docs",
    "title": "BOM — single level — For technical readers",
    "ref": "/docs/bom-single-level#database-rules",
-   "text": "You do not need this part to fill in the file. The rows are stored in the database table bom_single_level . What the engine calls each column Column Type Engine name What happens to the value product_id text datamap.py::build_project_data -> BomArc.product_id used as typed, without spaces at the ends. material_id text datamap.py::build_project_data -> BomArc.material_id used as typed, without spaces at the ends. consumption_rate numeric datamap.py::build_project_data -> BomArc.consumption_rate a rate of 0 is read as 1.0. The 7 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this line belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. ingest_run_id The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. source_row_id The line of the uploaded file this row came from. Blank when that upload was deleted. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this pag…"
+   "text": "You do not need this part to fill in the file. The rows are stored in the database table bom_single_level . What the engine calls each column Column Type Engine name What happens to the value product_id text datamap.py::build_project_data -> BomArc.product_id used as typed, without spaces at the ends. material_id text datamap.py::build_project_data -> BomArc.material_id used as typed, without spaces at the ends. consumption_rate numeric datamap.py::build_project_data -> BomArc.consumption_rate a rate of 0 is read as 1.0. The 7 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this line belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. ingest_run_id The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. source_row_id The line of the uploaded file this row came from. Blank when that upload was deleted. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this pag…"
   },
   {
    "id": "docs/bom-multi-level",
@@ -1322,7 +1322,7 @@
    "source": "docs",
    "title": "Node List — Next",
    "ref": "/docs/node-list#related",
-   "text": "Product-Level Network Supplier to material to product to customer. Who can see your data The honest answer, including the parts that are not you."
+   "text": "Product-Level Network Supplier to material to product to customer. Who can see your data On the screens, only your organization. Behind the screens, part of the data is not protected."
   },
   {
    "id": "docs/node-list#database-rules",
@@ -1441,7 +1441,7 @@
    "source": "docs",
    "title": "Deep-Tier Edges — For technical readers",
    "ref": "/docs/deep-tier-edges#database-rules",
-   "text": "You do not need this part to fill in the file. The rows are stored in the database table network_edges . The 8 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this connection belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. organization The name of the organization the project belongs to. It is only shown. created_by The account that added the row. uploaded_by The account that uploaded the row. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "You do not need this part to fill in the file. The rows are stored in the database table network_edges . The 8 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this connection belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. organization The name of the organization the project belongs to. It is only shown. created_by The account that added the row. uploaded_by The account that uploaded the row. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/multi-tier-suppliers",
@@ -1469,7 +1469,7 @@
    "source": "docs",
    "title": "Multi-Tier Suppliers — Next",
    "ref": "/docs/multi-tier-suppliers#related",
-   "text": "Deep-Tier Nodes The companies behind your direct suppliers, one row each. Firm-Level Network The deep-tier firm graph. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Deep-Tier Nodes The companies behind your direct suppliers, one row each. Firm-Level Network The deep-tier firm graph. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/units-and-time-periods",
@@ -1525,7 +1525,7 @@
    "source": "docs",
    "title": "Units and time periods — Next",
    "ref": "/docs/units-and-time-periods#related",
-   "text": "Uploading data How a CSV gets into your project, how the file must look, and what each refusal means. Units & conventions Every unit the system uses, and the one place it is defined. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Uploading data How a CSV gets into your project, how the file must look, and what each refusal means. Units & conventions Every unit the system uses, and the one place it is defined. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/supply-chain-data",
@@ -1651,7 +1651,7 @@
    "source": "docs",
    "title": "Network Summary — For technical readers",
    "ref": "/docs/network-summary#database-rules",
-   "text": "You do not need this part to use the application. The rows are stored in the database table network_summary . All 13 columns and what they hold id The row's internal number. It means nothing outside the system. project_id The project this row belongs to. plant_name The name of the project's plant. organization The name of the organization the project belongs to. It is only shown. created_by The account that wrote the row. uploaded_by The account that wrote the row. created_at When the row was written. updated_at When the row last changed. nodes_count How many companies the network holds. edges_count How many links the network holds. tiers_data How many companies there are at each depth. computed_from_hash The fingerprint of the project data the numbers were counted from. computed_at When the numbers were counted. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "You do not need this part to use the application. The rows are stored in the database table network_summary . All 13 columns and what they hold id The row's internal number. It means nothing outside the system. project_id The project this row belongs to. plant_name The name of the project's plant. organization The name of the organization the project belongs to. It is only shown. created_by The account that wrote the row. uploaded_by The account that wrote the row. created_at When the row was written. updated_at When the row last changed. nodes_count How many companies the network holds. edges_count How many links the network holds. tiers_data How many companies there are at each depth. computed_from_hash The fingerprint of the project data the numbers were counted from. computed_at When the numbers were counted. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/dataset-versions",
@@ -3100,7 +3100,7 @@
    "source": "docs",
    "title": "Interactive Network Space — Related",
    "ref": "/docs/interactive-network-space#related",
-   "text": "Product-Level Network · Process-Level Network · Firm-Level Network · Network science metrics Open it at /network/interactive-space . Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Product-Level Network · Process-Level Network · Firm-Level Network · Network science metrics Open it at /network/interactive-space . Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/network-science-metrics",
@@ -3149,7 +3149,7 @@
    "source": "docs",
    "title": "Network science metrics — Related",
    "ref": "/docs/network-science-metrics#related",
-   "text": "Firm-Level Network · Deep-Tier Nodes · Node List · Dataset Versions Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Firm-Level Network · Deep-Tier Nodes · Node List · Dataset Versions Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/ai-assistant",
@@ -3219,7 +3219,7 @@
    "source": "docs",
    "title": "The AI assistant — Related",
    "ref": "/docs/ai-assistant#related",
-   "text": "Plans and proposals is what Review mode produces · Project memory is what it remembers between threads · Models, budgets and limits is which model answers and what it costs · Reports & files is what the report builder produces · Who can see your data . Open it at /project-intelligence . Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Plans and proposals is what Review mode produces · Project memory is what it remembers between threads · Models, budgets and limits is which model answers and what it costs · Reports & files is what the report builder produces · Who can see your data . Open it at /project-intelligence . Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/plans-and-proposals",
@@ -3275,7 +3275,7 @@
    "source": "docs",
    "title": "Plans and proposals — Related",
    "ref": "/docs/plans-and-proposals#related",
-   "text": "The AI assistant · How policies work · Audit log · Policy versions & presets Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "The AI assistant · How policies work · Audit log · Policy versions & presets Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/project-memory",
@@ -3324,7 +3324,7 @@
    "source": "docs",
    "title": "Project memory — Related",
    "ref": "/docs/project-memory#related",
-   "text": "The AI assistant is what reads it · Plans and proposals is the other thing it keeps between turns · Models, budgets and limits · Who can see your data · All tables . The panel is in the sidebar at /project-intelligence . Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "The AI assistant is what reads it · Plans and proposals is the other thing it keeps between turns · Models, budgets and limits · Who can see your data · All tables . The panel is in the sidebar at /project-intelligence . Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/models-budgets-limits",
@@ -3380,7 +3380,7 @@
    "source": "docs",
    "title": "Models, budgets and limits — Related",
    "ref": "/docs/models-budgets-limits#related",
-   "text": "The AI assistant · Roles and capabilities · Admin screens · Known limits Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "The AI assistant · Roles and capabilities · Admin screens · Known limits Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/connecting-erp",
@@ -3415,7 +3415,7 @@
    "source": "docs",
    "title": "Connecting an ERP / MRP system — Related",
    "ref": "/docs/connecting-erp#related",
-   "text": "Reviewing and applying a sync · CSV or connector · Uploading data · Who can see your data Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Reviewing and applying a sync · CSV or connector · Uploading data · Who can see your data Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/reviewing-a-sync",
@@ -3450,7 +3450,7 @@
    "source": "docs",
    "title": "Reviewing and applying a sync — Related",
    "ref": "/docs/reviewing-a-sync#related",
-   "text": "Connecting an ERP / MRP system · Uploading data · CSV or connector · How your data flows Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Connecting an ERP / MRP system · Uploading data · CSV or connector · How your data flows Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/csv-vs-connector",
@@ -3492,7 +3492,7 @@
    "source": "docs",
    "title": "CSV or connector — which to use — Related",
    "ref": "/docs/csv-vs-connector#related",
-   "text": "Connecting an ERP / MRP system is how a link is made · Reviewing and applying a sync is the review a threshold can skip · Uploading data is the other route · Products is the one table both can write. Both live on Project Manager . Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Connecting an ERP / MRP system is how a link is made · Reviewing and applying a sync is the review a threshold can skip · Uploading data is the other route · Products is the one table both can write. Both live on Project Manager . Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/reading-your-results",
@@ -3639,7 +3639,7 @@
    "source": "docs",
    "title": "KPIs & the Resilience Index — Next",
    "ref": "/docs/kpis-and-resilience-index#related",
-   "text": "Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/per-item-time-series",
@@ -3947,7 +3947,7 @@
    "source": "docs",
    "title": "Engine versions & changes — Next",
    "ref": "/docs/engine-versions#related",
-   "text": "Reproducibility record The list of everything a result depends on, and how somebody else repeats the run from it. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Reproducibility record The list of everything a result depends on, and how somebody else repeats the run from it. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/exporting-and-deleting",
@@ -3989,287 +3989,434 @@
    "source": "docs",
    "title": "Exporting and deleting your data — What goes wrong",
    "ref": "/docs/exporting-and-deleting#what-goes-wrong",
-   "text": "“Could not delete \"…\": … Nothing was deleted.” The middle part names the reason. If it is that you may not delete this project, ask the person who created it. “No answer from the server while deleting …” Look whether the project is still in the list. If it is, nothing was deleted. Try again. Codes of the deleted table still appear in the node list The node list keeps codes that are no longer used. See leftover codes . For technical readers: the tables behind this 56 tables hold rows of a project. 45 follow it through a foreign key with ON DELETE CASCADE. 5 have no such key and are emptied by name in delete_project : disruption_scenarios , network_edges , network_nodes , simulation_results , supply_chain_data_multi_tier . admin_delete_project deletes only the project row, so these keep theirs. 2 lose their link to the project and stay: chat_threads , user_files . 4 are not touched: ai_chat_events , ai_usage_logs , api_request_logs , run_series_orphans . The last one is a list of stored weekly values that the simulation server removes the next time it runs. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "“Could not delete \"…\": … Nothing was deleted.” The middle part names the reason. If it is that you may not delete this project, ask the person who created it. “No answer from the server while deleting …” Look whether the project is still in the list. If it is, nothing was deleted. Try again. Codes of the deleted table still appear in the node list The node list keeps codes that are no longer used. See leftover codes . For technical readers: the tables behind this 56 tables hold rows of a project. 45 follow it through a foreign key with ON DELETE CASCADE. 5 have no such key and are emptied by name in delete_project : disruption_scenarios , network_edges , network_nodes , simulation_results , supply_chain_data_multi_tier . admin_delete_project deletes only the project row, so these keep theirs. 2 lose their link to the project and stay: chat_threads , user_files . 4 are not touched: ai_chat_events , ai_usage_logs , api_request_logs , run_series_orphans . The last one is a list of stored weekly values that the simulation server removes the next time it runs. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/exporting-and-deleting#related",
    "source": "docs",
    "title": "Exporting and deleting your data — Next",
    "ref": "/docs/exporting-and-deleting#related",
-   "text": "Projects are deleted in Project Manager . What happens to your data Five transparency commitments: sources, substitutions, limits, repeatable results and checked definitions. Who can see your data The honest answer, including the parts that are not you."
+   "text": "Projects are deleted in Project Manager . What happens to your data Five transparency commitments: sources, substitutions, limits, repeatable results and checked definitions. Who can see your data On the screens, only your organization. Behind the screens, part of the data is not protected."
   },
   {
    "id": "docs/organizations-and-members",
    "source": "docs",
    "title": "Organizations and members",
    "ref": "/docs/organizations-and-members",
-   "text": "Organizations and members The tenant boundary, and who sits inside it."
+   "text": "Organizations and members The group of people who share projects: everyone in an organization sees all its projects."
   },
   {
    "id": "docs/organizations-and-members#the-boundary",
    "source": "docs",
-   "title": "Organizations and members — The boundary",
+   "title": "Organizations and members — What an organization is",
    "ref": "/docs/organizations-and-members#the-boundary",
-   "text": "An organization is the wall. Projects live inside one, and nothing crosses between two except a person who belongs to both. It is the coarsest and most important of the access questions, because everything finer — project membership, roles, capabilities — operates inside a boundary that has already been drawn. Organizations are matched by identity, not by name Two organizations can be called the same thing and are not the same organization. Renaming one does not disconnect it from its projects, and creating a second with an identical display name does not give it access to the first's data. That sounds obvious and it was not always true here: a display name used as a join key is the defect this was fixed to close, and it is proved against a real database rather than asserted — a rename still matches, a shared display name does not."
-  },
-  {
-   "id": "docs/organizations-and-members#columns",
-   "source": "docs",
-   "title": "Organizations and members — Organizations — every column",
-   "ref": "/docs/organizations-and-members#columns",
-   "text": "id uuid The organization's identity. This is the value that must travel — it is what projects.organization_id , approved_users.organization_id and the public /v1 API's p_org_id all mean. Not displayable, and that is the property that makes it safe as a join key (§2.1 uuid-identity ). name text The organization's display name, as an administrator typed it. EDITABLE and NOT UNIQUE — two organizations may legitimately share one. It is a label for humans and it is never an identity. slug text A URL-safe form of the name, lower(regexp_replace(name, '[^a-zA-Z0-9]+', '-', 'g')) at the moment the row was seeded. UNIQUE, and deliberately NOT recomputed on rename — so after a rename it is a record of what the organization used to be called, which is what makes it usable to match rows written before it. owner_user_id uuid The approved user who owns the tenant. Advisory today — nothing in RLS or any RPC reads it; ownership is expressed through organization_members.org_role = 'owner' . Two places holding the same fact is an I1 violation waiting to diverge; WP 2.2 owns the resolution. status text Whether the tenant is live — active or suspended , CHECK-constrained to those two. Set through admin_set_org_status . Suspension is the REVERSIBLE verb; removing a tenant is admin_delete_organization (§4 D208), which deletes the row rather than setting a status. settings jsonb Per-tenant configurat…"
-  },
-  {
-   "id": "docs/organizations-and-members#several-organizations",
-   "source": "docs",
-   "title": "Organizations and members — Belonging to more than one organization",
-   "ref": "/docs/organizations-and-members#several-organizations",
-   "text": "One account can belong to several organizations — a consultant working for two tenants signs in once, with one address and one password. An administrator adds or removes an account’s organizations on /admin/users , and each membership takes one of that organization’s user places. You work in one organization at a time: your current organization . The projects you see, the projects you create and the plan shown on your profile are all the current organization’s, so two tenants’ projects never share a screen. Switch from the account menu or from your profile ; the app reloads on the other side of the wall. You cannot switch into an organization whose access period has ended, and if your current one ends while another is still valid, signing in takes you to the valid one. Deleting an organization deletes only the accounts that belong to no other organization. An account that also belongs elsewhere is removed from the deleted one and keeps the rest."
+   "text": "Every project belongs to one organization. Everybody in the organization sees all its projects, with their data, rules and results. Nobody has to be invited to a single project to see it. What a person may do in a project is another question. Their roles decide that: Roles and capabilities . Two groups that must not see each other's projects Give each group its own organization. A single project cannot be hidden from some of the members. The screens keep organizations apart, but the server behind them does not protect everything: Who can see your data says what is open."
   },
   {
    "id": "docs/organizations-and-members#members",
    "source": "docs",
-   "title": "Organizations and members — Members — every column",
+   "title": "Organizations and members — The roles in an organization",
    "ref": "/docs/organizations-and-members#members",
-   "text": "id uuid Surrogate row identifier. The membership's identity is (org_id, user_id). org_id uuid The organization joined, by uuid. ON DELETE CASCADE — deleting a tenant removes its memberships rather than orphaning them. user_id uuid The approved user who is a member, by uuid. ON DELETE CASCADE. org_role text The member's standing in the organization — owner , admin or member , CHECK-constrained. This is an ORG vocabulary and it is not the project vocabulary: min_project_role throughout this contract speaks of viewer / analyst / editor / owner, which WP 2.2 creates on project_members . The two share the word \"owner\" and mean different things by it. Since D303 an owner or admin row of the account's ACTIVE organization lets a user account create projects there ( project_creation_right , read by capabilities_for_user ), and since D304 delete that organization's projects and their data ( project_org_admin , read by delete_project and delete_project_dataset ). joined_at timestamp with time zone When the membership was created. Server-stamped. is_default boolean This membership is the account's DEFAULT organization (§4 D216) — where every sign-in lands ( authenticate_approved_user makes it the active organization when it is not, and its access period has not ended), and where the account re-points when its active organization goes away. At most one per account, by the partial unique in…"
+   "text": "Member Sees every project. What a member may change depends on the account role and on the role in the project. Admin, Owner May also create projects in this organization, delete its projects, and see its API keys, whatever the account role is. The application treats Admin and Owner alike. To see who belongs to your organization, click your initials at the bottom left and choose My Profile › My Organization . The page lists everybody with name, e-mail address and role, and what each person may do in each project. Every member can read this list. Only a super admin adds, changes or removes members. Project access shows how, step by step."
   },
   {
-   "id": "docs/organizations-and-members#database-rules",
+   "id": "docs/organizations-and-members#several-organizations",
    "source": "docs",
-   "title": "Organizations and members — Rules the database enforces",
-   "ref": "/docs/organizations-and-members#database-rules",
-   "text": "The database checks these on every write, whoever makes it. A row that breaks one is refused. CHECK (status IN ('active','suspended')) CHECK (access_period IN ('week', 'month', 'quarter', 'year')) CHECK ((access_period IS NULL) = (access_valid_from IS NULL)) CHECK (project_limit IN (1, 2, 3, 5, 10, 20, 50, 100)) CHECK (user_limit IN (1, 2, 3, 5, 10, 20, 50, 100)) CHECK ( (storage_quota_bytes IS NULL OR storage_quota_bytes > 0) AND (compute_quota_rep_weeks_month IS NULL OR compute_quota_rep_weeks_month > 0) AND (max_replications_per_run IS NULL OR max_replications_per_run BETWEEN 1 AND 200) AND (max_concurrent_runs IS NULL OR max_concurrent_runs > 0) AND (series_retention_days IS NULL OR series_retention_days > 0))"
+   "title": "Organizations and members — If you belong to several organizations",
+   "ref": "/docs/organizations-and-members#several-organizations",
+   "text": "One account can belong to more than one organization. You work in one at a time and see only the projects of that one. To change, click your initials at the bottom left. Under ORGANIZATION , choose the other name. The application loads again and shows the other projects. If you see no such list, you belong to one organization only. The check mark You work in this organization now. default You land here each time you sign in. A super admin sets it. ended The period of this organization is over. You cannot change to it until a super admin renews it."
+  },
+  {
+   "id": "docs/organizations-and-members#manage",
+   "source": "docs",
+   "title": "Organizations and members — Create an organization",
+   "ref": "/docs/organizations-and-members#manage",
+   "text": "This part is for super admins. Everything happens in Super Admin › Organizations . 1 Fill in the form Add organization Type a Name . Leave Slug empty; it is a short form of the name, and the application makes it. Valid for , Users and Projects start at 1 month, 1 user and 1 project. Raise them now if you need more. 2 Create it Create organization The period starts at this moment. You should see the message Organization “…” created and a new row in the list. 3 Put people in it Super Admin › Users For somebody new, choose Add user and pick the organization in the form. For an existing account, open Organizations in the person's row and choose Add to organization ."
+  },
+  {
+   "id": "docs/organizations-and-members#change",
+   "source": "docs",
+   "title": "Organizations and members — Change, suspend or delete an organization",
+   "ref": "/docs/organizations-and-members#change",
+   "text": "The three limits are pickers in the row of the organization. The rest is in the menu at the end of the row. Valid for Choosing a period starts it again from today, also when it is the same one. After the last day, the members cannot sign in. No expiry is possible. Users, Projects The most the organization may have. A lower limit removes nobody and nothing. It only stops new ones until the number is below it. Rename… Nothing breaks. All projects and members stay. Access defaults… Allows or denies single pages and features for all members. A setting on the person counts more, and so does a role on the project. Suspend Stops the organization's API keys. It does not stop its members: they still sign in and work. To stop people, suspend their accounts. Delete permanently… Deletes all its projects with their data and results, its API keys and settings, and every account that belongs to no other organization. You type its slug to confirm. It cannot be undone."
+  },
+  {
+   "id": "docs/organizations-and-members#what-goes-wrong",
+   "source": "docs",
+   "title": "Organizations and members — What goes wrong",
+   "ref": "/docs/organizations-and-members#what-goes-wrong",
+   "text": "Nobody in the organization can sign in. The sign-in page says Invalid email or password, or the account is suspended or its organization's access period has ended. A super admin looks at Valid for and chooses the period again. “… may have 1 user(s) and already has 1 — remove one, or raise the organization's user limit” The limit is reached. Raise it under Users in the row of the organization. A person who belongs to two organizations counts in both. “… may hold 1 project(s) and already holds 1 — delete one, or ask an administrator to raise the limit” The same for projects. Raise it under Projects. A colleague belongs to the organization but sees none of its projects. They are working in another of their organizations. They change with the list in their account menu. Two organizations have the same name. That is allowed, and they stay apart. The application tells them apart by an internal number, not by the name."
   },
   {
    "id": "docs/organizations-and-members#related",
    "source": "docs",
-   "title": "Organizations and members — Related",
+   "title": "Organizations and members — Next",
    "ref": "/docs/organizations-and-members#related",
-   "text": "Project access · Roles and capabilities · Who can see your data · Admin screens Managed at /admin/organizations . Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Project access Give a colleague the right role on a project, and take it away again. Roles and capabilities Three roles decide what you may do. On a project, your role on that project counts first."
+  },
+  {
+   "id": "docs/organizations-and-members#database-rules",
+   "source": "docs",
+   "title": "Organizations and members — For technical readers",
+   "ref": "/docs/organizations-and-members#database-rules",
+   "text": "You do not need this part to use the application. The rows are stored in the database table organizations . All 18 columns and what they hold id The internal number of the organization. Projects, accounts and API keys refer to it, so a new name breaks nothing. name The name on the screens. A super admin can change it, and two organizations may have the same one. slug A short form of the name, for example example-assembly . It is unique and stays as it is when the name changes. You type it to confirm a deletion. owner_user_id Not used. The owner of an organization is the member with the role owner . status active or suspended . A suspended organization's API keys are refused. Its members still sign in and work. settings Not used. Room for later settings. created_at When the organization was created. updated_at Set when the organization is created. A later change of the name does not update it. access_period How long the organization may be used: week , month , quarter or year . Empty means that it does not end. Choosing a period again starts it from that moment. access_valid_from When the current period started. The server's clock counts. access_valid_until When the period ends. From then on the members cannot sign in, except super admins and people who also belong to another valid organization, and no project can be added. project_limit The most projects the organization may h…"
   },
   {
    "id": "docs/roles-and-capabilities",
    "source": "docs",
    "title": "Roles and capabilities",
    "ref": "/docs/roles-and-capabilities",
-   "text": "Roles and capabilities Understand your project rights and distinguish interface controls from server enforcement."
+   "text": "Roles and capabilities Three roles decide what you may do. On a project, your role on that project counts first."
   },
   {
    "id": "docs/roles-and-capabilities#layers",
    "source": "docs",
-   "title": "Roles and capabilities — Three different kinds of role",
+   "title": "Roles and capabilities — Which role decides",
    "ref": "/docs/roles-and-capabilities#layers",
-   "text": "An account role controls application-level capabilities. Organization membership places a user in an organizational context. A project role controls the rights shown for one project. Being a project owner is not the same as being an organization administrator, and a role on one project does not describe another project. Two rights cross the layers: an Admin or Owner of an organization may create projects in it, and may delete its projects and the data inside them, whatever the account role. Both apply to the organization you are working in, so switch to that organization on your profile first. Different roles, different questions Illustration. The API key gateway and browser simulation path have different checks."
-  },
-  {
-   "id": "docs/roles-and-capabilities#account-roles",
-   "source": "docs",
-   "title": "Roles and capabilities — Account-role defaults",
-   "ref": "/docs/roles-and-capabilities#account-roles",
-   "text": "These are the same descriptions shown by account administration. Project rights and explicit grants still need a separate check. Super admin Everything, everywhere — the checks below are skipped entirely, and this is the only role that opens the administration area. Admin The full working surface: every workspace, the Project Manager and the Developer API, with every feature on by default. It does not open the administration area — that is super admin only. Modeler The builder's role. The same default surface as admin — the two differ by what older row rules name and by convention, not by their default grants. User Read and analyse. Every workspace opens, but creating projects, editing data and running simulations are off by default. An Admin or Owner of an organization may still create projects in it, and delete its projects and their data, while working in that organization."
+   "text": "You can have three roles at the same time. Each answers another question. The role of your account User, Modeler, Admin or Super admin. It decides which pages you can open, and what you may do in projects where you have no role. Your role in the organization Member, Admin or Owner. All three see every project of the organization. An Admin or Owner may also create and delete projects. See Organizations and members . Your role on a project Viewer, Analyst, Editor or Owner. It decides what you may do in this one project. For everything you do inside a project, the application looks in this order and stops at the first answer: Which role decides The application asks from top to bottom and stops at the first yes. Only a super admin can set an exception. A role can also take something away An account with the role User may export from every project of its organization. Give this person the role Viewer on a project, and they can no longer export from it."
   },
   {
    "id": "docs/roles-and-capabilities#project-rights",
    "source": "docs",
-   "title": "Roles and capabilities — Default project rights in the current source",
+   "title": "Roles and capabilities — The four rights in a project",
    "ref": "/docs/roles-and-capabilities#project-rights",
-   "text": "The current migration-defined project roles are viewer, analyst, editor and owner. Their defaults for the four project controls are: Role Edit inputs Edit policies Run simulations Export Viewer No No No No Analyst No No Yes No Editor Yes Yes Yes Yes Owner Yes Yes Yes Yes This is the source-defined default matrix, not a live audit of your account. Account activity, project access, administrative overrides and delegation can affect the effective answer. Project settings and membership administration have separate checks; an editor's four rights do not imply ownership."
+   "text": "Run Simulations Run the scenarios of a Validated Model in the Simulation Lab. Edit Input Data Upload and promote files, and change the values of items. Edit Policies Save changes on the Policies page. Together with Run Simulations: validate a model and start exploratory runs. Export Download data, policies and results as CSV or Excel files. With a role on the project Role Run Inputs Policies Export Viewer – – – – Analyst Yes – – – Editor Yes Yes Yes Yes Owner Yes Yes Yes Yes Without a role on the project, by account role Role Run Inputs Policies Export User – – – Yes Modeler Yes – Yes Yes Admin Yes Yes Yes Yes One exception: an Admin without a role on the project can upload a file, but the last step, Promote , is refused. For that they need the role Editor or Owner. The settings of a project (name, plant, dates) are a right of their own. Only the person the project belongs to and Admin accounts may change them. That person is the one who created it, unless it was handed to somebody else. These people, and the admins and owners of the organization, may also delete the project."
+  },
+  {
+   "id": "docs/roles-and-capabilities#account-roles",
+   "source": "docs",
+   "title": "Roles and capabilities — What the account role opens",
+   "ref": "/docs/roles-and-capabilities#account-roles",
+   "text": "User All pages except Project Manager. Cannot create projects, unless the person is an Admin or Owner of the organization. Modeler All pages of the application. May create projects. In a project where the person has no role, they may run simulations, change policies and export, but not upload. Admin All pages of the application. May create projects, change the settings and data of every project in the organization, and delete projects. It does not open the administration area: only a super admin does. Super admin Everything, in every organization. It is the only role that opens the administration area. The administration area is the entry Super Admin in the menu. Admin screens describes it."
   },
   {
    "id": "docs/roles-and-capabilities#find-rights",
    "source": "docs",
-   "title": "Roles and capabilities — Check and resolve an access problem",
+   "title": "Roles and capabilities — See your own rights",
    "ref": "/docs/roles-and-capabilities#find-rights",
-   "text": "Open your profile's project-access information and check the effective role and reason for the right in question. Confirm the selected project. If you can view data but cannot edit policies, an analyst or viewer role may explain it. Ask the owner or an administrator for the required right; changing a policy parameter will not clear a permission failure. For upload failures, distinguish landing from promotion. The interface and backend check different stages. Record the action, project and exact error so the administrator can identify the failing boundary. Do not treat a hidden control as evidence that direct requests are impossible."
+   "text": "Click your initials at the bottom left and choose My Profile . My Organization For one project, look here. Open the project in the list: every person is shown with their role and a mark for each right. My Access Shows what your account allows: pages, features, AI models and your AI budget. On My Access you read that you hold a project right “only when both allow it”. That sentence is wrong: if you have a role on the project, this role alone decides. Only a super admin can change your rights. Tell them the project and the task, for example: “I want to run scenarios in Control-unit tutorial.” That is the role Analyst."
+  },
+  {
+   "id": "docs/roles-and-capabilities#what-goes-wrong",
+   "source": "docs",
+   "title": "Roles and capabilities — What the messages mean",
+   "ref": "/docs/roles-and-capabilities#what-goes-wrong",
+   "text": "“View only — Your role on this project (Analyst) does not include Edit Policies.” You see the policies but cannot save. You need the role Editor on this project. “Your role on this project (Viewer) does not include Run Simulations.” You need the role Analyst or Editor. “You hold no role on this project, and your account role (User) does not include Run Simulations.” Here your account role decided. A role on this project solves it. “Export has been switched off for your account by an administrator.” A super admin has set an exception for you. It counts in every project. “Your access allows Edit Input Data, but uploads to this project are accepted only from its owner, an Editor or Owner on it, or an app admin.” A Modeler can upload only to projects where they are Editor or Owner. “Promoting needs the project role editor or higher on this project.” The upload is stored, but not yet part of the project. An Editor or Owner of the project can promote it. “There is no Validated Model to run.” An Analyst can only run a model that somebody else has validated. Ask an Editor to do Model validation first. “You don't have permission to view this page.” Your account role does not open this page. For a User that is Project Manager."
   },
   {
    "id": "docs/roles-and-capabilities#enforcement",
    "source": "docs",
-   "title": "Roles and capabilities — What is verified and what remains a gap",
+   "title": "Roles and capabilities — What the roles do not protect",
    "ref": "/docs/roles-and-capabilities#enforcement",
-   "text": "Some operations, including staged promotion, have database role checks. The public API gateway authenticates keys, checks scopes and project tenancy, and fails closed on authorization errors. These checks do not establish that every browser RPC and edge function enforces the same model. Known browser simulation authorization gap Source review found that the browser simulation endpoint accepts an Authorization header, can continue without an authenticated Supabase user, and checks project existence with service privileges. Its dispatch helper assumes the caller already authorized the request. This path does not establish the caller's project role before dispatch. Interface restrictions therefore must not be described as a complete security boundary. No production bypass test or permission change was performed during this documentation review. Deployment parity remains unverified. The separate engineering review records affected paths and follow-up work. Use the scoped public API for documented integrations; do not build integrations against internal browser RPCs."
+   "text": "The roles prevent mistakes. They do not stop a person who knows the technology and wants to get around them. The server checks your role again when you promote an upload, save policies, change the settings of a project or delete it. It does not check it everywhere: not when a run is started, and not when a scenario is changed. You can see one gap on the screen. A Viewer cannot start a run, but can create, change and delete scenarios. Who can see your data tells you what else is open."
   },
   {
    "id": "docs/roles-and-capabilities#next",
    "source": "docs",
-   "title": "Roles and capabilities — Related access questions",
+   "title": "Roles and capabilities — Next",
    "ref": "/docs/roles-and-capabilities#next",
-   "text": "Project access explains project administration. Organizations and members covers organization context. Documentation sections have their own release rules: being able to read a page does not confer access to the corresponding project action."
+   "text": "Project access Give a colleague the right role on a project, and take it away again. Who can see your data On the screens, only your organization. Behind the screens, part of the data is not protected. For technical readers The rights are stored as simulation_lab , data_edit_inputs , data_edit_policies and export . The database function project_right_decide gives the answer, together with the layer that decided. A super admin can see the same rule and its result for each pair of roles under Super Admin › Role Defaults ."
   },
   {
    "id": "docs/project-access",
    "source": "docs",
    "title": "Project access",
    "ref": "/docs/project-access",
-   "text": "Project access Find who can work on a project and request the right level of access."
+   "text": "Project access Give a colleague the right role on a project, and take it away again."
   },
   {
    "id": "docs/project-access#roles",
    "source": "docs",
-   "title": "Project access — Start with the project, not the account label",
+   "title": "Project access — Before you start",
    "ref": "/docs/project-access#roles",
-   "text": "A project has an owner and can have members with viewer, analyst or editor rights. Project roles are separate from account roles and organization membership. The current project-rights defaults are documented in Roles and capabilities ; notably, an analyst can run simulations but does not receive input editing, policy editing or export by default. Resolve access for a particular task Illustration. The role display guides diagnosis; it does not prove server enforcement."
+   "text": "Only a super admin can add people and give roles. Everybody else asks one. Say who, which project and which task, for example: “Please let Nina run scenarios in Control-unit tutorial.” Only look at it No role is needed. Being in the organization is enough, and it allows downloads too. The role Viewer shows the same and stops downloads. Run scenarios of a model that is ready Analyst Upload data, change policies, validate a model Editor The same, listed as an owner Owner. It allows no more than Editor. Roles and capabilities lists what each role may do."
+  },
+  {
+   "id": "docs/project-access#members",
+   "source": "docs",
+   "title": "Project access — Give a colleague access",
+   "ref": "/docs/project-access#members",
+   "text": "These steps are for a super admin. 1 Create the account Super Admin › Users › Add user Fill in Full name , Email and a Temporary password of at least 8 characters. Under Organization , choose the organization of the project; the field starts at “None”. Leave Role at user, unless this person will create projects. Then choose Create user . The application sends no e-mail. Tell your colleague the address of the site and the temporary password yourself. Your colleague already has an account? Then open Organizations in their row instead, and add the organization of the project if it is not in the list. You should see the message User nina@example.test created , with your colleague's address, and a new row in the list. 2 Give the role Super Admin › Projects › Members & access Skip this step if your colleague should only look. Otherwise click the icon with the people in the row of the project. Under ADD A MEMBER , choose the person and the role. The date is the last day of the role; leave it empty if there is none. Then choose Add . You should see the message Added as analyst . The person is now in the group With a project role , with a mark for each right. 3 Your colleague signs in Sign in The first sign-in opens Change Password , and nothing else works before a new password is set. Account & password describes this step. You should see the project in the list of projects, at the to…"
   },
   {
    "id": "docs/project-access#check",
    "source": "docs",
-   "title": "Project access — Inspect effective access",
+   "title": "Project access — What your colleague sees",
    "ref": "/docs/project-access#check",
-   "text": "Use your profile's project-access information to see the effective role and rights for the selected project. Administrators can use the project-access administration screen to inspect ownership, membership and delegation. Access to that administration screen is itself restricted. Ask for a right tied to a concrete task: 'edit input data for Control-unit tutorial' is clearer than 'make me an admin'. An editor can prepare inputs and policies without becoming the project's owner. Ownership and project-setting changes have separate checks."
+   "text": "An example: an account with the role User, and the role Analyst on the project. All pages are in the menu, except Project Manager. Policies shows every value, with the line View only — Your role on this project (Analyst) does not include Edit Policies. In the Simulation Lab they can create scenarios and run them with the Validated Model. Downloads are refused: this role does not include Export. They also see all other projects of the organization, and there they may only look and download. Every member can check this for each project under My Profile › My Organization ."
+  },
+  {
+   "id": "docs/project-access#why-separate",
+   "source": "docs",
+   "title": "Project access — Hide a project from a colleague",
+   "ref": "/docs/project-access#why-separate",
+   "text": "That is not possible inside one organization. A role decides what somebody may do, not what they see: all members see all projects. If a project must stay hidden, a super admin puts it into another organization, to which only the right people belong. See Organizations and members ."
   },
   {
    "id": "docs/project-access#delegation",
    "source": "docs",
-   "title": "Project access — Delegation and expiration",
+   "title": "Project access — Give a role for a limited time",
    "ref": "/docs/project-access#delegation",
-   "text": "Delegation can grant temporary project access under the application's delegation rules. Check both the effective role and expiry; a previous successful session is not proof that the grant remains valid. When a grant expires, ask the owner or administrator to review the task rather than assuming the project was deleted."
+   "text": "Set the date when you add the person, or later under UNTIL in their row. The role works to the end of that day. After it, the person is treated like somebody without a role on the project: they still see it, and the role of their account decides what they may do. An Editor or Owner of a project cannot pass their role on to somebody else."
+  },
+  {
+   "id": "docs/project-access#remove",
+   "source": "docs",
+   "title": "Project access — Take access away",
+   "ref": "/docs/project-access#remove",
+   "text": "Stop only the work in one project In Members & access, choose Viewer. The person can still look, but not run, change or download. If you choose Remove instead, the role of their account decides again, and that can be more than before. Hide all projects of the organization Remove the person from it: Super Admin › Users, the icon Organizations in their row. Stop the person completely Suspend the account in Users. An open page signs out as soon as they return to it, or within five minutes. Enable gives everything back. Delete the account Delete permanently… in Users. It cannot be undone, and it is refused while the person owns projects. What they uploaded stays. Files on their computer stay What a person has downloaded is outside the application. No setting takes it back."
   },
   {
    "id": "docs/project-access#errors",
    "source": "docs",
-   "title": "Project access — When access and controls disagree",
+   "title": "Project access — What goes wrong",
    "ref": "/docs/project-access#errors",
-   "text": "Record the project, action, effective-right display and exact backend error. Reloading can resolve a stale interface state, but cannot correct a missing permission. The absence of a button and a denied server request are different evidence. Enforcement has known gaps The current source does not establish uniform enforcement across every browser and backend path. The browser simulation dispatch gap is described in Roles and capabilities . This documentation records it; it does not change access control or certify a live deployment. Documentation release access is separate. Being unable to open a manual section is not itself evidence that your project role changed."
+   "text": "Your colleague does not see the project. They do not belong to its organization, or they are working in another one at the moment. In Members & access, their row says “not in …” or “working in another organization”. Add them to the organization, or ask them to change with the list in their account menu. “Someone outside … is recorded but does not see the project until they belong to it.” The list of people shows everybody, also accounts of other organizations. The role is stored, but it works only once the person is in the organization of the project. Your colleague could download before, and now cannot. They received the role Viewer or Analyst. Both leave out Export. Without a role, the account decided, and every account may export. You created the project, but you cannot find Members & access. The page belongs to the super admins. The creator of a project cannot give roles. “… may have 5 user(s) and already has 5 — remove one, or raise the organization's user limit” The organization is full. A super admin raises the number under Organizations › Users."
+  },
+  {
+   "id": "docs/project-access#related",
+   "source": "docs",
+   "title": "Project access — Next",
+   "ref": "/docs/project-access#related",
+   "text": "Roles and capabilities Three roles decide what you may do. On a project, your role on that project counts first. Account & password Sign in for the first time, change your password, and find your own settings."
   },
   {
    "id": "docs/who-can-see-your-data",
    "source": "docs",
    "title": "Who can see your data",
    "ref": "/docs/who-can-see-your-data",
-   "text": "Who can see your data The honest answer, including the parts that are not reassuring."
+   "text": "Who can see your data On the screens, only your organization. Behind the screens, part of the data is not protected."
   },
   {
    "id": "docs/who-can-see-your-data#the-short-answer",
    "source": "docs",
    "title": "Who can see your data — The short answer",
    "ref": "/docs/who-can-see-your-data#the-short-answer",
-   "text": "People in your organization who have been given access to your project, and the people who operate this system. The rest of this page is the long answer, and it is longer because the short one leaves out where the boundaries are actually enforced and where they are currently only described. Three gates, two decisions They ask different questions, and they can disagree about the same action."
+   "text": "Your organization. Every member sees every project of it. Nobody has to be invited to a project. Nobody else on the screens, except the super admins. They can give themselves access to every project. Behind the screens, part of the data is not protected. A person with technical knowledge who can reach the site can read it without an account. The people who run the servers can read everything. What to do as long as this is so Do not enter anything that strangers must not read. Use codes instead of the real names of suppliers, materials and customers, and keep the list of the codes outside the application. If that is not enough, ask for an installation of your own."
+  },
+  {
+   "id": "docs/who-can-see-your-data#what-is-open",
+   "source": "docs",
+   "title": "Who can see your data — Which data is open behind the screens",
+   "ref": "/docs/who-can-see-your-data#what-is-open",
+   "text": "Open The rows of your files (BOM, inbound, outbound, materials, products, suppliers, customers, deep-tier network), your policies, scenarios, results and Validated Models. Also the plans, proposals and project memory of the assistant, and the name and e-mail address of whoever saved a version of the policies or a Validated Model. Open and changeable Scenarios and results. A person without an account can also change them. Protected The list of projects with their names, the organizations, the accounts and their roles, your uploaded CSV files, your conversations with the assistant, your reports, the API keys and the audit log. Open data carries the internal number of the project, not its name. That helps little if your files contain real company names."
   },
   {
    "id": "docs/who-can-see-your-data#the-three-gates",
    "source": "docs",
-   "title": "Who can see your data — Three gates, and only two of them decide",
+   "title": "Who can see your data — Why it is open",
    "ref": "/docs/who-can-see-your-data#the-three-gates",
-   "text": "A write to your data passes three checks that sound like one thing and are not. Can you reach the project? The database's own row rules. This is the gate that actually refuses people, and it asks about reachability rather than about your role. Do you hold the capability? Resolved in layers from your role, your organization and you. It governs what the application offers you. Do you hold the minimum project role? Declared on all 79 described tables and checked by one live path — the promotion that lands reviewed data. Everywhere else it is a design that has not been made live. The first and third can disagree A person with the editor role on a project, who is not that project's modeler, passes the promotion's role check and is then refused by the row rules on the rows they were promoting. Two gates asking different questions about the same action, and only one of them is the one that decides. “Row-level security: enabled” is not the assurance it sounds like 76 of 79 described tables have row-level security switched on. Switched on is not the same as restrictive: a rule can be enabled and permit everything, and 17 tables do exactly that — every one of their rules permits every row. For 4 more, the static analysis of the migrations cannot determine the answer — a third state, and not the same as “off”. That is not a hedge: the three item-master tables were recorded as having it o…"
+   "text": "The application checks your password against a list of its own. It does not pass on to the database who is asking. So the database cannot tell a member from a stranger, and for this data it answers both. Closing the gap needs another way to sign in. That is planned and not done. Two other checks exist, and both have limits: The screens show only the projects of your organization, and only the buttons that your roles allow. For uploads, saved policies, project settings and deletions the server checks the role again. It believes the name that the browser sends, and an account with the role Admin passes this check for the projects of every organization."
+  },
+  {
+   "id": "docs/who-can-see-your-data#people",
+   "source": "docs",
+   "title": "Who can see your data — What others see of you",
+   "ref": "/docs/who-can-see-your-data#people",
+   "text": "Every member of your organization can see your name, your e-mail address, your roles and what you may do in each project. The page is My Profile › My Organization ."
+  },
+  {
+   "id": "docs/who-can-see-your-data#outside",
+   "source": "docs",
+   "title": "Who can see your data — What leaves the installation",
+   "ref": "/docs/who-can-see-your-data#outside",
+   "text": "The AI assistant Sends your question, and the project data it needs for the answer, to a provider of AI models. See Models, budgets and limits . Places on a map On the maps of the network pages, the button Enhance Locations sends the place names of your suppliers and customers to a map service (Mapbox), to find their position. API keys A key lets a program read data without anybody signing in. A key of the organization reaches all its projects, unless it was limited to some. See Getting an API key . Downloads What somebody has downloaded is outside the application. No setting takes it back."
   },
   {
    "id": "docs/who-can-see-your-data#what-is-recorded",
    "source": "docs",
-   "title": "Who can see your data — What is recorded when someone touches your data",
+   "title": "Who can see your data — What is recorded",
    "ref": "/docs/who-can-see-your-data#what-is-recorded",
-   "text": "43 of 79 described tables write an audit row on every change, naming the actor. Where a write goes through the promotion, the row also names the role the actor was acting under — so the record says the database agreed they could write, not only that they did. The tables that are not audited are named on their own pages rather than collected here, because “which tables are audited” is a fact that changes and a list in prose would not. The public API does not carry a person at all A request authenticated with an API key has no user behind it — a key is issued to a project, not to a person. Three calls in the public API therefore write with no actor recorded. Naming a fabricated user would make the audit trail read as though somebody acted when nobody did, which is worse than an empty field. The gap is real and it is stated rather than filled. Getting an API key covers what that means for a key you issue."
+   "text": "The audit log records who signed in and who changed data. It does not record who has looked at data. If somebody reads your data behind the screens, the application notices nothing."
   },
   {
    "id": "docs/who-can-see-your-data#operators",
    "source": "docs",
-   "title": "Who can see your data — The people who run this system",
+   "title": "Who can see your data — The people who run the system",
    "ref": "/docs/who-can-see-your-data#operators",
-   "text": "Administrators of your organization can reach your projects. So can whoever operates the hosting for this deployment — a database administrator can read a database, and no application-level rule changes that. There is no encryption scheme here that would put your data beyond the reach of the people who run the servers, and a manual that implied otherwise would be wrong. The 96 tables in the system are the surface that exists; All tables lists every one, described or not. Read permissions are not declared per table 8 of 79 described tables declare a read capability. The rest declare who may WRITE and leave reading to the row rules, so this manual can tell you precisely who may change a table and cannot tell you as precisely who may see it."
+   "text": "A super admin sees the names of all projects and can add themselves to every organization. Whoever runs the database and the servers can read everything in it. No setting in the application prevents that, and the data is not encrypted against them."
+  },
+  {
+   "id": "docs/who-can-see-your-data#questions",
+   "source": "docs",
+   "title": "Who can see your data — Common questions",
+   "ref": "/docs/who-can-see-your-data#questions",
+   "text": "Can another company on the same installation see my project? Not on the screens. With technical knowledge they could read the open data listed above. Can I hide a project from some of my colleagues? Not inside one organization. See Hide a project from a colleague . Who can read my conversations with the assistant? On the screens only you, not even a super admin. The people who run the database can. Is everything gone when I delete the project? Almost. The CSV files you uploaded stay in the storage. What stays has the list."
   },
   {
    "id": "docs/who-can-see-your-data#related",
    "source": "docs",
-   "title": "Who can see your data — Related",
+   "title": "Who can see your data — Next",
    "ref": "/docs/who-can-see-your-data#related",
-   "text": "What happens to your data · Roles and capabilities · Audit log · Known limits · Exporting and deleting your data Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "What happens to your data Five transparency commitments: sources, substitutions, limits, repeatable results and checked definitions. Roles and capabilities Three roles decide what you may do. On a project, your role on that project counts first. For technical readers 76 of the 79 described tables have row-level security switched on. That alone says little, because a rule can permit every row: 29 of the 79 tables can be read with the public key that every visitor's browser receives. Both numbers come from the rules and privileges in the migration files, not from a reading of the running database."
   },
   {
    "id": "docs/audit-log",
    "source": "docs",
    "title": "Audit log",
    "ref": "/docs/audit-log",
-   "text": "Audit log What is recorded when your data changes — and what is not, yet."
+   "text": "Audit log Who did what in the application, and what the log leaves out."
+  },
+  {
+   "id": "docs/audit-log#read-it",
+   "source": "docs",
+   "title": "Audit log — Read the log",
+   "ref": "/docs/audit-log#read-it",
+   "text": "Open Super Admin › Audit Log . Only a super admin can. At the top, choose the time ( Last 24 hours , Last 7 days or Last 30 days ) and the kind ( All , Sign-ins & exports , Data changes or Admin ). Who is using it One line per person: how often they signed in, how much they changed, and when they were last active. What they do One line per kind of action, with the number of times and of people. The list One line per entry, for example “added 2 rows in materials · Control-unit tutorial”, with the time and the person. Each column has a filter."
   },
   {
    "id": "docs/audit-log#what-is-recorded",
    "source": "docs",
-   "title": "Audit log — What a row records",
+   "title": "Audit log — What is recorded",
    "ref": "/docs/audit-log#what-is-recorded",
-   "text": "One row per statement that changed data: which table, what kind of change, when, and who the request said was doing it. Statement grain rather than row grain, deliberately. A load of two thousand rows is one act by one person, and two thousand audit rows would bury it rather than describe it. A data change also names the projects it touched. Three kinds of entry share the log: what an administrator did (users, organizations, projects, access rules, API keys), what changed in your data, and access events — every sign-in, every wrong password for a registered account, and every export, allowed or refused. A sign-in is recorded by the database after it has checked the password, so a browser cannot write one for somebody else. id uuid The row's identity. Returned by the emit functions so a caller can cite what it wrote. actor_user_id uuid Who did it. NULLABLE, and the null carries meaning: a service-role write with no session context has no attributable actor. action text What happened. Admin-plane rows use the existing dotted vocabulary ( org.update , api_key.revoke ); data-plane rows use the SQL operation ( insert , update , delete ); access-plane rows use export.allowed / export.refused , and since 20260929000001 auth.sign_in / auth.sign_in_failed , written by authenticate_approved_user after the database has checked the password (throttled to one per person per minute; a faile…"
+   "text": "Sign-ins & exports Sign-ins, at most one per person and minute. A wrong password for an existing account. A changed password, and a request for a new one. A change to another organization. Every CSV download from the data viewer, also a refused one. Data changes Which table was changed, in which project, how many rows, when and by whom. The old and the new values are not in it. Two thousand rows of one upload are one entry, not two thousand. Admin What super admins change: accounts, roles, organizations, projects, API keys, settings. Here you do see the old and the new values. One screen is missing: changes under AI Models are not recorded."
   },
   {
    "id": "docs/audit-log#coverage",
    "source": "docs",
-   "title": "Audit log — What is covered",
+   "title": "Audit log — What is missing in it",
    "ref": "/docs/audit-log#coverage",
-   "text": "43 of the 79 described tables write an audit row on every change. The promotion that lands reviewed data also records the role the person was acting under, so the row says the database agreed they could write. 36 described tables write no audit row. Each says so on its own page, because which tables are audited changes and a list in prose here would not. An audit row names the identity the client presented This application signs you in against its own approved-user list rather than a managed identity provider, so the user id that arrives with a change is asserted by the browser. The database checks that this user can reach the project — a real constraint, checked server-side — and it does not verify that the person is who the request says. So the log answers what changed, when, and under whose asserted identity . It does not answer who in the sense a court would want. Who can see your data is the fuller version of that. Some writes reach the database without naming anybody A request authenticated by an API key has no user behind it, so what it writes is recorded with no actor. Naming a fabricated user would be worse — an audit trail reading as though somebody acted when nobody did — so the field is left empty and the gap is stated here. Nothing in the log can be edited or deleted — and you can check The database refuses to change or remove an entry once it is written. Each ent…"
+   "text": "Reading. Nothing records who has looked at data. Projects and runs. There is no entry when somebody creates a project, changes its settings, or starts or cancels a run. Excel files and reports. Only the CSV download from the data viewer is recorded. Entries older than 30 days, on the screen. They are kept, but no screen shows them. Ask somebody with access to the database. The person, in some entries. Changes of scenarios and changes made through the API say no actor . Proof of who it was. The application believes the name that the browser sends. Why it is open explains this."
   },
   {
-   "id": "docs/audit-log#database-rules",
+   "id": "docs/audit-log#proof",
    "source": "docs",
-   "title": "Audit log — Rules the database enforces",
-   "ref": "/docs/audit-log#database-rules",
-   "text": "The database checks these on every write, whoever makes it. A row that breaks one is refused. CHECK (plane IN ('admin','data','access'))"
+   "title": "Audit log — Check that nobody has changed the log",
+   "ref": "/docs/audit-log#proof",
+   "text": "No one can edit or delete an entry in the application, not even a super admin. Entries also stay when the project or the account is deleted. Each entry carries a fingerprint of itself and of the entry before it. If somebody changes or removes one, the chain breaks at that place. The page checks the whole chain when it opens and says Chain intact — … entries verified . Verify now repeats the check. One thing the check cannot find: a person with full control of the database who writes the whole chain anew. Against this, click Copy head now and then and keep the line outside the application, for example in an e-mail. It holds the number and the fingerprint of the newest entry. To compare it later, ask somebody with access to the database, because no screen shows the fingerprint of an older entry."
+  },
+  {
+   "id": "docs/audit-log#what-goes-wrong",
+   "source": "docs",
+   "title": "Audit log — What the words mean",
+   "ref": "/docs/audit-log#what-goes-wrong",
+   "text": "“no actor” The application does not know who did it: a failed sign-in, a change of a scenario, a call of the API, or work of the system itself. “deleted user” The account was deleted. Its entries stay, but the name is gone with the account. “Showing the newest 1,000 of … entries.” The list ends at 1,000. The counts above it cover all entries. To reach older ones, choose one kind. “Chain broken at entry #…” An entry was changed, removed or inserted outside the application. Tell the people who run the database, and give them this number and your last copied line."
   },
   {
    "id": "docs/audit-log#related",
    "source": "docs",
-   "title": "Audit log — Related",
+   "title": "Audit log — Next",
    "ref": "/docs/audit-log#related",
-   "text": "Who can see your data · Admin screens · Reviewing and applying a sync Read it at /admin/audit — super admins only — over the last 24 hours, 7 days or 30 days, with a summary of who signed in and what they changed. Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Who can see your data On the screens, only your organization. Behind the screens, part of the data is not protected. Admin screens Where a super admin finds each task, and what to know before changing something."
+  },
+  {
+   "id": "docs/audit-log#database-rules",
+   "source": "docs",
+   "title": "Audit log — For technical readers",
+   "ref": "/docs/audit-log#database-rules",
+   "text": "You do not need this part to use the application. The rows are stored in the database table audit_logs . All 14 columns and what they hold id The internal number of the entry. actor_user_id Who did it. Empty when the application does not know: a wrong password, a change made through the API, a change of a scenario. action What happened. For administrators a name such as org.update , for data insert , update or delete , for access for example auth.sign_in or export.refused . target_type What it was done to: a table for data, otherwise for example an organization or an account. target_id Which one, by its internal number. Empty for data, because one entry can stand for thousands of rows. before The old values, for changes made by an administrator. Empty for data. after The new values, for changes made by an administrator. For data: how many rows were changed and in which projects, not the values. ip The network address of the caller, where it was recorded. Often empty. user_agent The browser or program of the caller, where it was recorded. Often empty. created_at When it happened. The server's clock counts, so nobody can write an entry with an earlier date. plane The kind of entry: admin , data or access . The filters on the screen use it. seq The position of the entry in the chain: 1, 2, 3 and so on, without a gap. prev_hash The fingerprint of the entry before it. If somebody r…"
   },
   {
    "id": "docs/admin-screens",
    "source": "docs",
    "title": "Admin screens",
    "ref": "/docs/admin-screens",
-   "text": "Admin screens The administrative surfaces, what each one controls, and where each one surprises people."
+   "text": "Admin screens Where a super admin finds each task, and what to know before changing something. In short Only super admins can open these pages. The account role Admin opens none of them. What you change here counts for other people. A new account role reaches them within five minutes, everything else when they load a page again. The audit log records what you change, except on the page AI Models."
   },
   {
-   "id": "docs/admin-screens#who-gets-here",
+   "id": "docs/admin-screens#tasks",
    "source": "docs",
-   "title": "Admin screens — Who reaches these",
-   "ref": "/docs/admin-screens#who-gets-here",
-   "text": "Administrators. 14 of the described tables can only be written by one, and they are the ones that decide what everybody else can do. Changing something here changes it for other people, which is the whole reason the surfaces are separate from the product."
+   "title": "Admin screens — What you want to do",
+   "ref": "/docs/admin-screens#tasks",
+   "text": "Give a colleague access to a project Users , then Projects . Project access has the steps. Set a new password for somebody Users , Reset password… in the row. Requests are shown at the top of the page. Stop somebody Users , Suspend . It can be undone. Allow or forbid one thing for one person Users , click the name, then Allow or Deny . It counts in every project. Hand a project to another owner or organization Projects , Transfer or change owner… in the menu of the row. Set up a new organization Organizations , Add organization . Raise Users and Projects there: both start at 1. Limit what the AI assistant may cost Users , click the name, then Budgets & limits . See Models, budgets and limits . Let people read this manual Documentation , choose who may read each section. Find out who did what Audit Log . See Audit log ."
   },
   {
    "id": "docs/admin-screens#the-screens",
    "source": "docs",
-   "title": "Admin screens — The 11 screens",
+   "title": "Admin screens — The pages one by one",
    "ref": "/docs/admin-screens#the-screens",
-   "text": "/admin The landing page for the administrative area — where the other screens are reached from. /admin/users Who may sign in, and the way into each person's own entitlements. Worth knowing: The role picker sets the platform role, and the person's member/admin role in their active organization follows it (an organization owner stays owner; their other organizations are untouched). It does not change what decides above or beside the role: a grant or denial set on the person or their organization still decides, a project role still limits the four project rights on that project, and admin does not open this administration area — only super admin does. After a change the page lists each of these that still applies, with a link to the person's page; an account left an organization member while its platform role is admin is marked, with a one-click fix. The entitlements themselves are on the per-user page below, not here. Suspending an account can be undone; deleting it cannot. A deleted person's uploads, analyses and lanes are kept with the author shown as unknown, and an account that still owns projects cannot be deleted until they are transferred. /admin/users/:userId One person's access: the organizations they belong to and their role in each, every project they can reach with their role and rights on each, their capability grants and denials, and their permitted AI models. Wort…"
+   "text": "Dashboard Numbers at a glance: organizations, projects, users, and what the AI has cost. Users All accounts, with role, organization and AI cost of the month. Create, suspend or delete accounts, set new passwords, and choose the organizations a person belongs to. An account that owns projects cannot be deleted before they have another owner. The page of one person Opens when you click a name under Users. Their organizations, their role on every project, exceptions for single pages and features, the AI models they may use, and their AI budget. Role Defaults What the account roles User, Modeler and Admin may do as long as nothing else decides. In a project, a role on that project decides instead, so a switch here changes nothing there for people who have one. Organizations All organizations: how long each is valid, and how many users and projects it may have. Rename, suspend or delete one, or set what its members may do under Access defaults…. Projects The projects of all organizations. Give roles under Members & access…, rename a project, edit its settings, transfer or delete it. AI Models The models the assistant can use, with their prices. Switch one off, and nobody can use it. AI Usage The latest 500 AI requests with person, model and cost. Below the list: how much computing time and storage the simulations of each organization have used. Documentation Who may read each sect…"
+  },
+  {
+   "id": "docs/admin-screens#who-gets-here",
+   "source": "docs",
+   "title": "Admin screens — Who can open them",
+   "ref": "/docs/admin-screens#who-gets-here",
+   "text": "Only super admins see the entry Super Admin in the menu. There is no smaller share: whoever may open one of these pages may open and change all of them. Have at least two super admins. If one forgets the password, only another super admin can set a new one. To make somebody a super admin, choose super_admin in their row under Users . You cannot take this role from yourself, and not from the last one."
+  },
+  {
+   "id": "docs/admin-screens#surprises",
+   "source": "docs",
+   "title": "Admin screens — What surprises people",
+   "ref": "/docs/admin-screens#surprises",
+   "text": "The manual starts closed. Every section is Confidential until you change it under Documentation . Until then a normal account reads “Access restricted” instead of the page. An empty list of AI models allows every model. On a person's page, removing all models from the list does not forbid them; it lifts the limit. To allow only some, list those. A suspended organization still works. Its people can sign in as before; only its API keys stop. To stop the people, suspend their accounts, or let the access period end under Valid for . Deleting an organization deletes its projects with all their data, and every account that belongs to no other organization. A new owner replaces the old one. The person who owned the project before keeps no role on it. If the project moves to another organization, everybody who does not belong to that one loses their role too. Copying a project does not work at the moment Copy… under Projects stops with “duplicate key value violates unique constraint…” as soon as the project has data. Nothing is copied. Create a new project and upload the files instead."
   },
   {
    "id": "docs/admin-screens#related",
    "source": "docs",
-   "title": "Admin screens — Related",
+   "title": "Admin screens — Next",
    "ref": "/docs/admin-screens#related",
-   "text": "Roles and capabilities · Organizations and members · Audit log · Models, budgets and limits Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Project access Give a colleague the right role on a project, and take it away again. Audit log Who did what in the application, and what the log leaves out."
   },
   {
    "id": "docs/account-and-password",
    "source": "docs",
    "title": "Account & password",
    "ref": "/docs/account-and-password",
-   "text": "Account & password Managing your own sign-in."
+   "text": "Account & password Sign in for the first time, change your password, and find your own settings."
   },
   {
-   "id": "docs/account-and-password#your-account",
+   "id": "docs/account-and-password#first-sign-in",
    "source": "docs",
-   "title": "Account & password — Your account",
-   "ref": "/docs/account-and-password#your-account",
-   "text": "Your account is an entry in this deployment's list of approved users. It carries your identity, your organization and your role, and it is what every access question resolves against. Accounts are approved rather than self-registered: somebody grants access, and access can be removed."
+   "title": "Account & password — Sign in for the first time",
+   "ref": "/docs/account-and-password#first-sign-in",
+   "text": "You cannot create an account yourself. The sign-in page names the address to write to. You then receive a temporary password. 1 Sign in Sign-in page Type your e-mail address and the temporary password, and choose Sign in . You should see the page Change Password with the line “You must set a new password before continuing.” 2 Choose your own password Change Password Under Current password , type the temporary password. Type the new one into the two other fields. It needs at least 8 characters and must differ from the temporary one. Choose Update password . You should see the three fields empty. No message appears. From now on, all pages in the menu open. Then go on with Your first project ."
+  },
+  {
+   "id": "docs/account-and-password#change-password",
+   "source": "docs",
+   "title": "Account & password — Change your password",
+   "ref": "/docs/account-and-password#change-password",
+   "text": "Click your initials at the bottom left, then My Profile › Change Password . A password is valid for 90 days. In the last 14 days, a line at the top of every page tells you when it ends, with the link Change password . When the time is over you can still sign in, but nothing except this page opens before you have set a new one."
   },
   {
    "id": "docs/account-and-password#forgot-password",
    "source": "docs",
    "title": "Account & password — If you forget your password",
    "ref": "/docs/account-and-password#forgot-password",
-   "text": "Choose Forgot password? on the sign-in page and enter the email you sign in with. That sends a request to the platform's administrator. It does not change your account, and the page shows the same message whether or not the email has an account. The administrator confirms with you through contact details already on file, then sends you a temporary password. Sign in with it and you are taken to /profile to choose a new password before you can open anything else. Nobody needs your current password to reset it. If someone asks you for it, do not give it."
+   "text": "On the sign-in page, click Forgot password? , type your e-mail address and choose Request a password reset . The application sends no e-mail. A super admin sees your request, checks that it came from you, and gives you a temporary password. Go on as at the first sign-in. The page answers the same for every address, also for one without an account. If you hear nothing, contact your administrator directly. Nobody needs your current password A super admin can set a new one without it. If somebody asks you for it, do not give it."
   },
   {
-   "id": "docs/account-and-password#columns",
+   "id": "docs/account-and-password#your-account",
    "source": "docs",
-   "title": "Account & password — What your account record holds",
-   "ref": "/docs/account-and-password#columns",
-   "text": "id uuid The user's identity, and the value every other governance table joins on — organization_members.user_id , projects.modeler_id , the _user_id argument of capabilities_for_user() and of get_current_user_org_id() . name text The account holder's full name, as entered when the account was approved. Their identity for accountability: its owner cannot change it (§4 D209) — update_own_profile has no parameter for it — and only the administrator paths write it. first_name / last_name are a reading of it. email text The sign-in address, UNIQUE. Also a second identity path: the fallback branch of get_current_user_org() and get_current_approved_user() locate the row by auth.jwt() ->> 'email' when the session GUC is unset. password_hash text The bcrypt hash of the account's password. A credential, and the reason the contradiction recorded in governance.note above is a security finding rather than an untidiness. role public.app_role The account's global role — admin , modeler , user or super_admin . GLOBAL, not per-project and not per-organization: it is the left-most input to capabilities_for_user() 's role -> org -> user merge, and super_admin short-circuits that merge to grant everything. created_at timestamp with time zone When the account was approved. Server-stamped. updated_at timestamp with time zone When the row was last modified. Server-stamped. organization text The user…"
+   "title": "Account & password — What you find in My Profile",
+   "ref": "/docs/account-and-password#your-account",
+   "text": "Profile Your name, role and organization, and until when the access of the organization is valid. You can change the user name that others see, the phone number and the colour of your initials. Only a super admin changes your first and last name. My Access The pages you can open, the features you can use, and your AI models and AI budget. My Organization Everybody in your organization, and for each project who may do what. Change Password When you last changed it, and until when it is valid."
+  },
+  {
+   "id": "docs/account-and-password#organizations",
+   "source": "docs",
+   "title": "Account & password — Change to another organization",
+   "ref": "/docs/account-and-password#organizations",
+   "text": "If you belong to more than one organization, the account menu lists them under your name. Click one, and the application loads again with its projects. Each new sign-in starts in your default organization."
+  },
+  {
+   "id": "docs/account-and-password#sign-out",
+   "source": "docs",
+   "title": "Account & password — Sign out",
+   "ref": "/docs/account-and-password#sign-out",
+   "text": "Click your initials, then Logout . On a computer that others use, always do this. You stay signed in until you log out, even after the browser was closed and even without the tick at “Keep me signed in on this device”."
+  },
+  {
+   "id": "docs/account-and-password#what-goes-wrong",
+   "source": "docs",
+   "title": "Account & password — What goes wrong",
+   "ref": "/docs/account-and-password#what-goes-wrong",
+   "text": "“Invalid email or password, or the account is suspended or its organization's access period has ended.” One message for all these cases. Type the password again, slowly. If it still fails, ask your administrator which of the three it is. You clicked Update password, and nothing seems to happen. Look at the three fields. If they are empty, the password was changed. If your text is still there, it was not, and the page does not say why. The possible reasons: The current password is wrong. The new one has fewer than 8 characters. The two new ones differ. The new one is the same as the current one. You were signed out in the middle of your work. Your account was suspended, or the access of your organization has ended. Ask your administrator. Your projects are gone. You are probably working in another organization. Look at the account menu, and change to the right one."
   },
   {
    "id": "docs/account-and-password#related",
    "source": "docs",
-   "title": "Account & password — Related",
+   "title": "Account & password — Next",
    "ref": "/docs/account-and-password#related",
-   "text": "Who can see your data · Roles and capabilities · Getting an API key Managed at /profile . Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Your first project Load the example data, run it, and find out what one supplier failure costs. Roles and capabilities Three roles decide what you may do. On a project, your role on that project counts first."
+  },
+  {
+   "id": "docs/account-and-password#database-rules",
+   "source": "docs",
+   "title": "Account & password — For technical readers",
+   "ref": "/docs/account-and-password#database-rules",
+   "text": "You do not need this part to use the application. The rows are stored in the database table approved_users . All 19 columns and what they hold id The internal number of the account. You can copy it under My Profile, as User ID. name Your full name, as the administrator typed it. Only an administrator can change it. email The address you sign in with. No two accounts share one. password_hash Your password in a scrambled form (bcrypt). Nobody can read the password from it, administrators included. role The role of the account: user , modeler , admin or super_admin . It is not the role in an organization and not the role on a project. created_at When the account was created. updated_at When something in the account last changed. organization The name of the organization you work in now. display_name The name you chose under My Profile, as User name. The screens show it instead of your full name. It is the only name that you can change yourself. avatar_url Not used any more. You choose a colour for your initial instead of a picture. phone Your phone number, if you type one. It is not used for signing in. password_changed_at When the password was last set. password_expires_at When the password ends: 90 days after it was set. After that you can still sign in, but only the page Change Password opens until you choose a new one. force_password_change Whether you must choose a new passw…"
   },
   {
    "id": "docs/getting-an-api-key",
@@ -4346,7 +4493,7 @@
    "source": "docs",
    "title": "Endpoints & schemas — Related",
    "ref": "/docs/endpoints-and-schemas#related",
-   "text": "Getting an API key · Rate limits & idempotency · Request log · Reproducibility record Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Getting an API key · Rate limits & idempotency · Request log · Reproducibility record Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/rate-limits-and-idempotency",
@@ -4381,7 +4528,7 @@
    "source": "docs",
    "title": "Rate limits & idempotency — Related",
    "ref": "/docs/rate-limits-and-idempotency#related",
-   "text": "Getting an API key · Endpoints & schemas · Request log Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Getting an API key · Endpoints & schemas · Request log Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/request-log",
@@ -4416,7 +4563,7 @@
    "source": "docs",
    "title": "Request log — Related",
    "ref": "/docs/request-log#related",
-   "text": "Getting an API key · Rate limits & idempotency · Audit log · Endpoints & schemas Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Getting an API key · Rate limits & idempotency · Audit log · Endpoints & schemas Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/all-tables",
@@ -4458,14 +4605,14 @@
    "source": "docs",
    "title": "All tables — approved_users",
    "ref": "/docs/all-tables#approved_users",
-   "text": "Tier G platform 19 columns One person who may sign in. This is the authentication table: the product does not use Supabase Auth for its own users, so a row here IS an account — credential, role, tenant and profile in one. Columns of approved_users Column Type What it means id not uploaded uuid The user's identity, and the value every other governance table joins on — organization_members.user_id , projects.modeler_id , the _user_id argument of capabilities_for_user() and of get_current_user_org_id() . never empty key name not uploaded text The account holder's full name, as entered when the account was approved. Their identity for accountability: its owner cannot change it (§4 D209) — update_own_profile has no parameter for it — and only the administrator paths write it. first_name / last_name are a reading of it. Checked: non-empty never empty email not uploaded text The sign-in address, UNIQUE. Also a second identity path: the fallback branch of get_current_user_org() and get_current_approved_user() locate the row by auth.jwt() ->> 'email' when the session GUC is unset. Checked: unique never empty password_hash not uploaded text The bcrypt hash of the account's password. A credential, and the reason the contradiction recorded in governance.note above is a security finding rather than an untidiness. Checked: never accepted from a client never empty role not uploaded public.ap…"
+   "text": "Tier G platform 19 columns One person who may sign in. This is the authentication table: the product does not use Supabase Auth for its own users, so a row here IS an account — credential, role, tenant and profile in one. Columns of approved_users Column Type What it means id not uploaded uuid The internal number of the account. You can copy it under My Profile, as User ID. never empty key name not uploaded text Your full name, as the administrator typed it. Only an administrator can change it. Checked: non-empty never empty email not uploaded text The address you sign in with. No two accounts share one. Checked: unique never empty password_hash not uploaded text Your password in a scrambled form (bcrypt). Nobody can read the password from it, administrators included. Checked: never accepted from a client never empty role not uploaded public.app_role The role of the account: user , modeler , admin or super_admin . It is not the role in an organization and not the role on a project. Checked: one of the app_role enum values If missing: 'user' — the least of the four — an account is created without a role (shown as default) never empty created_at not uploaded timestamp with time zone When the account was created. never empty updated_at not uploaded timestamp with time zone When something in the account last changed. never empty organization not uploaded text The name of the organ…"
   },
   {
    "id": "docs/all-tables#audit_logs",
    "source": "docs",
    "title": "All tables — audit_logs",
    "ref": "/docs/all-tables#audit_logs",
-   "text": "Tier G platform 14 columns One recorded action, on one plane. admin is what a super admin did, data is a tier transition — a write to tier 2, 3 or 4 — and access is a governed decision such as an export being allowed or refused. Columns of audit_logs Column Type What it means id not uploaded uuid The row's identity. Returned by the emit functions so a caller can cite what it wrote. never empty key actor_user_id not uploaded uuid Who did it. NULLABLE, and the null carries meaning: a service-role write with no session context has no attributable actor. action not uploaded text What happened. Admin-plane rows use the existing dotted vocabulary ( org.update , api_key.revoke ); data-plane rows use the SQL operation ( insert , update , delete ); access-plane rows use export.allowed / export.refused , and since 20260929000001 auth.sign_in / auth.sign_in_failed , written by authenticate_approved_user after the database has checked the password (throttled to one per person per minute; a failed attempt names the ACCOUNT as target and no actor). Three vocabularies in one column, which is a cost of one table and is recorded here rather than discovered by a reader. Checked: non-empty never empty target_type not uploaded text What kind of thing was acted on — a table name on the data plane, an entity name on the others. target_id not uploaded text Which one, as text. NULL on data-plane rows…"
+   "text": "Tier G platform 14 columns One entry of the audit log: something an administrator did ( admin ), a change of stored data ( data ), or a sign-in or an export ( access ). Columns of audit_logs Column Type What it means id not uploaded uuid The internal number of the entry. never empty key actor_user_id not uploaded uuid Who did it. Empty when the application does not know: a wrong password, a change made through the API, a change of a scenario. action not uploaded text What happened. For administrators a name such as org.update , for data insert , update or delete , for access for example auth.sign_in or export.refused . Checked: non-empty never empty target_type not uploaded text What it was done to: a table for data, otherwise for example an organization or an account. target_id not uploaded text Which one, by its internal number. Empty for data, because one entry can stand for thousands of rows. before not uploaded jsonb The old values, for changes made by an administrator. Empty for data. after not uploaded jsonb The new values, for changes made by an administrator. For data: how many rows were changed and in which projects, not the values. ip not uploaded inet The network address of the caller, where it was recorded. Often empty. user_agent not uploaded text The browser or program of the caller, where it was recorded. Often empty. created_at not uploaded timestamp with time…"
   },
   {
    "id": "docs/all-tables#bom_multi_level",
@@ -4703,14 +4850,14 @@
    "source": "docs",
    "title": "All tables — organization_members",
    "ref": "/docs/all-tables#organization_members",
-   "text": "Tier G platform 6 columns One user's membership of one organization, and the role they hold IN that organization. An account may hold several — one per organization it belongs to (§4 D210). Org-level only: it says nothing about which projects inside the organization the user may touch, which is what WP 2.2's project_members is for. Columns of organization_members Column Type What it means id not uploaded uuid Surrogate row identifier. The membership's identity is (org_id, user_id). never empty key org_id not uploaded uuid The organization joined, by uuid. ON DELETE CASCADE — deleting a tenant removes its memberships rather than orphaning them. never empty user_id not uploaded uuid The approved user who is a member, by uuid. ON DELETE CASCADE. never empty org_role not uploaded text The member's standing in the organization — owner , admin or member , CHECK-constrained. This is an ORG vocabulary and it is not the project vocabulary: min_project_role throughout this contract speaks of viewer / analyst / editor / owner, which WP 2.2 creates on project_members . The two share the word \"owner\" and mean different things by it. Since D303 an owner or admin row of the account's ACTIVE organization lets a user account create projects there ( project_creation_right , read by capabilities_for_user ), and since D304 delete that organization's projects and their data ( project_org_admin , r…"
+   "text": "Tier G platform 6 columns One person in one organization, and their role there. A person can be in several. Columns of organization_members Column Type What it means id not uploaded uuid The internal number of the row. never empty key org_id not uploaded uuid The organization. Deleting the organization removes its memberships. never empty user_id not uploaded uuid The person. Deleting the account removes its memberships. never empty org_role not uploaded text owner , admin or member . Owners and admins may also create projects in the organization, delete its projects and see its API keys. It is not the role on a project, although two words are the same. Checked: one of owner / admin / member If missing: 'member' — the least of the three — a member row is inserted without a role (shown as default) never empty joined_at not uploaded timestamp with time zone When the person was added. never empty is_default not uploaded boolean The organization the person lands in at each sign-in. At most one per person. Only a super admin sets it. Without one, the person lands where they worked last. If missing: false — no membership becomes the default implicitly — a membership is inserted without saying whether it is the default (shown as default) never empty Rules the database enforces CHECK (org_role IN ('owner','admin','member'))"
   },
   {
    "id": "docs/all-tables#organizations",
    "source": "docs",
    "title": "All tables — organizations",
    "ref": "/docs/all-tables#organizations",
-   "text": "Tier G platform 18 columns One tenant. Every project, every dataset and every simulation result in the product belongs to exactly one of these rows, and the boundary between two of them is the boundary the whole access layer is built to hold. Columns of organizations Column Type What it means id not uploaded uuid The organization's identity. This is the value that must travel — it is what projects.organization_id , approved_users.organization_id and the public /v1 API's p_org_id all mean. Not displayable, and that is the property that makes it safe as a join key (§2.1 uuid-identity ). never empty key name not uploaded text The organization's display name, as an administrator typed it. EDITABLE and NOT UNIQUE — two organizations may legitimately share one. It is a label for humans and it is never an identity. Checked: non-empty after btrim — admin_update_organization never empty slug not uploaded text A URL-safe form of the name, lower(regexp_replace(name, '[^a-zA-Z0-9]+', '-', 'g')) at the moment the row was seeded. UNIQUE, and deliberately NOT recomputed on rename — so after a rename it is a record of what the organization used to be called, which is what makes it usable to match rows written before it. Checked: unique never empty owner_user_id not uploaded uuid The approved user who owns the tenant. Advisory today — nothing in RLS or any RPC reads it; ownership is expressed …"
+   "text": "Tier G platform 18 columns One organization: the group of people who share projects. Columns of organizations Column Type What it means id not uploaded uuid The internal number of the organization. Projects, accounts and API keys refer to it, so a new name breaks nothing. never empty key name not uploaded text The name on the screens. A super admin can change it, and two organizations may have the same one. Checked: non-empty after btrim — admin_update_organization never empty slug not uploaded text A short form of the name, for example example-assembly . It is unique and stays as it is when the name changes. You type it to confirm a deletion. Checked: unique never empty owner_user_id not uploaded uuid Not used. The owner of an organization is the member with the role owner . status not uploaded text active or suspended . A suspended organization's API keys are refused. Its members still sign in and work. Checked: one of active / suspended never empty settings not uploaded jsonb Not used. Room for later settings. never empty created_at not uploaded timestamp with time zone When the organization was created. never empty updated_at not uploaded timestamp with time zone Set when the organization is created. A later change of the name does not update it. never empty access_period not uploaded text How long the organization may be used: week , month , quarter or year . Empty means …"
   },
   {
    "id": "docs/all-tables#outbound_logistics",
@@ -4990,7 +5137,7 @@
    "source": "docs",
    "title": "All tables — Not yet described",
    "ref": "/docs/all-tables#not-yet-described",
-   "text": "These 17 tables exist and hold real data. What they lack is a description of every column — the thing this page is generated from. Each is listed under the work package that owes it, so the index is complete and true rather than partial and quiet. WP 5.2 17 tables Outside the data spine. These are the AI and public-API control planes: they carry no simulation input, no engine-read field and no user-uploaded value, so a data-contract sidecar would describe machinery rather than the user's data. PLAN.md §6.3 documents them in the manual's sections 14 and 15 instead, and lists several of them explicitly as internal-only. If one ever starts carrying a value a simulation reads, it moves into the contract — that is the test, not the table's age. ai_budgets ai_chat_events ai_model_capabilities ai_models ai_providers ai_usage_logs api_idempotency api_keys api_rate_limits api_request_logs chat_folders chat_messages chat_plans chat_threads project_memory proposals user_files Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "These 17 tables exist and hold real data. What they lack is a description of every column — the thing this page is generated from. Each is listed under the work package that owes it, so the index is complete and true rather than partial and quiet. WP 5.2 17 tables Outside the data spine. These are the AI and public-API control planes: they carry no simulation input, no engine-read field and no user-uploaded value, so a data-contract sidecar would describe machinery rather than the user's data. PLAN.md §6.3 documents them in the manual's sections 14 and 15 instead, and lists several of them explicitly as internal-only. If one ever starts carrying a value a simulation reads, it moves into the contract — that is the test, not the table's age. ai_budgets ai_chat_events ai_model_capabilities ai_models ai_providers ai_usage_logs api_idempotency api_keys api_rate_limits api_request_logs chat_folders chat_messages chat_plans chat_threads project_memory proposals user_files Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/units-and-conventions",
@@ -5032,7 +5179,7 @@
    "source": "docs",
    "title": "Units & conventions — Where this is defined",
    "ref": "/docs/units-and-conventions#where-defined",
-   "text": "supabase/functions/_shared/grading.ts UNIT_DAYS This page imports that object directly rather than copying it, so the table above is the table the software uses — not a description of it. For the narrative difference between a lane's time unit and its lead time, see Units and time periods . Reference data: contract b0e182bbb897 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "supabase/functions/_shared/grading.ts UNIT_DAYS This page imports that object directly rather than copying it, so the table above is the table the software uses — not a description of it. For the narrative difference between a lane's time unit and its lead time, see Units and time periods . Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/glossary",

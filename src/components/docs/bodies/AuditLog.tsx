@@ -1,120 +1,151 @@
-// §6.3 section 13 — the audit log.
+// Section 13 — Audit log: what is in it, what is not, and how to check it.
+//
+// Read on the running screen (Super Admin › Audit Log) after a day of work in the test
+// projects, and compared with the rows in the database. What is missing was checked in the
+// code: `record_export` has one caller, the CSV button of the data viewer; `useScenarios`
+// writes its table without a person; no entry is written when a project is created or
+// changed or a run is started. The log itself: `audit_logs_guard`, `admin_audit_log_verify`.
 
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
-import { refTable } from "@/components/docs/tableFacts";
-import { SuppliedAndComputed, DatabaseRules } from "@/components/docs/tableRef";
+import {
+  AppLink,
+  Bullets,
+  Defs,
+  Details,
+  DocLink,
+  DocPageTitle,
+  P,
+  Provenance,
+  QA,
+  RelatedCards,
+  Section,
+} from "@/components/docs/prose";
 import { REFERENCE_TABLES } from "@/components/docs/generated/reference.generated";
+import { refTable } from "@/components/docs/tableFacts";
+import { ForTechnicalReaders } from "@/components/docs/tableRef";
 
 export default function AuditLog() {
-  const t = refTable("audit_logs");
-  const audited = REFERENCE_TABLES.filter((x) => x.governance?.audited);
-  const unaudited = REFERENCE_TABLES.filter((x) => x.governance && !x.governance.audited);
+  const audited = REFERENCE_TABLES.filter((t) => t.governance?.audited);
 
   return (
     <>
-      <PageTitle lead="What is recorded when your data changes — and what is not, yet.">
-        Audit log
-      </PageTitle>
+      <DocPageTitle slug="audit-log" />
 
-      <Section id="what-is-recorded" title="What a row records">
-        <Key>
-          One row per statement that changed data: which table, what kind of change, when, and who
-          the request said was doing it.
-        </Key>
+      <Section id="read-it" title="Read the log">
         <P>
-          Statement grain rather than row grain, deliberately. A load of two thousand rows is one
-          act by one person, and two thousand audit rows would bury it rather than describe it. A
-          data change also names the projects it touched.
+          Open <AppLink to="/admin/audit">Super Admin › Audit Log</AppLink>. Only a super admin can. At the top, choose the time
+          (<strong>Last 24 hours</strong>, <strong>Last 7 days</strong> or <strong>Last 30 days</strong>) and the kind (
+          <strong>All</strong>, <strong>Sign-ins &amp; exports</strong>, <strong>Data changes</strong> or{" "}
+          <strong>Admin</strong>).
         </P>
-        <P>
-          Three kinds of entry share the log: what an administrator did (users, organizations,
-          projects, access rules, API keys), what changed in your data, and access events —
-          every sign-in, every wrong password for a registered account, and every export,
-          allowed or refused. A sign-in is recorded by the database after it has checked the
-          password, so a browser cannot write one for somebody else.
-        </P>
-        <SuppliedAndComputed table={t} />
+        <Defs
+          items={[
+            { term: "Who is using it", def: "One line per person: how often they signed in, how much they changed, and when they were last active." },
+            { term: "What they do", def: "One line per kind of action, with the number of times and of people." },
+            {
+              term: "The list",
+              def: "One line per entry, for example “added 2 rows in materials · Control-unit tutorial”, with the time and the person. Each column has a filter.",
+            },
+          ]}
+        />
       </Section>
 
-      <Section id="coverage" title="What is covered">
-        <P>
-          {audited.length} of the {audited.length + unaudited.length} described tables write an audit
-          row on every change. The promotion that lands reviewed data also records the role the
-          person was acting under, so the row says the database agreed they could write.
-        </P>
-        {unaudited.length > 0 && (
-          <P>
-            {unaudited.length} described tables write no audit row. Each says so on its own page,
-            because which tables are audited changes and a list in prose here would not.
-          </P>
-        )}
+      <Section id="what-is-recorded" title="What is recorded">
+        <Defs
+          items={[
+            {
+              term: "Sign-ins & exports",
+              def: "Sign-ins, at most one per person and minute. A wrong password for an existing account. A changed password, and a request for a new one. A change to another organization. Every CSV download from the data viewer, also a refused one.",
+            },
+            {
+              term: "Data changes",
+              def: "Which table was changed, in which project, how many rows, when and by whom. The old and the new values are not in it. Two thousand rows of one upload are one entry, not two thousand.",
+            },
+            {
+              term: "Admin",
+              def: "What super admins change: accounts, roles, organizations, projects, API keys, settings. Here you do see the old and the new values. One screen is missing: changes under AI Models are not recorded.",
+            },
+          ]}
+        />
       </Section>
 
-      <Callout tone="limit" title="An audit row names the identity the client presented">
-        <p>
-          This application signs you in against its own approved-user list rather than a managed
-          identity provider, so the user id that arrives with a change is asserted by the browser.
-          The database checks that this user can reach the project — a real constraint, checked
-          server-side — and it does not verify that the person is who the request says.
-        </p>
-        <p>
-          So the log answers <em>what changed, when, and under whose asserted identity</em>. It does
-          not answer <em>who</em> in the sense a court would want.{" "}
-          <DocLink to="who-can-see-your-data">Who can see your data</DocLink> is the fuller version
-          of that.
-        </p>
-      </Callout>
+      <Section id="coverage" title="What is missing in it">
+        <Bullets
+          items={[
+            <>
+              <strong>Reading.</strong> Nothing records who has looked at data.
+            </>,
+            <>
+              <strong>Projects and runs.</strong> There is no entry when somebody creates a project, changes its settings, or
+              starts or cancels a run.
+            </>,
+            <>
+              <strong>Excel files and reports.</strong> Only the CSV download from the data viewer is recorded.
+            </>,
+            <>
+              <strong>Entries older than 30 days, on the screen.</strong> They are kept, but no screen shows them. Ask somebody
+              with access to the database.
+            </>,
+            <>
+              <strong>The person, in some entries.</strong> Changes of scenarios and changes made through the{" "}
+              <DocLink to="getting-an-api-key">API</DocLink> say <strong>no actor</strong>.
+            </>,
+            <>
+              <strong>Proof of who it was.</strong> The application believes the name that the browser sends.{" "}
+              <DocLink to="who-can-see-your-data#the-three-gates">Why it is open</DocLink> explains this.
+            </>,
+          ]}
+        />
+      </Section>
 
-      <Callout tone="limit" title="Some writes reach the database without naming anybody">
-        <p>
-          A request authenticated by an API key has no user behind it, so what it writes is recorded
-          with no actor. Naming a fabricated user would be worse — an audit trail reading as though
-          somebody acted when nobody did — so the field is left empty and the gap is stated here.
-        </p>
-      </Callout>
-
-      <Callout title="Nothing in the log can be edited or deleted — and you can check">
-        <p>
-          The database refuses to change or remove an entry once it is written. Each entry is also
-          sealed with a fingerprint of its own content and of the entry before it, so an entry
-          that was altered, removed or slipped in afterwards breaks the chain at that point.
-          The audit screen checks the whole chain when it opens and names the first break.
-        </p>
-        <p>
-          What the chain cannot prove on its own is that nobody with full control of the
-          database rewrote it from some point onward, or cut entries off its end. What proves
-          that is the chain&apos;s latest fingerprint recorded somewhere else — the audit screen
-          shows it, with a button to copy it, for exactly that reason.
-        </p>
-      </Callout>
-
-      <Callout title="The log outlives what it describes">
-        <p>
-          Deleting a project removes its data and does not remove the record that the data existed
-          and was changed. A log a person could erase by deleting what it describes would not be a
-          log. The same holds for people: deleting a user keeps their entries, which then read
-          &ldquo;deleted user&rdquo; because the name left with the account.{" "}
-          <DocLink to="exporting-and-deleting">Exporting and deleting your data</DocLink>{" "}
-          covers what deletion does reach.
-        </p>
-      </Callout>
-
-      <DatabaseRules table={t} />
-
-      <Section id="related" title="Related">
+      <Section id="proof" title="Check that nobody has changed the log">
         <P>
-          <DocLink to="who-can-see-your-data">Who can see your data</DocLink> ·{" "}
-          <DocLink to="admin-screens">Admin screens</DocLink> ·{" "}
-          <DocLink to="reviewing-a-sync">Reviewing and applying a sync</DocLink>
+          No one can edit or delete an entry in the application, not even a super admin. Entries also stay when the project or the
+          account is deleted.
         </P>
         <P>
-          Read it at <AppLink to="/admin/audit">/admin/audit</AppLink> — super admins only — over
-          the last 24 hours, 7 days or 30 days, with a summary of who signed in and what they
-          changed.
+          Each entry carries a fingerprint of itself and of the entry before it. If somebody changes or removes one, the chain
+          breaks at that place. The page checks the whole chain when it opens and says{" "}
+          <strong>Chain intact — … entries verified</strong>. <strong>Verify now</strong> repeats the check.
+        </P>
+        <P>
+          One thing the check cannot find: a person with full control of the database who writes the whole chain anew. Against
+          this, click <strong>Copy head</strong> now and then and keep the line outside the application, for example in an
+          e-mail. It holds the number and the fingerprint of the newest entry. To compare it later, ask somebody with access to
+          the database, because no screen shows the fingerprint of an older entry.
         </P>
       </Section>
 
-      <Provenance from="the audit_logs sidecar and every sidecar's declared audit state" />
+      <Section id="what-goes-wrong" title="What the words mean">
+        <QA
+          items={[
+            { q: "“no actor”", a: "The application does not know who did it: a failed sign-in, a change of a scenario, a call of the API, or work of the system itself." },
+            { q: "“deleted user”", a: "The account was deleted. Its entries stay, but the name is gone with the account." },
+            {
+              q: "“Showing the newest 1,000 of … entries.”",
+              a: "The list ends at 1,000. The counts above it cover all entries. To reach older ones, choose one kind.",
+            },
+            {
+              q: "“Chain broken at entry #…”",
+              a: "An entry was changed, removed or inserted outside the application. Tell the people who run the database, and give them this number and your last copied line.",
+            },
+          ]}
+        />
+      </Section>
+
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["who-can-see-your-data", "admin-screens"]} />
+      </Section>
+
+      <ForTechnicalReaders table={refTable("audit_logs")} />
+      <Details title={`The ${audited.length} tables whose changes are recorded`}>
+        <p>
+          The database itself records these changes, whoever makes them. {REFERENCE_TABLES.length} tables are described; changes
+          that super admins make to the others are recorded by the functions they use.
+        </p>
+        <p className="break-words font-mono text-[12px]">{audited.map((t) => t.table).join(", ")}</p>
+      </Details>
+
+      <Provenance from="supabase/contract/audit_logs.contract.yaml, joined to the schema" />
     </>
   );
 }

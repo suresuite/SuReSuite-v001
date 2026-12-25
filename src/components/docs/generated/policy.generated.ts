@@ -4574,13 +4574,8 @@ export const READ_EXPOSURE: ReadExposure = {
     {
       "table": "analysis_kinds",
       "roles": [
-        "public"
-      ]
-    },
-    {
-      "table": "approved_users",
-      "roles": [
-        "public"
+        "anon",
+        "authenticated"
       ]
     },
     {
@@ -4600,7 +4595,8 @@ export const READ_EXPOSURE: ReadExposure = {
     {
       "table": "capabilities",
       "roles": [
-        "public"
+        "anon",
+        "authenticated"
       ]
     },
     {
@@ -4710,7 +4706,8 @@ export const READ_EXPOSURE: ReadExposure = {
     {
       "table": "project_role_capabilities",
       "roles": [
-        "public"
+        "anon",
+        "authenticated"
       ]
     },
     {
@@ -4729,7 +4726,8 @@ export const READ_EXPOSURE: ReadExposure = {
     {
       "table": "role_capabilities",
       "roles": [
-        "public"
+        "anon",
+        "authenticated"
       ]
     },
     {
@@ -4791,7 +4789,6 @@ export const READ_EXPOSURE: ReadExposure = {
   ],
   "signedOut": [
     "analysis_kinds",
-    "approved_users",
     "bom_multi_level",
     "bom_single_level",
     "capabilities",

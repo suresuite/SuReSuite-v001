@@ -897,6 +897,6 @@ for one you did.
 
 ---
 
-*Generated from data contract `b0e182bbb897`, engine `0.8.3`,
+*Generated from data contract `7084da1e885a`, engine `0.8.3`,
 sidecar `supabase/contract/products.contract.yaml`, table created by `20260614000001_item_master.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

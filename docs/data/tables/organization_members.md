@@ -9,7 +9,7 @@
 
 **Tier G** — governance — identity, capability, delegation, audit · owned by `platform` · `public.organization_members`
 
-**One row is** One user's membership of one organization, and the role they hold IN that organization. An account may hold several — one per organization it belongs to (§4 D210). Org-level only: it says nothing about which projects inside the organization the user may touch, which is what WP 2.2's `project_members` is for.
+**One row is** One person in one organization, and their role there. A person can be in several.
 
 THE AUTHORITY FOR WHICH ORGANIZATIONS AN ACCOUNT BELONGS TO since `20260930000004` (§4 D210) — an account may belong to several, and `approved_users.organization_id` names the ACTIVE one (what RLS reads). Between `20260929000002` (D205) and D210 this table was derived from that column and held at most one row per account. The rule now, kept by triggers and asserted by `rehearsal/450`: `organization_id` is NULL exactly when the account has no row here, and otherwise names one of its rows. Setting `organization_id` ADDS its row (`trg_approved_users_sync_org_membership`, the `20260709000002` role mapping — app `admin` → `org_role = 'admin'`, everyone else `member`) and removes none; a first row makes its organization active (`trg_organization_members_activate_first`); deleting the active organization's row re-points the account to its earliest remaining one, or none (`trg_organization_members_repoint_active`) — to its DEFAULT one when it has one (`is_default`, D216), which is also where every sign-in lands. A row's organization and account are fixed — an UPDATE of either is refused. Each row is a SEAT: an organization's `user_limit` counts these rows (`trg_tenant_allowance`, BEFORE INSERT; a re-add of an existing member takes no seat). Written by `admin_add_org_member` / `admin_remove_org_member`, `admin_set_default_org`, `admin_set_user_org_role` and, for the active organization's member/admin role, `admin_set_user_role` (D278) (all logged through `log_admin_action`), by the sync trigger, and by the CASCADEs; read by the account through `list_my_organizations`.
 
@@ -63,18 +63,18 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | Surrogate row identifier. The membership's identity is (org_id, user_id). |
-| `org_id` | — | `uuid` | — | — | The organization joined, by uuid. ON DELETE CASCADE — deleting a tenant removes its memberships rather than orphaning them. |
-| `user_id` | — | `uuid` | — | — | The approved user who is a member, by uuid. ON DELETE CASCADE. |
-| `org_role` | — | `text` | — | — | The member's standing in the organization — `owner`, `admin` or `member`, CHECK-constrained. This is an ORG vocabulary and it is not the project vocabulary: `min_project_role` throughout this contract speaks of viewer / analyst / editor / owner, which WP 2.2 creates on `project_members`. The two share the word "owner" and mean different things by it. Since D303 an `owner` or `admin` row of the account's ACTIVE organization lets a `user` account create projects there (`project_creation_right`, read by `capabilities_for_user`), and since D304 delete that organization's projects and their data (`project_org_admin`, read by `delete_project` and `delete_project_dataset`). |
-| `joined_at` | — | `timestamp with time zone` | — | — | When the membership was created. Server-stamped. |
-| `is_default` | — | `boolean` | — | — | This membership is the account's DEFAULT organization (§4 D216) — where every sign-in lands (`authenticate_approved_user` makes it the active organization when it is not, and its access period has not ended), and where the account re-points when its active organization goes away. At most one per account, by the partial unique index `organization_members_one_default_per_user`; always one of the account's organizations because it IS a membership row, so removing the membership removes the default with it. Set only by a super admin (`admin_set_default_org`, /admin/users); the account switches freely between sign-ins and cannot change it. `false` on every row of an account with no default, which signs in where it last worked (D210's behaviour). Shown to the account's fellow members by NAME on /profile's My organization tab (§4 D217): `get_my_organization_access` and `project_access_read` return it per person. |
+| `id` 🔑 | — | `uuid` | — | — | The internal number of the row. |
+| `org_id` | — | `uuid` | — | — | The organization. Deleting the organization removes its memberships. |
+| `user_id` | — | `uuid` | — | — | The person. Deleting the account removes its memberships. |
+| `org_role` | — | `text` | — | — | `owner`, `admin` or `member`. Owners and admins may also create projects in the organization, delete its projects and see its API keys. It is not the role on a project, although two words are the same. |
+| `joined_at` | — | `timestamp with time zone` | — | — | When the person was added. |
+| `is_default` | — | `boolean` | — | — | The organization the person lands in at each sign-in. At most one per person. Only a super admin sets it. Without one, the person lands where they worked last. |
 
 ## Each column in full
 
 ### `id`
 
-Surrogate row identifier. The membership's identity is (org_id, user_id).
+The internal number of the row.
 
 | | |
 |---|---|
@@ -88,7 +88,7 @@ Surrogate row identifier. The membership's identity is (org_id, user_id).
 
 ### `org_id`
 
-The organization joined, by uuid. ON DELETE CASCADE — deleting a tenant removes its memberships rather than orphaning them.
+The organization. Deleting the organization removes its memberships.
 
 | | |
 |---|---|
@@ -103,7 +103,7 @@ The organization joined, by uuid. ON DELETE CASCADE — deleting a tenant remove
 
 ### `user_id`
 
-The approved user who is a member, by uuid. ON DELETE CASCADE.
+The person. Deleting the account removes its memberships.
 
 | | |
 |---|---|
@@ -118,7 +118,7 @@ The approved user who is a member, by uuid. ON DELETE CASCADE.
 
 ### `org_role`
 
-The member's standing in the organization — `owner`, `admin` or `member`, CHECK-constrained. This is an ORG vocabulary and it is not the project vocabulary: `min_project_role` throughout this contract speaks of viewer / analyst / editor / owner, which WP 2.2 creates on `project_members`. The two share the word "owner" and mean different things by it. Since D303 an `owner` or `admin` row of the account's ACTIVE organization lets a `user` account create projects there (`project_creation_right`, read by `capabilities_for_user`), and since D304 delete that organization's projects and their data (`project_org_admin`, read by `delete_project` and `delete_project_dataset`).
+`owner`, `admin` or `member`. Owners and admins may also create projects in the organization, delete its projects and see its API keys. It is not the role on a project, although two words are the same.
 
 | | |
 |---|---|
@@ -141,7 +141,7 @@ for one you did.
 
 ### `joined_at`
 
-When the membership was created. Server-stamped.
+When the person was added.
 
 | | |
 |---|---|
@@ -155,7 +155,7 @@ When the membership was created. Server-stamped.
 
 ### `is_default`
 
-This membership is the account's DEFAULT organization (§4 D216) — where every sign-in lands (`authenticate_approved_user` makes it the active organization when it is not, and its access period has not ended), and where the account re-points when its active organization goes away. At most one per account, by the partial unique index `organization_members_one_default_per_user`; always one of the account's organizations because it IS a membership row, so removing the membership removes the default with it. Set only by a super admin (`admin_set_default_org`, /admin/users); the account switches freely between sign-ins and cannot change it. `false` on every row of an account with no default, which signs in where it last worked (D210's behaviour). Shown to the account's fellow members by NAME on /profile's My organization tab (§4 D217): `get_my_organization_access` and `project_access_read` return it per person.
+The organization the person lands in at each sign-in. At most one per person. Only a super admin sets it. Without one, the person lands where they worked last.
 
 | | |
 |---|---|
@@ -174,6 +174,8 @@ for one you did.
 |---|---|---|---|
 | a membership is inserted without saying whether it is the default | false — no membership becomes the default implicitly | `default` | the column default; /admin/users shows no default for the account until one is set |
 
+> D216: `authenticate_approved_user` makes it the active organization when its period has not ended, and the account re-points to it when its active organization goes away. At most one, by the partial unique index `organization_members_one_default_per_user`. Set by `admin_set_default_org`; shown to fellow members by name on /profile (D217).
+
 ## Indexes
 
 | Index | Columns | Unique | Added by |
@@ -182,6 +184,6 @@ for one you did.
 
 ---
 
-*Generated from data contract `b0e182bbb897`, engine `0.8.3`,
+*Generated from data contract `7084da1e885a`, engine `0.8.3`,
 sidecar `supabase/contract/organization_members.contract.yaml`, table created by `20260709000002_super_admin_phase1.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

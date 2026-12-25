@@ -40,7 +40,7 @@ partially or get corrected — the write fails.
 | Row-level security | enabled |
 | Policies on the table | 2 — **1 with no predicate** |
 
-READ THE POLICIES BEFORE TRUSTING THIS ROW. The table carries two policies and they contradict each other: "Users can check their own login credentials" is `FOR SELECT USING (true)`, and "No direct access - use RPCs" is `FOR ALL TO authenticated, anon USING (false)`. Postgres policies are PERMISSIVE unless declared RESTRICTIVE, and permissive policies are OR'd — so the deny-all does not deny anything, and the intended rule ("no direct access") is not the enforced one. Whether that is reachable depends on the table GRANTs Supabase applies outside `supabase/migrations/`, which no static replay can see and which PLAN.md §15 is the way to settle. Recorded as D28 and assigned to WP 2.4, which owns the RESTRICTIVE-policy decision for the whole schema; it is named here because a reader of this page must not take `rls_enabled: true` for "reads are restricted".
+NOT READABLE DIRECTLY, and the reason is the grant, not the row rules. The table carries two permissive policies that contradict each other ("Users can check their own login credentials" is `FOR SELECT USING (true)`, "No direct access - use RPCs" is `FOR ALL TO authenticated, anon USING (false)`), and permissive policies are OR'd, so on the policies alone every row would be readable (D28). `20250826015629` revokes every privilege on the table from `anon` and `authenticated`, so the read is refused before a policy is asked. The account data the application shows comes from functions such as `get_my_profile` and `get_my_organization_access`.
 
 > **What the database actually permits is wider than the row above.**
 > 1 policy here grants access with
@@ -104,31 +104,31 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | The user's identity, and the value every other governance table joins on — `organization_members.user_id`, `projects.modeler_id`, the `_user_id` argument of `capabilities_for_user()` and of `get_current_user_org_id()`. |
-| `name` | — | `text` | — | — | The account holder's full name, as entered when the account was approved. Their identity for accountability: its owner cannot change it (§4 D209) — `update_own_profile` has no parameter for it — and only the administrator paths write it. `first_name` / `last_name` are a reading of it. |
-| `email` | — | `text` | — | — | The sign-in address, UNIQUE. Also a second identity path: the fallback branch of `get_current_user_org()` and `get_current_approved_user()` locate the row by `auth.jwt() ->> 'email'` when the session GUC is unset. |
-| `password_hash` | — | `text` | — | — | The bcrypt hash of the account's password. A credential, and the reason the contradiction recorded in `governance.note` above is a security finding rather than an untidiness. |
-| `role` | — | `public.app_role` | — | — | The account's global role — `admin`, `modeler`, `user` or `super_admin`. GLOBAL, not per-project and not per-organization: it is the left-most input to `capabilities_for_user()`'s role -> org -> user merge, and `super_admin` short-circuits that merge to grant everything. |
-| `created_at` | — | `timestamp with time zone` | — | — | When the account was approved. Server-stamped. |
-| `updated_at` | — | `timestamp with time zone` | — | — | When the row was last modified. Server-stamped. |
-| `organization` | — | `text` | — | — | The user's tenant, as a string. This is the value `get_current_user_org()` returns, and it was the left-hand side of every access comparison in the schema until WP 2.1. |
-| `display_name` | — | `text` | — | — | The name the user chose for themselves, overriding `name` in the UI — labelled "User name" on /profile, and the one name its owner can change (§4 D209). It never replaces `name` as the account holder's identity. |
-| `avatar_url` | — | `text` | — | — | URL of a profile image uploaded to the `avatars` bucket. RETIRED by §4 D206: the upload was refused for every `anon` caller by its storage policies, and the owner chose an avatar colour instead, so no RPC reads or writes this column any more. Kept rather than dropped so nothing uploaded before is destroyed. |
-| `phone` | — | `text` | — | — | Contact number. Not used for authentication or for any second factor. |
-| `password_changed_at` | — | `timestamp with time zone` | — | — | When the password was last set. Server-stamped. |
-| `password_expires_at` | — | `timestamp with time zone` | — | — | When the current password expires — `now() + password_max_age()` (90 days) when the password was last set. Expiry does not refuse a sign-in: it sends the user to /profile and closes every other page until the password is changed (`RoleGuard`, reading `get_my_profile`'s server-computed `password_expired`; §4 D206). Rows that predate `20260527011429` were stamped by that migration's column default, not by a real password change. |
-| `force_password_change` | — | `boolean` | — | — | Whether the user must set a new password before continuing. Set when an administrator creates or resets an account; cleared by `change_own_password`. Enforced by `RoleGuard`, which could not see it until §4 D206. |
-| `is_active` | — | `boolean` | — | — | Whether the account may sign in. Enforced by the SERVER since `20260929000002` (§4 D205): `authenticate_approved_user` returns no row for a suspended account and records `auth.sign_in_failed` with the reason, and `_assert_super_admin` refuses a suspended super admin. The browser also checks it through `get_my_profile` at login and on every reload — a check that, until §4 D206, raised for every user and was ignored, so before these two changes the column was set and never read. It is not consulted by any RLS policy, so between reloads a suspended user's open session is not revoked (D28's client-asserted identity). |
-| `organization_id` | — | `uuid` | — | — | The account's ACTIVE organization, by uuid — the one it is working in now, the same organization `organization` names, and the plane that survives a rename. What `get_current_user_org_id(_user_id)` returns, and therefore what every org-scoped RLS policy reads and what a new project is stamped with. Since §4 D210 an account may BELONG to several organizations (`organization_members`, the authority for membership) and this column is always one of them — NULL exactly when it belongs to none. Setting it adds the membership if missing; the account changes it itself through `switch_my_organization`, and sign-in moves it to a current membership when the active one's access period has ended. Since §4 D216 sign-in first moves it to the account's DEFAULT organization (`organization_members.is_default`, set by a super admin) when that one is within its period, and leaving the active organization re-points to the default before the earliest membership. The `organization` text copy follows it (`trg_approved_users_track_active_org`). |
-| `avatar_color` | — | `text` | — | — | The colour of the user's initial on their avatar — one token of a fixed palette, CHECK-constrained; the page maps each token to its fill (`src/lib/avatarColors.ts`, pinned to the CHECK by `avatarColors.test.ts`). §4 D206. |
-| `first_name` | — | `text` | — | — | The first word of `name` (§4 D209), derived by the `approved_users_derive_name_parts` trigger on every write that names `name` or either part, so a value written into it directly is overwritten. Shown read-only on /profile; changed only by an administrator changing `name`. |
-| `last_name` | — | `text` | — | — | `name` after its first word (§4 D209); NULL when the name is one word. Derived with `first_name` by the same trigger, read-only on /profile. |
+| `id` 🔑 | — | `uuid` | — | — | The internal number of the account. You can copy it under My Profile, as User ID. |
+| `name` | — | `text` | — | — | Your full name, as the administrator typed it. Only an administrator can change it. |
+| `email` | — | `text` | — | — | The address you sign in with. No two accounts share one. |
+| `password_hash` | — | `text` | — | — | Your password in a scrambled form (bcrypt). Nobody can read the password from it, administrators included. |
+| `role` | — | `public.app_role` | — | — | The role of the account: `user`, `modeler`, `admin` or `super_admin`. It is not the role in an organization and not the role on a project. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the account was created. |
+| `updated_at` | — | `timestamp with time zone` | — | — | When something in the account last changed. |
+| `organization` | — | `text` | — | — | The name of the organization you work in now. |
+| `display_name` | — | `text` | — | — | The name you chose under My Profile, as User name. The screens show it instead of your full name. It is the only name that you can change yourself. |
+| `avatar_url` | — | `text` | — | — | Not used any more. You choose a colour for your initial instead of a picture. |
+| `phone` | — | `text` | — | — | Your phone number, if you type one. It is not used for signing in. |
+| `password_changed_at` | — | `timestamp with time zone` | — | — | When the password was last set. |
+| `password_expires_at` | — | `timestamp with time zone` | — | — | When the password ends: 90 days after it was set. After that you can still sign in, but only the page Change Password opens until you choose a new one. |
+| `force_password_change` | — | `boolean` | — | — | Whether you must choose a new password before anything else opens. It is on after an administrator has created your account or reset your password. |
+| `is_active` | — | `boolean` | — | — | Whether the account may sign in. When an administrator suspends it, an open tab signs out as soon as you return to it, or within five minutes. |
+| `organization_id` | — | `uuid` | — | — | The organization you work in now, by its internal number. It decides which projects you see. Empty when you belong to none. |
+| `avatar_color` | — | `text` | — | — | The colour behind your initial. |
+| `first_name` | — | `text` | — | — | The first word of your full name. The application fills it in. |
+| `last_name` | — | `text` | — | — | The rest of your full name. Empty when the name is one word. |
 
 ## Each column in full
 
 ### `id`
 
-The user's identity, and the value every other governance table joins on — `organization_members.user_id`, `projects.modeler_id`, the `_user_id` argument of `capabilities_for_user()` and of `get_current_user_org_id()`.
+The internal number of the account. You can copy it under My Profile, as User ID.
 
 | | |
 |---|---|
@@ -140,9 +140,11 @@ The user's identity, and the value every other governance table joins on — `or
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> What every other governance table joins on: `organization_members.user_id`, `projects.modeler_id`, the `_user_id` argument of `capabilities_for_user()` and `get_current_user_org_id()`.
+
 ### `name`
 
-The account holder's full name, as entered when the account was approved. Their identity for accountability: its owner cannot change it (§4 D209) — `update_own_profile` has no parameter for it — and only the administrator paths write it. `first_name` / `last_name` are a reading of it.
+Your full name, as the administrator typed it. Only an administrator can change it.
 
 | | |
 |---|---|
@@ -154,9 +156,11 @@ The account holder's full name, as entered when the account was approved. Their 
 | Validated at ingest | non-empty |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> §4 D209: `update_own_profile` has no parameter for it. `first_name` and `last_name` are read from it.
+
 ### `email`
 
-The sign-in address, UNIQUE. Also a second identity path: the fallback branch of `get_current_user_org()` and `get_current_approved_user()` locate the row by `auth.jwt() ->> 'email'` when the session GUC is unset.
+The address you sign in with. No two accounts share one.
 
 | | |
 |---|---|
@@ -168,9 +172,11 @@ The sign-in address, UNIQUE. Also a second identity path: the fallback branch of
 | Validated at ingest | unique |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Also a second identity path: the fallback branch of `get_current_user_org()` and `get_current_approved_user()` locates the row by `auth.jwt() ->> 'email'` when the session GUC is unset.
+
 ### `password_hash`
 
-The bcrypt hash of the account's password. A credential, and the reason the contradiction recorded in `governance.note` above is a security finding rather than an untidiness.
+Your password in a scrambled form (bcrypt). Nobody can read the password from it, administrators included.
 
 | | |
 |---|---|
@@ -184,7 +190,7 @@ The bcrypt hash of the account's password. A credential, and the reason the cont
 
 ### `role`
 
-The account's global role — `admin`, `modeler`, `user` or `super_admin`. GLOBAL, not per-project and not per-organization: it is the left-most input to `capabilities_for_user()`'s role -> org -> user merge, and `super_admin` short-circuits that merge to grant everything.
+The role of the account: `user`, `modeler`, `admin` or `super_admin`. It is not the role in an organization and not the role on a project.
 
 | | |
 |---|---|
@@ -203,9 +209,11 @@ for one you did.
 |---|---|---|---|
 | an account is created without a role | 'user' — the least of the four | `default` | the column default; the admin user list renders the resulting role verbatim |
 
+> The left-most input to `capabilities_for_user()`'s role, organization, user merge; `super_admin` short-circuits that merge to grant everything.
+
 ### `created_at`
 
-When the account was approved. Server-stamped.
+When the account was created.
 
 | | |
 |---|---|
@@ -219,7 +227,7 @@ When the account was approved. Server-stamped.
 
 ### `updated_at`
 
-When the row was last modified. Server-stamped.
+When something in the account last changed.
 
 | | |
 |---|---|
@@ -233,7 +241,7 @@ When the row was last modified. Server-stamped.
 
 ### `organization`
 
-The user's tenant, as a string. This is the value `get_current_user_org()` returns, and it was the left-hand side of every access comparison in the schema until WP 2.1.
+The name of the organization you work in now.
 
 | | |
 |---|---|
@@ -256,7 +264,7 @@ for one you did.
 
 ### `display_name`
 
-The name the user chose for themselves, overriding `name` in the UI — labelled "User name" on /profile, and the one name its owner can change (§4 D209). It never replaces `name` as the account holder's identity.
+The name you chose under My Profile, as User name. The screens show it instead of your full name. It is the only name that you can change yourself.
 
 | | |
 |---|---|
@@ -270,7 +278,7 @@ The name the user chose for themselves, overriding `name` in the UI — labelled
 
 ### `avatar_url`
 
-URL of a profile image uploaded to the `avatars` bucket. RETIRED by §4 D206: the upload was refused for every `anon` caller by its storage policies, and the owner chose an avatar colour instead, so no RPC reads or writes this column any more. Kept rather than dropped so nothing uploaded before is destroyed.
+Not used any more. You choose a colour for your initial instead of a picture.
 
 | | |
 |---|---|
@@ -282,9 +290,11 @@ URL of a profile image uploaded to the `avatars` bucket. RETIRED by §4 D206: th
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> RETIRED by §4 D206: the upload was refused for every `anon` caller by its storage policies. Kept so that nothing uploaded before is destroyed.
+
 ### `phone`
 
-Contact number. Not used for authentication or for any second factor.
+Your phone number, if you type one. It is not used for signing in.
 
 | | |
 |---|---|
@@ -298,7 +308,7 @@ Contact number. Not used for authentication or for any second factor.
 
 ### `password_changed_at`
 
-When the password was last set. Server-stamped.
+When the password was last set.
 
 | | |
 |---|---|
@@ -312,7 +322,7 @@ When the password was last set. Server-stamped.
 
 ### `password_expires_at`
 
-When the current password expires — `now() + password_max_age()` (90 days) when the password was last set. Expiry does not refuse a sign-in: it sends the user to /profile and closes every other page until the password is changed (`RoleGuard`, reading `get_my_profile`'s server-computed `password_expired`; §4 D206). Rows that predate `20260527011429` were stamped by that migration's column default, not by a real password change.
+When the password ends: 90 days after it was set. After that you can still sign in, but only the page Change Password opens until you choose a new one.
 
 | | |
 |---|---|
@@ -331,9 +341,11 @@ for one you did.
 |---|---|---|---|
 | no expiry is supplied | password_max_age() (90 days) after the row is written | `default` | the column default; the account pages render the resulting date |
 
+> `now() + password_max_age()`. Enforced by `RoleGuard`, reading `get_my_profile`'s server-computed `password_expired` (§4 D206). Rows that predate `20260527011429` were stamped by that migration's column default.
+
 ### `force_password_change`
 
-Whether the user must set a new password before continuing. Set when an administrator creates or resets an account; cleared by `change_own_password`. Enforced by `RoleGuard`, which could not see it until §4 D206.
+Whether you must choose a new password before anything else opens. It is on after an administrator has created your account or reset your password.
 
 | | |
 |---|---|
@@ -345,9 +357,11 @@ Whether the user must set a new password before continuing. Set when an administ
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Cleared by `change_own_password`. Enforced by `RoleGuard` since §4 D206.
+
 ### `is_active`
 
-Whether the account may sign in. Enforced by the SERVER since `20260929000002` (§4 D205): `authenticate_approved_user` returns no row for a suspended account and records `auth.sign_in_failed` with the reason, and `_assert_super_admin` refuses a suspended super admin. The browser also checks it through `get_my_profile` at login and on every reload — a check that, until §4 D206, raised for every user and was ignored, so before these two changes the column was set and never read. It is not consulted by any RLS policy, so between reloads a suspended user's open session is not revoked (D28's client-asserted identity).
+Whether the account may sign in. When an administrator suspends it, an open tab signs out as soon as you return to it, or within five minutes.
 
 | | |
 |---|---|
@@ -359,9 +373,11 @@ Whether the account may sign in. Enforced by the SERVER since `20260929000002` (
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Enforced by the server since `20260929000002` (§4 D205): `authenticate_approved_user` returns no row and records `auth.sign_in_failed`, and `_assert_super_admin` refuses a suspended super admin. An open browser re-reads the account on focus and every five minutes (`src/lib/auth/sessionRefresh.ts`, §4 D278). No row rule consults it.
+
 ### `organization_id`
 
-The account's ACTIVE organization, by uuid — the one it is working in now, the same organization `organization` names, and the plane that survives a rename. What `get_current_user_org_id(_user_id)` returns, and therefore what every org-scoped RLS policy reads and what a new project is stamped with. Since §4 D210 an account may BELONG to several organizations (`organization_members`, the authority for membership) and this column is always one of them — NULL exactly when it belongs to none. Setting it adds the membership if missing; the account changes it itself through `switch_my_organization`, and sign-in moves it to a current membership when the active one's access period has ended. Since §4 D216 sign-in first moves it to the account's DEFAULT organization (`organization_members.is_default`, set by a super admin) when that one is within its period, and leaving the active organization re-points to the default before the earliest membership. The `organization` text copy follows it (`trg_approved_users_track_active_org`).
+The organization you work in now, by its internal number. It decides which projects you see. Empty when you belong to none.
 
 | | |
 |---|---|
@@ -374,11 +390,11 @@ The account's ACTIVE organization, by uuid — the one it is working in now, the
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
-> NULLABLE, and rows are genuinely NULL here. It was added and backfilled once by `20260709000002`; WP 2.1 re-ran the backfill matching on `name` OR `slug` and leaving ambiguous matches alone rather than picking one. A row whose text org matches no organization — `'default_org'`, or a tenant renamed and re-typed — stays NULL and keeps working on the text branch. How many is a §15 question; no work-package session can reach the database.
+> NULLABLE. Always one of the account's `organization_members` rows (§4 D210), NULL exactly when it has none. Changed by the account through `switch_my_organization`, by sign-in (to the default organization, D216, or to a valid one when the active one's period has ended), and re-pointed when its membership goes. What `get_current_user_org_id()` returns and every org-scoped row rule reads. The `organization` text copy follows it (`trg_approved_users_track_active_org`).
 
 ### `avatar_color`
 
-The colour of the user's initial on their avatar — one token of a fixed palette, CHECK-constrained; the page maps each token to its fill (`src/lib/avatarColors.ts`, pinned to the CHECK by `avatarColors.test.ts`). §4 D206.
+The colour behind your initial.
 
 | | |
 |---|---|
@@ -397,9 +413,11 @@ for one you did.
 |---|---|---|---|
 | the user has not chosen a colour (NULL) | the theme's primary colour | `default` | the "Default" swatch, selected, on /profile |
 
+> One token of a fixed palette, CHECK-constrained; the page maps each token to its fill (`src/lib/avatarColors.ts`, pinned to the CHECK by `avatarColors.test.ts`). §4 D206.
+
 ### `first_name`
 
-The first word of `name` (§4 D209), derived by the `approved_users_derive_name_parts` trigger on every write that names `name` or either part, so a value written into it directly is overwritten. Shown read-only on /profile; changed only by an administrator changing `name`.
+The first word of your full name. The application fills it in.
 
 | | |
 |---|---|
@@ -418,9 +436,11 @@ for one you did.
 |---|---|---|---|
 | always — the column is derived, never authored | the first word of `name` (`split_person_name`) | `default` | the read-only First name field on /profile |
 
+> Derived by the `approved_users_derive_name_parts` trigger on every write that names `name` or either part, so a value written into it directly is overwritten (§4 D209).
+
 ### `last_name`
 
-`name` after its first word (§4 D209); NULL when the name is one word. Derived with `first_name` by the same trigger, read-only on /profile.
+The rest of your full name. Empty when the name is one word.
 
 | | |
 |---|---|
@@ -439,6 +459,8 @@ for one you did.
 |---|---|---|---|
 | always — the column is derived, never authored | everything in `name` after its first word (`split_person_name`) | `default` | the read-only Last name field on /profile |
 
+> Derived with `first_name` by the same trigger (§4 D209).
+
 ## Indexes
 
 | Index | Columns | Unique | Added by |
@@ -447,6 +469,6 @@ for one you did.
 
 ---
 
-*Generated from data contract `b0e182bbb897`, engine `0.8.3`,
+*Generated from data contract `7084da1e885a`, engine `0.8.3`,
 sidecar `supabase/contract/approved_users.contract.yaml`, table created by `20250815000000_approved_users_base.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

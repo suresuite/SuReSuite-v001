@@ -25,7 +25,7 @@ export type UndescribedGroup = {
 };
 
 /** The contract version these figures came from. §6.4: a version, never a date. */
-export const CONTRACT_VERSION = "b0e182bbb897";
+export const CONTRACT_VERSION = "7084da1e885a";
 export const ENGINE_VERSION = "0.8.3";
 export const LAST_MIGRATION = "20261226000001_site_logo_package.sql";
 
@@ -428,7 +428,7 @@ export const TIERS: GlanceTier[] = [
       },
       {
         "table": "audit_logs",
-        "grain": "One recorded action, on one plane. `admin` is what a super admin did, `data` is a tier transition — a write to tier 2, 3 or 4 — and `access` is a governed decision such as an export being allowed or refused.",
+        "grain": "One entry of the audit log: something an administrator did (`admin`), a change of stored data (`data`), or a sign-in or an export (`access`).",
         "columns": 14,
         "owner": "platform"
       },
@@ -464,13 +464,13 @@ export const TIERS: GlanceTier[] = [
       },
       {
         "table": "organization_members",
-        "grain": "One user's membership of one organization, and the role they hold IN that organization. An account may hold several — one per organization it belongs to (§4 D210). Org-level only: it says nothing about which projects inside the organization the user may touch, which is what WP 2.2's `project_members` is for.",
+        "grain": "One person in one organization, and their role there. A person can be in several.",
         "columns": 6,
         "owner": "platform"
       },
       {
         "table": "organizations",
-        "grain": "One tenant. Every project, every dataset and every simulation result in the product belongs to exactly one of these rows, and the boundary between two of them is the boundary the whole access layer is built to hold.",
+        "grain": "One organization: the group of people who share projects.",
         "columns": 18,
         "owner": "platform"
       },

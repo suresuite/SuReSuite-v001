@@ -9,7 +9,7 @@
 
 **Tier G** — governance — identity, capability, delegation, audit · owned by `platform` · `public.organizations`
 
-**One row is** One tenant. Every project, every dataset and every simulation result in the product belongs to exactly one of these rows, and the boundary between two of them is the boundary the whole access layer is built to hold.
+**One row is** One organization: the group of people who share projects.
 
 Created by `20260709000002_super_admin_phase1.sql`, which seeded one row per DISTINCT `approved_users.organization` string. That seeding is why the uuid plane and the text plane started out agreeing, and why nothing has kept them agreeing since: the seed ran once, `set_project_defaults()` never stamped the uuid (D27), and `admin_update_organization` renames without propagating. WP 2.1 fixed the trigger, backfilled what it could match unambiguously, and routed every live comparison through one predicate. It deliberately did NOT re-seed this table from distinct strings: after a rename, a user carrying the new name slugifies to a slug no row holds, and seeding would split one organization into two.
 
@@ -75,30 +75,30 @@ that gap is defect D21. A dash means the column has no CSV origin.
 
 | Column | CSV header | Type | Unit | Required in CSV | Meaning |
 |---|---|---|---|---|---|
-| `id` 🔑 | — | `uuid` | — | — | The organization's identity. This is the value that must travel — it is what `projects.organization_id`, `approved_users.organization_id` and the public /v1 API's `p_org_id` all mean. Not displayable, and that is the property that makes it safe as a join key (§2.1 `uuid-identity`). |
-| `name` | — | `text` | — | — | The organization's display name, as an administrator typed it. EDITABLE and NOT UNIQUE — two organizations may legitimately share one. It is a label for humans and it is never an identity. |
-| `slug` | — | `text` | — | — | A URL-safe form of the name, `lower(regexp_replace(name, '[^a-zA-Z0-9]+', '-', 'g'))` at the moment the row was seeded. UNIQUE, and deliberately NOT recomputed on rename — so after a rename it is a record of what the organization used to be called, which is what makes it usable to match rows written before it. |
-| `owner_user_id` | — | `uuid` | — | — | The approved user who owns the tenant. Advisory today — nothing in RLS or any RPC reads it; ownership is expressed through `organization_members.org_role = 'owner'`. Two places holding the same fact is an I1 violation waiting to diverge; WP 2.2 owns the resolution. |
-| `status` | — | `text` | — | — | Whether the tenant is live — `active` or `suspended`, CHECK-constrained to those two. Set through `admin_set_org_status`. Suspension is the REVERSIBLE verb; removing a tenant is `admin_delete_organization` (§4 D208), which deletes the row rather than setting a status. |
-| `settings` | — | `jsonb` | — | — | Per-tenant configuration, free-form. No key of it is read by any migration, edge function or page today; it is a forward-declared extension point. |
-| `created_at` | — | `timestamp with time zone` | — | — | When the organization was created. Server-stamped. |
-| `updated_at` | — | `timestamp with time zone` | — | — | When the row was last modified. Server-stamped by DEFAULT only — no trigger maintains it, and `admin_update_organization` does not set it, so a renamed organization still shows its creation time here. |
-| `access_period` | — | `text` | — | — | How long the organization may be used, counted from `access_valid_from`: `week`, `month`, `quarter` or `year`, CHECK-constrained to those four; NULL means it does not expire, which every organization that existed before D207 keeps. Set by `admin_set_org_access_period` (choosing a period again renews it from now) or `admin_create_organization`. The lengths are written once, in `org_access_period_interval()`. |
-| `access_valid_from` | — | `timestamp with time zone` | — | — | When the current access period started — the database clock at the moment an administrator set it, never the browser's. NULL exactly when `access_period` is NULL (a CHECK). |
-| `access_valid_until` | — | `timestamp with time zone` | — | — | When the access period ends. DERIVED by `trg_organizations_access_valid_until` from the two columns above; a write that names it is overwritten. At or after this instant `authenticate_approved_user` refuses every member except a super admin, `get_my_profile` reports `access_expired`, and no project can be added to the organization (D207). |
-| `project_limit` | — | `integer` | — | — | The most projects the organization may hold, counted by `projects.organization_id` — 1, 2, 3, 5, 10, 20, 50 or 100 (D207; the last four added by §4 D218), CHECK-constrained; NULL is unlimited. Enforced on every writer by `trg_tenant_allowance` on `projects`. Lowering it deletes nothing; no project can be added until under it. |
-| `user_limit` | — | `integer` | — | — | The most accounts the organization may have, counted as its `organization_members` rows — an account may belong to several organizations and takes a seat in each (§4 D210; between D207 and D210 it counted `approved_users.organization_id`) — 1, 2, 3, 5, 10, 20, 50 or 100 (D207; the last four added by §4 D218), CHECK-constrained; NULL is unlimited. Enforced on every writer by `trg_tenant_allowance` on `organization_members`, which every path that adds an account to an organization goes through; switching to an organization the account already belongs to takes no seat. Lowering it removes nobody; no account can be added until under it. |
-| `storage_quota_bytes` | — | `bigint` | — | — | The simulation-result storage the organization's plan grants, in bytes: the `series_bytes` of its runs whose series are still kept (expired runs free theirs). NULL is unlimited. Enforced at dispatch by `create_simulation_run` (WP 10.7 · §4 D247), which refuses a run whose expected bytes overflow it with SQLSTATE P0402 and the numbers; a role's share of it is `plan_role_allowances.storage_share_pct`. |
-| `compute_quota_rep_weeks_month` | — | `bigint` | — | — | The simulation compute the plan grants per calendar month, in replication-weeks (replications × ceil(horizon days / 7)): counted from `run_usage`, each run at its settled actual if it finished, else at its reservation. NULL is unlimited. A run that would exceed it, or the member's `compute_share_pct` of it, is refused at dispatch (P0402). |
-| `max_replications_per_run` | — | `integer` | — | — | The most replications one run may ask for, under the global clamp of 200. NULL is unlimited. /v1's key-scoped `max_replications` folds into it inside `create_simulation_run` — the stricter wins — and a run over it is refused with SQLSTATE P0403 (HTTP 403). |
-| `max_concurrent_runs` | — | `integer` | — | — | The most runs the organization may have queued or running at once. NULL is unlimited, and then a role's `max_concurrent` does not bind either — the role's allowance is a share of this one. /v1's key-scoped cap folds in; a run over it is refused with SQLSTATE P0429 (HTTP 429). |
-| `series_retention_days` | — | `integer` | — | — | How long a standard run keeps its weekly series after it completes, read by `run_series_retention` when the run completes. Every organization starts at 90 (the column default — WP 10.6's period); NULL keeps series without limit. A change re-dates the organization's standard runs (`admin_set_org_capacity`); a pinned run or a Validated Model's evidence run has no expiry whatever the plan says. |
+| `id` 🔑 | — | `uuid` | — | — | The internal number of the organization. Projects, accounts and API keys refer to it, so a new name breaks nothing. |
+| `name` | — | `text` | — | — | The name on the screens. A super admin can change it, and two organizations may have the same one. |
+| `slug` | — | `text` | — | — | A short form of the name, for example `example-assembly`. It is unique and stays as it is when the name changes. You type it to confirm a deletion. |
+| `owner_user_id` | — | `uuid` | — | — | Not used. The owner of an organization is the member with the role `owner`. |
+| `status` | — | `text` | — | — | `active` or `suspended`. A suspended organization's API keys are refused. Its members still sign in and work. |
+| `settings` | — | `jsonb` | — | — | Not used. Room for later settings. |
+| `created_at` | — | `timestamp with time zone` | — | — | When the organization was created. |
+| `updated_at` | — | `timestamp with time zone` | — | — | Set when the organization is created. A later change of the name does not update it. |
+| `access_period` | — | `text` | — | — | How long the organization may be used: `week`, `month`, `quarter` or `year`. Empty means that it does not end. Choosing a period again starts it from that moment. |
+| `access_valid_from` | — | `timestamp with time zone` | — | — | When the current period started. The server's clock counts. |
+| `access_valid_until` | — | `timestamp with time zone` | — | — | When the period ends. From then on the members cannot sign in, except super admins and people who also belong to another valid organization, and no project can be added. |
+| `project_limit` | — | `integer` | — | — | The most projects the organization may have: 1, 2, 3, 5, 10, 20, 50 or 100. Empty means no limit. A lower limit deletes nothing; it only stops new projects. |
+| `user_limit` | — | `integer` | — | — | The most members the organization may have, with the same steps. A person who belongs to two organizations counts in both. A lower limit removes nobody; it only stops new members. |
+| `storage_quota_bytes` | — | `bigint` | — | — | How much space the weekly results of all runs may take, in bytes. Empty means no limit. A run that would go over it is refused before it starts. |
+| `compute_quota_rep_weeks_month` | — | `bigint` | — | — | How much may be simulated per calendar month, counted as replications times weeks. Empty means no limit. A run that would go over it is refused before it starts. |
+| `max_replications_per_run` | — | `integer` | — | — | The most replications of one run. Empty means that only the general limit of 200 applies. |
+| `max_concurrent_runs` | — | `integer` | — | — | The most runs that may wait or run at the same time. Empty means no limit. |
+| `series_retention_days` | — | `integer` | — | — | How many days the weekly results of a run are kept. A new organization starts with 90. Empty means for ever. The results of a pinned run, and of the run behind a Validated Model, are always kept. |
 
 ## Each column in full
 
 ### `id`
 
-The organization's identity. This is the value that must travel — it is what `projects.organization_id`, `approved_users.organization_id` and the public /v1 API's `p_org_id` all mean. Not displayable, and that is the property that makes it safe as a join key (§2.1 `uuid-identity`).
+The internal number of the organization. Projects, accounts and API keys refer to it, so a new name breaks nothing.
 
 | | |
 |---|---|
@@ -110,9 +110,11 @@ The organization's identity. This is the value that must travel — it is what `
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> What `projects.organization_id`, `approved_users.organization_id` and the public /v1 API's `p_org_id` all mean. Not displayable, which is what makes it safe as a join key (§2.1 `uuid-identity`).
+
 ### `name`
 
-The organization's display name, as an administrator typed it. EDITABLE and NOT UNIQUE — two organizations may legitimately share one. It is a label for humans and it is never an identity.
+The name on the screens. A super admin can change it, and two organizations may have the same one.
 
 | | |
 |---|---|
@@ -128,7 +130,7 @@ The organization's display name, as an administrator typed it. EDITABLE and NOT 
 
 ### `slug`
 
-A URL-safe form of the name, `lower(regexp_replace(name, '[^a-zA-Z0-9]+', '-', 'g'))` at the moment the row was seeded. UNIQUE, and deliberately NOT recomputed on rename — so after a rename it is a record of what the organization used to be called, which is what makes it usable to match rows written before it.
+A short form of the name, for example `example-assembly`. It is unique and stays as it is when the name changes. You type it to confirm a deletion.
 
 | | |
 |---|---|
@@ -140,9 +142,11 @@ A URL-safe form of the name, `lower(regexp_replace(name, '[^a-zA-Z0-9]+', '-', '
 | Validated at ingest | unique |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> `lower(regexp_replace(name, '[^a-zA-Z0-9]+', '-', 'g'))` at the moment the row was created. Deliberately not recomputed on rename, so it records what the organization used to be called.
+
 ### `owner_user_id`
 
-The approved user who owns the tenant. Advisory today — nothing in RLS or any RPC reads it; ownership is expressed through `organization_members.org_role = 'owner'`. Two places holding the same fact is an I1 violation waiting to diverge; WP 2.2 owns the resolution.
+Not used. The owner of an organization is the member with the role `owner`.
 
 | | |
 |---|---|
@@ -155,9 +159,11 @@ The approved user who owns the tenant. Advisory today — nothing in RLS or any 
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Nothing in the row rules or any RPC reads it; ownership is expressed through `organization_members.org_role = 'owner'`. Two places for one fact, unresolved.
+
 ### `status`
 
-Whether the tenant is live — `active` or `suspended`, CHECK-constrained to those two. Set through `admin_set_org_status`. Suspension is the REVERSIBLE verb; removing a tenant is `admin_delete_organization` (§4 D208), which deletes the row rather than setting a status.
+`active` or `suspended`. A suspended organization's API keys are refused. Its members still sign in and work.
 
 | | |
 |---|---|
@@ -173,7 +179,7 @@ Whether the tenant is live — `active` or `suspended`, CHECK-constrained to tho
 
 ### `settings`
 
-Per-tenant configuration, free-form. No key of it is read by any migration, edge function or page today; it is a forward-declared extension point.
+Not used. Room for later settings.
 
 | | |
 |---|---|
@@ -187,7 +193,7 @@ Per-tenant configuration, free-form. No key of it is read by any migration, edge
 
 ### `created_at`
 
-When the organization was created. Server-stamped.
+When the organization was created.
 
 | | |
 |---|---|
@@ -201,7 +207,7 @@ When the organization was created. Server-stamped.
 
 ### `updated_at`
 
-When the row was last modified. Server-stamped by DEFAULT only — no trigger maintains it, and `admin_update_organization` does not set it, so a renamed organization still shows its creation time here.
+Set when the organization is created. A later change of the name does not update it.
 
 | | |
 |---|---|
@@ -213,9 +219,11 @@ When the row was last modified. Server-stamped by DEFAULT only — no trigger ma
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Server-stamped by DEFAULT only: no trigger maintains it, and `admin_update_organization` does not set it.
+
 ### `access_period`
 
-How long the organization may be used, counted from `access_valid_from`: `week`, `month`, `quarter` or `year`, CHECK-constrained to those four; NULL means it does not expire, which every organization that existed before D207 keeps. Set by `admin_set_org_access_period` (choosing a period again renews it from now) or `admin_create_organization`. The lengths are written once, in `org_access_period_interval()`.
+How long the organization may be used: `week`, `month`, `quarter` or `year`. Empty means that it does not end. Choosing a period again starts it from that moment.
 
 | | |
 |---|---|
@@ -227,9 +235,11 @@ How long the organization may be used, counted from `access_valid_from`: `week`,
 | Validated at ingest | one of week / month / quarter / year, or NULL |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Set by `admin_set_org_access_period` or `admin_create_organization`; organizations that existed before D207 keep NULL. The lengths are written once, in `org_access_period_interval()`.
+
 ### `access_valid_from`
 
-When the current access period started — the database clock at the moment an administrator set it, never the browser's. NULL exactly when `access_period` is NULL (a CHECK).
+When the current period started. The server's clock counts.
 
 | | |
 |---|---|
@@ -240,10 +250,12 @@ When the current access period started — the database clock at the moment an a
 | Read by the engine | **not traced** |
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> NULL exactly when `access_period` is NULL (a CHECK).
 
 ### `access_valid_until`
 
-When the access period ends. DERIVED by `trg_organizations_access_valid_until` from the two columns above; a write that names it is overwritten. At or after this instant `authenticate_approved_user` refuses every member except a super admin, `get_my_profile` reports `access_expired`, and no project can be added to the organization (D207).
+When the period ends. From then on the members cannot sign in, except super admins and people who also belong to another valid organization, and no project can be added.
 
 | | |
 |---|---|
@@ -255,9 +267,11 @@ When the access period ends. DERIVED by `trg_organizations_access_valid_until` f
 | Validated at ingest | — |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Derived by `trg_organizations_access_valid_until` from the two columns above; a write that names it is overwritten. `authenticate_approved_user` refuses the sign-in and `get_my_profile` reports `access_expired` (D207).
+
 ### `project_limit`
 
-The most projects the organization may hold, counted by `projects.organization_id` — 1, 2, 3, 5, 10, 20, 50 or 100 (D207; the last four added by §4 D218), CHECK-constrained; NULL is unlimited. Enforced on every writer by `trg_tenant_allowance` on `projects`. Lowering it deletes nothing; no project can be added until under it.
+The most projects the organization may have: 1, 2, 3, 5, 10, 20, 50 or 100. Empty means no limit. A lower limit deletes nothing; it only stops new projects.
 
 | | |
 |---|---|
@@ -268,10 +282,12 @@ The most projects the organization may hold, counted by `projects.organization_i
 | Read by the engine | **not traced** |
 | Validated at ingest | one of 1 / 2 / 3 / 5 / 10 / 20 / 50 / 100, or NULL |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> Counted by `projects.organization_id`, enforced on every writer by `trg_tenant_allowance` on `projects` (D207, D218).
 
 ### `user_limit`
 
-The most accounts the organization may have, counted as its `organization_members` rows — an account may belong to several organizations and takes a seat in each (§4 D210; between D207 and D210 it counted `approved_users.organization_id`) — 1, 2, 3, 5, 10, 20, 50 or 100 (D207; the last four added by §4 D218), CHECK-constrained; NULL is unlimited. Enforced on every writer by `trg_tenant_allowance` on `organization_members`, which every path that adds an account to an organization goes through; switching to an organization the account already belongs to takes no seat. Lowering it removes nobody; no account can be added until under it.
+The most members the organization may have, with the same steps. A person who belongs to two organizations counts in both. A lower limit removes nobody; it only stops new members.
 
 | | |
 |---|---|
@@ -283,9 +299,11 @@ The most accounts the organization may have, counted as its `organization_member
 | Validated at ingest | one of 1 / 2 / 3 / 5 / 10 / 20 / 50 / 100, or NULL |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Counted as `organization_members` rows (D210), enforced on every writer by `trg_tenant_allowance` on `organization_members`. Switching to an organization the account already belongs to takes no seat.
+
 ### `storage_quota_bytes`
 
-The simulation-result storage the organization's plan grants, in bytes: the `series_bytes` of its runs whose series are still kept (expired runs free theirs). NULL is unlimited. Enforced at dispatch by `create_simulation_run` (WP 10.7 · §4 D247), which refuses a run whose expected bytes overflow it with SQLSTATE P0402 and the numbers; a role's share of it is `plan_role_allowances.storage_share_pct`.
+How much space the weekly results of all runs may take, in bytes. Empty means no limit. A run that would go over it is refused before it starts.
 
 | | |
 |---|---|
@@ -296,10 +314,12 @@ The simulation-result storage the organization's plan grants, in bytes: the `ser
 | Read by the engine | **not traced** |
 | Validated at ingest | > 0, or NULL |
 | Rendered at | *not yet recorded (WP 5.1)* |
+
+> The `series_bytes` of runs whose series are still kept. Enforced at dispatch by `create_simulation_run` (WP 10.7, D247) with SQLSTATE P0402; a role's share is `plan_role_allowances.storage_share_pct`.
 
 ### `compute_quota_rep_weeks_month`
 
-The simulation compute the plan grants per calendar month, in replication-weeks (replications × ceil(horizon days / 7)): counted from `run_usage`, each run at its settled actual if it finished, else at its reservation. NULL is unlimited. A run that would exceed it, or the member's `compute_share_pct` of it, is refused at dispatch (P0402).
+How much may be simulated per calendar month, counted as replications times weeks. Empty means no limit. A run that would go over it is refused before it starts.
 
 | | |
 |---|---|
@@ -311,9 +331,11 @@ The simulation compute the plan grants per calendar month, in replication-weeks 
 | Validated at ingest | > 0, or NULL |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Replications × ceil(horizon days / 7), counted from `run_usage`: a finished run at its actual, any other at its reservation. The member's `compute_share_pct` applies too. SQLSTATE P0402.
+
 ### `max_replications_per_run`
 
-The most replications one run may ask for, under the global clamp of 200. NULL is unlimited. /v1's key-scoped `max_replications` folds into it inside `create_simulation_run` — the stricter wins — and a run over it is refused with SQLSTATE P0403 (HTTP 403).
+The most replications of one run. Empty means that only the general limit of 200 applies.
 
 | | |
 |---|---|
@@ -325,9 +347,11 @@ The most replications one run may ask for, under the global clamp of 200. NULL i
 | Validated at ingest | 1 – 200, or NULL |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> /v1's key-scoped `max_replications` folds into it inside `create_simulation_run`; the stricter wins. SQLSTATE P0403 (HTTP 403).
+
 ### `max_concurrent_runs`
 
-The most runs the organization may have queued or running at once. NULL is unlimited, and then a role's `max_concurrent` does not bind either — the role's allowance is a share of this one. /v1's key-scoped cap folds in; a run over it is refused with SQLSTATE P0429 (HTTP 429).
+The most runs that may wait or run at the same time. Empty means no limit.
 
 | | |
 |---|---|
@@ -339,9 +363,11 @@ The most runs the organization may have queued or running at once. NULL is unlim
 | Validated at ingest | > 0, or NULL |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> NULL also unbinds a role's `max_concurrent`, which is a share of this one. /v1's key-scoped cap folds in; a run over it is refused with SQLSTATE P0429 (HTTP 429).
+
 ### `series_retention_days`
 
-How long a standard run keeps its weekly series after it completes, read by `run_series_retention` when the run completes. Every organization starts at 90 (the column default — WP 10.6's period); NULL keeps series without limit. A change re-dates the organization's standard runs (`admin_set_org_capacity`); a pinned run or a Validated Model's evidence run has no expiry whatever the plan says.
+How many days the weekly results of a run are kept. A new organization starts with 90. Empty means for ever. The results of a pinned run, and of the run behind a Validated Model, are always kept.
 
 | | |
 |---|---|
@@ -353,8 +379,10 @@ How long a standard run keeps its weekly series after it completes, read by `run
 | Validated at ingest | > 0, or NULL |
 | Rendered at | *not yet recorded (WP 5.1)* |
 
+> Read by `run_series_retention` when the run completes. A change re-dates the organization's standard runs (`admin_set_org_capacity`, WP 10.6).
+
 ---
 
-*Generated from data contract `b0e182bbb897`, engine `0.8.3`,
+*Generated from data contract `7084da1e885a`, engine `0.8.3`,
 sidecar `supabase/contract/organizations.contract.yaml`, table created by `20260709000002_super_admin_phase1.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

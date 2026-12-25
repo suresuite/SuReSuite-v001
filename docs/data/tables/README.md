@@ -16,7 +16,7 @@ with its reason in [`scripts/data-contract/coverage.yaml`](../../../scripts/data
 | [`analysis_results`](analysis_results.md) | 3 | `analysis` | 6 | One entity's metrics from one run. `metrics` is jsonb rather than a column per measure on purpose: the set of measures is the analysis's business and adding one must not be a migration — which is the same argument the open `analysis_kind` enum makes, applied to the output side. |
 | [`analysis_runs`](analysis_runs.md) | 3 | `analysis` | 19 | One execution of one analysis for one project, identified by the world it ran against (`input_hash`), the parameters it ran with (`params_hash`) and the code that ran (`code_version`). Two runs carrying the same five-part key ARE the same run by definition, which is what makes serving a stored answer sound rather than a bet on how recently a timestamp moved. |
 | [`approved_users`](approved_users.md) | G | `platform` | 19 | One person who may sign in. This is the authentication table: the product does not use Supabase Auth for its own users, so a row here IS an account — credential, role, tenant and profile in one. |
-| [`audit_logs`](audit_logs.md) | G | `platform` | 14 | One recorded action, on one plane. `admin` is what a super admin did, `data` is a tier transition — a write to tier 2, 3 or 4 — and `access` is a governed decision such as an export being allowed or refused. |
+| [`audit_logs`](audit_logs.md) | G | `platform` | 14 | One entry of the audit log: something an administrator did (`admin`), a change of stored data (`data`), or a sign-in or an export (`access`). |
 | [`bom_multi_level`](bom_multi_level.md) | 2 | `data-ingestion` | 11 | One part and its parent: this part goes into this parent, in this quantity. |
 | [`bom_single_level`](bom_single_level.md) | 2 | `data-ingestion` | 10 | One product and one material: making one unit of the product uses this much of the material. |
 | [`capabilities`](capabilities.md) | G | `platform` | 7 | One thing a user may or may not be permitted to do — a page they may open or a feature they may use. The CATALOG: it says what rights exist, never who holds them. The four grant tables answer that. |
@@ -50,8 +50,8 @@ with its reason in [`scripts/data-contract/coverage.yaml`](../../../scripts/data
 | [`network_summary`](network_summary.md) | 3 | `analysis` | 13 | Meant to hold one row per project with the size of its deep-tier network. Nothing fills it today. |
 | [`node_list`](node_list.md) | 3 | `analysis` | 22 | One node of your supply chain: a customer, a finished product, a sub-assembly, a material or a supplier. The system builds this list from your files; the upload adds a description and a place to each node. |
 | [`org_capabilities`](org_capabilities.md) | G | `platform` | 5 | One grant or denial, for one org_id and one capability. The org layer: a tenant-wide override of the role default. |
-| [`organization_members`](organization_members.md) | G | `platform` | 6 | One user's membership of one organization, and the role they hold IN that organization. An account may hold several — one per organization it belongs to (§4 D210). Org-level only: it says nothing about which projects inside the organization the user may touch, which is what WP 2.2's `project_members` is for. |
-| [`organizations`](organizations.md) | G | `platform` | 18 | One tenant. Every project, every dataset and every simulation result in the product belongs to exactly one of these rows, and the boundary between two of them is the boundary the whole access layer is built to hold. |
+| [`organization_members`](organization_members.md) | G | `platform` | 6 | One person in one organization, and their role there. A person can be in several. |
+| [`organizations`](organizations.md) | G | `platform` | 18 | One organization: the group of people who share projects. |
 | [`outbound_logistics`](outbound_logistics.md) | 2 | `data-ingestion` | 18 | One customer and one product: how much of this product the customer takes, and at what price. |
 | [`password_reset_requests`](password_reset_requests.md) | G | `platform` | 6 | One "Forgot password?" request for one account, from the moment the person asks until a super admin resets the password or dismisses the request (PLAN.md §4 D251). |
 | [`plan_role_allowances`](plan_role_allowances.md) | 4 | `platform` | 8 | One project role's share of an organization's capacity pool: the percentage of the month's compute and of the series storage a member holding that role may use, and how many runs that member may have in flight. A row with no organization is the platform default; a row naming one overrides it for that organization alone. |
@@ -94,4 +94,4 @@ with its reason in [`scripts/data-contract/coverage.yaml`](../../../scripts/data
 
 ---
 
-*Generated from data contract `b0e182bbb897`, engine `0.8.3`.*
+*Generated from data contract `7084da1e885a`, engine `0.8.3`.*

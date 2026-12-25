@@ -16,16 +16,20 @@ export const ACCOUNT_ROLE_LABELS: Record<UserRole, string> = {
   user: 'User',
 };
 
-/** The manual's gloss: what the role opens, in a sentence or two. */
+/**
+ * The manual's gloss: what the role opens, in a sentence or two. Checked against
+ * `role_capabilities` and the screens (WP 5.2l): a User has no Project Manager, and five
+ * features are off for Admin and Modeler, so "every workspace" and "every feature" were wrong.
+ */
 export const ACCOUNT_ROLE_GLOSS: Record<UserRole, string> = {
   super_admin:
-    'Everything, everywhere — the checks below are skipped entirely, and this is the only role that opens the administration area.',
+    'Everything, in every organization. It is the only role that opens the administration area.',
   admin:
-    'The full working surface: every workspace, the Project Manager and the Developer API, with every feature on by default. It does not open the administration area — that is super admin only.',
+    'All pages of the application. May create projects, change the settings and data of every project in the organization, and delete projects. It does not open the administration area: only a super admin does.',
   modeler:
-    "The builder's role. The same default surface as admin — the two differ by what older row rules name and by convention, not by their default grants.",
+    'All pages of the application. May create projects. In a project where the person has no role, they may run simulations, change policies and export, but not upload.',
   user:
-    'Read and analyse. Every workspace opens, but creating projects, editing data and running simulations are off by default. An Admin or Owner of an organization may still create projects in it, and delete its projects and their data, while working in that organization.',
+    'All pages except Project Manager. Cannot create projects, unless the person is an Admin or Owner of the organization.',
 };
 
 /** One line per role for the picker on /admin/users, where the gloss would not fit. */
