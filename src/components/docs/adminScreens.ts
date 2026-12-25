@@ -31,7 +31,7 @@ export const SCREENS: Record<string, { name: string; text: string }> = {
   },
   "/admin/models": {
     name: "AI Models",
-    text: "The models the assistant can use, with their prices. Switch one off, and nobody can use it.",
+    text: "The list of AI models with their prices. Switching a model off counts only for people who have their own list of allowed models.",
   },
   "/admin/usage": {
     name: "AI Usage",

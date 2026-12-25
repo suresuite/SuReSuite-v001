@@ -95,7 +95,7 @@ export default function AdminScreens() {
               def: (
                 <>
                   <AppLink to="/admin/users">Users</AppLink>, click the name, then <strong>Budgets &amp; limits</strong>. See{" "}
-                  <DocLink to="models-budgets-limits">Models, budgets and limits</DocLink>.
+                  <DocLink to="models-budgets-limits#budgets">Models, budgets and limits</DocLink>.
                 </>
               ),
             },

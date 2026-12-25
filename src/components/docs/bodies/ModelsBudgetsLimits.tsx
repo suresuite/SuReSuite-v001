@@ -1,183 +1,191 @@
-// §6.3 section 9 — models, budgets and limits.
+// Project Intelligence, page 4: models, refusals and limits.
 //
-// THE PAGE WHERE D34 HAS TO BE SAID. `allowed_model_ids` is read as an
-// allow-list only when non-empty, so an administrator who clears it to revoke
-// access grants everything instead. The contract states the rule; the admin
-// screen badges "No restriction" after the fact; nothing warns at the point of
-// the action. This is the last surface that can, so it does — in the reader's
-// words, not the column's.
+// Checked on screen (a spent budget, the assistant taken away, the user's page
+// of the administration, the profile page) and in the code:
+//   the check before every question ... supabase/functions/project-ai-chat/index.ts
+//   its twin in the browser ........... src/lib/capabilities.ts (checkModel, checkBudget)
+//   limits of one question ............ project-ai-chat/budgets.ts
+//   the counted cost .................. logAiUsage in index.ts; the price list was
+//     created by 20260709000002_super_admin_phase1.sql with prices per million tokens
+//   stored but read by nothing ........ default and fallback model, monthly tokens,
+//     requests per minute, budgets of an organization or a project
 
-import { PageTitle, Section, P, Key, Callout, Prose, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
-import { refTable } from "@/components/docs/tableFacts";
-import { AI_GOVERNANCE } from "@/components/docs/generated/policy.generated";
+import {
+  AppLink, Bullets, Callout, Defs, DocLink, DocPageTitle, P, QA, RelatedCards, Section, Steps,
+} from "@/components/docs/prose";
 
 export default function ModelsBudgetsLimits() {
-  const perms = refTable("user_ai_permissions");
-  const allow = perms.columns.find((c) => c.name === "allowed_model_ids");
-  const g = AI_GOVERNANCE;
-
   return (
     <>
-      <PageTitle lead="Which models run, what they cost, and who is allowed to use them.">
-        Models, budgets and limits
-      </PageTitle>
+      <DocPageTitle slug="models-budgets-limits" />
 
-      <Section id="the-three-layers" title="Three separate questions">
-        <Key>
-          Which models exist · what they may spend · who may use them. They are configured
-          separately and they fail separately.
-        </Key>
+      <Section id="the-three-layers" title="Choose a model">
         <P>
-          A model can be available and unusable because a budget is spent. A user can be entitled to
-          a model that is not configured. Reading “it does not work” usually starts with deciding
-          which of the three is in the way.
+          The button below the text box shows the AI model that answers, GPT-5.5 at first. Click it to choose another one. A
+          new chat starts with the model you used last in this browser.
+        </P>
+        <P>
+          The choice matters only for questions that an AI model answers. Many questions about a project follow{" "}
+          <DocLink to="ai-assistant#where-your-words-go">fixed steps</DocLink> and use no model.
         </P>
       </Section>
 
-      <Section id="budgets" title="Budgets">
+      <Section id="stopped" title="Why the assistant refuses">
+        <QA
+          items={[
+            {
+              q: "“The AI assistant isn't enabled for your account. Contact an administrator.”",
+              a: "A super admin has taken the right AI Assistant away from your account, and only a super admin can give it back.",
+            },
+            {
+              q: "“Daily AI budget reached …” or “Monthly AI budget reached …”",
+              a: (
+                <>
+                  The cost counted for you is above your limit. The days and months are counted in UTC. The counted cost is far
+                  too high, so show your super admin <a href="#budgets" className="docs-link">the section below</a>.
+                </>
+              ),
+            },
+            {
+              q: "“Daily request limit reached …”",
+              a: "You have asked as many questions as you may ask in one day. The count starts again at midnight UTC.",
+            },
+            {
+              q: "“This model isn't enabled for your account …”, “… isn't available in this deployment …” or “… is temporarily unavailable …”",
+              a: "Choose another model with the button below the text box.",
+            },
+            {
+              q: "“I stopped at this request's time budget — the remaining work is not done …”",
+              a: "One question may take about 60 seconds. Ask a narrower question, or ask again to continue. The same kind of message exists for the number of steps.",
+            },
+          ]}
+        />
+      </Section>
+
+      <Section id="check-your-own" title="See your own use">
         <P>
-          A budget is a ceiling, and usage is recorded against it as work happens. When it is
-          reached, requests stop rather than continuing silently at cost — which means a stopped
-          assistant is sometimes the budget working rather than a fault.
+          Click your initials at the bottom left, then <strong>My Profile</strong> and <strong>My Access</strong>. Two blocks
+          matter:
         </P>
+        <Defs
+          items={[
+            {
+              term: "AI models you can use",
+              def: "“All enabled models are available to you.” means that nobody has limited you. Otherwise it lists the models you may choose.",
+            },
+            {
+              term: "AI budget & usage",
+              def: "The cost and the number of questions counted for you today and this month, with your limits if you have any.",
+            },
+          ]}
+        />
+      </Section>
+
+      <Section id="budgets" title="For super admins: limit how much a person can ask">
+        <Steps
+          steps={[
+            { title: "Open the person", where: "Super Admin › Users", body: "Click the name." },
+            {
+              title: "Set a number of questions",
+              body: (
+                <>
+                  Under <strong>Budgets &amp; limits</strong>, fill in <strong>Requests / day</strong> and click{" "}
+                  <strong>Save budgets &amp; limits</strong>.
+                </>
+              ),
+              check: <>your number below the figure “Req today”, for example “of 20”.</>,
+            },
+          ]}
+        />
+        <Callout tone="warning" title="Do not limit by US dollars for now">
+          <p>
+            The counted cost is about 1,000 times too high. The price list holds the providers' prices for one million tokens
+            (a token is a piece of text of about four characters), but SuReSuite uses them as prices for one thousand. It also
+            counts questions that no AI model answered. One short question counts as 1 to 3 dollars, so a daily budget of 2
+            dollars ends after one or two questions.
+          </p>
+        </Callout>
         <P>
-          <strong>A budget is set at one of {g.budgetScopes.length} scopes</strong> —{" "}
-          {g.budgetScopes.map((x, i) => (
-            <span key={x}>
-              {i > 0 && i === g.budgetScopes.length - 1 ? " or " : i > 0 ? ", " : ""}
-              <Term>{x}</Term>
-            </span>
-          ))}{" "}
-          — over a {g.budgetPeriods.join(" or ")} window. So “the budget” is rarely one number: a
-          person can be inside their own and stopped by their organization's.
-        </P>
-        <P>
-          Each one can cap {g.budgetCeilings.length} different things at once: money, tokens, and
-          requests per minute and per day. <strong>Being stopped on requests per minute is not the
-          same as being out of budget</strong>, and the two feel identical from the conversation —
-          if the assistant recovers after a minute, it was rate rather than spend.
+          Two more fields have no effect: <strong>Monthly token limit</strong> and <strong>Requests / min</strong> are stored,
+          but nothing checks them. There is no limit for a whole organization or a project, and none applies to a super admin.
         </P>
       </Section>
 
-      <Section id="usage" title="What gets recorded about each call">
-        <P>
-          Every request the assistant makes records the model, the provider, the tokens in and out,
-          the cost, how long it took, and whether it succeeded. Failed calls are recorded too, with
-          their error, which is what makes “it stopped working at four o'clock” answerable.
-        </P>
-        <P>
-          The status vocabulary is worth knowing because the third value is not an error:{" "}
-          {g.usageStatuses.map((x, i) => (
-            <span key={x}>
-              {i > 0 ? ", " : ""}
-              <Term>{x}</Term>
-            </span>
-          ))}
-          . <Term>blocked</Term> means a limit refused the call before it was made — it cost nothing
-          and it is not a fault. A run of them is a budget or an entitlement, not an outage.
-        </P>
-        <P>
-          Cost is computed from the model's own per-thousand-token input and output prices, which
-          are configured per model rather than looked up from a provider. A price set wrong makes
-          every figure on the usage screen wrong in the same direction, and nothing external
-          contradicts it.
-        </P>
+      <Section id="entitlements" title="For super admins: take the assistant away, or limit the models">
+        <Defs
+          items={[
+            {
+              term: "Take it away from a person",
+              def: (
+                <>
+                  On the same page, under <strong>Features</strong>, set <strong>AI Assistant</strong> to{" "}
+                  <strong>Deny</strong>. The row <strong>AI Assistant Button</strong> hides only the round button.
+                </>
+              ),
+            },
+            {
+              term: "Allow only some models",
+              def: (
+                <>
+                  Tick them under <strong>AI models</strong>. If no box is ticked, every model is allowed. So clearing the list
+                  gives access to all models; it does not take any away.
+                </>
+              ),
+            },
+            {
+              term: "Switch a model off for everyone",
+              def: (
+                <>
+                  <span id="where" className="scroll-mt-20" />
+                  Not possible in one step. The switch <strong>Enabled</strong> under{" "}
+                  <AppLink to="/admin/models">Super Admin › AI Models</AppLink> counts only for people who have ticks in their
+                  own list. Everyone else can go on using the model.
+                </>
+              ),
+            },
+            {
+              term: "Default model, Fallback model",
+              def: "Shown on the person's profile page, but the assistant does not use them.",
+            },
+          ]}
+        />
       </Section>
 
-      <Section id="entitlements" title="Who may use what">
+      <Section id="usage" title="For super admins: see who used it">
         <P>
-          Per-user entitlements decide which models a person can pick, which one a new conversation
-          starts on, and which one is used when the first is unavailable.
+          <AppLink to="/admin/usage">Super Admin › AI Usage</AppLink> has one line per question: the time, the person, the
+          model, the tokens, the cost and the status.
         </P>
-        {allow && (
-          <div className="rounded-sm border border-border bg-card p-4 shadow-xs">
-            <div className="font-mono text-[12px] font-semibold text-foreground">{allow.name}</div>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-              <Prose text={allow.meaning} />
-            </p>
-          </div>
-        )}
+        <Bullets
+          items={[
+            "The tokens are an estimate from the length of the question and of the answer. The data the model looked up is not counted.",
+            "The cost is too high, as described above. Use the lines to compare people or days, not to check a bill.",
+            "A question refused because of a limit leaves no line.",
+          ]}
+        />
       </Section>
 
-      <Callout tone="limit" title="Clearing the allow-list grants every model. It does not revoke them.">
-        <p>
-          <strong>This is the one thing on this page that will surprise an administrator, and it
-          surprises them in the dangerous direction.</strong>
-        </p>
-        <p>
-          The list of permitted models is treated as an allow-list <em>only while it has entries in
-          it</em>. An empty list — and a user with no entitlements row at all — means no
-          restriction: every configured model is permitted.
-        </p>
-        <p>
-          So the intuitive way to take someone's access away is the exact way to give them all of
-          it. To restrict a user, list the models they <em>may</em> use. To stop them using a
-          particular model, remove that model from a list that still contains the others.
-        </p>
-        <p>
-          The behaviour is deliberate — it is what every user had before entitlements existed, and
-          changing it would silently lock out everyone who has no row. What was missing is a warning
-          at the moment of the action, and until the admin screen carries one, this page is it.
-        </p>
-      </Callout>
-
-      <Section id="check-your-own" title="Checking your own access">
-        <P>
-          <AppLink to="/profile">Your account page</AppLink> has an “AI models you can use” block,
-          and it is the only place you can see your own entitlements without an administrator. It
-          says one of three things, and the first one is the one to read carefully.
-        </P>
-        <div className="space-y-3">
-          <div className="rounded-sm border border-border bg-card p-4 shadow-xs">
-            <p className="text-[13px] font-semibold text-foreground">
-              “All enabled models are available to you.”
-            </p>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-              This is what you see both when somebody deliberately granted you everything{" "}
-              <strong>and</strong> when nobody has ever set an entitlement for you — including when
-              an administrator cleared your list intending to take access away. The page cannot tell
-              the three apart, because the stored state is the same.
-            </p>
-          </div>
-          <div className="rounded-sm border border-border bg-card p-4 shadow-xs">
-            <p className="text-[13px] font-semibold text-foreground">A list of named models</p>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-              Somebody restricted you on purpose, to exactly these. The block also names the model a
-              new conversation starts on and the one used when that is unavailable.
-            </p>
-          </div>
-          <div className="rounded-sm border border-border bg-card p-4 shadow-xs">
-            <p className="text-[13px] font-semibold text-foreground">
-              “No AI models are enabled for your account.”
-            </p>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-              Not an empty entitlement — the models themselves are not enabled in this deployment.
-              This is an administrator's question, not yours.
-            </p>
-          </div>
-        </div>
+      <Section id="fixed-limits" title="Limits that apply to everyone">
+        <Defs
+          items={[
+            { term: "Length of a question", def: "4,000 characters. The assistant does not read the rest and does not say so." },
+            { term: "Time for one answer", def: "About 60 seconds." },
+            {
+              term: "Runs started from cards",
+              def: (
+                <>
+                  10 a day for one person on one project. See{" "}
+                  <DocLink to="plans-and-proposals#who-may-approve">Who may approve, and how often</DocLink>.
+                </>
+              ),
+            },
+          ]}
+        />
       </Section>
 
-      <Section id="where" title="Where this is set">
-        <P>
-          Models and budgets at <AppLink to="/admin/models">/admin/models</AppLink> and{" "}
-          <AppLink to="/admin/usage">/admin/usage</AppLink>; per-user entitlements on the user's own
-          page under <AppLink to="/admin/users">/admin/users</AppLink>. All three need an
-          administrator — <DocLink to="admin-screens">Admin screens</DocLink> covers what each one
-          controls.
-        </P>
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["ai-assistant", "admin-screens"]} />
       </Section>
-
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="ai-assistant">The AI assistant</DocLink> ·{" "}
-          <DocLink to="roles-and-capabilities">Roles and capabilities</DocLink> ·{" "}
-          <DocLink to="admin-screens">Admin screens</DocLink> ·{" "}
-          <DocLink to="known-limits">Known limits</DocLink>
-        </P>
-      </Section>
-
-      <Provenance from="the user_ai_permissions sidecar, whose own description of the empty-list rule is quoted above, and the CHECK constraints on ai_budgets and ai_usage_logs in the introspected schema for the scopes, periods and statuses — those tables are deliberately outside the data contract" />
     </>
   );
 }

@@ -359,6 +359,6 @@ How many levels below the finished product the start of this link lies: 0 for th
 
 ---
 
-*Generated from data contract `806ab4cb83d9`, engine `0.8.3`,
+*Generated from data contract `98424c251d10`, engine `0.8.3`,
 sidecar `supabase/contract/supply_chain_data_multi_tier.contract.yaml`, table created by `20250908191450_810873d6-5329-4d67-80f4-e96bbe46c340.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

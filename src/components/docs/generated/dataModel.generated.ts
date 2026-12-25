@@ -25,7 +25,7 @@ export type UndescribedGroup = {
 };
 
 /** The contract version these figures came from. §6.4: a version, never a date. */
-export const CONTRACT_VERSION = "806ab4cb83d9";
+export const CONTRACT_VERSION = "98424c251d10";
 export const ENGINE_VERSION = "0.8.3";
 export const LAST_MIGRATION = "20261226000001_site_logo_package.sql";
 
@@ -518,7 +518,7 @@ export const TIERS: GlanceTier[] = [
       },
       {
         "table": "user_ai_permissions",
-        "grain": "One user's AI entitlements — which models they may reach, which one they get by default, and how the request is shaped. One row per user, or none.",
+        "grain": "The AI models one user may choose. One row per user, or none. The other columns are stored, but the assistant does not read them.",
         "columns": 8,
         "owner": "platform"
       },

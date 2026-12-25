@@ -239,7 +239,7 @@ export default function NetworkScienceMetrics() {
         <Defs
           items={[
             {
-              term: "Product-Level",
+              term: at("product-level", "Product-Level"),
               def: (
                 <>
                   When you open <strong>Analytics</strong> and nothing current is stored, or when you click{" "}

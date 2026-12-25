@@ -29750,7 +29750,7 @@ export const REFERENCE_TABLES: RefTable[] = [
     "tier": "G",
     "tierName": "governance — identity, capability, delegation, audit",
     "owner": "platform",
-    "grain": "One user's AI entitlements — which models they may reach, which one they get by default, and how the request is shaped. One row per user, or none.",
+    "grain": "The AI models one user may choose. One row per user, or none. The other columns are stored, but the assistant does not read them.",
     "naturalKey": [
       "user_id"
     ],
@@ -29820,7 +29820,7 @@ export const REFERENCE_TABLES: RefTable[] = [
             "when": "the array is empty, or the user has no row at all",
             "value": "every enabled model is allowed",
             "provenance": "default",
-            "visibleAs": "nowhere, and it is worth stating plainly: EMPTY MEANS EVERYTHING here, not nothing. The resolver sets `all_allowed` true when the array is empty or absent, which preserves the behaviour that existed before the column did. An administrator clearing the list to revoke access would grant all of it instead."
+            "visibleAs": "the badge \"Empty list = ALL allowed\" on the user's page of the administration, which also asks before the last tick is removed, and \"All enabled models are available to you.\" on the user's own profile page. An empty list allows every model; it does not take access away."
           }
         ],
         "engineChain": null,
@@ -29842,7 +29842,7 @@ export const REFERENCE_TABLES: RefTable[] = [
         "csvHeader": null,
         "required": false,
         "validate": null,
-        "meaning": "The model a new conversation starts on. Nullable — the app falls back to its own default.",
+        "meaning": "Shown as \"Default\" on the user's profile page. The assistant does not read it: a new chat starts with the model last used in that browser, or with GPT-5.5.",
         "primaryKey": false,
         "unique": false,
         "references": {
@@ -29873,7 +29873,7 @@ export const REFERENCE_TABLES: RefTable[] = [
         "csvHeader": null,
         "required": false,
         "validate": null,
-        "meaning": "The model used when the default is unavailable or over budget.",
+        "meaning": "Shown as \"Fallback\" on the user's profile page. The assistant never switches to another model by itself; it refuses and says so.",
         "primaryKey": false,
         "unique": false,
         "references": {
@@ -29904,7 +29904,7 @@ export const REFERENCE_TABLES: RefTable[] = [
         "csvHeader": null,
         "required": false,
         "validate": null,
-        "meaning": "Per-user sampling temperature override. Dimensionless and NOT a physical quantity — it is a model knob, recorded here so nobody mistakes it for one of the platform's measured values.",
+        "meaning": "A setting of the AI model (how varied its answers are), not a temperature of any goods. Stored, but the assistant does not read it.",
         "primaryKey": false,
         "unique": false,
         "references": null,
@@ -29928,7 +29928,7 @@ export const REFERENCE_TABLES: RefTable[] = [
         "csvHeader": null,
         "required": false,
         "validate": null,
-        "meaning": "A per-user cap on context window size, in tokens. Nullable — the model's own limit applies.",
+        "meaning": "The most text an AI model may be given at once, in tokens. Stored, but the assistant does not read it.",
         "primaryKey": false,
         "unique": false,
         "references": null,

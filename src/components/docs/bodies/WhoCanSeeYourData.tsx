@@ -113,8 +113,9 @@ export default function WhoCanSeeYourData() {
               term: "The AI assistant",
               def: (
                 <>
-                  Sends your question, and the project data it needs for the answer, to a provider of AI models. See{" "}
-                  <DocLink to="models-budgets-limits">Models, budgets and limits</DocLink>.
+                  Sends your question, and the project data it needs for the answer, to a provider of AI models. Some
+                  questions are answered without one. See{" "}
+                  <DocLink to="ai-assistant#where-your-words-go">What leaves SuReSuite</DocLink>.
                 </>
               ),
             },

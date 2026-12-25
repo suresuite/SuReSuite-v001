@@ -9,9 +9,9 @@
 
 **Tier G** — governance — identity, capability, delegation, audit · owned by `platform` · `public.user_ai_permissions`
 
-**One row is** One user's AI entitlements — which models they may reach, which one they get by default, and how the request is shaped. One row per user, or none.
+**One row is** The AI models one user may choose. One row per user, or none. The other columns are stored, but the assistant does not read them.
 
-The empty-array-means-everything rule in `allowed_model_ids` is the one thing a reader of this table must not get wrong. It is deliberate — it preserves the pre-column behaviour for every user who has no row — but it inverts the usual reading of an allow-list, and nothing at the point of display says so (§5 T2).
+The empty-array-means-everything rule in `allowed_model_ids` is the one thing a reader of this table must not get wrong. It is deliberate — it preserves the pre-column behaviour for every user who has no row — but it inverts the usual reading of an allow-list. The administration's page of a user states it and asks before the list is emptied (§5 T2).
 
 ## Uniqueness
 
@@ -50,10 +50,10 @@ that gap is defect D21. A dash means the column has no CSV origin.
 |---|---|---|---|---|---|
 | `user_id` 🔑 | — | `uuid` | — | — | The user these entitlements belong to. PK, so a user has at most one row. |
 | `allowed_model_ids` | — | `uuid[]` | — | — | The models this user may use, as `ai_models.id`. An allow-list, but read as one only when it is non-empty. |
-| `default_model_id` | — | `uuid` | — | — | The model a new conversation starts on. Nullable — the app falls back to its own default. |
-| `fallback_model_id` | — | `uuid` | — | — | The model used when the default is unavailable or over budget. |
-| `temperature` | — | `numeric(3,2)` | — | — | Per-user sampling temperature override. Dimensionless and NOT a physical quantity — it is a model knob, recorded here so nobody mistakes it for one of the platform's measured values. |
-| `max_context_override` | — | `integer` | `tokens` | — | A per-user cap on context window size, in tokens. Nullable — the model's own limit applies. |
+| `default_model_id` | — | `uuid` | — | — | Shown as "Default" on the user's profile page. The assistant does not read it: a new chat starts with the model last used in that browser, or with GPT-5.5. |
+| `fallback_model_id` | — | `uuid` | — | — | Shown as "Fallback" on the user's profile page. The assistant never switches to another model by itself; it refuses and says so. |
+| `temperature` | — | `numeric(3,2)` | — | — | A setting of the AI model (how varied its answers are), not a temperature of any goods. Stored, but the assistant does not read it. |
+| `max_context_override` | — | `integer` | `tokens` | — | The most text an AI model may be given at once, in tokens. Stored, but the assistant does not read it. |
 | `created_at` | — | `timestamp with time zone` | — | — | When the row was created. Server-stamped. |
 | `updated_at` | — | `timestamp with time zone` | — | — | When it was last changed. Server-stamped. |
 
@@ -93,11 +93,11 @@ for one you did.
 
 | When | The value used | Shown as | Visible where |
 |---|---|---|---|
-| the array is empty, or the user has no row at all | every enabled model is allowed | `default` | nowhere, and it is worth stating plainly: EMPTY MEANS EVERYTHING here, not nothing. The resolver sets `all_allowed` true when the array is empty or absent, which preserves the behaviour that existed before the column did. An administrator clearing the list to revoke access would grant all of it instead. |
+| the array is empty, or the user has no row at all | every enabled model is allowed | `default` | the badge "Empty list = ALL allowed" on the user's page of the administration, which also asks before the last tick is removed, and "All enabled models are available to you." on the user's own profile page. An empty list allows every model; it does not take access away. |
 
 ### `default_model_id`
 
-The model a new conversation starts on. Nullable — the app falls back to its own default.
+Shown as "Default" on the user's profile page. The assistant does not read it: a new chat starts with the model last used in that browser, or with GPT-5.5.
 
 | | |
 |---|---|
@@ -112,7 +112,7 @@ The model a new conversation starts on. Nullable — the app falls back to its o
 
 ### `fallback_model_id`
 
-The model used when the default is unavailable or over budget.
+Shown as "Fallback" on the user's profile page. The assistant never switches to another model by itself; it refuses and says so.
 
 | | |
 |---|---|
@@ -127,7 +127,7 @@ The model used when the default is unavailable or over budget.
 
 ### `temperature`
 
-Per-user sampling temperature override. Dimensionless and NOT a physical quantity — it is a model knob, recorded here so nobody mistakes it for one of the platform's measured values.
+A setting of the AI model (how varied its answers are), not a temperature of any goods. Stored, but the assistant does not read it.
 
 | | |
 |---|---|
@@ -141,7 +141,7 @@ Per-user sampling temperature override. Dimensionless and NOT a physical quantit
 
 ### `max_context_override`
 
-A per-user cap on context window size, in tokens. Nullable — the model's own limit applies.
+The most text an AI model may be given at once, in tokens. Stored, but the assistant does not read it.
 
 | | |
 |---|---|
@@ -185,6 +185,6 @@ When it was last changed. Server-stamped.
 
 ---
 
-*Generated from data contract `806ab4cb83d9`, engine `0.8.3`,
+*Generated from data contract `98424c251d10`, engine `0.8.3`,
 sidecar `supabase/contract/user_ai_permissions.contract.yaml`, table created by `20260709000002_super_admin_phase1.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

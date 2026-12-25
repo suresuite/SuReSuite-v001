@@ -374,19 +374,16 @@ export const FIGURE_SLOTS: FigureSlot[] = [
     id: "proposal-lifecycle",
     page: "plans-and-proposals",
     file: "proposal-lifecycle.svg",
-    title: "Six states, one clock",
+    title: "From a question to an answer",
     alt:
-      "The six proposal states with an arrow per transition, each labelled with who causes " +
-      "it: the agent files a draft, you approve, apply or reject, and a dashed path guarded " +
-      "by a fourteen-day timer leads to expired from both proposed and approved.",
-    caption:
-      "Four of the six you choose and one the agent chooses. The sixth is what happens when " +
-      "nothing is decided, and that is deliberate.",
+      "Four boxes from top to bottom: you ask, a card on which nothing has run yet, the runs in " +
+      "the Simulation Lab, and the answer in the same chat. The button Approve and run leads from " +
+      "the card to the runs. Two side exits: if you reject the card or 14 days pass, nothing runs; " +
+      "if a run fails, nothing is recommended.",
+    caption: "Everything below the card happens only after you approve it.",
     shows:
-      "The six statuses from INTELLIGENCE.proposal, an arrow per transition LABELLED WITH WHO " +
-      "causes it, and the expiry drawn as a TIMER on the edge rather than as another box you " +
-      "could walk into — because the point is that nobody decides it. Rejected stays on the " +
-      "diagram, faded, for the same reason it stays in the thread.",
+      "The way of one card through the chat with the two places where it can end early. The labels " +
+      "are the buttons of the card; the 14 days are INTELLIGENCE.proposal.expiresAfter.",
   },
   {
     id: "first-comparison", page: "your-first-project", file: "first-comparison.svg",

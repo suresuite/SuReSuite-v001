@@ -334,12 +334,12 @@ export const DOC_GROUPS: DocGroup[] = [
     key: "project-intelligence",
     group: "Project Intelligence",
     audience: "Everyone",
-    blurb: "The assistant, what it can see, and what it is allowed to change.",
+    blurb: "The assistant: what to ask it, what it may do, and what it costs.",
     pages: [
-      { ...live, slug: "ai-assistant", kind: "concept", title: "The AI assistant", summary: "What it can see and what it can do.", keywords: "ai assistant chat threads messages folders intelligence" },
-      { ...live, slug: "plans-and-proposals", kind: "guide", title: "Plans and proposals", summary: "Review before apply — nothing changes without your say.", keywords: "plans proposals review apply approve changes" },
-      { ...live, slug: "project-memory", kind: "concept", title: "Project memory", summary: "What the assistant remembers between conversations.", keywords: "project memory context recall persistence" },
-      { ...live, slug: "models-budgets-limits", kind: "reference", title: "Models, budgets and limits", summary: "Which models run, what they cost, and who may use them.", keywords: "ai models budgets usage logs permissions limits spend" },
+      { ...live, slug: "ai-assistant", kind: "guide", title: "The AI assistant", summary: "Ask about your project in plain words. The assistant answers from your data and your finished runs, and it runs nothing until you approve.", keywords: "ai assistant chat ask question threads messages folders intelligence what if recommendation" },
+      { ...live, slug: "plans-and-proposals", kind: "guide", title: "Plans and proposals", summary: "The assistant prepares simulation runs on a card. You read the card and approve or reject it.", keywords: "plans proposals card review apply approve reject changes waiting on runs study" },
+      { ...live, slug: "project-memory", kind: "guide", title: "Project memory", summary: "Short notes about a project that the assistant reads before it answers. It keeps only what you tell it to keep.", keywords: "project memory notes remember context recall persistence" },
+      { ...live, slug: "models-budgets-limits", kind: "reference", title: "Models, budgets and limits", summary: "Which AI model answers, why the assistant sometimes refuses, and how a super admin limits its use.", keywords: "ai models budgets usage logs permissions limits spend cost refused not enabled" },
     ],
   },
   {

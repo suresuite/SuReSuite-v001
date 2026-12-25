@@ -1,336 +1,328 @@
-// §6.3 section 9 — the AI assistant. Deepened in WP 5.2j.
+// Project Intelligence, page 1: the assistant.
 //
-// 344 rendered words, and the one thing a reader of the picker most needs was
-// missing: a PERSONA IS A PROMPT PREAMBLE AND NOTHING ELSE. All five share one
-// tool surface, one model and one prompt body, and the specialist agents that
-// actually do the work are chosen by a router from what you asked — never from
-// what you picked. `src/lib/chat/agents.ts` says so in its own header; no page
-// said it to a user.
-//
-// The chat tables are deferred in the contract, which is why this page had
-// nothing generated to render. The three vocabularies that ARE declared —
-// personas, modes, the router's roster — are now derived, including the
-// disabled Auto mode's unlock conditions verbatim, because a commitment about
-// when software may change things on its own is not a thing to paraphrase.
+// Checked on screen with the switches of the hosted application (the step "Set
+// AI-agent GA flags" of the functions workflow), and in the code:
+//   questions with fixed steps ......... supabase/functions/project-ai-chat/skills/
+//   the study, its card, its rule ...... skills/study.ts, skills/decisionRule.ts
+//   what goes to an outside provider ... providers.ts, router.ts, summaries.ts, memory.ts
+//   which specialists are on ........... ASSISTANT.agents[].on (read from the workflow)
+// Every figure in the examples is an answer to the quoted question in the
+// tutorial project. Answers written by an AI model were not seen: the check ran
+// without a provider key.
 
-//
-// Phase D (ai-agents.md §30) added "Asking for a decision" and rewrote the
-// closing law. That callout said NOTHING the assistant says is a result. It
-// stopped being true when what-if answers began to be read from finished runs
-// of the Validated Model, and a manual that tells a reader to distrust a
-// figure with a run behind it teaches them to distrust the wrong thing.
-//
-// The answer design (ai-agents.md §30.11, 2026-12-05) re-laid out the brief —
-// no verdict column, one "Show your work" — and gave five other answers the
-// same card, so "Answers with a chart" says which questions answer that way
-// and what each chart is drawn from.
-
-import { PageTitle, Section, P, Key, Callout, Term, DocLink, AppLink, Provenance } from "@/components/docs/prose";
-import { Badge } from "@/components/ui/badge";
-import { ReadsFrom } from "@/components/docs/lineage";
+import {
+  AppLink, Bullets, Callout, Defs, DocLink, DocPageTitle, P, Provenance, QA, RelatedCards, Section, Steps, Term,
+} from "@/components/docs/prose";
 import { ASSISTANT } from "@/components/docs/generated/policy.generated";
 
 export default function AiAssistant() {
-  const { personas, modes, autoTooltip, defaultMode, agents } = ASSISTANT;
-  const dflt = modes.find((m) => m.id === defaultMode);
-
+  const { personas } = ASSISTANT;
   return (
     <>
-      <PageTitle lead="What it can see, what it can do, what the picker actually changes, and what it cannot do without you.">
-        The AI assistant
-      </PageTitle>
+      <DocPageTitle slug="ai-assistant" />
 
-      <Section id="what-it-is" title="What it is for">
+      <Section id="what-it-is" title="Ask a first question">
+        <Steps
+          steps={[
+            {
+              title: "Choose an agent",
+              where: "Project Intelligence",
+              body: (
+                <>
+                  Click <strong>Simulation Modeler</strong>. The five agents read the same data, so any of them will do.
+                </>
+              ),
+            },
+            {
+              title: "Choose your project",
+              body: (
+                <>
+                  Click <strong>+ Project</strong> below the text box and pick it.
+                </>
+              ),
+            },
+            {
+              title: "Ask",
+              body: (
+                <>
+                  Type <Term>can I run my model?</Term> and press Enter.
+                </>
+              ),
+              check: (
+                <>
+                  an answer that begins with “Yes” or “Not yet”, then a list of what stops a run, what is only a warning, and
+                  how to fix each. The tutorial project has one warning: the variation of demand is not given.
+                </>
+              ),
+            },
+          ]}
+        />
         <P>
-          A conversation about your project, with the project in front of it. You can ask what your
-          data says, what a policy would change, or what a result means, without leaving the tool
-          and without knowing which screen holds the answer.
+          Next, type <Term>what can you do?</Term>. The answer lists example questions.
         </P>
-        <Key>
-          It can read and it can propose. It cannot change your project on its own — every change it
-          suggests arrives as something you approve or discard.
-        </Key>
       </Section>
 
-      <Section id="modes" title="The two modes, and the third one that is switched off">
-        <P>
-          Beside the model picker is a mode switch. It is per thread, and it decides whether the
-          assistant may draft a change at all.
-        </P>
-        <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-          {modes.map((m) => (
-            <div key={m.id} className="p-4">
-              <div className="flex flex-wrap items-baseline gap-2">
-                <span className="text-[13px] font-semibold text-foreground">{m.label}</span>
-                {m.id === defaultMode && (
-                  <Badge variant="secondary" className="text-[10px]">default</Badge>
-                )}
-              </div>
-              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{m.hint}</p>
-            </div>
-          ))}
-          <div className="p-4">
-            <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-[13px] font-semibold text-muted-foreground">Auto</span>
-              <Badge variant="outline" className="text-[10px]">disabled</Badge>
-            </div>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-              Visible and not selectable. Its tooltip states the conditions under which it could
-              ever unlock, and they are reproduced word for word below rather than summarised.
-            </p>
-          </div>
-        </div>
-        <Callout tone="law" title="What would have to be true before anything runs unattended">
-          <p className="italic">{autoTooltip}</p>
+      <Section id="answers" title="Questions it answers well">
+        <Defs
+          items={[
+            {
+              term: "“describe my supply chain network”",
+              def: (
+                <>
+                  The size of your chain in a few sentences. In the tutorial: 1 product from 2 purchased parts, 2 suppliers,
+                  1 customer, and each part has exactly one supplier.
+                </>
+              ),
+            },
+            {
+              term: "“what did the last run show?”",
+              def: (
+                <>
+                  The main results of the last finished run. Each is explained on{" "}
+                  <DocLink to="reading-your-results">Reading your results</DocLink>.
+                </>
+              ),
+            },
+            {
+              term: "“why did fill rate drop at week 16 in the last run?”",
+              def: "What happened around that week, step by step.",
+            },
+            {
+              term: "“how many replications do I need?”",
+              def: "The warm-up, the number of repeats and the length of a run that fit your project. In the tutorial: 8 weeks, 3 repeats and at least 60 weeks.",
+            },
+            {
+              term: "“what if S-BOARD is down for 4 weeks from week 16?”",
+              def: (
+                <>
+                  A card for one simulation run. You approve it, the run is made, and the answer follows. In the tutorial the
+                  fill rate falls to 96.15%.
+                </>
+              ),
+            },
+            { term: "“what is TTR?”", def: "The meaning of a term, a result or a policy, quoted from this documentation." },
+          ]}
+        />
+        <Callout tone="tip" title="Name things as your files do">
           <p>
-            Quoted exactly. A commitment about when software may act without a person is the last
-            thing a manual should paraphrase, and the point of printing it is that you can hold the
-            product to it.
+            Give the code of the supplier, the first{" "}
+            <DocLink to="glossary#run-week">run week</DocLink> and the length. “Is down” means that nothing arrives. If less
+            arrives than usual, say how much: “S-BOARD loses 80%”.
           </p>
         </Callout>
+      </Section>
+
+      <Section id="decisions" title="Ask what to do about a disruption">
         <P>
-          A new thread starts in <Term>{dflt?.label ?? defaultMode}</Term>. The mode switch is
-          behind a deployment setting, so where it is not turned on you will not see it and every
-          thread behaves as {dflt?.label ?? defaultMode} — the server enforces the mode regardless
-          of what the control shows.
+          The assistant can simulate a disruption once without any response and once with each strategy you name, and then
+          compare them.
+        </P>
+        <Steps
+          steps={[
+            {
+              title: "Ask, and name the strategies",
+              body: (
+                <>
+                  <Term>
+                    S-BOARD loses 80% for 4 weeks from week 16. What happens to fill rate, and what should we do: Safety
+                    Buffer Drawdown, Capacity Surge or Expedite Shipments?
+                  </Term>
+                </>
+              ),
+            },
+            {
+              title: "Choose what the runs use",
+              body: (
+                <>
+                  This question comes only when your data or policies have changed since the last{" "}
+                  <DocLink to="glossary#validated-model">Validated Model</DocLink>. <strong>Run as validated</strong> uses
+                  the data and policies of that model. <strong>Run as exploratory</strong> uses today's.
+                </>
+              ),
+            },
+            {
+              title: "Read the card and approve it",
+              body: (
+                <>
+                  Tick “I've read these warnings — run anyway with the stated fallbacks.”, then click{" "}
+                  <strong>Approve and run</strong>.
+                </>
+              ),
+              check: (
+                <>
+                  “Waiting on” and the number of runs. Runs that already exist are used again. The answer appears in the same
+                  chat when the last run is done.
+                </>
+              ),
+            },
+          ]}
+        />
+      </Section>
+
+      <Section id="decision-answer" title="What the recommendation is worth">
+        <P>
+          For this question the tutorial project gets the answer “No strategy shows a measurable effect at 3 replications.”
+          The fill rate is 100% without the disruption and 96% with it, whichever of the three strategies is used.
+        </P>
+        <P>
+          That is a correct answer, but only about these strategies. A strategy is a ready-made set of responses with fixed
+          settings. The same disruption costs no sales at all when you switch on the response Safety stock yourself, with 28
+          days of boards from week 10. See <DocLink to="recovery-playbooks">Recovery playbooks</DocLink>.
+        </P>
+        <Defs
+          items={[
+            {
+              term: "What it recommends",
+              def: "The strategy with the lowest stated cost among those that measurably help. If none does, it recommends nothing.",
+            },
+            {
+              term: "Stated cost",
+              def: "A fixed amount stored in SuReSuite, the same for every project: 50,000 for Expedite Shipments, for example. It is neither your cost nor a simulated one. Compare it with your own cost before you decide.",
+            },
+            {
+              term: "Show details",
+              def: (
+                <>
+                  The difference each strategy makes, with its{" "}
+                  <DocLink to="glossary#confidence-interval">confidence range</DocLink>, and a link to every run.
+                </>
+              ),
+            },
+          ]}
+        />
+      </Section>
+
+      <Section id="modes" title="Ask or Review">
+        <Defs
+          items={[
+            { term: "Review", def: "The assistant may prepare a card. Nothing runs until you approve it. Every new chat starts here." },
+            { term: "Ask", def: "Answers only. Where a run is missing, it tells you how to make it in the Simulation Lab." },
+            { term: "Auto", def: "Grey. It cannot be chosen, so nothing ever runs without your approval." },
+          ]}
+        />
+        <P>
+          The switch is below the text box and holds for one chat. On a phone, and in the small window of the button{" "}
+          <strong>Ask SC assistant</strong>, there is no switch: those chats are in Review.
         </P>
       </Section>
 
-      <Section id="personas" title={`The ${personas.length} personas — and what picking one actually changes`}>
-        <Key>
-          A persona is a sentence added to the prompt. It is not a different assistant.
-        </Key>
+      <Section id="personas" title="The five agents">
         <P>
-          All {personas.length} share one tool surface, one model and one prompt body. The only
-          difference is a preference — <em>prefer the risk tools first</em> — so a question the
-          Risk Analyst can answer is a question the Logistics Planner can answer, slightly less
-          eagerly. <strong>Pick one to steer, not to unlock.</strong>
+          They are one assistant with five starting points. Each reads the same data and the same runs. One thing differs: if
+          your question names no result, the Logistics Planner compares by the largest backlog and the others by the fill rate.
         </P>
+        <Defs items={personas.map((p) => ({ term: p.name, def: p.blurb }))} />
         <P>
-          A persona also carries one default: the measure a decision question is answered on when
-          you name none (the Risk Analyst reads fill rate first). The answer says which measure it
-          used and why. A persona never changes a number: the same question under any of them reads
-          the same runs and reaches the same recommendation.
-        </P>
-        <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-          {personas.map((p) => (
-            <div key={p.id} className="p-4">
-              <div className="flex flex-wrap items-baseline gap-2">
-                <span className="text-[13px] font-semibold text-foreground">{p.name}</span>
-                {!p.requiresProject && (
-                  <Badge variant="outline" className="text-[10px]">no project needed</Badge>
-                )}
-              </div>
-              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{p.blurb}</p>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section id="agents" title={`The ${agents.length} specialists, which you do not choose`}>
-        <P>
-          Behind the conversation is a router. It reads what you asked and hands the work to one of{" "}
-          {agents.length} specialists, each with its own prompt, its own narrowed set of tools and
-          its own kind of proposal. <strong>None of them is in the picker</strong>, and the picker's
-          names map onto none of these — so the way to reach the policy configurator is to ask about
-          a policy, not to select a persona.
-        </P>
-        <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-          {agents.map((a) => (
-            <div key={a.slug} className="p-4">
-              <div className="font-mono text-[12px] font-semibold text-foreground">{a.slug}</div>
-              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                {a.mission.charAt(0).toUpperCase() + a.mission.slice(1)}.
-              </p>
-            </div>
-          ))}
-        </div>
-        <P>
-          The order above is the tie-break order, and it encodes a rule worth knowing: when two
-          specialists could both answer, <strong>your own data beats an estimate, an estimate beats
-          mined external structure, and mined structure beats a sensed event.</strong> Internal
-          ground truth always outranks something read off the internet.
-        </P>
-        <P>
-          Which specialists a deployment runs at all is an administrator's setting, and the router
-          itself can be switched off — with it off, every question is answered advisorily and
-          nothing drafts a change.
+          <span id="agents" className="scroll-mt-20" />
+          Whichever you choose, the assistant can prepare only simulation runs and validation cards. It cannot change your
+          data, your policies or your network. See{" "}
+          <DocLink to="plans-and-proposals#artifacts">what it can prepare</DocLink>.
         </P>
       </Section>
 
-      <Section id="decisions" title="Asking for a decision">
+      <Section id="where-your-words-go" title="What leaves SuReSuite">
         <P>
-          Ask what a disruption does and what to do about it in one sentence, under any persona:{" "}
-          <em>
-            what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do?
-          </em>{" "}
-          The assistant works through one fixed procedure, and each step is carried out by code, not
-          by a language model.
-        </P>
-        <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-          {[
-            [
-              "It reads the question",
-              "The disruption, the measure you asked about, and a target if you stated one. What it could not read it asks for; it does not guess a supplier.",
-            ],
-            [
-              "It finds the Validated Model",
-              "Every run follows the project's Validated Model. With none, or with data or policies changed since validation, it stops and says so. You can ask for the study anyway as exploratory, and then every surface says exploratory.",
-            ],
-            [
-              "It reuses what has already been run",
-              "A finished run of the same content is read, not repeated. When everything has been run, the answer comes at once and nothing is asked of you.",
-            ],
-            [
-              "It asks for one approval",
-              "One card lists the runs still missing: the disruption with no response, one per recovery playbook, and a baseline when no finished one exists. All use the same random numbers. Nothing runs until you approve.",
-            ],
-            [
-              "It compares, and applies a stated rule",
-              "Each strategy is compared with no response, replication by replication, with a 95% interval. The rule and the figures it used are printed with the answer.",
-            ],
-          ].map(([title, body]) => (
-            <div key={title} className="p-4">
-              <div className="text-[13px] font-semibold text-foreground">{title}</div>
-              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{body}</p>
-            </div>
-          ))}
-        </div>
-        <Key>
-          The rule: of the strategies whose interval shows a measurable improvement, the one with
-          the lowest stated cost. With a target, the cheapest one that also meets it.
-        </Key>
-        <P>
-          The rule has outcomes other than a recommendation, and the assistant says which one it
-          reached. Strategies that cannot be told apart are named as a tie and none is picked. When
-          no difference is measurable it says so, names no winner, and says how many replications a
-          difference of that size would take. When one run failed the study is incomplete: the
-          finished runs are shown and nothing is recommended.
+          The questions above follow fixed steps inside SuReSuite. Their figures are read from your data or from a finished
+          run, and no AI model takes part.
         </P>
         <P>
-          The answer is a <Term>Decision Brief</Term>. It leads with the recommendation and its
-          reason, then three figures — the measure at baseline, with the disruption and with the
-          recommended strategy — and one row per strategy with its interval drawn against zero and
-          its stated cost. A strategy that does not measurably help says so in words on its row.
-          Below it is what the answer stands on. <em>Show your work</em>, above the answer, opens
-          on request: the steps taken, the assumptions and limits, and the evidence — the table for
-          every measure and a link to each run.
+          <span id="reads" className="scroll-mt-20" />
+          Every other question is answered by an AI model of an outside provider. Unless the operator has changed it, that is
+          OpenAI. The provider receives:
         </P>
-        <Callout tone="limit" title="What a brief does not tell you">
+        <Bullets
+          items={[
+            "your question and the chat before it;",
+            <>
+              the notes in <DocLink to="project-memory">project memory</DocLink>;
+            </>,
+            "the data the model looks up for the answer: names, places, amounts, prices, policies and results.",
+          ]}
+        />
+        <P>A long chat is also sent to be summarized. Do not write anything here that must not leave your company.</P>
+        <Callout tone="warning" title="Which figures you can use">
           <p>
-            The strategies compared are this project's recovery playbooks, or the ones you name. No
-            other response is tested. A stated cost is the playbook's cost cap, not a simulated
-            cost. The brief recommends; it applies nothing, and adopting a strategy is still your
-            change to make.
+            Use a figure only if the answer names where it comes from: a run, the pre-run check or a stored analysis. Then
+            quote the run, not the chat. Any other statement is the reading of an AI model and can be wrong.
           </p>
         </Callout>
+      </Section>
+
+      <Section id="conversations" title="Find a chat again">
         <P>
-          Drafting the card needs Review mode and the experiment designer switched on for the
-          deployment. In Ask mode a decision question is still answered from finished runs, and
-          where a run is missing the assistant gives the steps to run the study in the Simulation
-          Lab.
+          Chats are kept in the list on the left, by project. Only you can see yours. After you reopen the page, each one is
+          called “New chat”, so give the important ones a name: <strong>⋯</strong> next to the chat, then{" "}
+          <strong>Rename</strong>.
+        </P>
+        <P>
+          The same menu has <strong>Pin</strong>, <strong>Archive</strong>, <strong>Delete</strong> and a list to move the
+          chat to another project. With <strong>Select</strong> you handle several chats at once. A chat that waits for you
+          is listed first, under <strong>Needs you</strong>.
         </P>
       </Section>
 
-      <Section id="answers" title="Answers with a chart">
+      <Section id="what-goes-wrong" title="When the answer does not help">
+        <QA
+          items={[
+            {
+              q: "“I couldn't draft the run for you (the Experiment Designer agent isn't enabled for your account).”",
+              a: (
+                <>
+                  An account with the role User can ask, but not prepare runs. Ask a colleague with the role Modeler or Admin.
+                  See <DocLink to="roles-and-capabilities">Roles and capabilities</DocLink>.
+                </>
+              ),
+            },
+            {
+              q: "“No critical-node analysis has been run for this project yet, so I have no ranking to read …”",
+              a: (
+                <>
+                  This is the answer to “which supplier is most critical?”. No screen starts that analysis, so ignore the
+                  advice in the message. Use{" "}
+                  <DocLink to="product-level-network#questions">the questions on Product-Level Network</DocLink> instead.
+                </>
+              ),
+            },
+            {
+              q: "“This platform simulates your supply chain; it does not search for an optimal value …”",
+              a: (
+                <>
+                  It does not calculate a best stock or a best order size. Try several values and compare the runs:{" "}
+                  <DocLink to="experiments-and-comparison">Experiments and comparison</DocLink>. It does not forecast your
+                  next quarter either.
+                </>
+              ),
+            },
+            {
+              q: "“The study is incomplete …”, or the chat waits for a run and never answers",
+              a: (
+                <>
+                  One of the runs failed. The usual cause is a strategy that needs a second supplier which your data does not
+                  have. See <DocLink to="plans-and-proposals#what-goes-wrong">When a card goes wrong</DocLink>.
+                </>
+              ),
+            },
+            {
+              q: "A message says that a budget or a limit is reached",
+              a: (
+                <>
+                  See <DocLink to="models-budgets-limits#stopped">Why the assistant refuses</DocLink>.
+                </>
+              ),
+            },
+          ]}
+        />
         <P>
-          Five other kinds of question get an answer of the same shape: the answer in one sentence,
-          up to three figures, one chart with a switch to the same figures as a table, one next
-          step, and <em>Show your work</em>.
-        </P>
-        <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-          {[
-            [
-              "Which supplier is most critical?",
-              "The share of finished-goods demand at risk if each node alone is lost, ranked and read against the threshold for a nexus node. A node that is the only source of some materials says so.",
-            ],
-            [
-              "Which nodes are the most central?",
-              "The nodes ranked by the measure you name, or by betweenness, degree and eigenvector centrality together when you name none, on the network you asked about.",
-            ],
-            [
-              "What did the stress test show?",
-              "The average lost sales when each supplier or material is delayed, ranked, from the stored stress test.",
-            ],
-            [
-              "How sensitive is fill rate to how long an outage lasts?",
-              "From the finished runs of a sweep of a disruption's length, severity or start week: each level's difference from the first, with its 95% interval, read against zero.",
-            ],
-            [
-              "Is the model ready to run?",
-              "The check the Simulation Lab runs before every run: what blocks a run, what only warns, and how to fix each.",
-            ],
-          ].map(([title, body]) => (
-            <div key={title} className="p-4">
-              <div className="text-[13px] font-semibold text-foreground">{title}</div>
-              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{body}</p>
-            </div>
-          ))}
-        </div>
-        <P>
-          The last line of the answer says what its figures come from: a stored analysis and
-          whether it is still current, the stored stress test, finished runs and the Validated Model
-          they follow, or the pre-run check. An analysis the project has moved on from is marked out
-          of date. The bar the answer names is drawn in indigo, context in grey, and red is kept for
-          a measured worsening, which is also said in words. Other questions are answered in text
-          and tables.
-        </P>
-      </Section>
-
-      <Callout tone="law" title="A reading is not a result — and how to tell which you got">
-        <p>
-          A prose answer with no run behind it is a reading of your data. It carries no dataset
-          fingerprint, no policy version and no engine version, so it cannot be reproduced and it
-          should not be quoted as a finding.
-        </p>
-        <p>
-          A what-if answer and a Decision Brief are different in kind. Every figure in them is read
-          from a finished simulation run, the answer names the Validated Model those runs follow or
-          says exploratory, and each run is linked. The record that makes a figure reproducible
-          belongs to the run, so quote the run, not the conversation.{" "}
-          <DocLink to="reproducibility-record">Reproducibility record</DocLink> is what that
-          difference is called.
-        </p>
-      </Callout>
-
-      <Section id="conversations" title="Conversations and folders">
-        <P>
-          Threads are kept, so a line of enquiry can be picked up later, and can be organised into
-          folders when there are enough of them to need it. A thread belongs to a project — asking
-          the assistant about one project from inside another is not something the tool lets you do
-          by accident.
-        </P>
-        <P>
-          The list leads with the threads that need you — a plan waiting for your approval — and
-          those with runs in progress. Both are read from the thread's plan, so a thread waiting on
-          nothing stays in its usual place.
-        </P>
-        <P>
-          The mode is a property of the <em>thread</em>, not of your account. A thread you started
-          in Ask stays in Ask, which is the right way to keep a read-only line of enquiry read-only.
+          Open the assistant at <AppLink to="/project-intelligence">Project Intelligence</AppLink>, or with the round button
+          at the bottom right of any screen.
         </P>
       </Section>
 
-      <Section id="reads" title="What this screen reads">
-        <ReadsFrom page="ProjectIntelligence.tsx" />
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["plans-and-proposals", "recovery-playbooks"]} />
       </Section>
 
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="plans-and-proposals">Plans and proposals</DocLink> is what Review mode
-          produces · <DocLink to="project-memory">Project memory</DocLink> is what it remembers
-          between threads ·{" "}
-          <DocLink to="models-budgets-limits">Models, budgets and limits</DocLink> is which model
-          answers and what it costs ·{" "}
-          <DocLink to="reports-and-files">Reports &amp; files</DocLink> is what the report builder
-          produces · <DocLink to="who-can-see-your-data">Who can see your data</DocLink>.
-        </P>
-        <P>
-          Open it at <AppLink to="/project-intelligence">/project-intelligence</AppLink>.
-        </P>
-      </Section>
-
-      <Provenance from="docs/design/ai-agents.md §30 for the decision procedure and its rule, src/lib/chat/agents.ts for the personas, ModeSwitch.tsx for the modes and the Auto unlock conditions verbatim, and project-ai-chat/router.ts's AGENT_ROSTER for the specialists — the chat tables themselves are deferred in the contract. Plus WP 5.1's confirmed table-grain lineage for the reads block" />
+      <Provenance from="src/lib/chat/agents.ts for the names and descriptions of the five agents" />
     </>
   );
 }

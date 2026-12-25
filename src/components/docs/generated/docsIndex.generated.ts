@@ -1891,43 +1891,47 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "ai-assistant": {
-    "minutes": 10,
+    "minutes": 7,
     "sections": [
       {
         "id": "what-it-is",
-        "title": "What it is for"
-      },
-      {
-        "id": "modes",
-        "title": "The two modes, and the third one that is switched off"
-      },
-      {
-        "id": "personas",
-        "title": "The 5 personas — and what picking one actually changes"
-      },
-      {
-        "id": "agents",
-        "title": "The 8 specialists, which you do not choose"
-      },
-      {
-        "id": "decisions",
-        "title": "Asking for a decision"
+        "title": "Ask a first question"
       },
       {
         "id": "answers",
-        "title": "Answers with a chart"
+        "title": "Questions it answers well"
+      },
+      {
+        "id": "decisions",
+        "title": "Ask what to do about a disruption"
+      },
+      {
+        "id": "decision-answer",
+        "title": "What the recommendation is worth"
+      },
+      {
+        "id": "modes",
+        "title": "Ask or Review"
+      },
+      {
+        "id": "personas",
+        "title": "The five agents"
+      },
+      {
+        "id": "where-your-words-go",
+        "title": "What leaves SuReSuite"
       },
       {
         "id": "conversations",
-        "title": "Conversations and folders"
+        "title": "Find a chat again"
       },
       {
-        "id": "reads",
-        "title": "What this screen reads"
+        "id": "what-goes-wrong",
+        "title": "When the answer does not help"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
@@ -1936,60 +1940,72 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     "sections": [
       {
         "id": "the-shape",
-        "title": "The shape of it"
-      },
-      {
-        "id": "how-it-goes",
-        "title": "How it goes"
+        "title": "What happens to a card"
       },
       {
         "id": "artifacts",
-        "title": "The 9 kinds of change, and who may file each"
+        "title": "What it can prepare"
+      },
+      {
+        "id": "how-it-goes",
+        "title": "Read a card before you approve it"
+      },
+      {
+        "id": "approve",
+        "title": "Approve or reject"
       },
       {
         "id": "provenance",
-        "title": "Every proposal declares one of 3 provenances"
-      },
-      {
-        "id": "lifecycle",
-        "title": "The states a proposal moves through"
+        "title": "Where the values on a card come from"
       },
       {
         "id": "plans",
-        "title": "Plans are the other half, and they have states too"
+        "title": "What “Step 2 of 3” means"
+      },
+      {
+        "id": "who-may-approve",
+        "title": "Who may approve, and how often"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "When a card goes wrong"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "project-memory": {
-    "minutes": 5,
+    "minutes": 3,
     "sections": [
       {
         "id": "what-it-is",
-        "title": "What memory is here"
+        "title": "What a note is for"
       },
       {
         "id": "how-one-is-written",
-        "title": "Nothing is remembered unless you say so"
-      },
-      {
-        "id": "kinds",
-        "title": "The 3 kinds, and how one is chosen"
+        "title": "Save a note"
       },
       {
         "id": "staleness",
-        "title": "A memory can go stale, and it is still used"
+        "title": "Keep the notes correct"
       },
       {
         "id": "scope",
-        "title": "Scope, and who can read one"
+        "title": "Who can read a note"
+      },
+      {
+        "id": "kinds",
+        "title": "The word in front of a note"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "When a note is missing or ignored"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
@@ -1998,31 +2014,35 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     "sections": [
       {
         "id": "the-three-layers",
-        "title": "Three separate questions"
+        "title": "Choose a model"
       },
       {
-        "id": "budgets",
-        "title": "Budgets"
-      },
-      {
-        "id": "usage",
-        "title": "What gets recorded about each call"
-      },
-      {
-        "id": "entitlements",
-        "title": "Who may use what"
+        "id": "stopped",
+        "title": "Why the assistant refuses"
       },
       {
         "id": "check-your-own",
-        "title": "Checking your own access"
+        "title": "See your own use"
       },
       {
-        "id": "where",
-        "title": "Where this is set"
+        "id": "budgets",
+        "title": "For super admins: limit how much a person can ask"
+      },
+      {
+        "id": "entitlements",
+        "title": "For super admins: take the assistant away, or limit the models"
+      },
+      {
+        "id": "usage",
+        "title": "For super admins: see who used it"
+      },
+      {
+        "id": "fixed-limits",
+        "title": "Limits that apply to everyone"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },

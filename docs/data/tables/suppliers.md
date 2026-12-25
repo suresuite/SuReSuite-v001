@@ -341,6 +341,6 @@ The line of the uploaded file this row came from. Blank when that upload was del
 
 ---
 
-*Generated from data contract `806ab4cb83d9`, engine `0.8.3`,
+*Generated from data contract `98424c251d10`, engine `0.8.3`,
 sidecar `supabase/contract/suppliers.contract.yaml`, table created by `20260614000001_item_master.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*

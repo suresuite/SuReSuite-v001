@@ -426,7 +426,7 @@
    "source": "docs",
    "title": "The data model at a glance — Looking for a specific column?",
    "ref": "/docs/data-model#the-detailed-index",
-   "text": "This page is the map. The detailed index — every column of every described table, with its type, unit and constraints — is All tables , and Field index lists every field alphabetically. Start there for a field definition, unit or constraint. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "This page is the map. The detailed index — every column of every described table, with its type, unit and constraints — is All tables , and Field index lists every field alphabetically. Start there for a field definition, unit or constraint. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/your-first-project",
@@ -951,7 +951,7 @@
    "source": "docs",
    "title": "BOM — single level — For technical readers",
    "ref": "/docs/bom-single-level#database-rules",
-   "text": "You do not need this part to fill in the file. The rows are stored in the database table bom_single_level . What the engine calls each column Column Type Engine name What happens to the value product_id text datamap.py::build_project_data -> BomArc.product_id used as typed, without spaces at the ends. material_id text datamap.py::build_project_data -> BomArc.material_id used as typed, without spaces at the ends. consumption_rate numeric datamap.py::build_project_data -> BomArc.consumption_rate a rate of 0 is read as 1.0. The 7 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this line belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. ingest_run_id The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. source_row_id The line of the uploaded file this row came from. Blank when that upload was deleted. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this pag…"
+   "text": "You do not need this part to fill in the file. The rows are stored in the database table bom_single_level . What the engine calls each column Column Type Engine name What happens to the value product_id text datamap.py::build_project_data -> BomArc.product_id used as typed, without spaces at the ends. material_id text datamap.py::build_project_data -> BomArc.material_id used as typed, without spaces at the ends. consumption_rate numeric datamap.py::build_project_data -> BomArc.consumption_rate a rate of 0 is read as 1.0. The 7 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this line belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. ingest_run_id The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. source_row_id The line of the uploaded file this row came from. Blank when that upload was deleted. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this pag…"
   },
   {
    "id": "docs/bom-multi-level",
@@ -1441,7 +1441,7 @@
    "source": "docs",
    "title": "Deep-Tier Edges — For technical readers",
    "ref": "/docs/deep-tier-edges#database-rules",
-   "text": "You do not need this part to fill in the file. The rows are stored in the database table network_edges . The 8 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this connection belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. organization The name of the organization the project belongs to. It is only shown. created_by The account that added the row. uploaded_by The account that uploaded the row. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "You do not need this part to fill in the file. The rows are stored in the database table network_edges . The 8 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this connection belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. organization The name of the organization the project belongs to. It is only shown. created_by The account that added the row. uploaded_by The account that uploaded the row. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/multi-tier-suppliers",
@@ -1469,7 +1469,7 @@
    "source": "docs",
    "title": "Multi-Tier Suppliers — Next",
    "ref": "/docs/multi-tier-suppliers#related",
-   "text": "Deep-Tier Nodes The companies behind your direct suppliers, one row each. Firm-Level Network The companies behind your direct suppliers, and how they are connected. The page needs two extra files, and no simulation reads them. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Deep-Tier Nodes The companies behind your direct suppliers, one row each. Firm-Level Network The companies behind your direct suppliers, and how they are connected. The page needs two extra files, and no simulation reads them. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/units-and-time-periods",
@@ -1525,7 +1525,7 @@
    "source": "docs",
    "title": "Units and time periods — Next",
    "ref": "/docs/units-and-time-periods#related",
-   "text": "Uploading data How a CSV gets into your project, how the file must look, and what each refusal means. Units & conventions Every unit the system uses, and the one place it is defined. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Uploading data How a CSV gets into your project, how the file must look, and what each refusal means. Units & conventions Every unit the system uses, and the one place it is defined. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/supply-chain-data",
@@ -1651,7 +1651,7 @@
    "source": "docs",
    "title": "Network Summary — For technical readers",
    "ref": "/docs/network-summary#database-rules",
-   "text": "You do not need this part to use the application. The rows are stored in the database table network_summary . All 13 columns and what they hold id The row's internal number. It means nothing outside the system. project_id The project this row belongs to. plant_name The name of the project's plant. organization The name of the organization the project belongs to. It is only shown. created_by The account that wrote the row. uploaded_by The account that wrote the row. created_at When the row was written. updated_at When the row last changed. nodes_count How many companies the network holds. edges_count How many links the network holds. tiers_data How many companies there are at each depth. computed_from_hash The fingerprint of the project data the numbers were counted from. computed_at When the numbers were counted. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "You do not need this part to use the application. The rows are stored in the database table network_summary . All 13 columns and what they hold id The row's internal number. It means nothing outside the system. project_id The project this row belongs to. plant_name The name of the project's plant. organization The name of the organization the project belongs to. It is only shown. created_by The account that wrote the row. uploaded_by The account that wrote the row. created_at When the row was written. updated_at When the row last changed. nodes_count How many companies the network holds. edges_count How many links the network holds. tiers_data How many companies there are at each depth. computed_from_hash The fingerprint of the project data the numbers were counted from. computed_at When the numbers were counted. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/dataset-versions",
@@ -3198,238 +3198,273 @@
    "source": "docs",
    "title": "Network science metrics — Next",
    "ref": "/docs/network-science-metrics#related",
-   "text": "Disruptions A disruption is something that goes wrong in a run: a supplier or your plant delivers late, or less, for some weeks. Stress tests A stress test is a scenario with the disruption already filled in. Two of the seven work at the moment; the other five you build by hand in a few minutes. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Disruptions A disruption is something that goes wrong in a run: a supplier or your plant delivers late, or less, for some weeks. Stress tests A stress test is a scenario with the disruption already filled in. Two of the seven work at the moment; the other five you build by hand in a few minutes. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/ai-assistant",
    "source": "docs",
    "title": "The AI assistant",
    "ref": "/docs/ai-assistant",
-   "text": "The AI assistant What it can see, what it can do, what the picker actually changes, and what it cannot do without you."
+   "text": "The AI assistant Ask about your project in plain words. The assistant answers from your data and your finished runs, and it runs nothing until you approve."
   },
   {
    "id": "docs/ai-assistant#what-it-is",
    "source": "docs",
-   "title": "The AI assistant — What it is for",
+   "title": "The AI assistant — Ask a first question",
    "ref": "/docs/ai-assistant#what-it-is",
-   "text": "A conversation about your project, with the project in front of it. You can ask what your data says, what a policy would change, or what a result means, without leaving the tool and without knowing which screen holds the answer. It can read and it can propose. It cannot change your project on its own — every change it suggests arrives as something you approve or discard."
-  },
-  {
-   "id": "docs/ai-assistant#modes",
-   "source": "docs",
-   "title": "The AI assistant — The two modes, and the third one that is switched off",
-   "ref": "/docs/ai-assistant#modes",
-   "text": "Beside the model picker is a mode switch. It is per thread, and it decides whether the assistant may draft a change at all. Ask Decision Support — answers and analyses only; nothing about the project changes Review default Accept edits — agents draft; every change is a proposal card you approve Auto disabled Visible and not selectable. Its tooltip states the conditions under which it could ever unlock, and they are reproduced word for word below rather than summarised. What would have to be true before anything runs unattended Auto isn't available. It unlocks only after: ≥ 3 consecutive months of per-agent accepted-proposal rate ≥ 0.9 AND an org explicitly requesting it AND resolved principals (server-verified identity) — and then as a per-org opt-in designed as a new decision, scoped first to deterministic diffs. Until then every change is a reviewable proposal. Quoted exactly. A commitment about when software may act without a person is the last thing a manual should paraphrase, and the point of printing it is that you can hold the product to it. A new thread starts in Review . The mode switch is behind a deployment setting, so where it is not turned on you will not see it and every thread behaves as Review — the server enforces the mode regardless of what the control shows."
-  },
-  {
-   "id": "docs/ai-assistant#personas",
-   "source": "docs",
-   "title": "The AI assistant — The 5 personas — and what picking one actually changes",
-   "ref": "/docs/ai-assistant#personas",
-   "text": "A persona is a sentence added to the prompt. It is not a different assistant. All 5 share one tool surface, one model and one prompt body. The only difference is a preference — prefer the risk tools first — so a question the Risk Analyst can answer is a question the Logistics Planner can answer, slightly less eagerly. Pick one to steer, not to unlock. A persona also carries one default: the measure a decision question is answered on when you name none (the Risk Analyst reads fill rate first). The answer says which measure it used and why. A persona never changes a number: the same question under any of them reads the same runs and reaches the same recommendation. Risk Analyst Supplier & network risk, single-source exposure, criticality. Simulation Modeler What-ifs, mitigation studies, sensitivity sweeps, results, readiness and setup — ask \"what can you do?\" Inventory Strategist Safety stock, MOQ, service level, and working capital trade-offs. Logistics Planner Lead times, routing, in-transit inventory, expediting. General Assistant no project needed Open-ended supply-chain conversation. No project required."
-  },
-  {
-   "id": "docs/ai-assistant#agents",
-   "source": "docs",
-   "title": "The AI assistant — The 8 specialists, which you do not choose",
-   "ref": "/docs/ai-assistant#agents",
-   "text": "Behind the conversation is a router. It reads what you asked and hands the work to one of 8 specialists, each with its own prompt, its own narrowed set of tools and its own kind of proposal. None of them is in the picker , and the picker's names map onto none of these — so the way to reach the policy configurator is to ask about a policy, not to select a persona. data-steward Completes and corrects item-master data (materials, products, suppliers) as reviewable diffs. cost-estimator Estimates missing item-master economics with method-cited values and uncertainty intervals where the data alone cannot supply them. network-cartographer Maps the supply network beyond tier 1 from user-provided documents and registered external sources, as evidence-cited reviewable graph extensions. disruption-sentinel Assesses disruption events on demand against registered sensing feeds and files corroborated, simulation-sized risk alerts for the project's network. policy-configurator Turns natural-language intent into a reviewable policy-configuration change (defaults + overrides). vv-analyst Interprets verification & validation evidence and drafts model-validation cards. experiment-designer Compiles decision questions into reviewable, gate-checked experiment specifications. report-builder Turns persisted data and completed simulation runs into downloadable decision reports (XLSX/PDF) via a review…"
-  },
-  {
-   "id": "docs/ai-assistant#decisions",
-   "source": "docs",
-   "title": "The AI assistant — Asking for a decision",
-   "ref": "/docs/ai-assistant#decisions",
-   "text": "Ask what a disruption does and what to do about it in one sentence, under any persona: what happens to fill rate if S1 is down 4 weeks from week 22, and what should we do? The assistant works through one fixed procedure, and each step is carried out by code, not by a language model. It reads the question The disruption, the measure you asked about, and a target if you stated one. What it could not read it asks for; it does not guess a supplier. It finds the Validated Model Every run follows the project's Validated Model. With none, or with data or policies changed since validation, it stops and says so. You can ask for the study anyway as exploratory, and then every surface says exploratory. It reuses what has already been run A finished run of the same content is read, not repeated. When everything has been run, the answer comes at once and nothing is asked of you. It asks for one approval One card lists the runs still missing: the disruption with no response, one per recovery playbook, and a baseline when no finished one exists. All use the same random numbers. Nothing runs until you approve. It compares, and applies a stated rule Each strategy is compared with no response, replication by replication, with a 95% interval. The rule and the figures it used are printed with the answer. The rule: of the strategies whose interval shows a measurable improvement, the one with the l…"
+   "text": "1 Choose an agent Project Intelligence Click Simulation Modeler . The five agents read the same data, so any of them will do. 2 Choose your project Click + Project below the text box and pick it. 3 Ask Type can I run my model? and press Enter. You should see an answer that begins with “Yes” or “Not yet”, then a list of what stops a run, what is only a warning, and how to fix each. The tutorial project has one warning: the variation of demand is not given. Next, type what can you do? . The answer lists example questions."
   },
   {
    "id": "docs/ai-assistant#answers",
    "source": "docs",
-   "title": "The AI assistant — Answers with a chart",
+   "title": "The AI assistant — Questions it answers well",
    "ref": "/docs/ai-assistant#answers",
-   "text": "Five other kinds of question get an answer of the same shape: the answer in one sentence, up to three figures, one chart with a switch to the same figures as a table, one next step, and Show your work . Which supplier is most critical? The share of finished-goods demand at risk if each node alone is lost, ranked and read against the threshold for a nexus node. A node that is the only source of some materials says so. Which nodes are the most central? The nodes ranked by the measure you name, or by betweenness, degree and eigenvector centrality together when you name none, on the network you asked about. What did the stress test show? The average lost sales when each supplier or material is delayed, ranked, from the stored stress test. How sensitive is fill rate to how long an outage lasts? From the finished runs of a sweep of a disruption's length, severity or start week: each level's difference from the first, with its 95% interval, read against zero. Is the model ready to run? The check the Simulation Lab runs before every run: what blocks a run, what only warns, and how to fix each. The last line of the answer says what its figures come from: a stored analysis and whether it is still current, the stored stress test, finished runs and the Validated Model they follow, or the pre-run check. An analysis the project has moved on from is marked out of date. The bar the answer nam…"
+   "text": "“describe my supply chain network” The size of your chain in a few sentences. In the tutorial: 1 product from 2 purchased parts, 2 suppliers, 1 customer, and each part has exactly one supplier. “what did the last run show?” The main results of the last finished run. Each is explained on Reading your results . “why did fill rate drop at week 16 in the last run?” What happened around that week, step by step. “how many replications do I need?” The warm-up, the number of repeats and the length of a run that fit your project. In the tutorial: 8 weeks, 3 repeats and at least 60 weeks. “what if S-BOARD is down for 4 weeks from week 16?” A card for one simulation run. You approve it, the run is made, and the answer follows. In the tutorial the fill rate falls to 96.15%. “what is TTR?” The meaning of a term, a result or a policy, quoted from this documentation. Name things as your files do Give the code of the supplier, the first run week and the length. “Is down” means that nothing arrives. If less arrives than usual, say how much: “S-BOARD loses 80%”."
+  },
+  {
+   "id": "docs/ai-assistant#decisions",
+   "source": "docs",
+   "title": "The AI assistant — Ask what to do about a disruption",
+   "ref": "/docs/ai-assistant#decisions",
+   "text": "The assistant can simulate a disruption once without any response and once with each strategy you name, and then compare them. 1 Ask, and name the strategies S-BOARD loses 80% for 4 weeks from week 16. What happens to fill rate, and what should we do: Safety Buffer Drawdown, Capacity Surge or Expedite Shipments? 2 Choose what the runs use This question comes only when your data or policies have changed since the last Validated Model . Run as validated uses the data and policies of that model. Run as exploratory uses today's. 3 Read the card and approve it Tick “I've read these warnings — run anyway with the stated fallbacks.”, then click Approve and run . You should see “Waiting on” and the number of runs. Runs that already exist are used again. The answer appears in the same chat when the last run is done."
+  },
+  {
+   "id": "docs/ai-assistant#decision-answer",
+   "source": "docs",
+   "title": "The AI assistant — What the recommendation is worth",
+   "ref": "/docs/ai-assistant#decision-answer",
+   "text": "For this question the tutorial project gets the answer “No strategy shows a measurable effect at 3 replications.” The fill rate is 100% without the disruption and 96% with it, whichever of the three strategies is used. That is a correct answer, but only about these strategies. A strategy is a ready-made set of responses with fixed settings. The same disruption costs no sales at all when you switch on the response Safety stock yourself, with 28 days of boards from week 10. See Recovery playbooks . What it recommends The strategy with the lowest stated cost among those that measurably help. If none does, it recommends nothing. Stated cost A fixed amount stored in SuReSuite, the same for every project: 50,000 for Expedite Shipments, for example. It is neither your cost nor a simulated one. Compare it with your own cost before you decide. Show details The difference each strategy makes, with its confidence range , and a link to every run."
+  },
+  {
+   "id": "docs/ai-assistant#modes",
+   "source": "docs",
+   "title": "The AI assistant — Ask or Review",
+   "ref": "/docs/ai-assistant#modes",
+   "text": "Review The assistant may prepare a card. Nothing runs until you approve it. Every new chat starts here. Ask Answers only. Where a run is missing, it tells you how to make it in the Simulation Lab. Auto Grey. It cannot be chosen, so nothing ever runs without your approval. The switch is below the text box and holds for one chat. On a phone, and in the small window of the button Ask SC assistant , there is no switch: those chats are in Review."
+  },
+  {
+   "id": "docs/ai-assistant#personas",
+   "source": "docs",
+   "title": "The AI assistant — The five agents",
+   "ref": "/docs/ai-assistant#personas",
+   "text": "They are one assistant with five starting points. Each reads the same data and the same runs. One thing differs: if your question names no result, the Logistics Planner compares by the largest backlog and the others by the fill rate. Risk Analyst Supplier & network risk, single-source exposure, criticality. Simulation Modeler What-ifs, mitigation studies, sensitivity sweeps, results, readiness and setup — ask \"what can you do?\" Inventory Strategist Safety stock, MOQ, service level, and working capital trade-offs. Logistics Planner Lead times, routing, in-transit inventory, expediting. General Assistant Open-ended supply-chain conversation. No project required. Whichever you choose, the assistant can prepare only simulation runs and validation cards. It cannot change your data, your policies or your network. See what it can prepare ."
+  },
+  {
+   "id": "docs/ai-assistant#where-your-words-go",
+   "source": "docs",
+   "title": "The AI assistant — What leaves SuReSuite",
+   "ref": "/docs/ai-assistant#where-your-words-go",
+   "text": "The questions above follow fixed steps inside SuReSuite. Their figures are read from your data or from a finished run, and no AI model takes part. Every other question is answered by an AI model of an outside provider. Unless the operator has changed it, that is OpenAI. The provider receives: your question and the chat before it; the notes in project memory ; the data the model looks up for the answer: names, places, amounts, prices, policies and results. A long chat is also sent to be summarized. Do not write anything here that must not leave your company. Which figures you can use Use a figure only if the answer names where it comes from: a run, the pre-run check or a stored analysis. Then quote the run, not the chat. Any other statement is the reading of an AI model and can be wrong."
   },
   {
    "id": "docs/ai-assistant#conversations",
    "source": "docs",
-   "title": "The AI assistant — Conversations and folders",
+   "title": "The AI assistant — Find a chat again",
    "ref": "/docs/ai-assistant#conversations",
-   "text": "Threads are kept, so a line of enquiry can be picked up later, and can be organised into folders when there are enough of them to need it. A thread belongs to a project — asking the assistant about one project from inside another is not something the tool lets you do by accident. The list leads with the threads that need you — a plan waiting for your approval — and those with runs in progress. Both are read from the thread's plan, so a thread waiting on nothing stays in its usual place. The mode is a property of the thread , not of your account. A thread you started in Ask stays in Ask, which is the right way to keep a read-only line of enquiry read-only."
+   "text": "Chats are kept in the list on the left, by project. Only you can see yours. After you reopen the page, each one is called “New chat”, so give the important ones a name: ⋯ next to the chat, then Rename . The same menu has Pin , Archive , Delete and a list to move the chat to another project. With Select you handle several chats at once. A chat that waits for you is listed first, under Needs you ."
   },
   {
-   "id": "docs/ai-assistant#reads",
+   "id": "docs/ai-assistant#what-goes-wrong",
    "source": "docs",
-   "title": "The AI assistant — What this screen reads",
-   "ref": "/docs/ai-assistant#reads",
-   "text": "3 tables, each confirmed against the call site that reads it. Every line below is re-checked by CI, so it cannot quietly go stale. policy_defaults tier 4 via table read src/hooks/usePolicies.tsx:183 policy_overrides tier 4 via table read src/hooks/usePolicies.tsx:184 projects tier G via rpc list_projects src/lib/projects/projectsCache.ts:59"
+   "title": "The AI assistant — When the answer does not help",
+   "ref": "/docs/ai-assistant#what-goes-wrong",
+   "text": "“I couldn't draft the run for you (the Experiment Designer agent isn't enabled for your account).” An account with the role User can ask, but not prepare runs. Ask a colleague with the role Modeler or Admin. See Roles and capabilities . “No critical-node analysis has been run for this project yet, so I have no ranking to read …” This is the answer to “which supplier is most critical?”. No screen starts that analysis, so ignore the advice in the message. Use the questions on Product-Level Network instead. “This platform simulates your supply chain; it does not search for an optimal value …” It does not calculate a best stock or a best order size. Try several values and compare the runs: Experiments and comparison . It does not forecast your next quarter either. “The study is incomplete …”, or the chat waits for a run and never answers One of the runs failed. The usual cause is a strategy that needs a second supplier which your data does not have. See When a card goes wrong . A message says that a budget or a limit is reached See Why the assistant refuses . Open the assistant at Project Intelligence , or with the round button at the bottom right of any screen."
   },
   {
    "id": "docs/ai-assistant#related",
    "source": "docs",
-   "title": "The AI assistant — Related",
+   "title": "The AI assistant — Next",
    "ref": "/docs/ai-assistant#related",
-   "text": "Plans and proposals is what Review mode produces · Project memory is what it remembers between threads · Models, budgets and limits is which model answers and what it costs · Reports & files is what the report builder produces · Who can see your data . Open it at /project-intelligence . Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Plans and proposals The assistant prepares simulation runs on a card. You read the card and approve or reject it. Recovery playbooks A response is what you do when something goes wrong: order elsewhere, hold more stock, work overtime. This page shows which one helps against what. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/plans-and-proposals",
    "source": "docs",
    "title": "Plans and proposals",
    "ref": "/docs/plans-and-proposals",
-   "text": "Plans and proposals Review before apply — nothing changes because a model suggested it."
+   "text": "Plans and proposals The assistant prepares simulation runs on a card. You read the card and approve or reject it."
   },
   {
    "id": "docs/plans-and-proposals#the-shape",
    "source": "docs",
-   "title": "Plans and proposals — The shape of it",
+   "title": "Plans and proposals — What happens to a card",
    "ref": "/docs/plans-and-proposals#the-shape",
-   "text": "The assistant proposes; you apply. Those are two separate events, and the second one is always yours. A plan is what the assistant intends to do, written out before it does any of it. A proposal is a specific change waiting for your decision. Neither touches your project until you say so, and a proposal you never look at simply stays a proposal."
-  },
-  {
-   "id": "docs/plans-and-proposals#how-it-goes",
-   "source": "docs",
-   "title": "Plans and proposals — How it goes",
-   "ref": "/docs/plans-and-proposals#how-it-goes",
-   "text": "1 You ask for something “Set safety stock to four weeks on everything from this supplier.” 2 It writes a plan What it would change, on which rows, and why. You can read the plan and stop there. 3 It proposes the change The concrete edit, as values. It is stored as a proposal, against the state of the project it was computed from. 4 You apply it — or you do not Applying writes the same overrides you would have typed, through the same path. Nothing downstream can tell the difference, which is deliberate: an applied proposal is your decision, not a third kind of provenance."
+   "text": "From a question to an answer Everything below the card happens only after you approve it. The assistant never starts a run by itself. It puts a card into the chat that says what it wants to do, and waits. A card you ignore closes after 14 days."
   },
   {
    "id": "docs/plans-and-proposals#artifacts",
    "source": "docs",
-   "title": "Plans and proposals — The 9 kinds of change, and who may file each",
+   "title": "Plans and proposals — What it can prepare",
    "ref": "/docs/plans-and-proposals#artifacts",
-   "text": "One specialist, one kind of artifact. The pairing is enforced by the database, not by convention. A proposal names both the agent that drafted it and the class of change it is, and the two are checked against each other when it is stored — so a tool with a bug cannot file a policy change under the data steward's name. There is no agent that can propose anything it likes. item_master_diff data-steward Changes to the economics on your materials, products or suppliers — a cost, a lead-time shape, a capacity. The agent behind it completes and corrects item-master data (materials, products, suppliers) as reviewable diffs. policy_bundle_diff policy-configurator Changes to your policy defaults and overrides, the same values you would type into the grid. The agent behind it turns natural-language intent into a reviewable policy-configuration change (defaults + overrides). model_card_draft vv-analyst A validation card — a warm-up length and replication count, with the evidence for them. The agent behind it interprets verification & validation evidence and drafts model-validation cards. experiment_spec experiment-designer A design for a set of runs: what varies, over what range, measured against what. The agent behind it compiles decision questions into reviewable, gate-checked experiment specifications. trace_explanation explainer An answer to “why did the model do that?”, cited to the…"
+   "text": "Simulation runs One run of a disruption, or a study with two to six variants that are compared with each other. A validation card A Validated Model with a warm-up and a number of repeats, based on a run that exists. Ask “how many replications do I need?” first, then “adopt the recommended settings”. It cannot prepare a change to your data, your policies or your network. If you ask for one, it can only explain how to make it yourself. Kinds of card that exist but are switched off Changes to your data: New values for costs, stock, capacity or demand of materials, products and suppliers. Changes to policies: New project defaults and values for single rows. A report: A document and a workbook about a decision. Estimated values: Estimates for costs and similar values that are missing in your data, each with a range. New companies in your network: Suppliers and connections read from documents you provide. A risk alert: A real event, checked against news and warning services, with a simulation of its effect. The operator of SuReSuite switches them on, not an administrator."
+  },
+  {
+   "id": "docs/plans-and-proposals#how-it-goes",
+   "source": "docs",
+   "title": "Plans and proposals — Read a card before you approve it",
+   "ref": "/docs/plans-and-proposals#how-it-goes",
+   "text": "The lines of a card for simulation runs, from top to bottom: The disruption Check the code, the size and the weeks: “supplier S-BOARD, 80% capacity reduction, weeks 16–19”. If one is wrong, reject the card and ask again. You cannot edit it. Follows Validated Model … The runs use the data, the policies and the run settings stored with that model, not today's. Pre-run check The same check as in the Simulation Lab. For each warning, read which value the simulation uses instead: Verify your inputs . Show details How many runs start. “3 per arm × 4 arms = 12” means: four variants (an arm is one variant), each repeated three times."
+  },
+  {
+   "id": "docs/plans-and-proposals#approve",
+   "source": "docs",
+   "title": "Plans and proposals — Approve or reject",
+   "ref": "/docs/plans-and-proposals#approve",
+   "text": "1 Accept the warnings Tick “I've read these warnings — run anyway with the stated fallbacks.” Until then the button is grey. A card without warnings has no box. 2 Approve Click Approve and run . On a validation card the button is called Approve . You should see “Applied” with the time on the card, and “Waiting on 4 runs” (or your number). You can leave the page; the answer appears in the chat when the last run is done. 3 Find the runs Simulation Lab Each run belongs to a new scenario whose name starts with “Decision:” or “What-if:”. You can open, compare and delete it there like any other scenario. Reject closes the card, and nothing runs. The closed card stays in the chat. There is no button to undo an approval: delete the scenarios you do not want."
   },
   {
    "id": "docs/plans-and-proposals#provenance",
    "source": "docs",
-   "title": "Plans and proposals — Every proposal declares one of 3 provenances",
+   "title": "Plans and proposals — Where the values on a card come from",
    "ref": "/docs/plans-and-proposals#provenance",
-   "text": "The card says on its face where its values came from, and this is the first thing to read on one. It is not a confidence score — it is a statement about who chose the numbers. deterministic computed by named code. The model packaged the result and did not choose the numbers, so the values are as checkable as anything else the product computes. llm_drafted the model selected or derived this content. It is the class that needs your eyes: the card says so on its face rather than leaving you to assume. user_supplied the values came from your own message, verbatim. The proposal is a way of applying what you already said, not a suggestion."
-  },
-  {
-   "id": "docs/plans-and-proposals#lifecycle",
-   "source": "docs",
-   "title": "Plans and proposals — The states a proposal moves through",
-   "ref": "/docs/plans-and-proposals#lifecycle",
-   "text": "Six states, one clock Four of the six you choose and one the agent chooses. The sixth is what happens when nothing is decided, and that is deliberate. draft proposed approved applied rejected expired A rejected card stays in the thread , faded rather than removed, because the record that you said no is the point — and it is the one state above that you can reach and then do nothing further with. A proposal expires after 14 days if nothing happens to it. That is not a nag: a change computed against a project you have since edited is a change that should be redrafted rather than applied late. Asking twice for the same thing does not stack two cards. A re-drafted identical request converges on the card that already exists, so a conversation that went round the houses leaves one decision to make rather than four. An apply that fails shows you the server's reason and offers a retry, rather than disappearing. Where an apply half-succeeded and then hit a blocker, the previous policy version is restored — so the failure leaves your project where it was, and the attempt stays in the history."
+   "text": "Each card carries one of these labels. computed from your data Fixed calculations produced the values. No AI model chose them. AI-drafted — verify The assistant chose or read out the values. Check each one before you approve. as you specified The values are the ones from your own message."
   },
   {
    "id": "docs/plans-and-proposals#plans",
    "source": "docs",
-   "title": "Plans and proposals — Plans are the other half, and they have states too",
+   "title": "Plans and proposals — What “Step 2 of 3” means",
    "ref": "/docs/plans-and-proposals#plans",
-   "text": "A plan is the sequence the assistant intends to work through, kept so a long piece of work can be picked up rather than restarted. It is active , done , failed , abandoned or expired , and like a proposal it expires after 14 days. abandoned and failed are different states on purpose: one is you changing direction and one is the work not working. Both stay visible, which is what makes a plan an account of what happened rather than a to-do list that quietly empties. A proposal knows which data it was computed from A proposal is grounded on a version of your project. If the data moves underneath it — you re-upload, or an analysis recomputes — the proposal is marked as describing a state that no longer holds, rather than silently applying to a world it never saw. That is the same anchor Dataset Versions describes, used to stop an old suggestion looking current. Applying is as reversible as any other edit, and no more An applied proposal becomes ordinary policy overrides. You can change them back the way you change any override, and there is no “undo this proposal” button that reaches into your project and lifts it out. The before state is stored on the proposal, and the automatic restore above is the one place it is used — a failure compensating for itself. It is not offered to you as an action. If a proposal is large, saving a policy version first is what gives you a point to ret…"
+   "text": "A question about a disruption takes three steps: prepare the card, wait for the runs, give the answer. The chat shows which step it is at. Such a list of steps is called a plan. The next step starts by itself, but only if every run finishes."
+  },
+  {
+   "id": "docs/plans-and-proposals#who-may-approve",
+   "source": "docs",
+   "title": "Plans and proposals — Who may approve, and how often",
+   "ref": "/docs/plans-and-proposals#who-may-approve",
+   "text": "Your account needs the right Agent Apply , which the roles Modeler and Admin have and User does not. On the project you also need the right to run simulations: Rights on a project . One person can start 10 runs a day on one project from cards. Each run counts, so a study can use four or five of them. The count starts again at midnight UTC. Runs you start yourself in the Simulation Lab do not count."
+  },
+  {
+   "id": "docs/plans-and-proposals#what-goes-wrong",
+   "source": "docs",
+   "title": "Plans and proposals — When a card goes wrong",
+   "ref": "/docs/plans-and-proposals#what-goes-wrong",
+   "text": "The chat stays at “Waiting on … runs”, or says “The study is incomplete” One run failed, and the runs behind it can stay “queued” for good. The usual cause is a strategy that needs a second supplier, such as Activate Backup Supplier or Full Resilience Response, in a project where every material has one supplier. In the Simulation Lab, open each “Decision:” scenario that is still queued, go to stage 3 Run, click Cancel and then Run . When they are done, ask again and name only strategies that can work. The old chat does not continue. “The run cannot start until the blocking item is fixed. Reject this card, fix the data, and ask again.” The check found something that stops every run. See Verify your inputs . “… ask again so the card follows the model in force”, or “… ask for a fresh draft” While the card waited, the Validated Model or the policy version it uses was replaced. Nothing was run. Reject the card and ask the same question again. “Agent-run quota: 3 agent-applied runs are already queued or running …” At most three cards can run at the same time. Wait for one to finish. If a run has been “queued” for a long time, cancel it in the Simulation Lab. “Daily agent-run quota reached …” or “… this card does not fit” The runs on this card would exceed the 10 runs of the day. Nothing was started. Ask for fewer strategies, wait until tomorrow, or make the runs in the Simulation La…"
   },
   {
    "id": "docs/plans-and-proposals#related",
    "source": "docs",
-   "title": "Plans and proposals — Related",
+   "title": "Plans and proposals — Next",
    "ref": "/docs/plans-and-proposals#related",
-   "text": "The AI assistant · How policies work · Audit log · Policy versions & presets Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Recovery playbooks A response is what you do when something goes wrong: order elsewhere, hold more stock, work overtime. This page shows which one helps against what. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/project-memory",
    "source": "docs",
    "title": "Project memory",
    "ref": "/docs/project-memory",
-   "text": "Project memory What the assistant remembers between conversations, how a memory gets written, and who can read one."
+   "text": "Project memory Short notes about a project that the assistant reads before it answers. It keeps only what you tell it to keep."
   },
   {
    "id": "docs/project-memory#what-it-is",
    "source": "docs",
-   "title": "Project memory — What memory is here",
+   "title": "Project memory — What a note is for",
    "ref": "/docs/project-memory#what-it-is",
-   "text": "Context about the project that survives a conversation ending — not a copy of your data, and not a record of your results. Without it, every conversation starts from nothing and you spend the first three messages re-explaining which plant you care about and why the numbers for one product are odd. With it, that context persists and the assistant opens further along."
+   "text": "Your files do not say everything. A note tells the assistant the rest, for example: “The board supplier closes for two weeks every August.” The assistant gets your notes with every question that an AI model answers, so you do not have to repeat them in each chat. A note changes nothing else. No simulation, no policy and no result reads it. To simulate the closure in August, add it as a disruption ."
   },
   {
    "id": "docs/project-memory#how-one-is-written",
    "source": "docs",
-   "title": "Project memory — Nothing is remembered unless you say so",
+   "title": "Project memory — Save a note",
    "ref": "/docs/project-memory#how-one-is-written",
-   "text": "The model is never in the loop that decides to save. Two paths, both yours. 1 Say “remember …” A message beginning remember — with or without “please”, “that” or a colon — saves what follows it, verbatim. That phrasing is the consent, and it is matched by a fixed pattern rather than judged by the model. 2 Or click the chip it offers A message that sounds like a decision — “we decided”, “we're going with”, “from now on” — produces an offer , not a write. Nothing is saved until you click it. 3 Or add one yourself /project-intelligence → Project memory Typing it into the sidebar panel is the consent, in the same way. A memory is capped at 500 characters and is stored as typed. Longer than that is truncated rather than refused, so a very long “remember …” keeps its beginning and loses its end — say the important part first. The whole feature is behind a deployment setting. Where it is off, nothing is written and nothing is recalled."
-  },
-  {
-   "id": "docs/project-memory#kinds",
-   "source": "docs",
-   "title": "Project memory — The 3 kinds, and how one is chosen",
-   "ref": "/docs/project-memory#kinds",
-   "text": "The kind is classified from the words you used, not asked for. It is a label for reading the list back, and it changes nothing about how the memory is used. fact the default Something true about the project that is not in the data — why one plant is treated differently, what a code in your ids means. preference How you want things done. Phrasing like “always”, “never”, “by default” or “going forward” lands here. decision Something you settled. “We decided”, “we're going with”, “from now on” lands here."
+   "text": "1 Open the list of notes Project Intelligence Choose the project in the text box. Then click Project memory at the bottom of the list on the left. 2 Write the note Click + , type one or two sentences and click Save . You should see your note at the top of the list, with the word “fact” in front of it. Or begin a message in a chat with “remember”, for example remember that we never buy from two sources . The assistant saves only what you ask it to save. “Save this for the project?” does not save in Project Intelligence When a message sounds like a decision, a box with this question can appear below it. On the Project Intelligence screen its Save button answers “Saved to project memory.”, but nothing is stored. Use + instead. In the small window of the button Ask SC assistant , the box works."
   },
   {
    "id": "docs/project-memory#staleness",
    "source": "docs",
-   "title": "Project memory — A memory can go stale, and it is still used",
+   "title": "Project memory — Keep the notes correct",
    "ref": "/docs/project-memory#staleness",
-   "text": "A memory saved while your project had a known policy and data fingerprint carries both. If either moves — you re-upload, you change a policy — the memory is shown marked [stale — saved against older project data] . The marker is a label, not a filter A stale memory is still handed to the assistant , with the marker text attached. It is told the note may be out of date; it is not prevented from using it. So a stale memory can still shape an answer. If something you asked it to remember is no longer true, archive it rather than relying on the marker — that is what the archive control on each row is for, and archiving is the only thing that takes a memory out of the conversation. A memory saved when no fingerprint was available carries none, and can never be marked stale — because nothing anchors it. Those are the ones to re-read yourself. Memories are handed over newest first up to a fixed budget, so a long list is truncated rather than summarised: the oldest entries simply stop being included. Archiving what no longer matters is what keeps the ones that do inside the budget."
+   "text": "Nobody checks a note against your data. After you change the data or the policies, read the list and remove what is no longer true. The assistant is told when a note is older than your current data, but the list on the screen does not show it. To remove a note, click ✕ next to it. It disappears at once, without a question, and no screen brings it back. A note holds up to 500 characters; the rest is cut off without a message. The assistant receives the newest 50 notes, and fewer if they are long."
   },
   {
    "id": "docs/project-memory#scope",
    "source": "docs",
-   "title": "Project memory — Scope, and who can read one",
+   "title": "Project memory — Who can read a note",
    "ref": "/docs/project-memory#scope",
-   "text": "Memory belongs to a project. The assistant reads only the memories of the project you are in, so nothing remembered about one project appears in a conversation about another. The rows themselves are not project-scoped at read time That project scoping is done by the query . The table's own read rule permits any signed-in client to select any row, so a memory is not private to your project the way your uploaded data is — it is private to the extent that the surfaces reading it filter. Write it as though a colleague elsewhere in your organization could read it, because architecturally they can. Who can see your data is the rest of that picture, and it is the page that explains why we state this rather than smoothing it. Writes go the other way: there is no direct write path at all. Every memory is created and archived through a single server function, so the consent check cannot be bypassed by talking to the table. It is context, not record Nothing in memory is evidence. It carries no run, no engine version and no result. Anything that has to be right is in your data, your policies or a run — all three of which carry the version they came from. This table is deliberately outside the data contract project_memory is in the register of tables the contract does not describe, under WP 5.2, and the reason is a positive one rather than a backlog: it carries no simulation input and no e…"
+   "text": "Everyone who can open the project sees its notes, and anyone who can open it can add and remove them. The notes also go to the provider of the AI model. And they belong to the data that can be read without signing in, by someone who knows how: see What is open . So do not write names of people, prices under negotiation or anything else confidential."
+  },
+  {
+   "id": "docs/project-memory#kinds",
+   "source": "docs",
+   "title": "Project memory — The word in front of a note",
+   "ref": "/docs/project-memory#kinds",
+   "text": "The assistant chooses it from your wording. It only helps you to read the list. A note saved with + is always a fact. fact Anything else that is true about the project. preference How you want something done. Words such as “always”, “never”, “prefer” or “by default” lead here. decision Something you settled. Words such as “we decided” or “we are going with” lead here."
+  },
+  {
+   "id": "docs/project-memory#what-goes-wrong",
+   "source": "docs",
+   "title": "Project memory — When a note is missing or ignored",
+   "ref": "/docs/project-memory#what-goes-wrong",
+   "text": "My note is not in the list Check that the right project is chosen in the text box: the list shows one project at a time. Or you saved it with the box “Save this for the project?”, which does not work on this screen. The assistant ignores my note Questions that follow fixed steps do not read notes: whether the model can run, what the last run shows, the comparison of strategies. Only answers of an AI model use them."
   },
   {
    "id": "docs/project-memory#related",
    "source": "docs",
-   "title": "Project memory — Related",
+   "title": "Project memory — Next",
    "ref": "/docs/project-memory#related",
-   "text": "The AI assistant is what reads it · Plans and proposals is the other thing it keeps between turns · Models, budgets and limits · Who can see your data · All tables . The panel is in the sidebar at /project-intelligence . Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "The AI assistant Ask about your project in plain words. The assistant answers from your data and your finished runs, and it runs nothing until you approve. Who can see your data On the screens, only your organization. Behind the screens, part of the data is not protected. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/models-budgets-limits",
    "source": "docs",
    "title": "Models, budgets and limits",
    "ref": "/docs/models-budgets-limits",
-   "text": "Models, budgets and limits Which models run, what they cost, and who is allowed to use them."
+   "text": "Models, budgets and limits Which AI model answers, why the assistant sometimes refuses, and how a super admin limits its use."
   },
   {
    "id": "docs/models-budgets-limits#the-three-layers",
    "source": "docs",
-   "title": "Models, budgets and limits — Three separate questions",
+   "title": "Models, budgets and limits — Choose a model",
    "ref": "/docs/models-budgets-limits#the-three-layers",
-   "text": "Which models exist · what they may spend · who may use them. They are configured separately and they fail separately. A model can be available and unusable because a budget is spent. A user can be entitled to a model that is not configured. Reading “it does not work” usually starts with deciding which of the three is in the way."
+   "text": "The button below the text box shows the AI model that answers, GPT-5.5 at first. Click it to choose another one. A new chat starts with the model you used last in this browser. The choice matters only for questions that an AI model answers. Many questions about a project follow fixed steps and use no model."
   },
   {
-   "id": "docs/models-budgets-limits#budgets",
+   "id": "docs/models-budgets-limits#stopped",
    "source": "docs",
-   "title": "Models, budgets and limits — Budgets",
-   "ref": "/docs/models-budgets-limits#budgets",
-   "text": "A budget is a ceiling, and usage is recorded against it as work happens. When it is reached, requests stop rather than continuing silently at cost — which means a stopped assistant is sometimes the budget working rather than a fault. A budget is set at one of 3 scopes — user , org or project — over a daily or monthly window. So “the budget” is rarely one number: a person can be inside their own and stopped by their organization's. Each one can cap 4 different things at once: money, tokens, and requests per minute and per day. Being stopped on requests per minute is not the same as being out of budget , and the two feel identical from the conversation — if the assistant recovers after a minute, it was rate rather than spend."
-  },
-  {
-   "id": "docs/models-budgets-limits#usage",
-   "source": "docs",
-   "title": "Models, budgets and limits — What gets recorded about each call",
-   "ref": "/docs/models-budgets-limits#usage",
-   "text": "Every request the assistant makes records the model, the provider, the tokens in and out, the cost, how long it took, and whether it succeeded. Failed calls are recorded too, with their error, which is what makes “it stopped working at four o'clock” answerable. The status vocabulary is worth knowing because the third value is not an error: success , error , blocked . blocked means a limit refused the call before it was made — it cost nothing and it is not a fault. A run of them is a budget or an entitlement, not an outage. Cost is computed from the model's own per-thousand-token input and output prices, which are configured per model rather than looked up from a provider. A price set wrong makes every figure on the usage screen wrong in the same direction, and nothing external contradicts it."
-  },
-  {
-   "id": "docs/models-budgets-limits#entitlements",
-   "source": "docs",
-   "title": "Models, budgets and limits — Who may use what",
-   "ref": "/docs/models-budgets-limits#entitlements",
-   "text": "Per-user entitlements decide which models a person can pick, which one a new conversation starts on, and which one is used when the first is unavailable. allowed_model_ids The models this user may use, as ai_models.id . An allow-list, but read as one only when it is non-empty. Clearing the allow-list grants every model. It does not revoke them. This is the one thing on this page that will surprise an administrator, and it surprises them in the dangerous direction. The list of permitted models is treated as an allow-list only while it has entries in it . An empty list — and a user with no entitlements row at all — means no restriction: every configured model is permitted. So the intuitive way to take someone's access away is the exact way to give them all of it. To restrict a user, list the models they may use. To stop them using a particular model, remove that model from a list that still contains the others. The behaviour is deliberate — it is what every user had before entitlements existed, and changing it would silently lock out everyone who has no row. What was missing is a warning at the moment of the action, and until the admin screen carries one, this page is it."
+   "title": "Models, budgets and limits — Why the assistant refuses",
+   "ref": "/docs/models-budgets-limits#stopped",
+   "text": "“The AI assistant isn't enabled for your account. Contact an administrator.” A super admin has taken the right AI Assistant away from your account, and only a super admin can give it back. “Daily AI budget reached …” or “Monthly AI budget reached …” The cost counted for you is above your limit. The days and months are counted in UTC. The counted cost is far too high, so show your super admin the section below . “Daily request limit reached …” You have asked as many questions as you may ask in one day. The count starts again at midnight UTC. “This model isn't enabled for your account …”, “… isn't available in this deployment …” or “… is temporarily unavailable …” Choose another model with the button below the text box. “I stopped at this request's time budget — the remaining work is not done …” One question may take about 60 seconds. Ask a narrower question, or ask again to continue. The same kind of message exists for the number of steps."
   },
   {
    "id": "docs/models-budgets-limits#check-your-own",
    "source": "docs",
-   "title": "Models, budgets and limits — Checking your own access",
+   "title": "Models, budgets and limits — See your own use",
    "ref": "/docs/models-budgets-limits#check-your-own",
-   "text": "Your account page has an “AI models you can use” block, and it is the only place you can see your own entitlements without an administrator. It says one of three things, and the first one is the one to read carefully. “All enabled models are available to you.” This is what you see both when somebody deliberately granted you everything and when nobody has ever set an entitlement for you — including when an administrator cleared your list intending to take access away. The page cannot tell the three apart, because the stored state is the same. A list of named models Somebody restricted you on purpose, to exactly these. The block also names the model a new conversation starts on and the one used when that is unavailable. “No AI models are enabled for your account.” Not an empty entitlement — the models themselves are not enabled in this deployment. This is an administrator's question, not yours."
+   "text": "Click your initials at the bottom left, then My Profile and My Access . Two blocks matter: AI models you can use “All enabled models are available to you.” means that nobody has limited you. Otherwise it lists the models you may choose. AI budget & usage The cost and the number of questions counted for you today and this month, with your limits if you have any."
   },
   {
-   "id": "docs/models-budgets-limits#where",
+   "id": "docs/models-budgets-limits#budgets",
    "source": "docs",
-   "title": "Models, budgets and limits — Where this is set",
-   "ref": "/docs/models-budgets-limits#where",
-   "text": "Models and budgets at /admin/models and /admin/usage ; per-user entitlements on the user's own page under /admin/users . All three need an administrator — Admin screens covers what each one controls."
+   "title": "Models, budgets and limits — For super admins: limit how much a person can ask",
+   "ref": "/docs/models-budgets-limits#budgets",
+   "text": "1 Open the person Super Admin › Users Click the name. 2 Set a number of questions Under Budgets & limits , fill in Requests / day and click Save budgets & limits . You should see your number below the figure “Req today”, for example “of 20”. Do not limit by US dollars for now The counted cost is about 1,000 times too high. The price list holds the providers' prices for one million tokens (a token is a piece of text of about four characters), but SuReSuite uses them as prices for one thousand. It also counts questions that no AI model answered. One short question counts as 1 to 3 dollars, so a daily budget of 2 dollars ends after one or two questions. Two more fields have no effect: Monthly token limit and Requests / min are stored, but nothing checks them. There is no limit for a whole organization or a project, and none applies to a super admin."
+  },
+  {
+   "id": "docs/models-budgets-limits#entitlements",
+   "source": "docs",
+   "title": "Models, budgets and limits — For super admins: take the assistant away, or limit the models",
+   "ref": "/docs/models-budgets-limits#entitlements",
+   "text": "Take it away from a person On the same page, under Features , set AI Assistant to Deny . The row AI Assistant Button hides only the round button. Allow only some models Tick them under AI models . If no box is ticked, every model is allowed. So clearing the list gives access to all models; it does not take any away. Switch a model off for everyone Not possible in one step. The switch Enabled under Super Admin › AI Models counts only for people who have ticks in their own list. Everyone else can go on using the model. Default model, Fallback model Shown on the person's profile page, but the assistant does not use them."
+  },
+  {
+   "id": "docs/models-budgets-limits#usage",
+   "source": "docs",
+   "title": "Models, budgets and limits — For super admins: see who used it",
+   "ref": "/docs/models-budgets-limits#usage",
+   "text": "Super Admin › AI Usage has one line per question: the time, the person, the model, the tokens, the cost and the status. The tokens are an estimate from the length of the question and of the answer. The data the model looked up is not counted. The cost is too high, as described above. Use the lines to compare people or days, not to check a bill. A question refused because of a limit leaves no line."
+  },
+  {
+   "id": "docs/models-budgets-limits#fixed-limits",
+   "source": "docs",
+   "title": "Models, budgets and limits — Limits that apply to everyone",
+   "ref": "/docs/models-budgets-limits#fixed-limits",
+   "text": "Length of a question 4,000 characters. The assistant does not read the rest and does not say so. Time for one answer About 60 seconds. Runs started from cards 10 a day for one person on one project. See Who may approve, and how often ."
   },
   {
    "id": "docs/models-budgets-limits#related",
    "source": "docs",
-   "title": "Models, budgets and limits — Related",
+   "title": "Models, budgets and limits — Next",
    "ref": "/docs/models-budgets-limits#related",
-   "text": "The AI assistant · Roles and capabilities · Admin screens · Known limits Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "The AI assistant Ask about your project in plain words. The assistant answers from your data and your finished runs, and it runs nothing until you approve. Admin screens Where a super admin finds each task, and what to know before changing something."
   },
   {
    "id": "docs/connecting-erp",
@@ -3464,7 +3499,7 @@
    "source": "docs",
    "title": "Connecting an ERP / MRP system — Related",
    "ref": "/docs/connecting-erp#related",
-   "text": "Reviewing and applying a sync · CSV or connector · Uploading data · Who can see your data Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Reviewing and applying a sync · CSV or connector · Uploading data · Who can see your data Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/reviewing-a-sync",
@@ -3499,7 +3534,7 @@
    "source": "docs",
    "title": "Reviewing and applying a sync — Related",
    "ref": "/docs/reviewing-a-sync#related",
-   "text": "Connecting an ERP / MRP system · Uploading data · CSV or connector · How your data flows Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Connecting an ERP / MRP system · Uploading data · CSV or connector · How your data flows Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/csv-vs-connector",
@@ -3541,7 +3576,7 @@
    "source": "docs",
    "title": "CSV or connector — which to use — Related",
    "ref": "/docs/csv-vs-connector#related",
-   "text": "Connecting an ERP / MRP system is how a link is made · Reviewing and applying a sync is the review a threshold can skip · Uploading data is the other route · Products is the one table both can write. Both live on Project Manager . Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Connecting an ERP / MRP system is how a link is made · Reviewing and applying a sync is the review a threshold can skip · Uploading data is the other route · Products is the one table both can write. Both live on Project Manager . Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/reading-your-results",
@@ -3688,7 +3723,7 @@
    "source": "docs",
    "title": "KPIs & the Resilience Index — Next",
    "ref": "/docs/kpis-and-resilience-index#related",
-   "text": "Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/per-item-time-series",
@@ -3856,7 +3891,7 @@
    "source": "docs",
    "title": "Reports & files — Next",
    "ref": "/docs/reports-and-files#related",
-   "text": "The files are listed in Project Intelligence . Verifiable exports Download the data, the engine's inputs and the results of a run as Excel files, and check a number yourself. The AI assistant What it can see and what it can do."
+   "text": "The files are listed in Project Intelligence . Verifiable exports Download the data, the engine's inputs and the results of a run as Excel files, and check a number yourself. The AI assistant Ask about your project in plain words. The assistant answers from your data and your finished runs, and it runs nothing until you approve."
   },
   {
    "id": "docs/verifiable-exports",
@@ -3996,7 +4031,7 @@
    "source": "docs",
    "title": "Engine versions & changes — Next",
    "ref": "/docs/engine-versions#related",
-   "text": "Reproducibility record The list of everything a result depends on, and how somebody else repeats the run from it. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Reproducibility record The list of everything a result depends on, and how somebody else repeats the run from it. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/exporting-and-deleting",
@@ -4038,7 +4073,7 @@
    "source": "docs",
    "title": "Exporting and deleting your data — What goes wrong",
    "ref": "/docs/exporting-and-deleting#what-goes-wrong",
-   "text": "“Could not delete \"…\": … Nothing was deleted.” The middle part names the reason. If it is that you may not delete this project, ask the person who created it. “No answer from the server while deleting …” Look whether the project is still in the list. If it is, nothing was deleted. Try again. Codes of the deleted table still appear in the node list The node list keeps codes that are no longer used. See leftover codes . For technical readers: the tables behind this 56 tables hold rows of a project. 45 follow it through a foreign key with ON DELETE CASCADE. 5 have no such key and are emptied by name in delete_project : disruption_scenarios , network_edges , network_nodes , simulation_results , supply_chain_data_multi_tier . admin_delete_project deletes only the project row, so these keep theirs. 2 lose their link to the project and stay: chat_threads , user_files . 4 are not touched: ai_chat_events , ai_usage_logs , api_request_logs , run_series_orphans . The last one is a list of stored weekly values that the simulation server removes the next time it runs. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "“Could not delete \"…\": … Nothing was deleted.” The middle part names the reason. If it is that you may not delete this project, ask the person who created it. “No answer from the server while deleting …” Look whether the project is still in the list. If it is, nothing was deleted. Try again. Codes of the deleted table still appear in the node list The node list keeps codes that are no longer used. See leftover codes . For technical readers: the tables behind this 56 tables hold rows of a project. 45 follow it through a foreign key with ON DELETE CASCADE. 5 have no such key and are emptied by name in delete_project : disruption_scenarios , network_edges , network_nodes , simulation_results , supply_chain_data_multi_tier . admin_delete_project deletes only the project row, so these keep theirs. 2 lose their link to the project and stay: chat_threads , user_files . 4 are not touched: ai_chat_events , ai_usage_logs , api_request_logs , run_series_orphans . The last one is a list of stored weekly values that the simulation server removes the next time it runs. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/exporting-and-deleting#related",
@@ -4269,7 +4304,7 @@
    "source": "docs",
    "title": "Who can see your data — What leaves the installation",
    "ref": "/docs/who-can-see-your-data#outside",
-   "text": "The AI assistant Sends your question, and the project data it needs for the answer, to a provider of AI models. See Models, budgets and limits . Places on a map On the maps of the network pages, the button Enhance Locations sends the place names of your suppliers and customers to a map service (Mapbox), to find their position. API keys A key lets a program read data without anybody signing in. A key of the organization reaches all its projects, unless it was limited to some. See Getting an API key . Downloads What somebody has downloaded is outside the application. No setting takes it back."
+   "text": "The AI assistant Sends your question, and the project data it needs for the answer, to a provider of AI models. Some questions are answered without one. See What leaves SuReSuite . Places on a map On the maps of the network pages, the button Enhance Locations sends the place names of your suppliers and customers to a map service (Mapbox), to find their position. API keys A key lets a program read data without anybody signing in. A key of the organization reaches all its projects, unless it was limited to some. See Getting an API key . Downloads What somebody has downloaded is outside the application. No setting takes it back."
   },
   {
    "id": "docs/who-can-see-your-data#what-is-recorded",
@@ -4374,7 +4409,7 @@
    "source": "docs",
    "title": "Admin screens — The pages one by one",
    "ref": "/docs/admin-screens#the-screens",
-   "text": "Dashboard Numbers at a glance: organizations, projects, users, and what the AI has cost. Users All accounts, with role, organization and AI cost of the month. Create, suspend or delete accounts, set new passwords, and choose the organizations a person belongs to. An account that owns projects cannot be deleted before they have another owner. The page of one person Opens when you click a name under Users. Their organizations, their role on every project, exceptions for single pages and features, the AI models they may use, and their AI budget. Role Defaults What the account roles User, Modeler and Admin may do as long as nothing else decides. In a project, a role on that project decides instead, so a switch here changes nothing there for people who have one. Organizations All organizations: how long each is valid, and how many users and projects it may have. Rename, suspend or delete one, or set what its members may do under Access defaults…. Projects The projects of all organizations. Give roles under Members & access…, rename a project, edit its settings, transfer or delete it. AI Models The models the assistant can use, with their prices. Switch one off, and nobody can use it. AI Usage The latest 500 AI requests with person, model and cost. Below the list: how much computing time and storage the simulations of each organization have used. Documentation Who may read each sect…"
+   "text": "Dashboard Numbers at a glance: organizations, projects, users, and what the AI has cost. Users All accounts, with role, organization and AI cost of the month. Create, suspend or delete accounts, set new passwords, and choose the organizations a person belongs to. An account that owns projects cannot be deleted before they have another owner. The page of one person Opens when you click a name under Users. Their organizations, their role on every project, exceptions for single pages and features, the AI models they may use, and their AI budget. Role Defaults What the account roles User, Modeler and Admin may do as long as nothing else decides. In a project, a role on that project decides instead, so a switch here changes nothing there for people who have one. Organizations All organizations: how long each is valid, and how many users and projects it may have. Rename, suspend or delete one, or set what its members may do under Access defaults…. Projects The projects of all organizations. Give roles under Members & access…, rename a project, edit its settings, transfer or delete it. AI Models The list of AI models with their prices. Switching a model off counts only for people who have their own list of allowed models. AI Usage The latest 500 AI requests with person, model and cost. Below the list: how much computing time and storage the simulations of each organization have used.…"
   },
   {
    "id": "docs/admin-screens#who-gets-here",
@@ -4703,7 +4738,7 @@
    "source": "docs",
    "title": "Endpoints & schemas — Next",
    "ref": "/docs/endpoints-and-schemas#related",
-   "text": "Rate limits & idempotency How often a key may call, and how to repeat a request without a second run. Python library & notebooks Read your data and simulate on your own computer, with a ready-made notebook or your own code. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Rate limits & idempotency How often a key may call, and how to repeat a request without a second run. Python library & notebooks Read your data and simulate on your own computer, with a ready-made notebook or your own code. Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/rate-limits-and-idempotency",
@@ -5354,7 +5389,7 @@
    "source": "docs",
    "title": "All tables — user_ai_permissions",
    "ref": "/docs/all-tables#user_ai_permissions",
-   "text": "Tier G platform 8 columns One user's AI entitlements — which models they may reach, which one they get by default, and how the request is shaped. One row per user, or none. Columns of user_ai_permissions Column Type What it means user_id not uploaded uuid The user these entitlements belong to. PK, so a user has at most one row. never empty key allowed_model_ids not uploaded uuid[] The models this user may use, as ai_models.id . An allow-list, but read as one only when it is non-empty. If missing: every enabled model is allowed — the array is empty, or the user has no row at all (shown as default) never empty default_model_id not uploaded uuid The model a new conversation starts on. Nullable — the app falls back to its own default. fallback_model_id not uploaded uuid The model used when the default is unavailable or over budget. temperature not uploaded numeric(3,2) Per-user sampling temperature override. Dimensionless and NOT a physical quantity — it is a model knob, recorded here so nobody mistakes it for one of the platform's measured values. max_context_override not uploaded integer in tokens A per-user cap on context window size, in tokens. Nullable — the model's own limit applies. created_at not uploaded timestamp with time zone When the row was created. Server-stamped. never empty updated_at not uploaded timestamp with time zone When it was last changed. Server-stamped. …"
+   "text": "Tier G platform 8 columns The AI models one user may choose. One row per user, or none. The other columns are stored, but the assistant does not read them. Columns of user_ai_permissions Column Type What it means user_id not uploaded uuid The user these entitlements belong to. PK, so a user has at most one row. never empty key allowed_model_ids not uploaded uuid[] The models this user may use, as ai_models.id . An allow-list, but read as one only when it is non-empty. If missing: every enabled model is allowed — the array is empty, or the user has no row at all (shown as default) never empty default_model_id not uploaded uuid Shown as \"Default\" on the user's profile page. The assistant does not read it: a new chat starts with the model last used in that browser, or with GPT-5.5. fallback_model_id not uploaded uuid Shown as \"Fallback\" on the user's profile page. The assistant never switches to another model by itself; it refuses and says so. temperature not uploaded numeric(3,2) A setting of the AI model (how varied its answers are), not a temperature of any goods. Stored, but the assistant does not read it. max_context_override not uploaded integer in tokens The most text an AI model may be given at once, in tokens. Stored, but the assistant does not read it. created_at not uploaded timestamp with time zone When the row was created. Server-stamped. never empty updated_at not u…"
   },
   {
    "id": "docs/all-tables#user_capabilities",
@@ -5368,7 +5403,7 @@
    "source": "docs",
    "title": "All tables — Not yet described",
    "ref": "/docs/all-tables#not-yet-described",
-   "text": "These 17 tables exist and hold real data. What they lack is a description of every column — the thing this page is generated from. Each is listed under the work package that owes it, so the index is complete and true rather than partial and quiet. WP 5.2 17 tables Outside the data spine. These are the AI and public-API control planes: they carry no simulation input, no engine-read field and no user-uploaded value, so a data-contract sidecar would describe machinery rather than the user's data. PLAN.md §6.3 documents them in the manual's sections 14 and 15 instead, and lists several of them explicitly as internal-only. If one ever starts carrying a value a simulation reads, it moves into the contract — that is the test, not the table's age. ai_budgets ai_chat_events ai_model_capabilities ai_models ai_providers ai_usage_logs api_idempotency api_keys api_rate_limits api_request_logs chat_folders chat_messages chat_plans chat_threads project_memory proposals user_files Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "These 17 tables exist and hold real data. What they lack is a description of every column — the thing this page is generated from. Each is listed under the work package that owes it, so the index is complete and true rather than partial and quiet. WP 5.2 17 tables Outside the data spine. These are the AI and public-API control planes: they carry no simulation input, no engine-read field and no user-uploaded value, so a data-contract sidecar would describe machinery rather than the user's data. PLAN.md §6.3 documents them in the manual's sections 14 and 15 instead, and lists several of them explicitly as internal-only. If one ever starts carrying a value a simulation reads, it moves into the contract — that is the test, not the table's age. ai_budgets ai_chat_events ai_model_capabilities ai_models ai_providers ai_usage_logs api_idempotency api_keys api_rate_limits api_request_logs chat_folders chat_messages chat_plans chat_threads project_memory proposals user_files Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/units-and-conventions",
@@ -5410,7 +5445,7 @@
    "source": "docs",
    "title": "Units & conventions — Where this is defined",
    "ref": "/docs/units-and-conventions#where-defined",
-   "text": "supabase/functions/_shared/grading.ts UNIT_DAYS This page imports that object directly rather than copying it, so the table above is the table the software uses — not a description of it. For the narrative difference between a lane's time unit and its lead time, see Units and time periods . Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "supabase/functions/_shared/grading.ts UNIT_DAYS This page imports that object directly rather than copying it, so the table above is the table the software uses — not a description of it. For the narrative difference between a lane's time unit and its lead time, see Units and time periods . Reference data: contract 98424c251d10 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/glossary",

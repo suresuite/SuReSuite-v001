@@ -1,239 +1,227 @@
-// §6.3 section 9 — plans and proposals.
+// Project Intelligence, page 2: the cards the assistant prepares.
+//
+// Checked on screen in the tutorial project (approve, wait, a run that fails)
+// and in the code:
+//   what a card shows and its buttons ... src/components/chat/ProposalCardView.tsx
+//   who may approve, daily limits ....... supabase/functions/agent-apply/index.ts
+//   what an approval writes ............. agent-apply/experimentSpecApply.ts, modelCardApply.ts
+//   which kinds are switched on ......... ASSISTANT.agents[].on (read from the workflow)
+//   states, origin, 14 days ............. INTELLIGENCE.proposal (read from the database rules)
 
-import { PageTitle, Section, P, Key, Callout, Steps, Term, DocLink, Provenance } from "@/components/docs/prose";
+import {
+  Callout, Defs, Details, DocLink, DocPageTitle, P, Provenance, QA, RelatedCards, Section, Steps, Term,
+} from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
-import { Badge } from "@/components/ui/badge";
 import { ASSISTANT, INTELLIGENCE } from "@/components/docs/generated/policy.generated";
-
-/** What each artifact class actually is, keyed by the stored name so a label
- *  cannot drift onto the wrong row. The LIST is never written here. */
-const ARTIFACT: Record<string, string> = {
-  item_master_diff: "changes to the economics on your materials, products or suppliers — a cost, a lead-time shape, a capacity",
-  policy_bundle_diff: "changes to your policy defaults and overrides, the same values you would type into the grid",
-  model_card_draft: "a validation card — a warm-up length and replication count, with the evidence for them",
-  experiment_spec: "a design for a set of runs: what varies, over what range, measured against what",
-  trace_explanation: "an answer to “why did the model do that?”, cited to the recorded decisions behind it",
-  decision_report: "a report to render as a document and a data pack",
-  parameter_estimate: "an estimated value for economics your data does not carry, with its method and an interval",
-  network_map_diff: "an extension to the deep-tier graph, cited to the documents it was read from",
-  risk_alert: "a sized risk alert for a disruption event, corroborated against the feeds it was sensed on",
-};
-
-const PROVENANCE: Record<string, string> = {
-  deterministic:
-    "computed by named code. The model packaged the result and did not choose the numbers, so the values are as checkable as anything else the product computes.",
-  llm_drafted:
-    "the model selected or derived this content. It is the class that needs your eyes: the card says so on its face rather than leaving you to assume.",
-  user_supplied:
-    "the values came from your own message, verbatim. The proposal is a way of applying what you already said, not a suggestion.",
-};
+import { CARD_KINDS, CARD_ORIGINS } from "@/components/docs/assistantText";
 
 export default function PlansAndProposals() {
-  const { proposal, plan } = INTELLIGENCE;
-  const missions = new Map(ASSISTANT.agents.map((a) => [a.slug, a.mission]));
+  const { proposal } = INTELLIGENCE;
+  const switchedOn = new Set(ASSISTANT.agents.filter((a) => a.on).map((a) => a.slug));
+  // In the order of CARD_KINDS: what a reader meets first comes first.
+  const kinds = Object.keys(CARD_KINDS).flatMap((k) => proposal.pairs.filter((p) => p.artifact === k));
+  const on = kinds.filter((p) => switchedOn.has(p.agent));
+  const off = kinds.filter((p) => !switchedOn.has(p.agent));
+  const days = proposal.expiresAfter ?? "14 days";
+
   return (
     <>
-      <PageTitle lead="Review before apply — nothing changes because a model suggested it.">
-        Plans and proposals
-      </PageTitle>
+      <DocPageTitle slug="plans-and-proposals" />
 
-      <Section id="the-shape" title="The shape of it">
-        <Key>
-          The assistant proposes; you apply. Those are two separate events, and the second one is
-          always yours.
-        </Key>
+      <Section id="the-shape" title="What happens to a card">
+        <span id="lifecycle" className="scroll-mt-20" />
+        <DocFigure id="proposal-lifecycle" />
         <P>
-          A <em>plan</em> is what the assistant intends to do, written out before it does any of
-          it. A <em>proposal</em> is a specific change waiting for your decision. Neither touches
-          your project until you say so, and a proposal you never look at simply stays a proposal.
+          The assistant never starts a run by itself. It puts a card into the chat that says what it wants to do, and waits.
+          A card you ignore closes after {days}.
         </P>
       </Section>
 
-      <Section id="how-it-goes" title="How it goes">
-        <Steps
-          steps={[
+      <Section id="artifacts" title="What it can prepare">
+        <Defs items={on.map((p) => ({ term: CARD_KINDS[p.artifact].name, def: CARD_KINDS[p.artifact].text }))} />
+        <P>
+          It cannot prepare a change to your data, your policies or your network. If you ask for one, it can only explain how
+          to make it yourself.
+        </P>
+        {off.length > 0 && (
+          <Details title="Kinds of card that exist but are switched off">
+            {off.map((p) => (
+              <p key={p.artifact}>
+                <strong>{CARD_KINDS[p.artifact].name}:</strong> {CARD_KINDS[p.artifact].text}
+              </p>
+            ))}
+            <p>The operator of SuReSuite switches them on, not an administrator.</p>
+          </Details>
+        )}
+      </Section>
+
+      <Section id="how-it-goes" title="Read a card before you approve it">
+        <P>The lines of a card for simulation runs, from top to bottom:</P>
+        <Defs
+          items={[
             {
-              title: "You ask for something",
-              body: <>“Set safety stock to four weeks on everything from this supplier.”</>,
+              term: "The disruption",
+              def: "Check the code, the size and the weeks: “supplier S-BOARD, 80% capacity reduction, weeks 16–19”. If one is wrong, reject the card and ask again. You cannot edit it.",
             },
             {
-              title: "It writes a plan",
-              body: (
+              term: "Follows Validated Model …",
+              def: "The runs use the data, the policies and the run settings stored with that model, not today's.",
+            },
+            {
+              term: "Pre-run check",
+              def: (
                 <>
-                  What it would change, on which rows, and why. You can read the plan and stop
-                  there.
+                  The same check as in the Simulation Lab. For each warning, read which value the simulation uses instead:{" "}
+                  <DocLink to="verify-your-inputs">Verify your inputs</DocLink>.
                 </>
               ),
             },
             {
-              title: "It proposes the change",
-              body: (
-                <>
-                  The concrete edit, as values. It is stored as a proposal, against the state of the
-                  project it was computed from.
-                </>
-              ),
-            },
-            {
-              title: "You apply it — or you do not",
-              body: (
-                <>
-                  Applying writes the same overrides you would have typed, through the same path.
-                  Nothing downstream can tell the difference, which is deliberate: an applied
-                  proposal is your decision, not a third kind of provenance.
-                </>
-              ),
+              term: "Show details",
+              def: "How many runs start. “3 per arm × 4 arms = 12” means: four variants (an arm is one variant), each repeated three times.",
             },
           ]}
         />
       </Section>
 
-      <Section id="artifacts" title={`The ${proposal.pairs.length} kinds of change, and who may file each`}>
-        <Key>
-          One specialist, one kind of artifact. The pairing is enforced by the database, not by
-          convention.
-        </Key>
+      <Section id="approve" title="Approve or reject">
+        <Steps
+          steps={[
+            {
+              title: "Accept the warnings",
+              body: (
+                <>
+                  Tick “I've read these warnings — run anyway with the stated fallbacks.” Until then the button is grey. A card
+                  without warnings has no box.
+                </>
+              ),
+            },
+            {
+              title: "Approve",
+              body: (
+                <>
+                  Click <strong>Approve and run</strong>. On a validation card the button is called <strong>Approve</strong>.
+                </>
+              ),
+              check: (
+                <>
+                  “Applied” with the time on the card, and “Waiting on 4 runs” (or your number). You can leave the page; the
+                  answer appears in the chat when the last run is done.
+                </>
+              ),
+            },
+            {
+              title: "Find the runs",
+              where: "Simulation Lab",
+              body: (
+                <>
+                  Each run belongs to a new scenario whose name starts with “Decision:” or “What-if:”. You can open, compare
+                  and delete it there like any other scenario.
+                </>
+              ),
+            },
+          ]}
+        />
         <P>
-          A proposal names both the agent that drafted it and the class of change it is, and the two
-          are checked against each other when it is stored — so a tool with a bug cannot file a
-          policy change under the data steward's name. There is no agent that can propose anything
-          it likes.
-        </P>
-        <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-          {proposal.pairs.map((p) => (
-            <div key={p.artifact} className="p-4">
-              <div className="flex flex-wrap items-baseline gap-2">
-                <span className="font-mono text-[12px] font-semibold text-foreground">
-                  {p.artifact}
-                </span>
-                <span className="text-[11px] text-muted-foreground">{p.agent}</span>
-              </div>
-              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                {ARTIFACT[p.artifact] ? (
-                  <>{ARTIFACT[p.artifact].charAt(0).toUpperCase() + ARTIFACT[p.artifact].slice(1)}.</>
-                ) : (
-                  <span className="text-destructive">
-                    Not described on this page — a blind spot, printed rather than guessed at.
-                  </span>
-                )}
-                {missions.get(p.agent) && (
-                  <span className="block text-[12px]">
-                    The agent behind it {missions.get(p.agent)}.
-                  </span>
-                )}
-              </p>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section id="provenance" title={`Every proposal declares one of ${proposal.provenance.length} provenances`}>
-        <P>
-          The card says on its face where its values came from, and this is the first thing to read
-          on one. It is not a confidence score — it is a statement about who chose the numbers.
-        </P>
-        <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-          {proposal.provenance.map((k) => (
-            <div key={k} className="p-4">
-              <span className="font-mono text-[12px] font-semibold text-foreground">{k}</span>
-              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                {PROVENANCE[k] ?? (
-                  <span className="text-destructive">Not described on this page.</span>
-                )}
-              </p>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section id="lifecycle" title="The states a proposal moves through">
-        <DocFigure id="proposal-lifecycle" />
-        <div className="flex flex-wrap gap-1.5">
-          {proposal.statuses.map((s) => (
-            <Badge key={s} variant="outline" className="font-mono text-[11px]">
-              {s}
-            </Badge>
-          ))}
-        </div>
-        <P>
-          <strong>A rejected card stays in the thread</strong>, faded rather than removed, because
-          the record that you said no is the point — and it is the one state above that you can
-          reach and then do nothing further with.
-        </P>
-        <P>
-          <strong>A proposal expires after {proposal.expiresAfter ?? "a fixed window"}</strong> if
-          nothing happens to it. That is not a nag: a change computed against a project you have
-          since edited is a change that should be redrafted rather than applied late.
-        </P>
-        <P>
-          Asking twice for the same thing does not stack two cards. A re-drafted identical request
-          converges on the card that already exists, so a conversation that went round the houses
-          leaves one decision to make rather than four.
-        </P>
-        <P>
-          An apply that fails shows you the server's reason and offers a retry, rather than
-          disappearing. Where an apply half-succeeded and then hit a blocker, the previous policy
-          version is restored — so the failure leaves your project where it was, and the attempt
-          stays in the history.
+          <strong>Reject</strong> closes the card, and nothing runs. The closed card stays in the chat. There is no button to
+          undo an approval: delete the scenarios you do not want.
         </P>
       </Section>
 
-      <Section id="plans" title="Plans are the other half, and they have states too">
+      <Section id="provenance" title="Where the values on a card come from">
+        <P>Each card carries one of these labels.</P>
+        <Defs items={proposal.provenance.map((k) => ({ term: CARD_ORIGINS[k].label, def: CARD_ORIGINS[k].text }))} />
+      </Section>
+
+      <Section id="plans" title="What “Step 2 of 3” means">
         <P>
-          A plan is the sequence the assistant intends to work through, kept so a long piece of work
-          can be picked up rather than restarted. It is{" "}
-          {plan.statuses.map((s, i) => (
-            <span key={s}>
-              {i > 0 && i === plan.statuses.length - 1 ? " or " : i > 0 ? ", " : ""}
-              <Term>{s}</Term>
-            </span>
-          ))}
-          , and like a proposal it expires after {plan.expiresAfter ?? "a fixed window"}.
-        </P>
-        <P>
-          <Term>abandoned</Term> and <Term>failed</Term> are different states on purpose: one is you
-          changing direction and one is the work not working. Both stay visible, which is what makes
-          a plan an account of what happened rather than a to-do list that quietly empties.
+          A question about a disruption takes three steps: prepare the card, wait for the runs, give the answer. The chat
+          shows which step it is at. Such a list of steps is called a plan. The next step starts by itself, but only if every
+          run finishes.
         </P>
       </Section>
 
-      <Callout tone="law" title="A proposal knows which data it was computed from">
-        <p>
-          A proposal is grounded on a version of your project. If the data moves underneath it —
-          you re-upload, or an analysis recomputes — the proposal is marked as describing a state
-          that no longer holds, rather than silently applying to a world it never saw.
-        </p>
-        <p>
-          That is the same anchor <DocLink to="dataset-versions">Dataset Versions</DocLink>{" "}
-          describes, used to stop an old suggestion looking current.
-        </p>
-      </Callout>
+      <Section id="who-may-approve" title="Who may approve, and how often">
+        <P>
+          Your account needs the right <strong>Agent Apply</strong>, which the roles Modeler and Admin have and User does not.
+          On the project you also need the right to run simulations:{" "}
+          <DocLink to="roles-and-capabilities#project-rights">Rights on a project</DocLink>.
+        </P>
+        <P>
+          One person can start 10 runs a day on one project from cards. Each run counts, so a study can use four or five of
+          them. The count starts again at midnight UTC. Runs you start yourself in the Simulation Lab do not count.
+        </P>
+      </Section>
 
-      <Callout tone="limit" title="Applying is as reversible as any other edit, and no more">
+      <Section id="what-goes-wrong" title="When a card goes wrong">
+        <QA
+          items={[
+            {
+              q: "The chat stays at “Waiting on … runs”, or says “The study is incomplete”",
+              a: (
+                <>
+                  <p>
+                    One run failed, and the runs behind it can stay “queued” for good. The usual cause is a strategy that needs
+                    a second supplier, such as Activate Backup Supplier or Full Resilience Response, in a project where every
+                    material has one supplier.
+                  </p>
+                  <p className="mt-2">
+                    In the Simulation Lab, open each “Decision:” scenario that is still queued, go to stage 3 Run, click{" "}
+                    <strong>Cancel</strong> and then <strong>Run</strong>. When they are done, ask again and name only
+                    strategies that can work. The old chat does not continue.
+                  </p>
+                </>
+              ),
+            },
+            {
+              q: "“The run cannot start until the blocking item is fixed. Reject this card, fix the data, and ask again.”",
+              a: (
+                <>
+                  The check found something that stops every run. See{" "}
+                  <DocLink to="verify-your-inputs">Verify your inputs</DocLink>.
+                </>
+              ),
+            },
+            {
+              q: "“… ask again so the card follows the model in force”, or “… ask for a fresh draft”",
+              a: "While the card waited, the Validated Model or the policy version it uses was replaced. Nothing was run. Reject the card and ask the same question again.",
+            },
+            {
+              q: "“Agent-run quota: 3 agent-applied runs are already queued or running …”",
+              a: "At most three cards can run at the same time. Wait for one to finish. If a run has been “queued” for a long time, cancel it in the Simulation Lab.",
+            },
+            {
+              q: "“Daily agent-run quota reached …” or “… this card does not fit”",
+              a: "The runs on this card would exceed the 10 runs of the day. Nothing was started. Ask for fewer strategies, wait until tomorrow, or make the runs in the Simulation Lab.",
+            },
+            {
+              q: "“Apply retry limit reached (3). Reject the card and ask for a fresh draft.”",
+              a: (
+                <>
+                  Three attempts failed. The red text on the card gives the reason. Click <strong>Reject</strong> and ask again.
+                </>
+              ),
+            },
+            {
+              q: "“Expired — nobody approved or rejected this card in time, and nothing was run.”",
+              a: `The card was older than ${days}. Ask again.`,
+            },
+          ]}
+        />
+      </Section>
+
+      <Callout tone="tip" title="For a study you want to control yourself">
         <p>
-          An applied proposal becomes ordinary policy overrides. You can change them back the way
-          you change any override, and <strong>there is no “undo this proposal” button</strong> that
-          reaches into your project and lifts it out.
-        </p>
-        <p>
-          The <em>before</em> state is stored on the proposal, and the automatic restore above is the
-          one place it is used — a failure compensating for itself. It is not offered to you as an
-          action. If a proposal is large, saving a{" "}
-          <DocLink to="policy-versions-and-presets">policy version</DocLink> first is what gives you
-          a point to return to, and a policy apply creates one anyway.
+          The assistant tests ready-made strategies with fixed settings. To choose amounts and weeks yourself, build the
+          scenarios in the Simulation Lab. <Term>⧉</Term> copies a scenario, so that only one thing differs between two.
         </p>
       </Callout>
 
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="ai-assistant">The AI assistant</DocLink> ·{" "}
-          <DocLink to="how-policies-work">How policies work</DocLink> ·{" "}
-          <DocLink to="audit-log">Audit log</DocLink> ·{" "}
-          <DocLink to="policy-versions-and-presets">Policy versions &amp; presets</DocLink>
-        </P>
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["experiments-and-comparison", "recovery-playbooks"]} />
       </Section>
 
-      <Provenance from="the CHECK constraints on the proposals and chat_plans tables in the introspected schema — which agent may file which artifact, the six statuses, the three provenances and the expiry — read from the replayed migrations rather than from the migration that first wrote them, because that pairing has grown from five pairs to nine" />
+      <Provenance from="the deploy workflow for which kinds of card are switched on, and the database rules of proposals for the labels and the time limit" />
     </>
   );
 }

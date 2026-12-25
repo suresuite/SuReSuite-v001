@@ -89,9 +89,9 @@ with its reason in [`scripts/data-contract/coverage.yaml`](../../../scripts/data
 | [`supply_chain_data_multi_tier`](supply_chain_data_multi_tier.md) | 3 | `etl` | 16 | One link of your supply chain with every level of the bill of materials, so with the sub-assemblies. A part that goes into two finished products has one row for each. The system builds the list from your files and builds it again after every change. |
 | [`tier2_suppliers`](tier2_suppliers.md) | 2 | `data-ingestion` | 15 | One supplier behind another: a direct supplier of your plant, the supplier it buys from, and the material that flows between them. |
 | [`tier3_suppliers`](tier3_suppliers.md) | 2 | `data-ingestion` | 15 | One supplier behind another: a tier 2 supplier, the supplier it buys from, and the material that flows between them. |
-| [`user_ai_permissions`](user_ai_permissions.md) | G | `platform` | 8 | One user's AI entitlements — which models they may reach, which one they get by default, and how the request is shaped. One row per user, or none. |
+| [`user_ai_permissions`](user_ai_permissions.md) | G | `platform` | 8 | The AI models one user may choose. One row per user, or none. The other columns are stored, but the assistant does not read them. |
 | [`user_capabilities`](user_capabilities.md) | G | `platform` | 5 | One grant or denial, for one user_id and one capability. The INNERMOST layer: an explicit per-person answer that beats every other. |
 
 ---
 
-*Generated from data contract `806ab4cb83d9`, engine `0.8.3`.*
+*Generated from data contract `98424c251d10`, engine `0.8.3`.*

@@ -193,6 +193,6 @@ When the row was first inserted. An upsert of the same key does not re-stamp it.
 
 ---
 
-*Generated from data contract `806ab4cb83d9`, engine `0.8.3`,
+*Generated from data contract `98424c251d10`, engine `0.8.3`,
 sidecar `supabase/contract/run_decision_traces.contract.yaml`, table created by `20261221000001_run_decision_traces.sql`. No wall-clock date: a generated
 page that differs from itself tomorrow cannot be drift-gated.*
