@@ -15,11 +15,11 @@ WORK=${WORK:-/tmp/suresuite-video}; CLIPS=$WORK/clips; IMG=$WORK/images; SEND=$W
 mkdir -p "$CLIPS" "$IMG" "$SEND"; cd "$ROOT"
 case "${1:-all}" in join) UCS="";; all) UCS="uc1 uc2 uc3";; deck) UCS="";; short|short2|short3|intro|platform) UCS=$1;; uc1|uc2|uc3) UCS=$1;; *) sed -n 2,12p "$0"; exit 2;; esac
 if [ "${1:-}" = join ]; then
-  # every part starts while the one before fades out (0.5 s), so that the picture never stands still or jumps
+  # every part starts while the one before fades out (0.8 s), so that the picture never stands still or jumps
   IN=(); F=""; T=0; k=0; V=0:v; A=0:a
   for n in platform introduction use-case-1-short use-case-2-short use-case-3-short; do
     IN+=(-i "$SEND/$n.mp4"); D=$(ffprobe -v error -select_streams v -show_entries stream=duration -of csv=p=0 "$SEND/$n.mp4")
-    if [ $k -gt 0 ]; then F+="[$V][$k:v]xfade=duration=0.5:offset=$(python3 -c "print(round($T-0.5,3))")[v$k];[$A][$k:a]acrossfade=d=0.5[a$k];"; V=v$k; A=a$k; T=$(python3 -c "print($T-0.5+$D)"); else T=$D; fi; k=$((k+1))
+    if [ $k -gt 0 ]; then F+="[$V][$k:v]xfade=duration=0.8:offset=$(python3 -c "print(round($T-0.8,3))")[v$k];[$A][$k:a]acrossfade=d=0.8[a$k];"; V=v$k; A=a$k; T=$(python3 -c "print($T-0.8+$D)"); else T=$D; fi; k=$((k+1))
   done
   ffmpeg -y -loglevel error "${IN[@]}" -filter_complex "${F%;}" -map "[$V]" -map "[$A]" -c:v libx264 -crf 17 -preset veryfast -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart "$SEND/SuReSuite-video.mp4"; echo "done: $SEND/SuReSuite-video.mp4"; exit 0
 fi

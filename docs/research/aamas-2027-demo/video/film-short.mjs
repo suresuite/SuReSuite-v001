@@ -15,20 +15,20 @@ const BASE = process.env.DEMO_URL ?? "http://127.0.0.1:5199", W = 1280, H = 720,
 const STEPS = [...new Set(L.map((l) => l.name))];
 
 const SETUP = ({ steps }) => {
-  const TOP = 104, BOTTOM = 92, BAND = 236, DOWN = 140, css = document.createElement("style");
+  const TOP = 104, BOTTOM = 92, BAND = 320, css = document.createElement("style");
   css.textContent = `
   html{scrollbar-width:none;overflow:hidden!important} ::-webkit-scrollbar{display:none} html,body{background:#ebebeb!important}
   #root{transform-origin:0 0} .cGone{display:none!important} .cWait{opacity:0!important;animation:none!important} .cNow{opacity:1!important;animation:none!important;transition:opacity .35s}
   #root [data-agent],#root [data-party]{transition:opacity .35s} .cDim{opacity:.22!important}
   #cHead,#cSub{font-family:Calibri,Carlito,sans-serif}
   #cHead{position:fixed;inset:0 0 auto 0;height:${TOP}px;background:#ffebf0;z-index:100010;padding:17px 104px}
-  /* the sizes of the slides: 1 pt = 1.333 px. Section 16 pt, title 24 pt bold, text 20 pt, first page 24 and 32 pt */
+  /* the sizes of the slides: 1 pt = 1.333 px. Section 16 pt, title 24 pt bold, text 20 pt, first page 24 and 32 pt, here a quarter larger */
   #cHead p{margin:0;font-size:21.3px;line-height:1.25;color:#000} #cHead h1{letter-spacing:0;margin:5px 0 0;font-size:32px;line-height:1.1;font-weight:700;color:#e30615}
   #cHead ol{position:absolute;right:104px;top:17px;margin:0;padding:0;list-style:none;display:flex;gap:20px;line-height:1.25;font-size:18.7px;color:#8c7a7e} #cHead li.on{color:#c00000;font-weight:700;border-bottom:3px solid #c00000}
   [data-state].fixed.inset-0:not([data-testid]){background:rgba(235,235,235,.8)!important}
   #cSub{position:fixed;inset:auto 0 0 0;height:${BOTTOM + 24}px;z-index:100010;display:flex;align-items:flex-end;justify-content:center;padding:0 60px 24px;text-align:center;font-size:26.7px;line-height:1.2;color:#000;background:linear-gradient(rgba(235,235,235,0),#ebebeb 26px)}
   #cNote{position:fixed;left:56px;bottom:112px;z-index:100011;padding:4px 12px;background:#fff;border:1px solid #c00000;color:#c00000;font:700 21.3px Calibri,Carlito,sans-serif;opacity:0;transition:opacity .25s} .cHide{visibility:hidden}
-  #cTitle{position:fixed;inset:0 0 auto 0;height:${BAND}px;background:#ffebf0;z-index:100012;box-sizing:border-box;padding:0 104px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;font-family:Calibri,Carlito,sans-serif;font-weight:700;color:#c00000;line-height:1.25} #cTitle p,#cTitle h2{margin:0;font:inherit;color:inherit;letter-spacing:0;font-size:32px} #cTitle h2{font-size:42.7px}
+  #cPlate{position:fixed;inset:0 0 auto 0;height:0;background:#ebebeb;z-index:100003} #cTitle{position:fixed;inset:0 0 auto 0;height:${BAND}px;background:#ffebf0;z-index:100012;box-sizing:border-box;padding:0 104px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;font-family:Calibri,Carlito,sans-serif;font-weight:700;color:#c00000;line-height:1.25} #cTitle p,#cTitle h2{margin:0;font:inherit;color:inherit;letter-spacing:0;font-size:40px} #cTitle h2{font-size:53.3px}
   #cVeil{position:fixed;inset:0;background:#ebebeb;z-index:100005;opacity:0;pointer-events:none}
   #cRing{position:fixed;z-index:100004;border:4px solid #c00000;opacity:0;pointer-events:none;transition:opacity .25s}
   #cCur{position:fixed;left:0;top:0;z-index:100006;width:30px;height:30px;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -37,13 +37,15 @@ const SETUP = ({ steps }) => {
   [data-testid=agent-card] input:focus-visible{outline:none!important;box-shadow:none!important}`;
   document.head.append(css);
   const add = (id, h = "") => { const e = document.createElement("div"); e.id = id; e.innerHTML = h; document.body.append(e); return e; };
-  const head = add("cHead", `<p></p><h1></h1><ol>${steps.map((x) => `<li>${x}</li>`).join("")}</ol>`), sub = add("cSub"), veil = add("cVeil"), ring = add("cRing"), note = add("cNote"), rip = add("cRip"), title = add("cTitle", "<p></p><h2></h2>");
+  const head = add("cHead", `<p></p><h1></h1><ol>${steps.map((x) => `<li>${x}</li>`).join("")}</ol>`), sub = add("cSub"), veil = add("cVeil"), ring = add("cRing"), note = add("cNote"), rip = add("cRip"), plate = add("cPlate"), title = add("cTitle", "<p></p><h2></h2>");
   const cur = add("cCur", '<svg viewBox="0 0 24 24"><path d="M4 2l15 11.5-6.6.9 3.7 7-2.9 1.5-3.6-7L4 21z" fill="#000" stroke="#fff" stroke-width="1.6"/></svg>');
   const root = document.getElementById("root"), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const all = (q) => [q].flat().flatMap((s) => { const f = [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length); if (!f.length) throw new Error(`not on the page: ${s}`); return f; });
   const box = (q) => { const b = all(q).map((e) => e.getBoundingClientRect()), x = Math.min(...b.map((r) => r.left)), y = Math.min(...b.map((r) => r.top)); return { x, y, w: Math.max(...b.map((r) => r.right)) - x, h: Math.max(...b.map((r) => r.bottom)) - y }; };
-  let cam = { x: 0, y: 0, k: 1 }, cx = 900, cy = 560;
+  let cam = { x: 0, y: 0, k: 1 }, home = cam, first = 0, cx = 900, cy = 560;
   const put = (c) => { cam = c; root.style.transform = `translate(${c.x}px,${c.y}px) scale(${c.k})`; };
+  /** Before a part, nothing shows above its first element. */
+  const cover = () => { plate.style.height = `${cam.y + first * cam.k - 13}px`; };
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
   const run = (ms, f) => new Promise((r) => { const t0 = performance.now(), k = (n) => { const t = ms ? Math.min(1, (n - t0) / ms) : 1; f(ease(Math.max(0, t))); t < 1 ? requestAnimationFrame(k) : r(); }; requestAnimationFrame(k); });
   window.C = {
@@ -59,9 +61,9 @@ const SETUP = ({ steps }) => {
       await run(ms, (t) => put({ k: a.k + (z.k - a.k) * t, x: a.x + (z.x - a.x) * t, y: a.y + (z.y - a.y) * t }));
     },
     /** The short break before a part: its title on the band of the first slide, the real page below, the other use cases faded. */
-    title: ({ text, focus, grow }) => { if (grow) title.style.height = `${TOP}px`; const [a, ...b] = text.split(": "); title.children[0].textContent = a; title.children[1].textContent = b.join(": "); sub.style.opacity = 0; put({ ...cam, y: cam.y + DOWN }); if (focus) document.querySelectorAll("[data-case-card]").forEach((e) => { e.style.transition = "opacity .5s"; e.classList.toggle("cDim", e.dataset.caseCard !== focus); }); },
-    grow: () => run(480, (t) => { title.style.height = `${TOP + (BAND - TOP) * t}px`; [...title.children].forEach((e) => { e.style.opacity = t; }); }),
-    begin: async () => { const y = cam.y; document.querySelectorAll("[data-case-card]").forEach((e) => e.classList.remove("cDim")); await run(550, (t) => { title.style.height = `${BAND + (TOP - BAND) * t}px`; title.style.opacity = t < 0.6 ? 1 : (1 - t) / 0.4; sub.style.opacity = t; put({ ...cam, y: y - DOWN * t }); }); title.style.display = "none"; sub.style.opacity = 1; },
+    title: ({ text, focus, grow, q }) => { if (grow) title.style.height = `${TOP}px`; const [a, ...b] = text.split(": "); title.children[0].textContent = a; title.children[1].textContent = b.join(": "); sub.style.opacity = 0; const p = box(q); if (focus) { p.y -= 38; p.h += 38; } first = (p.y - cam.y) / cam.k; const f = Math.min(0.96, (innerHeight - BAND - 40) / p.h); home = cam; put({ k: cam.k * f, x: innerWidth / 2 - (innerWidth / 2 - cam.x) * f, y: BAND + 20 - (p.y - cam.y) * f }); cover(); if (focus) document.querySelectorAll("[data-case-card]").forEach((e) => { e.style.transition = "opacity .5s"; e.classList.toggle("cDim", e.dataset.caseCard !== focus); }); },
+    grow: () => run(800, (t) => { title.style.height = `${TOP + (BAND - TOP) * t}px`; [...title.children].forEach((e) => { e.style.opacity = Math.max(0, t * 2 - 1); }); }),
+    begin: async () => { const a = cam; document.querySelectorAll("[data-case-card]").forEach((e) => e.classList.remove("cDim")); await run(850, (t) => { title.style.height = `${BAND + (TOP - BAND) * t}px`; [...title.children].forEach((e) => { e.style.opacity = Math.max(0, 1 - t * 2); }); title.style.opacity = Math.min(1, 2 - t * 2); sub.style.opacity = t; put({ k: a.k + (home.k - a.k) * t, x: a.x + (home.x - a.x) * t, y: a.y + (home.y - a.y) * t }); cover(); }); plate.remove(); title.style.display = "none"; sub.style.opacity = 1; },
     ring: (q) => { if (!q) { ring.style.opacity = 0; return; } const b = box(q), p = 6; Object.assign(ring.style, { left: `${b.x - p}px`, top: `${b.y - p}px`, width: `${b.w + 2 * p}px`, height: `${b.h + 2 * p}px`, opacity: 1 }); },
     click: async ({ q, ms = 600, only }) => { const b = box(q), x = b.x + b.w / 2, y = b.y + b.h / 2, a = cx, c = cy; cur.style.opacity = 1; await run(ms, (t) => { cx = a + (x - a) * t; cy = c + (y - c) * t; cur.style.transform = `translate(${cx - 5}px,${cy - 3}px)`; }); rip.style.left = `${x}px`; rip.style.top = `${y}px`; rip.animate([{ opacity: 1, transform: "scale(.6)" }, { opacity: 0, transform: "scale(3)" }], 450); await wait(120); if (!only) all(q)[0].click(); setTimeout(() => { cur.style.opacity = 0; }, 500); },
     /** The points beside the architecture: open one block, the others stay as black headings, faded. */
@@ -95,10 +97,10 @@ const PARTS = { all: [0, 0, 908, 829], user: [42, 6, 331, 82], assistant: [515, 
 /** The points for the reviewers, in the author's style: black headings with a red number, a grey body, long dashes, dark blue emphasis. */
 const POINTS = [
   ["Technology", ["Web platform for planners and managers", "LLM advisors, agent team, simulation engine", "Role-based access and versioned data"]],
-  ["Multi-agent techniques", ["7 planning agents, supplier and customer agents", "FIPA messages: contract net, bidding, negotiation", "Weekly planning cycle"]],
+  ["Multi-agent techniques", ["7 planning agents, supplier and customer agents", "Contract net, bidding, and negotiation", "Weekly planning cycle"]],
   ["Innovations", ["Digital shadow: test plans before acting", "Simulation check: only better LLM proposals", "Decision trace: an LLM assistant explains it"]],
-  ["Novelty and impact", ["<b>Novelty:</b> planners apply agents to their own data", "<b>Significance:</b> fill rate 76 % → 100 % (pilot case)", "<b>Impact:</b> faster response to disruptions"]],
-  ["Relevance to AAMAS", ["Agent negotiation and coordination", "LLM agents with a simulation check", "Live system: visitors try it themselves"]],
+  ["Novelty", ["Planners apply agents to their own data", "Agents act before, during, and after a disruption", "Rule-based agents and LLMs in one platform"]],
+  ["Impact", ["<b>Shorter planning cycles:</b> a new plan every week", "<b>Fewer lost sales:</b> fill rate 76 % → 100 % (pilot)", "<b>Informed decisions:</b> compare plans first"]],
 ];
 const K = 0.585;
 if (CLIP === "platform") await page.setContent(`<style>*{box-sizing:border-box} #arch{position:absolute;left:52px;top:125px;width:908px;height:829px;background:#fff;box-shadow:0 0 0 18px #fff;transform:scale(${K});transform-origin:0 0} #arch img{width:908px;height:829px;display:block} #arch i{position:absolute}
@@ -128,7 +130,7 @@ const go = async (u, ready, prepare) => { await C("veil", true); await C("go", u
 if (CLIP === "platform") await C("ring", null);
 else if (CLIP === "intro") await C("look", { q: "[data-section=network]", max: 0.98, ms: 0 });
 else await C("look", { q: ["[data-case-card=prepare-react]", "[data-case-card=plan]"], max: 0.98, ms: 0 });
-await C("words", voice.head, L[0].title, "", L[0].name); await C("title", { text: voice.head, grow: CLIP !== "platform", focus: { uc1: "prepare-react", uc2: "sense", uc3: "plan" }[CLIP] }); await page.waitForTimeout(500);
+await C("words", voice.head, L[0].title, "", L[0].name); await C("title", { text: voice.head, grow: CLIP !== "platform", q: { platform: ["#arch", "#points"], intro: "[data-section=network]" }[CLIP] ?? ["[data-case-card=prepare-react]", "[data-case-card=plan]"], focus: { uc1: "prepare-react", uc2: "sense", uc3: "plan" }[CLIP] }); await page.waitForTimeout(500);
 
 const dir = join(out, "frames"); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
 const frames = [], cdp = await ctx.newCDPSession(page);
@@ -155,13 +157,15 @@ const node = (id) => `[data-testid=network] [data-node="${id}"]`;
 /** The points on the right. The voice says the main ones; each appears while its part of the picture has a red frame. */
 const point = (i, p, k, n, ...see) => part(i, p).then(async () => { await C("point", k, n); await C("ring", see.map((x) => `[data-a=${x}]`)); });
 const PLATFORM = [
-  async (i) => { await C("open", 0); await point(i, 0.35, 0, 0, "user"); },
-  async (i) => { await point(i, 0.18, 0, 1, "propose"); await part(i, 0.42); await C("ring", ["[data-a=agents]"]); await part(i, 0.62); await C("ring", ["[data-a=engine]"]); await point(i, 0.82, 0, 2, "access"); },
-  async (i) => { await C("open", 1); await point(i, 0.12, 1, 0, "agents"); await part(i, 0.36); await C("ring", ["[data-a=chain]"]); await point(i, 0.6, 1, 1, "fipa"); await point(i, 0.82, 1, 2, "week"); },
+  async (i) => { await point(i, 0.3, 0, 0, "user"); },
+  async (i) => { await point(i, 0.15, 0, 1, "propose"); await part(i, 0.42); await C("ring", ["[data-a=agents]"]); await part(i, 0.7); await C("ring", ["[data-a=engine]"]); await point(i, 0.88, 0, 2, "access"); },
+  async (i) => { await C("open", 1); await point(i, 0.15, 1, 0, "agents"); await part(i, 0.5); await C("ring", ["[data-a=suppliers]"]); await part(i, 0.72); await C("ring", ["[data-a=customers]"]); await point(i, 0.88, 1, 1, "team"); },
+  async (i) => { await point(i, 0.35, 1, 2, "week"); },
   async (i) => { await C("open", 2); await point(i, 0.25, 2, 0, "engine"); },
-  async (i) => { await point(i, 0.1, 2, 1, "propose"); await part(i, 0.4); await C("ring", ["[data-a=check]"]); await point(i, 0.78, 2, 2, "assistant"); },
-  async (i) => { await C("open", 3); await point(i, 0.12, 3, 0, "user"); await part(i, 0.45); await C("point", 3, 1); await part(i, 0.72); await C("point", 3, 2); },
-  async (i) => { await C("open", 4); await point(i, 0.25, 4, 0, "team"); await point(i, 0.55, 4, 1, "advisors"); await point(i, 0.85, 4, 2, "user", "assistant"); },
+  async (i) => { await point(i, 0.05, 2, 1, "propose"); await part(i, 0.45); await C("ring", ["[data-a=check]"]); await point(i, 0.88, 2, 2, "assistant"); },
+  async (i) => { await C("open", 3); await point(i, 0.2, 3, 0, "user"); await point(i, 0.65, 3, 1, "agents"); await point(i, 0.88, 3, 2, "advisors"); },
+  async (i) => { await C("open", 4); await point(i, 0.3, 4, 0, "week"); await point(i, 0.72, 4, 1, "customers"); },
+  async (i) => { await point(i, 0.2, 4, 2, "user"); },
 ];
 const INTRO = [
   async (i) => { await part(i, 0.6); await C("ring", "[data-testid=network] [data-node=PLANT]"); },
@@ -216,7 +220,7 @@ const UC3 = [
 ];
 const SCREEN = { platform: PLATFORM, intro: INTRO, uc1: UC1, uc2: UC2, uc3: UC3 }[CLIP];
 if (L.length !== SCREEN.length) throw new Error(`the script has ${L.length} lines, the screens need ${SCREEN.length}`);
-await at(L[0].start - 0.7); await C("begin");
+await at(voice.begin - 0.1); await C("begin");
 for (const [i, l] of L.entries()) {
   const next = i && L[i - 1].step !== l.step; await at(l.start - (next ? 0.3 : 0.1));
   await C("words", voice.head, l.title, l.text, l.name); await SCREEN[i](i); const late = Date.now() / 1000 - t0 - l.end; if (late > 0.25) console.log(`line ${i + 1}: the screen is ${late.toFixed(1)} s late`); await at(l.end);

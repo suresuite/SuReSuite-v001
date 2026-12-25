@@ -2,9 +2,10 @@
      The same rules as in short-uc1.md: one sentence per line, keep the number of lines, "(slow)" for a slower line. -->
 
 # SuReSuite: The demo supply chain
+> Now let us look at our demo supply chain.
 
 ## Supply chain | One plant, eleven suppliers, two customers.
-This is our demo supply chain: a fictional manufacturer of control units.
+It is a fictional manufacturer of control units.
 Eleven suppliers deliver ten materials to one plant.
 The plant serves two customers, one of them a key customer.
 If one material is missing, the plant cannot produce.

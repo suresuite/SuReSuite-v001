@@ -2,9 +2,10 @@
      The same rules as in short-uc1.md: one sentence per line, keep the number of lines, "(slow)" for a slower line. -->
 
 # Use case 2: Disruption signal
+> Now let us move to use case 2.
 
 ## Signal | A tier-2 supplier reports a problem.
-Use case 2: a disruption signal.
+In this use case, we act on an early disruption signal.
 In week 22, a tier-2 supplier reports a problem.
 Will it reach the plant?
 

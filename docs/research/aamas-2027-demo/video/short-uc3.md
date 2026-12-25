@@ -2,9 +2,10 @@
      The same rules as in short-uc1.md: one sentence per line, keep the number of lines, "(slow)" for a slower line. -->
 
 # Use case 3: Business as usual
+> Finally, let us move to use case 3.
 
 ## Scenario | No supplier is disrupted, but demand rises.
-Use case 3: business as usual.
+In this use case, we plan under business as usual.
 No supplier is disrupted, but a key customer orders 80 percent more.
 The user sets how often the agents plan, and how far they look ahead. (slow)
 
