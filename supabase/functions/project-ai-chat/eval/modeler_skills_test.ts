@@ -206,7 +206,7 @@ Deno.test("M2: every arm finished ⇒ ranked by PAIRED deltas; the cheapest arm 
     assertStringIncludes(turn.reply, "+0.04");
     // Phase D (section 30.6): the answer's ONE part is the Decision Brief; the
     // per-arm table it used to ship as a part is the brief's evidence layer.
-    assertEquals(turn.parts.map((x) => x.kind), ["brief"]);
+    assertEquals(turn.parts.map((x) => x.kind), ["brief", "short"]);
     const brief = turn.parts[0].data as DecisionBriefData;
     assertEquals(brief.outcome, "recommend");
     const table = brief.details[0];

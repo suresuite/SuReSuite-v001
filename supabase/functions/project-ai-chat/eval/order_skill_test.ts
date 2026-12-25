@@ -1,4 +1,4 @@
-// "Why did procurement order from Orrin?" (ai-agents.md section 37), over the
+// "Why did procurement order from Orrin?" (ai-agents.md section 38), over the
 // recorded run docs/research/control-tower-trace.json, and the four questions
 // of the demo as one thread. Deterministic: no model is called, and every
 // number asserted is in the record.

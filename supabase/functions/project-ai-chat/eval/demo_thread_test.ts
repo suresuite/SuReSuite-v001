@@ -1,4 +1,4 @@
-// The four questions of the demo in ONE thread (ai-agents.md section 37), over
+// The four questions of the demo in ONE thread (ai-agents.md section 38), over
 // the runs the real engine made of a local copy of the demo project.
 
 import { assert, assertEquals, assertStringIncludes } from "./harness/asserts.ts";
@@ -28,6 +28,8 @@ Deno.test("each answer names its run, and question 3 reads the run of question 2
 
 Deno.test("under each answer the next question is a button, and its skill claims it", () => {
   const sent = (n: number) => data(n).next_steps.filter((s) => s.kind === "send").map((s) => String(s.message));
+  const face = (answer(2).parts as Array<{ kind: string; data: Data & { actions?: BriefAction[] } }>).find((p) => p.kind === "short")?.data.actions ?? [];
+  assert(face.some((a) => a.message === "Why did procurement order from Orrin Semiconductor?"), "the short answer 2 hides the next question");
   const next: Array<[number, string, string]> = [
     [1, "What if Kestrel Microsystems is disrupted for 16 weeks from week 30, and what should we do?", "decide"],
     [2, "Why did procurement order from Orrin Semiconductor?", "order"],

@@ -1,4 +1,4 @@
-// "Why did procurement order from Orrin?" (ai-agents.md section 37). The
+// "Why did procurement order from Orrin?" (ai-agents.md section 38). The
 // answer is in the messages the planning agents recorded: this skill finds
 // the run the conversation is about, reads the week of the order and gives
 // the reason in at most four steps, each with its week and message refs.

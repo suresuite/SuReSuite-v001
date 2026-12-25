@@ -1,4 +1,4 @@
-// The four questions of the demo as one thread (ai-agents.md section 37).
+// The four questions of the demo as one thread (ai-agents.md section 38).
 //
 // The project is a LOCAL COPY of the demo project: its data
 // (scripts/control_tower_project/dataset.json) and the runs the real engine

@@ -1,6 +1,7 @@
 import type { ChatPart } from "@/hooks/useProjectChat";
 import { isDecisionBrief, type DecisionBriefData } from "../../../../supabase/functions/_shared/decisionBrief";
 import { isAnswerCard, type AnswerCardData } from "../../../../supabase/functions/_shared/answerCard";
+import { isShortAnswer, type ShortAnswerData } from "../../../../supabase/functions/_shared/shortAnswer";
 import { isFinishedPlanPart } from "./processSummary";
 
 /**
@@ -37,6 +38,20 @@ export function answerOfMessage(message: { parts?: ChatPart[] | null }): AnswerC
   }
   return null;
 }
+
+/** The short form of a message's answer (section 37), or null: the full
+ * answer then shows as it always has. */
+export function shortOfMessage(message: { parts?: ChatPart[] | null }): ShortAnswerData | null {
+  for (const part of message.parts ?? []) {
+    if (part.kind === "short" && isShortAnswer(part.data)) return part.data;
+  }
+  return null;
+}
+
+/** The parts of a short answer that stay on its face: what waits for the
+ * user, and a plan's line. Every other part is one of its details. */
+export const staysOnFace = (part: ChatPart): boolean =>
+  !["table", "kpi", "bullets", "evidence", "text", "brief", "answer", "short"].includes(part.kind);
 
 const planIdOf = (part: ChatPart): string | null => {
   const id = (part.data as { plan_id?: unknown } | null | undefined)?.plan_id;

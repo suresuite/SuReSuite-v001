@@ -34,6 +34,7 @@ import type { PlanPartData } from "@/components/chat/PlanCard";
 import { CONNECTED_PARTS, type LiveParts } from "@/components/chat/parts/liveParts";
 import { isFinishedPlanPart } from "@/components/chat/parts/processSummary";
 import { DecisionBrief } from "@/components/chat/parts/DecisionBrief";
+import { ShortAnswer } from "@/components/chat/parts/ShortAnswer";
 import { AnswerCard } from "@/components/chat/parts/AnswerCard";
 import {
   NO_FOLDED_PLANS,
@@ -41,6 +42,8 @@ import {
   briefOfMessage,
   isPlanFoldedElsewhere,
   plansFoldedIntoBriefs,
+  shortOfMessage,
+  staysOnFace,
 } from "@/components/chat/parts/briefOfMessage";
 import { cn } from "@/lib/utils";
 
@@ -148,6 +151,7 @@ export function AnswerBlock({
   onSend,
   liveParts = CONNECTED_PARTS,
   foldedPlanIds = NO_FOLDED_PLANS,
+  latest = true,
 }: {
   msg: ChatMessage;
   intelId: string;
@@ -166,6 +170,8 @@ export function AnswerBlock({
   /** §30.6: the plans the THREAD's briefs have folded in. A finished plan is
    *  drawn once, inside the brief that answers it. */
   foldedPlanIds?: ReadonlySet<string>;
+  /** Is this the newest message? Only that one takes a reply (section 37). */
+  latest?: boolean;
 }) {
   const citations = citationsOf(msg);
   // §30.6: a valid Decision Brief IS the answer and renders in place of the
@@ -187,53 +193,66 @@ export function AnswerBlock({
     ) : undefined;
   const readItems = citations.slice(0, 6).map((c) => ({ label: c.label ?? c.ref ?? c.kind ?? "source" }));
 
+  const parts = (msg.parts ?? []).filter(
+    (p) => p.kind !== "evidence" && !foldedPlans.includes(p) && !isPlanFoldedElsewhere(p, foldedPlanIds),
+  );
+  const drawPart = (part: (typeof parts)[number], i: number, quiet = false) => {
+    // The phone opens a proposal on its own screen: in the turn, the
+    // card is one row that leads there.
+    if (part.kind === "proposal") {
+      const id = (part.data as { proposal_id?: string } | null)?.proposal_id;
+      return id ? (
+        <button
+          key={i}
+          type="button"
+          data-proposal-row=""
+          onClick={() => onOpenProposal(id)}
+          className={cn(
+            "flex w-full min-h-11 items-center justify-between rounded-[4px] border border-[#d4d4d4] px-3 text-[13px] font-medium text-[#171717]",
+            quiet && "mt-3",
+          )}
+        >
+          See the proposal
+          <span aria-hidden className="text-[#6b6b6b]">›</span>
+        </button>
+      ) : null;
+    }
+    // §21.2: the plan is a live row — one line, current.
+    return part.kind === "plan" ? (
+      <React.Fragment key={i}>{liveParts.plan(part.data as PlanPartData, undefined, { quiet })}</React.Fragment>
+    ) : (
+      <MessagePart key={i} part={part} />
+    );
+  };
+  // Section 37: the short form, with the full answer a press away.
+  const short = shortOfMessage(msg);
+  const face = parts.filter(staysOnFace);
+  const rest = parts.filter((p) => !staysOnFace(p));
+  const full = brief ? (
+    <DecisionBrief brief={brief} onSend={onSend} toolActivity={cardActivity} />
+  ) : answer ? (
+    <AnswerCard card={answer} onSend={onSend} toolActivity={cardActivity} />
+  ) : (
+    <AnswerProse text={msg.content} onOpenSources={onOpenSources} />
+  );
+
   const other = SC_INTEL.find((a) => a.id !== intelId) ?? SC_INTEL[0];
 
   return (
     <div className="flex flex-shrink-0 flex-col gap-3">
-      {brief ? (
-        <DecisionBrief brief={brief} onSend={onSend} toolActivity={cardActivity} />
-      ) : answer ? (
-        <AnswerCard card={answer} onSend={onSend} toolActivity={cardActivity} />
+      {short ? (
+        <ShortAnswer short={short} onSend={onSend} latest={latest} card={face.length > 0 ? face.map((p, i) => drawPart(p, i, true)) : undefined}>
+          {full}
+          {rest.map((p, i) => drawPart(p, i))}
+        </ShortAnswer>
       ) : (
-        <AnswerProse text={msg.content} onOpenSources={onOpenSources} />
+        full
       )}
 
       {/* other parts (kpi/table/bullets/plan/proposal), in the order the
           server wrote them — the same order the page draws them in, so the
           card's row comes first and the process line sits under it. */}
-      {(msg.parts ?? [])
-        .filter(
-          (p) =>
-            p.kind !== "evidence" &&
-            !foldedPlans.includes(p) &&
-            !isPlanFoldedElsewhere(p, foldedPlanIds),
-        )
-        .map((part, i) => {
-          // The phone opens a proposal on its own screen: in the turn, the
-          // card is one row that leads there.
-          if (part.kind === "proposal") {
-            const id = (part.data as { proposal_id?: string } | null)?.proposal_id;
-            return id ? (
-              <button
-                key={i}
-                type="button"
-                data-proposal-row=""
-                onClick={() => onOpenProposal(id)}
-                className="flex w-full min-h-11 items-center justify-between rounded-[4px] border border-[#d4d4d4] px-3 text-[13px] font-medium text-[#171717]"
-              >
-                See the proposal
-                <span aria-hidden className="text-[#6b6b6b]">›</span>
-              </button>
-            ) : null;
-          }
-          // §21.2: the plan is a live row — one line, current.
-          return part.kind === "plan" ? (
-            <React.Fragment key={i}>{liveParts.plan(part.data as PlanPartData)}</React.Fragment>
-          ) : (
-            <MessagePart key={i} part={part} />
-          );
-        })}
+      {!short && parts.map((p, i) => drawPart(p, i))}
 
       <ReadStrip items={readItems} className="mt-0" />
 
@@ -423,6 +442,7 @@ export function ThreadView({
                 onSend={onSend}
                 liveParts={liveParts}
                 foldedPlanIds={foldedPlanIds}
+                latest={m === messages[messages.length - 1] && !loading && !error}
                 onHandOff={() => onHandOff(SC_INTEL.find((a) => a.id !== intelId)?.id ?? SC_INTEL[0].id)}
               />
             </React.Fragment>

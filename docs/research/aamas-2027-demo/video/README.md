@@ -20,8 +20,8 @@ preview of the whole video. They are not in the repository.
 | The 50-second clip with a voice: text, title, subtitle | `short-uc1.md` | `make_video.sh short` |
 | Its screens: which part of the real UI, where the camera looks, what is clicked | `film-short.mjs` | `make_video.sh short` |
 | Its voice | `VOICE=am_michael make_video.sh short` | – |
-| The Project Intelligence clip (30 to 40 seconds): the spoken text, also shown on the left | `pi.md` | `make_video.sh pi` |
-| Its screens, and the three questions on the left | `film-pi.mjs` | `make_video.sh pi` |
+| The Project Intelligence clip (30 to 40 seconds): the spoken text | `pi.md` | `make_video.sh pi` |
+| Its screens | `film-pi.mjs` | `make_video.sh pi` |
 | The four questions in one thread | [see below](#four-questions-in-one-thread) | – |
 | Look of a slide | `make_deck.cjs` | `make_video.sh deck` |
 | Speed of the waiting time in the live run | `SPEED=25 make_video.sh uc3` | – |
@@ -50,10 +50,11 @@ Plan about 2.4 spoken words a second.
   further gain. Say that a proposal is used only if it is better. Do not say that AI beats the rule-based agents.
 - **Words** come from `../vocabulary.md`: "disrupted", "business as usual", "alternative supplier".
 - **Project Intelligence.** The presenter can record it on the live project with Replay. `make_video.sh pi` needs no sign-in: it films the
-  same Replay over `pi/thread.json`. The chat's own server code wrote these answers on 25 December 2026 (no AI model was called), from
+  platform's own chat over `pi/thread.json`, one question and its answer at a time. The chat's own server code wrote these answers on 25 December 2026 (no AI model was called), from
   runs of the real engine (0.8.3) on a local copy of the demo project. That copy has no Validated Model, so the screen says "Exploratory".
   Never edit an answer in this file.
-  `pi/messages.json` holds the agents' real messages of weeks 28 to 36 of the same one-replication run, for the first seconds. `pi/card.json` is the card's row; the film shows it as proposed, then as applied.
+  `pi/card.json` is the card's row; the film shows it as proposed, and as applied once Approve is pressed. "What did the agents do?" and
+  "Why did they refuse more?" are answered from one separate single run, because only that keeps the agents' messages.
 
 ## Four questions in one thread
 
@@ -64,8 +65,7 @@ procurement order from Orrin, where to invest. Never edit an answer in it. Start
 node node_modules/vite/bin/vite.js -c docs/research/aamas-2027-demo/video/pi/vite.config.ts --port 5199
 ```
 
-Open `http://localhost:5199/docs/research/aamas-2027-demo/video/pi/index.html`. With `?thread=film` it plays the three questions
-of the clip above; `film-pi.mjs` uses that one.
+Open `http://localhost:5199/docs/research/aamas-2027-demo/video/pi/four/index.html`. The clip above uses its own page and its own thread.
 
 To make it again (about 20 seconds):
 

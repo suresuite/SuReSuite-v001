@@ -19,7 +19,10 @@ import { ProcessLine } from "./ProcessLine";
 export interface LiveParts {
   /** `toolActivity`: the turn's tool-activity row, drawn inside the line's
    *  opened list rather than as a row of its own (ProcessLine). */
-  plan: (data: PlanPartData, toolActivity?: ReactNode) => ReactNode;
+  plan: (data: PlanPartData, toolActivity?: ReactNode, opts?: {
+    /** Draw nothing while the plan waits for the approval card beside it. */
+    quiet?: boolean;
+  }) => ReactNode;
   proposal: (
     proposalId: string | null | undefined,
     opts: { skin?: boolean; onSuggestUtterance?: (utterance: string) => void },
@@ -28,7 +31,7 @@ export interface LiveParts {
 
 /** The app's renderers: each reads its row and keeps it current. */
 export const CONNECTED_PARTS: LiveParts = {
-  plan: (data, toolActivity) => <PlanCard data={data} toolActivity={toolActivity} />,
+  plan: (data, toolActivity, opts) => <PlanCard data={data} toolActivity={toolActivity} quiet={opts?.quiet} />,
   proposal: (proposalId, opts) => <ProposalCard proposalId={proposalId} {...opts} />,
 };
 
@@ -39,6 +42,6 @@ export const CONNECTED_PARTS: LiveParts = {
  * stands now, read only: no Approve, no Reject, no "viewed" event.
  */
 export const REPLAY_PARTS: LiveParts = {
-  plan: (data, toolActivity) => <ProcessLine plan={data} now={0} toolActivity={toolActivity} />,
+  plan: (data, toolActivity, opts) => <ProcessLine plan={data} now={0} toolActivity={toolActivity} quiet={opts?.quiet} />,
   proposal: (proposalId, { skin }) => <ProposalCard proposalId={proposalId} skin={skin} readOnly />,
 };

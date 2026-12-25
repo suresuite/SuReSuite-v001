@@ -585,6 +585,37 @@
       }
      ]
     }
+   },
+   {
+    "kind": "short",
+    "data": {
+     "version": 1,
+     "text": "Use \"Activate Backup Supplier\".",
+     "bars": {
+      "title": "Demand delivered",
+      "rows": [
+       {
+        "label": "No response",
+        "text": "80%",
+        "fill": 0.7998096666666669
+       },
+       {
+        "label": "With Activate Backup Supplier",
+        "text": "90%",
+        "fill": 0.9033096666666665
+       }
+      ]
+     },
+     "note": "Follows Validated Model \"Demo project, local copy\"",
+     "actions": [
+      {
+       "id": "order",
+       "label": "Why order from Orrin Semiconductor?",
+       "kind": "send",
+       "message": "Why did procurement order from Orrin Semiconductor?"
+      }
+     ]
+    }
    }
   ]
  },

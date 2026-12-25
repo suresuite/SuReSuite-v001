@@ -1,27 +1,24 @@
 <!-- The Project Intelligence clip (30 to 40 seconds). Edit the text, then run: make_video.sh pi
-     A line is spoken and stands large on the left. Keep twelve lines: the screen changes with each line.
-     "(slow)" at the end of a line gives it more time, "(pause 1.5)" adds silence after it. The three questions on the left are in film-pi.mjs. -->
+     Keep eleven lines: the screen changes with each line (film-pi.mjs says how). The questions on the screen are in pi/thread.json.
+     "(slow)" at the end of a line gives it more time, "(pause 1.5)" adds silence after it. -->
 
 # Project Intelligence
 
-## Before | Before
-Planning agents exchange hundreds of messages.
-Who can follow that?
-
 ## Question 1 | Question 1
-Now, anyone can just ask.
-What if a supplier is disrupted, and what should we do?
-You approve one simulation study.
-Without a response, the fill rate falls to 80 percent. (slow)
-With the planning agents, it stays at 100 percent. (slow)
+Kestrel is disrupted. What should we do?
+There is no validated model yet, so we take a rough look. (pause 0.6)
+The chat offers to simulate three options. (slow)
+You approve. (pause 1)
+With no response, we deliver 80 percent of the demand. (slow)
+With the planning agents, 100 percent. (slow)
 
 ## Question 2 | Question 2
-What did the agents do? (pause 1.4)
+What did the agents do?
 They saw the disruption, asked another supplier, and approved the cost. (slow)
 
 ## Question 3 | Question 3
-And why did they refuse more? (pause 1.9)
-It was over budget. (slow) (pause 1)
+And why did they refuse more?
+It was over budget. (slow) (pause 0.6)
 
 ## End | End
-Ask in plain words, and see the reason.
+Just ask, in plain words.

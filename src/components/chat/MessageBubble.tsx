@@ -18,7 +18,8 @@ import { ModeNotice, type ModeNoticeData } from "./ModeNotice";
 import { EvidenceList } from "./EvidenceList";
 import { DecisionBrief } from "./parts/DecisionBrief";
 import { AnswerCard } from "./parts/AnswerCard";
-import { NO_FOLDED_PLANS, answerOfMessage, briefOfMessage, isPlanFoldedElsewhere } from "./parts/briefOfMessage";
+import { NO_FOLDED_PLANS, answerOfMessage, briefOfMessage, isPlanFoldedElsewhere, shortOfMessage, staysOnFace } from "./parts/briefOfMessage";
+import { ShortAnswer } from "./parts/ShortAnswer";
 import { isFinishedPlanPart } from "./parts/processSummary";
 
 /**
@@ -88,6 +89,8 @@ interface MessageBubbleProps {
    * (plansFoldedIntoBriefs). A finished plan is drawn once, inside the brief
    * that answers it, so the turn that filed it no longer shows its line. */
   foldedPlanIds?: ReadonlySet<string>;
+  /** Is this the newest message? Only that one takes a reply (section 37). */
+  latest?: boolean;
 }
 
 export function MessageBubble({
@@ -96,6 +99,7 @@ export function MessageBubble({
   onSend,
   liveParts = CONNECTED_PARTS,
   foldedPlanIds = NO_FOLDED_PLANS,
+  latest = true,
 }: MessageBubbleProps) {
   const isUser = message.role === "user";
 
@@ -143,13 +147,15 @@ export function MessageBubble({
   // the same way: in place of the prose, with the activity row inside it.
   const answer = answerOfMessage(message);
   const card = Boolean(brief || answer);
+  // Section 37: the short form, with the full answer a press away.
+  const short = shortOfMessage(message);
   const hasToolCalls = Boolean(message.toolCalls && message.toolCalls.length > 0);
   // §30.6: when the brief arrives, its finished plan folds into the brief's
   // method layer. A plan still waiting keeps its own line below.
   const foldedPlans = card ? (message.parts ?? []).filter(isFinishedPlanPart) : [];
   // §30.6: the process line replaces the activity row. A turn whose plan line
   // is drawn here carries its tool activity inside that line's opened list.
-  const linePlan = card
+  const linePlan = card || short
     ? undefined
     : (message.parts ?? []).find((p) => p.kind === "plan" && !isPlanFoldedElsewhere(p, foldedPlanIds));
   const cardActivity =
@@ -162,84 +168,102 @@ export function MessageBubble({
       </>
     ) : undefined;
 
+  const drawPart = (p: NonNullable<ChatMessage["parts"]>[number], i: number, quiet = false) => {
+    const divider = i === firstProposalIdx && !quiet
+      ? <AgentTurnDivider artifactType={(p.data as { artifact_type?: string })?.artifact_type} />
+      : null;
+    if (p.kind === "table") return <DataTable key={i} data={p.data} sourceTool={sourceNotes[i]} />;
+    if (p.kind === "kpi") return <KpiCards key={i} data={p.data} sourceTool={sourceNotes[i]} />;
+    if (p.kind === "bullets") return <BulletList key={i} data={p.data} sourceTool={sourceNotes[i]} />;
+    if (p.kind === "proposal") {
+      return (
+        <div key={i}>
+          {divider}
+          {liveParts.proposal((p.data as { proposal_id?: string })?.proposal_id, { onSuggestUtterance })}
+        </div>
+      );
+    }
+    // M2 (ai-agents.md §14.4): the server-emitted memory chip offer —
+    // nothing is stored until the user clicks Save. memory_saved parts
+    // need no card: the reply text already carries the confirmation.
+    if (p.kind === "memory_offer") {
+      return <MemoryChip key={i} offer={p.data as MemoryOfferData} />;
+    }
+    // §15: the Ask-mode refusal — rendered in the §17.2 errors-and-
+    // refusals treatment with the one-click "Switch to Review" remedy.
+    if (p.kind === "mode_notice") {
+      return <ModeNotice key={i} data={p.data as ModeNoticeData} />;
+    }
+    // H1 (§22.2): the verified reply's source list — the "grounded —
+    // N sources" chip; verifier fallbacks take the error treatment.
+    if (p.kind === "evidence") {
+      return <EvidenceList key={i} data={p.data} />;
+    }
+    // H3 (§21.2), §30.6: the live plan as one line — the part carries a
+    // snapshot; the card subscribes to the chat_plans row.
+    if (p.kind === "plan") {
+      return foldedPlans.includes(p) || isPlanFoldedElsewhere(p, foldedPlanIds) ? null : (
+        <Fragment key={i}>
+          {liveParts.plan(
+            p.data as PlanPartData,
+            p === linePlan && hasToolCalls ? <ActivityGroup calls={message.toolCalls ?? []} /> : undefined,
+            { quiet },
+          )}
+        </Fragment>
+      );
+    }
+    return null;
+  };
+  /** The answer in full: all of the turn when it has no short form. */
+  const full = (keep: (p: NonNullable<ChatMessage["parts"]>[number]) => boolean) => (
+    <>
+      {brief && <DecisionBrief brief={brief} onSend={onSend} toolActivity={cardActivity} />}
+      {answer && <AnswerCard card={answer} onSend={onSend} toolActivity={cardActivity} />}
+      {!card && anchors.length > 0 && (
+        <nav
+          aria-label="Sections in this reply"
+          className="sticky top-0 z-10 mb-1.5 flex flex-wrap gap-1 rounded-md border border-border bg-background/95 px-2 py-1 backdrop-blur"
+        >
+          {anchors.map((h, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() =>
+                document
+                  .getElementById(`${message.id}-${slugify(h)}`)
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+              className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            >
+              {h}
+            </button>
+          ))}
+        </nav>
+      )}
+      {!card && (
+        <div className="prose prose-sm max-w-none dark:prose-invert prose-p:my-1.5 prose-ul:my-1.5 prose-li:my-0.5 prose-headings:mt-3 prose-headings:mb-1.5 prose-pre:bg-surface-elevated prose-pre:border prose-pre:border-border prose-code:before:content-none prose-code:after:content-none prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:text-[12.5px] prose-code:font-mono">
+          <ReactMarkdown components={mdComponents}>{message.content || "_(no response)_"}</ReactMarkdown>
+        </div>
+      )}
+      {message.parts?.map((p, i) => (keep(p) ? drawPart(p, i) : null))}
+      {!card && !linePlan && message.toolCalls && message.toolCalls.length > 0 && (
+        <ActivityGroup calls={message.toolCalls} />
+      )}
+    </>
+  );
+  const face = message.parts?.some(staysOnFace)
+    ? message.parts.map((p, i) => (staysOnFace(p) ? drawPart(p, i, true) : null))
+    : undefined;
+
   return (
     <div className="flex justify-start">
       <div className="w-full max-w-full text-[14px] leading-relaxed text-foreground">
-        {brief && <DecisionBrief brief={brief} onSend={onSend} toolActivity={cardActivity} />}
-        {answer && <AnswerCard card={answer} onSend={onSend} toolActivity={cardActivity} />}
-        {!card && anchors.length > 0 && (
-          <nav
-            aria-label="Sections in this reply"
-            className="sticky top-0 z-10 mb-1.5 flex flex-wrap gap-1 rounded-md border border-border bg-background/95 px-2 py-1 backdrop-blur"
-          >
-            {anchors.map((h, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() =>
-                  document
-                    .getElementById(`${message.id}-${slugify(h)}`)
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                }
-                className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground transition hover:bg-muted hover:text-foreground"
-              >
-                {h}
-              </button>
-            ))}
-          </nav>
-        )}
-        {!card && (
-          <div className="prose prose-sm max-w-none dark:prose-invert prose-p:my-1.5 prose-ul:my-1.5 prose-li:my-0.5 prose-headings:mt-3 prose-headings:mb-1.5 prose-pre:bg-surface-elevated prose-pre:border prose-pre:border-border prose-code:before:content-none prose-code:after:content-none prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:text-[12.5px] prose-code:font-mono">
-            <ReactMarkdown components={mdComponents}>{message.content || "_(no response)_"}</ReactMarkdown>
-          </div>
-        )}
-        {message.parts?.map((p, i) => {
-          const divider = i === firstProposalIdx
-            ? <AgentTurnDivider artifactType={(p.data as { artifact_type?: string })?.artifact_type} />
-            : null;
-          if (p.kind === "table") return <DataTable key={i} data={p.data} sourceTool={sourceNotes[i]} />;
-          if (p.kind === "kpi") return <KpiCards key={i} data={p.data} sourceTool={sourceNotes[i]} />;
-          if (p.kind === "bullets") return <BulletList key={i} data={p.data} sourceTool={sourceNotes[i]} />;
-          if (p.kind === "proposal") {
-            return (
-              <div key={i}>
-                {divider}
-                {liveParts.proposal((p.data as { proposal_id?: string })?.proposal_id, { onSuggestUtterance })}
-              </div>
-            );
-          }
-          // M2 (ai-agents.md §14.4): the server-emitted memory chip offer —
-          // nothing is stored until the user clicks Save. memory_saved parts
-          // need no card: the reply text already carries the confirmation.
-          if (p.kind === "memory_offer") {
-            return <MemoryChip key={i} offer={p.data as MemoryOfferData} />;
-          }
-          // §15: the Ask-mode refusal — rendered in the §17.2 errors-and-
-          // refusals treatment with the one-click "Switch to Review" remedy.
-          if (p.kind === "mode_notice") {
-            return <ModeNotice key={i} data={p.data as ModeNoticeData} />;
-          }
-          // H1 (§22.2): the verified reply's source list — the "grounded —
-          // N sources" chip; verifier fallbacks take the error treatment.
-          if (p.kind === "evidence") {
-            return <EvidenceList key={i} data={p.data} />;
-          }
-          // H3 (§21.2), §30.6: the live plan as one line — the part carries a
-          // snapshot; the card subscribes to the chat_plans row.
-          if (p.kind === "plan") {
-            return foldedPlans.includes(p) || isPlanFoldedElsewhere(p, foldedPlanIds) ? null : (
-              <Fragment key={i}>
-                {liveParts.plan(
-                  p.data as PlanPartData,
-                  p === linePlan && hasToolCalls ? <ActivityGroup calls={message.toolCalls ?? []} /> : undefined,
-                )}
-              </Fragment>
-            );
-          }
-          return null;
-        })}
-        {!card && !linePlan && message.toolCalls && message.toolCalls.length > 0 && (
-          <ActivityGroup calls={message.toolCalls} />
+        {short ? (
+          <ShortAnswer short={short} onSend={onSend} latest={latest} card={face}>
+            {full((p) => !staysOnFace(p))}
+          </ShortAnswer>
+        ) : (
+          full(() => true)
         )}
       </div>
     </div>
