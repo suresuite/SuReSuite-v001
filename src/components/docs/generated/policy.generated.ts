@@ -2042,7 +2042,7 @@ export type AnalysisKind = {
 export const ANALYSIS_KINDS: AnalysisKind[] = [
   {
     "kind": "combine_etl",
-    "computedBy": "combine-project (migrated in WP 4.3, as §11 names it)",
+    "computedBy": "combine-project",
     "codeVersion": "combine_etl@wp43.1",
     "entityType": "project",
     "note": "REGISTERED BUT NEVER SKIPPED. `combine_etl`'s output is rows in `supply_chain_data`, not entries in `analysis_results`, so \"already computed\" means \"those rows are still there\" — which the store cannot see, and a row deleted by hand would make a hit skip an ETL the project needs. WP 4.3 records the run for its identity; WP 4.4 owns staleness and is the package that may turn a hit into a skip.",
@@ -2050,22 +2050,28 @@ export const ANALYSIS_KINDS: AnalysisKind[] = [
   },
   {
     "kind": "critical_nodes",
-    "computedBy": "predict-critical-nodes (migrated in WP 4.3)",
-    "codeVersion": "critical_nodes@wp43.1",
-    "entityType": "supply_chain_row",
-    "note": "NO `topology_digest`, and the absence is a statement: this analyzer reads `supply_chain_data`, which is `combine-project`'s output over the eleven tier-2 tables `current_graph_hash` already covers. Its inputs ARE in the anchor. The `threshold` parameter this block used to declare DOES NOT EXIST — `predictCriticalNodes` takes no threshold and the entry was authored from the plan rather than from the code. Removed in WP 4.3 rather than carried: an undeclared default is `declared-fallback` (I6) broken, and a DECLARED parameter that no code reads is the same defect pointing the other way.",
+    "computedBy": "predict-critical-nodes",
+    "codeVersion": "critical_nodes@d307.1",
+    "entityType": "node",
+    "note": "One score per NODE since §4 D307, mirrored onto `node_list` by `analysis_apply_critical_nodes`; before that it was one per lane row, which every rebuild deletes. This entry kept the older version, its row type and a `plant_name` parameter until WP 5.2l: the function accepts `plant_name` and ignores it. Both parameters are part of the key, because two thresholds are two answers. Keyed on the PROCESS level: the lane graph it reads is rebuilt from it.",
     "params": [
       {
-        "name": "plant_name",
+        "name": "method",
         "type": "string",
-        "default": null,
-        "meaning": "The plant filter the request carried, or null for every row of the project. It is part of the key because two plants of one project are two different analyses over two different row sets. NOTE that `plant_name` is NOT project-scoped, which is why the function derives the project from the rows it loaded and refuses a set spanning two."
+        "default": "demand_at_risk",
+        "meaning": "What the score is: the share of the finished-goods demand that cannot be served if this node alone fails and nothing replaces it."
+      },
+      {
+        "name": "threshold",
+        "type": "number",
+        "default": 0.5,
+        "meaning": "From which share on a node counts as critical. A value that is not above 0 and at most 1 falls back to the default."
       }
     ]
   },
   {
     "kind": "feature_spec",
-    "computedBy": "public.surrogate_feature_spec (SQL, WP 10.8)",
+    "computedBy": "public.surrogate_feature_spec (SQL)",
     "codeVersion": "feature_spec-1",
     "entityType": "graph",
     "note": "The structural features a surrogate reads per Graph Version (blueprint §11.3): over `inbound_logistics`, out-degree and weekly-volume-weighted out-degree per supplier (`entity_type` supplier), suppliers per material (`material`), and one `graph`/`summary` row with the counts, means, the single-sourced count and the multi-source rate. Keyed on the PRODUCT level hash, so it is computed once per sourcing network and a revert is the first run again (`rehearsal/620`). No model is trained.",
@@ -2080,7 +2086,7 @@ export const ANALYSIS_KINDS: AnalysisKind[] = [
   },
   {
     "kind": "network_metrics",
-    "computedBy": "calculate-network-science-metrics (migrated in WP 4.3)",
+    "computedBy": "calculate-network-science-metrics",
     "codeVersion": "network_metrics@d313.1",
     "entityType": "node",
     "note": null,
@@ -2095,7 +2101,7 @@ export const ANALYSIS_KINDS: AnalysisKind[] = [
   },
   {
     "kind": "nexus_stress",
-    "computedBy": "scripts/nexus/nexus_job.py via .github/workflows/nexus-stress.yml (PLAN.md §27 WP 17.4)",
+    "computedBy": "scripts/nexus/nexus_job.py via .github/workflows/nexus-stress.yml",
     "codeVersion": "the engine build, scsim-<ENGINE_VERSION>+<digest> (sim_worker.build.code_version)",
     "entityType": "material | supplier",
     "note": "The nexus battery (§4 D310): every supplier and supplied material disrupted alone; one result row per target with its lost sales in € per duration and the Average it ranks by. Keyed on the SIMULATION scope (`hash_inputs`) of the data version it ran on, opened only on an active Validated Model, published whole (`analysis_publish_nexus_stress`), read by `get_nexus_stress_results` (`rehearsal/900`).",
@@ -2134,7 +2140,7 @@ export const ANALYSIS_KINDS: AnalysisKind[] = [
   },
   {
     "kind": "process_structure",
-    "computedBy": "public.process_structure (SQL, WP 10.1)",
+    "computedBy": "public.process_structure (SQL)",
     "codeVersion": "process_structure@wp101.1",
     "entityType": "node",
     "note": "For every level-1 node of the process network, the nodes it reaches downstream and upstream, transitively, over `supply_chain_data_multi_tier`. Computed where the data is; the process page reads it instead of walking the graph in the browser on every selection (§4 D239).",
@@ -2142,7 +2148,7 @@ export const ANALYSIS_KINDS: AnalysisKind[] = [
   },
   {
     "kind": "product_metrics",
-    "computedBy": "calculate-network-science-metrics (analysis_kind product_metrics, §4 D313)",
+    "computedBy": "calculate-network-science-metrics",
     "codeVersion": "product_metrics@d313.1",
     "entityType": "supplier | material | product | customer",
     "note": "Keyed on the PROCESS level, not the product level: `supply_chain_data` is rebuilt from `bom_multi_level`, which the product-level hash does not cover. Store only — no entity mirror. Read by `get_product_level_metrics`.",
@@ -2169,7 +2175,7 @@ export const ANALYSIS_KINDS: AnalysisKind[] = [
   },
   {
     "kind": "prominence",
-    "computedBy": "calculate-node-prominence (migrated in WP 4.3)",
+    "computedBy": "calculate-node-prominence",
     "codeVersion": "prominence@wp43.1",
     "entityType": "node",
     "note": null,

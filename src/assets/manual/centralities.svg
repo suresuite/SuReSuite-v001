@@ -5,11 +5,10 @@
        (degree_centrality, betweenness_centrality, eigenvector_centrality,
        closeness_centrality on network_nodes). Filled = highest. Ringed =
        second, so a close call reads as a close call. -->
-  <text x="2" y="12" font-size="12" fill="hsl(var(--foreground))">One graph. Four questions.</text>
-  <text x="2" y="26" font-size="12" fill="hsl(var(--muted-foreground))">Four different most-critical firms.</text>
+  <text x="2" y="12" font-size="12" fill="hsl(var(--foreground))">One network, four questions, four answers</text>
 
   <!-- ── Degree ─────────────────────────────────── -->
-  <text x="4" y="34" font-size="12" fill="hsl(var(--foreground))">Degree</text>
+  <text x="4" y="34" font-size="12" font-weight="700" fill="hsl(var(--foreground))">Degree</text>
   <rect x="2" y="40" width="148" height="120" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--border))" stroke-width="1"/>
   <g stroke="hsl(var(--border))" stroke-width="1.1">
     <line x1="49.6" y1="90.9" x2="67.7" y2="131.6"/>
@@ -48,7 +47,7 @@
   <text x="4" y="186" font-size="12" fill="hsl(var(--muted-foreground))">(5 links; next has 4)</text>
 
   <!-- ── Betweenness ─────────────────────────────────── -->
-  <text x="172" y="34" font-size="12" fill="hsl(var(--foreground))">Betweenness</text>
+  <text x="172" y="34" font-size="12" font-weight="700" fill="hsl(var(--foreground))">Betweenness</text>
   <rect x="170" y="40" width="148" height="120" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--border))" stroke-width="1"/>
   <g stroke="hsl(var(--border))" stroke-width="1.1">
     <line x1="217.6" y1="90.9" x2="235.7" y2="131.6"/>
@@ -87,7 +86,7 @@
   <text x="172" y="186" font-size="12" fill="hsl(var(--muted-foreground))">(0.37; next is 0.31)</text>
 
   <!-- ── Eigenvector ─────────────────────────────────── -->
-  <text x="4" y="200" font-size="12" fill="hsl(var(--foreground))">Eigenvector</text>
+  <text x="4" y="200" font-size="12" font-weight="700" fill="hsl(var(--foreground))">Eigenvector</text>
   <rect x="2" y="206" width="148" height="120" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--border))" stroke-width="1"/>
   <g stroke="hsl(var(--border))" stroke-width="1.1">
     <line x1="49.6" y1="256.9" x2="67.7" y2="297.6"/>
@@ -126,7 +125,7 @@
   <text x="4" y="352" font-size="12" fill="hsl(var(--muted-foreground))">(0.44; next is 0.42)</text>
 
   <!-- ── Closeness ─────────────────────────────────── -->
-  <text x="172" y="200" font-size="12" fill="hsl(var(--foreground))">Closeness</text>
+  <text x="172" y="200" font-size="12" font-weight="700" fill="hsl(var(--foreground))">Closeness</text>
   <rect x="170" y="206" width="148" height="120" rx="3" fill="hsl(var(--card))" stroke="hsl(var(--border))" stroke-width="1"/>
   <g stroke="hsl(var(--border))" stroke-width="1.1">
     <line x1="217.6" y1="256.9" x2="235.7" y2="297.6"/>
@@ -168,5 +167,5 @@
   <circle cx="9" cy="374" r="6" fill="hsl(var(--foreground))"/>
   <text x="20" y="378" font-size="12" fill="hsl(var(--muted-foreground))">highest</text>
   <circle cx="86" cy="374" r="6" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" stroke-width="1.4"/>
-  <text x="97" y="378" font-size="12" fill="hsl(var(--muted-foreground))">second — C is never far behind.</text>
+  <text x="97" y="378" font-size="12" fill="hsl(var(--muted-foreground))">second</text>
 </svg>

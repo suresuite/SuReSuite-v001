@@ -1457,7 +1457,7 @@
       "note": null,
       "analysis_kinds": {
         "network_metrics": {
-          "computed_by": "calculate-network-science-metrics (migrated in WP 4.3)",
+          "computed_by": "calculate-network-science-metrics",
           "code_version": "network_metrics@d313.1",
           "entity_type": "node",
           "params": {
@@ -1469,7 +1469,7 @@
           }
         },
         "product_metrics": {
-          "computed_by": "calculate-network-science-metrics (analysis_kind product_metrics, §4 D313)",
+          "computed_by": "calculate-network-science-metrics",
           "code_version": "product_metrics@d313.1",
           "entity_type": "supplier | material | product | customer",
           "params": {
@@ -1492,7 +1492,7 @@
           "note": "Keyed on the PROCESS level, not the product level: `supply_chain_data` is rebuilt from `bom_multi_level`, which the product-level hash does not cover. Store only — no entity mirror. Read by `get_product_level_metrics`."
         },
         "prominence": {
-          "computed_by": "calculate-node-prominence (migrated in WP 4.3)",
+          "computed_by": "calculate-node-prominence",
           "code_version": "prominence@wp43.1",
           "entity_type": "node",
           "params": {
@@ -1504,27 +1504,32 @@
           }
         },
         "critical_nodes": {
-          "computed_by": "predict-critical-nodes (migrated in WP 4.3)",
-          "code_version": "critical_nodes@wp43.1",
-          "entity_type": "supply_chain_row",
+          "computed_by": "predict-critical-nodes",
+          "code_version": "critical_nodes@d307.1",
+          "entity_type": "node",
           "params": {
-            "plant_name": {
+            "method": {
               "type": "string",
-              "default": null,
-              "meaning": "The plant filter the request carried, or null for every row of the project. It is part of the key because two plants of one project are two different analyses over two different row sets. NOTE that `plant_name` is NOT project-scoped, which is why the function derives the project from the rows it loaded and refuses a set spanning two."
+              "default": "demand_at_risk",
+              "meaning": "What the score is: the share of the finished-goods demand that cannot be served if this node alone fails and nothing replaces it."
+            },
+            "threshold": {
+              "type": "number",
+              "default": 0.5,
+              "meaning": "From which share on a node counts as critical. A value that is not above 0 and at most 1 falls back to the default."
             }
           },
-          "note": "NO `topology_digest`, and the absence is a statement: this analyzer reads `supply_chain_data`, which is `combine-project`'s output over the eleven tier-2 tables `current_graph_hash` already covers. Its inputs ARE in the anchor. The `threshold` parameter this block used to declare DOES NOT EXIST — `predictCriticalNodes` takes no threshold and the entry was authored from the plan rather than from the code. Removed in WP 4.3 rather than carried: an undeclared default is `declared-fallback` (I6) broken, and a DECLARED parameter that no code reads is the same defect pointing the other way."
+          "note": "One score per NODE since §4 D307, mirrored onto `node_list` by `analysis_apply_critical_nodes`; before that it was one per lane row, which every rebuild deletes. This entry kept the older version, its row type and a `plant_name` parameter until WP 5.2l: the function accepts `plant_name` and ignores it. Both parameters are part of the key, because two thresholds are two answers. Keyed on the PROCESS level: the lane graph it reads is rebuilt from it."
         },
         "process_structure": {
-          "computed_by": "public.process_structure (SQL, WP 10.1)",
+          "computed_by": "public.process_structure (SQL)",
           "code_version": "process_structure@wp101.1",
           "entity_type": "node",
           "params": {},
           "note": "For every level-1 node of the process network, the nodes it reaches downstream and upstream, transitively, over `supply_chain_data_multi_tier`. Computed where the data is; the process page reads it instead of walking the graph in the browser on every selection (§4 D239)."
         },
         "feature_spec": {
-          "computed_by": "public.surrogate_feature_spec (SQL, WP 10.8)",
+          "computed_by": "public.surrogate_feature_spec (SQL)",
           "code_version": "feature_spec-1",
           "entity_type": "graph",
           "params": {
@@ -1537,7 +1542,7 @@
           "note": "The structural features a surrogate reads per Graph Version (blueprint §11.3): over `inbound_logistics`, out-degree and weekly-volume-weighted out-degree per supplier (`entity_type` supplier), suppliers per material (`material`), and one `graph`/`summary` row with the counts, means, the single-sourced count and the multi-source rate. Keyed on the PRODUCT level hash, so it is computed once per sourcing network and a revert is the first run again (`rehearsal/620`). No model is trained."
         },
         "nexus_stress": {
-          "computed_by": "scripts/nexus/nexus_job.py via .github/workflows/nexus-stress.yml (PLAN.md §27 WP 17.4)",
+          "computed_by": "scripts/nexus/nexus_job.py via .github/workflows/nexus-stress.yml",
           "code_version": "the engine build, scsim-<ENGINE_VERSION>+<digest> (sim_worker.build.code_version)",
           "entity_type": "material | supplier",
           "params": {
@@ -1570,7 +1575,7 @@
           "note": "The nexus battery (§4 D310): every supplier and supplied material disrupted alone; one result row per target with its lost sales in € per duration and the Average it ranks by. Keyed on the SIMULATION scope (`hash_inputs`) of the data version it ran on, opened only on an active Validated Model, published whole (`analysis_publish_nexus_stress`), read by `get_nexus_stress_results` (`rehearsal/900`)."
         },
         "combine_etl": {
-          "computed_by": "combine-project (migrated in WP 4.3, as §11 names it)",
+          "computed_by": "combine-project",
           "code_version": "combine_etl@wp43.1",
           "entity_type": "project",
           "params": {},
@@ -46106,5 +46111,5 @@
   },
   "orphans": [],
   "phantom_tables": [],
-  "contract_version": "7084da1e885a"
+  "contract_version": "806ab4cb83d9"
 }

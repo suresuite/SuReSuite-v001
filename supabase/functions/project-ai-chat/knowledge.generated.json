@@ -426,7 +426,7 @@
    "source": "docs",
    "title": "The data model at a glance — Looking for a specific column?",
    "ref": "/docs/data-model#the-detailed-index",
-   "text": "This page is the map. The detailed index — every column of every described table, with its type, unit and constraints — is All tables , and Field index lists every field alphabetically. Start there for a field definition, unit or constraint. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "This page is the map. The detailed index — every column of every described table, with its type, unit and constraints — is All tables , and Field index lists every field alphabetically. Start there for a field definition, unit or constraint. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/your-first-project",
@@ -951,7 +951,7 @@
    "source": "docs",
    "title": "BOM — single level — For technical readers",
    "ref": "/docs/bom-single-level#database-rules",
-   "text": "You do not need this part to fill in the file. The rows are stored in the database table bom_single_level . What the engine calls each column Column Type Engine name What happens to the value product_id text datamap.py::build_project_data -> BomArc.product_id used as typed, without spaces at the ends. material_id text datamap.py::build_project_data -> BomArc.material_id used as typed, without spaces at the ends. consumption_rate numeric datamap.py::build_project_data -> BomArc.consumption_rate a rate of 0 is read as 1.0. The 7 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this line belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. ingest_run_id The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. source_row_id The line of the uploaded file this row came from. Blank when that upload was deleted. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this pag…"
+   "text": "You do not need this part to fill in the file. The rows are stored in the database table bom_single_level . What the engine calls each column Column Type Engine name What happens to the value product_id text datamap.py::build_project_data -> BomArc.product_id used as typed, without spaces at the ends. material_id text datamap.py::build_project_data -> BomArc.material_id used as typed, without spaces at the ends. consumption_rate numeric datamap.py::build_project_data -> BomArc.consumption_rate a rate of 0 is read as 1.0. The 7 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this line belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. ingest_run_id The upload that last wrote this row. It leads to the file, to the person who uploaded it and to the person who promoted it. Blank when the row is older than this record or when that upload was deleted: the origin is then unknown. source_row_id The line of the uploaded file this row came from. Blank when that upload was deleted. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this pag…"
   },
   {
    "id": "docs/bom-multi-level",
@@ -1007,7 +1007,7 @@
    "source": "docs",
    "title": "BOM — multi level — Next",
    "ref": "/docs/bom-multi-level#related",
-   "text": "Materials What each material costs, how much of it you have in stock, and the smallest order. Process-Level Network The shop-floor view, level by level."
+   "text": "Materials What each material costs, how much of it you have in stock, and the smallest order. Process-Level Network The same chain with every sub-assembly in its place. Open it when your product contains parts that you build yourself."
   },
   {
    "id": "docs/bom-multi-level#database-rules",
@@ -1322,7 +1322,7 @@
    "source": "docs",
    "title": "Node List — Next",
    "ref": "/docs/node-list#related",
-   "text": "Product-Level Network Supplier to material to product to customer. Who can see your data On the screens, only your organization. Behind the screens, part of the data is not protected."
+   "text": "Product-Level Network One drawing shows who delivers each material, which product needs it and who buys the product. The numbers on the lines are amounts per week. Who can see your data On the screens, only your organization. Behind the screens, part of the data is not protected."
   },
   {
    "id": "docs/node-list#database-rules",
@@ -1378,7 +1378,7 @@
    "source": "docs",
    "title": "Deep-Tier Nodes — Next",
    "ref": "/docs/deep-tier-nodes#related",
-   "text": "Deep-Tier Edges Who buys from whom in the network behind your direct suppliers. Firm-Level Network The deep-tier firm graph."
+   "text": "Deep-Tier Edges Who buys from whom in the network behind your direct suppliers. Firm-Level Network The companies behind your direct suppliers, and how they are connected. The page needs two extra files, and no simulation reads them."
   },
   {
    "id": "docs/deep-tier-nodes#database-rules",
@@ -1434,14 +1434,14 @@
    "source": "docs",
    "title": "Deep-Tier Edges — Next",
    "ref": "/docs/deep-tier-edges#related",
-   "text": "Firm-Level Network The deep-tier firm graph. Network science metrics Centrality, prominence and critical-node prediction — what each means."
+   "text": "Firm-Level Network The companies behind your direct suppliers, and how they are connected. The page needs two extra files, and no simulation reads them. Network science metrics Six scores show how strongly a supplier or a material is connected. They tell you where to look, not what a failure costs."
   },
   {
    "id": "docs/deep-tier-edges#database-rules",
    "source": "docs",
    "title": "Deep-Tier Edges — For technical readers",
    "ref": "/docs/deep-tier-edges#database-rules",
-   "text": "You do not need this part to fill in the file. The rows are stored in the database table network_edges . The 8 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this connection belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. organization The name of the organization the project belongs to. It is only shown. created_by The account that added the row. uploaded_by The account that uploaded the row. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "You do not need this part to fill in the file. The rows are stored in the database table network_edges . The 8 columns the system fills in id The row's internal number. It means nothing outside the system. project_id The project this connection belongs to. The system sets it from the project you upload into. plant_name The name of the project's plant. The system sets it from the project you upload into. organization The name of the organization the project belongs to. It is only shown. created_by The account that added the row. uploaded_by The account that uploaded the row. created_at When the row was first added. The system sets it. updated_at When the row last changed. The system sets it. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/multi-tier-suppliers",
@@ -1469,7 +1469,7 @@
    "source": "docs",
    "title": "Multi-Tier Suppliers — Next",
    "ref": "/docs/multi-tier-suppliers#related",
-   "text": "Deep-Tier Nodes The companies behind your direct suppliers, one row each. Firm-Level Network The deep-tier firm graph. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Deep-Tier Nodes The companies behind your direct suppliers, one row each. Firm-Level Network The companies behind your direct suppliers, and how they are connected. The page needs two extra files, and no simulation reads them. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/units-and-time-periods",
@@ -1525,7 +1525,7 @@
    "source": "docs",
    "title": "Units and time periods — Next",
    "ref": "/docs/units-and-time-periods#related",
-   "text": "Uploading data How a CSV gets into your project, how the file must look, and what each refusal means. Units & conventions Every unit the system uses, and the one place it is defined. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Uploading data How a CSV gets into your project, how the file must look, and what each refusal means. Units & conventions Every unit the system uses, and the one place it is defined. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/supply-chain-data",
@@ -1567,7 +1567,7 @@
    "source": "docs",
    "title": "Supply Chain Data — Next",
    "ref": "/docs/supply-chain-data#related",
-   "text": "Product-Level Network Supplier to material to product to customer. Multi-Tier Data The same links with every level of your recipe, including the parts in between. The Process-Level view draws them."
+   "text": "Product-Level Network One drawing shows who delivers each material, which product needs it and who buys the product. The numbers on the lines are amounts per week. Multi-Tier Data The same links with every level of your recipe, including the parts in between. The Process-Level view draws them."
   },
   {
    "id": "docs/supply-chain-data#database-rules",
@@ -1616,7 +1616,7 @@
    "source": "docs",
    "title": "Multi-Tier Data — Next",
    "ref": "/docs/multi-tier-data#related",
-   "text": "Process-Level Network The shop-floor view, level by level. BOM — multi level What goes into each product when it is built from sub-assemblies, level by level."
+   "text": "Process-Level Network The same chain with every sub-assembly in its place. Open it when your product contains parts that you build yourself. BOM — multi level What goes into each product when it is built from sub-assemblies, level by level."
   },
   {
    "id": "docs/multi-tier-data#database-rules",
@@ -1644,14 +1644,14 @@
    "source": "docs",
    "title": "Network Summary — Next",
    "ref": "/docs/network-summary#related",
-   "text": "Firm-Level Network The deep-tier firm graph. Deep-Tier Nodes The companies behind your direct suppliers, one row each."
+   "text": "Firm-Level Network The companies behind your direct suppliers, and how they are connected. The page needs two extra files, and no simulation reads them. Deep-Tier Nodes The companies behind your direct suppliers, one row each."
   },
   {
    "id": "docs/network-summary#database-rules",
    "source": "docs",
    "title": "Network Summary — For technical readers",
    "ref": "/docs/network-summary#database-rules",
-   "text": "You do not need this part to use the application. The rows are stored in the database table network_summary . All 13 columns and what they hold id The row's internal number. It means nothing outside the system. project_id The project this row belongs to. plant_name The name of the project's plant. organization The name of the organization the project belongs to. It is only shown. created_by The account that wrote the row. uploaded_by The account that wrote the row. created_at When the row was written. updated_at When the row last changed. nodes_count How many companies the network holds. edges_count How many links the network holds. tiers_data How many companies there are at each depth. computed_from_hash The fingerprint of the project data the numbers were counted from. computed_at When the numbers were counted. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "You do not need this part to use the application. The rows are stored in the database table network_summary . All 13 columns and what they hold id The row's internal number. It means nothing outside the system. project_id The project this row belongs to. plant_name The name of the project's plant. organization The name of the organization the project belongs to. It is only shown. created_by The account that wrote the row. uploaded_by The account that wrote the row. created_at When the row was written. updated_at When the row last changed. nodes_count How many companies the network holds. edges_count How many links the network holds. tiers_data How many companies there are at each depth. computed_from_hash The fingerprint of the project data the numbers were counted from. computed_at When the numbers were counted. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/dataset-versions",
@@ -2946,210 +2946,259 @@
    "source": "docs",
    "title": "Product-Level Network",
    "ref": "/docs/product-level-network",
-   "text": "Product-Level Network Inspect which suppliers and materials each finished product depends on."
+   "text": "Product-Level Network One drawing shows who delivers each material, which product needs it and who buys the product. The numbers on the lines are amounts per week."
   },
   {
    "id": "docs/product-level-network#what-you-see",
    "source": "docs",
-   "title": "Product-Level Network — Read the four roles",
+   "title": "Product-Level Network — What the drawing shows",
    "ref": "/docs/product-level-network#what-you-see",
-   "text": "The product view groups suppliers, purchased materials, finished products and customers. Edges follow the supplied lane and BOM relationships through these roles. Echelon colors identify roles; they are not risk ratings. Each edge is labelled with its weekly flow and drawn wider as that flow grows. The flow is the same number the process view shows for the same lane: a supplier's share of its material's demand, a material's demand propagated down the BOM to each finished product, and a product's outbound volume, each summed over every plant. It is computed from demand, not an independently measured shipment. The Labels button hides the labels. The control-unit chain Illustration. Synthetic sample; links read top to bottom. Both BOM depth and units matter. Layout and node size support legibility. Read the legend, selected-node details and numerical metric before interpreting visual prominence as economic importance."
+   "text": "Open Product-Level in the menu and choose your project at the top right. Read the drawing from left to right: suppliers, materials, products, customers. The example project, product by product The number on a line is the amount per week. The screen draws the same from left to right. A thicker line carries more. The application works these amounts out from your customers' demand and your bill of materials : 100 control units a week need 100 boards and 200 housings. If a material has two suppliers, they share its amount . The colours stand for the four roles. They say nothing about risk."
   },
   {
    "id": "docs/product-level-network#worked-example",
    "source": "docs",
-   "title": "Product-Level Network — Find P-CONTROL in the tutorial",
+   "title": "Product-Level Network — Look at one supplier",
    "ref": "/docs/product-level-network#worked-example",
-   "text": "Use the control-unit example . Search for P-CONTROL and follow M-BOARD and M-CASE back to S-BOARD and S-CASE, and forward to C-ASSEMBLY. The BOM requires one board and two housings per product. At demand of 100/week that implies 100 boards and 200 housings/week. These are BOM-implied requirements. Inbound volumes describe supplied rates and help determine sourcing shares; they are not proof of actual transactions or a second independent measure of demand. Avoid summing edges across different material units as if they were all the same commodity."
+   "text": "1 Click S-BOARD The drawing cuts long codes off. The card Node details on the right shows the full code. You should see Supplier , one outgoing connection, and an outgoing flow of 100: the boards per week. 2 See what depends on it Click Focus supply path on the same card. You should see only S-BOARD, M-BOARD, P-CONTROL and C-ASSEMBLY. These are the places a failure of S-BOARD can reach. Show all brings the rest back. 3 In a large network, search Click the magnifying glass Search and type part of a code. The list shows up to eight matches. Do not read the flow of a product as an amount For P-CONTROL the card shows an incoming flow of 300. That is 100 boards and 200 housings added together, and nobody can use a sum of different parts. Read the numbers on the lines instead."
   },
   {
    "id": "docs/product-level-network#questions",
    "source": "docs",
-   "title": "Product-Level Network — What this view can answer",
+   "title": "Product-Level Network — Questions it answers",
    "ref": "/docs/product-level-network#questions",
-   "text": "Use it to identify products sharing a purchased material, materials with only one recorded supplier and the customer demand connected to a product. Focus a node to inspect its supply path; restore the full view before concluding that a missing connection does not exist. A second supplier only represents an available alternative if the underlying data and operating assumptions support it. Two supplier nodes also do not prove independent upstream sources."
+   "text": "Which products need this material? Click the material, then Focus supply path . How many materials have only one supplier? Look at Single-source % beside the drawing. The example shows 100%: both materials come from one supplier each. Who delivers the most? Click the chart icon Analytics . The card Purchasing Volume per Supplier shows S-CASE with 200 and S-BOARD with 100. These are pieces per week, not money. Which supplier or material is most connected? See the two tables Network Science Metrics under Analytics . Network science metrics explains the columns. Where are they? Click the map icon Map view . It needs the places from the node list ."
+  },
+  {
+   "id": "docs/product-level-network#disrupt",
+   "source": "docs",
+   "title": "Product-Level Network — Start a disruption from the drawing",
+   "ref": "/docs/product-level-network#disrupt",
+   "text": "1 Click the supplier An orange button with a warning sign appears at the top, Add disruption event . Click it. 2 Say what happens Choose Lead-time delay or Capacity reduction , then the start week and the duration. Disruptions explains both kinds. 3 Set the start week yourself The form does not look at your model's warm-up . In the example it proposes week 6, although the first 8 weeks do not count. Type 16, as in the tutorial. 4 Save it Give the scenario a name and click Create scenario with event , or add the event to an existing scenario. You should see a message with the button Open in Simulation Lab . You run the scenario there. Check the settings before you run it The new scenario takes the number of repeats and the warm-up from your Validated Model, but only while your data and policies are the ones you validated. If you have changed them since, it starts with 10 repeats and an automatic warm-up. How to correct that Only a supplier or the plant can fail. For any other node the form says: “M-BOARD cannot be disrupted. Disruption events can only be created for the plant or for a supplier.” To stop a material, stop its supplier."
   },
   {
    "id": "docs/product-level-network#missing",
    "source": "docs",
-   "title": "Product-Level Network — When an edge is missing",
+   "title": "Product-Level Network — What goes wrong",
    "ref": "/docs/product-level-network#missing",
-   "text": "Check selected project, active filters, identifier spelling, promotion status and whether derived data needs refreshing. A master row does not create a lane or BOM line. A disconnected material may be deliberately unused, incorrectly identified or awaiting relationship data. For multi-level data the product view collapses internal BOM structure into purchased-material to finished-product dependencies. Use the process view to inspect intermediate components."
+   "text": "A supplier, material or product is not there The page draws only what has a line, and says so: “Loaded N records for project (M unconnected nodes hidden)”. A row in the suppliers or materials file makes no line. A line needs a row in the inbound file , the bill of materials or the outbound file . Check the spelling of the code in all of them. “1 purchased material(s) reach no finished product through the bill of materials …” Somebody delivers a material that no product uses. The message names it. Add it to the bill of materials, or remove it from the inbound data. It can also mean that the product has no row in the outbound file. “No data found for project” The project has no lines yet. Upload the bill of materials, the inbound and the outbound file. My sub-assemblies are not there This page joins each purchased material directly to the finished product. The Process-Level Network shows the steps in between. “Country risk is not shown. …” The list of country risks is empty in this installation, so the map shows no risk colours. Everything else on the page is complete. “Not prepared for this project yet. …” This is the card Nexus node prediction . Its results are calculated outside the application, and you cannot start that yourself. See the Nexus stress test . There is no drawing on my phone A phone shows only the figures. Open the page on a computer for the drawing and the map…"
   },
   {
    "id": "docs/product-level-network#simulation",
    "source": "docs",
-   "title": "Product-Level Network — What reaches simulation",
+   "title": "Product-Level Network — What a simulation takes from it",
    "ref": "/docs/product-level-network#simulation",
-   "text": "The engine maps accepted BOM, supplier/material lanes and customer/product demand into its model. The graph's screen layout, node size and computed centrality are not simulation parameters. The current engine has one focal production stage; displaying a multi-level BOM does not create intermediate stock, capacity or processing time. Next: inspect BOM depth , then set operating policies . Read conversion notes after the run to confirm the input mapping."
+   "text": "Nothing. A run reads the same files as this page, but not the page itself. It does not matter how you arrange the drawing or how central a node is. Use the drawing as a check: a line that is missing here has no row in your files, and then the run lacks it too. One number can differ. The amount on a supplier's line is a share of the demand. In a run the cheapest supplier gets the orders , unless you set shares yourself."
+  },
+  {
+   "id": "docs/product-level-network#related",
+   "source": "docs",
+   "title": "Product-Level Network — Next",
+   "ref": "/docs/product-level-network#related",
+   "text": "Process-Level Network The same chain with every sub-assembly in its place. Open it when your product contains parts that you build yourself. Disruptions A disruption is something that goes wrong in a run: a supplier or your plant delivers late, or less, for some weeks."
   },
   {
    "id": "docs/process-level-network",
    "source": "docs",
    "title": "Process-Level Network",
    "ref": "/docs/process-level-network",
-   "text": "Process-Level Network Inspect BOM dependencies and distinguish component depth from actual production operations."
+   "text": "Process-Level Network The same chain with every sub-assembly in its place. Open it when your product contains parts that you build yourself."
   },
   {
    "id": "docs/process-level-network#what-you-see",
    "source": "docs",
-   "title": "Process-Level Network — What a process node means here",
+   "title": "Process-Level Network — What the drawing shows",
    "ref": "/docs/process-level-network#what-you-see",
-   "text": "This view expands component relationships using the multi-level BOM when available. It displays suppliers, materials and subassemblies, finished products and customers. It is a BOM-oriented view, not a routing model of individual machines, processing steps or labor stations. The control-unit chain Illustration. Synthetic sample; links read top to bottom. Both BOM depth and units matter. Role and depth colors help distinguish levels; each edge is labelled with its weekly flow and drawn wider as that flow grows. A component that goes into several finished products carries the sum of all of them, in every plant. The Labels button hides the labels; select a node for its totals. Screen position and size are not evidence of process duration or capacity."
+   "text": "Open Process-Level in the menu. Read the drawing from left to right: suppliers, materials, finished products, customers. The materials stand in as many columns as your recipe has levels. Depth 1 goes straight into the product, depth 2 goes into a part of depth 1, and so on. The example with a painted housing A-SHELL is the painted housing. On the Product-Level page it does not appear: there M-CASE is joined to P-CONTROL directly. The number on a line is the amount per week, as on the Product-Level Network . The example files have no part in between, so in the tutorial project both pages show the same five lines. The figure uses the recipe with the painted housing A-SHELL from BOM, multi-level ."
   },
   {
    "id": "docs/process-level-network#worked-example",
    "source": "docs",
-   "title": "Process-Level Network — The same control unit at two depths",
+   "title": "Process-Level Network — Follow one sub-assembly",
    "ref": "/docs/process-level-network#worked-example",
-   "text": "The tutorial uses a single-level BOM: one board and two housings feed P-CONTROL. Its process view therefore adds little depth beyond the product view. This is expected; a deeper-looking drawing would require additional BOM data. As a separate illustration, suppose a board assembly needs two chips and the product needs one board assembly. A multi-level BOM can show chip → board assembly → product. Two chips per assembly times one assembly per product implies two chips per product. This illustration is not included in the executable single-level sample."
-  },
-  {
-   "id": "docs/process-level-network#tiers",
-   "source": "docs",
-   "title": "Process-Level Network — BOM level is not company tier",
-   "ref": "/docs/process-level-network#tiers",
-   "text": "BOM depth counts component relationships. Company tier counts organizational relationships relative to a focal firm. A board supplier may be a tier-one company even when its board is several BOM levels below a finished product. Do not transfer one kind of depth onto the other."
+   "text": "1 Choose it in the list Open the list All Nodes at the top and choose A-SHELL. The list holds only the parts of depth 1. You should see “Filtered to show nodes reachable from Level 1 node: A-SHELL”. S-CASE, M-CASE, A-SHELL, P-CONTROL and C-ASSEMBLY remain. 2 Bring everything back Click Clear Filter . 3 Click a part Click M-CASE and read Chain position on the card Component details . You should see “Material · BOM depth 2”. For A-SHELL it says “Sub-assembly · BOM depth 1”. This is the only place that calls it a sub-assembly: the heading above the drawing counts it among the materials."
   },
   {
    "id": "docs/process-level-network#focus",
    "source": "docs",
-   "title": "Process-Level Network — Follow a dependency without losing context",
+   "title": "Process-Level Network — Which numbers to trust",
    "ref": "/docs/process-level-network#focus",
-   "text": "Search for a component, focus its upstream and downstream path, and restore Show all before assessing overall connectivity. The top-flow filter is useful for readability, but a low-volume component can still stop every product that needs it. If a component is isolated, inspect higher-level component identifiers, product roots, consumption rates and the selected BOM configuration. Check filters and derived-data freshness before editing source data. Do not add a speculative edge just to make the picture connected."
+   "text": "The numbers on the lines Trust them. One exception: if nobody orders the product, its lines carry no weekly amount. They then show the quantity per product instead, such as 3.0. Flow volume, on the card It adds what comes in and what goes out. M-CASE shows 400, although 200 housings a week pass through it. Consumption rate, on the card Ignore it. It adds quantities per product and amounts per week. Focus process chain Leaves only what the chosen part comes from and what it goes into. Show all brings the rest back. Analytics Top nodes by flow volume ranks by the same sum as the card. The buttons above it change only this list, not the drawing. In Level connectivity summary the suppliers are counted as one more depth."
+  },
+  {
+   "id": "docs/process-level-network#tiers",
+   "source": "docs",
+   "title": "Process-Level Network — Depth is not the tier of a company",
+   "ref": "/docs/process-level-network#tiers",
+   "text": "Depth counts the steps inside your own recipe. A tier counts companies: the firm you buy from is tier 1, its own supplier is tier 2. S-CASE delivers a part of depth 2 here, and it is still your direct supplier. The Firm-Level Network shows the companies behind it."
   },
   {
    "id": "docs/process-level-network#disruption",
    "source": "docs",
-   "title": "Process-Level Network — From graph inspection to a scenario",
+   "title": "Process-Level Network — What can fail",
    "ref": "/docs/process-level-network#disruption",
-   "text": "Add disruption event can create or update a scenario from a supported target. Supplier and plant targets are supported by the engine path; a material or subassembly needs an appropriate supplier target where offered. Confirm the resolved target in the scenario and conversion notes. Displayed depth is not simulated production depth The worker currently flattens multi-level BOMs to root-to-leaf requirements for the single-stage engine. Intermediate inventory, work-in-progress, lead time and capacity are not independently simulated. Use this view for structural inspection; do not report a subassembly bottleneck experiment as verified without a model that represents it. Next: company relationships and disruption configuration ."
+   "text": "Click a supplier and choose Add disruption event . The form is the same as on the Product-Level page, and so is the trap with the start week it proposes . A material or a sub-assembly cannot fail on its own. To stop M-CASE, stop S-CASE. A run knows no sub-assemblies It reduces the recipe to purchased materials and finished products. A-SHELL has no stock, no capacity and no production time of its own. Why"
+  },
+  {
+   "id": "docs/process-level-network#what-goes-wrong",
+   "source": "docs",
+   "title": "Process-Level Network — What goes wrong",
+   "ref": "/docs/process-level-network#what-goes-wrong",
+   "text": "“No process network data available. Please upload and combine your project datasets.” The project has no lines yet. Upload the bill of materials, the inbound and the outbound file. The page needs no other step. BOM depth shows “—” The project uses the single-level bill of materials, so there is only one depth. Nothing is missing. There is a column “Materials · depth 0” Somebody delivers these materials, but no recipe uses them. Add them to the bill of materials, or remove them from the inbound data. A part stands in the wrong column The page trusts the column level in your file. Correct it there and upload the file again . “Reachability is still being computed for this graph; try again in a moment.” The page has just opened and prepares the list. Wait a few seconds and choose the part again."
+  },
+  {
+   "id": "docs/process-level-network#related",
+   "source": "docs",
+   "title": "Process-Level Network — Next",
+   "ref": "/docs/process-level-network#related",
+   "text": "BOM — multi level What goes into each product when it is built from sub-assemblies, level by level. Firm-Level Network The companies behind your direct suppliers, and how they are connected. The page needs two extra files, and no simulation reads them."
   },
   {
    "id": "docs/firm-level-network",
    "source": "docs",
    "title": "Firm-Level Network",
    "ref": "/docs/firm-level-network",
-   "text": "Firm-Level Network Explore supplied company relationships and the evidence gaps around them."
+   "text": "Firm-Level Network The companies behind your direct suppliers, and how they are connected. The page needs two extra files, and no simulation reads them."
   },
   {
    "id": "docs/firm-level-network#what-you-see",
    "source": "docs",
-   "title": "Firm-Level Network — A separate company graph",
+   "title": "Firm-Level Network — What the drawing shows",
    "ref": "/docs/firm-level-network#what-you-see",
-   "text": "The firm view reads deep-tier nodes and edges. A node identifies a company; an edge records the supplied src_uid → dst_uid relationship. The layout draws connections without arrowheads, so use edge details and the source/destination identifiers when direction matters. Company depth and seed status drive tier classification. Operational data is not a deep-tier graph Illustration. The operational relationships here summarize the sample; they are not uploaded firm-graph edges. Revenue and relative-revenue attributes are separate from physical material quantities. A displayed weight can include a fallback when revenue data is missing; inspect data coverage before interpreting it as money or purchasing share."
-  },
-  {
-   "id": "docs/firm-level-network#worked-example",
-   "source": "docs",
-   "title": "Firm-Level Network — Why the tutorial may have no firm graph",
-   "ref": "/docs/firm-level-network#worked-example",
-   "text": "The control-unit files describe S-BOARD and S-CASE supplying materials to Assembly, and Assembly serving C-ASSEMBLY. They do not include deep-tier company-node and company-edge files. An empty firm graph after completing that tutorial does not mean its product network failed. To extend it, collect and document company relationships with stable company identifiers and evidence, then upload the corresponding deep-tier files. A company name, directory listing or manufacturing capability alone is not proof that it supplies a named buyer. Keep possible suppliers separate from established relationships in your research data."
-  },
-  {
-   "id": "docs/firm-level-network#questions",
-   "source": "docs",
-   "title": "Firm-Level Network — Questions this graph can support",
-   "ref": "/docs/firm-level-network#questions",
-   "text": "Look for recorded shared upstream dependencies, concentration in industries or locations, and companies with many supplied connections. A common upstream firm can suggest correlated exposure, but only within the observed network and evidence quality. Low connectivity can reflect a genuinely sparse chain, incomplete data collection, unresolved company identities, missing endpoints or filtering. 'No shared supplier found' is not equivalent to 'the suppliers are independent'. Report coverage and missingness with any conclusion."
+   "text": "Open Firm-Level in the menu. Each circle is a company, each line says that one buys from the other. The colour shows how far away the company is: your plant, your direct suppliers (tier 1), their suppliers (tier 2) and everybody behind them (tier 3). A larger and darker circle has a higher prominence , a score for how many connections a company has. The circles carry no names, and the lines carry no arrows and no numbers. Click a circle to see which company it is. Five made-up companies Made-up companies. Incoming counts the companies that buy from it, outgoing the companies it buys from. The screen draws no arrows."
   },
   {
    "id": "docs/firm-level-network#upload",
    "source": "docs",
-   "title": "Firm-Level Network — Review deep-tier files before importing",
+   "title": "Firm-Level Network — Where the companies come from",
    "ref": "/docs/firm-level-network#upload",
-   "text": "Deep-tier uploads use bulk paths distinct from the staged CSV workflow for BOM and logistics. Do not assume a raw-file archive or a promotion diff. Keep the previous export, verify every edge endpoint has a node, and review Deep-Tier Nodes and Deep-Tier Edges before uploading. Check tier and direction conventions against the data source. Do not use BOM level as a company tier or fill unknown weights with invented transaction values."
+   "text": "From two extra files, a list of companies and a list of who buys from whom . Without them the page is empty. The example project has none, so the figure uses the five made-up companies of those two pages. The project must have the deep tier switched on , and only the person who created the project or an administrator can upload the files. The application calculates the prominence right after the upload."
+  },
+  {
+   "id": "docs/firm-level-network#worked-example",
+   "source": "docs",
+   "title": "Firm-Level Network — Read one company",
+   "ref": "/docs/firm-level-network#worked-example",
+   "text": "1 Click a circle, or search for the name The card Firm details on the right shows the company. Take the Board supplier. You should see Incoming 1, Outgoing 1, prominence 0.193. 2 Know which way to read it Incoming counts the companies that buy from it: here the Assembly. Outgoing counts the companies it buys from: here the Chip maker. 3 Go one step further Click Focus connections . Only its direct partners remain. Click one of them, and focus again. You should see the Assembly, the Board supplier and the Chip maker. Show all brings the others back."
+  },
+  {
+   "id": "docs/firm-level-network#questions",
+   "source": "docs",
+   "title": "Firm-Level Network — Questions it answers",
+   "ref": "/docs/firm-level-network#questions",
+   "text": "Click the chart icon Analytics . The cards appear under the drawing. In which countries are they? Geographic concentration counts companies per country. Industry breakdown does the same per industry. Do several suppliers buy from the same company? Look for a tier 2 company with more than one incoming connection. Two suppliers that share a source can fail together. Who has the most connections? Prominence statistics shows the average and the highest score. How it is calculated How much do I know? Revenue coverage shows for how many companies you have a revenue. The page cannot know which companies are missing from your files. “Single-source exposure” counts the wrong side The card says that its companies have “only one upstream supplier”. The list holds companies with only one customer in the network. This is a fault of the page. To find a company with a single supplier, look for Outgoing 1 on its card."
   },
   {
    "id": "docs/firm-level-network#simulation",
    "source": "docs",
-   "title": "Firm-Level Network — What this graph does not simulate",
+   "title": "Firm-Level Network — What a simulation takes from it",
    "ref": "/docs/firm-level-network#simulation",
-   "text": "The ordinary worker's frozen-input model reads operational supplier, material, product, BOM and demand tables. Deep-tier company edges do not automatically become capacity-constrained upstream production stages. A central firm in this graph is a research lead, not a measured simulation impact. Next: network measures for structural interpretation, or the operational product graph ."
+   "text": "Nothing. A run knows only your direct suppliers. To simulate a failure further away, decide which of your direct suppliers it would stop, and for how long. The button Add disruption event works for two kinds of circles: your plant, a company with exactly the same name as a supplier in your suppliers file . In the example that is the Board supplier. The Case supplier is called Housing supplier there, so the form refuses it: “Case supplier cannot be disrupted. …” The rest of the form is described on the page Product-Level Network ."
+  },
+  {
+   "id": "docs/firm-level-network#what-goes-wrong",
+   "source": "docs",
+   "title": "Firm-Level Network — What goes wrong",
+   "ref": "/docs/firm-level-network#what-goes-wrong",
+   "text": "The page shows 0 firms The project has no deep-tier files. The page says nothing about it. See where the companies come from . A company stands in the wrong tier The tier comes from the column depth . A blank or 0 makes the company your plant. Every depth above 2 is shown as tier 3. The figures belong to another project If you switch to a project without a company network, Peak prominence and Prominence statistics keep the old values. Reload the page in your browser. “Prominence shown is a local approximation …” No score is stored for this network yet, and the page shows an estimate from another formula. Click the round arrow Recalculate prominence ."
+  },
+  {
+   "id": "docs/firm-level-network#related",
+   "source": "docs",
+   "title": "Firm-Level Network — Next",
+   "ref": "/docs/firm-level-network#related",
+   "text": "Deep-Tier Nodes The companies behind your direct suppliers, one row each. Network science metrics Six scores show how strongly a supplier or a material is connected. They tell you where to look, not what a failure costs."
   },
   {
    "id": "docs/interactive-network-space",
    "source": "docs",
    "title": "Interactive Network Space",
    "ref": "/docs/interactive-network-space",
-   "text": "Interactive Network Space Exploring the chain without a fixed layout."
+   "text": "Interactive Network Space This screen shows “No Network Data” for every project at the moment. Use one of the three other network pages."
   },
   {
    "id": "docs/interactive-network-space#what-it-is-for",
    "source": "docs",
-   "title": "Interactive Network Space — What it is for",
+   "title": "Interactive Network Space — What happens when you open it",
    "ref": "/docs/interactive-network-space#what-it-is-for",
-   "text": "The other three network views each answer a question by fixing a layout: materials flow left to right, manufacture stacks by level, firms arrange by tier. A fixed layout is what makes those views readable, and it is also what stops you seeing anything the layout was not designed to show. This one fixes nothing. You move nodes, pull a cluster apart, and look at the shape you get. It is for the question you have not formed yet — if you know what you are looking for, one of the structured views will answer it faster. Explore without confusing views Illustration. A workflow illustration, not an application screenshot."
+   "text": "The screen was meant for moving suppliers, materials and products around freely. At the moment it says the same for every project, also for a complete one: “No Network Data” “Select a project and upload your supply chain data to start exploring.” This is a fault of the screen, not of your files. Do not upload them again. If the Product-Level Network shows your chain, your data is fine. The screen is not in the menu. You reach it only through a link or by typing its address."
   },
   {
    "id": "docs/interactive-network-space#what-you-can-do",
    "source": "docs",
-   "title": "Interactive Network Space — What you can do here",
+   "title": "Interactive Network Space — Use one of these instead",
    "ref": "/docs/interactive-network-space#what-you-can-do",
-   "text": "Drag anything Pull a node out of a cluster to see what it is actually attached to. Dense regions in an automatic layout hide their own structure, and separating them by hand is often the fastest way to read one. Search and focus Find a node by name and highlight what it reaches. On a large graph this is the difference between a picture and a diagram. Turn labels off Labels make a small graph readable and a large one unreadable. Without them the shape comes through — clusters, bridges, isolated pieces. Work by level The level counts tell you how the graph is distributed in depth before you start moving things, so you know whether you are looking at a broad shallow chain or a narrow deep one. A layout you arrange is not saved, and is not evidence Moving nodes changes what you are looking at and nothing else. The arrangement is not stored, is not part of any run's provenance, and cannot be exported as a result — so a picture from this screen is an illustration, not a finding. It also means an arrangement you spent time on is gone when you leave. That is worth knowing before you spend the time: if a layout is telling you something, capture the conclusion rather than the picture. Anything you intend to quote should come from a measure with a run behind it — Network science metrics — or from a simulation result, which carries the data version that produced it. What to do with what y…"
+   "text": "Who delivers which material for which product? Product-Level Network . You can drag the nodes there as well, search for one and focus on its path. Which sub-assembly does a material go into? Process-Level Network Who stands behind my suppliers? Firm-Level Network"
   },
   {
    "id": "docs/interactive-network-space#reads",
    "source": "docs",
-   "title": "Interactive Network Space — What this screen reads",
+   "title": "Interactive Network Space — For technical readers",
    "ref": "/docs/interactive-network-space#reads",
-   "text": "3 tables, each confirmed against the call site that reads it. Every line below is re-checked by CI, so it cannot quietly go stale. bom_multi_level tier 2 via table read src/pages/InteractiveNetworkSpace.tsx:473 projects tier G via rpc list_projects src/lib/projects/projectsCache.ts:59 supply_chain_data_multi_tier tier 3 via table read src/pages/InteractiveNetworkSpace.tsx:350"
+   "text": "Why the screen finds no data Before it draws anything, the screen asks the database how many rows the project has. The answer arrives as a count, but the screen looks at the list of rows, which is empty in such an answer. So it always concludes that there is no data. The fault is known and recorded in the project plan."
   },
   {
    "id": "docs/interactive-network-space#related",
    "source": "docs",
-   "title": "Interactive Network Space — Related",
+   "title": "Interactive Network Space — Next",
    "ref": "/docs/interactive-network-space#related",
-   "text": "Product-Level Network · Process-Level Network · Firm-Level Network · Network science metrics Open it at /network/interactive-space . Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Product-Level Network One drawing shows who delivers each material, which product needs it and who buys the product. The numbers on the lines are amounts per week. Process-Level Network The same chain with every sub-assembly in its place. Open it when your product contains parts that you build yourself."
   },
   {
    "id": "docs/network-science-metrics",
    "source": "docs",
    "title": "Network science metrics",
    "ref": "/docs/network-science-metrics",
-   "text": "Network science metrics Centrality, prominence and critical-node prediction — what each one means and where it comes from."
+   "text": "Network science metrics Six scores show how strongly a supplier or a material is connected. They tell you where to look, not what a failure costs."
   },
   {
    "id": "docs/network-science-metrics#what-they-are",
    "source": "docs",
-   "title": "Network science metrics — What these numbers are",
+   "title": "Network science metrics — What a score can tell you",
    "ref": "/docs/network-science-metrics#what-they-are",
-   "text": "They are statements about the structure of your chain, not about its performance. None of them is a simulation result. A centrality asks a question about the graph — how connected is this firm, how much traffic passes through it — and answers it from the shape alone. That is their strength and their limit: a firm can be structurally critical and commercially trivial, and the graph does not know the difference."
+   "text": "The scores look only at who is joined to whom, and at how much flows between them. They know nothing about stock, lead times, capacity or prices. Use them to decide what to test. Use a scenario to find out what a failure costs. The tutorial project, sorted by prominence Node Betweenness Prominence P-CONTROL 0.80 0.65 M-CASE 0.40 0.51 M-BOARD 0.40 0.36 S-CASE 0.00 0.26 C-ASSEMBLY 0.00 0.18 S-BOARD 0.00 0.13 A higher score does not mean a higher loss By prominence S-CASE scores twice as high as S-BOARD, because it delivers 200 pieces a week and not 100. But a control unit needs both parts. If either supplier delivers 80% less for four weeks, the simulation shows the same result: a fill rate of 95.96% and lost sales of €12,600. You find the scores under Analytics on the Product-Level Network , in one table for materials and one for suppliers. The product and the customer are calculated too, but the page does not list them. The tables show names instead of codes."
   },
   {
    "id": "docs/network-science-metrics#which-one",
    "source": "docs",
-   "title": "Network science metrics — They do not agree, and that is not a fault",
+   "title": "Network science metrics — Why the scores disagree",
    "ref": "/docs/network-science-metrics#which-one",
-   "text": "Each measure asks a different question of the same graph, so each can name a different firm as the most critical one. None of them is the right answer on its own — the right question is which failure you are worried about. Four answers, one graph The most critical firm is a property of the question, not of the chain. Ask a different measure and a different firm comes back."
+   "text": "Each score asks another question, so each can put another node first. In this made-up network four scores name four different companies: Four scores, four different winners Black is the highest score, a ring the second highest. All four pictures show the same eleven companies."
   },
   {
    "id": "docs/network-science-metrics#the-measures",
    "source": "docs",
-   "title": "Network science metrics — The measures",
+   "title": "Network science metrics — What each score means",
    "ref": "/docs/network-science-metrics#the-measures",
-   "text": "prominence written by calculate-node-prominence (and calculate-network-science-metrics) A composite score combining the measures above with the firm's own size. What it is good for: One number to rank by when you want a shortlist rather than five separate views. What the contract says about this column How prominent the company is in the network, as a score from 0 to 1: the more connections, the higher. The system works it out after every deep-tier upload. degree_centrality written by calculate-network-science-metrics How many other firms this one is directly connected to. What it is good for: A high-degree firm is a hub. Losing it disconnects many relationships at once. What the contract says about this column How many of the other companies this one is directly connected to, as a share of them. The network metrics analysis works it out. weighted_degree_centrality written by calculate-network-science-metrics The same count, weighted by how much of the relationship's revenue each edge carries. What it is good for: Separates a firm with many small relationships from one with a few large ones. What the contract says about this column The revenue its connections carry, compared with the company whose connections carry most. The network metrics analysis works it out. eigenvector_centrality written by calculate-network-science-metrics How well connected this firm's connections are.…"
+   "text": "Degree How many direct partners a node has, as a share of all other nodes. P-CONTROL is joined to 3 of 5 others: 0.60. A failure of a node with a high degree is felt in many places at once. Wtd. Degree The same with amounts: everything that comes in and goes out, compared with the busiest node, which has 1.00. M-CASE has 1.00 and M-BOARD 0.50. Eigenvector A node scores high when its partners score high. It finds nodes close to the busy part of the network. Betweenness How often the shortest way between two other nodes leads through this one. High means bottleneck. A supplier at the end of the chain always has 0, because no way leads through it. So 0 does not mean unimportant. Closeness How few steps lead to the nodes it can reach. A high value means that a problem spreads quickly. Two nodes that are joined only to each other get the best value, 1.00, so check first whether a node belongs to your chain at all. Prominence One number made of several, for a first ranking. The two pages calculate it differently, so never compare a score from one page with a score from the other: Product-Level : 35% eigenvector, 25% degree, 25% betweenness, 15% closeness. Firm-Level : 80% number of connections, 10% number of partners, 5% revenue, 5% balance between customers and suppliers. The exact formulas The network is read without direction. n is the number of nodes, the weight of a line is its…"
+  },
+  {
+   "id": "docs/network-science-metrics#nexus",
+   "source": "docs",
+   "title": "Network science metrics — Critical, nexus, demand at risk",
+   "ref": "/docs/network-science-metrics#nexus",
+   "text": "The application uses three more words for an important node. They are not the same: Nexus node A supplier or a material whose failure, on its own, costs you the most sales. The application finds it by simulating every failure one by one. See the Nexus stress test . Demand at risk The share of your customers' demand that you cannot serve if this one node fails and nothing replaces it. It ignores stock and time. In the tutorial it is 100% for both suppliers, both materials and the product, because every control unit needs all of them. Critical node A node with a demand at risk of 50% or more. No button in the application starts this calculation at the moment. On a phone the word means something else There the Product-Level page calls a material “nexus” when its prominence is 0.800 or more. That is a statement about connections, not about lost sales."
   },
   {
    "id": "docs/network-science-metrics#the-analyses",
    "source": "docs",
-   "title": "Network science metrics — The analyses that produce them",
+   "title": "Network science metrics — When the scores are calculated",
    "ref": "/docs/network-science-metrics#the-analyses",
-   "text": "8 kinds of analysis are declared, each with the code that computes it, the version of that code, and every parameter it takes. A parameter absent from this list does not exist — a declared parameter no code reads is exactly the defect this catalog was corrected for. combine_etl computed by combine-project (migrated in WP 4.3, as §11 names it) combine_etl@wp43.1 Produces one result per project . Takes no parameters. Why this one is the way it is REGISTERED BUT NEVER SKIPPED. combine_etl 's output is rows in supply_chain_data , not entries in analysis_results , so \"already computed\" means \"those rows are still there\" — which the store cannot see, and a row deleted by hand would make a hit skip an ETL the project needs. WP 4.3 records the run for its identity; WP 4.4 owns staleness and is the package that may turn a hit into a skip. critical_nodes computed by predict-critical-nodes (migrated in WP 4.3) critical_nodes@wp43.1 Produces one result per supply_chain_row . plant_name (string) — default none The plant filter the request carried, or null for every row of the project. It is part of the key because two plants of one project are two different analyses over two different row sets. NOTE that plant_name is NOT project-scoped, which is why the function derives the project from the rows it loaded and refuses a set spanning two. Why this one is the way it is NO topology_digest , a…"
+   "text": "Product-Level When you open Analytics and nothing current is stored, or when you click Refresh . Firm-Level Right after you upload a company network, or when you click Recalculate prominence . Process-Level This page has no scores. When you open it, it works out which part goes into which. The result is stored. If you change a price, it stays valid, because no score reads prices. If you change a bill of materials or a volume, the page shows Analysis needs recalculation . Which change affects what For technical readers: all stored analyses combine_etl Calculated by combine-project, version combine_etl@wp43.1 . One result per project. critical_nodes Calculated by predict-critical-nodes, version critical_nodes@d307.1 . One result per node. method (default demand_at_risk): What the score is: the share of the finished-goods demand that cannot be served if this node alone fails and nothing replaces it. threshold (default 0.5): From which share on a node counts as critical. A value that is not above 0 and at most 1 falls back to the default. feature_spec Calculated by public.surrogate_feature_spec (SQL), version feature_spec-1 . One result per graph. feature_spec_version (default 1): Which feature definition the run computed. Part of the key, so a changed definition is a new run over the same graph rather than a stale hit. network_metrics Calculated by calculate-network-science-metri…"
   },
   {
-   "id": "docs/network-science-metrics#product-level",
+   "id": "docs/network-science-metrics#limits",
    "source": "docs",
-   "title": "Network science metrics — On the Product-Level Network",
-   "ref": "/docs/network-science-metrics#product-level",
-   "text": "The Product-Level Network's analytics table uses the same measures on a different graph: the one that page draws — suppliers, purchased materials, finished products and customers, with the bill of materials collapsed. It lists the purchased materials. Edges are weighted by their weekly flow rather than by revenue, and the table's Weekly flow column is the finished-goods demand propagated down the BOM to each material. Betweenness there counts every shortest path, not a sample. The result is stored with the version of the lanes it was computed on, so a change to a price leaves it current and a change to a bill of materials or a volume marks it out of date. What these measures cannot see They are computed over the deep-tier graph you supplied, so a firm you have not discovered has no centrality and does not lower anyone else's. An incomplete graph produces confident numbers about the part of the world it contains, and says nothing at all about the rest. The measures are also purely structural: none of them reads a price, a lead time or a capacity. A supplier with an alarming betweenness may be trivially replaceable, and nothing here would tell you."
+   "title": "Network science metrics — What the scores cannot see",
+   "ref": "/docs/network-science-metrics#limits",
+   "text": "What you have not uploaded. A company that is missing in your files lowers nobody's score. The numbers look just as exact. Whether a node can be replaced. A bottleneck with a second source ready is harmless. Other networks. Every score is relative to its own network. Do not compare the scores of two projects."
   },
   {
    "id": "docs/network-science-metrics#related",
    "source": "docs",
-   "title": "Network science metrics — Related",
+   "title": "Network science metrics — Next",
    "ref": "/docs/network-science-metrics#related",
-   "text": "Firm-Level Network · Deep-Tier Nodes · Node List · Dataset Versions Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Disruptions A disruption is something that goes wrong in a run: a supplier or your plant delivers late, or less, for some weeks. Stress tests A stress test is a scenario with the disruption already filled in. Two of the seven work at the moment; the other five you build by hand in a few minutes. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/ai-assistant",
@@ -3219,7 +3268,7 @@
    "source": "docs",
    "title": "The AI assistant — Related",
    "ref": "/docs/ai-assistant#related",
-   "text": "Plans and proposals is what Review mode produces · Project memory is what it remembers between threads · Models, budgets and limits is which model answers and what it costs · Reports & files is what the report builder produces · Who can see your data . Open it at /project-intelligence . Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Plans and proposals is what Review mode produces · Project memory is what it remembers between threads · Models, budgets and limits is which model answers and what it costs · Reports & files is what the report builder produces · Who can see your data . Open it at /project-intelligence . Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/plans-and-proposals",
@@ -3275,7 +3324,7 @@
    "source": "docs",
    "title": "Plans and proposals — Related",
    "ref": "/docs/plans-and-proposals#related",
-   "text": "The AI assistant · How policies work · Audit log · Policy versions & presets Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "The AI assistant · How policies work · Audit log · Policy versions & presets Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/project-memory",
@@ -3324,7 +3373,7 @@
    "source": "docs",
    "title": "Project memory — Related",
    "ref": "/docs/project-memory#related",
-   "text": "The AI assistant is what reads it · Plans and proposals is the other thing it keeps between turns · Models, budgets and limits · Who can see your data · All tables . The panel is in the sidebar at /project-intelligence . Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "The AI assistant is what reads it · Plans and proposals is the other thing it keeps between turns · Models, budgets and limits · Who can see your data · All tables . The panel is in the sidebar at /project-intelligence . Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/models-budgets-limits",
@@ -3380,7 +3429,7 @@
    "source": "docs",
    "title": "Models, budgets and limits — Related",
    "ref": "/docs/models-budgets-limits#related",
-   "text": "The AI assistant · Roles and capabilities · Admin screens · Known limits Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "The AI assistant · Roles and capabilities · Admin screens · Known limits Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/connecting-erp",
@@ -3415,7 +3464,7 @@
    "source": "docs",
    "title": "Connecting an ERP / MRP system — Related",
    "ref": "/docs/connecting-erp#related",
-   "text": "Reviewing and applying a sync · CSV or connector · Uploading data · Who can see your data Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Reviewing and applying a sync · CSV or connector · Uploading data · Who can see your data Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/reviewing-a-sync",
@@ -3450,7 +3499,7 @@
    "source": "docs",
    "title": "Reviewing and applying a sync — Related",
    "ref": "/docs/reviewing-a-sync#related",
-   "text": "Connecting an ERP / MRP system · Uploading data · CSV or connector · How your data flows Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Connecting an ERP / MRP system · Uploading data · CSV or connector · How your data flows Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/csv-vs-connector",
@@ -3492,7 +3541,7 @@
    "source": "docs",
    "title": "CSV or connector — which to use — Related",
    "ref": "/docs/csv-vs-connector#related",
-   "text": "Connecting an ERP / MRP system is how a link is made · Reviewing and applying a sync is the review a threshold can skip · Uploading data is the other route · Products is the one table both can write. Both live on Project Manager . Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Connecting an ERP / MRP system is how a link is made · Reviewing and applying a sync is the review a threshold can skip · Uploading data is the other route · Products is the one table both can write. Both live on Project Manager . Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/reading-your-results",
@@ -3639,7 +3688,7 @@
    "source": "docs",
    "title": "KPIs & the Resilience Index — Next",
    "ref": "/docs/kpis-and-resilience-index#related",
-   "text": "Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Reading your results Four numbers tell you what happened, the charts tell you when and why, and the ± tells you how sure it is. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/per-item-time-series",
@@ -3947,7 +3996,7 @@
    "source": "docs",
    "title": "Engine versions & changes — Next",
    "ref": "/docs/engine-versions#related",
-   "text": "Reproducibility record The list of everything a result depends on, and how somebody else repeats the run from it. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Reproducibility record The list of everything a result depends on, and how somebody else repeats the run from it. Experiments & comparison Compare shows what changes when you change one thing, and whether the difference is more than chance. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/exporting-and-deleting",
@@ -3989,7 +4038,7 @@
    "source": "docs",
    "title": "Exporting and deleting your data — What goes wrong",
    "ref": "/docs/exporting-and-deleting#what-goes-wrong",
-   "text": "“Could not delete \"…\": … Nothing was deleted.” The middle part names the reason. If it is that you may not delete this project, ask the person who created it. “No answer from the server while deleting …” Look whether the project is still in the list. If it is, nothing was deleted. Try again. Codes of the deleted table still appear in the node list The node list keeps codes that are no longer used. See leftover codes . For technical readers: the tables behind this 56 tables hold rows of a project. 45 follow it through a foreign key with ON DELETE CASCADE. 5 have no such key and are emptied by name in delete_project : disruption_scenarios , network_edges , network_nodes , simulation_results , supply_chain_data_multi_tier . admin_delete_project deletes only the project row, so these keep theirs. 2 lose their link to the project and stay: chat_threads , user_files . 4 are not touched: ai_chat_events , ai_usage_logs , api_request_logs , run_series_orphans . The last one is a list of stored weekly values that the simulation server removes the next time it runs. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "“Could not delete \"…\": … Nothing was deleted.” The middle part names the reason. If it is that you may not delete this project, ask the person who created it. “No answer from the server while deleting …” Look whether the project is still in the list. If it is, nothing was deleted. Try again. Codes of the deleted table still appear in the node list The node list keeps codes that are no longer used. See leftover codes . For technical readers: the tables behind this 56 tables hold rows of a project. 45 follow it through a foreign key with ON DELETE CASCADE. 5 have no such key and are emptied by name in delete_project : disruption_scenarios , network_edges , network_nodes , simulation_results , supply_chain_data_multi_tier . admin_delete_project deletes only the project row, so these keep theirs. 2 lose their link to the project and stay: chat_threads , user_files . 4 are not touched: ai_chat_events , ai_usage_logs , api_request_logs , run_series_orphans . The last one is a list of stored weekly values that the simulation server removes the next time it runs. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/exporting-and-deleting#related",
@@ -4654,7 +4703,7 @@
    "source": "docs",
    "title": "Endpoints & schemas — Next",
    "ref": "/docs/endpoints-and-schemas#related",
-   "text": "Rate limits & idempotency How often a key may call, and how to repeat a request without a second run. Python library & notebooks Read your data and simulate on your own computer, with a ready-made notebook or your own code. Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "Rate limits & idempotency How often a key may call, and how to repeat a request without a second run. Python library & notebooks Read your data and simulate on your own computer, with a ready-made notebook or your own code. Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/rate-limits-and-idempotency",
@@ -5319,7 +5368,7 @@
    "source": "docs",
    "title": "All tables — Not yet described",
    "ref": "/docs/all-tables#not-yet-described",
-   "text": "These 17 tables exist and hold real data. What they lack is a description of every column — the thing this page is generated from. Each is listed under the work package that owes it, so the index is complete and true rather than partial and quiet. WP 5.2 17 tables Outside the data spine. These are the AI and public-API control planes: they carry no simulation input, no engine-read field and no user-uploaded value, so a data-contract sidecar would describe machinery rather than the user's data. PLAN.md §6.3 documents them in the manual's sections 14 and 15 instead, and lists several of them explicitly as internal-only. If one ever starts carrying a value a simulation reads, it moves into the contract — that is the test, not the table's age. ai_budgets ai_chat_events ai_model_capabilities ai_models ai_providers ai_usage_logs api_idempotency api_keys api_rate_limits api_request_logs chat_folders chat_messages chat_plans chat_threads project_memory proposals user_files Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "These 17 tables exist and hold real data. What they lack is a description of every column — the thing this page is generated from. Each is listed under the work package that owes it, so the index is complete and true rather than partial and quiet. WP 5.2 17 tables Outside the data spine. These are the AI and public-API control planes: they carry no simulation input, no engine-read field and no user-uploaded value, so a data-contract sidecar would describe machinery rather than the user's data. PLAN.md §6.3 documents them in the manual's sections 14 and 15 instead, and lists several of them explicitly as internal-only. If one ever starts carrying a value a simulation reads, it moves into the contract — that is the test, not the table's age. ai_budgets ai_chat_events ai_model_capabilities ai_models ai_providers ai_usage_logs api_idempotency api_keys api_rate_limits api_request_logs chat_folders chat_messages chat_plans chat_threads project_memory proposals user_files Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/units-and-conventions",
@@ -5361,7 +5410,7 @@
    "source": "docs",
    "title": "Units & conventions — Where this is defined",
    "ref": "/docs/units-and-conventions#where-defined",
-   "text": "supabase/functions/_shared/grading.ts UNIT_DAYS This page imports that object directly rather than copying it, so the table above is the table the software uses — not a description of it. For the narrative difference between a lane's time unit and its lead time, see Units and time periods . Reference data: contract 7084da1e885a , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
+   "text": "supabase/functions/_shared/grading.ts UNIT_DAYS This page imports that object directly rather than copying it, so the table above is the table the software uses — not a description of it. For the narrative difference between a lane's time unit and its lead time, see Units and time periods . Reference data: contract 806ab4cb83d9 , engine 0.8.3 . Generated definitions are checked separately from this page’s explanatory guidance."
   },
   {
    "id": "docs/glossary",

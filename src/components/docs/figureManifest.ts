@@ -179,31 +179,24 @@ export const FIGURE_SLOTS: FigureSlot[] = [
   // ── 8 · Networks ────────────────────────────────────────────────────────
   {
     id: "product-network", page: "product-level-network", file: "product-network.svg",
-    title: "The control-unit chain",
-    alt: "Illustration: Two materials feed one product: One board + two housings per control unit This example has no subassembly stage.",
-    caption: "Illustration. Synthetic sample; links read top to bottom. Both BOM depth and units matter.",
-    shows: "Illustration: Two materials feed one product: One board + two housings per control unit This example has no subassembly stage.",
+    title: "The example project, product by product",
+    alt: "Four rows from suppliers to the customer. S-CASE delivers 200 a week of M-CASE and S-BOARD delivers 100 a week of M-BOARD. Both materials go into P-CONTROL, of which 100 a week go to C-ASSEMBLY.",
+    caption: "The number on a line is the amount per week. The screen draws the same from left to right.",
+    shows: "The tutorial project with the five line numbers the Product-Level page shows for it. Read them from the screen again if the example changes.",
   },
   {
     id: "process-network", page: "process-level-network", file: "process-network.svg",
-    title: "The control-unit chain",
-    alt: "Illustration: Two materials feed one product: One board + two housings per control unit This example has no subassembly stage.",
-    caption: "Illustration. Synthetic sample; links read top to bottom. Both BOM depth and units matter.",
-    shows: "Illustration: Two materials feed one product: One board + two housings per control unit This example has no subassembly stage.",
+    title: "The example with a painted housing",
+    alt: "Five rows. S-CASE delivers 200 a week of M-CASE at depth 2, which becomes 200 A-SHELL at depth 1. S-BOARD delivers 100 a week of M-BOARD at depth 1. A-SHELL and M-BOARD go into P-CONTROL, of which 100 a week go to C-ASSEMBLY.",
+    caption: "A-SHELL is the painted housing. On the Product-Level page it does not appear: there M-CASE is joined to P-CONTROL directly.",
+    shows: "The tutorial project with the recipe of the multi-level BOM page (M-BOARD 1, A-SHELL 2, M-CASE 1 into A-SHELL), with the line numbers the Process-Level page shows for it.",
   },
   {
     id: "firm-network", page: "firm-level-network", file: "firm-network.svg",
-    title: "Operational data is not a deep-tier graph",
-    alt: "Illustration: Tutorial operational relationships: S-BOARD and S-CASE → Assembly Assembly → C-ASSEMBLY. Separate firm graph requires evidence: Company-node IDs and company edges The tutorial ships no deep-tier files.. Interpret coverage before concentration: Missing edges can mean missing evidence No automatic upstream simulation follows.",
-    caption: "Illustration. The operational relationships here summarize the sample; they are not uploaded firm-graph edges.",
-    shows: "Illustration: Tutorial operational relationships: S-BOARD and S-CASE → Assembly Assembly → C-ASSEMBLY. Separate firm graph requires evidence: Company-node IDs and company edges The tutorial ships no deep-tier files.. Interpret coverage before concentration: Missing edges can mean missing evidence No automatic upstream simulation follows.",
-  },
-  {
-    id: "interactive-space", page: "interactive-network-space", file: "interactive-space.svg",
-    title: "Explore without confusing views",
-    alt: "Illustration: Select a project and network level: Product dependencies, BOM depth or firms Each level reads different relationships.. Focus a node: Inspect its connected path and details Filters can hide otherwise valid edges.. Restore the full view: Check inputs and coverage before conclusions Visual connectivity is not evidence quality.",
-    caption: "Illustration. A workflow illustration, not an application screenshot.",
-    shows: "Illustration: Select a project and network level: Product dependencies, BOM depth or firms Each level reads different relationships.. Focus a node: Inspect its connected path and details Filters can hide otherwise valid edges.. Restore the full view: Check inputs and coverage before conclusions Visual connectivity is not evidence quality.",
+    title: "Five made-up companies",
+    alt: "The Assembly buys from the Board supplier and the Case supplier. The Board supplier buys from the Chip maker, the Case supplier from the Steel mill. Each box shows the incoming and outgoing connections and the prominence: 0.143 for the Assembly, 0.193 for the two suppliers, 0.097 for the Chip maker and the Steel mill.",
+    caption: "Made-up companies. Incoming counts the companies that buy from it, outgoing the companies it buys from. The screen draws no arrows.",
+    shows: "The made-up network of the pages Deep-Tier Nodes and Deep-Tier Edges with the values the Firm-Level page shows after the upload.",
   },
 
   // ── 11 · Results & statistics ───────────────────────────────────────────
@@ -271,19 +264,19 @@ export const FIGURE_SLOTS: FigureSlot[] = [
     id: "centralities",
     page: "network-science-metrics",
     file: "centralities.svg",
-    title: "Four answers, one graph",
+    title: "Four scores, four different winners",
     alt:
-      "The same eleven-firm graph drawn four times. Degree picks firm C, betweenness picks B, " +
-      "eigenvector picks G and closeness picks I — four different firms. In each copy the " +
-      "second-placed firm is ringed, and C is second on two of the other three measures.",
+      "The same network of eleven companies drawn four times. Degree puts company C first, " +
+      "betweenness B, eigenvector G and closeness I. In each copy the second company is ringed: " +
+      "F, then C twice, then A.",
     caption:
-      "The most critical firm is a property of the question, not of the chain. Ask a different " +
-      "measure and a different firm comes back.",
+      "Black is the highest score, a ring the second highest. All four pictures show the same " +
+      "eleven companies.",
     shows:
       "ONE graph, four copies, identical layout, the top-scoring node filled in each. It must " +
       "be a graph where the four genuinely disagree — verify the values rather than assuming " +
-      "a shape does it. Ring the runner-up too, so a near-tie reads as a near-tie instead of " +
-      "as a verdict.",
+      "a shape does it (recalculated from the drawn lines in WP 5.2l). Ring the runner-up too, " +
+      "so a near-tie reads as a near-tie instead of as a verdict.",
   },
 
   // ── 11 · Results & statistics (WP 5.2k) ─────────────────────────────────

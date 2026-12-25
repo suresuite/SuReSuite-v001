@@ -1,17 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 255" aria-hidden="true">
-<text x="12" y="18" font-size="13" fill="hsl(var(--foreground))">Operational data is not a deep-tier graph</text>
-<rect x="8" y="32" width="304" height="54" rx="5" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/>
-<text x="18" y="47" font-size="12" fill="hsl(var(--foreground))">Tutorial operational relationships</text>
-<text x="18" y="62" font-size="11" fill="hsl(var(--foreground))">S-BOARD and S-CASE → Assembly</text>
-<text x="18" y="77" font-size="11" fill="hsl(var(--foreground))">Assembly → C-ASSEMBLY</text>
-<path d="M160 84v14m-4-4 4 4 4-4" fill="none" stroke="hsl(var(--muted-foreground))"/>
-<rect x="8" y="101" width="304" height="54" rx="5" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/>
-<text x="18" y="116" font-size="12" fill="hsl(var(--foreground))">Separate firm graph requires evidence</text>
-<text x="18" y="131" font-size="11" fill="hsl(var(--foreground))">Company-node IDs and company edges</text>
-<text x="18" y="146" font-size="11" fill="hsl(var(--foreground))">The tutorial ships no deep-tier files.</text>
-<path d="M160 153v14m-4-4 4 4 4-4" fill="none" stroke="hsl(var(--muted-foreground))"/>
-<rect x="8" y="170" width="304" height="54" rx="5" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/>
-<text x="18" y="185" font-size="12" fill="hsl(var(--foreground))">Interpret coverage before concentration</text>
-<text x="18" y="200" font-size="11" fill="hsl(var(--foreground))">Missing edges can mean missing evidence</text>
-<text x="18" y="215" font-size="11" fill="hsl(var(--foreground))">No automatic upstream simulation follows.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 262" aria-hidden="true" focusable="false" font-family="inherit">
+  <!-- The made-up company network of the deep-tier pages with the values the Firm-Level page shows for it (recalculated by hand from the formula). -->
+  <rect x="83" y="4" width="154" height="54" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="160" y="20" font-size="12" font-weight="700" text-anchor="middle" fill="hsl(var(--foreground))">Assembly</text>
+  <text x="160" y="36" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">Incoming 0 · Outgoing 2</text>
+  <text x="160" y="51" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">Prominence 0.143</text>
+  <rect x="2" y="104" width="154" height="54" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="79" y="120" font-size="12" font-weight="700" text-anchor="middle" fill="hsl(var(--foreground))">Board supplier</text>
+  <text x="79" y="136" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">Incoming 1 · Outgoing 1</text>
+  <text x="79" y="151" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">Prominence 0.193</text>
+  <rect x="164" y="104" width="154" height="54" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="241" y="120" font-size="12" font-weight="700" text-anchor="middle" fill="hsl(var(--foreground))">Case supplier</text>
+  <text x="241" y="136" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">Incoming 1 · Outgoing 1</text>
+  <text x="241" y="151" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">Prominence 0.193</text>
+  <rect x="2" y="204" width="154" height="54" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="79" y="220" font-size="12" font-weight="700" text-anchor="middle" fill="hsl(var(--foreground))">Chip maker</text>
+  <text x="79" y="236" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">Incoming 1 · Outgoing 0</text>
+  <text x="79" y="251" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">Prominence 0.097</text>
+  <rect x="164" y="204" width="154" height="54" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="241" y="220" font-size="12" font-weight="700" text-anchor="middle" fill="hsl(var(--foreground))">Steel mill</text>
+  <text x="241" y="236" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">Incoming 1 · Outgoing 0</text>
+  <text x="241" y="251" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">Prominence 0.097</text>
+  <path d="M132 58 L79 103" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M86.5 102.4 L79 103 L80.8 95.7" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M188 58 L241 103" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M239.2 95.7 L241 103 L233.5 102.4" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M79 158 V203" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M83.4 196.9 L79 203 L74.6 196.9" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M241 158 V203" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M245.4 196.9 L241 203 L236.6 196.9" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <text x="160" y="88" font-size="12" text-anchor="middle" fill="hsl(var(--muted-foreground))">buys from</text>
+  <text x="87" y="184" font-size="12" fill="hsl(var(--muted-foreground))">buys from</text>
+  <text x="249" y="184" font-size="12" fill="hsl(var(--muted-foreground))">buys from</text>
 </svg>

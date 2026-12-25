@@ -1,1 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 285" aria-hidden="true"><g fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"><path d="M80 51v38M240 51v38M80 125v28h80v25M240 125v28h-80M160 212v27"/></g><rect x="8" y="10" width="144" height="38" rx="4" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/><text x="16" y="25" font-size="12" fill="hsl(var(--foreground))">S-BOARD</text><text x="16" y="40" font-size="11" fill="hsl(var(--muted-foreground))">capacity 150/week</text><rect x="168" y="10" width="144" height="38" rx="4" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/><text x="176" y="25" font-size="12" fill="hsl(var(--foreground))">S-CASE</text><text x="176" y="40" font-size="11" fill="hsl(var(--muted-foreground))">capacity 300/week</text><rect x="8" y="89" width="144" height="38" rx="4" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/><text x="16" y="104" font-size="12" fill="hsl(var(--foreground))">M-BOARD</text><text x="16" y="119" font-size="11" fill="hsl(var(--muted-foreground))">1 unit per product</text><rect x="168" y="89" width="144" height="38" rx="4" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/><text x="176" y="104" font-size="12" fill="hsl(var(--foreground))">M-CASE</text><text x="176" y="119" font-size="11" fill="hsl(var(--muted-foreground))">2 units per product</text><rect x="88" y="178" width="144" height="38" rx="4" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/><text x="96" y="193" font-size="12" fill="hsl(var(--foreground))">P-CONTROL</text><text x="96" y="208" font-size="11" fill="hsl(var(--muted-foreground))">capacity 150/week</text><rect x="88" y="239" width="144" height="38" rx="4" fill="hsl(var(--muted))" stroke="hsl(var(--border))"/><text x="96" y="254" font-size="12" fill="hsl(var(--foreground))">C-ASSEMBLY</text><text x="96" y="269" font-size="11" fill="hsl(var(--muted-foreground))">demand 100/week</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 242" aria-hidden="true" focusable="false" font-family="inherit">
+  <!-- The tutorial project as the Product-Level page draws it; the numbers are the labels on its five lines (read from the screen). -->
+  <text x="2" y="23" font-size="12" fill="hsl(var(--muted-foreground))">Suppliers</text>
+  <text x="2" y="91" font-size="12" fill="hsl(var(--muted-foreground))">Materials</text>
+  <text x="2" y="159" font-size="12" fill="hsl(var(--muted-foreground))">Product</text>
+  <text x="2" y="227" font-size="12" fill="hsl(var(--muted-foreground))">Customer</text>
+  <rect x="74" y="4" width="118" height="30" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="133" y="23" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">S-CASE</text>
+  <rect x="200" y="4" width="118" height="30" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="259" y="23" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">S-BOARD</text>
+  <rect x="74" y="72" width="118" height="30" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="133" y="91" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">M-CASE</text>
+  <rect x="200" y="72" width="118" height="30" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="259" y="91" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">M-BOARD</text>
+  <rect x="137" y="140" width="118" height="30" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="196" y="159" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">P-CONTROL</text>
+  <rect x="137" y="208" width="118" height="30" rx="6" fill="hsl(var(--muted))" stroke="hsl(var(--border))" stroke-width="1"/>
+  <text x="196" y="227" font-size="12" text-anchor="middle" fill="hsl(var(--foreground))">C-ASSEMBLY</text>
+  <path d="M133 34 V71" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="3"/>
+  <path d="M137.4 64.9 L133 71 L128.6 64.9" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <text x="141" y="57" font-size="12" fill="hsl(var(--foreground))">200</text>
+  <path d="M259 34 V71" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M263.4 64.9 L259 71 L254.6 64.9" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <text x="267" y="57" font-size="12" fill="hsl(var(--foreground))">100</text>
+  <path d="M133 102 L172 139" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="3"/>
+  <path d="M170.6 131.6 L172 139 L164.6 138.0" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M259 102 L220 139" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M227.4 138.0 L220 139 L221.4 131.6" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <text x="144.5" y="129" font-size="12" text-anchor="end" fill="hsl(var(--foreground))">200</text>
+  <text x="247.5" y="129" font-size="12" fill="hsl(var(--foreground))">100</text>
+  <path d="M196 170 V207" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <path d="M200.4 200.9 L196 207 L191.6 200.9" fill="none" stroke="hsl(var(--muted-foreground))" stroke-width="1.5"/>
+  <text x="204" y="193" font-size="12" fill="hsl(var(--foreground))">100</text>
+</svg>

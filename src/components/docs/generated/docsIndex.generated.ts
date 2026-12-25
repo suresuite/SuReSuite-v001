@@ -757,7 +757,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "node-list": {
-    "minutes": 6,
+    "minutes": 7,
     "sections": [
       {
         "id": "what-it-is",
@@ -1738,127 +1738,155 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "product-level-network": {
-    "minutes": 2,
+    "minutes": 5,
     "sections": [
       {
         "id": "what-you-see",
-        "title": "Read the four roles"
+        "title": "What the drawing shows"
       },
       {
         "id": "worked-example",
-        "title": "Find P-CONTROL in the tutorial"
+        "title": "Look at one supplier"
       },
       {
         "id": "questions",
-        "title": "What this view can answer"
+        "title": "Questions it answers"
+      },
+      {
+        "id": "disrupt",
+        "title": "Start a disruption from the drawing"
       },
       {
         "id": "missing",
-        "title": "When an edge is missing"
+        "title": "What goes wrong"
       },
       {
         "id": "simulation",
-        "title": "What reaches simulation"
+        "title": "What a simulation takes from it"
+      },
+      {
+        "id": "related",
+        "title": "Next"
       }
     ]
   },
   "process-level-network": {
-    "minutes": 2,
+    "minutes": 4,
     "sections": [
       {
         "id": "what-you-see",
-        "title": "What a process node means here"
+        "title": "What the drawing shows"
       },
       {
         "id": "worked-example",
-        "title": "The same control unit at two depths"
-      },
-      {
-        "id": "tiers",
-        "title": "BOM level is not company tier"
+        "title": "Follow one sub-assembly"
       },
       {
         "id": "focus",
-        "title": "Follow a dependency without losing context"
+        "title": "Which numbers to trust"
+      },
+      {
+        "id": "tiers",
+        "title": "Depth is not the tier of a company"
       },
       {
         "id": "disruption",
-        "title": "From graph inspection to a scenario"
+        "title": "What can fail"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
+      },
+      {
+        "id": "related",
+        "title": "Next"
       }
     ]
   },
   "firm-level-network": {
-    "minutes": 2,
+    "minutes": 4,
     "sections": [
       {
         "id": "what-you-see",
-        "title": "A separate company graph"
-      },
-      {
-        "id": "worked-example",
-        "title": "Why the tutorial may have no firm graph"
-      },
-      {
-        "id": "questions",
-        "title": "Questions this graph can support"
+        "title": "What the drawing shows"
       },
       {
         "id": "upload",
-        "title": "Review deep-tier files before importing"
+        "title": "Where the companies come from"
+      },
+      {
+        "id": "worked-example",
+        "title": "Read one company"
+      },
+      {
+        "id": "questions",
+        "title": "Questions it answers"
       },
       {
         "id": "simulation",
-        "title": "What this graph does not simulate"
+        "title": "What a simulation takes from it"
+      },
+      {
+        "id": "what-goes-wrong",
+        "title": "What goes wrong"
+      },
+      {
+        "id": "related",
+        "title": "Next"
       }
     ]
   },
   "interactive-network-space": {
-    "minutes": 3,
+    "minutes": 1,
     "sections": [
       {
         "id": "what-it-is-for",
-        "title": "What it is for"
+        "title": "What happens when you open it"
       },
       {
         "id": "what-you-can-do",
-        "title": "What you can do here"
+        "title": "Use one of these instead"
       },
       {
         "id": "reads",
-        "title": "What this screen reads"
+        "title": "For technical readers"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },
   "network-science-metrics": {
-    "minutes": 10,
+    "minutes": 8,
     "sections": [
       {
         "id": "what-they-are",
-        "title": "What these numbers are"
+        "title": "What a score can tell you"
       },
       {
         "id": "which-one",
-        "title": "They do not agree, and that is not a fault"
+        "title": "Why the scores disagree"
       },
       {
         "id": "the-measures",
-        "title": "The measures"
+        "title": "What each score means"
+      },
+      {
+        "id": "nexus",
+        "title": "Critical, nexus, demand at risk"
       },
       {
         "id": "the-analyses",
-        "title": "The analyses that produce them"
+        "title": "When the scores are calculated"
       },
       {
-        "id": "product-level",
-        "title": "On the Product-Level Network"
+        "id": "limits",
+        "title": "What the scores cannot see"
       },
       {
         "id": "related",
-        "title": "Related"
+        "title": "Next"
       }
     ]
   },

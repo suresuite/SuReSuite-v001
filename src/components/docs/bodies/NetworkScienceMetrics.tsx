@@ -1,213 +1,325 @@
-// §6.3 section 8 — network science metrics.
+// Section 8 — the scores on the network pages.
 //
-// Every measure below is read from the analysis catalog in the contract — the
-// analyzer that computes it, the code version, and every parameter with its
-// declared default. §4 D79 is why that matters: the catalog once declared a
-// kind with a parameter no code takes, and §11's "four analyzers" were three.
-// A page that typed the list would have re-committed exactly that.
+// This page owns the formulas and the words "nexus", "critical" and "demand at risk"; other
+// pages link here. Formulas: supabase/functions/_shared/centrality.ts (Product-Level) and
+// supabase/functions/calculate-node-prominence (Firm-Level). The values of the tutorial are the
+// ones the Product-Level page shows; those of the product and the customer come from the stored
+// run. The comparison of the two suppliers is two engine runs with the example's own settings
+// (80% less for four weeks from week 16, once for S-BOARD, once for S-CASE). The figure's values
+// were recalculated from its lines. The list for technical readers is generated.
 
-import { PageTitle, Section, P, Key, Callout, Prose, Term, DocLink, Provenance } from "@/components/docs/prose";
-import { Badge } from "@/components/ui/badge";
-import { ANALYSIS_KINDS } from "@/components/docs/generated/policy.generated";
-import { refTable, computedColumns } from "@/components/docs/tableFacts";
+import {
+  Bullets,
+  Callout,
+  Defs,
+  Details,
+  DocLink,
+  DocPageTitle,
+  DocTable,
+  P,
+  Prose,
+  Provenance,
+  RelatedCards,
+  Section,
+  Term,
+} from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
+import { ANALYSIS_KINDS } from "@/components/docs/generated/policy.generated";
 
-/** What each measure means, in the reader's terms. */
-const MEANING: Record<string, { what: string; use: string }> = {
-  degree_centrality: {
-    what: "How many other firms this one is directly connected to.",
-    use: "A high-degree firm is a hub. Losing it disconnects many relationships at once.",
-  },
-  weighted_degree_centrality: {
-    what: "The same count, weighted by how much of the relationship's revenue each edge carries.",
-    use: "Separates a firm with many small relationships from one with a few large ones.",
-  },
-  eigenvector_centrality: {
-    what: "How well connected this firm's connections are.",
-    use: "Finds firms that are important because of who they are attached to, not how many.",
-  },
-  betweenness_centrality: {
-    what: "How often the shortest path between two other firms runs through this one.",
-    use: "A bottleneck. High betweenness with low degree is the classic single point of failure.",
-  },
-  closeness_centrality: {
-    what: "How short this firm's paths to everyone else are, on average.",
-    use: "How quickly a disruption starting here would reach the rest of the graph.",
-  },
-  prominence: {
-    what: "A composite score combining the measures above with the firm's own size.",
-    use: "One number to rank by when you want a shortlist rather than five separate views.",
-  },
-};
+/** A term with an address of its own, so that a link can point at one score. */
+const at = (id: string, label: string) => (
+  <span id={id} className="scroll-mt-20">
+    {label}
+  </span>
+);
 
 export default function NetworkScienceMetrics() {
-  const kinds = ANALYSIS_KINDS;
-  const nodes = refTable("network_nodes");
-  const nodeList = refTable("node_list");
-  const measures = [...computedColumns(nodes), ...computedColumns(nodeList)].filter(
-    (c) => MEANING[c.name],
-  );
-
   return (
     <>
-      <PageTitle lead="Centrality, prominence and critical-node prediction — what each one means and where it comes from.">
-        Network science metrics
-      </PageTitle>
+      <DocPageTitle slug="network-science-metrics" />
 
-      <Section id="what-they-are" title="What these numbers are">
-        <Key>
-          They are statements about the <em>structure</em> of your chain, not about its performance.
-          None of them is a simulation result.
-        </Key>
+      <Section id="what-they-are" title="What a score can tell you">
         <P>
-          A centrality asks a question about the graph — how connected is this firm, how much
-          traffic passes through it — and answers it from the shape alone. That is their strength
-          and their limit: a firm can be structurally critical and commercially trivial, and the
-          graph does not know the difference.
+          The scores look only at who is joined to whom, and at how much flows between them. They know nothing about stock,
+          lead times, capacity or prices. Use them to decide what to test. Use a scenario to find out what a failure costs.
+        </P>
+        <DocTable
+          caption="The tutorial project, sorted by prominence"
+          head={["Node", "Betweenness", "Prominence"]}
+          rows={[
+            [<Term key="p">P-CONTROL</Term>, "0.80", "0.65"],
+            [<Term key="mc">M-CASE</Term>, "0.40", "0.51"],
+            [<Term key="mb">M-BOARD</Term>, "0.40", "0.36"],
+            [<Term key="sc">S-CASE</Term>, "0.00", "0.26"],
+            [<Term key="c">C-ASSEMBLY</Term>, "0.00", "0.18"],
+            [<Term key="sb">S-BOARD</Term>, "0.00", "0.13"],
+          ]}
+        />
+        <Callout tone="warning" title="A higher score does not mean a higher loss">
+          <p>
+            By prominence S-CASE scores twice as high as S-BOARD, because it delivers 200 pieces a week and not 100. But a control unit
+            needs both parts. If either supplier delivers 80% less for four weeks, the simulation shows the same result: a
+            fill rate of 95.96% and lost sales of €12,600.
+          </p>
+        </Callout>
+        <P>
+          You find the scores under <strong>Analytics</strong> on the{" "}
+          <DocLink to="product-level-network">Product-Level Network</DocLink>, in one table for materials and one for
+          suppliers. The product and the customer are calculated too, but the page does not list them. The tables show names
+          instead of codes.
         </P>
       </Section>
 
-      <Section id="which-one" title="They do not agree, and that is not a fault">
+      <Section id="which-one" title="Why the scores disagree">
         <P>
-          Each measure asks a different question of the same graph, so each can name a different
-          firm as the most critical one. None of them is the right answer on its own — the right
-          question is which failure you are worried about.
+          Each score asks another question, so each can put another node first. In this made-up network four scores name four
+          different companies:
         </P>
         <DocFigure id="centralities" />
       </Section>
 
-      <Section id="the-measures" title="The measures">
-        <div className="divide-y divide-border rounded-sm border border-border bg-card shadow-xs">
-          {measures.map((c) => (
-            <div key={c.name} id={c.name} className="scroll-mt-20 p-4">
-              <div className="flex flex-wrap items-baseline gap-2">
-                <span className="font-mono text-[13px] font-semibold text-foreground">{c.name}</span>
-                <Badge variant="outline" className="text-[10px]">
-                  written by {c.computedBy}
-                </Badge>
-              </div>
-              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                {MEANING[c.name].what}
-              </p>
-              <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-                <span className="text-foreground">What it is good for:</span> {MEANING[c.name].use}
-              </p>
-              <details className="mt-1.5">
-                <summary className="cursor-pointer text-[12px] text-muted-foreground">
-                  What the contract says about this column
-                </summary>
-                <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-                  <Prose text={c.meaning} />
-                </p>
-              </details>
-            </div>
-          ))}
-        </div>
+      <Section id="the-measures" title="What each score means">
+        <Defs
+          items={[
+            {
+              term: at("degree_centrality", "Degree"),
+              def: (
+                <>
+                  How many direct partners a node has, as a share of all other nodes. P-CONTROL is joined to 3 of 5 others:
+                  0.60. A failure of a node with a high degree is felt in many places at once.
+                </>
+              ),
+            },
+            {
+              term: at("weighted_degree_centrality", "Wtd. Degree"),
+              def: (
+                <>
+                  The same with amounts: everything that comes in and goes out, compared with the busiest node, which has
+                  1.00. M-CASE has 1.00 and M-BOARD 0.50.
+                </>
+              ),
+            },
+            {
+              term: at("eigenvector_centrality", "Eigenvector"),
+              def: <>A node scores high when its partners score high. It finds nodes close to the busy part of the network.</>,
+            },
+            {
+              term: at("betweenness_centrality", "Betweenness"),
+              def: (
+                <>
+                  How often the shortest way between two other nodes leads through this one. High means bottleneck. A
+                  supplier at the end of the chain always has 0, because no way leads through it. So 0 does not mean
+                  unimportant.
+                </>
+              ),
+            },
+            {
+              term: at("closeness_centrality", "Closeness"),
+              def: (
+                <>
+                  How few steps lead to the nodes it can reach. A high value means that a problem spreads quickly. Two nodes
+                  that are joined only to each other get the best value, 1.00, so check first whether a node belongs to your
+                  chain at all.
+                </>
+              ),
+            },
+            {
+              term: at("prominence", "Prominence"),
+              def: (
+                <>
+                  One number made of several, for a first ranking. The two pages calculate it differently, so never compare
+                  a score from one page with a score from the other:
+                  <Bullets
+                    items={[
+                      <>
+                        <strong>Product-Level</strong>: 35% eigenvector, 25% degree, 25% betweenness, 15% closeness.
+                      </>,
+                      <>
+                        <strong>Firm-Level</strong>: 80% number of connections, 10% number of partners, 5% revenue, 5%
+                        balance between customers and suppliers.
+                      </>,
+                    ]}
+                  />
+                </>
+              ),
+            },
+          ]}
+        />
+        <Details title="The exact formulas">
+          <P>
+            The network is read without direction. <Term>n</Term> is the number of nodes, the weight of a line is its amount
+            divided by the largest amount.
+          </P>
+          <Defs
+            items={[
+              { term: "Degree", def: <>partners ÷ (n − 1)</> },
+              { term: "Wtd. Degree", def: <>sum of the node&apos;s line weights ÷ the largest such sum</> },
+              {
+                term: "Eigenvector",
+                def: <>the leading eigenvector of the weighted network, scaled to length 1</>,
+              },
+              {
+                term: "Betweenness",
+                def: (
+                  <>
+                    for every pair of other nodes the share of shortest ways through the node, added up and divided by the
+                    number of pairs, (n − 1)(n − 2) ÷ 2
+                  </>
+                ),
+              },
+              { term: "Closeness", def: <>nodes it can reach ÷ the sum of the steps to them</> },
+              {
+                term: "Prominence, Product-Level",
+                def: (
+                  <>
+                    0.25 × degree + 0.35 × eigenvector + 0.25 × betweenness + 0.15 × closeness. P-CONTROL: 0.25 × 0.60 +
+                    0.35 × 0.558 + 0.25 × 0.80 + 0.15 × 0.714 = 0.652
+                  </>
+                ),
+              },
+              {
+                term: "Prominence, Firm-Level",
+                def: (
+                  <>
+                    0.8 × connections ÷ 20 + 0.1 × partners ÷ 15 + 0.05 × revenue ÷ 1,000,000 + 0.05 × (1 − difference
+                    between incoming and outgoing ÷ connections). Each part counts at most fully, so 20 connections, 15
+                    partners or a revenue of 1,000,000 give the maximum.
+                  </>
+                ),
+              },
+            ]}
+          />
+        </Details>
       </Section>
 
-      <Section id="the-analyses" title="The analyses that produce them">
+      <Section id="nexus" title="Critical, nexus, demand at risk">
+        <P>The application uses three more words for an important node. They are not the same:</P>
+        <Defs
+          items={[
+            {
+              term: "Nexus node",
+              def: (
+                <>
+                  A supplier or a material whose failure, on its own, costs you the most sales. The application finds it by
+                  simulating every failure one by one. See{" "}
+                  <DocLink to="stress-tests#what-a-sweep-would-be">the Nexus stress test</DocLink>.
+                </>
+              ),
+            },
+            {
+              term: "Demand at risk",
+              def: (
+                <>
+                  The share of your customers&apos; demand that you cannot serve if this one node fails and nothing replaces
+                  it. It ignores stock and time. In the tutorial it is 100% for both suppliers, both materials and the
+                  product, because every control unit needs all of them.
+                </>
+              ),
+            },
+            {
+              term: "Critical node",
+              def: (
+                <>
+                  A node with a demand at risk of 50% or more. No button in the application starts this calculation at the
+                  moment.
+                </>
+              ),
+            },
+          ]}
+        />
+        <Callout tone="note" title="On a phone the word means something else">
+          <p>
+            There the Product-Level page calls a material “nexus” when its prominence is 0.800 or more. That is a statement
+            about connections, not about lost sales.
+          </p>
+        </Callout>
+      </Section>
+
+      <Section id="the-analyses" title="When the scores are calculated">
+        <Defs
+          items={[
+            {
+              term: "Product-Level",
+              def: (
+                <>
+                  When you open <strong>Analytics</strong> and nothing current is stored, or when you click{" "}
+                  <strong>Refresh</strong>.
+                </>
+              ),
+            },
+            {
+              term: "Firm-Level",
+              def: (
+                <>
+                  Right after you upload a company network, or when you click <strong>Recalculate prominence</strong>.
+                </>
+              ),
+            },
+            {
+              term: "Process-Level",
+              def: <>This page has no scores. When you open it, it works out which part goes into which.</>,
+            },
+          ]}
+        />
         <P>
-          {kinds.length} kinds of analysis are declared, each with the code that computes it, the
-          version of that code, and every parameter it takes. A parameter absent from this list does
-          not exist — a declared parameter no code reads is exactly the defect this catalog was
-          corrected for.
+          The result is stored. If you change a price, it stays valid, because no score reads prices. If you change a bill of
+          materials or a volume, the page shows <strong>Analysis needs recalculation</strong>.{" "}
+          <DocLink to="performance-and-caching#networks">Which change affects what</DocLink>
         </P>
-        <div className="space-y-3">
-          {kinds.map((k) => (
-            <div key={k.kind} id={`kind-${k.kind}`} className="scroll-mt-20 rounded-sm border border-border bg-card p-4 shadow-xs">
-              <div className="flex flex-wrap items-baseline gap-2">
-                <span className="font-mono text-[13px] font-semibold text-foreground">{k.kind}</span>
-                <span className="text-[12px] text-muted-foreground">computed by {k.computedBy}</span>
-                {k.codeVersion && (
-                  <Badge variant="outline" className="font-mono text-[10px]">
-                    {k.codeVersion}
-                  </Badge>
-                )}
-              </div>
-              <p className="mt-1 text-[12px] text-muted-foreground">
-                Produces one result per <Term>{k.entityType}</Term>.
-              </p>
-              {k.params.length > 0 ? (
-                <div className="mt-2 space-y-1.5">
+        <Details title="For technical readers: all stored analyses">
+          <Defs
+            items={ANALYSIS_KINDS.map((k) => ({
+              term: (
+                <span id={`kind-${k.kind}`} className="scroll-mt-20">
+                  <Term>{k.kind}</Term>
+                </span>
+              ),
+              def: (
+                <>
+                  Calculated by {k.computedBy}
+                  {k.codeVersion ? (
+                    <>
+                      , version <Term>{k.codeVersion}</Term>
+                    </>
+                  ) : null}
+                  . One result per {k.entityType.split(" | ").join(", ")}.
                   {k.params.map((prm) => (
-                    <div key={prm.name} className="text-[12px] leading-relaxed text-muted-foreground">
-                      <span className="font-mono text-foreground">{prm.name}</span>{" "}
-                      <span className="opacity-70">({prm.type})</span> — default{" "}
-                      <Term>{prm.default === null ? "none" : String(prm.default)}</Term>
-                      <div className="opacity-90">
-                        <Prose text={prm.meaning} />
-                      </div>
-                    </div>
+                    <span key={prm.name} className="mt-1 block">
+                      <Term>{prm.name}</Term> (
+                      {prm.default === null ? "no default" : `default ${String(prm.default)}`}):{" "}
+                      <Prose text={prm.meaning} />
+                    </span>
                   ))}
-                </div>
-              ) : (
-                <p className="mt-1.5 text-[12px] text-muted-foreground">Takes no parameters.</p>
-              )}
-              {k.note && (
-                <details className="mt-2">
-                  <summary className="cursor-pointer text-[12px] text-muted-foreground">
-                    Why this one is the way it is
-                  </summary>
-                  <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-                    <Prose text={k.note} />
-                  </p>
-                </details>
-              )}
-            </div>
-          ))}
-        </div>
+                </>
+              ),
+            }))}
+          />
+        </Details>
       </Section>
 
-      <Callout tone="law" title="A metric belongs to a run, and a run belongs to a version of your data">
-        <p>
-          Every one of these numbers is computed from a specific state of your project, and the run
-          that produced it records which. So the right question about a centrality is never “is it
-          high” on its own — it is “high, computed from what”.
-        </p>
-        <p>
-          <DocLink to="dataset-versions">Dataset Versions</DocLink> is how a version of your data is
-          identified, and <DocLink to="data-trust-report">Data Trust Report</DocLink> is where a
-          project's computed rows are sorted into current, out of date, and{" "}
-          <em>we cannot tell</em>.
-        </p>
-      </Callout>
-
-      <Section id="product-level" title="On the Product-Level Network">
-        <P>
-          The Product-Level Network's analytics table uses the same measures on a different graph:
-          the one that page draws — suppliers, purchased materials, finished products and customers,
-          with the bill of materials collapsed. It lists the purchased materials. Edges are weighted
-          by their weekly flow rather than by revenue, and the table's <strong>Weekly flow</strong>{" "}
-          column is the finished-goods demand propagated down the BOM to each material. Betweenness
-          there counts every shortest path, not a sample. The result is stored with the version of
-          the lanes it was computed on, so a change to a price leaves it current and a change to a
-          bill of materials or a volume marks it out of date.
-        </P>
+      <Section id="limits" title="What the scores cannot see">
+        <Bullets
+          items={[
+            <>
+              <strong>What you have not uploaded.</strong> A company that is missing in your files lowers nobody&apos;s
+              score. The numbers look just as exact.
+            </>,
+            <>
+              <strong>Whether a node can be replaced.</strong> A bottleneck with a second source ready is harmless.
+            </>,
+            <>
+              <strong>Other networks.</strong> Every score is relative to its own network. Do not compare the scores of two
+              projects.
+            </>,
+          ]}
+        />
       </Section>
 
-      <Callout tone="limit" title="What these measures cannot see">
-        <p>
-          They are computed over the deep-tier graph you supplied, so a firm you have not discovered
-          has no centrality and does not lower anyone else's. An incomplete graph produces confident
-          numbers about the part of the world it contains, and says nothing at all about the rest.
-        </p>
-        <p>
-          The measures are also purely structural: none of them reads a price, a lead time or a
-          capacity. A supplier with an alarming betweenness may be trivially replaceable, and
-          nothing here would tell you.
-        </p>
-      </Callout>
-
-      <Section id="related" title="Related">
-        <P>
-          <DocLink to="firm-level-network">Firm-Level Network</DocLink> ·{" "}
-          <DocLink to="deep-tier-nodes">Deep-Tier Nodes</DocLink> ·{" "}
-          <DocLink to="node-list">Node List</DocLink> ·{" "}
-          <DocLink to="dataset-versions">Dataset Versions</DocLink>
-        </P>
+      <Section id="related" title="Next">
+        <RelatedCards slugs={["disruptions", "stress-tests"]} />
       </Section>
 
-      <Provenance from="the analysis catalog declared in the data contract, and the computed columns each analyzer writes" />
+      <Provenance from="the list of analyses in the data contract" />
     </>
   );
 }
