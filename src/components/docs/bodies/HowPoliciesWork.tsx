@@ -201,6 +201,31 @@ export default function HowPoliciesWork() {
         </P>
       </Section>
 
+      <Section id="other-controls" title="Other buttons and tabs">
+        <P>You can leave all of these alone. This is what they do.</P>
+        <Defs
+          items={[
+            {
+              term: "Apply prefill",
+              def: "Saves what the grid suggests by itself, for example the main supplier of a material. You do not need it, because the checks accept a suggestion as it is. Save your own changes first: the button throws away what you typed, but did not save, in Cost, Capacity and every other column that starts from your files.",
+            },
+            {
+              term: <>“7 folded · 8/15”</>,
+              def: "Seven columns are hidden so that the table fits your screen. Click these words to see all columns; the table then scrolls sideways.",
+            },
+            { term: "Planning unit", def: "Always week. Day and month cannot be chosen." },
+            {
+              term: "Guide",
+              def: "A second tab of the page, with an overview of the stages and rules. It still recommends ready-made presets, which no longer exist.",
+            },
+            {
+              term: "Data map",
+              def: "A third tab, for specialists. It lists for every column where a change is stored and whether a run reads it.",
+            },
+          ]}
+        />
+      </Section>
+
       <Section id="what-reaches-the-engine" title="What a run does not read">
         <Bullets
           items={[

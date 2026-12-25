@@ -30,6 +30,12 @@ export default function SeedsReplicationsConfidence() {
           If nothing varies, as in the tutorial itself, all repeats are equal. Then 3 are more than enough and every
           range is ± 0.
         </P>
+        <P>
+          To try the example yourself, open <strong>3 Customer</strong> in Policies and set <strong>Distribution</strong>{" "}
+          to <Term>triangular_av</Term>, <strong>Mean / mode</strong> to 100 and <strong>Variation</strong> to 0.3. The
+          numbers on this page come from seed 42 and a warm-up of 8 weeks. A new project starts with seed 1, and then 10
+          repeats give 95.5% ± 0.7.
+        </P>
       </Section>
 
       <Section id="confidence" title="Read the ±">

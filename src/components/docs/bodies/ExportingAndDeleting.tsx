@@ -139,7 +139,7 @@ export default function ExportingAndDeleting() {
                   Choose for example <strong>Delete Outbound data</strong> and confirm.
                 </>
               ),
-              check: "The tab disappears. No message is shown.",
+              check: "that the tab is gone. There is no message.",
             },
           ]}
         />

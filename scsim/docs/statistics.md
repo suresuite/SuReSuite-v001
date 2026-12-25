@@ -34,7 +34,8 @@ The setting `crn_enabled` is only recorded. It has no effect, because the stream
 200 possible) and 18 drawn disruptions (1 to 100), together 540. If every disruption has a fixed
 start and a fixed duration, there is nothing to draw, and only the model seeds count.
 
-* Below 10 model seeds, the report sets `below_replication_floor` and `wide_ci_badge`.
+* Below 10 model seeds, the report sets `below_replication_floor`. In a
+  [stress test](stress-tests.md), the row of a cell sets `wide_ci_badge` instead.
 * `run_mode="fast_scan"` allows at most 10 × 6 and always sets `wide_ci_badge`. Use it to rank,
   not to report numbers.
 * `replication_stopping="sequential_ci"` adds 10 model seeds at a time, up to 200, until the

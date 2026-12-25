@@ -1030,7 +1030,7 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
     ]
   },
   "how-policies-work": {
-    "minutes": 6,
+    "minutes": 7,
     "sections": [
       {
         "id": "what-a-policy-is",
@@ -1059,6 +1059,10 @@ export const DOCS_INDEX: Record<string, DocsIndexEntry> = {
       {
         "id": "many-rows",
         "title": "Change many rows at once"
+      },
+      {
+        "id": "other-controls",
+        "title": "Other buttons and tabs"
       },
       {
         "id": "what-reaches-the-engine",

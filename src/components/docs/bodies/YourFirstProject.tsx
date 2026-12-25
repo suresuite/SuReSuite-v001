@@ -10,7 +10,7 @@
 // Section ids are deep links: `pageDepth.test.tsx` holds six of them.
 
 import {
-  DocPageTitle, InShort, Section, P, Callout, Steps, QA, Details, DocTable, DocLink, AppLink,
+  DocPageTitle, InShort, Section, P, Callout, Steps, QA, Details, DocTable, DocLink, AppLink, Term,
 } from "@/components/docs/prose";
 import { DocFigure } from "@/components/docs/DocFigure";
 import { ExampleDownloads } from "@/components/docs/ExampleDownloads";
@@ -82,10 +82,10 @@ export default function Guide() { return <>
   <P>The files say what your chain looks like. The <DocLink to="how-policies-work">policies</DocLink> say how it is run. A new project starts with cautious rules: large orders, a week of extra stock, and customers who wait. With them a failing supplier would never be noticed by the customer, so you change three.</P>
   <Steps steps={[
     { title: "Order for two weeks at a time", where: "Policies › 1 Supplier", body: <>Open <AppLink to="/policies">Policies</AppLink>. It starts on the stage <strong>Supplier</strong>, with one row per material. In the column <strong>Replenishment</strong>, κ is the number of weeks that one order should last (<DocLink to="glossary#coverage-weeks">coverage weeks</DocLink>). It starts at 8. Change it to <strong>2</strong> in both rows. The next column covers the number: click just right of the κ, select what is there, and type.</>, check: <>s 100 and S 300 for M-BOARD, s 200 and S 600 for M-CASE. When stock falls to s, the plant orders up to S.</> },
-    { title: "Keep no extra stock", where: "Policies › 1 Supplier", body: <>Change <strong>Safety stock</strong> from 7 to <strong>0</strong> days in both rows. <DocLink to="glossary#safety-stock">Safety stock</DocLink> is what you keep for surprises; you add it back later. Then choose <strong>Save changes</strong>.</>, check: <>the message “Saved 2 line(s)”.</> },
+    { title: "Keep no extra stock", where: "Policies › 1 Supplier", body: <>Change <strong>Safety stock</strong> from 7 to <strong>0</strong> days in both rows. <DocLink to="glossary#safety-stock">Safety stock</DocLink> is what you keep for surprises; you add it back later. Then choose <strong>Save changes</strong>.</>, check: <>the message “Saved 2 line(s)”. It also offers <strong>Save version</strong>. You do not need that now, because a run saves a version by itself.</> },
     { title: "Customers do not wait", where: "Policies › 3 Customer", body: <>Open the stage <strong>Customer</strong>, turn <strong>Backorder</strong> off and choose <strong>Save changes</strong>. What cannot be delivered in its week is now a <DocLink to="glossary#lost-sales">lost sale</DocLink>.</>, check: <>the message “Saved 1 line(s)”.</> },
   ]} />
-  <P>The stage <strong>Focal plant</strong> needs no change. It already shows the price of 60 and the capacity of 150 from your file.</P>
+  <P>The stage <strong>Focal plant</strong> needs no change. It already shows the price of 60 and the capacity of 150 from your file. The red line <Term>1 line use estimated values</Term> <DocLink to="plant-stage#what-goes-wrong">can be ignored</DocLink>.</P>
 </Section>
 
 <Section id="baseline" title="Run it in normal times">
@@ -154,8 +154,10 @@ export default function Guide() { return <>
 
 <Section id="when-it-stops" title="If something stops you">
   <QA items={[
+    { q: "“Queued on the simulation server…” and nothing happens", a: <>The first run after a quiet time waits until the server has started. If nothing has changed after a minute, load the page again: the run may be finished, and only the screen is behind. Open <strong>Run & validate</strong>, choose <strong>Run checks</strong> once more and then <strong>Continue</strong>. Step 2 then shows the result.</> },
     { q: "Continue stays grey in Warm-up detection", a: <>Choose <strong>Auto-detect</strong> first, then type the weeks. The button needs both, and a number above 0.</> },
     { q: "“Acknowledge 1 warning to run.”", a: <>Tick <strong>Use engine defaults (1 warning)</strong>, left of the message. <strong>Run</strong> then becomes active.</> },
+    { q: "“provenance unknown” in the stage Run", a: <>You can ignore the mark here. It is about lists that the application calculates for the network pages, and no run reads them. <DocLink to="data-trust-report#the-one-that-changes-a-run">Data Trust Report</DocLink> explains the words.</> },
     { q: "Everything in the Simulation Lab is greyed out", a: <>The baseline is selected, and it is read-only. Click your own scenario in the list on the left.</> },
     { q: "Compare says “not like-for-like”", a: <>Two things differ between the runs, here the event and the stock, so you cannot say which one made the difference. Choose a <strong>Baseline</strong> that differs in one thing only.</> },
     { q: "Every ± is 0", a: <>The demand in this example never changes, so all three repeats are the same. With your own data the repeats differ, and three are usually too few. <DocLink to="seeds-replications-confidence">Seeds, replications and confidence ranges</DocLink> tells you how many you need.</> },

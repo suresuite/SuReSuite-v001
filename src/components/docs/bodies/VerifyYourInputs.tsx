@@ -94,7 +94,7 @@ export default function VerifyYourInputs() {
               title: "Check again",
               where: "Policies › 4 Run & validate › 1 Verification",
               body: <>Choose <strong>Run checks</strong>.</>,
-              check: <>the finding is gone and the number is lower.</>,
+              check: <>that the finding is gone and the number is lower.</>,
             },
           ]}
         />

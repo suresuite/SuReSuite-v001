@@ -93,7 +93,7 @@ export default function SimulationLab() {
       <Section id="how-a-run-goes" title="While it runs">
         <Defs
           items={[
-            { term: "queued", def: "The run waits for a free place. If nobody ran anything for a while, the first run can take a little longer." },
+            { term: "queued", def: "The run waits for a free place. If nobody ran anything for a while, the first run can take a little longer. If the word stays for more than a minute, load the page again: the run may be finished, and only the screen is behind." },
             {
               term: "running",
               def: (

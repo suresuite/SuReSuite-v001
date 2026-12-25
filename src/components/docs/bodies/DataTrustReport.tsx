@@ -28,10 +28,12 @@ export default function DataTrustReport() {
               body: (
                 <>
                   Choose the link <strong>data trust report</strong>. The small mark to the left of it already gives
-                  the short answer, for example “out of date”.
+                  the short answer: “current”, “out of date”, “nothing computed” or “provenance unknown”. A new project
+                  shows “provenance unknown”, and that is nothing to worry about: see{" "}
+                  <a href="#the-one-that-changes-a-run" className="docs-link">Unknown</a> below.
                 </>
               ),
-              check: <>an area with the title “Data trust report” opens under the link.</>,
+              check: <>an area with the title “Data trust report” under the link.</>,
             },
           ]}
         />

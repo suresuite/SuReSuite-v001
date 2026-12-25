@@ -125,6 +125,16 @@ export default function PythonLibrary() {
               ),
             },
             {
+              title: "Name one of your suppliers",
+              where: "the cell CONFIG",
+              body: (
+                <>
+                  Write its id behind <Term>SUPPLIER_ID</Term>, for example <Term>"S-BOARD"</Term>. Without it, the
+                  notebooks 01 to 04 leave out the parts in which a supplier fails.
+                </>
+              ),
+            },
+            {
               title: "Run the cells from top to bottom",
               body: (
                 <>

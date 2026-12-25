@@ -73,7 +73,7 @@ export default function PerItemTimeSeries() {
               ),
               check: (
                 <>
-                  The tutorial shows “fill 100.0% ±0.0 · €312,000 · 1 replication”, and below it{" "}
+                  in the tutorial “fill 100.0% ±0.0 · €312,000 · 1 replication”, and below it{" "}
                   <strong>Inventory explorer (inspection run)</strong>.
                 </>
               ),

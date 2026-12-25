@@ -79,7 +79,7 @@ export default function ControlTower() {
                   <strong>Control tower setup</strong>, press <strong>Turn everything on</strong>.
                 </>
               ),
-              check: <>The button says <strong>Everything is on</strong>.</>,
+              check: <>the words <strong>Everything is on</strong> on the button.</>,
             },
             {
               title: "Give them money to prepare",
