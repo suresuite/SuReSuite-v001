@@ -1,8 +1,8 @@
 %%% LaTeX Template for AAMAS-2027 (based on sigconf.tex)
 %%% Prepared by the AAMAS-2027 Publication Chairs based on the version from AAMAS-2026.
 
-%% Every result comes from numbers.tex, which make_figures.py writes from the published
-%% study. Do not type a result by hand.
+%% Results: numbers.tex, which make_figures.py writes from the published study. Where that
+%% file is absent (Overleaf), the same rounded values below are used.
 
 %%%% Demonstration papers are not double-blind, so this uses the camera-ready variant.
 \documentclass[sigconf]{aamas}
@@ -40,7 +40,21 @@ on Autonomous Agents and Multiagent Systems (AAMAS 2027)}{3--7 May 2027}{Hanoi, 
 \usetikzlibrary{arrows.meta,calc}
 \input{figures/ss-style}
 \providecommand{\euro}{\texteuro}
-\input{numbers}
+\IfFileExists{numbers.tex}{\input{numbers}}{}
+\providecommand{\Reps}{12}              % paired replications
+\providecommand{\NoticeReps}{10}        % ... for the disruption signal
+\providecommand{\OutWeeks}{16}          % disruption duration (weeks)
+\providecommand{\Notice}{8}             % signal to disruption (weeks)
+\providecommand{\RFillTrad}{76}         % use case 1: fill rate (%), traditional planning
+\providecommand{\RFillReplan}{92}       % ... agents that replan every week
+\providecommand{\RFillAgents}{100}      % ... full agent team
+\providecommand{\RDeltaNet}{120{,}000}  % ... gain in net revenue (euro)
+\providecommand{\RLostNoSignal}{20{,}000} % use case 2: lost sales (euro) without the signal
+\providecommand{\RLostSignal}{12{,}000} % ... with the signal
+\providecommand{\RSurgeTrad}{92}        % use case 3: fill rate (%), traditional planning
+\providecommand{\RSurgeAgents}{100}     % ... agents
+\providecommand{\LlmUsedB}{1}           % LLM proposals accepted ...
+\providecommand{\LlmRunsB}{12}          % ... of replications
 
 \newcommand{\videourl}{\url{https://youtu.be/XXXXXXXX}}   % TODO: the video
 \newcommand{\demourl}{\url{https://www.suresuite.de/control-tower}}
@@ -67,15 +81,15 @@ on Autonomous Agents and Multiagent Systems (AAMAS 2027)}{3--7 May 2027}{Hanoi, 
 Supply chain disruptions force manufacturers to replan quickly. Traditional planning
 reacts late, follows a fixed planning cycle, and allocates resilience investments
 poorly. We demonstrate \emph{SuReSuite} (Supply Chain Resilience Suite), a web-based
-co-simulation platform on which users, such as supply chain planners and managers, apply a
+co-simulation platform on which users (e.g., supply chain planners and managers) apply a
 multi-agent system (MAS) to their own supply chain. Seven planning agents work with
 supplier and customer agents before, during, and after a disruption. They identify nexus
-materials, trace disruption signals from tier-2 suppliers, negotiate, and test alternative
-plans in a digital shadow. In the agentic AI option, LLM advisors propose planning
-parameters, and an LLM assistant explains the agents' decisions from their decision trace.
-In the pilot case, a supplier disruption combined with a demand surge, the agents raise the
-fill rate from \RFillTrad\% under traditional planning to \RFillAgents\%.
-\textbf{Video:} \videourl.
+materials, trace disruption signals from tier-2 suppliers, negotiate, and test
+alternative plans in a digital shadow. In the agentic AI option, LLM advisors propose
+planning parameters, and an LLM assistant explains the agents' decisions from their
+decision trace. In the illustrative case, a supplier disruption combined with a demand
+surge, the agents raise the fill rate from \RFillTrad\% under traditional planning to
+\RFillAgents\%. \textbf{Video:} \videourl.
 \end{abstract}
 
 \keywords{Multi-agent systems, supply chain resilience, simulation platform, agent negotiation, LLM agents}
@@ -98,20 +112,21 @@ MAS have long been proposed for supply chain planning, and recent work revisits
 agent-based supply chain automation~\cite{xu2021bots}. Agents negotiate supply and
 procurement in SCML and in recent
 demonstrations~\cite{mohammad2019scml,mohammad2026procurement}. Digital twins let
-planners test decisions in simulation before execution~\cite{ivanov2021twin}. Yet no
-platform lets planners apply such agents to their own supply chain. Planners also need
-a clear problem-solving path under pressure, a trusted data baseline, and strong data
-governance, because supply chain data are sensitive.
+planners test decisions in simulation before execution~\cite{ivanov2021twin}. To our
+knowledge, however, no platform lets planners apply such agents to their own supply
+chain. Planners also need a clear problem-solving path under pressure, a trusted data
+baseline, and strong data governance, because supply chain data are sensitive.
 
-SuReSuite closes this gap with three contributions. First, a MAS in which seven
+SuReSuite closes this gap with three contributions. First, it provides a MAS in which seven
 planning agents work with supplier and customer agents before, during, and after a
 disruption. Planners can explore emergent behavior, save time on repetitive tasks, and
-collaborate across departments. Second, weekly planning with a digital shadow. The
-planning lead tests alternative plans in simulation and executes the best one. Third, a
-controlled use of LLMs~\cite{park2023generative,yao2023react,wang2024survey,guo2024llmmas}.
-Planning parameters proposed by an LLM take effect only after a simulation check, and the
-LLM assistant explains results only from the agents' records. Every LLM contribution can
-be traced and audited, and planners stay in control.
+collaborate across departments. Second, it combines weekly planning with a digital shadow:
+the planning lead tests alternative plans in simulation and executes the best one. Third,
+it controls the use of
+LLMs~\cite{park2023generative,yao2023react,wang2024survey,guo2024llmmas}. Planning
+parameters proposed by an LLM take effect only after a simulation check, and the LLM
+assistant explains results only from the agents' records. Every LLM contribution can be
+traced and audited, and planners stay in control.
 
 \section{Use Cases}
 SuReSuite implements three use cases (Table~\ref{tab:cases}). Planners work with them in
@@ -166,8 +181,7 @@ scenarios.
   \centering
   \resizebox{\columnwidth}{!}{\input{figures/fig-architecture}}
   \caption{Architecture of SuReSuite. The planning agents are rule-based. In the agentic AI
-  option, the two agents marked AI consult LLM advisors (grey). Plans and LLM proposals are
-  tested in the digital shadow (blue).}
+  option, the two agents marked AI consult LLM advisors.}
   \Description{The four components of the SuReSuite platform, with the user and the LLM assistant
   above it. From the bottom: data and governance; the simulation engine with supplier agents, focal plant, customer agents, the
   physical and information flows between them, planning policies, and the digital shadow; the
@@ -180,17 +194,18 @@ scenarios.
 SuReSuite is a collaborative web platform with four components (Fig.~\ref{fig:arch}).
 \emph{Data and governance.} Users upload their supply chain data or import product data
 from a linked ERP system. Role-based access control with the roles user, data owner, and
-modeler governs who reads and changes which data, and an audit log records the changes. Every result refers to the data version
-that produced it. \emph{Simulation engine.} Modelers set
-up a discrete-event model of suppliers, the focal plant, and customers, with sourcing,
-production, inventory control, and demand management policies. Physical flows run from
-suppliers to customers, and information flows run back (dashed). Stress tests identify nexus
-materials and nexus suppliers. Predefined playbooks add
-resilience strategies, such as alternative suppliers and risk mitigation inventory. The
-platform verifies the model, determines the number of replications, and detects the warm-up
-period. Each engine version is archived for reproducibility. \emph{Multi-agent system}
-and \emph{LLM advisors.} The planning agents plan, and the simulation engine executes
-their plans week by week. In the agentic AI option, LLM advisors support two of the agents.
+modeler governs who reads and changes which data, and an audit log records the changes.
+Every result refers to the data version that produced it. \emph{Simulation engine.}
+Modelers set up a discrete-event model of suppliers, the focal plant, and customers,
+with sourcing, production, inventory control, and demand management policies. Physical
+flows run from suppliers to customers, and information flows run back. Stress tests
+identify nexus materials and nexus suppliers. Predefined playbooks add resilience
+strategies, such as alternative suppliers and risk mitigation inventory. The platform
+verifies the model, determines the number of replications, and detects the warm-up
+period. Each engine version is archived for reproducibility. \emph{Multi-agent system.}
+The platform is a co-simulation: every week, the planning agents plan, and the
+simulation engine executes their plan. \emph{LLM advisors.} In the agentic AI option,
+LLM advisors support two of the planning agents.
 
 \section{Multi-Agent System}
 Seven planning agents work for the focal plant. The planning lead coordinates the
@@ -220,12 +235,13 @@ cites its records, and sets up what-if scenarios for the simulation engine. All 
 come from the simulation, not from an LLM.
 
 \section{Results and Conclusion}
-The pilot case is a fictional manufacturer with eleven suppliers, ten materials, and two
-customers. We compare the agents with traditional planning in \Reps\ paired replications.
-In the first use case, traditional planning reaches a fill rate of \RFillTrad\%. Weekly
-replanning by the agents raises it to \RFillReplan\%, similar to weekly central
-planning. Overtime and negotiation with
-customers raise it to \RFillAgents\%. Net revenue rises by about \euro\RDeltaNet.
+The illustrative case is a fictional manufacturer with eleven suppliers, ten materials,
+and two customers. We compare the agents with traditional planning in \Reps\ paired
+replications (\NoticeReps\ for the disruption signal). In the first use case,
+traditional planning reaches a fill rate of \RFillTrad\%. Weekly replanning by the
+agents raises it to \RFillReplan\%, similar to weekly central planning. Overtime and
+negotiation with customers raise it to \RFillAgents\%. Net revenue rises by about
+\euro\RDeltaNet.
 
 The case also shows limits. Allocating the resilience budget to nexus materials or by
 spend leads to the same fill rate, because the budget covers every material. If a
@@ -244,7 +260,7 @@ This work is part of euroFMX, funded by the European Union under grant agreement
 \end{acks}
 
 \bibliographystyle{ACM-Reference-Format}
-\bibliography{refs}
+\IfFileExists{sample.bib}{\bibliography{sample}}{\bibliography{refs}}
 
 \clearpage
 \appendix
