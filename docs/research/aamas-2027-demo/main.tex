@@ -126,13 +126,15 @@ SuReSuite implements three use cases (Table~\ref{tab:cases}). Planners work with
   \label{fig:arch}
 \end{figure}
 
-SuReSuite is a collaborative web platform with four layers (Fig.~\ref{fig:arch}):
-\begin{itemize}
-  \item \textbf{The data and governance layer} stores versioned supply chain data, uploaded by users or, for product data, imported from an ERP system. Role-based access control (user, data owner, modeler) governs who reads and changes which data. An audit log records the changes.
-  \item \textbf{The simulation engine} runs a discrete-event model of suppliers, the focal plant, and customers, with sourcing, production, inventory control, and demand management policies. It also hosts the digital shadow, in which plans are tested.
-  \item \textbf{The multi-agent system} contains the planning lead and six specialized planning agents. Every week, they read the state of the simulated supply chain and agree on a plan, which the simulation engine executes (co-simulation).
-  \item \textbf{The LLM advisors} are optional. The risk advisor sends impact estimates to the risk sensor. The planning advisor proposes planning parameters, which reach the planning lead only after a simulation check in the digital shadow.
-\end{itemize}
+SuReSuite is a collaborative web platform with four layers (Fig.~\ref{fig:arch}): data and governance, simulation engine, multi-agent system, and LLM advisors.
+
+\paragraph{Data and governance.} This layer stores versioned supply chain data, uploaded by users or, for product data, imported from an ERP system. Role-based access control (user, data owner, modeler) governs who reads and changes which data. An audit log records the changes.
+
+\paragraph{Simulation engine.} This layer runs a discrete-event model of suppliers, the focal plant, and customers, with sourcing, production, inventory control, and demand management policies. It also hosts the \emph{digital shadow}, in which plans are tested.
+
+\paragraph{Multi-agent system.} This layer contains the planning lead and six specialized planning agents. Every week, they read the state of the simulated supply chain and agree on a plan, which the simulation engine executes (\emph{co-simulation}).
+
+\paragraph{LLM advisors.} This layer is optional. The risk advisor sends impact estimates to the risk sensor. The planning advisor proposes planning parameters, which reach the planning lead only after a \emph{simulation check} in the digital shadow.
 
 \section{Multi-Agent System}
 Seven planning agents work for the focal plant. The planning lead coordinates the risk sensor, network analyst, procurement, production, fulfillment, and financial control agents. Suppliers and customers have their own agents. The agents communicate through FIPA communicative acts~\cite{fipa2002}. Procurement runs a contract net~\cite{smith1980} with the supplier agents and bids for spare capacity up to a price limit. Production requests overtime where the additional sales cover its cost. Fulfillment asks customer agents to push out orders that cannot be met. Financial control approves an extra cost only within the budget and where the margin it protects is higher.
