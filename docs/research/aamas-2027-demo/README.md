@@ -1,13 +1,13 @@
 # AAMAS 2027 demonstration paper (draft)
 
-> AUTHORED. The draft of the AAMAS 2027 demonstration paper, *SuReSuite: A Multi-Agent
-> Platform for Supply Chain Resilience* (the P-X.2 agent team). Due 27 December 2026 (AoE) on OpenReview, with a video of at
+> AUTHORED. The draft of the AAMAS 2027 demonstration paper, *SuReSuite: A Supply Chain
+> Resilience Co-simulation Suite with Planning Agents and Controlled LLMs* (the P-X.2 agent team). Due 27 December 2026 (AoE) on OpenReview, with a video of at
 > most 5 minutes whose link goes on page 1. The storyline it follows is
 > `docs/demo/storyline.md`.
 
 | File | What it is |
 |---|---|
-| `main.tex`, `refs.bib` | The paper. Pages 1–2 the system, page 3 references, page 4 the demonstration setup (what we need, then how we run it), as the call asks. |
+| `main.tex`, `refs.bib` | The paper, `main.tex` as the author sent it on 26 December 2026. It needs three files of the author that are not here: `sample.bib` (`refs.bib` lacks `teunter2010abc`), `figures/SuReSuite-Control-Tower.JPG` and `figures/SuReSuite-PI.JPG`. `aamas2027-demo-draft.pdf` is the version before. Pages 1–2 the system, page 3 references, page 4 the demonstration setup (what we need, then how we run it), as the call asks. |
 | `figures/ss-style.tex` | The house figure style, copied verbatim from our INCOM 2027 paper so the two papers read as one body of work; additions sit below a marked line. |
 | `figures/screen-overview.png` | No longer in the paper (the teaser was replaced by Table 1, the three use cases); kept for the video and poster. |
 | `figures/fig-architecture.tex` | Fig. 1, the platform, in TikZ. It holds no data. |
@@ -36,7 +36,7 @@ Dates (AoE): submission **27 Dec 2026**, notification 27 Jan 2027, camera-ready
   kit's `AAMAS_2027_sample.tex` exactly except the track (`Demonstration Track`) and
   the OpenReview ID. Do not edit the kit files; the call forbids layout changes.
 - **OpenReview ID.** `\acmSubmissionID` is a placeholder until the paper is registered.
-- **Video link.** `\videourl` in `main.tex` is a placeholder. `\demourl` is the live
+- **Video link.** `\videolink` in `main.tex` is the video on YouTube. `\demourl` is the live
   platform, https://www.suresuite.de/control-tower; check it loads before submitting.
   The video (at most 5 minutes) should show: the concept and its users, the main
   features, the agent-based methods, and the system in action.
