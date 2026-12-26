@@ -24,7 +24,7 @@ preview of the whole video. They are not in the repository.
 | The Project Intelligence clip (30 to 40 seconds): the spoken text | `pi.md` | `make_video.sh pi` |
 | Its screens | `film-pi.mjs` | `make_video.sh pi` |
 | The four questions in one thread | [see below](#four-questions-in-one-thread) | – |
-| The LLM clip of the video (four questions, 47 seconds): the spoken text | `short-chat.md` | `make_video.sh chat` |
+| The LLM clip of the video (four questions, 48 seconds): the spoken text | `short-chat.md` | `make_video.sh chat` |
 | Its answers | `pi/film/run.py` and `pi/film/thread.ts` (the commands are at the top of each) | then `make_video.sh chat` |
 | Look of a slide | `make_deck.cjs` | `make_video.sh deck` |
 | Speed of the waiting time in the live run | `SPEED=25 make_video.sh uc3` | – |

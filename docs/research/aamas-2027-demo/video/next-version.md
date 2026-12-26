@@ -1,6 +1,6 @@
-# Next version of the video
+# Feedback of 26 December 2026 on the 4:58 video
 
-Feedback of 26 December 2026 on the 4:58 video. Nothing here is done yet. Build it when the author asks for it.
+All six points are done in the version of the same day.
 
 | # | Where | Change |
 |---|---|---|
@@ -11,9 +11,8 @@ Feedback of 26 December 2026 on the 4:58 video. Nothing here is done yet. Build 
 | 5 | Everywhere | Use the words of the manuscript of 26 December: "Supply Chain Resilience Suite" with capital letters, and "illustrative case" where the video says "pilot". |
 | 6 | Last page | Use the acknowledgement of the manuscript: Claude Opus 5.5 and 5.6, for code assistance, video production assistance, and language editing. |
 
-## What change 4 needs
+## How change 4 was made
 
-- Today the answer stops after step 1. It names S-PRINT and offers the button "Test the responses on S-PRINT". The code says that no budget is allocated until a run compares the responses.
-- Steps 2 and 3 need real runs: a disruption of S-PRINT, with strategies that cost at most €5,000 each. The recommendation is what these runs show. It is not written by hand, and it can name only the best of the tested strategies.
-- The user approves the study before it runs, as in question 2.
-- Length: the video has less than 2 seconds left below 5:00. Make another part shorter, for example the first question of the LLM part.
+- The stress test ranks S-PRINT (Neckar Label Print) first. It is also the supplier with the highest nexus score.
+- Four runs of the engine compare no response with three strategies for a disruption of S-PRINT for 9 weeks from week 26, 30 replications each: spare capacity (97.6% of the demand), the standard mix of the planning agents (99.7%), and extra stock for 9 weeks (100%). Without a response it is 89.8%. Each strategy has €5,000 to prepare.
+- The answer is what the chat code of the platform wrote from these runs (`pi/film/thread.ts`).

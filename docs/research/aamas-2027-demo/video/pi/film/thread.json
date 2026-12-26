@@ -1,33 +1,17 @@
 {
- "card": {
-  "id": "00000000-0000-4000-8000-000000000001",
-  "project_id": "11111111-1111-4111-8111-111111111111",
-  "agent_id": "experiment-designer",
-  "artifact_type": "experiment_spec",
-  "title": "Decision study: supplier S-MCU outage (lead-time delay), weeks 30–45",
-  "payload": {
-   "schema_version": 1,
-   "prompt_version": 2,
-   "new_scenario": {
-    "name": "Decision: supplier S-MCU outage (lead-time delay), weeks 30–45",
-    "horizon_days": 560,
-    "disruption_schedule": [
-     {
-      "target": "supplier:S-MCU",
-      "target_type": "node",
-      "start_day": 210,
-      "duration_days": 112,
-      "magnitude_pct": 100
-     }
-    ],
-    "recovery_overrides": {}
-   },
-   "policy_version_id": "90110000-0000-4000-8000-000000000001",
-   "replications": 12,
-   "experiment_type": "comparison",
-   "arms": [
-    {
-     "label": "No recovery",
+ "cards": [
+  {
+   "id": "00000000-0000-4000-8000-000000000001",
+   "project_id": "11111111-1111-4111-8111-111111111111",
+   "agent_id": "experiment-designer",
+   "artifact_type": "experiment_spec",
+   "title": "Decision study: supplier S-MCU outage (lead-time delay), weeks 30–45",
+   "payload": {
+    "schema_version": 1,
+    "prompt_version": 2,
+    "new_scenario": {
+     "name": "Decision: supplier S-MCU outage (lead-time delay), weeks 30–45",
+     "horizon_days": 560,
      "disruption_schedule": [
       {
        "target": "supplier:S-MCU",
@@ -39,112 +23,401 @@
      ],
      "recovery_overrides": {}
     },
+    "policy_version_id": "90110000-0000-4000-8000-000000000001",
+    "replications": 30,
+    "experiment_type": "comparison",
+    "arms": [
+     {
+      "label": "No recovery",
+      "disruption_schedule": [
+       {
+        "target": "supplier:S-MCU",
+        "target_type": "node",
+        "start_day": 210,
+        "duration_days": 112,
+        "magnitude_pct": 100
+       }
+      ],
+      "recovery_overrides": {}
+     },
+     {
+      "label": "Planning agents",
+      "disruption_schedule": [
+       {
+        "target": "supplier:S-MCU",
+        "target_type": "node",
+        "start_day": 210,
+        "duration_days": 112,
+        "magnitude_pct": 100
+       }
+      ],
+      "recovery_overrides": {
+       "coordination": {
+        "mode": "mas",
+        "managers": true,
+        "prep_ranking": "nexus",
+        "prep_budget": 5000,
+        "nexus_scores": {
+         "M-LABEL": 16426.522538,
+         "S-PRINT": 16426.522538,
+         "M-SEAL": 15865.969097,
+         "M-SHELL": 15865.969097,
+         "S-PLASTIC": 15865.969097,
+         "S-SEAL": 15865.969097,
+         "M-SCREW": 15376.860337,
+         "S-FAST": 15376.860337,
+         "M-CONNECTOR": 10824.593164,
+         "S-CONN": 10824.593164,
+         "M-MCU": 8626.055986,
+         "S-MCU": 8626.055986,
+         "M-CAP": 6770.068836,
+         "M-HARNESS": 6770.068836,
+         "M-SENSOR": 6770.068836,
+         "S-HARNESS": 6770.068836,
+         "S-PASSIVE": 6770.068836,
+         "S-SENS": 6770.068836,
+         "M-PCB": 3733.306796,
+         "S-PCB": 3733.306796,
+         "S-MCU2": 0
+        },
+        "overtime": true,
+        "pushout": true,
+        "pullin": true,
+        "early_confirmation": true,
+        "rehearsal": true,
+        "enabled": true,
+        "key_customers": [
+         "C-ASSEMBLY"
+        ],
+        "exposure_map": [
+         {
+          "upstream_id": "T2-X",
+          "supplier_id": "S-MCU",
+          "confidence": "verified"
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "validated_model_id": "30de1000-0000-4000-8000-000000000001",
+    "acknowledge_warnings": false,
+    "title": "Decision study: supplier S-MCU outage (lead-time delay), weeks 30–45",
+    "question": "What if Kestrel is disrupted for 16 weeks from week 30, and what should we do?",
+    "policy_version_label": "Demo policy",
+    "policy_version_created_at": 1798156800000,
+    "newer_version_exists": false,
+    "gate_status": "pass",
+    "findings_preview": [],
+    "model_name": "Demo project, local copy",
+    "protocol": {
+     "replications": 30,
+     "root_seed": 2027,
+     "crn": true,
+     "warmup_week": 10,
+     "horizon_weeks": 80,
+     "stopping_rule": "fixed_horizon"
+    },
+    "deviations": []
+   },
+   "citations": [
     {
-     "label": "Planning agents",
+     "kind": "table_rows",
+     "ref": "policy_versions",
+     "rows": [
+      "90110000-0000-4000-8000-000000000001"
+     ]
+    },
+    {
+     "kind": "user_message",
+     "ref": "thread:33333333-3333-4333-8333-333333333333",
+     "quote": "What if Kestrel is disrupted for 16 weeks from week 30, and what should we do?"
+    }
+   ],
+   "provenance": "llm_drafted",
+   "grounding": {
+    "policy_hash": "policy"
+   },
+   "idempotency_key": "48d7a651b27d883085051d2f55da90552109719661adbf55e6c01072fc54caeb",
+   "thread_id": "33333333-3333-4333-8333-333333333333",
+   "status": "proposed",
+   "apply_attempts": 0,
+   "apply_error": null,
+   "applied_result": null,
+   "created_by": "22222222-2222-4222-8222-222222222222"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000003",
+   "project_id": "11111111-1111-4111-8111-111111111111",
+   "agent_id": "experiment-designer",
+   "artifact_type": "experiment_spec",
+   "title": "Mitigation study: supplier S-PRINT outage (lead-time delay), weeks 26–34",
+   "payload": {
+    "schema_version": 1,
+    "prompt_version": 2,
+    "new_scenario": {
+     "name": "Mitigation: supplier S-PRINT outage (lead-time delay), weeks 26–34",
+     "horizon_days": 560,
      "disruption_schedule": [
       {
-       "target": "supplier:S-MCU",
+       "target": "supplier:S-PRINT",
        "target_type": "node",
-       "start_day": 210,
-       "duration_days": 112,
+       "start_day": 182,
+       "duration_days": 63,
        "magnitude_pct": 100
       }
      ],
-     "recovery_overrides": {
-      "coordination": {
-       "mode": "mas",
-       "managers": true,
-       "prep_ranking": "nexus",
-       "prep_budget": 5000,
-       "nexus_scores": {
-        "M-LABEL": 16426.522538,
-        "S-PRINT": 16426.522538,
-        "M-SEAL": 15865.969097,
-        "M-SHELL": 15865.969097,
-        "S-PLASTIC": 15865.969097,
-        "S-SEAL": 15865.969097,
-        "M-SCREW": 15376.860337,
-        "S-FAST": 15376.860337,
-        "M-CONNECTOR": 10824.593164,
-        "S-CONN": 10824.593164,
-        "M-MCU": 8626.055986,
-        "S-MCU": 8626.055986,
-        "M-CAP": 6770.068836,
-        "M-HARNESS": 6770.068836,
-        "M-SENSOR": 6770.068836,
-        "S-HARNESS": 6770.068836,
-        "S-PASSIVE": 6770.068836,
-        "S-SENS": 6770.068836,
-        "M-PCB": 3733.306796,
-        "S-PCB": 3733.306796,
-        "S-MCU2": 0
-       },
-       "overtime": true,
-       "pushout": true,
-       "pullin": true,
-       "early_confirmation": true,
-       "rehearsal": true,
-       "enabled": true,
-       "key_customers": [
-        "C-ASSEMBLY"
-       ],
-       "exposure_map": [
-        {
-         "upstream_id": "T2-X",
-         "supplier_id": "S-MCU",
-         "confidence": "verified"
-        }
-       ]
+     "recovery_overrides": {}
+    },
+    "policy_version_id": "90110000-0000-4000-8000-000000000001",
+    "replications": 30,
+    "experiment_type": "comparison",
+    "arms": [
+     {
+      "label": "No recovery",
+      "disruption_schedule": [
+       {
+        "target": "supplier:S-PRINT",
+        "target_type": "node",
+        "start_day": 182,
+        "duration_days": 63,
+        "magnitude_pct": 100
+       }
+      ],
+      "recovery_overrides": {}
+     },
+     {
+      "label": "Planning agents",
+      "disruption_schedule": [
+       {
+        "target": "supplier:S-PRINT",
+        "target_type": "node",
+        "start_day": 182,
+        "duration_days": 63,
+        "magnitude_pct": 100
+       }
+      ],
+      "recovery_overrides": {
+       "coordination": {
+        "mode": "mas",
+        "managers": true,
+        "prep_ranking": "nexus",
+        "prep_budget": 5000,
+        "nexus_scores": {
+         "M-LABEL": 16426.522538,
+         "S-PRINT": 16426.522538,
+         "M-SEAL": 15865.969097,
+         "M-SHELL": 15865.969097,
+         "S-PLASTIC": 15865.969097,
+         "S-SEAL": 15865.969097,
+         "M-SCREW": 15376.860337,
+         "S-FAST": 15376.860337,
+         "M-CONNECTOR": 10824.593164,
+         "S-CONN": 10824.593164,
+         "M-MCU": 8626.055986,
+         "S-MCU": 8626.055986,
+         "M-CAP": 6770.068836,
+         "M-HARNESS": 6770.068836,
+         "M-SENSOR": 6770.068836,
+         "S-HARNESS": 6770.068836,
+         "S-PASSIVE": 6770.068836,
+         "S-SENS": 6770.068836,
+         "M-PCB": 3733.306796,
+         "S-PCB": 3733.306796,
+         "S-MCU2": 0
+        },
+        "overtime": true,
+        "pushout": true,
+        "pullin": true,
+        "early_confirmation": true,
+        "rehearsal": true,
+        "enabled": true,
+        "key_customers": [
+         "C-ASSEMBLY"
+        ],
+        "exposure_map": [
+         {
+          "upstream_id": "T2-X",
+          "supplier_id": "S-MCU",
+          "confidence": "verified"
+         }
+        ]
+       }
       }
+     },
+     {
+      "label": "Spare capacity",
+      "disruption_schedule": [
+       {
+        "target": "supplier:S-PRINT",
+        "target_type": "node",
+        "start_day": 182,
+        "duration_days": 63,
+        "magnitude_pct": 100
+       }
+      ],
+      "recovery_overrides": {
+       "coordination": {
+        "mode": "mas",
+        "managers": true,
+        "prep_ranking": "nexus",
+        "prep_budget": 5000,
+        "nexus_scores": {
+         "M-LABEL": 16426.522538,
+         "S-PRINT": 16426.522538,
+         "M-SEAL": 15865.969097,
+         "M-SHELL": 15865.969097,
+         "S-PLASTIC": 15865.969097,
+         "S-SEAL": 15865.969097,
+         "M-SCREW": 15376.860337,
+         "S-FAST": 15376.860337,
+         "M-CONNECTOR": 10824.593164,
+         "S-CONN": 10824.593164,
+         "M-MCU": 8626.055986,
+         "S-MCU": 8626.055986,
+         "M-CAP": 6770.068836,
+         "M-HARNESS": 6770.068836,
+         "M-SENSOR": 6770.068836,
+         "S-HARNESS": 6770.068836,
+         "S-PASSIVE": 6770.068836,
+         "S-SENS": 6770.068836,
+         "M-PCB": 3733.306796,
+         "S-PCB": 3733.306796,
+         "S-MCU2": 0
+        },
+        "overtime": true,
+        "pushout": true,
+        "pullin": true,
+        "early_confirmation": true,
+        "rehearsal": true,
+        "enabled": true,
+        "key_customers": [
+         "C-ASSEMBLY"
+        ],
+        "exposure_map": [
+         {
+          "upstream_id": "T2-X",
+          "supplier_id": "S-MCU",
+          "confidence": "verified"
+         }
+        ],
+        "prep_buffer_weeks": 0
+       },
+       "cost_cap": 5000
+      },
+      "recovery_playbook_id": "91a7b0ff-0000-4000-8000-000000000000"
+     },
+     {
+      "label": "Extra stock for 9 weeks",
+      "disruption_schedule": [
+       {
+        "target": "supplier:S-PRINT",
+        "target_type": "node",
+        "start_day": 182,
+        "duration_days": 63,
+        "magnitude_pct": 100
+       }
+      ],
+      "recovery_overrides": {
+       "coordination": {
+        "mode": "mas",
+        "managers": true,
+        "prep_ranking": "nexus",
+        "prep_budget": 5000,
+        "nexus_scores": {
+         "M-LABEL": 16426.522538,
+         "S-PRINT": 16426.522538,
+         "M-SEAL": 15865.969097,
+         "M-SHELL": 15865.969097,
+         "S-PLASTIC": 15865.969097,
+         "S-SEAL": 15865.969097,
+         "M-SCREW": 15376.860337,
+         "S-FAST": 15376.860337,
+         "M-CONNECTOR": 10824.593164,
+         "S-CONN": 10824.593164,
+         "M-MCU": 8626.055986,
+         "S-MCU": 8626.055986,
+         "M-CAP": 6770.068836,
+         "M-HARNESS": 6770.068836,
+         "M-SENSOR": 6770.068836,
+         "S-HARNESS": 6770.068836,
+         "S-PASSIVE": 6770.068836,
+         "S-SENS": 6770.068836,
+         "M-PCB": 3733.306796,
+         "S-PCB": 3733.306796,
+         "S-MCU2": 0
+        },
+        "overtime": true,
+        "pushout": true,
+        "pullin": true,
+        "early_confirmation": true,
+        "rehearsal": true,
+        "enabled": true,
+        "key_customers": [
+         "C-ASSEMBLY"
+        ],
+        "exposure_map": [
+         {
+          "upstream_id": "T2-X",
+          "supplier_id": "S-MCU",
+          "confidence": "verified"
+         }
+        ],
+        "prep_buffer_weeks": 9,
+        "prep_reserve_share": 0
+       },
+       "cost_cap": 5000
+      },
+      "recovery_playbook_id": "91a7b0ff-0000-4000-8000-000000000001"
      }
+    ],
+    "validated_model_id": "30de1000-0000-4000-8000-000000000001",
+    "acknowledge_warnings": false,
+    "title": "Mitigation study: supplier S-PRINT outage (lead-time delay), weeks 26–34",
+    "question": "How do I mitigate a S-PRINT outage for 9 weeks from week 26 with the planning agents and a budget of €5000?",
+    "policy_version_label": "Demo policy",
+    "policy_version_created_at": 1798156800000,
+    "newer_version_exists": false,
+    "gate_status": "pass",
+    "findings_preview": [],
+    "model_name": "Demo project, local copy",
+    "protocol": {
+     "replications": 30,
+     "root_seed": 2027,
+     "crn": true,
+     "warmup_week": 10,
+     "horizon_weeks": 80,
+     "stopping_rule": "fixed_horizon"
+    },
+    "deviations": []
+   },
+   "citations": [
+    {
+     "kind": "table_rows",
+     "ref": "policy_versions",
+     "rows": [
+      "90110000-0000-4000-8000-000000000001"
+     ]
+    },
+    {
+     "kind": "user_message",
+     "ref": "thread:33333333-3333-4333-8333-333333333333",
+     "quote": "How do I mitigate a S-PRINT outage for 9 weeks from week 26 with the planning agents and a budget of €5000?"
     }
    ],
-   "validated_model_id": "30de1000-0000-4000-8000-000000000001",
-   "acknowledge_warnings": false,
-   "title": "Decision study: supplier S-MCU outage (lead-time delay), weeks 30–45",
-   "question": "What if Kestrel is disrupted for 16 weeks from week 30, and what should we do?",
-   "policy_version_label": "Demo policy",
-   "policy_version_created_at": 1798156800000,
-   "newer_version_exists": false,
-   "gate_status": "pass",
-   "findings_preview": [],
-   "model_name": "Demo project, local copy",
-   "protocol": {
-    "replications": 12,
-    "root_seed": 2027,
-    "crn": true,
-    "warmup_week": 10,
-    "horizon_weeks": 80,
-    "stopping_rule": "fixed_horizon"
+   "provenance": "llm_drafted",
+   "grounding": {
+    "policy_hash": "policy"
    },
-   "deviations": []
-  },
-  "citations": [
-   {
-    "kind": "table_rows",
-    "ref": "policy_versions",
-    "rows": [
-     "90110000-0000-4000-8000-000000000001"
-    ]
-   },
-   {
-    "kind": "user_message",
-    "ref": "thread:33333333-3333-4333-8333-333333333333",
-    "quote": "What if Kestrel is disrupted for 16 weeks from week 30, and what should we do?"
-   }
-  ],
-  "provenance": "llm_drafted",
-  "grounding": {
-   "policy_hash": "policy"
-  },
-  "idempotency_key": "e827bad234245ae8f3544bc173cb3331486897701e202ae8fa73657f96268639",
-  "thread_id": "33333333-3333-4333-8333-333333333333",
-  "status": "proposed",
-  "apply_attempts": 0,
-  "apply_error": null,
-  "applied_result": null,
-  "created_by": "22222222-2222-4222-8222-222222222222"
- },
+   "idempotency_key": "7d47de1997154cffd32806edd39cc1cb2fc144aada095047f40eb5bb4aa2207c",
+   "thread_id": "33333333-3333-4333-8333-333333333333",
+   "status": "proposed",
+   "apply_attempts": 0,
+   "apply_error": null,
+   "applied_result": null,
+   "created_by": "22222222-2222-4222-8222-222222222222"
+  }
+ ],
  "messages": [
   {
    "role": "user",
@@ -327,7 +600,7 @@
   },
   {
    "role": "assistant",
-   "content": "The Experiment Designer drafted ONE study card for supplier S-MCU outage (lead-time delay), weeks 30–45 (16 wk), because a run is filed only as a card you approve: No recovery, Planning agents — 2 runs × 12 replications on the same random numbers. Already finished and reused, not run again: Baseline (no disruption). Nothing runs until you approve it; once the runs finish I'll state the impact against the baseline, rank the strategies with paired 95% intervals on fill rate and recommend the cheapest that measurably helps. Every arm follows Validated Model \"Demo project, local copy\". I assumed a full outage (no capacity share was given).",
+   "content": "The Experiment Designer drafted ONE study card for supplier S-MCU outage (lead-time delay), weeks 30–45 (16 wk), because a run is filed only as a card you approve: No recovery, Planning agents — 2 runs × 30 replications on the same random numbers. Already finished and reused, not run again: Baseline (no disruption). Nothing runs until you approve it; once the runs finish I'll state the impact against the baseline, rank the strategies with paired 95% intervals on fill rate and recommend the cheapest that measurably helps. Every arm follows Validated Model \"Demo project, local copy\". I assumed a full outage (no capacity share was given).",
    "parts": [
     {
      "kind": "proposal",
@@ -336,7 +609,7 @@
       "status": "proposed",
       "title": "Decision study: supplier S-MCU outage (lead-time delay), weeks 30–45",
       "artifact_type": "experiment_spec",
-      "summary": "follows Validated Model \"Demo project, local copy\" · comparison of 2 arms (No recovery / Planning agents) · 24 replications in all · scenario \"Decision: supplier S-MCU outage (lead-time delay), weeks 30–45\" (new) · policy version Demo policy (policy) · 12 replications · gate pre-check: pass",
+      "summary": "follows Validated Model \"Demo project, local copy\" · comparison of 2 arms (No recovery / Planning agents) · 60 replications in all · scenario \"Decision: supplier S-MCU outage (lead-time delay), weeks 30–45\" (new) · policy version Demo policy (policy) · 30 replications · gate pre-check: pass",
       "provenance": "llm_drafted"
      }
     },
@@ -352,7 +625,7 @@
   },
   {
    "role": "assistant",
-   "content": "The disruption moves fill rate from 0.9997 (baseline, run ba5e0000) to 0.7998 with no response (run d15a0000): -0.1999 ± 0.0117 (paired over 12 replications, 95%). I compared the planning agents against supplier S-MCU outage (lead-time delay), weeks 30–45 (16 wk), each simulated on the same 12 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.2002 ± 0.0117 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEvery arm follows Validated Model \"Demo project, local copy\". I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default).",
+   "content": "The disruption moves fill rate from 0.9996 (baseline, run ba5e0000) to 0.7978 with no response (run d15a0000): -0.2017 ± 0.0054 (paired over 30 replications, 95%). I compared the planning agents against supplier S-MCU outage (lead-time delay), weeks 30–45 (16 wk), each simulated on the same 30 replications (paired, 95% intervals).\n\nRecommend: **Planning agents**. It measurably improves fill rate by +0.2007 ± 0.0062 over no response, at the lowest stated cost of the strategies that measurably help (5,000).\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEvery arm follows Validated Model \"Demo project, local copy\". I assumed a full outage (no capacity share was given). The question names no KPI, so fill rate is used (the default).",
    "parts": [
     {
      "kind": "brief",
@@ -364,7 +637,7 @@
        "mode": "model",
        "text": "follows Validated Model \"Demo project, local copy\"",
        "model_name": "Demo project, local copy",
-       "replications": 12,
+       "replications": 30,
        "deviations": []
       },
       "question": {
@@ -378,26 +651,26 @@
       },
       "outcome": "recommend",
       "headline": "Recommend: Planning agents",
-      "reason": "It measurably improves fill rate by +0.2002 ± 0.0117 over no response, at the lowest stated cost of the strategies that measurably help (5,000).",
+      "reason": "It measurably improves fill rate by +0.2007 ± 0.0062 over no response, at the lowest stated cost of the strategies that measurably help (5,000).",
       "rule": "Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked.",
       "interpretation": null,
       "figures": [
        {
         "label": "Baseline",
-        "text": "0.9997",
-        "raw": 0.999734,
+        "text": "0.9996",
+        "raw": 0.9995565333333335,
         "run_id": "ba5e0000-0000-4000-8000-000000000001"
        },
        {
         "label": "With the disruption",
-        "text": "0.7998",
-        "raw": 0.7998096666666669,
+        "text": "0.7978",
+        "raw": 0.7978284666666665,
         "run_id": "d15a0000-0000-4000-8000-000000000001"
        },
        {
         "label": "With Planning agents",
-        "text": "1",
-        "raw": 0.99999225,
+        "text": "0.9986",
+        "raw": 0.9985648333333332,
         "run_id": "a9e27500-0000-4000-8000-000000000001"
        }
       ],
@@ -407,8 +680,8 @@
         "role": "baseline",
         "state": "done",
         "value": {
-         "text": "0.9997",
-         "raw": 0.999734,
+         "text": "0.9996",
+         "raw": 0.9995565333333335,
          "run_id": "ba5e0000-0000-4000-8000-000000000001"
         },
         "delta": null,
@@ -423,15 +696,15 @@
         "role": "reference",
         "state": "done",
         "value": {
-         "text": "0.7998",
-         "raw": 0.7998096666666669,
+         "text": "0.7978",
+         "raw": 0.7978284666666665,
          "run_id": "d15a0000-0000-4000-8000-000000000001"
         },
         "delta": {
-         "text": "-0.1999 ± 0.0117",
-         "mean": -0.19992433333333337,
-         "ci": 0.011742053223279376,
-         "n": 12,
+         "text": "-0.2017 ± 0.0054",
+         "mean": -0.20172806666666665,
+         "ci": 0.005441664090455653,
+         "n": 30,
          "paired": true,
          "basis": "paired, 95%"
         },
@@ -446,15 +719,15 @@
         "role": "strategy",
         "state": "done",
         "value": {
-         "text": "1",
-         "raw": 0.99999225,
+         "text": "0.9986",
+         "raw": 0.9985648333333332,
          "run_id": "a9e27500-0000-4000-8000-000000000001"
         },
         "delta": {
-         "text": "+0.2002 ± 0.0117",
-         "mean": 0.20018258333333336,
-         "ci": 0.01169586984706391,
-         "n": 12,
+         "text": "+0.2007 ± 0.0062",
+         "mean": 0.20073636666666667,
+         "ci": 0.00615575137494302,
+         "n": 30,
          "paired": true,
          "basis": "paired, 95%"
         },
@@ -518,7 +791,7 @@
        {
         "id": "compare",
         "label": "Compared on fill rate",
-        "detail": "1 strategy against no response, paired 95% intervals over 12 replications",
+        "detail": "1 strategy against no response, paired 95% intervals over 30 replications",
         "status": "done"
        },
        {
@@ -555,26 +828,26 @@
         "rows": [
          [
           "No recovery",
-          "0.7998",
+          "0.7978",
           "reference",
-          "324,645",
+          "324,435",
           "reference",
-          "81,861",
+          "82,775",
           "reference",
-          "81,325",
+          "82,239",
           "reference",
           "—"
          ],
          [
           "Planning agents",
-          "1",
-          "+0.2002 ± 0.0117",
-          "405,967",
-          "+81,322 ± 5,204",
-          "6,984",
-          "-74,878 ± 5,247",
-          "3.1584",
-          "-81,322 ± 5,204",
+          "0.9986",
+          "+0.2007 ± 0.0062",
+          "406,089",
+          "+81,654 ± 2,646",
+          "7,588",
+          "-75,187 ± 2,676",
+          "584.8",
+          "-81,654 ± 2,646",
           "5,000"
          ]
         ]
@@ -590,27 +863,27 @@
         "rows": [
          [
           "Fill rate",
-          "0.9997",
-          "0.7998",
-          "-0.1999 ± 0.0117"
+          "0.9996",
+          "0.7978",
+          "-0.2017 ± 0.0054"
          ],
          [
           "Revenue",
-          "405,861",
-          "324,645",
-          "-81,216 ± 5,217"
+          "406,492",
+          "324,435",
+          "-82,058 ± 2,370"
          ],
          [
           "Cost of resilience",
-          "645.2",
-          "81,861",
-          "+81,216 ± 5,217"
+          "717.8",
+          "82,775",
+          "+82,058 ± 2,370"
          ],
          [
           "Lost sales value",
-          "108.6",
-          "81,325",
-          "+81,216 ± 5,217"
+          "181.2",
+          "82,239",
+          "+82,058 ± 2,370"
          ]
         ]
        }
@@ -641,13 +914,13 @@
        "rows": [
         {
          "label": "No response",
-         "text": "79.98%",
-         "fill": 0.7998096666666669
+         "text": "79.8%",
+         "fill": 0.7978284666666665
         },
         {
          "label": "With the planning agents",
-         "text": "100.00%",
-         "fill": 0.99999225
+         "text": "99.9%",
+         "fill": 0.9985648333333332
         }
        ]
       },
@@ -932,6 +1205,420 @@
        "Lost sales are simulated per delay with the project's own stock and policies; a longer or earlier stop can rank differently."
       ],
       "runs": []
+     }
+    }
+   ]
+  },
+  {
+   "role": "user",
+   "content": "How do I mitigate a S-PRINT outage for 9 weeks from week 26 with the planning agents and a budget of €5000?",
+   "parts": []
+  },
+  {
+   "role": "assistant",
+   "content": "The Experiment Designer drafted ONE study card for supplier S-PRINT outage (lead-time delay), weeks 26–34 (9 wk), because a run is filed only as a card you approve: No recovery, Planning agents, Spare capacity, Extra stock for 9 weeks — 4 runs × 30 replications on the same random numbers. Already finished and reused, not run again: Baseline (no disruption). Nothing runs until you approve it; once the runs finish I'll state the impact against the baseline, rank the strategies with paired 95% intervals on fill rate and recommend the cheapest that measurably helps. Every arm follows Validated Model \"Demo project, local copy\".",
+   "parts": [
+    {
+     "kind": "proposal",
+     "data": {
+      "proposal_id": "00000000-0000-4000-8000-000000000003",
+      "status": "proposed",
+      "title": "Mitigation study: supplier S-PRINT outage (lead-time delay), weeks 26–34",
+      "artifact_type": "experiment_spec",
+      "summary": "follows Validated Model \"Demo project, local copy\" · comparison of 4 arms (No recovery / Planning agents / Spare capacity / Extra stock for 9 weeks) · 120 replications in all · scenario \"Mitigation: supplier S-PRINT outage (lead-time delay), weeks 26–34\" (new) · policy version Demo policy (policy) · 30 replications · gate pre-check: pass",
+      "provenance": "llm_drafted"
+     }
+    },
+    {
+     "kind": "short",
+     "data": {
+      "version": 1,
+      "text": "I will simulate 4 options for the disruption of Neckar Label Print."
+     }
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "content": "The disruption moves fill rate from 0.9996 (baseline, run ba5e0000) to 0.8978 with no response (run 1abe1000): -0.1017 ± 0.0118 (paired over 30 replications, 95%). I compared the planning agents and 2 recovery playbooks against supplier S-PRINT outage (lead-time delay), weeks 26–34 (9 wk), each simulated on the same 30 replications (paired, 95% intervals).\n\nRecommend: **Extra stock for 9 weeks**. It measurably improves fill rate by +0.1022 ± 0.0118 over no response. Several strategies share the lowest stated cost (5,000), and its effect is measurably larger than each of the others at that cost.\n\nRule applied: Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked. Costs are the playbooks' stated cost caps, not simulated costs.\n\nEvery arm follows Validated Model \"Demo project, local copy\". The question names no KPI, so fill rate is used (the default).",
+   "parts": [
+    {
+     "kind": "brief",
+     "data": {
+      "version": 1,
+      "skill": "mitigation",
+      "persona": null,
+      "trust": {
+       "mode": "model",
+       "text": "follows Validated Model \"Demo project, local copy\"",
+       "model_name": "Demo project, local copy",
+       "replications": 30,
+       "deviations": []
+      },
+      "question": {
+       "disruption": "supplier S-PRINT outage (lead-time delay), weeks 26–34 (9 wk)",
+       "kpi": {
+        "key": "fill_rate",
+        "label": "fill rate",
+        "lower_is_better": false
+       },
+       "target": null
+      },
+      "outcome": "recommend",
+      "headline": "Recommend: Extra stock for 9 weeks",
+      "reason": "It measurably improves fill rate by +0.1022 ± 0.0118 over no response. Several strategies share the lowest stated cost (5,000), and its effect is measurably larger than each of the others at that cost.",
+      "rule": "Among the strategies whose paired 95% interval on fill rate against no response excludes zero on the helpful side, the one with the lowest stated cost is recommended; at an equal lowest cost, or when none states a cost, the one whose effect is measurably larger than each of the others; when they cannot be separated it is a tie and none is picked.",
+      "interpretation": null,
+      "figures": [
+       {
+        "label": "Baseline",
+        "text": "0.9996",
+        "raw": 0.9995565333333335,
+        "run_id": "ba5e0000-0000-4000-8000-000000000001"
+       },
+       {
+        "label": "With the disruption",
+        "text": "0.8978",
+        "raw": 0.8978148333333335,
+        "run_id": "1abe1000-0000-4000-8000-000000000000"
+       },
+       {
+        "label": "With Extra stock for 9 weeks",
+        "text": "1",
+        "raw": 1,
+        "run_id": "1abe1000-0000-4000-8000-000000000003"
+       }
+      ],
+      "arms": [
+       {
+        "label": "Baseline (no disruption)",
+        "role": "baseline",
+        "state": "done",
+        "value": {
+         "text": "0.9996",
+         "raw": 0.9995565333333335,
+         "run_id": "ba5e0000-0000-4000-8000-000000000001"
+        },
+        "delta": null,
+        "stated_cost": null,
+        "verdict": "baseline",
+        "verdict_text": "baseline",
+        "meets_target": null,
+        "recommended": false
+       },
+       {
+        "label": "No recovery",
+        "role": "reference",
+        "state": "done",
+        "value": {
+         "text": "0.8978",
+         "raw": 0.8978148333333335,
+         "run_id": "1abe1000-0000-4000-8000-000000000000"
+        },
+        "delta": {
+         "text": "-0.1017 ± 0.0118",
+         "mean": -0.1017417,
+         "ci": 0.011809171753106985,
+         "n": 30,
+         "paired": true,
+         "basis": "paired, 95%"
+        },
+        "stated_cost": null,
+        "verdict": "reference",
+        "verdict_text": "no response",
+        "meets_target": null,
+        "recommended": false
+       },
+       {
+        "label": "Extra stock for 9 weeks",
+        "role": "strategy",
+        "state": "done",
+        "value": {
+         "text": "1",
+         "raw": 1,
+         "run_id": "1abe1000-0000-4000-8000-000000000003"
+        },
+        "delta": {
+         "text": "+0.1022 ± 0.0118",
+         "mean": 0.10218516666666666,
+         "ci": 0.011794880489951134,
+         "n": 30,
+         "paired": true,
+         "basis": "paired, 95%"
+        },
+        "stated_cost": {
+         "text": "5,000",
+         "raw": 5000,
+         "run_id": null
+        },
+        "verdict": "helps",
+        "verdict_text": "helps",
+        "meets_target": null,
+        "recommended": true
+       },
+       {
+        "label": "Planning agents",
+        "role": "strategy",
+        "state": "done",
+        "value": {
+         "text": "0.9969",
+         "raw": 0.9968568333333334,
+         "run_id": "1abe1000-0000-4000-8000-000000000001"
+        },
+        "delta": {
+         "text": "+0.0990 ± 0.0117",
+         "mean": 0.099042,
+         "ci": 0.011702203261020911,
+         "n": 30,
+         "paired": true,
+         "basis": "paired, 95%"
+        },
+        "stated_cost": {
+         "text": "5,000",
+         "raw": 5000,
+         "run_id": null
+        },
+        "verdict": "helps",
+        "verdict_text": "helps",
+        "meets_target": null,
+        "recommended": false
+       },
+       {
+        "label": "Spare capacity",
+        "role": "strategy",
+        "state": "done",
+        "value": {
+         "text": "0.9764",
+         "raw": 0.9763746333333334,
+         "run_id": "1abe1000-0000-4000-8000-000000000002"
+        },
+        "delta": {
+         "text": "+0.0786 ± 0.0094",
+         "mean": 0.0785598,
+         "ci": 0.009443290598493272,
+         "n": 30,
+         "paired": true,
+         "basis": "paired, 95%"
+        },
+        "stated_cost": {
+         "text": "5,000",
+         "raw": 5000,
+         "run_id": null
+        },
+        "verdict": "helps",
+        "verdict_text": "helps",
+        "meets_target": null,
+        "recommended": false
+       }
+      ],
+      "next_steps": [
+       {
+        "id": "lab",
+        "label": "Open in Simulation Lab",
+        "kind": "link",
+        "href": "/simulation-lab?run=1abe1000-0000-4000-8000-000000000003",
+        "primary": true
+       },
+       {
+        "id": "tower",
+        "label": "Open the Control Tower",
+        "kind": "link",
+        "href": "/control-tower?case=prepare-react"
+       },
+       {
+        "id": "explain",
+        "label": "Why did fill rate drop?",
+        "kind": "send",
+        "message": "Why did fill rate drop in run 1abe1000-0000-4000-8000-000000000000?"
+       }
+      ],
+      "method": [
+       {
+        "id": "understand",
+        "label": "Understood the question",
+        "detail": "supplier S-PRINT outage (lead-time delay), weeks 26–34 (9 wk) · KPI: fill rate · goal: the cheapest strategy that measurably helps",
+        "status": "done"
+       },
+       {
+        "id": "model",
+        "label": "Validated Model found",
+        "detail": "follows Validated Model \"Demo project, local copy\"",
+        "status": "done"
+       },
+       {
+        "id": "cache",
+        "label": "Finished runs reused",
+        "detail": "5 of 5 arms — nothing was run for this answer",
+        "status": "done"
+       },
+       {
+        "id": "compare",
+        "label": "Compared on fill rate",
+        "detail": "3 strategies against no response, paired 95% intervals over 30 replications",
+        "status": "done"
+       },
+       {
+        "id": "rule",
+        "label": "Decision rule applied",
+        "detail": "recommend — equal cost larger effect",
+        "status": "done"
+       }
+      ],
+      "method_summary": "5 runs · 5 steps",
+      "assumptions": [
+       "Costs are the playbooks' stated cost caps, not simulated costs.",
+       "The responses compared are the planning agents and this project's recovery playbooks; no other response was tested.",
+       "The planning agents run with this project's saved agent settings and a preparation budget of €5,000; they get no advance warning of the event.",
+       "The agents' cost shown is their preparation budget, a cap, not what they spent.",
+       "The question names no KPI, so fill rate is used (the default)."
+      ],
+      "details": [
+       {
+        "title": "Every headline KPI per arm (difference against no response, paired 95%)",
+        "columns": [
+         "Arm",
+         "Fill rate",
+         "Δ fill rate (95% CI)",
+         "Revenue",
+         "Δ revenue (95% CI)",
+         "Cost of resilience",
+         "Δ cost of resilience (95% CI)",
+         "Lost sales value",
+         "Δ lost sales value (95% CI)",
+         "Stated cost"
+        ],
+        "rows": [
+         [
+          "No recovery",
+          "0.8978",
+          "reference",
+          "365,202",
+          "reference",
+          "42,008",
+          "reference",
+          "41,472",
+          "reference",
+          "—"
+         ],
+         [
+          "Planning agents",
+          "0.9969",
+          "+0.0990 ± 0.0117",
+          "405,383",
+          "+40,182 ± 4,649",
+          "8,094",
+          "-33,915 ± 4,671",
+          "1,290",
+          "-40,182 ± 4,649",
+          "5,000"
+         ],
+         [
+          "Spare capacity",
+          "0.9764",
+          "+0.0786 ± 0.0094",
+          "397,100",
+          "+31,898 ± 3,781",
+          "15,494",
+          "-26,514 ± 3,671",
+          "9,574",
+          "-31,898 ± 3,781",
+          "5,000"
+         ],
+         [
+          "Extra stock for 9 weeks",
+          "1",
+          "+0.1022 ± 0.0118",
+          "406,673",
+          "+41,472 ± 4,706",
+          "7,930",
+          "-34,078 ± 4,724",
+          "0",
+          "-41,472 ± 4,706",
+          "5,000"
+         ]
+        ]
+       },
+       {
+        "title": "The disruption against the baseline",
+        "columns": [
+         "KPI",
+         "Baseline",
+         "With the disruption",
+         "Difference"
+        ],
+        "rows": [
+         [
+          "Fill rate",
+          "0.9996",
+          "0.8978",
+          "-0.1017 ± 0.0118"
+         ],
+         [
+          "Revenue",
+          "406,492",
+          "365,202",
+          "-41,290 ± 4,711"
+         ],
+         [
+          "Cost of resilience",
+          "717.8",
+          "42,008",
+          "+41,290 ± 4,711"
+         ],
+         [
+          "Lost sales value",
+          "181.2",
+          "41,472",
+          "+41,290 ± 4,711"
+         ]
+        ]
+       }
+      ],
+      "runs": [
+       {
+        "id": "ba5e0000-0000-4000-8000-000000000001",
+        "label": "Baseline (no disruption)"
+       },
+       {
+        "id": "1abe1000-0000-4000-8000-000000000000",
+        "label": "No recovery"
+       },
+       {
+        "id": "1abe1000-0000-4000-8000-000000000001",
+        "label": "Planning agents"
+       },
+       {
+        "id": "1abe1000-0000-4000-8000-000000000002",
+        "label": "Spare capacity"
+       },
+       {
+        "id": "1abe1000-0000-4000-8000-000000000003",
+        "label": "Extra stock for 9 weeks"
+       }
+      ]
+     }
+    },
+    {
+     "kind": "short",
+     "data": {
+      "version": 1,
+      "text": "Use \"Extra stock for 9 weeks\".",
+      "bars": {
+       "title": "Demand delivered",
+       "rows": [
+        {
+         "label": "No response",
+         "text": "90%",
+         "fill": 0.8978148333333335
+        },
+        {
+         "label": "With Extra stock for 9 weeks",
+         "text": "100%",
+         "fill": 1
+        }
+       ]
+      },
+      "note": "Follows Validated Model \"Demo project, local copy\""
      }
     }
    ]

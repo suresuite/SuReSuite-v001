@@ -13,8 +13,6 @@ CUTS = {
     "c1": ("introduction", "three use cases", 0.35, (262, 272, 762, 572), 5 / 3),
     "c2": ("use-case-2-short", "no spare capacity", 0.98, (68, 150, 953, 560), 5 / 3),
     "c3": ("use-case-1-short", "rules and limits", 0.98, (640, 128, 1272, 462), 5 / 3),
-    "net": ("introduction", "fictional", 0.3, (90, 163, 1192, 588), None),
-    "cases": ("use-case-1-short", "In this use case", 0.4, (90, 142, 1192, 562), None),
 }
 for name, (clip, words, part, box, ratio) in CUTS.items():
     line = next(x for x in json.loads((work / f"voice-{clip}.json").read_text())["lines"] if words in x["text"])

@@ -9,7 +9,7 @@
 #   make_video.sh chat       the LLM user interface, from short-chat.md
 #   make_video.sh close      key takeaways, contact and acknowledgement, from short-close.md
 #   make_video.sh welcome    the title page, introduction and content, with pictures cut from the parts above
-#   make_video.sh join       put the parts into one video, in 4K and in 1080p. PARTS="welcome platform ..." joins only these, NAME sets the file name
+#   make_video.sh join       put the parts into one video in 4K. PARTS="welcome platform ..." joins only these, NAME sets the file name
 #   make_video.sh pi         the clip of Project Intelligence (30 to 40 seconds) with a voice, from pi.md (about 1 minute)
 #   make_video.sh deck       film nothing; build script, PowerPoint and preview from the clips you have
 # Everything goes to $WORK (default /tmp/suresuite-video); send/ holds the files for the presenter.
@@ -26,8 +26,7 @@ if [ "${1:-}" = join ]; then
     if [ $k -gt 0 ]; then F+="[$V][$k:v]xfade=duration=0.8:offset=$(python3 -c "print(round($T-0.8,3))")[v$k];[$A][$k:a]acrossfade=d=0.8[a$k];"; V=v$k; A=a$k; T=$(python3 -c "print($T-0.8+$D)"); else T=$D; fi; k=$((k+1))
   done
   ffmpeg -y -loglevel error "${IN[@]}" -filter_complex "${F%;}" -map "[$V]" -map "[$A]" -c:v libx264 -crf 14 -preset veryfast -pix_fmt yuv420p $BT -c:a aac -b:a 192k -movflags +faststart "$SEND/$NAME.mp4"
-  ffmpeg -y -loglevel error -i "$SEND/$NAME.mp4" -vf scale=1920:-2:flags=lanczos -c:v libx264 -crf 16 -preset veryfast $BT -c:a copy -movflags +faststart "$SEND/$NAME-1080p.mp4"
-  echo "done: $SEND/$NAME.mp4 (4K) and $NAME-1080p.mp4"; exit 0
+  echo "done: $SEND/$NAME.mp4 (4K)"; exit 0
 fi
 for c in node python3 ffmpeg pdftoppm; do command -v $c >/dev/null || { echo "missing: $c"; exit 1; }; done
 python3 -c "import pptx, PIL, lxml" 2>/dev/null || python3 -m pip install -q python-pptx pillow lxml
